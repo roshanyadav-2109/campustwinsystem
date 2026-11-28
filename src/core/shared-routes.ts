@@ -15,7 +15,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/progress", icon: ProgressIcon, labelKey: "nav.myProgress", roles: ["student"], group: "academics" },
   { href: "/dashboard/progress", icon: ProgressIcon, labelKey: "nav.childProgress", roles: ["guardian"], group: "academics" },
   { href: "/dashboard/progress", icon: ProgressIcon, labelKey: "nav.progress", roles: ["subject_teacher", "class_teacher", "principal"], group: "academics" },
-  { href: "/dashboard/courses", icon: MarksIcon, labelKey: "nav.courses", roles: ["office", "principal", "student"], group: "academics", editions: ["college", "university"] , types: ["dean", "dept_head", "programme_coord"] },
+  { href: "/dashboard/courses", icon: MarksIcon, labelKey: "nav.courses", roles: ["office", "principal", "student", "guardian", "class_teacher"], group: "academics", editions: ["college", "university"] , types: ["dean", "dept_head", "programme_coord", "exams_head", "exams_deputy", "exams_staff", "advisor"] },
   { href: "/dashboard/lectures", icon: AttendanceIcon, labelKey: "nav.lectures", roles: ["subject_teacher", "class_teacher", "principal", "office", "student"], group: "academics", editions: ["college", "university"] , types: ["dean", "dept_head", "programme_coord"] },
   { href: "/dashboard/relaxations", icon: LeaveIcon, labelKey: "nav.relaxations", roles: ["subject_teacher", "class_teacher", "principal", "office"], group: "academics", editions: ["college", "university"] , types: ["dean", "dept_head", "programme_coord", "exams_head"] },
   { href: "/dashboard/supplementary", icon: ReportIcon, labelKey: "nav.supplementary", roles: ["office", "principal"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff"] },

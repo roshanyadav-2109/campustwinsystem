@@ -20,7 +20,7 @@ export async function registerForSemester(studentId: number, semesterId: number)
   revalidatePath(PATH);
   const d = data as { status: string; holds?: string[]; late?: boolean; late_fine?: number | null };
   if (d.status === "held") return { ok: false, error: `On hold: ${(d.holds ?? []).join("; ")}` };
-  return { ok: true, message: `Registered for the semester${d.late ? ` (late${d.late_fine ? `: a fee of Rs ${Number(d.late_fine)} is added` : ""})` : ""}. Core courses are added; choose the electives.` };
+  return { ok: true, message: `Registered for the semester${d.late ? ` (late${d.late_fine ? `: a late fee of Rs ${Number(d.late_fine)} is billed in Fees` : ""})` : ""}. Core courses are added; choose the electives.` };
 }
 export async function setHold(semesterId: number, studentId: number, reason: string | null): Promise<R> {
   const supabase = await createClient();
