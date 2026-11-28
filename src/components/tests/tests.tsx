@@ -1,16 +1,16 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "@/components/ui/hover-link";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { saveTest, publishTest, startTest, saveAnswer, submitTest, markShort, reviewAttempt, testAdvance, reportLeave, testSummary, copyTest, signTestImage,
-  type QuestionIn, type TestIn, type Kind, type Started, type TakeQ, type Summary } from "@/app/dashboard/tests/actions";
+  pingTest, setInvigilators, monitorTest, testEvents, type MonitorRow, type QuestionIn, type TestIn, type Kind, type Started, type TakeQ, type Summary, type Where, type QConfig } from "@/app/dashboard/tests/actions";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
-const KIND: Record<Kind, string> = { single: "Multiple choice", multi: "Checkboxes", dropdown: "Dropdown", truefalse: "True or false", number: "Number", text: "Short answer (checked automatically)", short: "Paragraph (you mark it)" };
+const KIND: Record<Kind, string> = { single: "Multiple choice", multi: "Checkboxes", dropdown: "Dropdown", truefalse: "True or false", number: "Number", text: "Short answer (checked automatically)", short: "Paragraph (you mark it)", scale: "Linear scale", grid: "Multiple-choice grid" };
 const CHOICE = (k: Kind) => k === "single" || k === "multi" || k === "dropdown";
 // datetime-local (India time) <-> ISO
 const toLocal = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 16);
@@ -19,10 +19,12 @@ const num = (v: string) => (v.trim() === "" ? null : Number(v));
 
 export type Pair = { section_id: number; subject_id: number; label: string; subject: string };
 type QDraft = { key: number; kind: Kind; prompt: string; options: string[]; correct: number[]; tf: boolean; num: string; tol: string; accepted: string; marks: string; negative: string;
-  hint: string; feedback: string; required: boolean; section: boolean; section_title: string; section_note: string; image_url: string; more: boolean };
+  hint: string; feedback: string; required: boolean; section: boolean; section_title: string; section_note: string; image_url: string; more: boolean;
+  smin: string; smax: string; low: string; high: string; sAns: string; rows: string; gcorrect: number[] };
 let seq = 1;
 const blankQ = (kind: Kind = "single"): QDraft => ({ key: seq++, kind, prompt: "", options: ["", ""], correct: [], tf: true, num: "", tol: "0", accepted: "", marks: "1", negative: "0",
-  hint: "", feedback: "", required: false, section: false, section_title: "", section_note: "", image_url: "", more: false });
+  hint: "", feedback: "", required: false, section: false, section_title: "", section_note: "", image_url: "", more: false,
+  smin: "1", smax: "5", low: "", high: "", sAns: "", rows: "", gcorrect: [] });
 type Initial = TestIn & { id: number; locked: boolean; published: boolean };
 
 function fromSaved(q: QuestionIn): QDraft {
@@ -32,11 +34,14 @@ function fromSaved(q: QuestionIn): QDraft {
     tf: q.kind === "truefalse" ? Boolean(q.answer) : true, num: q.kind === "number" ? String((q.answer as { value: number }).value) : "", tol: q.kind === "number" ? String((q.answer as { tolerance?: number }).tolerance ?? 0) : "0",
     accepted: q.kind === "text" ? ((q.answer as string[]) ?? []).join("\n") : "", marks: String(q.marks), negative: String(q.negative ?? 0),
     hint: q.hint ?? "", feedback: q.feedback ?? "", required: !!q.required, section: !!(q.section_title || q.section_note), section_title: q.section_title ?? "", section_note: q.section_note ?? "", image_url: q.image_url ?? "",
-    more: !!(q.hint || q.feedback) };
+    more: !!(q.hint || q.feedback),
+    ...(q.kind === "scale" ? { smin: String(q.config?.min ?? 1), smax: String(q.config?.max ?? 5), low: q.config?.low ?? "", high: q.config?.high ?? "", sAns: q.answer != null ? String(q.answer) : "" } : {}),
+    ...(q.kind === "grid" ? { options: [...(q.options ?? [])], rows: (q.config?.rows ?? []).join("\n"), gcorrect: ((q.answer as number[] | null) ?? []).map(Number) } : {}) };
 }
 
 // The teacher's builder, laid out like a form: a card per question, settings in groups.
-export function TestBuilder({ pairs, initial }: { pairs: Pair[]; initial?: Initial | null }) {
+export function TestBuilder({ pairs, initial, survey = false, zones = [], staff = [] }: { pairs: Pair[]; initial?: (Initial & { kind?: string; anonymous?: boolean; location_mode?: string; zone_ids?: number[]; invigilators?: number[] }) | null;
+  survey?: boolean; zones?: { id: number; name: string; radius_m: number }[]; staff?: { id: number; name: string }[] }) {
   const subjects = [...new Map(pairs.map((p) => [p.subject_id, p.subject])).entries()];
   const now = new Date();
   const [f, setF] = useState({
@@ -46,7 +51,12 @@ export function TestBuilder({ pairs, initial }: { pairs: Pair[]; initial?: Initi
     shuffle_options: initial?.shuffle_options ?? false, one_per_page: initial?.one_per_page ?? false, no_back: initial?.no_back ?? false, access_code: initial?.access_code ?? "",
     max_leaves: initial?.max_leaves != null ? String(initial.max_leaves) : "", pass_marks: initial?.pass_marks != null ? String(Number(initial.pass_marks)) : "",
     pick_count: initial?.pick_count != null ? String(initial.pick_count) : "", done_message: initial?.done_message ?? "",
+    kind: (initial?.kind ?? (survey ? "survey" : "test")) as "test" | "survey", anonymous: initial?.anonymous ?? false,
+    location_mode: (initial?.location_mode ?? "off") as "off" | "record" | "inside", zone_ids: initial?.zone_ids ?? [] as number[],
   });
+  const isSurvey = f.kind === "survey";
+  const [invig, setInvig] = useState<number[]>(initial?.invigilators ?? []);
+  const [invQ, setInvQ] = useState("");
   const [qs, setQs] = useState<QDraft[]>(initial?.questions?.length ? initial.questions.map(fromSaved) : [blankQ()]);
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
@@ -62,6 +72,17 @@ export function TestBuilder({ pairs, initial }: { pairs: Pair[]; initial?: Initi
     // drop empty choices, renumbering the correct ones
     const keep = opts.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
     const remap = (i: number) => keep.indexOf(i);
+    if (q.kind === "grid") {
+      const rows = q.rows.split("\n").map((x) => x.trim()).filter(Boolean);
+      return { kind: q.kind, prompt: q.prompt, options: keep.map((i) => opts[i]), answer: isSurvey ? null : rows.map((_, r) => (q.gcorrect[r] != null && remap(q.gcorrect[r]) >= 0 ? remap(q.gcorrect[r]) : null)),
+        marks: Number(q.marks) || 1, negative: 0, hint: q.hint, feedback: q.feedback, required: q.required, section_title: q.section ? q.section_title : null, section_note: q.section ? q.section_note : null,
+        image_url: q.image_url || null, config: { rows } };
+    }
+    if (q.kind === "scale") {
+      return { kind: q.kind, prompt: q.prompt, options: [], answer: isSurvey || q.sAns.trim() === "" ? null : Number(q.sAns), marks: Number(q.marks) || 1, negative: Number(q.negative) || 0,
+        hint: q.hint, feedback: q.feedback, required: q.required, section_title: q.section ? q.section_title : null, section_note: q.section ? q.section_note : null, image_url: q.image_url || null,
+        config: { min: Number(q.smin) || 0, max: Number(q.smax) || 5, low: q.low, high: q.high } as QConfig };
+    }
     return {
       kind: q.kind, prompt: q.prompt, options: CHOICE(q.kind) ? keep.map((i) => opts[i]) : [],
       answer: q.kind === "single" || q.kind === "dropdown" ? (q.correct.length && remap(q.correct[0]) >= 0 ? remap(q.correct[0]) : null)
@@ -83,12 +104,13 @@ export function TestBuilder({ pairs, initial }: { pairs: Pair[]; initial?: Initi
     } finally { setUploading(null); }
   };
   const save = () => start(async () => {
-    const badNum = qs.findIndex((q) => q.kind === "number" && (q.num.trim() === "" || !Number.isFinite(Number(q.num)) || !Number.isFinite(Number(q.tol || "0"))));
+    const badNum = isSurvey ? -1 : qs.findIndex((q) => q.kind === "number" && (q.num.trim() === "" || !Number.isFinite(Number(q.num)) || !Number.isFinite(Number(q.tol || "0"))));
     if (badNum >= 0) { setMsg({ ok: false, text: `Question ${badNum + 1}: the answer and the give-or-take must be plain numbers (like 3.14 or 1000).` }); return; }
     const r = await saveTest(initial?.id ?? null, { subject_id: f.subject_id, section_ids: f.section_ids, title: f.title, instructions: f.instructions, opens_at: fromLocal(f.opens), closes_at: fromLocal(f.closes),
       minutes: Number(f.minutes), attempts: Number(f.attempts) || 1, shuffle: f.shuffle, show_answers: f.show_answers, questions: build(),
       shuffle_options: f.shuffle_options, one_per_page: f.one_per_page, no_back: f.one_per_page && f.no_back, access_code: f.access_code.trim() || null,
-      max_leaves: num(f.max_leaves), pass_marks: num(f.pass_marks), pick_count: num(f.pick_count), done_message: f.done_message });
+      max_leaves: num(f.max_leaves), pass_marks: isSurvey ? null : num(f.pass_marks), pick_count: num(f.pick_count), done_message: f.done_message,
+      kind: f.kind, anonymous: isSurvey && f.anonymous, location_mode: f.location_mode, zone_ids: f.zone_ids });
     setMsg(r.ok ? { ok: true, text: `${r.message}${initial?.published ? "" : " Publish it when ready."}` } : { ok: false, text: r.error });
     if (r.ok && !initial) router.push(`/dashboard/tests?edit=${r.data}`); else if (r.ok) router.refresh();
   });
@@ -98,9 +120,12 @@ export function TestBuilder({ pairs, initial }: { pairs: Pair[]; initial?: Initi
     <div className="mx-auto max-w-3xl space-y-3 text-[13px]">
       <Card className="border-t-4 border-t-[#0F6CBD]">
         <CardBody className="space-y-2">
-          <Input className="h-11 border-0 border-b border-hair px-0 text-[22px] font-semibold shadow-none focus:ring-0" aria-label="Test title" placeholder="Untitled test" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+          <div className="flex flex-wrap items-center gap-3 text-[12px]">{!initial?.locked && ([["test", "Test or quiz (marked)"], ["survey", "Survey (not marked)"]] as const).map(([k, l]) => (
+            <label key={k} className="flex items-center gap-1"><input type="radio" name="form-kind" checked={f.kind === k} onChange={() => setF({ ...f, kind: k })} />{l}</label>))}
+            {isSurvey && <label className="flex items-center gap-1"><input type="checkbox" checked={f.anonymous} disabled={initial?.locked} onChange={(e) => setF({ ...f, anonymous: e.target.checked })} />Anonymous: staff see who responded and the summary, never who answered what</label>}</div>
+          <Input className="h-11 border-0 border-b border-hair px-0 text-[22px] font-semibold shadow-none focus:ring-0" aria-label="Test title" placeholder={isSurvey ? "Untitled survey" : "Untitled test"} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
           <Textarea className="border-0 border-b border-hair px-0 shadow-none focus:ring-0" rows={2} aria-label="Instructions" placeholder="Instructions for students (optional)" value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} />
-          <p className="text-[12px] text-ink-500">{qs.length} question{qs.length === 1 ? "" : "s"} · {total} marks{f.pick_count ? ` · each student gets ${f.pick_count} at random` : ""}</p>
+          <p className="text-[12px] text-ink-500">{qs.length} question{qs.length === 1 ? "" : "s"}{isSurvey ? "" : ` · ${total} marks`}{f.pick_count ? ` · each student gets ${f.pick_count} at random` : ""}</p>
         </CardBody>
       </Card>
 
@@ -130,13 +155,37 @@ export function TestBuilder({ pairs, initial }: { pairs: Pair[]; initial?: Initi
           <label className="flex items-center gap-2">Give each student<Input className="h-8 w-16" inputMode="numeric" aria-label="Questions picked for each student" placeholder="all" value={f.pick_count} onChange={(e) => setF({ ...f, pick_count: e.target.value })} />questions picked at random</label>
           <label className="flex items-center gap-2">Access code<Input className="h-8 w-32" aria-label="Access code" placeholder="none" value={f.access_code} onChange={(e) => setF({ ...f, access_code: e.target.value })} /></label>
           <label className="flex items-center gap-2">Submit if the student leaves the test page more than<Input className="h-8 w-14" inputMode="numeric" aria-label="Times the student may leave the page" placeholder="-" value={f.max_leaves} onChange={(e) => setF({ ...f, max_leaves: e.target.value })} />times</label>
-          <label className="flex items-center gap-2">Pass mark<Input className="h-8 w-16" inputMode="decimal" aria-label="Pass mark" placeholder="none" value={f.pass_marks} onChange={(e) => setF({ ...f, pass_marks: e.target.value })} />of {f.pick_count ? "the marks given" : total}</label>
-          <label className="flex items-center gap-2 sm:col-span-2">Correct answers shown<Select className="h-8" aria-label="When answers are shown" value={f.show_answers} onChange={(e) => setF({ ...f, show_answers: e.target.value })}>
-            <option value="after_close">after the test closes</option><option value="after_submit">right after submitting</option><option value="never">never</option></Select></label>
+          {!isSurvey && <label className="flex items-center gap-2">Pass mark<Input className="h-8 w-16" inputMode="decimal" aria-label="Pass mark" placeholder="none" value={f.pass_marks} onChange={(e) => setF({ ...f, pass_marks: e.target.value })} />of {f.pick_count ? "the marks given" : total}</label>}
+          {!isSurvey && <label className="flex items-center gap-2 sm:col-span-2">Correct answers shown<Select className="h-8" aria-label="When answers are shown" value={f.show_answers} onChange={(e) => setF({ ...f, show_answers: e.target.value })}>
+            <option value="after_close">after the test closes</option><option value="after_submit">right after submitting</option><option value="never">never</option></Select></label>}
           <label className="block sm:col-span-2">Message after submitting (optional)<Input className="mt-1" aria-label="Message after submitting" placeholder="For example: Results will be discussed in Friday's class." value={f.done_message} onChange={(e) => setF({ ...f, done_message: e.target.value })} /></label>
           <p className="text-[12px] text-ink-500 sm:col-span-2">Every time a student switches to another tab or app is counted and shown in the results. Copying and right-click are blocked on the test page.</p>
         </CardBody>
       </Card>
+
+      <Card>
+        <CardHeader title="Where students take it" />
+        <CardBody className="space-y-2">
+          {([["off", "Anywhere; location not asked"], ["record", "Anywhere, but record where each student is"], ["inside", "Only inside the exam areas (location required)"]] as const).map(([k, l]) => (
+            <label key={k} className="flex items-center gap-1.5"><input type="radio" name="loc" checked={f.location_mode === k} disabled={k === "inside" && !zones.length} onChange={() => setF({ ...f, location_mode: k })} />{l}</label>))}
+          {!zones.length && <p className="text-[12px] text-ink-500">No exam areas yet: the office or the examinations department adds them in Settings, Exam areas (each campus marks its own).</p>}
+          {f.location_mode !== "off" && zones.length > 0 && <div className="flex flex-wrap gap-x-4 gap-y-1 pl-5"><span className="text-ink-700">Areas:</span>{zones.map((z) => (
+            <label key={z.id} className="flex items-center gap-1"><input type="checkbox" checked={f.zone_ids.includes(z.id)} onChange={(e) => setF({ ...f, zone_ids: e.target.checked ? [...f.zone_ids, z.id] : f.zone_ids.filter((x) => x !== z.id) })} />{z.name} ({z.radius_m >= 1000 ? `${z.radius_m / 1000} km` : `${z.radius_m} m`})</label>))}
+            <span className="text-[12px] text-ink-500">{f.zone_ids.length ? "" : "None ticked: any of the campus's areas."}</span></div>}
+          <p className="text-[12px] text-ink-500">The student&apos;s phone or laptop is asked for its location when the test starts and every half minute; leaving the area is shown to the teacher and invigilators. A device&apos;s location can be off by some metres, and can be faked by a determined student: treat it as a check, not proof.</p>
+        </CardBody>
+      </Card>
+
+      {initial && <Card>
+        <CardHeader title={`Invigilators${invig.length ? ` (${invig.length})` : ""}`} />
+        <CardBody className="space-y-2">
+          <p className="text-[12px] text-ink-500">Invigilators watch the test live (who is on which question, online, inside the area, how often they left the page). They cannot change the test. Teachers of this subject can watch it too.</p>
+          <Input className="h-8 w-64" aria-label="Find staff" placeholder="Find a member of staff" value={invQ} onChange={(e) => setInvQ(e.target.value)} />
+          <div className="flex max-h-48 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">{staff.filter((x) => invig.includes(x.id) || (invQ.trim().length > 1 && x.name.toLowerCase().includes(invQ.trim().toLowerCase()))).slice(0, 60).map((x) => (
+            <label key={x.id} className="flex items-center gap-1"><input type="checkbox" checked={invig.includes(x.id)} onChange={(e) => setInvig(e.target.checked ? [...invig, x.id] : invig.filter((y) => y !== x.id))} />{x.name}</label>))}</div>
+          <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const r = await setInvigilators(initial.id, invig); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); })}>Save invigilators</Button>
+        </CardBody>
+      </Card>}
 
       {locked && <p className="rounded-sm border border-hair bg-panel px-3 py-2 text-ink-700">Students have started this test, so its questions can no longer change. You can still change the timing, sections and settings.</p>}
       {qs.map((q, i) => (
@@ -159,11 +208,11 @@ export function TestBuilder({ pairs, initial }: { pairs: Pair[]; initial?: Initi
                   {!locked && <button type="button" className="text-[12px] text-ink-500 hover:text-down" onClick={() => setQ(q.key, { image_url: "" })}>remove picture</button>}</div>
                   : !locked && <label className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-[#0F6CBD] hover:underline">{uploading === q.key ? "Uploading…" : "Add a picture"}
                     <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" aria-label={`Picture for question ${i + 1}`} onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(q.key, file); e.target.value = ""; }} /></label>}
-                {CHOICE(q.kind) && <div className="space-y-1.5">
+                {(CHOICE(q.kind) || q.kind === "grid") && <div className="space-y-1.5">{q.kind === "grid" && <p className="text-[12px] text-ink-700">Columns</p>}
                   {q.options.map((o, k) => (
                     <div key={k} className="flex items-center gap-2">
-                      <input type={q.kind === "multi" ? "checkbox" : "radio"} name={`correct-${q.key}`} disabled={locked} aria-label={`Choice ${k + 1} is correct`} title="Correct answer" checked={q.correct.includes(k)}
-                        onChange={(e) => setQ(q.key, { correct: q.kind === "multi" ? (e.target.checked ? [...q.correct, k] : q.correct.filter((x) => x !== k)) : [k] })} />
+                      {!isSurvey && q.kind !== "grid" ? <input type={q.kind === "multi" ? "checkbox" : "radio"} name={`correct-${q.key}`} disabled={locked} aria-label={`Choice ${k + 1} is correct`} title="Correct answer" checked={q.correct.includes(k)}
+                        onChange={(e) => setQ(q.key, { correct: q.kind === "multi" ? (e.target.checked ? [...q.correct, k] : q.correct.filter((x) => x !== k)) : [k] })} /> : <span className="w-3 text-ink-300">{q.kind === "multi" ? "□" : "○"}</span>}
                       <Input className={`h-8 flex-1 ${q.correct.includes(k) ? "border-up" : ""}`} aria-label={`Question ${i + 1} choice ${k + 1}`} disabled={locked} placeholder={`Choice ${k + 1}`} value={o}
                         onChange={(e) => setQ(q.key, { options: q.options.map((x, j) => (j === k ? e.target.value : x)) })}
                         onKeyDown={(e) => { if (e.key === "Enter" && !locked) { e.preventDefault(); setQ(q.key, { options: [...q.options.slice(0, k + 1), "", ...q.options.slice(k + 1)], correct: q.correct.map((c) => (c > k ? c + 1 : c)) }); } }}
@@ -171,21 +220,37 @@ export function TestBuilder({ pairs, initial }: { pairs: Pair[]; initial?: Initi
                       {!locked && q.options.length > 2 && <button type="button" aria-label={`Remove choice ${k + 1}`} className="px-1 text-ink-500 hover:text-down" onClick={() => setQ(q.key, { options: q.options.filter((_, j) => j !== k), correct: q.correct.filter((c) => c !== k).map((c) => (c > k ? c - 1 : c)) })}>×</button>}
                     </div>))}
                   {!locked && <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => setQ(q.key, { options: [...q.options, ""] })}>Add a choice</button>}
-                  <p className="text-[12px] text-ink-500">Tick the correct {q.kind === "multi" ? "choices" : "choice"}. Paste a list to add several choices at once.</p>
+                  <p className="text-[12px] text-ink-500">{isSurvey || q.kind === "grid" ? "" : `Tick the correct ${q.kind === "multi" ? "choices" : "choice"}. `}Paste a list to add several at once.</p>
                 </div>}
-                {q.kind === "truefalse" && <label className="flex items-center gap-2">Correct answer<Select className="h-8 w-28" aria-label={`Question ${i + 1} correct answer`} disabled={locked} value={q.tf ? "true" : "false"} onChange={(e) => setQ(q.key, { tf: e.target.value === "true" })}><option value="true">True</option><option value="false">False</option></Select></label>}
-                {q.kind === "number" && <div className="flex flex-wrap gap-3"><label className="flex items-center gap-1">Answer<Input className="h-8 w-28" aria-label={`Question ${i + 1} answer`} disabled={locked} value={q.num} onChange={(e) => setQ(q.key, { num: e.target.value })} /></label>
+                {q.kind === "grid" && <div className="space-y-1.5">
+                  <label className="block">Rows, one per line<Textarea className="mt-1" rows={3} aria-label={`Question ${i + 1} rows`} disabled={locked} placeholder={"run\nhappy"} value={q.rows} onChange={(e) => setQ(q.key, { rows: e.target.value })} /></label>
+                  {!isSurvey && q.rows.split("\n").map((x) => x.trim()).filter(Boolean).length > 0 && <div className="overflow-x-auto"><table className="text-[12px]"><thead><tr><th />{q.options.map((o, c) => <th key={c} className="px-2 font-normal text-ink-700">{o || `Column ${c + 1}`}</th>)}</tr></thead>
+                    <tbody>{q.rows.split("\n").map((x) => x.trim()).filter(Boolean).map((row, r) => (
+                      <tr key={r}><td className="pr-2">{row}</td>{q.options.map((_, c) => <td key={c} className="px-2 text-center"><input type="radio" disabled={locked} name={`grid-${q.key}-${r}`} aria-label={`Row ${r + 1} correct column ${c + 1}`} checked={q.gcorrect[r] === c}
+                        onChange={() => { const g = [...q.gcorrect]; g[r] = c; setQ(q.key, { gcorrect: g }); }} /></td>)}</tr>))}</tbody></table>
+                    <p className="text-[12px] text-ink-500">Tick the correct column in each row; the marks are shared by the rows right.</p></div>}
+                </div>}
+                {q.kind === "scale" && <div className="flex flex-wrap items-center gap-2">
+                  <Select className="h-8 w-16" aria-label={`Question ${i + 1} scale from`} disabled={locked} value={q.smin} onChange={(e) => setQ(q.key, { smin: e.target.value })}>{["0", "1"].map((v) => <option key={v}>{v}</option>)}</Select>to
+                  <Select className="h-8 w-16" aria-label={`Question ${i + 1} scale to`} disabled={locked} value={q.smax} onChange={(e) => setQ(q.key, { smax: e.target.value })}>{["2", "3", "4", "5", "6", "7", "8", "9", "10"].map((v) => <option key={v}>{v}</option>)}</Select>
+                  <Input className="h-8 w-36" aria-label={`Question ${i + 1} low label`} disabled={locked} placeholder="Label (optional)" value={q.low} onChange={(e) => setQ(q.key, { low: e.target.value })} />
+                  <Input className="h-8 w-36" aria-label={`Question ${i + 1} high label`} disabled={locked} placeholder="Label (optional)" value={q.high} onChange={(e) => setQ(q.key, { high: e.target.value })} />
+                  {!isSurvey && <label className="flex items-center gap-1">Correct point<Input className="h-8 w-14" aria-label={`Question ${i + 1} correct point`} disabled={locked} placeholder="none" value={q.sAns} onChange={(e) => setQ(q.key, { sAns: e.target.value })} /></label>}
+                  {!isSurvey && q.sAns.trim() === "" && <span className="text-[12px] text-ink-500">No correct point: an opinion, not marked.</span>}
+                </div>}
+                {q.kind === "truefalse" && !isSurvey && <label className="flex items-center gap-2">Correct answer<Select className="h-8 w-28" aria-label={`Question ${i + 1} correct answer`} disabled={locked} value={q.tf ? "true" : "false"} onChange={(e) => setQ(q.key, { tf: e.target.value === "true" })}><option value="true">True</option><option value="false">False</option></Select></label>}
+                {q.kind === "number" && !isSurvey && <div className="flex flex-wrap gap-3"><label className="flex items-center gap-1">Answer<Input className="h-8 w-28" aria-label={`Question ${i + 1} answer`} disabled={locked} value={q.num} onChange={(e) => setQ(q.key, { num: e.target.value })} /></label>
                   <label className="flex items-center gap-1">give or take<Input className="h-8 w-20" aria-label={`Question ${i + 1} tolerance`} disabled={locked} value={q.tol} onChange={(e) => setQ(q.key, { tol: e.target.value })} /></label></div>}
-                {q.kind === "text" && <label className="block">Accepted answers, one per line (capitals and extra spaces do not matter)<Textarea className="mt-1" rows={2} aria-label={`Question ${i + 1} accepted answers`} disabled={locked} placeholder={"Tagore\nRabindranath Tagore"} value={q.accepted} onChange={(e) => setQ(q.key, { accepted: e.target.value })} /></label>}
-                {q.kind === "short" && <p className="text-ink-500">Students write an answer; you mark it after the test.</p>}
+                {q.kind === "text" && !isSurvey && <label className="block">Accepted answers, one per line (capitals and extra spaces do not matter)<Textarea className="mt-1" rows={2} aria-label={`Question ${i + 1} accepted answers`} disabled={locked} placeholder={"Tagore\nRabindranath Tagore"} value={q.accepted} onChange={(e) => setQ(q.key, { accepted: e.target.value })} /></label>}
+                {q.kind === "short" && !isSurvey && <p className="text-ink-500">Students write an answer; you mark it after the test.</p>}
                 {q.more && <div className="grid gap-2 sm:grid-cols-2">
                   <label>Help text under the question<Input className="mt-1 h-8" aria-label={`Question ${i + 1} help text`} disabled={locked} value={q.hint} onChange={(e) => setQ(q.key, { hint: e.target.value })} /></label>
                   <label>Feedback shown with the answer<Input className="mt-1 h-8" aria-label={`Question ${i + 1} feedback`} disabled={locked} placeholder="Why this is the answer" value={q.feedback} onChange={(e) => setQ(q.key, { feedback: e.target.value })} /></label>
                 </div>}
               </div>
               <div className="flex flex-wrap items-center gap-3 border-t border-hair pt-2">
-                <label className="flex items-center gap-1">Marks<Input className="h-8 w-14" aria-label={`Question ${i + 1} marks`} disabled={locked} value={q.marks} onChange={(e) => setQ(q.key, { marks: e.target.value })} /></label>
-                {q.kind !== "short" && <label className="flex items-center gap-1">Minus if wrong<Input className="h-8 w-14" aria-label={`Question ${i + 1} negative marks`} disabled={locked} value={q.negative} onChange={(e) => setQ(q.key, { negative: e.target.value })} /></label>}
+                {!isSurvey && <label className="flex items-center gap-1">Marks<Input className="h-8 w-14" aria-label={`Question ${i + 1} marks`} disabled={locked} value={q.marks} onChange={(e) => setQ(q.key, { marks: e.target.value })} /></label>}
+                {!isSurvey && q.kind !== "short" && q.kind !== "grid" && <label className="flex items-center gap-1">Minus if wrong<Input className="h-8 w-14" aria-label={`Question ${i + 1} negative marks`} disabled={locked} value={q.negative} onChange={(e) => setQ(q.key, { negative: e.target.value })} /></label>}
                 <label className="flex items-center gap-1"><input type="checkbox" disabled={locked} checked={q.required} onChange={(e) => setQ(q.key, { required: e.target.checked })} />Required</label>
                 <span className="ml-auto flex flex-wrap items-center gap-2 text-[12px]">
                   <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setQ(q.key, { more: !q.more })}>{q.more ? "Less" : "Help text, feedback"}</button>
@@ -213,7 +278,13 @@ export function TestBuilder({ pairs, initial }: { pairs: Pair[]; initial?: Initi
 }
 
 // The student takes the test: the server keeps the time; each answer is saved as it is chosen.
-export function TakeTest({ testId, needsCode = false }: { testId: number; needsCode?: boolean }) {
+// the device's location (null when refused or not available in time)
+const getPos = () => new Promise<Where>((res) => {
+  if (typeof navigator === "undefined" || !navigator.geolocation) { res(null); return; }
+  navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+});
+
+export function TakeTest({ testId, needsCode = false, location = "off" }: { testId: number; needsCode?: boolean; location?: "off" | "record" | "inside" }) {
   const [t, setT] = useState<Started | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -232,9 +303,17 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
   const inflight = useRef(new Set<Promise<unknown>>());
   const latest = useRef(new Map<number, unknown>());
+  const pos = useRef<Where>(null);
+  const [needLoc, setNeedLoc] = useState(false);
   const open = (c?: string) => start(async () => {
-    const r = await startTest(testId, c);
-    if (!r.ok) { if (/access code/i.test(r.error)) { setAskCode(true); setErr(c ? r.error : null); } else setErr(r.error); return; }
+    if (location !== "off") pos.current = (await getPos()) ?? pos.current;
+    const r = await startTest(testId, c, pos.current);
+    if (!r.ok) {
+      if ("needLocation" in r) { setNeedLoc(true); setErr(r.error); return; }
+      if (/access code/i.test(r.error)) { setAskCode(true); setErr(c ? r.error : null); } else setErr(r.error);
+      return;
+    }
+    setNeedLoc(false);
     skew.current = new Date(r.data.now ?? Date.now()).getTime() - Date.now();
     setAnswers(r.data.answers ?? {}); setLeaves(r.data.leaves ?? 0); setAskCode(false); setErr(null);
     const p = Math.max(0, (r.data.pos ?? 1) - 1); setCur(r.data.one_per_page ? p : 0); setFloor(r.data.no_back ? p : 0);
@@ -270,6 +349,22 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
     tick(); const h = setInterval(tick, 1000); return () => clearInterval(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t]);
+  useEffect(() => {
+    if (!t || done || location === "off" || typeof navigator === "undefined" || !navigator.geolocation) return;
+    const w = navigator.geolocation.watchPosition((p) => { pos.current = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; }, () => { /* keeps the last */ }, { enableHighAccuracy: true, maximumAge: 20000 });
+    return () => navigator.geolocation.clearWatch(w);
+  }, [t, done, location]);
+  const curRef = useRef(0);
+  useEffect(() => { curRef.current = cur; }, [cur]);
+  useEffect(() => {
+    if (!t || done) return;
+    const beat = () => { if (!submitted.current) void pingTest(t.attempt, curRef.current + 1, document.visibilityState !== "hidden", pos.current); };
+    beat(); const h = setInterval(beat, 30000);
+    const onShow = () => { if (document.visibilityState === "visible") beat(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => { clearInterval(h); document.removeEventListener("visibilitychange", onShow); };
+  }, [t, done]);
+  useEffect(() => { if (t && !done && !submitted.current) void pingTest(t.attempt, cur + 1, true, pos.current); }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
   // leaving the page (another tab or app) is counted; past the teacher's limit the test is submitted
   useEffect(() => {
     if (!t || done) return;
@@ -289,7 +384,7 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
   const put = (qid: number, v: unknown) => { setAnswers((a) => ({ ...a, [qid]: v })); send(qid, v); };
   // typed answers: saved shortly after typing stops (and flushed before moving on or submitting)
   const type = (qid: number, v: unknown) => { setAnswers((a) => ({ ...a, [qid]: v })); latest.current.set(qid, v); const old = timers.current.get(qid); if (old) clearTimeout(old); timers.current.set(qid, setTimeout(() => { timers.current.delete(qid); send(qid, v); }, 800)); };
-  const has = (qid: number) => { const v = answers[qid]; return v != null && v !== "" && !(Array.isArray(v) && v.length === 0); };
+  const has = (qid: number) => { const v = answers[qid]; return v != null && v !== "" && !(Array.isArray(v) && (v.length === 0 || v.some((x) => x === null))); };
   const flag = (qid: number) => { const n = new Set(review); if (n.has(qid)) n.delete(qid); else n.add(qid); setReview(n); try { localStorage.setItem(`ct-review-${attempt}`, JSON.stringify([...n])); } catch { /* fine */ } };
   const go = (i: number) => start(async () => {
     if (!t) return;
@@ -298,7 +393,7 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
       // one question further at a time; the server then hands out the next question
       if (!saved) return;
       const r = await testAdvance(attempt, cur + 2); if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-      const n = await startTest(testId); if (!n.ok) { setMsg({ ok: false, text: n.error }); return; }
+      const n = await startTest(testId, undefined, pos.current); if (!n.ok) { setMsg({ ok: false, text: n.error }); return; }
       setT(n.data); setFloor(cur + 1); setCur(cur + 1); return;
     }
     if (t.one_per_page) void testAdvance(attempt, i + 1);   // to come back to the furthest question after a reload
@@ -313,6 +408,13 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
         <Button disabled={pending || !code.trim()} onClick={() => open(code)}>Start the test</Button></div>
       {err && <p role="alert" className="text-[13px] text-down">{err}</p>}
       <Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] underline">Back</Link>
+    </CardBody></Card>);
+  if (needLoc && !t) return (
+    <Card><CardBody className="space-y-2 text-[14px]">
+      <p className="font-medium text-ink-900">This test needs your location.</p>
+      {err && <p role="alert" className="text-[13px] text-down">{err}</p>}
+      <p className="text-[13px] text-ink-700">Allow location for this site in your browser (the lock or settings icon next to the address), turn on location on your phone, then try again.</p>
+      <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking where you are…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#0F6CBD] underline">Back</Link></div>
     </CardBody></Card>);
   if (err && !t) return <p role="alert" className="text-[13px] text-down">{err} <Link href="/dashboard/tests" className="text-[#0F6CBD] underline">Back</Link></p>;
   if (!t) return <p className="text-[13px] text-ink-500">Opening the test…</p>;
@@ -329,8 +431,8 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
   const shown = t.one_per_page ? [qsAll[cur]] : qsAll;
   const askSubmit = () => {
     const unanswered = count - answered;
-    const text = missing.length ? `Required question${missing.length === 1 ? "" : "s"} not answered: ${missing.map((q) => qsAll.indexOf(q) + 1).join(", ")}. Submit anyway?`
-      : unanswered ? `${unanswered} question${unanswered === 1 ? " is" : "s are"} not answered. Submit the test? You can't change answers afterwards.` : "Submit the test? You can't change answers afterwards.";
+    if (missing.length) { setMsg({ ok: false, text: `Answer the required question${missing.length === 1 ? "" : "s"} (marked *) first: ${missing.map((q) => qsAll.indexOf(q) + 1).join(", ")}.` }); return; }
+    const text = unanswered ? `${unanswered} question${unanswered === 1 ? " is" : "s are"} not answered. Submit the test? You can't change answers afterwards.` : "Submit the test? You can't change answers afterwards.";
     if (confirm(text)) submit();
   };
   return (
@@ -371,7 +473,8 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
         {t.one_per_page && cur > 0 && !t.no_back && <Button variant="ghost" disabled={pending} onClick={() => go(cur - 1)}>Previous</Button>}
         {t.one_per_page && cur < count - 1 && <Button variant="subtle" disabled={pending} onClick={() => {
           const q = qsAll[cur];
-          if (t.no_back && !confirm(`${q?.required && !has(q.id) ? "This question is required and not answered. " : ""}Move on? You cannot come back to this question.`)) return;
+          if (q?.required && !has(q.id)) { setMsg({ ok: false, text: "This question is required: answer it to move on." }); return; }
+          if (t.no_back && !confirm("Move on? You cannot come back to this question.")) return;
           go(cur + 1);
         }}>Next</Button>}
         {(!t.one_per_page || cur === count - 1 || !t.no_back) && <Button disabled={pending} onClick={askSubmit}>Submit the test</Button>}
@@ -386,6 +489,20 @@ function Answer({ q, i, value, put, type }: { q: TakeQ; i: number; value: unknow
   if (q.kind === "single") return <div className="space-y-1">{order.map((k) => <label key={k} className="flex items-center gap-2 rounded-sm px-1 py-0.5 hover:bg-panel"><input type="radio" name={`q${q.id}`} checked={value === k} onChange={() => put(q.id, k)} />{q.options[k]}</label>)}</div>;
   if (q.kind === "multi") { const cur = (value as number[] | undefined) ?? []; return <div className="space-y-1">{order.map((k) => <label key={k} className="flex items-center gap-2 rounded-sm px-1 py-0.5 hover:bg-panel"><input type="checkbox" checked={cur.includes(k)} onChange={(e) => put(q.id, e.target.checked ? [...cur, k] : cur.filter((y) => y !== k))} />{q.options[k]}</label>)}</div>; }
   if (q.kind === "dropdown") return <Select className="w-72" aria-label={`Answer to question ${i + 1}`} value={value == null ? "" : String(value)} onChange={(e) => put(q.id, e.target.value === "" ? null : Number(e.target.value))}><option value="">Choose</option>{order.map((k) => <option key={k} value={k}>{q.options[k]}</option>)}</Select>;
+  if (q.kind === "scale") {
+    const lo = q.config?.min ?? 1, hi = q.config?.max ?? 5;
+    return (<div className="flex flex-wrap items-end gap-3">{q.config?.low && <span className="text-[12px] text-ink-500">{q.config.low}</span>}
+      {Array.from({ length: hi - lo + 1 }, (_, k) => lo + k).map((v) => (
+        <label key={v} className="flex flex-col items-center gap-0.5 text-[12px]"><span className="tabular">{v}</span><input type="radio" name={`q${q.id}`} aria-label={`${v}`} checked={value === v} onChange={() => put(q.id, v)} /></label>))}
+      {q.config?.high && <span className="text-[12px] text-ink-500">{q.config.high}</span>}</div>);
+  }
+  if (q.kind === "grid") {
+    const cur = (value as (number | null)[] | undefined) ?? (q.config?.rows ?? []).map(() => null);
+    return (<div className="overflow-x-auto"><table className="text-[13px]"><thead><tr><th />{q.options.map((o, c) => <th key={c} className="px-2 text-[12px] font-normal text-ink-700">{o}</th>)}</tr></thead>
+      <tbody>{(q.config?.rows ?? []).map((row, r) => (
+        <tr key={r} className="border-t border-hair"><td className="py-1 pr-3">{row}</td>{q.options.map((o, c) => (
+          <td key={c} className="px-2 text-center"><input type="radio" name={`q${q.id}-${r}`} aria-label={`${row}: ${o}`} checked={cur[r] === c} onChange={() => { const n = [...cur]; n[r] = c; put(q.id, n); }} /></td>))}</tr>))}</tbody></table></div>);
+  }
   if (q.kind === "truefalse") return <div className="space-y-1">{["True", "False"].map((o) => <label key={o} className="flex items-center gap-2"><input type="radio" name={`q${q.id}`} checked={value === (o === "True")} onChange={() => put(q.id, o === "True")} />{o}</label>)}</div>;
   if (q.kind === "number") return <Input className="w-40" inputMode="decimal" aria-label={`Answer to question ${i + 1}`} defaultValue={value != null ? String(value) : ""} onChange={(e) => { const v = e.target.value.trim(); type(q.id, v === "" || !Number.isFinite(Number(v)) ? null : Number(v)); }} />;
   if (q.kind === "text") return <Input className="w-full max-w-md" maxLength={300} aria-label={`Answer to question ${i + 1}`} placeholder="Your answer" defaultValue={(value as string) ?? ""} onChange={(e) => type(q.id, e.target.value)} />;
@@ -402,6 +519,7 @@ export function Review({ attemptId, canMark }: { attemptId: number; canMark: boo
   useEffect(load, [attemptId]);
   if (!r) return <p className="text-[13px] text-ink-500">Loading…</p>;
   const show = (q: { kind: string; options: string[] }, v: unknown) => v == null ? "No answer" : q.kind === "single" || q.kind === "dropdown" ? q.options[Number(v)] : q.kind === "multi" ? (v as number[]).map((k) => q.options[k]).join(", ")
+    : q.kind === "grid" && Array.isArray(v) ? (v as (number | null)[]).map((c, r) => `${(q as { config?: QConfig }).config?.rows?.[r] ?? r + 1}: ${c == null ? "-" : q.options[c]}`).join("; ")
     : q.kind === "truefalse" ? (v ? "True" : "False") : q.kind === "number" ? String((v as { value?: number }).value ?? v) : q.kind === "text" && Array.isArray(v) ? (v as string[]).join(" or ") : String(v);
   const passed = r.pass_marks != null && r.score != null && !r.to_mark ? Number(r.score) >= Number(r.pass_marks) : null;
   return (
@@ -417,7 +535,7 @@ export function Review({ attemptId, canMark }: { attemptId: number; canMark: boo
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {q.image_url && <img src={q.image_url} alt={`Picture for question ${i + 1}`} className="my-1 max-h-48 rounded-sm border border-hair" />}
           <p>Answer given: {show(q, q.given)}</p>
-          {q.kind !== "short" && <p className="text-ink-700">Correct: {show(q, q.answer)}</p>}
+          {q.kind !== "short" && q.answer != null && <p className="text-ink-700">Correct: {show(q, q.answer)}</p>}
           {q.feedback && <p className="mt-1 rounded-sm bg-panel px-2 py-1 text-ink-700">{q.feedback}</p>}
           <p className={q.got == null ? "text-ink-500" : Number(q.got) > 0 ? "text-up" : "text-down"}>{q.got == null ? "Not marked yet" : `${Number(q.got)} of ${Number(q.marks)}`}</p>
           {canMark && q.kind === "short" && <div className="mt-1 flex items-center gap-2"><Input className="h-8 w-20" aria-label={`Marks for question ${i + 1}`} value={marks[q.id] ?? (q.got != null ? String(q.got) : "")} onChange={(e) => setMarks({ ...marks, [q.id]: e.target.value })} />
@@ -456,10 +574,17 @@ export function TestSummary({ testId }: { testId: number }) {
           <Card key={q.id}><CardBody className="space-y-2">
             <p className="font-medium text-ink-900">{i + 1}. {q.prompt}</p>
             <p className="text-[12px] text-ink-500">{q.answered} of {q.seen} answered · {q.kind === "short" ? `average ${q.average ?? "-"} of ${Number(q.marks)}` : `${q.full} got full marks (${q.seen ? Math.round((100 * q.full) / q.seen) : 0}%)`}</p>
-            {q.choices && q.kind !== "truefalse" && <div className="space-y-1">{q.options.map((o, k) => (
-              <div key={k} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-2"><span className={correct(k) ? "font-medium text-up" : ""}>{o}{correct(k) ? " ✓" : ""}</span>{bar(q.choices![k] ?? 0, q.seen, correct(k))}</div>))}</div>}
+            {q.choices && CHOICE(q.kind as Kind) && <div className="space-y-1">{q.options.map((o, k) => (
+              <div key={k} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-2"><span className={correct(k) ? "font-medium text-up" : ""}>{o}{correct(k) ? " ✓" : ""}</span>{bar(Number(q.choices![k] ?? 0), q.seen, correct(k))}</div>))}</div>}
+            {q.choices && q.kind === "scale" && <div className="space-y-1">{(q.choices as number[]).map((n, k) => { const v = (q.config?.min ?? 1) + k; return (
+              <div key={k} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-2"><span className={q.answer === v ? "font-medium text-up" : ""}>{v}{k === 0 && q.config?.low ? ` (${q.config.low})` : ""}{v === q.config?.max && q.config?.high ? ` (${q.config.high})` : ""}</span>{bar(n, q.seen, q.answer === v)}</div>); })}</div>}
+            {q.choices && q.kind === "grid" && <div className="overflow-x-auto"><table className="text-[12px]"><thead><tr><th />{q.options.map((o, c) => <th key={c} className="px-2 font-normal text-ink-700">{o}</th>)}</tr></thead>
+              <tbody>{(q.choices as number[][]).map((row, r) => (
+                <tr key={r} className="border-t border-hair"><td className="py-1 pr-3">{q.config?.rows?.[r]}</td>{row.map((n, c) => {
+                  const ok = Array.isArray(q.answer) && (q.answer as number[])[r] === c;
+                  return <td key={c} className={`px-2 text-center tabular ${ok ? "font-semibold text-up" : ""}`}>{n}</td>; })}</tr>))}</tbody></table></div>}
             {q.choices && q.kind === "truefalse" && <div className="space-y-1">{["True", "False"].map((o, k) => (
-              <div key={o} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-2"><span className={(q.answer === true) === (k === 0) ? "font-medium text-up" : ""}>{o}</span>{bar(q.choices![k] ?? 0, q.seen, (q.answer === true) === (k === 0))}</div>))}</div>}
+              <div key={o} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-2"><span className={(q.answer === true) === (k === 0) ? "font-medium text-up" : ""}>{o}</span>{bar(Number(q.choices![k] ?? 0), q.seen, (q.answer === true) === (k === 0))}</div>))}</div>}
             {q.common && q.common.length > 0 && <div><p className="text-[12px] text-ink-500">Most common answers</p><ul className="mt-0.5 space-y-0.5">{q.common.map(([a, n]) => <li key={a} className="flex gap-2"><span className="w-10 text-right tabular text-ink-500">{n}×</span><span>{a}</span></li>)}</ul></div>}
           </CardBody></Card>);
       })}
@@ -479,4 +604,82 @@ export function ResultsCsv({ title, rows }: { title: string; rows: { student_nam
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${title.replace(/[^\w\- ]+/g, "").trim() || "results"}.csv`; a.click(); URL.revokeObjectURL(a.href);
   };
   return <Button size="sm" variant="ghost" disabled={!rows.length} onClick={download}>Download as a spreadsheet</Button>;
+}
+
+const ago = (iso: string | null) => { if (!iso) return ""; const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000)); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)} min ago` : new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+const mins = (sec: number | null) => (sec == null ? "" : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`);
+const EVENT: Record<string, string> = { start: "Started", resume: "Opened again", leave: "Left the test page", return: "Came back to the page", outside: "Went outside the exam area", inside: "Back inside the exam area",
+  auto_submit: "Submitted automatically", submit: "Submitted", location_off: "Location stopped" };
+const device = (ua: string | null) => !ua ? "" : /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android phone" : /Windows/.test(ua) ? "Windows computer" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux computer" : "Other device";
+
+// Watching a test: live for the subject's teachers and the invigilators (refreshes every 15 seconds); the summary per
+// student for the examinations department. Each row opens the student's timeline.
+export function TestMonitor({ testId, title, live, locationMode, survey = false }: { testId: number; title: string; live: boolean; locationMode: string; survey?: boolean }) {
+  const [rows, setRows] = useState<MonitorRow[] | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  const [events, setEvents] = useState<{ at: string; kind: string; data: Record<string, unknown> }[]>([]);
+  const [filter, setFilter] = useState("all");
+  const [, tick] = useState(0);
+  useEffect(() => {
+    let stop = false;
+    const load = () => void monitorTest(testId).then((r) => { if (!stop) setRows(r ?? []); });
+    load();
+    if (!live) return () => { stop = true; };
+    const h = setInterval(() => { if (document.visibilityState === "visible") load(); tick((n) => n + 1); }, 15000);
+    return () => { stop = true; clearInterval(h); };
+  }, [testId, live]);
+  useEffect(() => { if (open) void testEvents(open).then(setEvents); }, [open, rows]);
+  if (!rows) return <p className="text-[13px] text-ink-500">Loading…</p>;
+  const loc = locationMode !== "off";
+  const count = (f: (r: MonitorRow) => boolean) => rows.filter(f).length;
+  const groups: [string, string, (r: MonitorRow) => boolean][] = [
+    ["all", "All", () => true], ["not_started", "Not started", (r) => r.status === "not_started"], ["in_progress", "Writing now", (r) => r.status === "in_progress"],
+    ["submitted", "Submitted", (r) => r.status === "submitted"], ["offline", "Not seen for a while", (r) => r.status === "in_progress" && !r.online],
+    ["left", "Left the page", (r) => (r.leaves ?? 0) > 0], ...(loc ? [["outside", "Outside the area", (r: MonitorRow) => r.inside === false || (r.outside_count ?? 0) > 0 || r.start_inside === false] as [string, string, (r: MonitorRow) => boolean]] : []),
+  ];
+  const shown = rows.filter(groups.find((g) => g[0] === filter)?.[2] ?? (() => true));
+  const csv = () => {
+    const esc = (v: unknown) => { let x = v == null ? "" : String(v); if (typeof v === "string" && /^[=+\-@\t\r]/.test(x)) x = `'${x}`; return /[",\r\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
+    const head = ["Student", "Roll", "Section", "Status", "Started", "Submitted", "Time taken (min)", "Answered", "Questions", "Left the page", "Times outside the area", "Started inside the area", "Distance outside (m)", "Network address", "Device", "Score", "Out of", "Submitted automatically"];
+    const lines = rows.map((r) => [r.student_name, r.roll_no, r.section, r.status.replace("_", " "), r.started_at ? new Date(r.started_at).toLocaleString("en-IN") : "", r.submitted_at ? new Date(r.submitted_at).toLocaleString("en-IN") : "",
+      r.seconds_used != null ? (r.seconds_used / 60).toFixed(1) : "", r.answered, r.questions, r.leaves, r.outside_count, r.start_inside == null ? "" : r.start_inside ? "yes" : "no", r.start_dist, r.ip, device(r.device), r.score, r.total,
+      r.auto_reason === "time" ? "time up" : r.auto_reason === "leaves" ? "left the page too often" : ""].map(esc).join(","));
+    const blob = new Blob(["\ufeff" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${title.replace(/[^\w\- ]+/g, "").trim() || "test"} - students.csv`; a.click(); URL.revokeObjectURL(a.href);
+  };
+  return (
+    <div className="space-y-3 text-[13px]">
+      <div className="flex flex-wrap items-center gap-1.5">{groups.map(([k, l, f]) => (
+        <button key={k} type="button" onClick={() => setFilter(k)} className={`rounded-sm border px-2.5 py-1 ${filter === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l} ({count(f)})</button>))}
+        <span className="ml-auto flex items-center gap-2 text-[12px] text-ink-500">{live ? "Live: refreshes every 15 seconds" : "Summary"}<Button size="sm" variant="ghost" onClick={csv}>Download as a spreadsheet</Button></span></div>
+      <Card><CardBody className="overflow-x-auto p-0">
+        <table className="w-full min-w-[56rem]"><thead><tr className="text-left text-[12px] text-ink-500">
+          <th className="px-3 py-2 font-normal">Student</th><th className="px-2 font-normal">Status</th>{live && <th className="px-2 font-normal">On question</th>}<th className="px-2 font-normal">Answered</th>
+          <th className="px-2 font-normal">Time taken</th><th className="px-2 font-normal">Left the page</th>{loc && <th className="px-2 font-normal">Location</th>}<th className="px-2 font-normal">Device</th>{!survey && <th className="px-2 font-normal">Score</th>}</tr></thead>
+          <tbody>{shown.map((r) => (<Fragment key={r.student_id}>
+            <tr key={r.student_id} className={`border-t border-hair ${r.attempt_id ? "cursor-pointer hover:bg-panel" : ""}`} onClick={() => r.attempt_id && setOpen(open === r.attempt_id ? null : r.attempt_id)}>
+              <td className="px-3 py-1.5"><b>{r.student_name}</b><span className="block text-[11px] text-ink-500">{r.section}{r.roll_no ? ` · roll ${r.roll_no}` : ""}{r.attempts > 1 ? ` · attempt ${r.attempt_no}` : ""}</span></td>
+              <td className="px-2">{r.status === "not_started" ? <span className="text-ink-500">not started</span> : r.status === "submitted"
+                ? <span className="text-up">submitted{r.auto_reason ? <span className="text-[#7A4A00]"> ({r.auto_reason === "time" ? "time up" : "left too often"})</span> : null}</span>
+                : <span className={r.online ? "font-medium text-[#0F6CBD]" : "text-[#7A4A00]"}>{r.online ? (r.on_page ? "writing" : "page in background") : `not seen ${ago(r.last_seen)}`}</span>}</td>
+              {live && <td className="px-2 tabular">{r.status === "in_progress" && r.viewing ? `${r.viewing} of ${r.questions}` : ""}</td>}
+              <td className="px-2 tabular">{r.attempt_id ? `${r.answered ?? 0} of ${r.questions ?? 0}` : ""}</td>
+              <td className="px-2 tabular">{mins(r.seconds_used)}</td>
+              <td className={`px-2 tabular ${(r.leaves ?? 0) > 0 ? "font-medium text-[#7A4A00]" : ""}`}>{r.attempt_id ? `${r.leaves ?? 0}×` : ""}</td>
+              {loc && <td className="px-2">{!r.attempt_id ? "" : r.inside == null && r.start_inside == null ? <span className="text-ink-500">not shared</span>
+                : <span className={r.inside === false || (r.outside_count ?? 0) > 0 ? "text-down" : "text-up"}>{r.inside === false ? `outside (${r.dist ?? "?"} m)` : "inside"}{(r.outside_count ?? 0) > 0 ? ` · went out ${r.outside_count}×` : ""}</span>}
+                {r.lat != null && r.lng != null && <a href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=17/${r.lat}/${r.lng}`} target="_blank" rel="noopener noreferrer" className="ml-1 text-[11px] text-[#0F6CBD] hover:underline" onClick={(e) => e.stopPropagation()}>map</a>}</td>}
+              <td className="px-2 text-[12px] text-ink-700">{device(r.device)}</td>
+              {!survey && <td className="px-2 tabular">{r.status === "submitted" && r.score != null ? `${Number(r.score)} / ${Number(r.total)}` : ""}</td>}
+            </tr>
+            {open === r.attempt_id && <tr key={`${r.student_id}-t`} className="bg-panel"><td colSpan={9} className="px-3 py-2">
+              <p className="mb-1 text-[12px] text-ink-500">Started {r.started_at ? new Date(r.started_at).toLocaleString("en-IN") : ""}{r.ip ? ` · network address ${r.ip}` : ""}{r.accuracy != null ? ` · location accurate to about ${r.accuracy} m` : ""}</p>
+              <ol className="space-y-0.5">{events.map((e, k) => <li key={k} className="flex gap-3"><span className="w-20 shrink-0 tabular text-ink-500">{new Date(e.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+                <span>{EVENT[e.kind] ?? e.kind}{e.data?.dist != null && e.kind === "outside" ? ` (${String(e.data.dist)} m outside${e.data.zone ? ` ${String(e.data.zone)}` : ""})` : ""}{e.data?.count != null ? ` (${String(e.data.count)}×)` : ""}{e.kind === "start" && e.data?.inside === false ? " outside the area" : ""}</span></li>)}</ol>
+            </td></tr>}
+          </Fragment>))}</tbody></table>
+      </CardBody></Card>
+      {live && <p className="text-[12px] text-ink-500">&quot;Not seen for a while&quot; means the student&apos;s page has not checked in for over a minute: closed, offline or the phone locked. Location comes from the student&apos;s device and can be off by some metres.</p>}
+    </div>
+  );
 }

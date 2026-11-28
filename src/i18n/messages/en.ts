@@ -546,6 +546,7 @@ const en = {
     messages: "Messages and alerts",
     positions: "Roles and positions",
     attendanceRules: "Attendance lock and holds",
+    examAreas: "Exam areas",
     evaluation: "Evaluation and grading",
     programmes: "Programmes and courses",
     payments: "Online payment",

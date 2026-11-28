@@ -126,8 +126,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
       <AttendanceShortage rows={(att.data ?? []) as unknown as AttRow[]} minimum={minimum} waiting={waiting} />
       {(() => {
         const exams = isExamsDept(session);
-        const mine = new Set(allot.filter((a) => a.staff_id === session.staffId && !a.component && !a.batch && !a.is_class_teacher).map((a) => a.subject_id));
-        const rules = subjRows.filter((x) => exams || mine.has(x.id)).sort((a, b) => a.name.localeCompare(b.name));
+        const rules = subjRows.filter(() => exams).sort((a, b) => a.name.localeCompare(b.name));
         return rules.length ? <SubjectRules key={section.id} schoolMinimum={minimum} isExams={exams} subjects={rules.map((x) => ({ id: x.id, name: x.name, parts: x.components ?? ["theory"], count: x.parts_count, minimum: x.attendance_minimum, partMin: x.part_minimum ?? {}, byExams: x.minimum_by_exams }))} /> : null;
       })()}
     </div>
