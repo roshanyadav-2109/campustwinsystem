@@ -61,7 +61,7 @@ export function CourseOffice({ semesterId, electives, pending: waiting, canEdit,
   );
 }
 
-export function MyCourses({ semesterId, studentId, courses }: { semesterId: number; studentId: number; courses: MyCourse[] }) {
+export function MyCourses({ semesterId, studentId, courses, locked = false }: { semesterId: number; studentId: number; courses: MyCourse[]; locked?: boolean }) {
   const { msg, pending, run } = useAct();
   const core = courses.filter((c) => !c.group);
   const groups = [...new Set(courses.filter((c) => c.group).map((c) => c.group!))];
@@ -74,7 +74,7 @@ export function MyCourses({ semesterId, studentId, courses }: { semesterId: numb
         <CardBody className="p-0">
           <table className="w-full text-[13px]"><tbody>{core.map((c) => (
             <tr key={c.id} className="border-t border-hair first:border-t-0"><td className="px-4 py-1.5 font-medium">{c.code}</td><td className="px-4 py-1.5">{c.name}</td><td className="px-4 py-1.5 text-right tabular">{Number(c.credits)} cr</td>
-              <td className="px-4 py-1.5">{c.status === "approved" ? <span className="text-up">Registered</span> : c.status ? "Waiting for approval" : <span className="text-ink-500">Not yet registered by the office</span>}</td></tr>))}
+              <td className="px-4 py-1.5">{c.status === "approved" ? <span className="text-up">Registered</span> : c.status ? "Waiting for approval" : <span className="text-ink-500">Added when you register for the semester</span>}</td></tr>))}
           </tbody></table>
         </CardBody>
       </Card>
@@ -90,8 +90,8 @@ export function MyCourses({ semesterId, studentId, courses }: { semesterId: numb
                   <span className="text-ink-500">{c.seats != null ? `${Math.max(c.seats - c.used, 0)} seats left` : ""}</span>
                   {c.status ? <>
                     <span className="text-up">{c.status === "approved" ? "Registered" : "Chosen, waiting for approval"}</span>
-                    <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => dropCourse(semesterId, studentId, c.id))}>Drop</Button></>
-                    : <Button size="sm" disabled={pending || full} onClick={() => run(() => chooseCourse(semesterId, studentId, c.id))}>{full ? "Full" : "Choose"}</Button>}
+                    {c.status !== "approved" && !locked && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => dropCourse(semesterId, studentId, c.id))}>Drop</Button>}</>
+                    : !locked && <Button size="sm" disabled={pending || full} onClick={() => run(() => chooseCourse(semesterId, studentId, c.id))}>{full ? "Full" : "Choose"}</Button>}
                 </li>
               );
             })}</ul>

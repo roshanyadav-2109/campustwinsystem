@@ -1,0 +1,73 @@
+-- Self-test for 0213 on Meridian (11, a college): the office opens semester registration; a student cannot choose an
+-- elective before registering; an office hold stops registration (with the reason) and releasing it lets them
+-- register; registering adds the core courses; a plain teacher cannot approve; the class teacher approves the whole
+-- slip (courses approved too); the board shows the statuses. Rolled back.
+begin;
+do $$ declare ou uuid := gen_random_uuid(); cu uuid := gen_random_uuid(); tu uuid := gen_random_uuid(); su uuid := gen_random_uuid();
+  v_of bigint; v_ct bigint; v_t bigint; s public.semester; v_stu bigint; v_sec bigint; v_prog bigint; v_no int; v_core bigint; v_el bigint; j jsonb; n int; v_status text;
+begin
+  select * into s from public.semester where school_id = 11 and is_current;
+  -- a student in a programme class with no overdue fees or books
+  select e.student_id, e.section_id, c.programme_id, (2 * c.year_no - case when s.kind = 'odd' then 1 else 0 end)::int into v_stu, v_sec, v_prog, v_no
+  from public.student_enrollment e join public.section sec on sec.id = e.section_id join public.class c on c.id = sec.class_id
+  where e.academic_year_id = s.academic_year_id and e.status = 'active' and sec.school_id = 11 and c.programme_id is not null and c.year_no is not null
+    and public.overdue_fees(e.student_id, (now() at time zone 'Asia/Kolkata')::date) = 0
+    and not exists (select 1 from public.library_issue i where i.student_id = e.student_id and i.returned_on is null and i.due_on < current_date)
+  limit 1;
+  if v_stu is null then raise exception 'FAIL no student to test with'; end if;
+  delete from public.course_registration where semester_id = s.id and student_id = v_stu;
+  -- one core and one elective course in the student's semester
+  insert into public.course (school_id, code, name, credits) values (11, 'QASR1', 'QA Core Course', 4) returning id into v_core;
+  insert into public.programme_course (school_id, programme_id, course_id, semester_no) values (11, v_prog, v_core, v_no) returning id into v_core;
+  insert into public.course (school_id, code, name, credits) values (11, 'QASR2', 'QA Elective Course', 3) returning id into v_el;
+  insert into public.programme_course (school_id, programme_id, course_id, semester_no, elective_group) values (11, v_prog, v_el, v_no, 'QA group') returning id into v_el;
+
+  insert into auth.users (id, email, aud, role) select x, 'qa-sr-' || x || '@example.com', 'authenticated', 'authenticated' from unnest(array[ou, cu, tu, su]) x;
+  insert into public.staff (school_id, full_name, email, role) values (11, 'QA Office', 'qa-sr-o@example.com', 'office') returning id into v_of;
+  insert into public.staff (school_id, full_name, email, role) values (11, 'QA Advisor', 'qa-sr-c@example.com', 'class_teacher') returning id into v_ct;
+  insert into public.staff (school_id, full_name, email, role) values (11, 'QA Teacher', 'qa-sr-t@example.com', 'subject_teacher') returning id into v_t;
+  update public.teacher_allotment set staff_id = v_ct where section_id = v_sec and academic_year_id = s.academic_year_id and is_class_teacher;
+  if not found then insert into public.teacher_allotment (school_id, staff_id, section_id, academic_year_id, is_class_teacher) values (11, v_ct, v_sec, s.academic_year_id, true); end if;
+  insert into public.profile (id, role, full_name, school_id, staff_id) values (ou, 'staff', 'QA Office', 11, v_of), (cu, 'staff', 'QA Advisor', 11, v_ct), (tu, 'staff', 'QA Teacher', 11, v_t);
+  insert into public.profile (id, role, full_name, school_id, student_id) values (su, 'student', 'QA Student', 11, v_stu);
+
+  perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
+  n := public.open_semester_registration(s.id, current_date - 1, current_date + 10, current_date + 15, 500);
+  if n < 1 then raise exception 'FAIL nobody opened'; end if;
+  perform public.set_registration_hold(s.id, v_stu, 'QA documents pending');
+  reset role;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
+  begin perform public.register_course(s.id, v_stu, v_el); raise exception 'FAIL chose an elective before registering'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  j := public.register_for_semester(v_stu, s.id);
+  if j ->> 'status' <> 'held' or (j -> 'holds' ->> 0) not like 'Office hold: QA documents%' then raise exception 'FAIL hold: %', j; end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
+  perform public.set_registration_hold(s.id, v_stu, null);
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
+  j := public.register_for_semester(v_stu, s.id);
+  if j ->> 'status' <> 'registered' then raise exception 'FAIL not registered: %', j; end if;
+  perform public.register_course(s.id, v_stu, v_el);
+  if (public.my_semester_registration(v_stu, s.id) ->> 'status') <> 'registered' then raise exception 'FAIL my registration'; end if;
+  reset role;
+  if not exists (select 1 from public.course_registration where semester_id = s.id and student_id = v_stu and programme_course_id = v_core and status = 'registered') then raise exception 'FAIL core course not added'; end if;
+
+  -- a plain teacher cannot approve; the class teacher approves the whole slip
+  perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
+  if public.approve_semester_registrations(s.id, array[v_stu]) <> 0 then raise exception 'FAIL a plain teacher approved'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', cu, 'role', 'authenticated')::text, true); set local role authenticated;
+  select status into v_status from public.semester_registration_board(s.id, v_sec) b where b.student_id = v_stu;
+  if v_status <> 'registered' then raise exception 'FAIL board before: %', v_status; end if;
+  if public.approve_semester_registrations(s.id, array[v_stu]) <> 1 then raise exception 'FAIL the advisor could not approve'; end if;
+  select status into v_status from public.semester_registration_board(s.id, v_sec) b where b.student_id = v_stu;
+  reset role;
+  if v_status <> 'approved' then raise exception 'FAIL board after: %', v_status; end if;
+  if exists (select 1 from public.course_registration where semester_id = s.id and student_id = v_stu and status = 'registered') then raise exception 'FAIL courses not approved with the slip'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
+  begin perform public.register_course(s.id, v_stu, v_el); raise exception 'FAIL changed after approval'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  reset role;
+  raise notice 'semester registration ok';
+end $$;
+rollback;
