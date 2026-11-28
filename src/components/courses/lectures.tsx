@@ -8,7 +8,7 @@ import { markLecture, markCourseLecture } from "@/app/dashboard/lectures/actions
 import { askRelaxation } from "@/app/dashboard/relaxations/actions";
 import { AskButton } from "@/components/courses/relaxations";
 
-export type AttRow = { student_id: number; student_name: string; subject_id: number; subject: string; held: number; attended: number; percent: number; short: boolean; condoned: boolean };
+export type AttRow = { student_id: number; student_name: string; subject_id: number; subject: string; held: number; attended: number; percent: number; short: boolean; condoned: boolean; needs?: number };
 const todayIST = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
 function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
@@ -87,12 +87,12 @@ export function AttendanceShortage({ rows, minimum, waiting }: { rows: AttRow[];
   const short = rows.filter((r) => r.short);
   return (
     <Card>
-      <CardHeader title={`Below ${minimum}% (${short.filter((r) => !r.condoned).length})`} action={<span className="text-[12px] text-ink-500">{rows.length ? `${new Set(rows.map((r) => r.student_id)).size} students, ${new Set(rows.map((r) => r.subject_id)).size} courses marked` : "No lectures marked yet"}</span>} />
+      <CardHeader title={`Short of the minimum (${short.filter((r) => !r.condoned).length})`} action={<span className="text-[12px] text-ink-500">{rows.length ? `${new Set(rows.map((r) => r.student_id)).size} students, ${new Set(rows.map((r) => r.subject_id)).size} courses marked` : "No lectures marked yet"}</span>} />
       <CardBody className="p-0">
         {short.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody is short.</p> : (
           <table className="w-full text-[13px]"><tbody>{short.map((r) => (
             <tr key={`${r.student_id}-${r.subject_id}`} className="border-t border-hair first:border-t-0">
-              <td className="px-4 py-1.5 font-medium">{r.student_name}</td><td className="px-4 py-1.5">{r.subject}</td>
+              <td className="px-4 py-1.5 font-medium">{r.student_name}</td><td className="px-4 py-1.5">{r.subject}{r.needs != null && Number(r.needs) !== minimum ? <span className="text-ink-500"> · needs {Number(r.needs)}%</span> : null}</td>
               <td className="px-4 py-1.5 text-right tabular">{r.attended}/{r.held}</td><td className="px-4 py-1.5 text-right tabular text-down">{Number(r.percent)}%</td>
               <td className="px-4 py-1.5">{r.condoned ? <span className="text-up">Relaxed</span> : waiting.includes(`${r.student_id}-${r.subject_id}`) ? <span className="text-ink-500">Waiting for approval</span> : <AskButton label="Ask to relax" ariaLabel={`Reason for ${r.student_name}`} send={(reason) => askRelaxation({ kind: "attendance", studentId: r.student_id, subjectId: r.subject_id, reason })} />}</td>
             </tr>))}</tbody></table>
@@ -111,7 +111,7 @@ export function MyAttendance({ rows, minimum, waiting = [] }: { rows: AttRow[]; 
           <tr key={r.subject_id} className="border-t border-hair first:border-t-0">
             <td className="px-4 py-2 font-medium">{r.subject}</td><td className="px-4 py-2 text-right tabular">{r.attended} of {r.held}</td>
             <td className={`px-4 py-2 text-right tabular ${r.short && !r.condoned ? "text-down" : "text-up"}`}>{Number(r.percent)}%</td>
-            <td className="px-4 py-2 text-[12px] text-ink-500">{r.short ? (r.condoned ? "relaxed" : waiting.includes(`${r.student_id}-${r.subject_id}`) ? "relaxation under consideration" : `below ${minimum}%: the hall ticket is held. Speak to your class teacher.`) : ""}</td>
+            <td className="px-4 py-2 text-[12px] text-ink-500">{r.short ? (r.condoned ? "relaxed" : waiting.includes(`${r.student_id}-${r.subject_id}`) ? "relaxation under consideration" : `short of the ${Number(r.needs ?? minimum)}% needed: the hall ticket is held. Speak to your class teacher.`) : ""}</td>
           </tr>))}</tbody></table>
       </CardBody>
     </Card>

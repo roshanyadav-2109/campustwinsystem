@@ -53,6 +53,17 @@ export async function setSubjectParts(subjectId: number, parts: string[]): Promi
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
+// A subject's attendance rule: together or separately, the minimum, and per-part minimums.
+export async function setSubjectAttendance(subjectId: number, count: string, minimum: number | null, parts: Record<string, number>): Promise<R> {
+  if (minimum != null && !(minimum >= 0 && minimum <= 100)) return { ok: false, error: "The minimum is 0 to 100%." };
+  if (Object.values(parts).some((v) => !(v >= 0 && v <= 100))) return { ok: false, error: "Each part's minimum is 0 to 100%." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_subject_attendance" as never, { p_subject: subjectId, p_count: count, p_minimum: minimum, p_parts: parts } as never);
+  if (error) return { ok: false, error: clean(error) };
+  revalidatePath(PATH);
+  revalidatePath("/dashboard/settings/attendance-rules");
+  return { ok: true, message: "saved." };
+}
 export async function saveBatches(sectionId: number, batches: { label: string; students: number[] }[]): Promise<R> {
   if (batches.some((b) => !/^[A-Za-z0-9 -]{1,20}$/.test(b.label.trim()))) return { ok: false, error: "Batch names are short, like B1 or Lab A." };
   const supabase = await createClient();

@@ -34,6 +34,11 @@ export function setsAttendanceRules(s: Session | null | undefined): boolean {
   return !!s && (s.staffRole === "office" || s.staffRole === "principal" || s.accessTypes.includes("exams_head"));
 }
 
+/** The examinations department (or the office/principal): sets each subject's attendance rule over the teacher's. */
+export function isExamsDept(s: Session | null | undefined): boolean {
+  return !!s && (s.isAdminScope || s.staffRole === "office" || s.accessTypes.some((t) => t === "exams_head" || t === "exams_deputy" || t === "exams_staff"));
+}
+
 export const SCOPED_TYPES = ["dean", "dept_head", "programme_coord"];
 
 /** Head of Department, Dean or Programme Coordinator: their own department, faculty or programme. */

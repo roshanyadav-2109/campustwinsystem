@@ -4,14 +4,14 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { requestCorrection, decideCorrection, setSubjectParts, saveBatches, addPartAllotment, removePartAllotment } from "@/app/dashboard/lectures/actions";
+import { requestCorrection, decideCorrection, setSubjectParts, saveBatches, addPartAllotment, removePartAllotment, setSubjectAttendance } from "@/app/dashboard/lectures/actions";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
 const PART: Record<string, string> = { theory: "Theory", practical: "Practical", tutorial: "Tutorial" };
 const dmy = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
-export type PartRow = { subject_id: number; component: string; held: number; attended: number; percent: number; short: boolean };
+export type PartRow = { subject_id: number; component: string; held: number; attended: number; percent: number; short: boolean; needs?: number };
 export type Absence = { on_date: string; period: number | null; subject_id: number | null; subject: string | null; component: string | null };
 export type Correction = { id: number; student_id: number; student?: string; subject?: string | null; on_date: string; period: number | null; reason: string; status: string; decision_note: string | null; subject_id: number | null };
 
@@ -27,7 +27,8 @@ export function PartsTable({ rows, names, minimum }: { rows: PartRow[]; names: R
           <tr key={`${r.subject_id}-${r.component}`} className="border-t border-hair first:border-t-0">
             <td className="px-4 py-1.5">{names[r.subject_id] ?? ""}</td><td className="px-4 py-1.5 text-ink-700">{PART[r.component] ?? r.component}</td>
             <td className="px-4 py-1.5 text-right tabular">{r.attended} of {r.held}</td>
-            <td className={`px-4 py-1.5 text-right tabular ${Number(r.percent) < minimum ? "text-down" : "text-up"}`}>{Number(r.percent)}%</td>
+            <td className={`px-4 py-1.5 text-right tabular ${r.short ? "text-down" : "text-ink-900"}`}>{Number(r.percent)}%</td>
+            <td className="px-4 py-1.5 text-[12px] text-ink-500">{r.short ? `short: this part needs ${Number(r.needs ?? minimum)}%` : ""}</td>
           </tr>))}</tbody></table>
       </CardBody>
     </Card>
@@ -138,5 +139,49 @@ export function PartsSetup({ sectionId, sectionLabel, subjects, roster, batches,
         </CardBody>
       </Card>}
     </div>
+  );
+}
+
+export type SubjectRule = { id: number; name: string; parts: string[]; count: string; minimum: number | null; partMin: Record<string, number>; byExams: boolean };
+
+// The attendance rule of each subject: the minimum (the institution's unless set), and whether theory and practical
+// count together (one figure) or separately (each part must reach its minimum too). The examinations department's
+// setting stands over the teacher's.
+export function SubjectRules({ subjects, schoolMinimum, isExams }: { subjects: SubjectRule[]; schoolMinimum: number; isExams: boolean }) {
+  const [rows, setRows] = useState(subjects.map((s) => ({ ...s, min: s.minimum == null ? "" : String(Number(s.minimum)), pm: Object.fromEntries(Object.entries(s.partMin ?? {}).map(([k, v]) => [k, String(v)])) as Record<string, string> })));
+  const [q, setQ] = useState("");
+  const [msg, setMsg] = useState<Msg>(null);
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const set = (id: number, patch: Partial<(typeof rows)[number]>) => setRows(rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const shown = rows.filter((r) => !q.trim() || r.name.toLowerCase().includes(q.trim().toLowerCase()));
+  if (!rows.length) return null;
+  return (
+    <Card>
+      <CardHeader title="Attendance rule per subject" action={rows.length > 8 ? <Input className="h-7 w-48 text-[12px]" aria-label="Find a subject" placeholder="Find a subject" value={q} onChange={(e) => setQ(e.target.value)} /> : undefined} />
+      <CardBody className="space-y-2 text-[13px]">
+        <p className="text-ink-500">Leave the minimum empty for the institution&apos;s {schoolMinimum}%. With parts counted separately, theory and practical must each reach their minimum as well as the whole course.{isExams ? "" : " Once the examinations department sets a subject's rule, only they can change it."}</p>
+        <Note m={msg} />
+        {shown.slice(0, 200).map((r) => {
+          const locked = r.byExams && !isExams;
+          const multi = r.parts.length > 1;
+          return (
+            <div key={r.id} className="flex flex-wrap items-center gap-2 border-t border-hair pt-2 first:border-0 first:pt-0">
+              <span className="w-56 font-medium">{r.name}</span>
+              {multi && <Select className="h-8 w-56" aria-label={`How ${r.name} parts count`} disabled={locked} value={r.count} onChange={(e) => set(r.id, { count: e.target.value })}>
+                <option value="together">Theory and practical together</option><option value="separately">Each part separately</option></Select>}
+              <label className="flex items-center gap-1">Minimum<Input className="h-8 w-16" inputMode="decimal" aria-label={`Minimum attendance for ${r.name}`} placeholder={String(schoolMinimum)} disabled={locked} value={r.min} onChange={(e) => set(r.id, { min: e.target.value })} />%</label>
+              {multi && r.count === "separately" && r.parts.map((p) => (
+                <label key={p} className="flex items-center gap-1 text-ink-700">{PART[p] ?? p}<Input className="h-8 w-14" inputMode="decimal" aria-label={`Minimum for ${r.name} ${p}`} placeholder={r.min || String(schoolMinimum)} disabled={locked} value={r.pm[p] ?? ""} onChange={(e) => set(r.id, { pm: { ...r.pm, [p]: e.target.value } })} />%</label>))}
+              {locked ? <span className="text-[12px] text-ink-500">set by the examinations department</span> : <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => {
+                const parts = r.count === "separately" ? Object.fromEntries(Object.entries(r.pm).filter(([k, v]) => r.parts.includes(k) && v.trim() !== "").map(([k, v]) => [k, Number(v)])) : {};
+                const res = await setSubjectAttendance(r.id, multi ? r.count : "together", r.min.trim() === "" ? null : Number(r.min), parts);
+                setMsg(res.ok ? { ok: true, text: `${r.name}: ${res.message ?? "saved"}` } : { ok: false, text: res.error }); router.refresh();
+              })}>Save</Button>}
+              {r.byExams && isExams && <span className="text-[12px] text-ink-500">teachers cannot change this</span>}
+            </div>);
+        })}
+      </CardBody>
+    </Card>
   );
 }

@@ -6,7 +6,8 @@ import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { LectureMarker, AttendanceShortage, MyAttendance, type AttRow } from "@/components/courses/lectures";
-import { PartsTable, MyCorrections, CorrectionsInbox, PartsSetup, type PartRow, type Absence, type Correction } from "@/components/courses/attendance-parts";
+import { PartsTable, MyCorrections, CorrectionsInbox, PartsSetup, SubjectRules, type PartRow, type Absence, type Correction } from "@/components/courses/attendance-parts";
+import { isExamsDept } from "@/lib/roles";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -45,7 +46,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     const names = Object.fromEntries(rows.map((r) => [r.subject_id, r.subject]));
     const abs = ((absData ?? []) as unknown as (Omit<Absence, "subject"> & { subject: { name: string } | null })[]).map((a) => ({ ...a, subject: a.subject?.name ?? null }));
     const sent = ((corrData ?? []) as unknown as (Omit<Correction, "subject"> & { subject: { name: string } | null })[]).map((c) => ({ ...c, subject: c.subject?.name ?? null }));
-    return (<div className="space-y-4"><PageHeader title="My attendance" description={`This semester, per course. At least ${minimum}% is needed to sit the exam.`} />
+    return (<div className="space-y-4"><PageHeader title="My attendance" description={`This semester, per course. At least ${minimum}% is needed to sit the exam unless a course says otherwise.`} />
       <MyAttendance rows={rows} minimum={minimum} waiting={waiting} />
       <PartsTable rows={(partsData ?? []) as unknown as PartRow[]} names={names} minimum={minimum} />
       <MyCorrections studentId={session.studentId} absences={abs} sent={sent} /></div>);
@@ -74,12 +75,13 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
   const [roster, att, { data: partData }, { data: batchData }, { data: mineData }, { data: corrData }] = await Promise.all([
     getSectionStudents(section.id, year.id),
     supabase.rpc("course_attendance" as never, { p_section: section.id, p_student: null } as never),
-    subjectIds.length ? supabase.from("subject").select("id, components" as "id").in("id", subjectIds) : Promise.resolve({ data: [] }),
+    subjectIds.length ? supabase.from("subject").select("id, name, components, attendance_minimum, part_minimum, parts_count, minimum_by_exams" as "id").in("id", subjectIds) : Promise.resolve({ data: [] }),
     supabase.from("section_batch_member" as never).select("label, student_id").eq("section_id", section.id),
     supabase.from("teacher_allotment").select("id, staff_id, subject_id, component, batch, is_class_teacher, staff:staff_id(full_name)" as "id").eq("section_id", section.id).eq("academic_year_id", year.id),
     supabase.from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note, subject:subject_id(name), student:student_id(full_name)").eq("status", "pending").order("created_at").limit(100),
   ]);
-  const partsOf = new Map(((partData ?? []) as unknown as { id: number; components: string[] }[]).map((x) => [x.id, x.components]));
+  const subjRows = (partData ?? []) as unknown as { id: number; name: string; components: string[]; attendance_minimum: number | null; part_minimum: Record<string, number>; parts_count: string; minimum_by_exams: boolean }[];
+  const partsOf = new Map(subjRows.map((x) => [x.id, x.components]));
   const batchMap = new Map<string, number[]>();
   for (const b of (batchData ?? []) as unknown as { label: string; student_id: number }[]) batchMap.set(b.label, [...(batchMap.get(b.label) ?? []), b.student_id]);
   const batches = [...batchMap.entries()].sort().map(([label, ids]) => ({ label, ids }));
@@ -106,7 +108,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
   }
   return (
     <div className="space-y-4">
-      <PageHeader title="Lectures" description={`${sem.kind === "odd" ? "Odd" : "Even"} semester. Mark each lecture; percentages below ${minimum}% are a shortage.`} />
+      <PageHeader title="Lectures" description={`${sem.kind === "odd" ? "Odd" : "Even"} semester. Mark each lecture; a course below its minimum (${minimum}% unless the course sets its own) is a shortage.`} />
       {electives.length > 0 && <div className="flex flex-wrap gap-1.5">{electives.map((e) => (
         <Link key={e.subject_id} href={`?elective=${e.subject_id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${e.subject_id === electiveId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-white text-ink-700"}`}>Elective: {e.subject_name} ({e.sections} sections)</Link>))}</div>}
       {(scope.isAdmin || isCt) && <Link href={`?section=${section.id}&view=setup`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Set-up: theory and practical, lab batches, teachers per part</Link>}
@@ -122,6 +124,12 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
       {section.subjects.length > 0 && <LectureMarker key={section.id} sectionId={section.id} subjects={section.subjects.map((x) => ({ id: x.id, name: x.name, parts: partsOf.get(x.id) }))} roster={roster.map((r) => ({ id: r.id, name: r.name, roll: r.roll }))} lockNote={lockNote} batches={batches} allowed={allowed} />}
       </>}
       <AttendanceShortage rows={(att.data ?? []) as unknown as AttRow[]} minimum={minimum} waiting={waiting} />
+      {(() => {
+        const exams = isExamsDept(session);
+        const mine = new Set(allot.filter((a) => a.staff_id === session.staffId).map((a) => a.subject_id));
+        const rules = subjRows.filter((x) => exams || mine.has(x.id)).sort((a, b) => a.name.localeCompare(b.name));
+        return rules.length ? <SubjectRules key={section.id} schoolMinimum={minimum} isExams={exams} subjects={rules.map((x) => ({ id: x.id, name: x.name, parts: x.components ?? ["theory"], count: x.parts_count, minimum: x.attendance_minimum, partMin: x.part_minimum ?? {}, byExams: x.minimum_by_exams }))} /> : null;
+      })()}
     </div>
   );
 }

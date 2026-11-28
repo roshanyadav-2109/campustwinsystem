@@ -25,7 +25,7 @@ begin
   perform public.mark_lecture(v_sec, v_subj, d - 2, 8::smallint, array[k]);
   perform public.mark_lecture(v_sec, v_subj, d - 1, 8::smallint, array[k]);
   select * into r from public.prepare_admit_cards(v_sess, v_sec, k);
-  if not r.withheld or r.reason not like 'Attendance below%' or r.verify_token is not null then raise exception 'FAIL shortage not held: %', r; end if;
+  if not r.withheld or r.reason not like 'Attendance short in%' or r.verify_token is not null then raise exception 'FAIL shortage not held: %', r; end if;
   -- condoned: released
   reset role;
   insert into public.attendance_condonation (school_id, semester_id, student_id, subject_id, reason) values (11, v_sem.id, k, v_subj, 'QA medical');

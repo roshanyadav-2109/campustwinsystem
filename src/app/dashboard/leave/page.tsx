@@ -23,7 +23,7 @@ export default async function LeavePage() {
   const isOwner = session.role === "student" || session.role === "guardian";
   const isGuardian = session.role === "guardian";
   const higherEd = !!session.school.higherEd;
-  const KIND: Record<string, string> = { medical: "Medical leave", on_duty: "On duty" };
+  const KIND: Record<string, string> = { medical: "Medical leave", on_duty: "Event or sports" };
 
   const [{ data: rowsRaw }, notices, children] = await Promise.all([
     supabase.from("leave_application" as never)
