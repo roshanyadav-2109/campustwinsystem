@@ -24,8 +24,11 @@ begin
 
   if exists (select 1 from app.short_items(v_sem.id, array[v_stu]) where subject_id = v_sub) then raise exception 'FAIL short while 80%% together'; end if;
 
-  -- the teacher counts the parts separately: the practical is short
+  -- the examinations department (office) counts the parts separately: the practical is short; a teacher cannot set the rule
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
+  begin perform public.set_subject_attendance(v_sub, 'separately', null, '{}'::jsonb); raise exception 'FAIL a teacher set the rule'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.set_subject_attendance(v_sub, 'separately', null, '{}'::jsonb);
   reset role;
   select string_agg(label, ', ') into v_txt from app.short_items(v_sem.id, array[v_stu]) where subject_id = v_sub;
@@ -59,18 +62,8 @@ begin
   reset role;
   if exists (select 1 from app.short_items(v_sem.id, array[v_stu]) where subject_id = v_sub) then raise exception 'FAIL short with practical at 40%%'; end if;
 
-  -- the examinations department locks the default: the teacher still cannot change it
+  -- back to the defaults (still only the examinations department)
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  perform public.set_subject_attendance(v_sub, 'together', null, '{}'::jsonb);
-  reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
-  begin perform public.set_subject_attendance(v_sub, 'together', 40, '{}'::jsonb); raise exception 'FAIL the teacher changed a locked default'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  reset role;
-  -- unlocked: the teacher may set it again
-  perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  perform public.set_subject_attendance(v_sub, 'together', null, '{}'::jsonb, false);
-  reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.set_subject_attendance(v_sub, 'separately', null, '{}'::jsonb);
   reset role;
 
