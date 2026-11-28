@@ -52,12 +52,13 @@ export function RegistrationDesk({ semesterId, sections, runs, semester, summer 
   const [f, setF] = useState({ opens: semester.registration_opens ?? "", closes: semester.registration_closes ?? "", late: semester.late_until ?? "", fine: semester.late_fine != null ? String(Number(semester.late_fine)) : "" });
   const [sec, setSec] = useState<number>(sections[0]?.section_id ?? 0);
   const [rows, setRows] = useState<BoardRow[]>([]);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!sec) return;
     let stale = false;
-    void (createClient().rpc("semester_registration_board" as never, { p_semester: semesterId, p_section: sec, p_status: null } as never) as unknown as Promise<{ data: BoardRow[] | null }>)
-      .then(({ data }) => { if (!stale) setRows(data ?? []); });
+    void (createClient().rpc("semester_registration_board" as never, { p_semester: semesterId, p_section: sec, p_status: null } as never) as unknown as Promise<{ data: BoardRow[] | null; error: { message: string } | null }>)
+      .then(({ data, error }) => { if (stale) return; setLoadErr(error ? `Could not load the list: ${error.message.slice(0, 160)}` : null); setRows(data ?? []); });
     return () => { stale = true; };
   }, [semesterId, sec, tick]);
   const [show, setShow] = useState("all");
@@ -81,6 +82,7 @@ export function RegistrationDesk({ semesterId, sections, runs, semester, summer 
   return (
     <div className="space-y-4 text-[13px]">
       <Note m={msg} />
+      {loadErr && <p role="alert" className="text-[13px] font-medium text-down">{loadErr}</p>}
       {summer && <p className="rounded-sm border border-hair bg-panel px-3 py-2">This is a summer semester: students are registered course by course (Electives and approvals), not through semester registration.</p>}
       {runs && !summer && <Card><CardHeader title={sections.length ? "Registration dates" : "Open semester registration"} /><CardBody className="space-y-2">
         <div className="grid gap-3 sm:grid-cols-4">
