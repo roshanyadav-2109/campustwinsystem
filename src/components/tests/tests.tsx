@@ -31,7 +31,7 @@ function fromSaved(q: QuestionIn): QDraft {
     correct: q.kind === "single" || q.kind === "dropdown" ? [Number(q.answer)] : q.kind === "multi" ? (q.answer as number[]) : [],
     tf: q.kind === "truefalse" ? Boolean(q.answer) : true, num: q.kind === "number" ? String((q.answer as { value: number }).value) : "", tol: q.kind === "number" ? String((q.answer as { tolerance?: number }).tolerance ?? 0) : "0",
     accepted: q.kind === "text" ? ((q.answer as string[]) ?? []).join("\n") : "", marks: String(q.marks), negative: String(q.negative ?? 0),
-    hint: q.hint ?? "", feedback: q.feedback ?? "", required: !!q.required, section: !!q.section_title, section_title: q.section_title ?? "", section_note: q.section_note ?? "", image_url: q.image_url ?? "",
+    hint: q.hint ?? "", feedback: q.feedback ?? "", required: !!q.required, section: !!(q.section_title || q.section_note), section_title: q.section_title ?? "", section_note: q.section_note ?? "", image_url: q.image_url ?? "",
     more: !!(q.hint || q.feedback) };
 }
 
@@ -83,6 +83,8 @@ export function TestBuilder({ pairs, initial }: { pairs: Pair[]; initial?: Initi
     } finally { setUploading(null); }
   };
   const save = () => start(async () => {
+    const badNum = qs.findIndex((q) => q.kind === "number" && (q.num.trim() === "" || !Number.isFinite(Number(q.num)) || !Number.isFinite(Number(q.tol || "0"))));
+    if (badNum >= 0) { setMsg({ ok: false, text: `Question ${badNum + 1}: the answer and the give-or-take must be plain numbers (like 3.14 or 1000).` }); return; }
     const r = await saveTest(initial?.id ?? null, { subject_id: f.subject_id, section_ids: f.section_ids, title: f.title, instructions: f.instructions, opens_at: fromLocal(f.opens), closes_at: fromLocal(f.closes),
       minutes: Number(f.minutes), attempts: Number(f.attempts) || 1, shuffle: f.shuffle, show_answers: f.show_answers, questions: build(),
       shuffle_options: f.shuffle_options, one_per_page: f.one_per_page, no_back: f.one_per_page && f.no_back, access_code: f.access_code.trim() || null,
@@ -242,9 +244,25 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!needsCode) open(); }, [testId]);
   const attempt = t?.attempt ?? 0;
-  const send = (qid: number, v: unknown) => { const pr = saveAnswer(attempt, qid, v).then((r) => { if (!r.ok) setMsg({ ok: false, text: r.error }); }); inflight.current.add(pr); void pr.finally(() => inflight.current.delete(pr)); };
-  const flush = async () => { for (const [qid, h] of timers.current) { clearTimeout(h); send(qid, latest.current.get(qid)); } timers.current.clear(); await Promise.all([...inflight.current]); };
-  const submit = () => { if (submitted.current || !attempt) return; submitted.current = true; start(async () => { await flush(); const r = await submitTest(attempt); if (r.ok) setDone(r.data); else { submitted.current = false; setMsg({ ok: false, text: r.error }); } }); };
+  const send = (qid: number, v: unknown) => {
+    const pr: Promise<boolean> = saveAnswer(attempt, qid, v).then((r) => { if (!r.ok) setMsg({ ok: false, text: r.error }); return r.ok; },
+      () => { setMsg({ ok: false, text: "No connection: the answer was not saved. Try again." }); return false; });
+    inflight.current.add(pr); void pr.finally(() => inflight.current.delete(pr)); return pr;
+  };
+  const flush = async (): Promise<boolean> => {
+    for (const [qid, h] of timers.current) { clearTimeout(h); send(qid, latest.current.get(qid)); }
+    timers.current.clear();
+    const rs = await Promise.all([...inflight.current] as Promise<boolean>[]);
+    return rs.every(Boolean);
+  };
+  const submit = () => {
+    if (submitted.current || !attempt) return;
+    submitted.current = true;
+    start(async () => {
+      try { await flush(); const r = await submitTest(attempt); if (r.ok) setDone(r.data); else { submitted.current = false; setMsg({ ok: false, text: r.error }); } }
+      catch { submitted.current = false; setMsg({ ok: false, text: "No connection: not submitted yet. Try again." }); }
+    });
+  };
   useEffect(() => {
     if (!t) return;
     const end = new Date(t.deadline).getTime();
@@ -255,10 +273,18 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
   // leaving the page (another tab or app) is counted; past the teacher's limit the test is submitted
   useEffect(() => {
     if (!t || done) return;
-    const onHide = () => { if (document.visibilityState !== "hidden" || submitted.current) return;
-      void reportLeave(t.attempt).then((r) => { if (!r.ok) return; setLeaves(r.data.leaves); if (r.data.submitted) { submitted.current = true; void submitTest(t.attempt).then((x) => { if (x.ok) setDone(x.data); }); } }); };
+    const onHide = () => {
+      if (document.visibilityState !== "hidden" || submitted.current) return;
+      // typed answers are saved first, so a submit on the limit keeps them
+      void flush().catch(() => false).then(() => reportLeave(t.attempt)).then((r) => {
+        if (!r.ok) return;
+        setLeaves(r.data.leaves);
+        if (r.data.submitted) { submitted.current = true; void submitTest(t.attempt).then((x) => { if (x.ok) setDone(x.data); }, () => setMsg({ ok: false, text: "The test was submitted. Reload to see the score." })); }
+      });
+    };
     document.addEventListener("visibilitychange", onHide);
     return () => document.removeEventListener("visibilitychange", onHide);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- flush reads refs and the attempt, which changes with t
   }, [t, done]);
   const put = (qid: number, v: unknown) => { setAnswers((a) => ({ ...a, [qid]: v })); send(qid, v); };
   // typed answers: saved shortly after typing stops (and flushed before moving on or submitting)
@@ -267,8 +293,15 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
   const flag = (qid: number) => { const n = new Set(review); if (n.has(qid)) n.delete(qid); else n.add(qid); setReview(n); try { localStorage.setItem(`ct-review-${attempt}`, JSON.stringify([...n])); } catch { /* fine */ } };
   const go = (i: number) => start(async () => {
     if (!t) return;
-    await flush();
-    if (t.no_back && i > cur) { const r = await testAdvance(attempt, i + 1); if (!r.ok) { setMsg({ ok: false, text: r.error }); return; } setFloor(i); }
+    const saved = await flush();
+    if (t.no_back) {
+      // one question further at a time; the server then hands out the next question
+      if (!saved) return;
+      const r = await testAdvance(attempt, cur + 2); if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
+      const n = await startTest(testId); if (!n.ok) { setMsg({ ok: false, text: n.error }); return; }
+      setT(n.data); setFloor(cur + 1); setCur(cur + 1); return;
+    }
+    if (t.one_per_page) void testAdvance(attempt, i + 1);   // to come back to the furthest question after a reload
     setCur(i);
     if (!t.one_per_page) document.getElementById(`q-${t.questions[i].id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   });
@@ -290,11 +323,12 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
       <Link href="/dashboard/tests" className="text-[#0F6CBD] underline">Back to tests</Link></CardBody></Card>);
 
   const qsAll = t.questions;
+  const count = t.count ?? qsAll.length;
   const answered = qsAll.filter((q) => has(q.id)).length;
   const missing = qsAll.filter((q) => q.required && !has(q.id));
   const shown = t.one_per_page ? [qsAll[cur]] : qsAll;
   const askSubmit = () => {
-    const unanswered = qsAll.length - answered;
+    const unanswered = count - answered;
     const text = missing.length ? `Required question${missing.length === 1 ? "" : "s"} not answered: ${missing.map((q) => qsAll.indexOf(q) + 1).join(", ")}. Submit anyway?`
       : unanswered ? `${unanswered} question${unanswered === 1 ? " is" : "s are"} not answered. Submit the test? You can't change answers afterwards.` : "Submit the test? You can't change answers afterwards.";
     if (confirm(text)) submit();
@@ -304,12 +338,15 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
       <div className="sticky top-0 z-10 space-y-2 rounded-sm border border-hair bg-white px-3 py-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <b>{t.title}</b>
-          <span className="flex items-center gap-3 text-[13px]"><span className="text-ink-500">{answered} of {qsAll.length} answered</span>
+          <span className="flex items-center gap-3 text-[13px]"><span className="text-ink-500">{answered} of {count} answered</span>
             <span className={`tabular font-semibold ${left < 60 ? "text-down" : "text-ink-900"}`} aria-live="off">Time left {Math.floor(left / 3600) ? `${Math.floor(left / 3600)}:` : ""}{String(Math.floor((left % 3600) / 60)).padStart(Math.floor(left / 3600) ? 2 : 1, "0")}:{String(left % 60).padStart(2, "0")}</span></span>
         </div>
-        <div className="flex flex-wrap gap-1" role="navigation" aria-label="Question palette">{qsAll.map((q, i) => (
-          <button key={q.id} type="button" disabled={pending || (t.no_back && i < floor)} onClick={() => go(i)} aria-label={`Question ${i + 1}${has(q.id) ? ", answered" : ""}${review.has(q.id) ? ", marked for review" : ""}`}
-            className={`h-7 w-7 rounded-sm border text-[12px] tabular disabled:opacity-40 ${t.one_per_page && i === cur ? "ring-2 ring-ink-900" : ""} ${review.has(q.id) ? "border-[#B86E00] bg-[#FFF4CE] text-[#7A4A00]" : has(q.id) ? "border-[#0F6CBD] bg-[#0F6CBD] text-white" : "border-hair bg-white text-ink-700"}`}>{i + 1}</button>))}</div>
+        <div className="flex flex-wrap gap-1" role="navigation" aria-label="Question palette">{Array.from({ length: count }, (_, i) => {
+          const q = qsAll[i]; const on = !!q && has(q.id); const rv = !!q && review.has(q.id);
+          return (
+            <button key={i} type="button" disabled={pending || !q || t.no_back} onClick={() => go(i)} aria-label={`Question ${i + 1}${on ? ", answered" : ""}${rv ? ", marked for review" : ""}`}
+              className={`h-7 w-7 rounded-sm border text-[12px] tabular ${t.one_per_page && i === cur ? "ring-2 ring-ink-900" : ""} ${t.no_back && i < floor ? "opacity-50" : ""} ${rv ? "border-[#B86E00] bg-[#FFF4CE] text-[#7A4A00]" : on ? "border-[#0F6CBD] bg-[#0F6CBD] text-white" : "border-hair bg-white text-ink-700"}`}>{i + 1}</button>);
+        })}</div>
         <p className="text-[11px] text-ink-500"><span className="mr-2 inline-block h-2 w-2 bg-[#0F6CBD]" />answered <span className="mx-2 inline-block h-2 w-2 border border-[#B86E00] bg-[#FFF4CE]" />marked for review{t.no_back ? " · earlier questions cannot be reopened" : ""}</p>
       </div>
       {leaves > 0 && <p role="alert" className="rounded-sm border border-[#B86E00] bg-[#FFF4CE] px-3 py-2 text-[13px] text-[#7A4A00]">You left the test page {leaves} time{leaves === 1 ? "" : "s"}{t.max_leaves ? `; after ${t.max_leaves} the test is submitted` : ""}. Your teacher can see this.</p>}
@@ -332,8 +369,12 @@ export function TakeTest({ testId, needsCode = false }: { testId: number; needsC
         </div>); })}
       <div className="flex flex-wrap gap-2">
         {t.one_per_page && cur > 0 && !t.no_back && <Button variant="ghost" disabled={pending} onClick={() => go(cur - 1)}>Previous</Button>}
-        {t.one_per_page && cur < qsAll.length - 1 && <Button variant="subtle" disabled={pending} onClick={() => { if (t.no_back && !confirm("Move on? You cannot come back to this question.")) return; go(cur + 1); }}>Next</Button>}
-        {(!t.one_per_page || cur === qsAll.length - 1 || !t.no_back) && <Button disabled={pending} onClick={askSubmit}>Submit the test</Button>}
+        {t.one_per_page && cur < count - 1 && <Button variant="subtle" disabled={pending} onClick={() => {
+          const q = qsAll[cur];
+          if (t.no_back && !confirm(`${q?.required && !has(q.id) ? "This question is required and not answered. " : ""}Move on? You cannot come back to this question.`)) return;
+          go(cur + 1);
+        }}>Next</Button>}
+        {(!t.one_per_page || cur === count - 1 || !t.no_back) && <Button disabled={pending} onClick={askSubmit}>Submit the test</Button>}
       </div>
     </div>
   );
@@ -429,7 +470,8 @@ export function TestSummary({ testId }: { testId: number }) {
 // Results as a spreadsheet file (opens in Excel or Google Sheets)
 export function ResultsCsv({ title, rows }: { title: string; rows: { student_name: string; section: string | null; attempt_no: number; submitted_at: string | null; score: number | null; to_mark: number; total: number; leaves: number; pass_marks: number | null }[] }) {
   const download = () => {
-    const esc = (v: unknown) => { const x = v == null ? "" : String(v); return /[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
+    // no formulas from names (a cell starting = + - @ would run in a spreadsheet)
+    const esc = (v: unknown) => { let x = v == null ? "" : String(v); if (typeof v === "string" && /^[=+\-@\t\r]/.test(x)) x = `'${x}`; return /[",\r\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
     const head = ["Student", "Section", "Attempt", "Submitted", "Score", "Out of", "Result", "Written answers to mark", "Left the page"];
     const lines = rows.map((r) => [r.student_name, r.section ?? "", r.attempt_no, r.submitted_at ? new Date(r.submitted_at).toLocaleString("en-IN") : "in progress", r.score ?? "", r.total,
       r.pass_marks != null && r.submitted_at && !r.to_mark ? (Number(r.score) >= Number(r.pass_marks) ? "Pass" : "Not passed") : "", r.to_mark, r.leaves].map(esc).join(","));

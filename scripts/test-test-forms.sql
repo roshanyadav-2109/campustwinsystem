@@ -38,8 +38,8 @@ begin
   reset role;
 
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
-  begin perform public.start_test(v_test); raise exception 'FAIL started without the code'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  begin perform public.start_test(v_test, 'red'); raise exception 'FAIL started with a wrong code'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  if public.start_test(v_test) ->> 'error' is null then raise exception 'FAIL started without the code'; end if;
+  if public.start_test(v_test, 'red') ->> 'error' is null then raise exception 'FAIL started with a wrong code'; end if;
   if (select has_code from public.my_tests() where id = v_test) is not true then raise exception 'FAIL has_code'; end if;
   if (select questions from public.my_tests() where id = v_test) <> 3 then raise exception 'FAIL questions count'; end if;
   j := public.start_test(v_test, '  blue42 ');
@@ -86,8 +86,12 @@ begin
   j := public.start_test(v_t2);
   v_att := (j ->> 'attempt')::bigint;
   select array_agg((q ->> 'id')::bigint order by o) into v_ids from jsonb_array_elements(j -> 'questions') with ordinality t(q, o);
+  if jsonb_array_length(j -> 'questions') <> 1 or (j ->> 'count')::int <> 2 then raise exception 'FAIL no going back sent more than the first question'; end if;
+  begin perform public.save_test_answer(v_att, (select id from public.test_question where test_id = v_t2 and id <> v_ids[1]), 'false'::jsonb); raise exception 'FAIL answered ahead'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   perform public.save_test_answer(v_att, v_ids[1], 'true'::jsonb);
   perform public.test_advance(v_att, 2);
+  j := public.start_test(v_t2);
+  select array_agg((q ->> 'id')::bigint order by o) into v_ids from jsonb_array_elements(j -> 'questions') with ordinality t(q, o);
   begin perform public.save_test_answer(v_att, v_ids[1], 'false'::jsonb); raise exception 'FAIL went back'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   perform public.save_test_answer(v_att, v_ids[2], 'false'::jsonb);
   if (public.report_test_leave(v_att) ->> 'submitted')::boolean then raise exception 'FAIL submitted on the first leave'; end if;

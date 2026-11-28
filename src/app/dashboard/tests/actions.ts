@@ -38,11 +38,13 @@ export async function publishTest(id: number, publish: boolean): Promise<R> {
 }
 export type TakeQ = { id: number; kind: Kind; prompt: string; options: string[]; order: number[] | null; marks: number; negative: number; hint: string | null; required: boolean; section_title: string | null; section_note: string | null; image_url: string | null };
 export type Started = { attempt: number; deadline: string; now?: string; title: string; instructions: string | null; answers: Record<string, unknown>; one_per_page: boolean; no_back: boolean;
-  max_leaves: number | null; leaves: number; pos: number; done_message: string | null; total: number; questions: TakeQ[] };
+  max_leaves: number | null; leaves: number; pos: number; count?: number; done_message: string | null; total: number; questions: TakeQ[] };
 export async function startTest(id: number, code?: string): Promise<R<Started>> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("start_test" as never, { p_test: id, p_code: code ?? null } as never);
   if (error) return { ok: false, error: clean(error, "Could not start the test.") };
+  const e = (data as { error?: string } | null)?.error;
+  if (e) return { ok: false, error: e };
   return { ok: true, data: data as never };
 }
 export async function saveAnswer(attempt: number, question: number, value: unknown): Promise<R> {
