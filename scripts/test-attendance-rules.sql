@@ -33,6 +33,11 @@ begin
   if (select short from public.course_attendance_parts(v_sec, null) x where x.student_id = v_stu and x.subject_id = v_sub and x.component = 'practical') is not true then
     raise exception 'FAIL the practical part not flagged';
   end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
+  select why into v_txt from public.course_attendance(v_sec, null) x where x.student_id = v_stu and x.subject_id = v_sub and x.short;
+  reset role;
+  if v_txt is distinct from 'QA Optics practical (50%)' then raise exception 'FAIL course row why: %', v_txt; end if;
+  if (select short from public.course_attendance_parts(v_sec, null) x where x.student_id = v_stu and x.subject_id = v_sub and x.component = 'theory') then raise exception 'FAIL theory flagged'; end if;
 
   -- the examinations department (office) sets 85% together: the course is short; the teacher can no longer change it
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -54,9 +59,16 @@ begin
   reset role;
   if exists (select 1 from app.short_items(v_sem.id, array[v_stu]) where subject_id = v_sub) then raise exception 'FAIL short with practical at 40%%'; end if;
 
-  -- back to the defaults: the teacher may set it again
+  -- the examinations department locks the default: the teacher still cannot change it
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.set_subject_attendance(v_sub, 'together', null, '{}'::jsonb);
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
+  begin perform public.set_subject_attendance(v_sub, 'together', 40, '{}'::jsonb); raise exception 'FAIL the teacher changed a locked default'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  reset role;
+  -- unlocked: the teacher may set it again
+  perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
+  perform public.set_subject_attendance(v_sub, 'together', null, '{}'::jsonb, false);
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.set_subject_attendance(v_sub, 'separately', null, '{}'::jsonb);

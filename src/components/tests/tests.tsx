@@ -151,7 +151,9 @@ export function TestBuilder({ pairs, initial }: { pairs: Pair[]; initial?: Initi
                 <Select className="h-9 w-56" aria-label={`Question ${i + 1} kind`} disabled={locked} value={q.kind} onChange={(e) => setQ(q.key, { kind: e.target.value as Kind, correct: [] })}>{(Object.keys(KIND) as Kind[]).map((k) => <option key={k} value={k}>{KIND[k]}</option>)}</Select>
               </div>
               <div className="ml-8 space-y-2">
-                {q.image_url ? <div className="flex items-start gap-2">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={q.image_url} alt={`Picture for question ${i + 1}`} className="max-h-48 rounded-sm border border-hair" />
+                {q.image_url ? <div className="flex items-start gap-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={q.image_url} alt={`Picture for question ${i + 1}`} className="max-h-48 rounded-sm border border-hair" />
                   {!locked && <button type="button" className="text-[12px] text-ink-500 hover:text-down" onClick={() => setQ(q.key, { image_url: "" })}>remove picture</button>}</div>
                   : !locked && <label className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-[#0F6CBD] hover:underline">{uploading === q.key ? "Uploading…" : "Add a picture"}
                     <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" aria-label={`Picture for question ${i + 1}`} onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(q.key, file); e.target.value = ""; }} /></label>}

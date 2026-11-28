@@ -147,8 +147,13 @@ export type SubjectRule = { id: number; name: string; parts: string[]; count: st
 // The attendance rule of each subject: the minimum (the institution's unless set), and whether theory and practical
 // count together (one figure) or separately (each part must reach its minimum too). The examinations department's
 // setting stands over the teacher's.
-export function SubjectRules({ subjects, schoolMinimum, isExams }: { subjects: SubjectRule[]; schoolMinimum: number; isExams: boolean }) {
-  const [rows, setRows] = useState(subjects.map((s) => ({ ...s, min: s.minimum == null ? "" : String(Number(s.minimum)), pm: Object.fromEntries(Object.entries(s.partMin ?? {}).map(([k, v]) => [k, String(v)])) as Record<string, string> })));
+export function SubjectRules(props: { subjects: SubjectRule[]; schoolMinimum: number; isExams: boolean }) {
+  // a fresh form whenever the saved rules change (after a save and refresh)
+  const sig = props.subjects.map((s) => `${s.id}:${s.count}:${s.minimum}:${JSON.stringify(s.partMin)}:${s.byExams}`).join("|");
+  return <SubjectRulesForm key={sig} {...props} />;
+}
+function SubjectRulesForm({ subjects, schoolMinimum, isExams }: { subjects: SubjectRule[]; schoolMinimum: number; isExams: boolean }) {
+  const [rows, setRows] = useState(subjects.map((s) => ({ ...s, lock: s.byExams || isExams, min: s.minimum == null ? "" : String(Number(s.minimum)), pm: Object.fromEntries(Object.entries(s.partMin ?? {}).map(([k, v]) => [k, String(v)])) as Record<string, string> })));
   const [q, setQ] = useState("");
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
@@ -175,10 +180,10 @@ export function SubjectRules({ subjects, schoolMinimum, isExams }: { subjects: S
                 <label key={p} className="flex items-center gap-1 text-ink-700">{PART[p] ?? p}<Input className="h-8 w-14" inputMode="decimal" aria-label={`Minimum for ${r.name} ${p}`} placeholder={r.min || String(schoolMinimum)} disabled={locked} value={r.pm[p] ?? ""} onChange={(e) => set(r.id, { pm: { ...r.pm, [p]: e.target.value } })} />%</label>))}
               {locked ? <span className="text-[12px] text-ink-500">set by the examinations department</span> : <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => {
                 const parts = r.count === "separately" ? Object.fromEntries(Object.entries(r.pm).filter(([k, v]) => r.parts.includes(k) && v.trim() !== "").map(([k, v]) => [k, Number(v)])) : {};
-                const res = await setSubjectAttendance(r.id, multi ? r.count : "together", r.min.trim() === "" ? null : Number(r.min), parts);
+                const res = await setSubjectAttendance(r.id, multi ? r.count : "together", r.min.trim() === "" ? null : Number(r.min), parts, isExams ? r.lock : undefined);
                 setMsg(res.ok ? { ok: true, text: `${r.name}: ${res.message ?? "saved"}` } : { ok: false, text: res.error }); router.refresh();
               })}>Save</Button>}
-              {r.byExams && isExams && <span className="text-[12px] text-ink-500">teachers cannot change this</span>}
+              {isExams && <label className="flex items-center gap-1 text-[12px] text-ink-700"><input type="checkbox" checked={r.lock} onChange={(e) => set(r.id, { lock: e.target.checked })} />Teachers cannot change it</label>}
             </div>);
         })}
       </CardBody>

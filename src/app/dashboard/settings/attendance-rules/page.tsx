@@ -16,7 +16,7 @@ export default async function AttendanceRulesPage() {
     supabase.from("school").select("attendance_lock_mode, attendance_edit_days, attendance_minimum, condone_floor, hold_results_fees, relax_chain, condonation_fee" as "id").eq("id", session?.schoolId ?? 0).maybeSingle(),
     supabase.from("semester" as never).select("attendance_cutoff, ends_on").eq("is_current", true).maybeSingle(),
     supabase.rpc("chain_labels" as never),
-    supabase.from("subject").select("id, name, code, components, attendance_minimum, part_minimum, parts_count, minimum_by_exams" as "id").order("name").limit(2000),
+    supabase.from("subject").select("id, name, code, components, attendance_minimum, part_minimum, parts_count, minimum_by_exams" as "id").order("name").limit(1000),
   ]);
   const s = sch as unknown as { condonation_fee: number | null; attendance_lock_mode: string; attendance_edit_days: number; attendance_minimum: number; condone_floor: number | null; hold_results_fees: boolean; relax_chain: Record<string, string[]> };
   const cur = sem as unknown as { attendance_cutoff: string | null; ends_on: string } | null;
