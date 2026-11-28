@@ -1,5 +1,7 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { when } from "@/lib/when";
 import { useRouter } from "next/navigation";
 import Link from "@/components/ui/hover-link";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -60,7 +62,9 @@ export function FormBuilder({ initial, sections, isAdmin }: { initial: FormEdit 
         </div>
         {(f.to_students || f.to_guardians) && <div className="space-y-1">
           <p className="text-ink-700">{isAdmin ? "Students and parents of: (none ticked means everyone)" : "Of the sections:"}</p>
-          {sections.length > 12 && <Input className="h-8 w-56" aria-label="Find a section" placeholder="Find a class or section" value={secQ} onChange={(e) => setSecQ(e.target.value)} />}
+          <div className="flex flex-wrap items-center gap-2">{sections.length > 12 && <Input className="h-8 w-56" aria-label="Find a section" placeholder="Find a class or section" value={secQ} onChange={(e) => setSecQ(e.target.value)} />}
+            <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => setF({ ...f, section_ids: [...new Set([...f.section_ids, ...shownSecs.map((x) => x.id)])] })}>tick all shown</button>
+            <button type="button" className="text-[12px] text-ink-500 hover:underline" onClick={() => setF({ ...f, section_ids: [] })}>untick all</button></div>
           <div className="flex max-h-40 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">{shownSecs.map((s) => (
             <label key={s.id} className="flex items-center gap-1"><input type="checkbox" checked={f.section_ids.includes(s.id)} onChange={(e) => setF({ ...f, section_ids: e.target.checked ? [...f.section_ids, s.id] : f.section_ids.filter((x) => x !== s.id) })} />{s.label}</label>))}</div>
         </div>}
@@ -119,22 +123,23 @@ export function FormBuilder({ initial, sections, isAdmin }: { initial: FormEdit 
 }
 
 type OpenQ = { id: number; kind: FKind; prompt: string; hint: string | null; options: string[]; config: { min?: number; max?: number; low?: string; high?: string; rows?: string[] }; required: boolean; section_title: string | null; section_note: string | null };
-export type OpenForm = { id: number; title: string; description: string | null; anonymous: boolean; editable: boolean; open: boolean; done_message: string | null; mine: Record<string, unknown> | null; questions: OpenQ[] };
+export type OpenForm = { id: number; title: string; description: string | null; anonymous: boolean; editable: boolean; open: boolean; not_yet?: boolean; preview?: boolean; opens_at?: string; done_message: string | null; mine: Record<string, unknown> | null; questions: OpenQ[] };
 
 // Filling a form.
 export function FormFill({ form }: { form: OpenForm }) {
   const [a, setA] = useState<Record<string, unknown>>(form.mine ?? {});
+  const [raw, setRaw] = useState<Record<number, string>>(Object.fromEntries(form.questions.filter((q) => q.kind === "number" && form.mine?.[q.id] != null).map((q) => [q.id, String(form.mine![q.id])])));
   const [msg, setMsg] = useState<Msg>(null);
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
   const set = (id: number, v: unknown) => setA((x) => ({ ...x, [id]: v }));
   const empty = (q: OpenQ) => { const v = a[q.id]; return v == null || v === "" || (Array.isArray(v) && (v.length === 0 || (q.kind === "grid" && v.some((x) => x == null)))); };
   if (done) return <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">Sent.</p>{form.done_message && <p className="text-ink-700">{form.done_message}</p>}<Link href="/dashboard/forms" className="text-[#0F6CBD] underline">Back to forms</Link></CardBody></Card>;
-  const readOnly = !form.open || (!!form.mine && !form.editable);
+  const readOnly = !form.open || !!form.preview || (!!form.mine && !form.editable);
   return (
     <div className="space-y-3 text-[14px]">
       <Card className="border-t-4 border-t-[#0F6CBD]"><CardBody className="space-y-1"><p className="text-[20px] font-semibold text-ink-900">{form.title}</p>{form.description && <p className="whitespace-pre-line text-ink-700">{form.description}</p>}
-        <p className="text-[12px] text-ink-500">{form.anonymous ? "Anonymous: your name is not shown with your answers." : "Your name is shown with your answers."}{form.mine ? (form.editable && form.open ? " You have answered; you can change your answers." : " You have answered.") : ""}{!form.open ? " This form is closed." : ""}</p>
+        <p className="text-[12px] text-ink-500">{form.anonymous ? "Anonymous: your name is not shown with your answers." : "Your name is shown with your answers."}{form.mine ? (form.editable && form.open ? " You have answered; you can change your answers." : " You have answered.") : ""}{form.preview ? " Preview: this is how the form looks to the group." : form.not_yet ? ` Opens ${form.opens_at ? when(form.opens_at) : "later"}.` : !form.open ? " This form is closed." : ""}</p>
         <p className="text-[12px] text-down">* Required</p></CardBody></Card>
       {form.questions.map((q, i) => (
         <div key={q.id} className="space-y-2">
@@ -148,7 +153,7 @@ export function FormFill({ form }: { form: OpenForm }) {
               {q.kind === "dropdown" && <Select className="w-72" aria-label={`Answer ${i + 1}`} value={a[q.id] == null ? "" : String(a[q.id])} onChange={(e) => set(q.id, e.target.value === "" ? null : Number(e.target.value))}><option value="">Choose</option>{q.options.map((o, k) => <option key={k} value={k}>{o}</option>)}</Select>}
               {q.kind === "text" && <Input className="max-w-md" maxLength={300} aria-label={`Answer ${i + 1}`} value={(a[q.id] as string) ?? ""} onChange={(e) => set(q.id, e.target.value)} />}
               {q.kind === "paragraph" && <Textarea rows={4} maxLength={5000} aria-label={`Answer ${i + 1}`} value={(a[q.id] as string) ?? ""} onChange={(e) => set(q.id, e.target.value)} />}
-              {q.kind === "number" && <Input className="w-40" inputMode="decimal" aria-label={`Answer ${i + 1}`} value={a[q.id] == null ? "" : String(a[q.id])} onChange={(e) => { const v = e.target.value.trim(); set(q.id, v === "" || !Number.isFinite(Number(v)) ? null : Number(v)); }} />}
+              {q.kind === "number" && <Input className="w-40" inputMode="decimal" aria-label={`Answer ${i + 1}`} value={raw[q.id] ?? ""} onChange={(e) => { const v = e.target.value; setRaw((x) => ({ ...x, [q.id]: v })); const t = v.trim(); set(q.id, t === "" || !Number.isFinite(Number(t)) ? null : Number(t)); }} />}
               {q.kind === "date" && <Input type="date" className="w-48" aria-label={`Answer ${i + 1}`} value={(a[q.id] as string) ?? ""} onChange={(e) => set(q.id, e.target.value || null)} />}
               {q.kind === "scale" && <div className="flex flex-wrap items-end gap-3">{q.config.low && <span className="text-[12px] text-ink-500">{q.config.low}</span>}
                 {Array.from({ length: (q.config.max ?? 5) - (q.config.min ?? 1) + 1 }, (_, k) => (q.config.min ?? 1) + k).map((v) => (
@@ -171,16 +176,29 @@ export function FormFill({ form }: { form: OpenForm }) {
 }
 
 type ResQ = { id: number; kind: FKind; prompt: string; options: string[]; config: OpenQ["config"]; answered: number; counts: (number | number[])[] | null; average: number | null; texts: string[] | null };
-export type FormResultsData = { responses: number; by_role: Record<string, number>; questions: ResQ[]; rows: { name: string; role: string; section: string | null; at: string; answers: Record<string, unknown> }[] };
+type Row = { name: string; role: string; section: string | null; at: string; answers: Record<string, unknown>; total?: number };
+export type FormResultsData = { responses: number; hidden?: boolean; by_role: Record<string, number>; questions: ResQ[]; rows: Row[] };
+const fetchRows = async (id: number, offset: number, limit: number) => {
+  const { data } = await createClient().rpc("form_rows" as never, { p_id: id, p_offset: offset, p_limit: limit } as never);
+  return (data ?? []) as unknown as Row[];
+};
 
 // The summary of answers, and (when not anonymous) each person's answers.
-export function FormResults({ title, data, anonymous }: { title: string; data: FormResultsData; anonymous: boolean }) {
+export function FormResults({ formId, title, data, anonymous }: { formId: number; title: string; data: FormResultsData; anonymous: boolean }) {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (!anonymous) void fetchRows(formId, 0, 100).then(setRows); }, [formId, anonymous]);
+  const total = rows[0]?.total ?? rows.length;
   const show = (q: ResQ, v: unknown) => v == null ? "" : q.kind === "single" || q.kind === "dropdown" ? q.options[Number(v)] ?? "" : q.kind === "multi" ? (v as number[]).map((k) => q.options[k]).join("; ")
     : q.kind === "grid" ? (v as (number | null)[]).map((c, r) => `${q.config.rows?.[r]}: ${c == null ? "-" : q.options[c]}`).join("; ") : String(v);
-  const csv = () => {
+  const csv = async () => {
+    setBusy(true);
+    const all: Row[] = [];
+    for (let off = 0; off < 20000; off += 1000) { const page = await fetchRows(formId, off, 1000); all.push(...page); if (page.length < 1000) break; }
+    setBusy(false);
     const esc = (v: unknown) => { let x = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(x)) x = `'${x}`; return /[",\r\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
     const head = [...(anonymous ? [] : ["Name", "Role", "Section"]), "Answered at", ...data.questions.map((q) => q.prompt)];
-    const body = data.rows.map((r) => [...(anonymous ? [] : [r.name, r.role, r.section ?? ""]), new Date(r.at).toLocaleString("en-IN"), ...data.questions.map((q) => show(q, r.answers[q.id]))].map(esc).join(","));
+    const body = all.map((r) => [...(anonymous ? [] : [r.name, r.role, r.section ?? ""]), when(r.at), ...data.questions.map((q) => show(q, r.answers[q.id]))].map(esc).join(","));
     const blob = new Blob(["﻿" + [head.map(esc).join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8" });
     const el = document.createElement("a"); el.href = URL.createObjectURL(blob); el.download = `${title.replace(/[^\w\- ]+/g, "").trim() || "form"}.csv`; el.click(); URL.revokeObjectURL(el.href);
   };
@@ -189,8 +207,9 @@ export function FormResults({ title, data, anonymous }: { title: string; data: F
     <div className="space-y-3 text-[13px]">
       <div className="flex flex-wrap items-center gap-4"><p className="text-[20px] font-semibold tabular">{data.responses} <span className="text-[13px] font-normal text-ink-500">responses</span></p>
         <span className="text-ink-500">{Object.entries(data.by_role).map(([k, n]) => `${n} ${k === "guardian" ? "parents" : k === "staff" ? "staff" : "students"}`).join(", ")}</span>
-        {!anonymous && <span className="ml-auto"><Button size="sm" variant="ghost" disabled={!data.rows.length} onClick={csv}>Download as a spreadsheet</Button></span>}</div>
-      {anonymous && <p className="text-ink-500">Anonymous: answers are shown only together, never with names.</p>}
+        {!anonymous && <span className="ml-auto"><Button size="sm" variant="ghost" disabled={!data.responses || busy} onClick={() => void csv()}>{busy ? "Preparing…" : "Download as a spreadsheet"}</Button></span>}</div>
+      {anonymous && <p className="text-ink-500">Anonymous: answers are shown only together, never with names{data.hidden ? "" : ", and written answers in a shuffled order"}.</p>}
+      {data.hidden && <p className="text-ink-700">The summary of an anonymous form shows from 5 responses, so nobody&apos;s answers can be picked out.</p>}
       {data.questions.map((q, i) => (
         <Card key={q.id}><CardBody className="space-y-2">
           <p className="font-medium text-ink-900">{i + 1}. {q.prompt}</p>
@@ -201,12 +220,13 @@ export function FormResults({ title, data, anonymous }: { title: string; data: F
             <tbody>{(q.counts as number[][]).map((row, r) => <tr key={r} className="border-t border-hair"><td className="py-1 pr-3">{q.config.rows?.[r]}</td>{row.map((n, c) => <td key={c} className="px-2 text-center tabular">{n}</td>)}</tr>)}</tbody></table></div>}
           {q.texts && q.texts.length > 0 && <ul className="max-h-60 space-y-1 overflow-y-auto">{q.texts.map((t, k) => <li key={k} className="rounded-sm bg-panel px-2 py-1">{t}</li>)}</ul>}
         </CardBody></Card>))}
-      {!anonymous && data.rows.length > 0 && <Card><CardHeader title="Each response" /><CardBody className="overflow-x-auto p-0">
+      {!anonymous && rows.length > 0 && <Card><CardHeader title={`Each response (${total})`} /><CardBody className="overflow-x-auto p-0">
         <table className="w-full text-[12px]"><thead><tr className="text-left text-ink-500"><th className="px-3 py-2 font-normal">Name</th><th className="px-2 font-normal">When</th>{data.questions.map((q, i) => <th key={q.id} className="px-2 font-normal">{i + 1}</th>)}</tr></thead>
-          <tbody>{data.rows.map((r, k) => (
+          <tbody>{rows.map((r, k) => (
             <tr key={k} className="border-t border-hair"><td className="px-3 py-1.5"><b>{r.name}</b><span className="block text-ink-500">{r.role === "guardian" ? "parent" : r.role}{r.section ? ` · ${r.section}` : ""}</span></td>
-              <td className="px-2 text-ink-500">{new Date(r.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
+              <td className="px-2 text-ink-500">{when(r.at)}</td>
               {data.questions.map((q) => <td key={q.id} className="px-2">{show(q, r.answers[q.id])}</td>)}</tr>))}</tbody></table>
+        {rows.length < total && <div className="p-2"><Button size="sm" variant="ghost" disabled={busy} onClick={() => { setBusy(true); void fetchRows(formId, rows.length, 200).then((more) => { setRows((x) => [...x, ...more]); setBusy(false); }); }}>Show more</Button></div>}
       </CardBody></Card>}
     </div>
   );

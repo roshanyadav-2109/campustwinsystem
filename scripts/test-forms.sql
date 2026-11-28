@@ -52,9 +52,24 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   j := public.form_results(v_f);
   reset role;
-  if (j ->> 'responses')::int <> 2 or jsonb_array_length(j -> 'rows') <> 0 then raise exception 'FAIL anonymous results: %', j ->> 'responses'; end if;
-  if (select q -> 'counts' from jsonb_array_elements(j -> 'questions') q where (q ->> 'id')::bigint = q1) <> '[0, 0, 1, 0, 1]'::jsonb then raise exception 'FAIL scale counts'; end if;
-  if (select q -> 'counts' -> 1 from jsonb_array_elements(j -> 'questions') q where (q ->> 'id')::bigint = q2) <> '[0, 0, 1]'::jsonb then raise exception 'FAIL grid counts'; end if;
+  -- anonymous with 2 responses: hidden until 5
+  if (j ->> 'responses')::int <> 2 or not coalesce((j ->> 'hidden')::boolean, false) or jsonb_array_length(j -> 'questions') <> 0 then raise exception 'FAIL anonymous results shown early: %', j; end if;
+  -- three more answers: now counted (scale 3,5,1,1,1; the second grid row: Good, Good, Fair ...)
+  for n in 1..3 loop
+    insert into public.form_response (school_id, form_id, user_id, role, answers) values (8, v_f, gen_random_uuid(), 'student', jsonb_build_object(q1::text, 1, q2::text, jsonb_build_array(1, 1)));
+  end loop;
+  perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
+  j := public.form_results(v_f);
+  if (select count(*) from public.form_rows(v_f)) <> 0 then raise exception 'FAIL anonymous rows'; end if;
+  reset role;
+  if (select q -> 'counts' from jsonb_array_elements(j -> 'questions') q where (q ->> 'id')::bigint = q1) <> '[3, 0, 1, 0, 1]'::jsonb then raise exception 'FAIL scale counts: %', j; end if;
+  if (select q -> 'counts' -> 1 from jsonb_array_elements(j -> 'questions') q where (q ->> 'id')::bigint = q2) <> '[0, 3, 1]'::jsonb then raise exception 'FAIL grid counts'; end if;
+  if j -> 'by_role' <> '{}'::jsonb then raise exception 'FAIL anonymous by role'; end if;
+  -- published: anonymity cannot be switched off
+  perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
+  perform public.save_form(v_f, jsonb_build_object('title', 'QA Cleanliness', 'to_students', true, 'to_staff', true, 'anonymous', false, 'questions', jsonb_build_array(jsonb_build_object('kind', 'text', 'prompt', 'x'))));
+  reset role;
+  if not (select anonymous from public.form where id = v_f) then raise exception 'FAIL anonymity switched off'; end if;
 
   -- the class teacher: a form to their own section's parents only
   perform set_config('request.jwt.claims', json_build_object('sub', cu, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -74,9 +89,12 @@ begin
   begin perform public.open_form(v_f2); raise exception 'FAIL another section opened it'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', cu, 'role', 'authenticated')::text, true); set local role authenticated;
-  j := public.form_results(v_f2);
+  if (select string_agg(name, ',') from public.form_rows(v_f2)) is distinct from 'QA Parent' then raise exception 'FAIL named results'; end if;
+  -- an old copy of the form (a question id that no longer exists) is refused
   reset role;
-  if jsonb_array_length(j -> 'rows') <> 1 or j -> 'rows' -> 0 ->> 'name' <> 'QA Parent' then raise exception 'FAIL named results: %', j -> 'rows'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', gu, 'role', 'authenticated')::text, true); set local role authenticated;
+  begin perform public.submit_form(v_f2, jsonb_build_object('999999999', 1)); raise exception 'FAIL an old copy was accepted'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  reset role;
   raise notice 'forms ok';
 end $$;
 rollback;

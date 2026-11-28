@@ -39,7 +39,7 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
     const [{ data }, { data: f }] = await Promise.all([supabase.rpc("form_results" as never, { p_id: results } as never), supabase.rpc("form_for_editing" as never, { p_id: results } as never)]);
     const meta = f as unknown as { title: string; anonymous: boolean } | null;
     if (!data || !meta) return <div className="space-y-3"><PageHeader title="Results" />{back}<p className="text-[13px] text-ink-700">Unknown form.</p></div>;
-    return <div className="space-y-3"><PageHeader title={meta.title} />{back}<FormResults title={meta.title} anonymous={meta.anonymous} data={data as unknown as FormResultsData} /></div>;
+    return <div className="space-y-3"><PageHeader title={meta.title} />{back}<FormResults formId={results} title={meta.title} anonymous={meta.anonymous} data={data as unknown as FormResultsData} /></div>;
   }
 
   const [{ data: mine }, { data: run }] = await Promise.all([
@@ -47,6 +47,7 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
     canMake ? supabase.rpc("forms_i_run" as never) : Promise.resolve({ data: [] }),
   ]);
   const toFill = (mine ?? []) as unknown as { id: number; title: string; description: string | null; opens_at: string; closes_at: string | null; answered: boolean; editable: boolean; anonymous: boolean; open: boolean }[];
+  const nowIso = new Date().toISOString();
   const made = (run ?? []) as unknown as { id: number; title: string; published: boolean; opens_at: string; closes_at: string | null; responses: number; anonymous: boolean; audience: string }[];
   return (
     <div className="space-y-4">
@@ -55,7 +56,7 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
         <table className="w-full text-[13px]"><tbody>{toFill.map((f) => (
           <tr key={f.id} className="border-t border-hair first:border-t-0">
             <td className="px-4 py-2"><b>{f.title}</b>{f.anonymous && <span className="ml-1.5 text-[12px] text-ink-500">anonymous</span>}<span className="block text-[12px] text-ink-500">{f.closes_at ? `closes ${when(f.closes_at)}` : "open"}{f.description ? ` · ${f.description.slice(0, 90)}` : ""}</span></td>
-            <td className="px-4 py-2 text-right">{!f.open ? <span className="text-ink-500">{f.answered ? "answered" : "closed"}</span> : f.answered
+            <td className="px-4 py-2 text-right">{!f.open ? <span className="text-ink-500">{f.answered ? "answered" : f.closes_at && f.closes_at < nowIso ? "closed" : `opens ${when(f.opens_at)}`}</span> : f.answered
               ? (f.editable ? <Link href={`?fill=${f.id}`} className="text-[#0F6CBD] hover:underline">Answered · change</Link> : <span className="text-up">answered</span>)
               : <Link href={`?fill=${f.id}`} className="font-medium text-[#0F6CBD] hover:underline">Fill it</Link>}</td>
           </tr>))}</tbody></table>)}</CardBody></Card>
