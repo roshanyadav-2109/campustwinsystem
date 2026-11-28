@@ -56,6 +56,15 @@ begin
   perform public.report_test_leave(v_att);
   perform public.test_ping(v_att, 3, true, 28.6001, 77.2001, 10);
   reset role;
+  -- location stops for over two minutes: "not shared", then back
+  update public.test_attempt set last_loc_at = now() - interval '3 minutes' where id = v_att;
+  perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
+  perform public.test_ping(v_att, 3, true, null, null, null);
+  reset role;
+  if not (select loc_off from public.test_attempt where id = v_att) or (select last_inside from public.test_attempt where id = v_att) is not null then raise exception 'FAIL location off not noted'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
+  perform public.test_ping(v_att, 3, true, 28.6001, 77.2001, 10);
+  reset role;
 
   -- the invigilator watches: on question 3, online, inside, left once, outside once
   perform set_config('request.jwt.claims', json_build_object('sub', iu, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -102,6 +111,16 @@ begin
   begin perform public.review_attempt(v_att); raise exception 'FAIL the teacher read an anonymous response'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   if (select (q -> 'choices') from jsonb_array_elements(public.test_summary(v_test) -> 'questions') q where q ->> 'kind' = 'single') <> '[0, 0, 1]'::jsonb then raise exception 'FAIL survey summary'; end if;
   reset role;
+  -- anonymity stays once answered; removing the area takes it out of the test
+  perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
+  perform public.save_test(v_test, jsonb_build_object('kind', 'test', 'anonymous', false, 'subject_id', v_sub, 'section_ids', jsonb_build_array(v_sec), 'title', 'QA Feedback', 'opens_at', now() - interval '1 hour',
+    'closes_at', now() + interval '1 day', 'minutes', 30, 'questions', jsonb_build_array(jsonb_build_object('kind', 'truefalse', 'prompt', 'x', 'answer', true))));
+  if (select student_name from public.test_results(v_test)) <> 'Response 1' then raise exception 'FAIL anonymity switched off after answers'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
+  perform public.remove_geo_zone(v_zone);
+  reset role;
+  if exists (select 1 from public.test_paper where school_id = 8 and v_zone = any(zone_ids)) then raise exception 'FAIL a removed area stayed in a test'; end if;
   raise notice 'test monitoring ok';
 end $$;
 rollback;

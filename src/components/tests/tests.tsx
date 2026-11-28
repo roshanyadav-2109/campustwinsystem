@@ -5,8 +5,9 @@ import Link from "@/components/ui/hover-link";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
-import { saveTest, publishTest, startTest, saveAnswer, submitTest, markShort, reviewAttempt, testAdvance, reportLeave, testSummary, copyTest, signTestImage,
-  pingTest, setInvigilators, monitorTest, testEvents, type MonitorRow, type QuestionIn, type TestIn, type Kind, type Started, type TakeQ, type Summary, type Where, type QConfig } from "@/app/dashboard/tests/actions";
+import { liveSave, livePing, liveLeave, liveNext } from "@/lib/test-live";
+import { saveTest, publishTest, startTest, submitTest, markShort, reviewAttempt, testAdvance, testSummary, copyTest, signTestImage,
+  setInvigilators, monitorTest, testEvents, type MonitorRow, type QuestionIn, type TestIn, type Kind, type Started, type TakeQ, type Summary, type Where, type QConfig } from "@/app/dashboard/tests/actions";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
@@ -30,8 +31,8 @@ type Initial = TestIn & { id: number; locked: boolean; published: boolean };
 function fromSaved(q: QuestionIn): QDraft {
   const b = blankQ(q.kind);
   return { ...b, prompt: q.prompt, options: CHOICE(q.kind) ? [...(q.options ?? [])] : ["", ""],
-    correct: q.kind === "single" || q.kind === "dropdown" ? [Number(q.answer)] : q.kind === "multi" ? (q.answer as number[]) : [],
-    tf: q.kind === "truefalse" ? Boolean(q.answer) : true, num: q.kind === "number" ? String((q.answer as { value: number }).value) : "", tol: q.kind === "number" ? String((q.answer as { tolerance?: number }).tolerance ?? 0) : "0",
+    correct: q.answer == null ? [] : q.kind === "single" || q.kind === "dropdown" ? [Number(q.answer)] : q.kind === "multi" ? ((q.answer as number[]) ?? []) : [],
+    tf: q.kind === "truefalse" ? Boolean(q.answer) : true, num: q.kind === "number" && q.answer != null ? String((q.answer as { value: number }).value) : "", tol: q.kind === "number" && q.answer != null ? String((q.answer as { tolerance?: number }).tolerance ?? 0) : "0",
     accepted: q.kind === "text" ? ((q.answer as string[]) ?? []).join("\n") : "", marks: String(q.marks), negative: String(q.negative ?? 0),
     hint: q.hint ?? "", feedback: q.feedback ?? "", required: !!q.required, section: !!(q.section_title || q.section_note), section_title: q.section_title ?? "", section_note: q.section_note ?? "", image_url: q.image_url ?? "",
     more: !!(q.hint || q.feedback),
@@ -281,6 +282,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
 // the device's location (null when refused or not available in time)
 const getPos = () => new Promise<Where>((res) => {
   if (typeof navigator === "undefined" || !navigator.geolocation) { res(null); return; }
+  setTimeout(() => res(null), 20000);
   navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 });
 
@@ -324,7 +326,7 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
   useEffect(() => { if (!needsCode) open(); }, [testId]);
   const attempt = t?.attempt ?? 0;
   const send = (qid: number, v: unknown) => {
-    const pr: Promise<boolean> = saveAnswer(attempt, qid, v).then((r) => { if (!r.ok) setMsg({ ok: false, text: r.error }); return r.ok; },
+    const pr: Promise<boolean> = liveSave(attempt, qid, v).then((r) => { if (!r.ok) setMsg({ ok: false, text: r.error }); return r.ok; },
       () => { setMsg({ ok: false, text: "No connection: the answer was not saved. Try again." }); return false; });
     inflight.current.add(pr); void pr.finally(() => inflight.current.delete(pr)); return pr;
   };
@@ -350,37 +352,39 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t]);
   useEffect(() => {
-    if (!t || done || location === "off" || typeof navigator === "undefined" || !navigator.geolocation) return;
+    if (!attempt || done || location === "off" || typeof navigator === "undefined" || !navigator.geolocation) return;
     const w = navigator.geolocation.watchPosition((p) => { pos.current = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; }, () => { /* keeps the last */ }, { enableHighAccuracy: true, maximumAge: 20000 });
     return () => navigator.geolocation.clearWatch(w);
-  }, [t, done, location]);
+  }, [attempt, done, location]);
   const curRef = useRef(0);
   useEffect(() => { curRef.current = cur; }, [cur]);
+  const [where, setWhere] = useState<{ inside?: boolean | null; dist?: number | null; zone?: string | null } | null>(null);
   useEffect(() => {
-    if (!t || done) return;
-    const beat = () => { if (!submitted.current) void pingTest(t.attempt, curRef.current + 1, document.visibilityState !== "hidden", pos.current); };
-    beat(); const h = setInterval(beat, 30000);
+    if (!attempt || done) return;
+    const beat = () => { if (!submitted.current) void livePing(attempt, curRef.current + 1, document.visibilityState !== "hidden", pos.current).then((r) => { if (r && r.inside !== undefined) setWhere(r); }); };
+    beat(); const h = setInterval(beat, 50000 + Math.floor(Math.random() * 20000));
     const onShow = () => { if (document.visibilityState === "visible") beat(); };
     document.addEventListener("visibilitychange", onShow);
     return () => { clearInterval(h); document.removeEventListener("visibilitychange", onShow); };
-  }, [t, done]);
-  useEffect(() => { if (t && !done && !submitted.current) void pingTest(t.attempt, cur + 1, true, pos.current); }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [attempt, done]);
+  const lastCur = useRef<number | null>(null);
+  useEffect(() => { if (attempt && !done && !submitted.current && lastCur.current !== null && lastCur.current !== cur) void livePing(attempt, cur + 1, true, pos.current); lastCur.current = cur; }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
   // leaving the page (another tab or app) is counted; past the teacher's limit the test is submitted
   useEffect(() => {
-    if (!t || done) return;
+    if (!attempt || done) return;
     const onHide = () => {
       if (document.visibilityState !== "hidden" || submitted.current) return;
       // typed answers are saved first, so a submit on the limit keeps them
-      void flush().catch(() => false).then(() => reportLeave(t.attempt)).then((r) => {
+      void flush().catch(() => false).then(() => liveLeave(attempt)).then((r) => {
         if (!r.ok) return;
         setLeaves(r.data.leaves);
-        if (r.data.submitted) { submitted.current = true; void submitTest(t.attempt).then((x) => { if (x.ok) setDone(x.data); }, () => setMsg({ ok: false, text: "The test was submitted. Reload to see the score." })); }
+        if (r.data.submitted) { submitted.current = true; void submitTest(attempt).then((x) => { if (x.ok) setDone(x.data); }, () => setMsg({ ok: false, text: "The test was submitted. Reload to see the score." })); }
       });
     };
     document.addEventListener("visibilitychange", onHide);
     return () => document.removeEventListener("visibilitychange", onHide);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- flush reads refs and the attempt, which changes with t
-  }, [t, done]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- flush reads refs and the attempt
+  }, [attempt, done]);
   const put = (qid: number, v: unknown) => { setAnswers((a) => ({ ...a, [qid]: v })); send(qid, v); };
   // typed answers: saved shortly after typing stops (and flushed before moving on or submitting)
   const type = (qid: number, v: unknown) => { setAnswers((a) => ({ ...a, [qid]: v })); latest.current.set(qid, v); const old = timers.current.get(qid); if (old) clearTimeout(old); timers.current.set(qid, setTimeout(() => { timers.current.delete(qid); send(qid, v); }, 800)); };
@@ -392,9 +396,8 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
     if (t.no_back) {
       // one question further at a time; the server then hands out the next question
       if (!saved) return;
-      const r = await testAdvance(attempt, cur + 2); if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-      const n = await startTest(testId, undefined, pos.current); if (!n.ok) { setMsg({ ok: false, text: n.error }); return; }
-      setT(n.data); setFloor(cur + 1); setCur(cur + 1); return;
+      const n = await liveNext(attempt); if (!n.ok) { setMsg({ ok: false, text: n.error }); return; }
+      setT({ ...t, questions: n.questions, pos: n.pos }); setFloor(n.pos - 1); setCur(n.pos - 1); return;
     }
     if (t.one_per_page) void testAdvance(attempt, i + 1);   // to come back to the furthest question after a reload
     setCur(i);
@@ -421,7 +424,7 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
   if (done) return (
     <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">Submitted.</p>
       {t.done_message && <p className="text-ink-700">{t.done_message}</p>}
-      <p>Score so far: {Number(done.score)} of {Number(t.total)}{done.to_mark ? ` (${done.to_mark} written answer${done.to_mark === 1 ? "" : "s"} still to be marked by the teacher)` : ""}.</p>
+      {(t as { kind?: string }).kind !== "survey" && <p>Score so far: {Number(done.score)} of {Number(t.total)}{done.to_mark ? ` (${done.to_mark} written answer${done.to_mark === 1 ? "" : "s"} still to be marked by the teacher)` : ""}.</p>}
       <Link href="/dashboard/tests" className="text-[#0F6CBD] underline">Back to tests</Link></CardBody></Card>);
 
   const qsAll = t.questions;
@@ -451,6 +454,7 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
         })}</div>
         <p className="text-[11px] text-ink-500"><span className="mr-2 inline-block h-2 w-2 bg-[#0F6CBD]" />answered <span className="mx-2 inline-block h-2 w-2 border border-[#B86E00] bg-[#FFF4CE]" />marked for review{t.no_back ? " · earlier questions cannot be reopened" : ""}</p>
       </div>
+      {where && where.inside === false && <p role="alert" className="rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[13px] text-down">You seem to be outside the exam area{where.zone ? ` (${where.zone})` : ""}{where.dist ? `, about ${where.dist} m away` : ""}. Your teacher can see this.</p>}
       {leaves > 0 && <p role="alert" className="rounded-sm border border-[#B86E00] bg-[#FFF4CE] px-3 py-2 text-[13px] text-[#7A4A00]">You left the test page {leaves} time{leaves === 1 ? "" : "s"}{t.max_leaves ? `; after ${t.max_leaves} the test is submitted` : ""}. Your teacher can see this.</p>}
       {t.instructions && (cur === 0 || !t.one_per_page) && <p className="text-[13px] text-ink-700">{t.instructions}</p>}
       <Note m={msg} />
@@ -459,7 +463,7 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
           {x.section_title && <div className="rounded-sm border-l-4 border-[#0F6CBD] bg-[#EBF3FC] px-3 py-2"><p className="font-semibold text-ink-900">{x.section_title}</p>{x.section_note && <p className="text-[13px] text-ink-700">{x.section_note}</p>}</div>}
           <Card><CardBody className="space-y-2">
             <div className="flex items-start justify-between gap-2">
-              <p className="select-none font-medium text-ink-900">{i + 1}. {x.prompt}{x.required && <span className="text-down" aria-label="required"> *</span>} <span className="text-[12px] font-normal text-ink-500">({Number(x.marks)} mark{Number(x.marks) === 1 ? "" : "s"}{Number(x.negative) ? `, minus ${Number(x.negative)} if wrong` : ""})</span></p>
+              <p className="select-none font-medium text-ink-900">{i + 1}. {x.prompt}{x.required && <span className="text-down" aria-label="required"> *</span>} {(t as { kind?: string }).kind !== "survey" && <span className="text-[12px] font-normal text-ink-500">({Number(x.marks)} mark{Number(x.marks) === 1 ? "" : "s"}{Number(x.negative) ? `, minus ${Number(x.negative)} if wrong` : ""})</span>}</p>
               <button type="button" className={`shrink-0 text-[12px] ${review.has(x.id) ? "font-medium text-[#7A4A00]" : "text-ink-500"} hover:underline`} onClick={() => flag(x.id)}>{review.has(x.id) ? "Marked for review" : "Mark for review"}</button>
             </div>
             {x.hint && <p className="text-[12px] text-ink-500">{x.hint}</p>}
@@ -547,11 +551,12 @@ export function Review({ attemptId, canMark }: { attemptId: number; canMark: boo
 }
 
 // The summary of responses: the scores, then each question with how the class answered it.
-export function TestSummary({ testId }: { testId: number }) {
+export function TestSummary({ testId, survey = false }: { testId: number; survey?: boolean }) {
   const [s, setS] = useState<Summary | null | undefined>(undefined);
   useEffect(() => { void testSummary(testId).then(setS); }, [testId]);
   if (s === undefined) return <p className="text-[13px] text-ink-500">Loading…</p>;
   if (!s || !s.responses) return <p className="text-[13px] text-ink-500">No responses yet.</p>;
+  if ((s as Summary & { hidden?: boolean }).hidden) return <p className="text-[13px] text-ink-700">{s.responses} response{s.responses === 1 ? "" : "s"} so far. An anonymous survey shows its summary from 5 responses, so nobody&apos;s answers can be picked out.</p>;
   const top = Math.max(...s.scores.map(([, t]) => Number(t) || 0), 1);
   const bands = Array.from({ length: 10 }, (_, b) => s.scores.filter(([sc]) => Math.min(9, Math.floor((Number(sc) / top) * 10)) === b).length);
   const peak = Math.max(...bands, 1);
@@ -561,19 +566,19 @@ export function TestSummary({ testId }: { testId: number }) {
     <div className="space-y-3 text-[13px]">
       <Card><CardBody className="space-y-3">
         <div className="flex flex-wrap gap-6">
-          {[["Responses", s.responses], ["Average", s.average], ["Highest", s.highest], ["Lowest", s.lowest], ...(s.pass_marks != null ? [["Passed", `${s.passed ?? 0} of ${s.responses}`]] : [])].map(([l, v]) => (
+          {[["Responses", s.responses], ...(survey ? [] : [["Average", s.average], ["Highest", s.highest], ["Lowest", s.lowest]]), ...(s.pass_marks != null && !survey ? [["Passed", `${s.passed ?? 0} of ${s.responses}`]] : [])].map(([l, v]) => (
             <div key={String(l)}><p className="text-[12px] text-ink-500">{l}</p><p className="text-[20px] font-semibold tabular text-ink-900">{v == null ? "-" : typeof v === "number" ? Number(v) : v}</p></div>))}
         </div>
-        <div><p className="mb-1 text-[12px] text-ink-500">Scores (share of the marks)</p>
+        {!survey && <div><p className="mb-1 text-[12px] text-ink-500">Scores (share of the marks)</p>
           <div className="flex h-24 items-end gap-1" role="img" aria-label="How the scores are spread">{bands.map((n, b) => (
-            <div key={b} className="flex flex-1 flex-col items-center gap-0.5"><span className="text-[10px] tabular text-ink-500">{n || ""}</span><span className="w-full rounded-t-sm bg-[#0F6CBD]" style={{ height: `${(70 * n) / peak}px` }} /><span className="text-[10px] tabular text-ink-500">{b * 10}%</span></div>))}</div></div>
+            <div key={b} className="flex flex-1 flex-col items-center gap-0.5"><span className="text-[10px] tabular text-ink-500">{n || ""}</span><span className="w-full rounded-t-sm bg-[#0F6CBD]" style={{ height: `${(70 * n) / peak}px` }} /><span className="text-[10px] tabular text-ink-500">{b * 10}%</span></div>))}</div></div>}
       </CardBody></Card>
       {s.questions.map((q, i) => {
         const correct = (k: number) => (q.kind === "multi" ? ((q.answer as number[]) ?? []).includes(k) : Number(q.answer) === k);
         return (
           <Card key={q.id}><CardBody className="space-y-2">
             <p className="font-medium text-ink-900">{i + 1}. {q.prompt}</p>
-            <p className="text-[12px] text-ink-500">{q.answered} of {q.seen} answered · {q.kind === "short" ? `average ${q.average ?? "-"} of ${Number(q.marks)}` : `${q.full} got full marks (${q.seen ? Math.round((100 * q.full) / q.seen) : 0}%)`}</p>
+            <p className="text-[12px] text-ink-500">{q.answered} of {q.seen} answered{survey || Number(q.marks) === 0 ? "" : q.kind === "short" ? ` · average ${q.average ?? "-"} of ${Number(q.marks)}` : ` · ${q.full} got full marks (${q.seen ? Math.round((100 * q.full) / q.seen) : 0}%)`}</p>
             {q.choices && CHOICE(q.kind as Kind) && <div className="space-y-1">{q.options.map((o, k) => (
               <div key={k} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-2"><span className={correct(k) ? "font-medium text-up" : ""}>{o}{correct(k) ? " ✓" : ""}</span>{bar(Number(q.choices![k] ?? 0), q.seen, correct(k))}</div>))}</div>}
             {q.choices && q.kind === "scale" && <div className="space-y-1">{(q.choices as number[]).map((n, k) => { const v = (q.config?.min ?? 1) + k; return (
@@ -617,7 +622,8 @@ const device = (ua: string | null) => !ua ? "" : /iPhone|iPad/.test(ua) ? "iPhon
 export function TestMonitor({ testId, title, live, locationMode, survey = false }: { testId: number; title: string; live: boolean; locationMode: string; survey?: boolean }) {
   const [rows, setRows] = useState<MonitorRow[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const [events, setEvents] = useState<{ at: string; kind: string; data: Record<string, unknown> }[]>([]);
+  const [timelines, setTimelines] = useState<Record<number, { at: string; kind: string; data: Record<string, unknown> }[]>>({});
+  const events = open ? timelines[open] ?? [] : [];
   const [filter, setFilter] = useState("all");
   const [, tick] = useState(0);
   useEffect(() => {
@@ -628,7 +634,7 @@ export function TestMonitor({ testId, title, live, locationMode, survey = false 
     const h = setInterval(() => { if (document.visibilityState === "visible") load(); tick((n) => n + 1); }, 15000);
     return () => { stop = true; clearInterval(h); };
   }, [testId, live]);
-  useEffect(() => { if (open) void testEvents(open).then(setEvents); }, [open, rows]);
+  useEffect(() => { if (open) void testEvents(open).then((e) => setTimelines((m) => ({ ...m, [open]: e }))); }, [open]);
   if (!rows) return <p className="text-[13px] text-ink-500">Loading…</p>;
   const loc = locationMode !== "off";
   const count = (f: (r: MonitorRow) => boolean) => rows.filter(f).length;
@@ -666,7 +672,8 @@ export function TestMonitor({ testId, title, live, locationMode, survey = false 
               <td className="px-2 tabular">{r.attempt_id ? `${r.answered ?? 0} of ${r.questions ?? 0}` : ""}</td>
               <td className="px-2 tabular">{mins(r.seconds_used)}</td>
               <td className={`px-2 tabular ${(r.leaves ?? 0) > 0 ? "font-medium text-[#7A4A00]" : ""}`}>{r.attempt_id ? `${r.leaves ?? 0}×` : ""}</td>
-              {loc && <td className="px-2">{!r.attempt_id ? "" : r.inside == null && r.start_inside == null ? <span className="text-ink-500">not shared</span>
+              {loc && <td className="px-2">{!r.attempt_id ? "" : (r as MonitorRow & { loc_off?: boolean }).loc_off && r.status === "in_progress" ? <span className="text-[#7A4A00]">location not shared since {ago((r as MonitorRow & { loc_at?: string | null }).loc_at ?? r.started_at)}</span>
+                : r.inside == null && r.start_inside == null ? <span className="text-ink-500">not shared</span>
                 : <span className={r.inside === false || (r.outside_count ?? 0) > 0 ? "text-down" : "text-up"}>{r.inside === false ? `outside (${r.dist ?? "?"} m)` : "inside"}{(r.outside_count ?? 0) > 0 ? ` · went out ${r.outside_count}×` : ""}</span>}
                 {r.lat != null && r.lng != null && <a href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=17/${r.lat}/${r.lng}`} target="_blank" rel="noopener noreferrer" className="ml-1 text-[11px] text-[#0F6CBD] hover:underline" onClick={(e) => e.stopPropagation()}>map</a>}</td>}
               <td className="px-2 text-[12px] text-ink-700">{device(r.device)}</td>

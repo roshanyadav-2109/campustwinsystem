@@ -83,12 +83,13 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const rows = (data ?? []) as unknown as { attempt_id: number; student_name: string; section: string | null; attempt_no: number; submitted_at: string | null; score: number | null; to_mark: number; total: number; leaves: number; pass_marks: number | null }[];
     const { data: meta } = await supabase.rpc("test_for_teacher" as never, { p_id: results } as never);
     const title = (meta as unknown as { title?: string } | null)?.title ?? "Results";
+    const isSurvey = (meta as unknown as { kind?: string } | null)?.kind === "survey";
     const tab = one(sp.tab) === "summary" ? "summary" : "responses";
     const tabs = (
       <div className="flex flex-wrap items-center gap-1.5">{[["responses", `Responses (${rows.length})`], ["summary", "Summary"]].map(([k, l]) => (
         <Link key={k} href={`?results=${results}&tab=${k}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${tab === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}
         <span className="ml-auto"><ResultsCsv title={title} rows={rows} /></span></div>);
-    if (tab === "summary") return (<div className="space-y-3"><PageHeader title={title} /><Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] hover:underline">Back to tests</Link>{tabs}<TestSummary testId={results} /></div>);
+    if (tab === "summary") return (<div className="space-y-3"><PageHeader title={title} /><Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] hover:underline">Back to tests</Link>{tabs}<TestSummary testId={results} survey={isSurvey} /></div>);
     return (
       <div className="space-y-3"><PageHeader title={title} /><Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] hover:underline">Back to tests</Link>{tabs}
         <Card><CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody has taken it yet.</p> : (
