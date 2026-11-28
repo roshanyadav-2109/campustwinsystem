@@ -42,6 +42,7 @@ const en = {
     questionPapers: "Question papers",
     lessons: "Lessons",
     tests: "Tests",
+    forms: "Forms and surveys",
     workload: "Workload",
     revaluation: "Revaluation",
     supplementary: "Supplementary exams",
