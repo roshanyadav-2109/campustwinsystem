@@ -4,7 +4,7 @@ import { getSession, getCurrentYear } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
-import { TestBuilder, TakeTest, Review, type Pair } from "@/components/tests/tests";
+import { TestBuilder, TakeTest, Review, TestSummary, ResultsCsv, type Pair } from "@/components/tests/tests";
 import { when } from "@/lib/when";
 import type { TestIn } from "@/app/dashboard/tests/actions";
 
@@ -22,10 +22,10 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   // ---------- students ----------
   if (session.role === "student") {
     const take = Number(one(sp.take)) || 0, review = Number(one(sp.review)) || 0;
-    if (take) return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Test" /><TakeTest testId={take} /></div>;
     if (review) return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Your answers" /><Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] hover:underline">Back to tests</Link><Review attemptId={review} canMark={false} /></div>;
     const { data } = await supabase.rpc("my_tests" as never);
-    const rows = (data ?? []) as unknown as { id: number; title: string; subject: string; opens_at: string; closes_at: string; minutes: number; attempts: number; used: number; open_attempt: number | null; best: number | null; total: number; to_mark: number; can_review: boolean }[];
+    const rows = (data ?? []) as unknown as { id: number; title: string; subject: string; opens_at: string; closes_at: string; minutes: number; attempts: number; used: number; open_attempt: number | null; best: number | null; total: number; to_mark: number; can_review: boolean; has_code: boolean; pass_marks: number | null; questions: number }[];
+    if (take) { const r = rows.find((x) => x.id === take); return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Test" /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} /></div>; }
     const now = Date.now();
     const { data: lastAtt } = rows.length ? await supabase.rpc("my_test_attempts" as never) : { data: [] };
     const lastOf = new Map(((lastAtt ?? []) as unknown as { test_id: number; attempt_id: number }[]).map((x) => [x.test_id, x.attempt_id]));
@@ -38,8 +38,8 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
             const canStart = open && (t.open_attempt || t.used < t.attempts);
             return (
               <tr key={t.id} className="border-t border-hair first:border-t-0">
-                <td className="px-4 py-2"><b>{t.title}</b><span className="block text-[12px] text-ink-500">{t.subject} · {t.minutes} min · {when(t.opens_at)} to {when(t.closes_at)}</span></td>
-                <td className="px-2 py-2 tabular">{t.best != null ? `${Number(t.best)} / ${Number(t.total)}${t.to_mark ? " (marking)" : ""}` : ""}</td>
+                <td className="px-4 py-2"><b>{t.title}</b><span className="block text-[12px] text-ink-500">{t.subject} · {t.questions} question{t.questions === 1 ? "" : "s"} · {t.minutes} min · {when(t.opens_at)} to {when(t.closes_at)}{t.has_code ? " · access code needed" : ""}</span></td>
+                <td className="px-2 py-2 tabular">{t.best != null ? `${Number(t.best)} / ${Number(t.total)}${t.to_mark ? " (marking)" : t.pass_marks != null ? (Number(t.best) >= Number(t.pass_marks) ? " · passed" : " · not passed") : ""}` : ""}</td>
                 <td className="px-4 py-2 text-right">{canStart ? <Link href={`?take=${t.id}`} className="font-medium text-[#0F6CBD] hover:underline">{t.open_attempt ? "Continue" : "Start"}</Link>
                   : now < new Date(t.opens_at).getTime() ? <span className="text-ink-500">opens {when(t.opens_at)}</span>
                   : lastOf.get(t.id) ? <Link href={`?review=${lastOf.get(t.id)}`} className="text-[#0F6CBD] hover:underline">{t.can_review ? "See answers" : "See score"}</Link> : <span className="text-ink-500">closed</span>}</td>
@@ -63,14 +63,23 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   if (attempt) return (<div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Answers" /><Link href={`?results=${results}`} className="text-[13px] text-[#0F6CBD] hover:underline">Back to results</Link><Review attemptId={attempt} canMark /></div>);
   if (results) {
     const { data } = await supabase.rpc("test_results" as never, { p_test: results } as never);
-    const rows = (data ?? []) as unknown as { attempt_id: number; student_name: string; section: string | null; attempt_no: number; submitted_at: string | null; score: number | null; to_mark: number; total: number }[];
+    const rows = (data ?? []) as unknown as { attempt_id: number; student_name: string; section: string | null; attempt_no: number; submitted_at: string | null; score: number | null; to_mark: number; total: number; leaves: number; pass_marks: number | null }[];
+    const { data: meta } = await supabase.rpc("test_for_teacher" as never, { p_id: results } as never);
+    const title = (meta as unknown as { title?: string } | null)?.title ?? "Results";
+    const tab = one(sp.tab) === "summary" ? "summary" : "responses";
+    const tabs = (
+      <div className="flex flex-wrap items-center gap-1.5">{[["responses", `Responses (${rows.length})`], ["summary", "Summary"]].map(([k, l]) => (
+        <Link key={k} href={`?results=${results}&tab=${k}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${tab === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}
+        <span className="ml-auto"><ResultsCsv title={title} rows={rows} /></span></div>);
+    if (tab === "summary") return (<div className="space-y-3"><PageHeader title={title} /><Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] hover:underline">Back to tests</Link>{tabs}<TestSummary testId={results} /></div>);
     return (
-      <div className="space-y-3"><PageHeader title="Results" /><Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] hover:underline">Back to tests</Link>
+      <div className="space-y-3"><PageHeader title={title} /><Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] hover:underline">Back to tests</Link>{tabs}
         <Card><CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody has taken it yet.</p> : (
           <table className="w-full text-[13px]"><tbody>{rows.map((r) => (
             <tr key={r.attempt_id} className="border-t border-hair first:border-t-0">
               <td className="px-4 py-1.5 font-medium">{r.student_name}</td><td className="px-2 py-1.5 text-ink-500">{r.section}{r.attempt_no > 1 ? ` · attempt ${r.attempt_no}` : ""}</td>
-              <td className="px-2 py-1.5 tabular">{r.submitted_at ? `${Number(r.score ?? 0)} / ${Number(r.total)}` : "in progress"}</td>
+              <td className="px-2 py-1.5 tabular">{r.submitted_at ? `${Number(r.score ?? 0)} / ${Number(r.total)}` : "in progress"}{r.submitted_at && !r.to_mark && r.pass_marks != null ? <span className={Number(r.score) >= Number(r.pass_marks) ? " text-up" : " text-down"}> · {Number(r.score) >= Number(r.pass_marks) ? "pass" : "not passed"}</span> : null}</td>
+              <td className="px-2 py-1.5 text-[12px] text-[#7A4A00]">{r.leaves ? `left the page ${r.leaves}×` : ""}</td>
               <td className="px-4 py-1.5 text-right">{r.to_mark ? <Link href={`?results=${results}&attempt=${r.attempt_id}`} className="font-medium text-[#0F6CBD] hover:underline">Mark {r.to_mark} written</Link>
                 : r.submitted_at ? <Link href={`?results=${results}&attempt=${r.attempt_id}`} className="text-[#0F6CBD] hover:underline">Answers</Link> : null}</td>
             </tr>))}</tbody></table>)}</CardBody></Card></div>);
@@ -79,7 +88,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   const tests = (mine ?? []) as unknown as { id: number; title: string; subject: string; sections: string; opens_at: string; closes_at: string; published: boolean; attempts: number; to_mark: number }[];
   return (
     <div className="space-y-4">
-      <PageHeader title="Tests" description="Set online tests and quizzes for your sections: choices, true or false, numbers and short answers. Choices are marked at once; you mark the written answers." />
+      <PageHeader title="Tests" description="Online tests and quizzes for your sections, built like a form: choices, checkboxes, dropdowns, short answers, numbers and paragraphs, with a timer, sections and pictures. Answers are marked at once; you mark the paragraphs." />
       {pairs.length > 0 && <Link href="?new=1" className="inline-block rounded-sm bg-ink-900 px-3 py-1.5 text-[13px] font-medium text-white">New test</Link>}
       <Card><CardHeader title="Your tests" /><CardBody className="p-0">{tests.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No tests yet.</p> : (
         <table className="w-full text-[13px]"><tbody>{tests.map((t) => (
