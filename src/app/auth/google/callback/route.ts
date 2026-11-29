@@ -22,13 +22,15 @@ export async function GET(request: NextRequest) {
 
   const fail = (code: string, detail?: string) => {
     if (detail) console.error("[gcb]", code, detail);
-    const res = NextResponse.redirect(new URL(`/login?error=${code}`, returnOrigin(saved, request.nextUrl.origin)));
+    const res = NextResponse.redirect(new URL(`/login?error=${code}`, returnOrigin(saved, request)));
     res.cookies.delete(cookie);
     return res;
   };
   const params = request.nextUrl.searchParams;
   const code = params.get("code");
-  if (!saved || !code || params.get("state") !== saved.state) return fail("google_failed", "state/code mismatch");
+  // no start cookie: it expired (over 10 minutes away) or the return opened in another browser
+  if (!saved) return fail("google_expired", "no start cookie");
+  if (!code || params.get("state") !== saved.state) return fail("google_failed", "state/code mismatch");
 
   // Code -> ID token, straight from Google over TLS.
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {

@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- static brand wordmark from /public */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
 import { SchoolEmblem } from "@/components/brand";
@@ -31,18 +31,26 @@ function MicrosoftMark({ size = 16 }: { size?: number }) {
   );
 }
 
-const GOOGLE_ERRORS: Record<string, string> = {
-  google_not_registered: "This Google account isn't registered here. Ask your school office to add your email.",
-  google_other_login: "Your record is linked to a different login. Ask your school office.",
-  google_ambiguous: "This email is on more than one record. Ask your school office.",
-  google_failed: "Google sign-in didn't go through. Try again.",
-  google_off: "Google sign-in isn't set up yet.",
-  microsoft_not_registered: "This Microsoft account isn't registered here. Ask your school office to add your email.",
-  microsoft_failed: "Microsoft sign-in didn't go through. Try again.",
-  microsoft_cancelled: "Microsoft sign-in was cancelled.",
-  microsoft_unverified: "Microsoft didn't confirm this account's email. Ask your IT team, or sign in another way.",
-  microsoft_off: "Microsoft sign-in isn't set up yet.",
-};
+// What went wrong, in plain words. `office` is who adds people: "school office", "institution's office", or, on the
+// console, the CampusTwin team.
+function errorText(code: string, office: string, owner: boolean): string | null {
+  const [p, ...rest] = code.split("_");
+  const kind = rest.join("_");
+  const who = p === "google" ? "Google" : p === "microsoft" ? "Microsoft" : null;
+  if (!who) return null;
+  const notHere = owner ? "This account doesn't have console access. Ask the CampusTwin team." : null;
+  switch (kind) {
+    case "not_registered": return notHere ?? `This ${who} account isn't registered here. Ask your ${office} to add your email.`;
+    case "other_login": return notHere ?? `Your record is linked to a different login. Ask your ${office}.`;
+    case "ambiguous": return notHere ?? `This email is on more than one record. Ask your ${office}.`;
+    case "expired": return "That sign-in took too long or was opened in another browser. Try again.";
+    case "failed": return `${who} sign-in didn't go through. Try again.`;
+    case "cancelled": return `${who} sign-in was cancelled.`;
+    case "unverified": return `Microsoft didn't confirm this account's email. Ask your IT team, or sign in another way.`;
+    case "off": return `${who} sign-in isn't set up yet.`;
+    default: return null;
+  }
+}
 
 function Spinner() {
   return <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-cx-line-strong border-t-cx-text" />;
@@ -50,29 +58,42 @@ function Spinner() {
 
 // One sign-in screen. On a school subdomain it carries that school's logo, name
 // and colour; on the console host it carries the CampusTwin mark. Same layout.
-export function LoginView({ brand, owner = false, demo = false, methods = ["google", "microsoft"] }: { brand: Brand; owner?: boolean; demo?: boolean; methods?: string[] }) {
+export function LoginView({ brand, owner = false, demo = false, methods = ["google", "microsoft"], office = "school office" }: {
+  brand: Brand; owner?: boolean; demo?: boolean; methods?: string[]; office?: string;
+}) {
   const t = useT();
   const params = useSearchParams();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  // The message is read once; the address is then cleaned (keeping ?next=), so a reload or a new try starts fresh.
+  const [errorCode, setErrorCode] = useState<string | null>(() => params.get("error"));
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (u.searchParams.has("error")) { u.searchParams.delete("error"); window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash); }
+    // Back from Google or Microsoft restores this page from the browser's cache: don't leave a button spinning
+    const shown = (e: PageTransitionEvent) => { if (e.persisted) setBusy(null); };
+    window.addEventListener("pageshow", shown);
+    return () => window.removeEventListener("pageshow", shown);
+  }, []);
 
   async function openDemo(em: string) {
-    setBusy(em); setError(false);
+    setBusy(em); setError(false); setErrorCode(null);
     const r = await demoSignIn(em);
     if (!r.ok) { setError(true); setBusy(null); return; }
     // one full page load: push + refresh built the dashboard twice (about 30 ms of Worker CPU each on the free plan)
     window.location.assign(safeNext(params.get("next"))); // eslint-disable-line @next/next/no-location-assign-relative-destination
   }
   function provider(p: "google" | "microsoft") {
-    setBusy(p);
+    setBusy(p); setErrorCode(null); setError(false);
     const next = params.get("next");
     window.location.assign(`/auth/${p}/start${next ? `?next=${encodeURIComponent(next)}` : ""}`); // eslint-disable-line @next/next/no-location-assign-relative-destination -- a route handler, not a page
   }
   const withGoogle = methods.includes("google");
   const withMicrosoft = methods.includes("microsoft");
   const account = withGoogle && withMicrosoft ? "Google or Microsoft account" : withMicrosoft ? "Microsoft account" : "Google account";
-  const googleError = GOOGLE_ERRORS[params.get("error") ?? ""];
-  const message = error ? t("auth.invalid") : googleError;
+  const message = error ? t("auth.invalid") : errorCode ? errorText(errorCode, office, owner) : null;
+  // after "not registered" or "linked to a different login": the next step is another account
+  const retry = errorCode && /_(not_registered|other_login)$/.test(errorCode) ? (errorCode.startsWith("microsoft") ? "microsoft" : "google") : null;
 
   return (
     <div className="flex min-h-dvh flex-col bg-cx-bg" style={owner ? undefined : { borderTop: `4px solid ${brand.primaryColor || "#18181b"}` }}>
@@ -100,7 +121,20 @@ export function LoginView({ brand, owner = false, demo = false, methods = ["goog
           <h1 className="text-[32px] font-semibold leading-10 text-cx-text">Sign in</h1>
 
           {message && (
-            <p role="alert" className="mt-4 rounded-md border border-cx-bad/25 bg-cx-bad/[0.06] px-3 py-2 text-[13px] text-cx-bad">{message}</p>
+            <div role="alert" className="mt-4 rounded-md border border-cx-bad/25 bg-cx-bad/[0.06] px-3 py-2 text-[13px] text-cx-bad">
+              <p>{message}</p>
+              {retry && (
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-medium">
+                  {(retry === "google" ? withGoogle : withMicrosoft) && (
+                    <button type="button" className="underline" disabled={busy !== null} onClick={() => provider(retry)}>
+                      Try a different {retry === "google" ? "Google" : "Microsoft"} account
+                    </button>
+                  )}
+                  {retry === "google" && withMicrosoft && <button type="button" className="underline" disabled={busy !== null} onClick={() => provider("microsoft")}>Use a Microsoft account</button>}
+                  {retry === "microsoft" && withGoogle && <button type="button" className="underline" disabled={busy !== null} onClick={() => provider("google")}>Use a Google account</button>}
+                </div>
+              )}
+            </div>
           )}
 
           {withGoogle && (

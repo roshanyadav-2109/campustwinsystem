@@ -20,17 +20,25 @@ const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 export type SavedSignIn = { state: string; nonce: string; next: string; origin?: string; files?: boolean };
 export type SignedIn = { userId: string; kind: "staff" | "guardian" | "student"; schoolId: number };
 
-// Where to send the signed-in user back to. Only the base domain, its campus
-// subdomains, or the current host are trusted; anything else falls back to here.
-export function returnOrigin(saved: SavedSignIn | null, reqOrigin: string): string {
-  const o = saved?.origin;
-  if (!o) return reqOrigin;
-  try {
-    const u = new URL(o);
-    const h = u.hostname.toLowerCase();
-    if (h === BASE || h.endsWith("." + BASE)) return u.origin;
-  } catch { /* ignore */ }
-  return reqOrigin;
+// Where to send the person back to: the site they started from (saved in the start cookie). Only the base domain and
+// its subdomains are trusted. With no cookie (expired, or another browser), the Referer's site if it is one of ours,
+// else the apex sign-in, never the console.
+export function returnOrigin(saved: SavedSignIn | null, request: NextRequest): string {
+  const ours = (o: string | null | undefined) => {
+    try {
+      const u = new URL(o ?? "");
+      const h = u.hostname.toLowerCase();
+      if (h === BASE || h.endsWith("." + BASE)) return u.origin;
+    } catch { /* ignore */ }
+    return null;
+  };
+  const fromSaved = ours(saved?.origin);
+  if (fromSaved) return fromSaved;
+  if (saved?.origin) return request.nextUrl.origin;
+  const ref = ours(request.headers.get("referer"));
+  if (ref && new URL(ref).hostname !== `console.${BASE}`) return ref;
+  const here = request.nextUrl.hostname.toLowerCase();
+  return here === BASE || here.endsWith("." + BASE) ? `https://${BASE}` : request.nextUrl.origin;
 }
 
 // An ID token straight from the provider's token endpoint over TLS, in exchange
@@ -56,7 +64,7 @@ type Opts = {
 
 export async function completeSignIn(o: Opts): Promise<NextResponse> {
   const { saved, request } = o;
-  const back = returnOrigin(saved, request.nextUrl.origin);
+  const back = returnOrigin(saved, request);
   const fail = (code: string, detail?: string) => {
     if (detail) console.error(`[${o.code}-cb]`, code, detail);
     const res = NextResponse.redirect(new URL(`/login?error=${o.code}_${code}`, back));
