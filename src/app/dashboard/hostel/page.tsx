@@ -29,7 +29,9 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
       <FamilyPasses kids={kids} passes={(data ?? []) as unknown as PassRow[]} /></div>);
   }
 
-  const isOffice = session.isAdminScope;
+  // rooms and occupancy are shown to principal, office and the head (read); naming wardens stays with principal/office
+  const isOffice = session.seesAll;
+  const managesWardens = !!session.isAdminScope;
   // the hostels this person runs (all of them for the office; their own for a warden)
   const { data: hs } = await supabase.rpc("my_hostels" as never);
   const allHostels = (hs ?? []) as unknown as { id: number; name: string; kind: string; warden: string | null; warden_staff_id: number | null }[];
@@ -37,7 +39,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
   if (!myHostels.length && !isOffice) return <div><PageHeader title="Hostel" /><EmptyState art="no-access" title="You are not a hostel warden" hint="The office names a warden for each hostel." /></div>;
   const view = !myHostels.length ? "rooms" : one(sp.view) ?? (isOffice ? "rooms" : "passes");
   const hostelId = Number(one(sp.hostel)) || myHostels[0]?.id || 0;
-  const tabs = [...(isOffice ? [["rooms", "Rooms and beds"]] : []), ["passes", "Passes"], ["roll", "Roll call"], ...(isOffice ? [["wardens", "Wardens"]] : [])];
+  const tabs = [...(isOffice ? [["rooms", "Rooms and beds"]] : []), ["passes", "Passes"], ["roll", "Roll call"], ...(managesWardens ? [["wardens", "Wardens"]] : [])];
   const nav = (
     <div className="flex flex-wrap gap-1.5">{tabs.map(([k, l]) => (
       <Link key={k} href={`?view=${k}&hostel=${hostelId}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${view === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}
@@ -56,7 +58,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
     const day = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : today();
     const { data } = await supabase.rpc("hostel_roll_sheet" as never, { p_hostel: hostelId, p_day: day } as never);
     body = <RollCall key={`${hostelId}-${day}`} hostelId={hostelId} day={day} rows={(data ?? []) as unknown as { student_id: number; student_name: string; room: string; status: string | null; on_pass: boolean }[]} />;
-  } else if (view === "wardens" && isOffice) {
+  } else if (view === "wardens" && managesWardens) {
     const { data: st } = await supabase.from("staff").select("id, full_name").order("full_name").limit(1000);
     body = <Wardens hostels={allHostels} staff={((st ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} />;
   } else if (isOffice) {

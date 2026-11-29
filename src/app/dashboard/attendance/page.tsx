@@ -121,7 +121,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
     }
 
     const overview = await getAttendanceOverview(start, end, year.id);
-    const isPrincipal = session.staffRole === "principal";
+    // the principal and the head of the institution can open any class from the overview (read)
+    const isPrincipal = session.staffRole === "principal" || session.staffRole === "management";
     const selectedSection = isPrincipal ? num(sp.section) : null;
 
     const hrefForSection = isPrincipal

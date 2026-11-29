@@ -40,7 +40,9 @@ type Note = { ok: boolean; text: string } | null;
 
 // The school's staff list. Office adds people and corrects their details here;
 // a login account is a separate step.
-export function StaffList({ staff }: { staff: StaffRow[] }) {
+// canGrantManagement: false once the institution has a head (Management) and the viewer
+// is not that head. The database refuses the change anyway; this hides the option.
+export function StaffList({ staff, canGrantManagement = true }: { staff: StaffRow[]; canGrantManagement?: boolean }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
@@ -90,6 +92,7 @@ export function StaffList({ staff }: { staff: StaffRow[] }) {
           <div className="mb-4 border-b border-hair pb-4">
             <h3 className="mb-3 text-[14px] font-semibold text-ink-900">Add a staff member</h3>
             <StaffForm
+              canGrantManagement={canGrantManagement}
               pending={pending}
               submitLabel="Add teacher"
               onCancel={() => setAdding(false)}
@@ -135,6 +138,7 @@ export function StaffList({ staff }: { staff: StaffRow[] }) {
                           />
                         </div>
                         <StaffForm
+                          canGrantManagement={canGrantManagement}
                           initial={s}
                           pending={pending}
                           submitLabel="Save changes"
@@ -169,8 +173,9 @@ export function StaffList({ staff }: { staff: StaffRow[] }) {
 }
 
 function StaffForm({
-  initial, pending, submitLabel, onSave, onCancel,
+  initial, pending, submitLabel, onSave, onCancel, canGrantManagement = true,
 }: {
+  canGrantManagement?: boolean;
   initial?: StaffRow;
   pending: boolean;
   submitLabel: string;
@@ -195,8 +200,8 @@ function StaffForm({
           <Input value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} required />
         </Field>
         <Field label="Role">
-          <Select value={role} onChange={(e) => setRole(e.target.value as StaffRole)}>
-            {(Object.keys(ROLE_LABEL) as StaffRole[]).map((r) => (
+          <Select value={role} disabled={!canGrantManagement && initial?.role === "management"} onChange={(e) => setRole(e.target.value as StaffRole)}>
+            {(Object.keys(ROLE_LABEL) as StaffRole[]).filter((r) => r !== "management" || canGrantManagement || initial?.role === "management").map((r) => (
               <option key={r} value={r}>{ROLE_LABEL[r]}</option>
             ))}
           </Select>

@@ -90,7 +90,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
     const list = teaches.get(s.id) ?? [];
     const role = t(`roles.${s.role}`);
     const detail = list.length ? `${role} · ${list.slice(0, 3).join(", ")}${list.length > 3 ? ` +${list.length - 3}` : ""}` : role;
-    return { href: session.isAdminScope ? `/dashboard/allotments?teacher=${encodeURIComponent(s.full_name)}` : null, title: s.full_name, detail };
+    return { href: session.seesAll ? `/dashboard/allotments?teacher=${encodeURIComponent(s.full_name)}` : null, title: s.full_name, detail };
   });
 
   // Classes and sections: "VIII", "viii-b", "XI-Sci".

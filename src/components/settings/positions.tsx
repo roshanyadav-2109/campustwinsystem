@@ -92,9 +92,9 @@ function Units({ units, departments, canEdit }: { units: UnitRow[]; departments:
   );
 }
 
-export function PositionsAdmin({ titles, units, departments, programmes, staff, positions, log, canEdit }: {
+export function PositionsAdmin({ titles, units, departments, programmes, staff, positions, log, canEdit, canGrantGoverning = true }: {
   titles: TitleRow[]; units: UnitRow[]; departments: { id: number; code: string; name: string; unit_id: number | null }[]; programmes: { id: number; code: string; name: string }[];
-  staff: { id: number; name: string }[]; positions: PositionRow[]; log: { at: string; action: string; detail: string; staff: { full_name: string } | null; by: { full_name: string } | null }[]; canEdit: boolean;
+  staff: { id: number; name: string }[]; positions: PositionRow[]; log: { at: string; action: string; detail: string; staff: { full_name: string } | null; by: { full_name: string } | null }[]; canEdit: boolean; canGrantGoverning?: boolean;
 }) {
   const [who, setWho] = useState(0);
   const [titleId, setTitleId] = useState(0);
@@ -121,7 +121,7 @@ export function PositionsAdmin({ titles, units, departments, programmes, staff, 
           {canEdit && titles.length > 0 && (
             <div className="flex flex-wrap items-end gap-2 border-b border-hair px-4 py-3">
               <Select className="h-9 text-[13px]" aria-label="Person" value={who} onChange={(e) => setWho(Number(e.target.value))}><option value={0}>Person…</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
-              <Select className="h-9 text-[13px]" aria-label="Title" value={titleId} onChange={(e) => { setTitleId(Number(e.target.value)); setPlace(0); }}><option value={0}>Title…</option>{titles.filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
+              <Select className="h-9 text-[13px]" aria-label="Title" value={titleId} onChange={(e) => { setTitleId(Number(e.target.value)); setPlace(0); }}><option value={0}>Title…</option>{titles.filter((t) => t.active && (canGrantGoverning || t.access_type !== "governing")).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
               {places.length > 0 || (title && ["faculty", "department", "programme"].includes(title.scope_level)) ? (
                 <Select className="h-9 text-[13px]" aria-label="Where" value={place} onChange={(e) => setPlace(Number(e.target.value))}><option value={0}>{LEVEL_LABEL[title?.scope_level ?? ""]}…</option>{places.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
               ) : null}

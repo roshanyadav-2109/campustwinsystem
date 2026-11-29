@@ -2,7 +2,7 @@ import { AccessBeacon } from "@/components/access-beacon";
 import { guardTab } from "@/lib/access";
 import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentYear } from "@/lib/session";
+import { getCurrentYear, getSession } from "@/lib/session";
 import { EmptyState } from "@/components/ui/empty";
 import { StaffList, type StaffRow } from "@/components/manage/teachers/staff-list";
 import { StaffImport } from "@/components/manage/teachers/staff-import";
@@ -82,7 +82,7 @@ async function ManageTeachersPageBody() {
 
   return (
     <div className="space-y-6">
-      <StaffList staff={staff} />
+      <StaffList staff={staff} canGrantManagement={(await getSession())?.staffRole === "management" || !staff.some((x) => x.role === "management" && !x.leftOn)} />
       <StaffImport />
       <Assignments
         yearName={year.name}
