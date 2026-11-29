@@ -35,18 +35,27 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { t } = await getT();
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
-  const [{ data: inst }, { data: unread }] = await Promise.all([
+  const { menuTrim } = await import("@/lib/menu-trim");
+  const [{ data: inst }, { data: unread }, trim] = await Promise.all([
     supabase.rpc("my_institutions" as never),
     supabase.rpc("my_unread_notifications" as never),
+    menuTrim(session, supabase as never),
   ]);
   const institutions = ((inst ?? []) as { slug: string; name: string; role: string; school_id: number }[])
     .map((i) => ({ name: i.name, slug: i.slug, role: i.role, current: i.slug === session.school.slug }));
-  const roleLabel = t(`roles.${session.navRole}`);
+  // staff whose job is a position (exam cell, library, hostel...) are named by it, not by a base role
+  const POSITION_LABEL: [string, string][] = [["governing", "Management"], ["exams_head", "Controller of Examinations"], ["exams_deputy", "Deputy Controller of Examinations"],
+    ["exams_staff", "Exam section"], ["confidential", "Confidential section"], ["revaluation", "Revaluation"], ["finance_head", "Finance"], ["student_affairs", "Dean of Students"],
+    ["hostel", "Warden"], ["librarian", "Librarian"], ["transport_head", "Transport"], ["erp_coordinator", "ERP Coordinator"], ["medical_officer", "School nurse"],
+    ["dean", "Dean"], ["dept_head", "Head of Department"]];
+  const roleLabel = session.navRole === "support" || session.navRole === "management"
+    ? (POSITION_LABEL.find(([k]) => session.accessTypes.includes(k))?.[1] ?? (session.navRole === "management" ? "Management" : "Staff"))
+    : t(`roles.${session.navRole}`);
   const university = session.isUniversityAdmin && session.university
     ? { name: session.university.name, activeCampusName: session.school.name }
     : null;
   return (
-    <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")}>
+    <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} trim={trim} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")}>
       {children}
     </AppShell>
   );

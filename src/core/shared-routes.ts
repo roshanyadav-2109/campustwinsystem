@@ -23,12 +23,12 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/lectures", icon: AttendanceIcon, labelKey: "nav.lectures", roles: ["subject_teacher", "class_teacher", "principal", "office", "student"], group: "academics", editions: ["college", "university"] , types: ["dean", "dept_head", "programme_coord"] },
   { href: "/dashboard/relaxations", icon: LeaveIcon, labelKey: "nav.relaxations", roles: ["subject_teacher", "class_teacher", "principal", "office"], group: "academics", editions: ["college", "university"] , types: ["dean", "dept_head", "programme_coord", "exams_head"] },
   { href: "/dashboard/supplementary", icon: ReportIcon, labelKey: "nav.supplementary", roles: ["office", "principal"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff"] },
-  { href: "/dashboard/revaluation", icon: ReportIcon, labelKey: "nav.revaluation", roles: ["office", "principal"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff"] },
+  { href: "/dashboard/revaluation", icon: ReportIcon, labelKey: "nav.revaluation", roles: ["office", "principal"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff", "revaluation"] },
   { href: "/dashboard/workload", icon: ReportIcon, labelKey: "nav.workload", roles: ["office", "principal"], group: "staff", editions: ["college", "university"], types: ["dean", "dept_head", "programme_coord", "exams_head"] },
   { href: "/dashboard/exam-cell", icon: ReportIcon, labelKey: "nav.examCell", roles: ["office", "principal"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff", "confidential"] },
   { href: "/dashboard/seating", icon: ReportIcon, labelKey: "nav.seating", roles: ["office", "principal"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff"] },
   { href: "/dashboard/scripts", icon: ReportIcon, labelKey: "nav.scripts", roles: ["subject_teacher", "class_teacher"], group: "academics", editions: ["college", "university"], types: ["exams_head", "confidential", "evaluator"] },
-  { href: "/dashboard/question-papers", icon: ReportIcon, labelKey: "nav.questionPapers", roles: ["subject_teacher", "class_teacher", "principal", "office"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff", "confidential"] },
+  { href: "/dashboard/question-papers", icon: ReportIcon, labelKey: "nav.questionPapers", roles: ["subject_teacher", "class_teacher", "principal", "office"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff", "confidential", "moderator"] },
   { href: "/dashboard/invigilation", icon: ReportIcon, labelKey: "nav.invigilation", roles: ["subject_teacher", "class_teacher"], group: "academics", editions: ["college", "university"], types: ["exam_centre", "exams_head", "exams_deputy", "exams_staff"] },
   { href: "/dashboard/transcripts", icon: ReportIcon, labelKey: "nav.transcripts", roles: ["office", "principal"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff"] },
   { href: "/dashboard/returns", icon: ReportIcon, labelKey: "nav.returns", roles: ["office", "principal"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy"] },
@@ -48,10 +48,10 @@ export const SHARED_ROUTES: RouteDef[] = [
   // Twin is staff-only until asking is switched on; students and parents get it then.
   { href: "/dashboard/twin", icon: AnnounceIcon, labelKey: "nav.twin", roles: ALL.filter((r) => r !== "student" && r !== "guardian"), group: "campus" },
   // TALK: the college or university community forum (schools have none; no parents)
-  { href: "/dashboard/talk", icon: AnnounceIcon, labelKey: "nav.talk", roles: ["student", "subject_teacher", "class_teacher", "principal", "office"], group: "campus", editions: ["college", "university"], types: ["student_affairs"] },
-  { href: "/dashboard/announcements", icon: AnnounceIcon, labelKey: "nav.announcements", roles: ALL, group: "campus" },
-  { href: "/dashboard/forms", icon: HomeworkIcon, labelKey: "nav.forms", roles: ALL, group: "campus" },
-  { href: "/dashboard/calendar", icon: CalendarIcon, labelKey: "nav.calendar", roles: ALL, group: "campus" },
+  { href: "/dashboard/talk", icon: AnnounceIcon, labelKey: "nav.talk", roles: ["student", "subject_teacher", "class_teacher", "principal", "office", "support"], group: "campus", editions: ["college", "university"], types: ["student_affairs"] },
+  { href: "/dashboard/announcements", icon: AnnounceIcon, labelKey: "nav.announcements", roles: [...ALL, "support"], group: "campus" },
+  { href: "/dashboard/forms", icon: HomeworkIcon, labelKey: "nav.forms", roles: [...ALL, "support"], group: "campus" },
+  { href: "/dashboard/calendar", icon: CalendarIcon, labelKey: "nav.calendar", roles: [...ALL, "support"], group: "campus" },
   // who handles what, and how to reach them (0266): everyone signed in
   { href: "/dashboard/contacts", icon: RoleStudentIcon, labelKey: "nav.contacts", roles: [...ALL, "transport", "support", "management"], group: "campus" },
   { href: "/dashboard/reports", icon: ReportIcon, labelKey: "nav.reports", roles: ["class_teacher", "principal", "office"], group: "academics" },
@@ -63,11 +63,11 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["student"], module: "fees", group: "fees", editions: ["college", "university"] },
   // school students see Fees only when the school chooses (parents pay)
   { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["student"], module: "student_fees", group: "fees", editions: ["school"] },
-  { href: "/dashboard/library", icon: LibraryIcon, labelKey: "nav.library", roles: ["student", "subject_teacher", "class_teacher", "principal", "office"], module: "library", group: "campus" },
+  { href: "/dashboard/library", icon: LibraryIcon, labelKey: "nav.library", roles: ["student", "subject_teacher", "class_teacher", "principal", "office"], module: "library", group: "campus", types: ["librarian"] },
   { href: "/dashboard/homework", icon: HomeworkIcon, labelKey: "nav.homework", roles: ["student", "subject_teacher", "class_teacher", "principal"], module: "homework", group: "academics" },
   { href: "/dashboard/homework", icon: HomeworkIcon, labelKey: "nav.homework", roles: ["guardian"], module: "homework", group: "academics", editions: ["school"] },
   { href: "/dashboard/admissions", icon: AdmissionsIcon, labelKey: "nav.admissions", roles: ["principal", "office"], module: "admissions", group: "students" },
-  { href: "/dashboard/hr", icon: StaffHrIcon, labelKey: "nav.hr", roles: ["subject_teacher", "class_teacher", "principal", "office"], module: "hr", group: "staff" },
+  { href: "/dashboard/hr", icon: StaffHrIcon, labelKey: "nav.hr", roles: ["subject_teacher", "class_teacher", "principal", "office", "support"], module: "hr", group: "staff" },
   { href: "/dashboard/leave", icon: LeaveIcon, labelKey: "nav.leave", roles: ["class_teacher"], group: "students" },
   { href: "/dashboard/leave", icon: LeaveIcon, labelKey: "nav.leave", roles: ["student"], group: "students", editions: ["college", "university"] },
   // school students apply leave only when the school chooses (parents apply)
@@ -91,7 +91,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/students/manage", labelKey: "nav.studentRecords", roles: ["office"], group: "students", menu: false },
 
   // Settings: one entry in the menu; its sections are listed inside Settings.
-  { href: "/dashboard/settings", icon: ManageIcon, labelKey: "nav.settings", roles: ["office", "principal"], group: "settings", types: ["erp_coordinator", "exams_head", "exams_deputy", "exams_staff", "transport_head"] },
+  { href: "/dashboard/settings", icon: ManageIcon, labelKey: "nav.settings", roles: ["office", "principal"], group: "settings", types: ["erp_coordinator", "exams_head", "exams_deputy", "exams_staff", "transport_head", "finance_head"] },
   { href: "/dashboard/settings/institution", labelKey: "settings.institution", roles: ["office"], group: "settings", menu: false, types: ["erp_coordinator"] },
   { href: "/dashboard/settings/programmes", labelKey: "settings.programmes", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"], types: ["erp_coordinator"] },
   { href: "/dashboard/settings/positions", labelKey: "settings.positions", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"] },
@@ -115,8 +115,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/settings/support", labelKey: "settings.support", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
 
   // Opened from elsewhere, not listed in the menu.
-  { href: "/dashboard/notifications", labelKey: "nav.notifications", roles: ALL, group: "home", menu: false },
-  { href: "/dashboard/search", labelKey: "nav.search", roles: ALL, group: "home", menu: false },
+  { href: "/dashboard/notifications", labelKey: "nav.notifications", roles: [...ALL, "support"], group: "home", menu: false },
+  { href: "/dashboard/search", labelKey: "nav.search", roles: [...ALL, "support"], group: "home", menu: false },
   { href: "/dashboard/feedback", labelKey: "nav.feedback", roles: ["class_teacher", "principal"], group: "home", menu: false },
   { href: "/dashboard/feedback", labelKey: "nav.feedback", roles: ["guardian"], group: "home", menu: false, editions: ["school"] },
 ];

@@ -15,8 +15,14 @@ export type NavItem = RouteDef & { icon: IconComponent };
 // toggles) when the Twin feature ships.
 
 /** Menu entries for a role here, in registry order. */
-export function navFor(role: NavRole, enabled: Record<string, boolean> | undefined, edition: Edition, types: string[] = []): NavItem[] {
-  return menuRoutes(ROUTES, role, enabled, edition, types).filter((r): r is NavItem => !!r.icon);
+// trim (src/lib/menu-trim.ts): pages to leave out of the menu because they don't apply to this person right now
+// (they stay openable), and whether a teacher's position pages go under their own "duties" heading.
+export type MenuTrim = { hide?: string[]; duties?: boolean; dutyPages?: string[] };
+export function navFor(role: NavRole, enabled: Record<string, boolean> | undefined, edition: Edition, types: string[] = [], trim?: MenuTrim): NavItem[] {
+  const hide = new Set(trim?.hide ?? []);
+  return menuRoutes(ROUTES, role, enabled, edition, types)
+    .filter((r): r is NavItem => !!r.icon && !hide.has(r.href))
+    .map((r) => (trim?.duties && (!r.roles.includes(role) || trim.dutyPages?.includes(r.href)) ? { ...r, group: "duties" as const } : r));
 }
 
 /** Whether a role may open a page here, listed in the menu or not. */

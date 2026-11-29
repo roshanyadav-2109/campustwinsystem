@@ -9,6 +9,7 @@ import { NavProgress } from "@/components/nav-progress";
 import { cn } from "@/lib/utils";
 import { navFor, type NavRole } from "@/lib/nav";
 import { NAV_GROUPS } from "@/core/routes";
+import type { MenuTrim } from "@/lib/nav";
 import type { Edition } from "@/core/edition";
 import { useT } from "@/i18n/provider";
 import { SchoolEmblem } from "@/components/brand";
@@ -38,6 +39,7 @@ export function AppShell({
   name,
   role,
   types = [],
+  trim,
   roleLabel,
   modules,
   edition,
@@ -52,6 +54,8 @@ export function AppShell({
   name: string;
   role: NavRole;
   types?: string[];
+  /** Pages left out of the menu here, and the "My responsibilities" heading (src/lib/menu-trim.ts). */
+  trim?: MenuTrim;
   roleLabel: string;
   modules?: Record<string, boolean>;
   edition: Edition;
@@ -77,7 +81,7 @@ export function AppShell({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const items = navFor(role, modules, edition, types);
+  const items = navFor(role, modules, edition, types, trim);
 
   // Desktop side menu can be hidden from the top bar for more room.
   const [collapsed, setCollapsed] = useState(false);

@@ -36,6 +36,8 @@ async function DashboardBody() {
       if (session.medicalOfficer) return <NurseHome name={session.fullName} />;
       // the ERP coordinator (0263): setup health as home
       if (session.erpCoordinator) return <ErpHome name={session.fullName} />;
+      // college/university non-teaching staff (Finance Officer, Librarian...): their position's parts
+      if (session.school.higherEd) return <HigherEdDashboard session={session} />;
       return <div><PageHeader title={`Welcome, ${session.fullName}`} description="Your pages are in the menu." /></div>;
     case "transport":
       // the transport in-charge (non-teaching transport staff with the in-charge tick or position) gets a transport home

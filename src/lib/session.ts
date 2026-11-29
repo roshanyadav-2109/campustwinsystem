@@ -35,6 +35,8 @@ export type Session = {
   seesAll: boolean;
   /** Transport in-charge (0257): runs the transport module only. */
   transportHead: boolean;
+  /** Teaches at least one section this year (allotments). */
+  teaches: boolean;
   medicalOfficer: boolean;
   /** ERP Coordinator (0263): runs the institution's setup (logins, records, classes, allotments, calendar); no fees, marks or medical. */
   erpCoordinator: boolean;
@@ -198,9 +200,15 @@ export const getSession = cache(async (): Promise<Session | null> => {
   // Their allotments come with the profile, so this costs no extra trip.
   const allots = (data.staff as { teacher_allotment?: { academic_year_id: number; is_class_teacher: boolean }[] } | null)?.teacher_allotment ?? [];
   const isClassTeacher = !!year && allots.some((a) => a.is_class_teacher && a.academic_year_id === year.id);
+  // Does this person teach this year at all? (allotments come with the profile, no extra trip)
+  const teaches = !!year && allots.some((a) => a.academic_year_id === year.id);
+  // College/university: someone on the teacher role who teaches nothing this year but holds a position
+  // (Controller of Examinations, Librarian, Warden, Dean...) gets only that position's pages, not the teacher's.
+  const scHE = isHigherEd(editionOf({ institution_type: (data.school as { institution_type?: string | null } | null)?.institution_type, university_id: hereUni }));
+  const nonTeachingHolder = scHE && !upgraded && (staffRole === "subject_teacher" || staffRole === "class_teacher") && !teaches && accessTypes.length > 0;
 
   // A position that makes someone principal or office opens those menus even if they also class-teach.
-  const navRole: NavRole = staffRole === "management" ? "management" : upgraded ? (staffRole as NavRole) : isClassTeacher ? "class_teacher" : (effectiveRole as NavRole);
+  const navRole: NavRole = staffRole === "management" ? "management" : upgraded ? (staffRole as NavRole) : nonTeachingHolder ? "support" : isClassTeacher ? "class_teacher" : (effectiveRole as NavRole);
 
   const sc = data.school as unknown as {
     slug: string; name: string; short_name: string | null; place: string | null; monogram: string | null;
@@ -297,6 +305,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     medicalOfficer: accessTypes.includes("medical_officer"),
     erpCoordinator: accessTypes.includes("erp_coordinator"),
     isClassTeacher,
+    teaches,
     navRole,
     school,
     isUniversityAdmin: !!university,

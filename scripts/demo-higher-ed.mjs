@@ -91,7 +91,8 @@ for (const mo of MODULES_ON) {
 for (const h of HOSTELS) {
   const staffId = must(await admin.from("staff_position").select("staff_id, position_title!inner(name)").eq("school_id", h.school).eq("position_title.name", "Warden").is("ends_on", null).limit(1), "warden")[0]?.staff_id;
   const prof = SPECS.find((s) => s.email === h.wardenEmail);
-  const wid = prof?.staffId ?? staffId;
+  const byEmail = prof && !prof.staffId ? must(await admin.from("staff").select("id").eq("school_id", h.school).eq("email", prof.email).maybeSingle(), "warden by email")?.id : null;
+  const wid = prof?.staffId ?? byEmail ?? staffId;
   const exists = must(await admin.from("hostel").select("id").eq("school_id", h.school).eq("name", h.name).maybeSingle(), "hostel");
   if (!exists) must(await admin.from("hostel").insert({ school_id: h.school, name: h.name, kind: h.kind, warden_staff_id: wid }), "hostel insert");
   else must(await admin.from("hostel").update({ warden_staff_id: wid }).eq("id", exists.id), "hostel warden");

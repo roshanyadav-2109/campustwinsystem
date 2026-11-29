@@ -13,11 +13,12 @@ import {
 // Security checks it a third time in the database.
 
 const PATH = "/dashboard/library";
-const NOT_ALLOWED = "Only the office can do this.";
+const NOT_ALLOWED = "Only the office or the librarian can do this.";
 
 async function officeSession() {
   const session = await getSession();
-  return session?.staffRole === "office" && session.staffId ? session : null;
+  // the office, or a Librarian (college/university position, 0267): app.is_library() in the database agrees
+  return (session?.staffRole === "office" || session?.accessTypes.includes("librarian")) && session?.staffId ? session : null;
 }
 
 const validId = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n > 0;

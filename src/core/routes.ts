@@ -12,9 +12,10 @@ export type NavRole = "student" | "guardian" | "subject_teacher" | "class_teache
 // student_fees / student_leave: a school's choice to show Fees and Leave to students (0252; parents handle them by default).
 export type GateModule = "twin" | "fees" | "library" | "homework" | "admissions" | "hr" | "transport" | "hostel" | "student_fees" | "student_leave";
 
-/** The seven fixed places of the menu, the same for every edition. */
-export type NavGroup = "home" | "academics" | "students" | "fees" | "campus" | "staff" | "settings";
-export const NAV_GROUPS: NavGroup[] = ["home", "academics", "students", "fees", "campus", "staff", "settings"];
+/** The fixed places of the menu, the same for every edition. */
+// "duties": pages a teacher has because of a position they hold (exam cell, HoD...), listed under their own heading
+export type NavGroup = "home" | "academics" | "students" | "fees" | "campus" | "staff" | "duties" | "settings";
+export const NAV_GROUPS: NavGroup[] = ["home", "academics", "students", "fees", "campus", "staff", "duties", "settings"];
 
 export type RouteDef = {
   href: string;

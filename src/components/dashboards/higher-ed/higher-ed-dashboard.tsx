@@ -5,6 +5,8 @@ import { OfficeDashboard } from "@/components/dashboards/office-dashboard";
 import { TeacherDashboard } from "@/components/dashboards/teacher-dashboard";
 import { DashHeader, AnnouncementsPanel, EventsPanel } from "@/components/dashboards/parts";
 import { TransportHeadPanel } from "@/components/dashboards/transport-head-panel";
+import { DepartmentPanel } from "@/components/dashboards/department-panel";
+import { isScopedLead } from "@/lib/roles";
 import {
   AffairsPanel, CoePanel, FinancePanel, HeadPanel, MenteesPanel, PanelSkeleton, RegistrarPanel, TodayStrip, WardenPanel,
 } from "@/components/dashboards/higher-ed/panels";
@@ -19,7 +21,7 @@ function Part({ children }: { children: React.ReactNode }) {
 
 export async function HigherEdDashboard({ session }: { session: Session }) {
   const types = session.accessTypes;
-  const has = (t: string) => types.includes(t);
+  const has = (...t: string[]) => t.some((x) => types.includes(x));
   const exams = types.some((t) => EXAMS.includes(t));
   // parts for positions a person may hold on top of their role
   const extra = (
@@ -48,6 +50,36 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
     );
   }
 
+  // staff whose job is a position and who teach nothing this year (Controller of Examinations, Librarian, Warden,
+  // Dean of Students, Finance Officer...): only their position's parts, no teacher or office dashboard
+  if (session.navRole === "support") {
+    return (
+      <div>
+        <DashHeader name={session.fullName} />
+        {extra}
+        {isScopedLead(session) && <DepartmentPanel session={session} />}
+        <div className="grid gap-5 lg:grid-cols-2">
+          <AnnouncementsPanel />
+          <EventsPanel />
+        </div>
+      </div>
+    );
+  }
+
+  // the Finance Officer / Accounts Officer on the office role: money only, not the front office
+  if (session.effectiveRole === "office" && has("finance_head") && !has("registrar", "office_staff")) {
+    return (
+      <div>
+        <DashHeader name={session.fullName} />
+        <Part><FinancePanel /></Part>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <AnnouncementsPanel />
+          <EventsPanel />
+        </div>
+      </div>
+    );
+  }
+
   if (session.effectiveRole === "office") {
     return (
       <div>
@@ -63,7 +95,7 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
     <div>
       <Part><TodayStrip /></Part>
       {extra}
-      <Part><MenteesPanel /></Part>
+      {(has("advisor") || session.isClassTeacher) && <Part><MenteesPanel /></Part>}
       <TeacherDashboard session={session} />
     </div>
   );

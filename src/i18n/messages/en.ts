@@ -536,6 +536,7 @@ const en = {
     noNextYearHint: "Create the next academic year before promoting students.",
   },
   navGroup: {
+    duties: "My responsibilities",
     academics: "Academics",
     students: "Students",
     fees: "Fees",
