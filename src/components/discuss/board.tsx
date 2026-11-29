@@ -1,4 +1,5 @@
 "use client";
+import { istShort, istLong, istInputToIso } from "@/lib/ist";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ function Note({ m }: { m: Msg }) {
   if (!m) return null;
   return <span role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</span>;
 }
-const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = istShort;
 const KIND: Record<string, string> = { doubt: "Doubt", discussion: "Discussion", resource: "Resource", announcement: "Announcement" };
 const RULES = "What I am stuck on:\n\nWhat I tried:\n\n(Search first; one question per thread; no answers to graded work before it is due.)";
 const chip = (on: boolean) => `rounded-sm border px-2.5 py-1 text-[13px] ${on ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`;
@@ -223,7 +224,7 @@ function ThreadPage({ id, onBack }: { id: number; onBack: () => void }) {
             {t.tags.length ? ` · ${t.tags.map((x) => `#${x}`).join(" ")}` : ""}</p>
           {t.hidden && <p className="text-down">Hidden by the teacher{t.hidden_reason ? `: ${t.hidden_reason}` : ""}.</p>}
           {t.closed && <p className="text-ink-500">This thread is closed.</p>}
-          {t.locked && <p className="text-ink-700">A graded question: replies open on {new Date(t.locked_until!).toLocaleString("en-IN")}.{t.replies_held ? ` ${t.replies_held} repl${t.replies_held === 1 ? "y is" : "ies are"} held until then.` : ""}</p>}
+          {t.locked && <p className="text-ink-700">A graded question: replies open on {istLong(t.locked_until!)}.{t.replies_held ? ` ${t.replies_held} repl${t.replies_held === 1 ? "y is" : "ies are"} held until then.` : ""}</p>}
           <p className="whitespace-pre-wrap break-words text-ink-900">{t.body}</p>
           <div className="flex flex-wrap items-center gap-2">
             {!t.mine && <Button size="sm" variant="subtle" disabled={busy} onClick={() => act(() => vote(t.id, null), t.voted ? "Upvote taken back." : "Upvoted.")}>{t.voted ? "Upvoted" : "Upvote"} ({t.upvotes})</Button>}
@@ -242,7 +243,7 @@ function ThreadPage({ id, onBack }: { id: number; onBack: () => void }) {
                 <Input className="h-8 w-56 text-[12px]" aria-label="Reason for hiding" placeholder="Reason (for hiding)" value={reason} onChange={(e) => setReason(e.target.value)} />
                 {t.locked ? <Button size="sm" variant="subtle" disabled={busy} onClick={() => act(() => moderate(t.id, null, "unlock"), "Replies open.")}>Open replies now</Button> : (<>
                   <Input type="datetime-local" className="h-8 text-[12px]" aria-label="Hold replies until" value={until} onChange={(e) => setUntil(e.target.value)} />
-                  <Button size="sm" variant="subtle" disabled={busy || !until} onClick={() => act(() => moderate(t.id, null, "lock", undefined, new Date(until).toISOString()), "Replies held until then.")}>Hold replies (graded)</Button></>)}
+                  <Button size="sm" variant="subtle" disabled={busy || !until} onClick={() => act(() => moderate(t.id, null, "lock", undefined, istInputToIso(until)), "Replies held until then.")}>Hold replies (graded)</Button></>)}
               </div>
               {tas.length > 0 && <p className="text-ink-500">TAs: {tas.map((x) => x.name).join(", ")}</p>}
             </div>

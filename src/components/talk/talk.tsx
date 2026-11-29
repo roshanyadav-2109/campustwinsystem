@@ -1,4 +1,5 @@
 "use client";
+import { istShort } from "@/lib/ist";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,7 +15,7 @@ export function Note({ m }: { m: Msg }) {
   if (!m) return null;
   return <span role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</span>;
 }
-export const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+export const when = istShort;
 export const chip = (on: boolean) => `rounded-sm border px-2.5 py-1 text-[13px] ${on ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`;
 export const tagChip = (campus: boolean) => `inline-block rounded-sm px-1.5 py-0.5 text-[11.5px] ${campus ? "bg-[#EBF3FC] text-[#0F6CBD]" : "bg-panel text-ink-700"}`;
 
