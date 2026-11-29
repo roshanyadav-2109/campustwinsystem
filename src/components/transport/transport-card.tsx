@@ -7,6 +7,9 @@ import { BusIcon, ArrowRightIcon } from "@/components/icons";
 import type { RideSummary } from "@/lib/data/transport";
 import { LOST_MS, POLL_MS, serverSkewMs } from "@/components/transport/thresholds";
 
+// the calendar day in India time (the same answer on the server and in any browser)
+const istDay = (ms: number) => new Date(ms + 5.5 * 3600_000).toISOString().slice(0, 10);
+
 // The dashboard version of the ride tracker: one line of truth per child, no
 // map. It obeys the same two rules as the full tracker — never show a stale
 // position as if it were live, never dress an estimate up as a promise.
@@ -64,8 +67,12 @@ export function TransportCard({
     stopsRemaining: ride.stopsRemaining,
     updatedAt: ride.updatedAt,
   });
-  const [now, setNow] = useState(() => Date.now());
-  const [skew] = useState(() => serverSkewMs(serverNow));
+  // The first render (on the server, then hydration in the browser) must produce the same text, so it uses the
+  // server's clock; the device clock (and its skew from the server) takes over once the card is on screen.
+  const serverMs = serverNow ? Date.parse(serverNow) : NaN;
+  const [now, setNow] = useState<number | null>(null);
+  const [skew, setSkew] = useState(0);
+  useEffect(() => { const id = setTimeout(() => { setSkew(serverSkewMs(serverNow)); setNow(Date.now()); }, 0); return () => clearTimeout(id); }, [serverNow]);
 
   const pull = useCallback(async () => {
     if (busId == null) return;
@@ -118,7 +125,8 @@ export function TransportCard({
   // updatedAt is the server clock; now is the device clock. Align them before
   // judging freshness, or a phone that is a few minutes fast calls a healthy
   // bus lost.
-  const ageMs = live.updatedAt ? Math.max(0, now + skew - new Date(live.updatedAt).getTime()) : null;
+  const clock = now != null ? now + skew : Number.isNaN(serverMs) ? null : serverMs;
+  const ageMs = live.updatedAt && clock != null ? Math.max(0, clock - new Date(live.updatedAt).getTime()) : null;
   const lost = live.isRunning && ageMs != null && ageMs > LOST_MS;
 
   // Is the bus heading for THIS pupil's stop? Only then is bus_live's ETA an
@@ -135,7 +143,7 @@ export function TransportCard({
     // of the day.
     const reportedToday =
       live.updatedAt != null &&
-      new Date(live.updatedAt).toDateString() === new Date(now + skew).toDateString();
+      clock != null && istDay(new Date(live.updatedAt).getTime()) === istDay(clock);
     text = reportedToday ? labels.runFinished : labels.notStarted;
   } else if (lost) {
     text = labels.signalLost;
