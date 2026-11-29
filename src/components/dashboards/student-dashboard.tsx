@@ -53,7 +53,7 @@ export async function StudentDashboard({ session }: { session: Session }) {
         </Suspense>
       </div>
       <div className="flex flex-col gap-3">
-        <ProfileCard name={session.fullName} studentId={studentId} />
+        <ProfileCard name={session.fullName} studentId={studentId} higherEd={!!session.school.higherEd} />
         <BusCard studentId={studentId} />
         <AnnouncementsCard />
         <EventCalendarCard />
@@ -72,15 +72,15 @@ async function StudentMain({ session, studentId }: { session: Session; studentId
 }
 
 // ── Right column: student profile card, with a vertical ⋮ menu by the name ───
-async function ProfileCard({ name, studentId }: { name: string; studentId: number }) {
+async function ProfileCard({ name, studentId, higherEd = false }: { name: string; studentId: number; higherEd?: boolean }) {
   const { t } = await getT();
   const card = await getStudentCard(studentId);
   const genderLabel = card?.gender ? card.gender[0].toUpperCase() + card.gender.slice(1) : "—";
   const rows: [string, React.ReactNode][] = [
     [t("dashboard.rollNo"), card?.roll ?? "—"],
-    [t("dashboard.classLabel"), card?.classSection ?? "—"],
+    [higherEd ? "Programme and section" : t("dashboard.classLabel"), card?.classSection ?? "—"],
     [t("dashboard.gender"), genderLabel],
-    [t("dashboard.classTeacher"), card?.classTeacher ?? "—"],
+    [higherEd ? "Section in-charge" : t("dashboard.classTeacher"), card?.classTeacher ?? "—"],
   ];
   return (
     <Panel>
@@ -134,7 +134,12 @@ async function MainContent({ name, standing, att, session, today }: { name: stri
   const firstName = name.split(" ").slice(-1)[0];
   const allLinks = navFor("student", session.school.modules, session.school.edition).filter((l) => l.href !== "/dashboard");
   // the student's everyday places, not the whole menu again
-  const TOP = ["/dashboard/homework", "/dashboard/schedule", "/dashboard/attendance", "/dashboard/tests", "/dashboard/report-cards", "/dashboard/results", "/dashboard/exam-timetable", "/dashboard/library"];
+  const he = !!session.school.higherEd;
+  const TOP = he
+    ? ["/dashboard/courses", "/dashboard/schedule", "/dashboard/lectures", "/dashboard/homework", "/dashboard/tests", "/dashboard/results", "/dashboard/exam-timetable", "/dashboard/library"]
+    : ["/dashboard/homework", "/dashboard/schedule", "/dashboard/attendance", "/dashboard/tests", "/dashboard/report-cards", "/dashboard/results", "/dashboard/exam-timetable", "/dashboard/library"];
+  // college words for the same pages (as in the side menu)
+  const HE_LABEL: Record<string, string> = { "/dashboard/homework": "nav.assignments", "/dashboard/lectures": "nav.myAttendance" };
   const picked = TOP.map((h) => allLinks.find((l) => l.href === h)).filter((l): l is (typeof allLinks)[number] => !!l);
   const links = (picked.length >= 4 ? picked : allLinks).slice(0, 8);
   // A distinct, lively colour per quick link.
@@ -153,9 +158,12 @@ async function MainContent({ name, standing, att, session, today }: { name: stri
         <p className="mt-1 text-[14px] text-ink-900">{t("dashboard.overview")}</p>
       </div>
 
-      <ActionButtons actions={[
+      <ActionButtons actions={he ? [
+        { href: "/dashboard/courses", label: "My courses", icon: ProgressIcon },
+        { href: "/dashboard/results", label: "My results", icon: ReportIcon },
+      ] : [
         { href: "/dashboard/progress", label: t("dashboard.ctaMyProgress"), icon: ProgressIcon },
-        { href: session.school.higherEd ? "/dashboard/results" : "/dashboard/report-cards", label: t("dashboard.ctaReportCard"), icon: ReportIcon },
+        { href: "/dashboard/report-cards", label: t("dashboard.ctaReportCard"), icon: ReportIcon },
       ]} />
 
       {/* today first: the timetable, homework due and tests, right under the greeting */}
@@ -165,7 +173,7 @@ async function MainContent({ name, standing, att, session, today }: { name: stri
         <Stat label={`${t("progress.overall")} ${t("progress.average")}`} value={fmtPercent(locale, standing?.studentAvg ?? null, 1)} tone="gold" />
         <Stat label={t("attendance.percent")} value={att ? `${att.pct}%` : "—"} tone={att && att.pct < 75 ? "down" : "up"} sub={att ? `${att.present}/${att.total}` : undefined} />
         <Stat label={t("progress.sectionStanding")} value={standing?.sectionRank ? `${standing.sectionRank}/${standing.sectionSize}` : "—"} sub={standing ? `${t("progress.sectionAvg")} ${fmtPercent(locale, standing.sectionAvg, 1)}` : undefined} />
-        <Stat label={t("progress.classStanding")} value={standing?.classRank ? `${standing.classRank}/${standing.classSize}` : "—"} sub={standing ? `${t("progress.classAvg")} ${fmtPercent(locale, standing.classAvg, 1)}` : undefined} />
+        <Stat label={he ? "Rank in your year" : t("progress.classStanding")} value={standing?.classRank ? `${standing.classRank}/${standing.classSize}` : "—"} sub={standing ? `${he ? "Year average" : t("progress.classAvg")} ${fmtPercent(locale, standing.classAvg, 1)}` : undefined} />
       </div>
 
       {/* Quick links — same wrapping grid as the other dashboards, above My Progress */}
@@ -181,22 +189,22 @@ async function MainContent({ name, standing, att, session, today }: { name: stri
                 className="group flex items-center gap-3 rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#0F6CBD]/40 hover:bg-[#0F6CBD]/[0.05]"
               >
                 <Icon size={32} className={linkColor[l.href] ?? "text-ink-900"} />
-                <span className="text-[15px] font-medium text-ink-900">{t(l.labelKey)}</span>
+                <span className="text-[15px] font-medium text-ink-900">{t(he && HE_LABEL[l.href] ? HE_LABEL[l.href] : l.labelKey)}</span>
               </Link>
             );
           })}
         </div>
       </div>
 
-      {/* Progress call-to-action */}
-      <div className="rounded-sm border border-hair bg-surface p-5">
+      {/* Progress call-to-action (schools; a college student's results are under Results) */}
+      {!he && <div className="rounded-sm border border-hair bg-surface p-5">
         <h3 className="t-h3 text-ink-900">{t("progress.title")}</h3>
         <p className="mt-1.5 text-[14px] leading-relaxed text-ink-900">{t("dashboard.progressCta")}</p>
         <Link href="/dashboard/progress" className="mt-3 inline-flex items-center gap-1.5 rounded-sm bg-[#0F6CBD] px-3.5 py-2 text-[13px] font-normal text-white transition-colors hover:bg-[#115EA3]">
           {t("nav.myProgress")}
           <ArrowRightIcon size={14} />
         </Link>
-      </div>
+      </div>}
     </section>
   );
 }

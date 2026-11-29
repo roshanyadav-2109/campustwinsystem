@@ -13,7 +13,8 @@ import { MyDayPanel, ClassSummaryPanel, PanelSkeleton } from "@/components/dashb
 import { CarePlansPanel } from "@/components/medical/care-plans";
 
 // One unified teacher portal: own class (full access) + subject-only sections.
-export async function TeacherDashboard({ session }: { session: Session }) {
+// lead: parts shown right under the greeting (a college position's panels, the Today strip)
+export async function TeacherDashboard({ session, lead }: { session: Session; lead?: React.ReactNode }) {
   const { t } = await getT();
   const scope = await getStaffScope();
   const myClass = scope.sectionMeta.find((m) => m.isClassTeacher) ?? null;
@@ -30,6 +31,7 @@ export async function TeacherDashboard({ session }: { session: Session }) {
   return (
     <div>
       <DashHeader name={session.fullName} />
+      {lead}
       <ActionButtons actions={myClass ? [
         { href: `/dashboard/attendance?section=${myClass.id}`, label: t("dashboard.ctaMarkAttendance"), icon: AttendanceIcon },
         { href: `/dashboard/marks?section=${myClass.id}`, label: t("dashboard.ctaEnterMarks"), icon: MarksIcon },
@@ -72,14 +74,14 @@ export async function TeacherDashboard({ session }: { session: Session }) {
 
       {subjectSections.length > 0 && (
         <div className="mb-4 rounded-md border border-hair bg-surface p-4">
-          <div className="mb-2.5 text-[13px] font-semibold text-ink-900">{t("dashboard.otherSubjects")}</div>
+          <div className="mb-2.5 text-[13px] font-semibold text-ink-900">{session.school.higherEd ? "Sections you teach" : t("dashboard.otherSubjects")}</div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {subjectSections.map((m) => (
               <Link key={m.id} href={`/dashboard/progress?section=${m.id}&year=${yr}${m.subjects[0] ? `&subject=${m.subjects[0].id}` : ""}`}
                 className="group rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#0F6CBD]/40 hover:bg-[#0F6CBD]/[0.05]">
                 <div className="flex items-center justify-between">
                   <span className="text-[15px] font-semibold text-ink-900">{m.label}</span>
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-900">{t("dashboard.subjectOnly")}</span>
+                  {!session.school.higherEd && <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-900">{t("dashboard.subjectOnly")}</span>}
                 </div>
                 <div className="mt-1 text-[13px] text-ink-900"><span className="text-ink-900">{t("dashboard.teaches")}: </span>{m.subjects.map((s) => s.name).join(", ") || "—"}</div>
               </Link>

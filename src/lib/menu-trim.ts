@@ -53,8 +53,32 @@ export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTri
   }
   if ((role === "student" || role === "guardian") && !f.rider) hide.push("/dashboard/transport");
 
+  // ---- overnight review (owner: "only what each role needs") ----
+  const rename: Record<string, string> = {};
+  // attendance exemptions are decided by the HoD / Dean / coordinator / exam cell, not by every teacher
+  if ((role === "subject_teacher" || role === "class_teacher") && !has("dean", "dept_head", "programme_coord", "exams_head")) hide.push("/dashboard/relaxations");
+  // the exam cell's own people: exam pages only (the attendance-shortage list sits with the exam timetable)
+  if (role === "support" && has(...EXAM_TYPES) && !has("dean", "dept_head", "programme_coord")) hide.push("/dashboard/courses", "/dashboard/workload", "/dashboard/attendance");
+  // the exam cell plans seating and invigilation on one page; "My invigilation duties" is for teachers on duty
+  if (has("exams_head", "exams_deputy", "exams_staff")) hide.push("/dashboard/invigilation");
+  // the Registrar runs records and certificates, not the front desk, store, gate or bus lists
+  if (has("registrar")) hide.push("/dashboard/front-desk", "/dashboard/inventory", "/dashboard/gate-scan", "/dashboard/transport/riders");
+  // the head of a college or university oversees: fee totals, hostel and transport are on the dashboard, not their desks
+  if (role === "principal") hide.push("/dashboard/fees", "/dashboard/hostel", "/dashboard/transport", "/dashboard/transport/riders");
+  if (role === "management") hide.push("/dashboard/admissions", "/dashboard/library", "/dashboard/hostel");
+  // college students and parents: one place for results (Results has grades, SGPA and CGPA)
+  if (role === "student" || role === "guardian") hide.push("/dashboard/progress");
+  if (role === "guardian") hide.push("/dashboard/courses");
+  if (role === "student") {
+    // per-course attendance (what exam eligibility counts) is "My attendance"; the day register is a school idea
+    hide.push("/dashboard/attendance");
+    rename["/dashboard/lectures"] = "nav.myAttendance";
+    rename["/dashboard/lessons"] = "nav.topicsMaterials";
+  }
+  if (role === "student" || role === "subject_teacher" || role === "class_teacher" || role === "principal") rename["/dashboard/homework"] = "nav.assignments";
+
   // a teacher who also holds a position: the position's pages under their own heading
   const duties = (role === "subject_teacher" || role === "class_teacher") && types.some((t) => t !== "faculty");
   // exam duties (invigilation, scripts, papers) sit with the other position pages, not with teaching
-  return { hide, duties, dutyPages: duties ? EXAM_OPS : undefined };
+  return { hide, duties, dutyPages: duties ? EXAM_OPS : undefined, rename };
 }

@@ -8,7 +8,7 @@ import { TransportHeadPanel } from "@/components/dashboards/transport-head-panel
 import { DepartmentPanel } from "@/components/dashboards/department-panel";
 import { isScopedLead } from "@/lib/roles";
 import {
-  AffairsPanel, CoePanel, FinancePanel, HeadPanel, MenteesPanel, PanelSkeleton, RegistrarPanel, TodayStrip, WardenPanel,
+  AffairsPanel, CoePanel, FinancePanel, HeadPanel, LibrarianPanel, MenteesPanel, PanelSkeleton, RegistrarPanel, TodayStrip, WardenPanel,
 } from "@/components/dashboards/higher-ed/panels";
 
 // Home for staff at a college or university: the parts each position needs,
@@ -31,6 +31,7 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
       {has("student_affairs") && <Part><AffairsPanel /></Part>}
       {has("hostel") && <Part><WardenPanel /></Part>}
       {has("transport_head") && <Part><TransportHeadPanel /></Part>}
+      {has("librarian") && <Part><LibrarianPanel /></Part>}
     </>
   );
 
@@ -83,9 +84,7 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
   if (session.effectiveRole === "office") {
     return (
       <div>
-        <Part><RegistrarPanel /></Part>
-        {extra}
-        <OfficeDashboard session={session} />
+        <OfficeDashboard session={session} lead={<><Part><RegistrarPanel /></Part>{extra}</>} />
       </div>
     );
   }
@@ -93,10 +92,7 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
   // faculty (subject or class teacher), with any positions they hold
   return (
     <div>
-      <Part><TodayStrip /></Part>
-      {extra}
-      {(has("advisor") || session.isClassTeacher) && <Part><MenteesPanel /></Part>}
-      <TeacherDashboard session={session} />
+      <TeacherDashboard session={session} lead={<><Part><TodayStrip /></Part>{extra}{(has("advisor") || session.isClassTeacher) && <Part><MenteesPanel /></Part>}</>} />
     </div>
   );
 }

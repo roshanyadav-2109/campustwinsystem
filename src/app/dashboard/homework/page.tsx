@@ -40,11 +40,11 @@ import { guardTab } from "@/lib/access";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const BASE = "/dashboard/homework";
-const TITLE = "Homework";
+const TITLE_SCHOOL = "Homework";
 
 const notSetUp = (
   <div>
-    <PageHeader title={TITLE} />
+    <PageHeader title={TITLE_SCHOOL} />
     <EmptyState art="coming-soon" title="Homework is not set up yet" hint="The office needs to finish setting up this page. Please check again later." />
   </div>
 );
@@ -54,6 +54,8 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
   if (denied) return denied;
   const sp = await searchParams;
   const session = (await getSession())!;
+  // colleges and universities call it "Assignments"
+  const TITLE = session.school.higherEd ? "Assignments" : TITLE_SCHOOL;
   const year = await getCurrentYear();
   const today = schoolTodayISO();
 

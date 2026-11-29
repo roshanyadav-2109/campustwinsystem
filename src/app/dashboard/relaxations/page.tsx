@@ -38,7 +38,7 @@ export default async function RelaxationsPage() {
   const chain = (sch as unknown as { relax_chain: Record<string, string[]> } | null)?.relax_chain ?? {};
   return (
     <div className="space-y-4">
-      <PageHeader title="Relaxations" description="Attendance relaxation, fee extensions and unlocking locked attendance, raised by staff. Each request passes through the people the institution has chosen, in order." />
+      <PageHeader title="Exemptions and extensions" description="Attendance relaxation, fee extensions and unlocking locked attendance, raised by staff. Each request passes through the people the institution has chosen, in order." />
       {session.staffRole === "office" && <FeeExtensionForm />}
       <RelaxationList title="Waiting for you" rows={rows.filter((r) => mine.has(r.id))} canAct chain={chain} labels={(lab ?? {}) as unknown as Record<string, string | null>} me={session.userId} canRevoke={false} empty="Nothing is waiting for you." />
       <HoldsList rows={(holds ?? []) as unknown as HoldRow[]} />

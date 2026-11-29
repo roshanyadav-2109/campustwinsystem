@@ -257,7 +257,7 @@ export async function DepartmentTiles() {
     <>
       <Link href="/dashboard/lectures" className="rounded-sm border border-hair bg-white p-3 hover:bg-panel">
         <div className="text-[22px] font-semibold tabular text-ink-900">{short}</div>
-        <div className="text-[12px] text-ink-700">Below the attendance minimum (student-courses)</div>
+        <div className="text-[12px] text-ink-700">Below the attendance minimum (counted once per student per course)</div>
       </Link>
       <Link href="/dashboard/results" className="rounded-sm border border-hair bg-white p-3 hover:bg-panel">
         <div className="text-[22px] font-semibold tabular text-ink-900">{pct(avgPass)}</div>
@@ -312,6 +312,35 @@ export async function TodayStrip() {
           <Link href="/dashboard/scripts" className="hover:underline">Scripts to mark: <b className="tabular">{d.scripts_pending}</b></Link>
           <Link href="/dashboard/discuss" className="hover:underline">Board questions waiting for a teacher: <b className="tabular">{d.board_unanswered}</b></Link>
         </div>
+      </CardBody>
+    </Card>
+  );
+}
+
+// The librarian's day: books out, overdue, issued and returned today, holds waiting (row rules give the librarian the library).
+export async function LibrarianPanel() {
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const { todayIST } = await import("@/components/fees/shared");
+  const today = todayIST();
+  const head = { count: "exact" as const, head: true };
+  const [out, overdue, issued, returned, holds] = await Promise.all([
+    supabase.from("library_issue" as never).select("id", head).is("returned_on", null),
+    supabase.from("library_issue" as never).select("id", head).is("returned_on", null).lt("due_on", today),
+    supabase.from("library_issue" as never).select("id", head).eq("issued_on", today),
+    supabase.from("library_issue" as never).select("id", head).eq("returned_on", today),
+    supabase.from("library_hold" as never).select("id", head).in("status", ["waiting", "ready"]),
+  ]);
+  return (
+    <Card className="mb-5">
+      <CardHeader eyebrow="Library" title="The library today" action={<Link href="/dashboard/library" className="text-[13px] text-[#0F6CBD] hover:underline">Issue or return a book</Link>} />
+      <CardBody>
+        <Grid>
+          <StatCard label="Books out now" value={out.count ?? 0} href="/dashboard/library" />
+          <StatCard label="Overdue" value={overdue.count ?? 0} tone={overdue.count ? "down" : "up"} href="/dashboard/library" />
+          <StatCard label="Issued / returned today" value={`${issued.count ?? 0} / ${returned.count ?? 0}`} href="/dashboard/library" />
+          <StatCard label="Holds waiting" value={holds.count ?? 0} tone={holds.count ? "watch" : "ink"} href="/dashboard/library" />
+        </Grid>
       </CardBody>
     </Card>
   );

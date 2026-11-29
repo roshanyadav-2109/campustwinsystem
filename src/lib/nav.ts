@@ -17,11 +17,13 @@ export type NavItem = RouteDef & { icon: IconComponent };
 /** Menu entries for a role here, in registry order. */
 // trim (src/lib/menu-trim.ts): pages to leave out of the menu because they don't apply to this person right now
 // (they stay openable), and whether a teacher's position pages go under their own "duties" heading.
-export type MenuTrim = { hide?: string[]; duties?: boolean; dutyPages?: string[] };
+// rename: href -> label key, for the same page named in that person's own words (e.g. a college student's "Assignments")
+export type MenuTrim = { hide?: string[]; duties?: boolean; dutyPages?: string[]; rename?: Record<string, string> };
 export function navFor(role: NavRole, enabled: Record<string, boolean> | undefined, edition: Edition, types: string[] = [], trim?: MenuTrim): NavItem[] {
   const hide = new Set(trim?.hide ?? []);
   return menuRoutes(ROUTES, role, enabled, edition, types)
     .filter((r): r is NavItem => !!r.icon && !hide.has(r.href))
+    .map((r) => (trim?.rename?.[r.href] ? { ...r, labelKey: trim.rename[r.href] } : r))
     .map((r) => (trim?.duties && (!r.roles.includes(role) || trim.dutyPages?.includes(r.href)) ? { ...r, group: "duties" as const } : r));
 }
 
