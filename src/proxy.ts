@@ -6,9 +6,43 @@ import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 
 // Next 16 renamed `middleware` -> `proxy`. Runs before render: refreshes the
 // Supabase session cookie and gates unauthenticated users to /login.
+// Access tokens already verified in this Worker copy, with their expiry (seconds).
+const VERIFIED = new Map<string, number>();
+
 const PUBLIC_PATHS = ["/login", "/auth", "/apply", "/verify", "/api/notifications/dispatch", "/api/payments/webhook", "/api/payments/razorpay", "/api/payments/return", "/api/payments/back", "/pay", "/policies"];
 
+// The session cookie as @supabase/ssr writes it (one cookie or numbered chunks, "base64-" + base64url JSON),
+// read without building a client. Any surprise returns null and the full path below runs instead.
+const AUTH_COOKIE = `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`;
+function cookieSession(request: NextRequest): { token: string; expiresAt: number } | null {
+  try {
+    let raw = request.cookies.get(AUTH_COOKIE)?.value;
+    if (raw == null) {
+      const parts: string[] = [];
+      for (let i = 0; i < 10; i++) { const v = request.cookies.get(`${AUTH_COOKIE}.${i}`)?.value; if (v == null) break; parts.push(v); }
+      if (!parts.length) return null;
+      raw = parts.join("");
+    }
+    if (raw.startsWith("base64-")) {
+      const b64 = raw.slice(7).replace(/-/g, "+").replace(/_/g, "/");
+      const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+      raw = new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+    }
+    const s = JSON.parse(raw) as { access_token?: string; expires_at?: number };
+    return typeof s.access_token === "string" && typeof s.expires_at === "number" ? { token: s.access_token, expiresAt: s.expires_at } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function proxy(request: NextRequest) {
+  // Fast path (most requests): a session that is not about to expire, whose token this Worker copy has
+  // already verified, needs no refresh and no Supabase client.
+  const quick = cookieSession(request);
+  if (quick && quick.expiresAt > Date.now() / 1000 + 120 && (VERIFIED.get(quick.token) ?? 0) > Date.now() / 1000 + 5) {
+    return route(request, true, NextResponse.next({ request }));
+  }
+
   let response = NextResponse.next({ request });
   const cookieDomain = cookieDomainForHost(request.headers.get("host"));
 
@@ -33,14 +67,35 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  // IMPORTANT: do not run code between createServerClient and getClaims().
+  // IMPORTANT: do not run code between createServerClient and the auth calls below.
   // getClaims verifies the JWT against the project's published signing key
   // (cached in memory), so it costs no round trip to the auth server — unlike
-  // getUser(), which added one full trip to every page. It still refreshes an
-  // expired session through the cookie adapter above.
-  const { data } = await supabase.auth.getClaims();
-  const user = data?.claims ?? null;
+  // getUser(), which added one full trip to every page.
+  // getSession() refreshes an expired session through the cookie adapter above; a token whose
+  // signature was already checked in this Worker copy is not checked again (CPU, free plan).
+  const { data: sess } = await supabase.auth.getSession();
+  const token = sess.session?.access_token ?? null;
+  let user: object | null = null;
+  if (token) {
+    const hit = VERIFIED.get(token);
+    if (hit && hit > Date.now() / 1000 + 5) user = { ok: true };
+    else {
+      const { data } = await supabase.auth.getClaims();
+      const claims = data?.claims ?? null;
+      user = claims;
+      if (claims && typeof claims.exp === "number") {
+        if (VERIFIED.size >= 500) VERIFIED.clear();
+        VERIFIED.set(token, claims.exp);
+      }
+    }
+  }
 
+  return route(request, !!user, response);
+}
+
+// Where a request goes once it is known whether someone is signed in.
+function route(request: NextRequest, signedIn: boolean, response: NextResponse) {
+  const user = signedIn;
   const path = request.nextUrl.pathname;
   // "/" is public: the root page shows a university landing on a university host,
   // or redirects to /dashboard elsewhere (which the proxy then gates as usual).

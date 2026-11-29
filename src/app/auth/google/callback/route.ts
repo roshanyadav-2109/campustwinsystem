@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAuthClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeNext } from "@/lib/safe-next";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
     // a brand-new owner. Provision the auth user via admin first (ignore "already
     // exists"); then the sign-in matches an existing user instead of signing up.
     await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { platform_owner: true } });
-    const supabase = await createClient();
+    const supabase = await createAuthClient();
     const { error } = await supabase.auth.signInWithIdToken({ provider: "google", token: tokens.id_token, nonce: saved.nonce });
     if (error) return fail("google_failed", `ownersignin ${error.status ?? ""} ${(error.message ?? "").slice(0, 80)}`);
     const nx = safeNext(saved.next);
@@ -98,7 +98,7 @@ export async function GET(request: NextRequest) {
     // holds the email; it gets a login the first time, linked by the database.
     const hrLogin = (await hrEmployeeLogin(email, claims.name)) ?? (await eternityLogin(email)) ?? (await alumniLogin(email, claims.name));
     if (!hrLogin) return fail("google_not_registered");
-    const supabase = await createClient();
+    const supabase = await createAuthClient();
     const { data, error } = await supabase.auth.signInWithIdToken({ provider: "google", token: tokens.id_token, nonce: saved.nonce });
     if (error || data.user?.id !== hrLogin) {
       await supabase.auth.signOut();
@@ -115,7 +115,7 @@ export async function GET(request: NextRequest) {
   // Google sign-in to exactly this record's login.
   await admin.rpc("release_login_email" as never, { p_email: email, p_keep: loginId } as never);
 
-  const supabase = await createClient();
+  const supabase = await createAuthClient();
   const { data, error } = await supabase.auth.signInWithIdToken({ provider: "google", token: tokens.id_token, nonce: saved.nonce });
   if (error || data.user?.id !== loginId) {
     await supabase.auth.signOut();

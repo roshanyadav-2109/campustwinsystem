@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAuthClient } from "@/lib/supabase/server";
 
 const REASONS = new Set(["google_not_registered"]);
 
@@ -7,7 +7,7 @@ const REASONS = new Set(["google_not_registered"]);
 // Used when someone is signed in but their login no longer has a school record
 // behind it, so they aren't bounced between the login page and the dashboard.
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
+  const supabase = await createAuthClient();
   await supabase.auth.signOut();
   const reason = request.nextUrl.searchParams.get("error");
   const to = new URL("/login", request.url);

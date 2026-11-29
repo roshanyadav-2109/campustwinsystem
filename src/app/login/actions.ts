@@ -1,6 +1,6 @@
 "use server";
 import { headers } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { createAuthClient } from "@/lib/supabase/server";
 import { DEMO_ACCOUNTS } from "@/lib/demo";
 import { slugFromHost } from "@/lib/host-slug";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -20,7 +20,7 @@ export async function demoSignIn(email: string): Promise<{ ok: true } | { ok: fa
     ? await admin.from("staff").select("id", { count: "exact", head: true }).eq("school_id", school.id).ilike("email", "%@kv.demo")
     : { count: 0 };
   if (!count) return { ok: false };
-  const supabase = await createClient();
+  const supabase = await createAuthClient();
   const { error } = await supabase.auth.signInWithPassword({ email: account.email, password });
   return error ? { ok: false } : { ok: true };
 }

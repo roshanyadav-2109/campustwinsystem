@@ -1,13 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
+import { createClient as createDataClient } from "@supabase/supabase-js";
+import { cache } from "react";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/config";
 import { cookies, headers } from "next/headers";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 import type { Database } from "@/lib/database.types";
 import { institutionHeaders } from "@/lib/host-slug";
+import { rawFetch } from "@/lib/supabase/raw-fetch";
 
-// Server Supabase client (RSC, Server Actions, Route Handlers).
-// cookies() is async in Next 16.
-export async function createClient() {
+// Server Supabase clients (RSC, Server Actions, Route Handlers). cookies() is async in Next 16.
+//
+// CPU matters here (the free Workers plan allows 10 ms a request): the cookie session is read and
+// decoded once per request, data queries carry that access token directly (the database checks it),
+// and a verified token's claims are kept in memory until it expires, so the signature is checked
+// once per token rather than several times on every page.
+
+/** The full auth client: signs in and out, refreshes and writes the session cookie. */
+export async function createAuthClient() {
   const cookieStore = await cookies();
   const host = (await headers()).get("host");
   const domain = cookieDomainForHost(host);
@@ -16,7 +25,7 @@ export async function createClient() {
     SUPABASE_ANON_KEY,
     {
       // Every call says which institution's website it came from (0078).
-      global: { headers: institutionHeaders(host) },
+      global: { headers: institutionHeaders(host), fetch: rawFetch },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -36,3 +45,42 @@ export async function createClient() {
     },
   );
 }
+
+// One read of the session cookie per request (refreshing it first if it has expired, as before).
+const requestAuth = cache(async () => {
+  const auth = await createAuthClient();
+  const { data } = await auth.auth.getSession();
+  const host = (await headers()).get("host");
+  return { auth, token: data.session?.access_token ?? null, host };
+});
+
+/** The signed-in person's data client: queries run as them (row security applies), with the
+ *  institution header. One client per request. It has no `auth` namespace: use createAuthClient()
+ *  to sign in or out, and getVerifiedClaims() for who is signed in. */
+export const createClient = cache(async () => {
+  const { token, host } = await requestAuth();
+  return createDataClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    accessToken: async () => token,
+    global: { headers: institutionHeaders(host), fetch: rawFetch },
+  });
+});
+
+// Verified claims by access token, for this Worker copy, until the token expires.
+type Claims = Record<string, unknown> & { sub?: string; exp?: number; email?: string };
+const VERIFIED = new Map<string, { claims: Claims; exp: number }>();
+
+/** Claims of the signed-in person's token, its signature verified (once per token per Worker copy). */
+export const getVerifiedClaims = cache(async (): Promise<Claims | null> => {
+  const { auth, token } = await requestAuth();
+  if (!token) return null;
+  const now = Date.now() / 1000;
+  const hit = VERIFIED.get(token);
+  if (hit && hit.exp > now + 5) return hit.claims;
+  const { data } = await auth.auth.getClaims();
+  const claims = (data?.claims ?? null) as Claims | null;
+  if (claims && typeof claims.exp === "number") {
+    if (VERIFIED.size >= 500) for (const [k, v] of VERIFIED) if (v.exp <= now || VERIFIED.size >= 500) VERIFIED.delete(k);
+    VERIFIED.set(token, { claims, exp: claims.exp });
+  }
+  return claims;
+});

@@ -2,7 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { unstable_cache, revalidateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { getVerifiedClaims } from "@/lib/supabase/server";
+import { isolateCache } from "@/lib/isolate-cache";
 
 // The school's reference lists — school years, classes and sections, subjects,
 // and which subjects each class studies. They are the same for everyone, change
@@ -33,9 +34,7 @@ const EMPTY: Reference = { years: [], currentYear: null, subjects: [], sections:
 // The caller's effective school: a central university admin's active campus, else
 // their own school. Null when signed out. Cached per request.
 export const effectiveSchoolId = cache(async (): Promise<number | null> => {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const uid = data?.claims?.sub as string | undefined;
+  const uid = (await getVerifiedClaims())?.sub as string | undefined;
   if (!uid) return null;
   const admin = createAdminClient();
   const { data: p } = await admin.from("profile").select("school_id, active_campus_id").eq("id", uid).maybeSingle();
@@ -70,16 +69,20 @@ const fetchReference = unstable_cache(
   { tags: [TAG], revalidate: 600 },
 );
 
+// The same lists kept in memory for 30 s in this server copy (the deployed adapter has no shared cache).
+const referenceInMemory = isolateCache(30_000, (schoolId: number) => fetchReference(schoolId));
+
 // Signed-in callers get their own school's lists automatically; the public apply
 // page passes the school id resolved from the subdomain.
 export async function getReference(schoolIdOverride?: number): Promise<Reference> {
   const schoolId = schoolIdOverride ?? (await effectiveSchoolId());
   if (!schoolId) return EMPTY;
-  return fetchReference(schoolId);
+  return referenceInMemory(schoolId);
 }
 
 // Call after any change to school years, classes, sections, subjects or which
 // subjects a class studies, so every page shows the change straight away.
 export function refreshReference() {
+  referenceInMemory.clear();
   revalidateTag(TAG, { expire: 0 });
 }

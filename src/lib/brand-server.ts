@@ -5,6 +5,7 @@ import { unstable_cache, revalidateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SCHOOL } from "@/lib/school";
 import { slugFromHost } from "@/lib/host-slug";
+import { isolateCache } from "@/lib/isolate-cache";
 
 // Branding is the same for every visitor and changes only when the office/console
 // edits it, so it is cached across requests (not just per request) to avoid a DB
@@ -116,11 +117,13 @@ const universityLandingBySlug = unstable_cache(
   { tags: [BRAND_TAG], revalidate: 600 },
 );
 
+const universityInMemory = isolateCache(60_000, (slug: string) => universityLandingBySlug(slug));
+
 export const getUniversityLanding = cache(async (): Promise<UniversityLanding | null> => {
   try {
     const slug = slugFromHost((await headers()).get("host"));
     if (!slug) return null;
-    return await universityLandingBySlug(slug);
+    return await universityInMemory(slug);
   } catch {
     return null;
   }
@@ -137,11 +140,13 @@ const schoolRowBySlug = unstable_cache(
   { tags: [BRAND_TAG], revalidate: 600 },
 );
 
+const schoolRowInMemory = isolateCache(60_000, (slug: string) => schoolRowBySlug(slug));
+
 export const getBrand = cache(async (): Promise<Brand> => {
   try {
     const slug = slugFromHost((await headers()).get("host"));
     if (slug) {
-      const row = await schoolRowBySlug(slug);
+      const row = await schoolRowInMemory(slug);
       if (row) return toBrand(row);
     }
     // No matching school: the apex / an unknown host is NOT a school. Show the
@@ -155,5 +160,7 @@ export const getBrand = cache(async (): Promise<Brand> => {
 
 // Drop the branding cache so a console/office edit shows immediately.
 export function refreshBrand() {
+  schoolRowInMemory.clear();
+  universityInMemory.clear();
   revalidateTag(BRAND_TAG, { expire: 0 });
 }

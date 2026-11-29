@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getOwnerEmail } from "@/lib/owner";
-import { createClient } from "@/lib/supabase/server";
+import { getVerifiedClaims } from "@/lib/supabase/server";
 import { TopBar, ConsoleFooter } from "@/components/console/topbar";
 
 // Owner gate + the global chrome (dark top bar, footer). Each section supplies
@@ -11,7 +11,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
     // Signed out: go and sign in. Signed in with an account that isn't on the
     // owner list (sessions are shared across *.campustwin.org): explain, don't
     // redirect, or /login would bounce a signed-in visitor straight back here.
-    const { data } = await (await createClient()).auth.getClaims();
+    const data = { claims: await getVerifiedClaims() };
     if (!data?.claims?.sub) redirect("/login?next=/console");
     return <NoAccess email={(data.claims.email as string | undefined) ?? null} />;
   }

@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { slugFromHost } from "@/lib/host-slug";
 import { cache } from "react";
 import { editionOf, isHigherEd, type Edition } from "@/core/edition";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getVerifiedClaims } from "@/lib/supabase/server";
 import type { Database } from "@/lib/database.types";
 import { getReference } from "@/lib/data/reference";
 
@@ -92,8 +92,7 @@ const PROFILE_JOINS = "school:school_id(slug, name, short_name, place, monogram,
 
 export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await createClient();
-  const { data: claimsData } = await supabase.auth.getClaims();
-  const claims = claimsData?.claims;
+  const claims = await getVerifiedClaims();
   const userId = claims?.sub;
   if (!userId) return null;
   const user = { id: userId };
