@@ -4,11 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { checkSubmission } from "@/app/dashboard/homework/actions";
 import { SubmissionStatus, OutLink, fmtStamp, fmtMarks, submissionState } from "@/components/homework/shared";
+import { FileList, type ShownFile } from "@/components/homework/files";
 
 export type RosterEntry = {
   studentId: number;
   name: string;
   roll: number | null;
+  files: ShownFile[];
   submission: {
     id: number;
     note: string | null;
@@ -69,6 +71,13 @@ function RosterRow({ entry, maxMarks, canCheck }: { entry: RosterEntry; maxMarks
             <div className="text-[12px] text-ink-500">Submitted {fmtStamp(sub.submitted_at)}</div>
             {sub.note && <p className="whitespace-pre-line break-words text-[13px] text-ink-700">{sub.note}</p>}
             <OutLink href={sub.link_url}>Open the student&apos;s link</OutLink>
+            <FileList files={entry.files} />
+          </div>
+        )}
+        {!sub && entry.files.length > 0 && (
+          <div className="mt-1.5 space-y-1 pl-9">
+            <div className="text-[12px] text-ink-500">Files added, not marked as done yet</div>
+            <FileList files={entry.files} />
           </div>
         )}
       </div>

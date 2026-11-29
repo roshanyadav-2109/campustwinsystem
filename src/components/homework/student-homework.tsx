@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { submitHomework } from "@/app/dashboard/homework/actions";
 import { SubmissionStatus, OutLink, fmtDay, fmtStamp, fmtMarks, submissionState } from "@/components/homework/shared";
+import { FileList, FileUploader, type ClientFilePolicy, type ShownFile } from "@/components/homework/files";
 
 export type StudentHomeworkItem = {
   id: number;
@@ -15,6 +16,8 @@ export type StudentHomeworkItem = {
   linkUrl: string | null;
   maxMarks: number | null;
   overdue: boolean;
+  teacherFiles: ShownFile[];
+  myFiles: ShownFile[];
   submission: {
     note: string | null;
     link_url: string | null;
@@ -31,7 +34,7 @@ const LINK_MAX = 500;
 
 // One piece of homework as the student (or their guardian) sees it, with the
 // form to mark it as done. It can be changed until the teacher has checked it.
-export function StudentHomeworkCard({ item, studentId }: { item: StudentHomeworkItem; studentId: number }) {
+export function StudentHomeworkCard({ item, studentId, policy }: { item: StudentHomeworkItem; studentId: number; policy: ClientFilePolicy | null }) {
   const sub = item.submission;
   const checked = !!sub?.checked_at;
   const [open, setOpen] = useState(!sub);
@@ -70,6 +73,7 @@ export function StudentHomeworkCard({ item, studentId }: { item: StudentHomework
           <OutLink href={item.linkUrl}>Open worksheet</OutLink>
           {item.maxMarks !== null && <span className="text-[13px] text-ink-500">Maximum marks {fmtMarks(item.maxMarks)}</span>}
         </div>
+        {item.teacherFiles.length > 0 && <div className="mt-2"><FileList files={item.teacherFiles} /></div>}
       </div>
 
       {checked && sub && (
@@ -93,6 +97,7 @@ export function StudentHomeworkCard({ item, studentId }: { item: StudentHomework
               <div className="text-[12px] text-ink-500">Marked as done on {fmtStamp(sub.submitted_at)}</div>
               {sub.note && <p className="whitespace-pre-line break-words text-[13px] text-ink-700">{sub.note}</p>}
               <OutLink href={sub.link_url}>Open submitted link</OutLink>
+              <FileList files={item.myFiles} />
             </div>
             {!checked && <Button size="sm" variant="subtle" onClick={() => setOpen(true)}>Change</Button>}
           </div>
@@ -107,6 +112,13 @@ export function StudentHomeworkCard({ item, studentId }: { item: StudentHomework
           <Field label="Link to your work" htmlFor={`hw-link-${item.id}`} hint="Optional. Must start with https://">
             <Input id={`hw-link-${item.id}`} type="url" inputMode="url" placeholder="https://" value={link} maxLength={LINK_MAX} onChange={(e) => setLink(e.target.value)} />
           </Field>
+          {policy && policy.student_files && (
+            <div className="space-y-2">
+              <div className="t-label">Your files</div>
+              <FileList files={item.myFiles} empty="No files attached yet." />
+              <FileUploader homeworkId={item.id} studentId={studentId} policy={policy} count={item.myFiles.length} />
+            </div>
+          )}
           {!sub && item.overdue && <p className="text-[13px] text-ink-500">The due date has passed, so this will be recorded as late.</p>}
           {err && <p className="text-[13px] font-medium text-down" role="alert">{err}</p>}
           <div className="flex items-center gap-2">

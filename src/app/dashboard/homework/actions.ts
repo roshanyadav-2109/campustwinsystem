@@ -86,7 +86,7 @@ async function teacherSession() {
   return session;
 }
 
-export async function createHomework(input: HomeworkFields & { sectionId: number; subjectId: number }): Promise<Result> {
+export async function createHomework(input: HomeworkFields & { sectionId: number; subjectId: number }): Promise<Result & { id?: number }> {
   const session = await teacherSession();
   if (!session) return fail("Only a teacher can set homework.");
   const year = await getCurrentYear();
@@ -104,16 +104,16 @@ export async function createHomework(input: HomeworkFields & { sectionId: number
   if (fields.value.due_date < schoolTodayISO()) return fail("The due date cannot be in the past.");
 
   const db = await untyped();
-  const { error } = await db.from("homework").insert({
+  const { data: made, error } = await db.from("homework").insert({
     ...fields.value,
     section_id: input.sectionId,
     subject_id: input.subjectId,
     academic_year_id: year.id,
     created_by: session.staffId,
-  });
+  }).select("id").single();
   if (error) return fail(GENERIC);
   revalidatePath("/dashboard/homework");
-  return { ok: true };
+  return { ok: true, id: Number(made?.id) };
 }
 
 // The teacher who set it may change the wording, date, link and marks; the
@@ -150,10 +150,14 @@ export async function deleteHomework(id: number): Promise<Result> {
   if (!posInt(id)) return fail("This homework no longer exists.");
 
   const db = await untyped();
+  // its files are removed from storage once the homework itself is gone
+  const { storedFilesOf, deleteStored } = await import("@/lib/files/homework-files");
+  const stored = await storedFilesOf(id);
   const { data, error } = await db.from("homework").delete()
     .eq("id", id).eq("created_by", session.staffId).select("id");
   if (error) return fail("Could not delete. Please try again.");
   if (!data?.length) return fail("You can delete only the homework you set.");
+  if (stored.length) await deleteStored(stored);
   revalidatePath("/dashboard/homework");
   return { ok: true };
 }

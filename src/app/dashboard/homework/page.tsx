@@ -16,6 +16,10 @@ import { SubmissionRoster, type RosterEntry } from "@/components/homework/submis
 import { StudentHomeworkCard, type StudentHomeworkItem } from "@/components/homework/student-homework";
 import { OutLink, fmtDay, fmtMarks } from "@/components/homework/shared";
 import { numParam } from "@/lib/utils";
+import { getFilePolicy, listFilesMany, listHomeworkFiles, type HomeworkFile } from "@/lib/files/homework-files";
+import { FileList, FileUploader, type ShownFile } from "@/components/homework/files";
+
+const shown = (f: HomeworkFile): ShownFile => ({ id: f.id, name: f.name, kind: f.kind, size: f.size, can_remove: f.can_remove });
 import { guardTab } from "@/lib/access";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -63,9 +67,11 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
 
     const list = await listHomework({ yearId: year.id, sectionIds: [section.id] });
     if (list.missing) return notSetUp;
-    const [subs, names] = await Promise.all([
+    const [subs, names, fileMap, policy] = await Promise.all([
       getStudentSubmissions(studentId, list.rows.map((h) => h.id)),
       getNames({ subjectIds: list.rows.map((h) => h.subject_id), staffIds: list.rows.map((h) => h.created_by) }),
+      listFilesMany(list.rows.map((h) => h.id), studentId),
+      getFilePolicy(),
     ]);
 
     const items: StudentHomeworkItem[] = list.rows.map((h) => {
@@ -80,6 +86,8 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
         linkUrl: h.link_url,
         maxMarks: h.max_marks,
         overdue: !s && h.due_date < today,
+        teacherFiles: (fileMap.get(h.id) ?? []).filter((f) => f.student_id === null).map(shown),
+        myFiles: (fileMap.get(h.id) ?? []).filter((f) => f.student_id === studentId).map(shown),
         submission: s && {
           note: s.note, link_url: s.link_url, submitted_at: s.submitted_at, is_late: s.is_late,
           marks: s.marks, remark: s.remark, checked_at: s.checked_at,
@@ -101,7 +109,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
             <section aria-labelledby="hw-todo">
               <h2 id="hw-todo" className="mb-3 text-[15px] font-semibold text-ink-900">To do <span className="font-normal tabular text-ink-500">{todo.length}</span></h2>
               {todo.length ? (
-                <ul className="space-y-3">{todo.map((i) => (<StudentHomeworkCard key={i.id} item={i} studentId={studentId!} />))}</ul>
+                <ul className="space-y-3">{todo.map((i) => (<StudentHomeworkCard key={i.id} item={i} studentId={studentId!} policy={policy} />))}</ul>
               ) : (
                 <p className="rounded-md border border-hair bg-surface px-4 py-6 text-center text-[14px] text-ink-500">All homework is done.</p>
               )}
@@ -109,7 +117,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
             <section aria-labelledby="hw-done">
               <h2 id="hw-done" className="mb-3 text-[15px] font-semibold text-ink-900">Done <span className="font-normal tabular text-ink-500">{done.length}</span></h2>
               {done.length ? (
-                <ul className="space-y-3">{done.map((i) => (<StudentHomeworkCard key={i.id} item={i} studentId={studentId!} />))}</ul>
+                <ul className="space-y-3">{done.map((i) => (<StudentHomeworkCard key={i.id} item={i} studentId={studentId!} policy={policy} />))}</ul>
               ) : (
                 <p className="rounded-md border border-hair bg-surface px-4 py-6 text-center text-[14px] text-ink-500">Nothing marked as done yet.</p>
               )}
@@ -172,16 +180,20 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
         </div>
       );
     }
-    const [roster, subs, names] = await Promise.all([
+    const [roster, subs, names, files, policy] = await Promise.all([
       getSectionStudents(hw.section_id, hw.academic_year_id),
       getHomeworkSubmissions(hw.id),
       getNames({ subjectIds: [hw.subject_id], staffIds: [hw.created_by], sectionIds: [hw.section_id] }),
+      listHomeworkFiles(hw.id),
+      getFilePolicy(),
     ]);
+    const teacherFiles = files.filter((f) => f.student_id === null).map(shown);
     const subByStudent = new Map(subs.map((s) => [s.student_id, s]));
     const entries: RosterEntry[] = roster.map((r) => {
       const s = subByStudent.get(r.id) ?? null;
       return {
         studentId: r.id, name: r.name, roll: r.roll,
+        files: files.filter((f) => f.student_id === r.id).map(shown),
         submission: s && {
           id: s.id, note: s.note, link_url: s.link_url, submitted_at: s.submitted_at, is_late: s.is_late,
           marks: s.marks, remark: s.remark, checked_at: s.checked_at,
@@ -224,6 +236,13 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
                 </div>
               )}
               <OutLink href={hw.link_url}>Open worksheet</OutLink>
+              {(teacherFiles.length > 0 || isMine) && (
+                <div className="space-y-2">
+                  <div className="t-label">Files</div>
+                  <FileList files={teacherFiles} empty="No files attached." />
+                  {isMine && policy && <FileUploader homeworkId={hw.id} studentId={null} policy={policy} count={teacherFiles.length} />}
+                </div>
+              )}
             </CardBody>
           </Card>
         </div>
@@ -299,6 +318,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     );
   }
 
+  const policy = await getFilePolicy();
   const formSections: FormSection[] = scope.sectionMeta
     .filter((m) => m.subjects.length > 0)
     .map((m) => ({ id: m.id, label: m.label, subjects: m.subjects.map((s) => ({ id: s.id, name: s.name })) }));
@@ -311,7 +331,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
         {feed}
         {formSections.length > 0 && (
           <HomeworkForm key={`${sectionId ?? 0}-${subjectId ?? 0}`} sections={formSections}
-            defaultSectionId={sectionId} defaultSubjectId={subjectId} today={today} />
+            defaultSectionId={sectionId} defaultSubjectId={subjectId} today={today} policy={policy} />
         )}
       </div>
     </div>

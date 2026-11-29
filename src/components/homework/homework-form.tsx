@@ -6,6 +6,8 @@ import { Field, Input, Textarea, Select } from "@/components/ui/field";
 import { Dialog } from "@/components/students/student-form";
 import { useNavigate } from "@/components/nav-progress";
 import { createHomework, updateHomework, deleteHomework } from "@/app/dashboard/homework/actions";
+import { uploadFiles, fileProblem, allowedLine, Progress, type ClientFilePolicy } from "@/components/homework/files";
+import { KINDS, acceptFor, fmtSize } from "@/lib/files/kinds";
 
 export type FormSection = { id: number; label: string; subjects: { id: number; name: string }[] };
 
@@ -54,12 +56,13 @@ function HomeworkFields({
 }
 
 export function HomeworkForm({
-  sections, defaultSectionId, defaultSubjectId, today,
+  sections, defaultSectionId, defaultSubjectId, today, policy,
 }: {
   sections: FormSection[];
   defaultSectionId?: number | null;
   defaultSubjectId?: number | null;
   today: string;
+  policy?: ClientFilePolicy | null;
 }) {
   const firstSection = sections.find((s) => s.id === defaultSectionId) ?? sections[0];
   const [sectionId, setSectionId] = useState<number>(firstSection?.id ?? 0);
@@ -71,8 +74,24 @@ export function HomeworkForm({
   const [due, setDue] = useState("");
   const [link, setLink] = useState("");
   const [maxMarks, setMaxMarks] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [progress, setProgress] = useState<{ name: string; f: number } | null>(null);
   const [pending, start] = useTransition();
   const [done, setDone] = useState(false);
+  const kinds = policy ? KINDS.filter((k) => policy.kinds[k]?.on) : [];
+  const canAttach = !!policy && policy.teacher_files && kinds.length > 0;
+  const maxFiles = policy ? Math.max(policy.max_files, 10) : 0;
+
+  function addFiles(list: FileList | null) {
+    setErr(null);
+    const picked = [...(list ?? [])];
+    if (!policy || !picked.length) return;
+    const bad = picked.map((f) => fileProblem(f, policy)).find(Boolean);
+    if (bad) { setErr(bad); return; }
+    const next = [...files, ...picked];
+    if (next.length > maxFiles) { setErr(`You can attach up to ${maxFiles} files.`); return; }
+    setFiles(next);
+  }
   const [err, setErr] = useState<string | null>(null);
 
   const section = sections.find((s) => s.id === sectionId);
@@ -92,10 +111,14 @@ export function HomeworkForm({
         sectionId, subjectId, title, instructions, dueDate: due,
         linkUrl: link.trim() || null, maxMarks: maxMarks.trim() || null,
       });
-      if (res.ok) {
-        setTitle(""); setInstructions(""); setDue(""); setLink(""); setMaxMarks("");
-        setDone(true); setTimeout(() => setDone(false), 2500);
-      } else setErr(res.error);
+      if (!res.ok) { setErr(res.error); return; }
+      if (files.length && res.id) {
+        const problem = await uploadFiles(res.id, null, files, (name, f) => setProgress({ name, f }));
+        setProgress(null);
+        if (problem) { setErr(`Homework set, but a file did not attach: ${problem} Open the homework to attach it again.`); }
+      }
+      setTitle(""); setInstructions(""); setDue(""); setLink(""); setMaxMarks(""); setFiles([]);
+      setDone(true); setTimeout(() => setDone(false), 2500);
     });
   }
 
@@ -118,6 +141,25 @@ export function HomeworkForm({
         <HomeworkFields idPrefix="hw-new" minDue={today}
           title={title} setTitle={setTitle} instructions={instructions} setInstructions={setInstructions}
           due={due} setDue={setDue} link={link} setLink={setLink} maxMarks={maxMarks} setMaxMarks={setMaxMarks} />
+        {canAttach && policy && (
+          <Field label="Files" htmlFor="hw-new-files" hint={`Optional. ${allowedLine(policy)}.`}>
+            <input id="hw-new-files" type="file" multiple accept={acceptFor(kinds)} disabled={pending}
+              onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }}
+              className="block w-full text-[13px] text-ink-700 file:mr-3 file:rounded-sm file:border file:border-hair file:bg-surface file:px-3 file:py-1.5 file:text-[13px] file:font-medium" />
+            {files.length > 0 && (
+              <ul className="mt-2 space-y-1">
+                {files.map((f, i) => (
+                  <li key={`${f.name}-${i}`} className="flex items-center gap-2 text-[13px]">
+                    <span className="min-w-0 truncate text-ink-900">{f.name}</span>
+                    <span className="shrink-0 tabular text-ink-500">{fmtSize(f.size)}</span>
+                    <button type="button" disabled={pending} className="shrink-0 text-down hover:underline" onClick={() => setFiles(files.filter((_, j) => j !== i))}>Remove</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Field>
+        )}
+        {progress && <Progress name={progress.name} f={progress.f} />}
         {err && <p className="text-[13px] font-medium text-down" role="alert">{err}</p>}
         <div className="flex items-center gap-3">
           <Button onClick={submit} disabled={pending || !sectionId || !subjectId || !title.trim() || !due}>

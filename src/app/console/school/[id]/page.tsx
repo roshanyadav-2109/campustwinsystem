@@ -6,6 +6,7 @@ import { MeterList } from "@/components/console/meter-list";
 import { ZoneHeader, Kpi, Pill, kpiStrip } from "@/components/console/table";
 import { Section, StatusBadge, TypeBadge, btnGhost } from "@/components/console/ui";
 import { Icon } from "@/components/console/icons";
+import { fmtSize } from "@/lib/files/kinds";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 const PAID = ["fees", "library", "homework", "admissions", "hr", "transport"];
@@ -18,14 +19,19 @@ export default async function SchoolOverview({ params }: { params: Promise<{ id:
   const admin = createAdminClient();
   const base = `/console/school/${s.id}`;
 
-  const [students, staff, classes, sections, year, { data: recent }] = await Promise.all([
+  const [students, staff, classes, sections, year, { data: recent }, { data: usage }] = await Promise.all([
     headCount(admin, "student", s.id),
     headCount(admin, "staff", s.id),
     headCount(admin, "class", s.id),
     headCount(admin, "section", s.id),
     currentYear(admin, s.id),
     admin.from("announcement").select("id, title, published_at").eq("school_id", s.id).order("published_at", { ascending: false }).limit(5),
+    admin.rpc("storage_usage" as never, { p_school: s.id } as never),
   ]);
+  // homework files: ours (counted for billing) and those kept in the institution's own Google Drive
+  const use = (usage ?? []) as { provider: string; files: number; bytes: number }[];
+  const ours = use.find((u) => u.provider === "r2");
+  const drive = use.find((u) => u.provider === "gdrive");
   const mods = modulesOf(s.modules);
   const [att, enrol] = year ? await Promise.all([attendanceAnalytics(s.id, year.id), enrollmentByClass(s.id, year.id)]) : [null, []];
   const maxClass = Math.max(1, ...enrol.map((e) => e.students));
@@ -44,6 +50,8 @@ export default async function SchoolOverview({ params }: { params: Promise<{ id:
         <Kpi label="Students" value={students} href={`${base}/students`} />
         <Kpi label="Staff" value={staff} href={`${base}/staff`} />
         <Kpi label="Classes" value={classes} sub={`${sections} sections`} href={`${base}/classes`} />
+        <Kpi label="File storage" value={fmtSize(Number(ours?.bytes ?? 0))}
+          sub={`${Number(ours?.files ?? 0)} files with us${drive ? `, ${Number(drive.files)} in their Drive (${fmtSize(Number(drive.bytes))})` : ""}`} />
       </div>
 
       <div className="mb-4 grid gap-4 lg:grid-cols-3">

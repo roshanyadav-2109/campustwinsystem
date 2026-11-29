@@ -150,3 +150,30 @@ export async function presignGet(key: string, expiresSec = 120): Promise<string>
 export function certificateFileKey(prefix: string, studentId: number, contentType: string): string {
   return `${prefix}/students/${studentId}/certificates/${crypto.randomUUID()}.${extFromType(contentType)}`;
 }
+
+// What actually landed in the private bucket: its size and type, or null when nothing is there.
+export async function headPrivate(key: string): Promise<{ size: number; contentType: string } | null> {
+  try {
+    const r = await client().fetch(`${PRIVATE_ENDPOINT}/${key}`, { method: "HEAD" });
+    if (!r.ok) return null;
+    return { size: Number(r.headers.get("content-length") ?? 0), contentType: r.headers.get("content-type") ?? "" };
+  } catch { return null; }
+}
+
+// Remove a private file. Never throws (best-effort cleanup).
+export async function deletePrivate(key: string | null | undefined): Promise<void> {
+  if (!key) return;
+  try { await client().fetch(`${PRIVATE_ENDPOINT}/${key}`, { method: "DELETE" }); } catch { /* best-effort */ }
+}
+
+// A short-lived link that opens a private file under a given name (and as a download when asked).
+export async function presignGetNamed(key: string, filename: string, download = false, expiresSec = 300): Promise<string> {
+  const u = new URL(`${PRIVATE_ENDPOINT}/${key}`);
+  u.searchParams.set("X-Amz-Expires", String(expiresSec));
+  const safe = filename.replace(/["\\r\n]/g, "_");
+  u.searchParams.set("response-content-disposition", `${download ? "attachment" : "inline"}; filename="${safe.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
+  const signed = await client().sign(u.toString(), { method: "GET", aws: { signQuery: true } });
+  return signed.url;
+}
+
+export { seg as keySegment };
