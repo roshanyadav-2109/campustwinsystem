@@ -85,7 +85,7 @@ function Programme({ p, canEdit }: { p: ProgrammeView; canEdit: boolean }) {
 export function ProgrammesAdmin({ departments, programmes, canEdit }: { departments: DeptView[]; programmes: ProgrammeView[]; canEdit: boolean }) {
   const uid = useId();
   const [d, setD] = useState({ code: "", name: "" });
-  const [p, setP] = useState<{ departmentId: number | null; code: string; name: string; level: string; regulation: string; years: string; semesters: string; credits: string; maxPerSem: string }>({ maxPerSem: "", departmentId: departments[0]?.id ?? null, code: "", name: "", level: "ug", regulation: "R2024", years: "3", semesters: "6", credits: "" });
+  const [p, setP] = useState<{ departmentId: number | null; code: string; name: string; level: string; regulation: string; years: string; semesters: string; credits: string; maxPerSem: string; minPerSem?: string }>({ maxPerSem: "", departmentId: departments[0]?.id ?? null, code: "", name: "", level: "ug", regulation: "R2024", years: "3", semesters: "6", credits: "" });
   const { msg, pending, run } = useAct();
   return (
     <div className="space-y-4">
@@ -113,6 +113,7 @@ export function ProgrammesAdmin({ departments, programmes, canEdit }: { departme
               <Field label="Years" htmlFor={`${uid}-py`}><Input id={`${uid}-py`} className="w-16" value={p.years} onChange={(e) => setP({ ...p, years: e.target.value })} /></Field>
               <Field label="Semesters" htmlFor={`${uid}-ps`}><Input id={`${uid}-ps`} className="w-16" value={p.semesters} onChange={(e) => setP({ ...p, semesters: e.target.value })} /></Field>
               <Field label="Total credits" htmlFor={`${uid}-pt`}><Input id={`${uid}-pt`} className="w-20" value={p.credits} onChange={(e) => setP({ ...p, credits: e.target.value })} /></Field>
+              <Field label="Min credits a semester" htmlFor={`${uid}-pn`}><Input id={`${uid}-pn`} className="w-20" value={p.minPerSem ?? ""} onChange={(e) => setP({ ...p, minPerSem: e.target.value })} /></Field>
               <Field label="Max credits a semester" htmlFor={`${uid}-pm`}><Input id={`${uid}-pm`} className="w-20" value={p.maxPerSem} onChange={(e) => setP({ ...p, maxPerSem: e.target.value })} /></Field>
               <Button disabled={pending} onClick={() => run(() => addProgramme(p), () => setP({ ...p, code: "", name: "", credits: "" }))}>Add programme</Button>
             </div>

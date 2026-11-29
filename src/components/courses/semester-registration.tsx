@@ -42,7 +42,7 @@ export function MySemesterRegistration({ semesterId, studentId, reg, onSlip, nam
 }
 
 export type BoardRow = { student_id: number; student_name: string; admission_no: string; roll_no: number | null; section_id: number; section: string; status: string; holds: string[]; office_hold: string | null;
-  late: boolean; credits: number; courses: number; groups_open: number; registered_at: string | null; approved_at: string | null; late_fine: number | null };
+  late: boolean; credits: number; courses: number; groups_open: number; registered_at: string | null; approved_at: string | null; late_fine: number | null; min_credits?: number | null };
 export type SectionCount = { section_id: number; section: string; total: number; open: number; held: number; registered: number; approved: number };
 const STATUS: Record<string, [string, string]> = { open: ["Not registered", "text-ink-700"], held: ["On hold", "text-[#7A4A00]"], registered: ["Waiting for approval", "text-[#0F6CBD]"], approved: ["Approved", "text-up"] };
 
@@ -109,15 +109,15 @@ export function RegistrationDesk({ semesterId, sections, runs, semester, summer 
         </div>
         <Card><CardBody className="overflow-x-auto p-0">
           <table className="w-full min-w-[48rem]"><thead><tr className="text-left text-[12px] text-ink-500">
-            <th className="px-3 py-2 font-normal"><input type="checkbox" aria-label="Select all waiting for approval" checked={shown.slice(0, 600).some((r) => r.status === "registered" && !r.office_hold && r.groups_open === 0) && shown.slice(0, 600).filter((r) => r.status === "registered" && !r.office_hold && r.groups_open === 0).every((r) => sel.has(r.student_id))}
-              onChange={(e) => setSel(e.target.checked ? new Set(shown.slice(0, 600).filter((r) => r.status === "registered" && !r.office_hold && r.groups_open === 0).map((r) => r.student_id)) : new Set())} /></th>
+            <th className="px-3 py-2 font-normal"><input type="checkbox" aria-label="Select all waiting for approval" checked={shown.slice(0, 600).some((r) => r.status === "registered" && !r.office_hold && r.groups_open === 0 && !(r.min_credits != null && Number(r.credits) < Number(r.min_credits))) && shown.slice(0, 600).filter((r) => r.status === "registered" && !r.office_hold && r.groups_open === 0 && !(r.min_credits != null && Number(r.credits) < Number(r.min_credits))).every((r) => sel.has(r.student_id))}
+              onChange={(e) => setSel(e.target.checked ? new Set(shown.slice(0, 600).filter((r) => r.status === "registered" && !r.office_hold && r.groups_open === 0 && !(r.min_credits != null && Number(r.credits) < Number(r.min_credits))).map((r) => r.student_id)) : new Set())} /></th>
             <th className="px-2 font-normal">Student</th><th className="px-2 font-normal">Status</th><th className="px-2 font-normal">Credits</th><th className="px-2 font-normal">Electives</th><th className="px-2 font-normal">Holds</th>{runs && <th className="px-2 font-normal" />}</tr></thead>
             <tbody>{shown.slice(0, 600).map((r) => (
               <tr key={r.student_id} className="border-t border-hair align-top">
-                <td className="px-3 py-1.5">{r.status === "registered" && !r.office_hold && r.groups_open === 0 && <input type="checkbox" aria-label={`Select ${r.student_name}`} checked={sel.has(r.student_id)} onChange={(e) => { const n = new Set(sel); if (e.target.checked) n.add(r.student_id); else n.delete(r.student_id); setSel(n); }} />}</td>
+                <td className="px-3 py-1.5">{r.status === "registered" && !r.office_hold && r.groups_open === 0 && !(r.min_credits != null && Number(r.credits) < Number(r.min_credits)) && <input type="checkbox" aria-label={`Select ${r.student_name}`} checked={sel.has(r.student_id)} onChange={(e) => { const n = new Set(sel); if (e.target.checked) n.add(r.student_id); else n.delete(r.student_id); setSel(n); }} />}</td>
                 <td className="px-2 py-1.5"><b>{r.student_name}</b><span className="block text-[11px] text-ink-500">{r.admission_no} · {r.section}{r.roll_no ? ` · roll ${r.roll_no}` : ""}</span></td>
                 <td className={`px-2 py-1.5 ${STATUS[r.status]?.[1] ?? ""}`}>{STATUS[r.status]?.[0] ?? r.status}{r.late ? <span className="text-[#7A4A00]"> (late{r.late_fine ? `, Rs ${Number(r.late_fine)} billed` : ""})</span> : null}</td>
-                <td className="px-2 py-1.5 tabular">{Number(r.credits)}</td>
+                <td className={`px-2 py-1.5 tabular ${r.min_credits != null && Number(r.credits) < Number(r.min_credits) ? "text-down" : ""}`}>{Number(r.credits)}{r.min_credits != null && Number(r.credits) < Number(r.min_credits) ? ` (needs ${Number(r.min_credits)})` : ""}</td>
                 <td className="px-2 py-1.5">{r.groups_open > 0 ? <span className="text-[#7A4A00]">{r.groups_open} not chosen</span> : r.courses ? "chosen" : ""}</td>
                 <td className="px-2 py-1.5 text-[12px] text-ink-700">{[r.office_hold ? `Office: ${r.office_hold}` : "", ...r.holds.filter((h) => !h.startsWith("Office hold"))].filter(Boolean).join("; ")}</td>
                 {runs && <td className="px-2 py-1.5"><span className="flex flex-wrap items-center gap-1">
