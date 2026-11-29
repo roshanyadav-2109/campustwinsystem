@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "@/components/ui/hover-link";
 import { type Session } from "@/lib/session";
 import { getT } from "@/i18n/server";
@@ -8,6 +9,7 @@ import type { NavRole } from "@/lib/nav";
 import { isScopedLead } from "@/lib/roles";
 import { DepartmentPanel } from "@/components/dashboards/department-panel";
 import { DutiesPanel } from "@/components/dashboards/duties-panel";
+import { MyDayPanel, ClassSummaryPanel, PanelSkeleton } from "@/components/dashboards/home-panels";
 
 // One unified teacher portal: own class (full access) + subject-only sections.
 export async function TeacherDashboard({ session }: { session: Session }) {
@@ -36,6 +38,9 @@ export async function TeacherDashboard({ session }: { session: Session }) {
         { href: "/dashboard/progress", label: t("nav.progress"), icon: ProgressIcon },
         { href: "/dashboard/announcements", label: t("dashboard.ctaPostNotice"), icon: AnnounceIcon },
       ]} />
+
+      <Suspense fallback={<PanelSkeleton height={190} />}><MyDayPanel /></Suspense>
+      {myClass && <Suspense fallback={<PanelSkeleton height={150} />}><ClassSummaryPanel sectionId={myClass.id} /></Suspense>}
 
       {isScopedLead(session) && <DepartmentPanel session={session} />}
       {session.school.higherEd && <DutiesPanel />}

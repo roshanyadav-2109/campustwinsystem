@@ -17,6 +17,7 @@ import { TransportCard } from "@/components/transport/transport-card";
 import { transportOn } from "@/lib/transport-on";
 import { cn } from "@/lib/utils";
 import { TrendArrow } from "@/components/ui/status";
+import { StudentTodayPanel, PanelSkeleton } from "@/components/dashboards/home-panels";
 
 type Att = Awaited<ReturnType<typeof getStudentAttendance>>;
 type Standing = Awaited<ReturnType<typeof getStudentStanding>>;
@@ -46,9 +47,12 @@ export async function StudentDashboard({ session }: { session: Session }) {
   const studentId = session.studentId!;
   return (
     <div className="grid max-w-6xl items-start gap-3 lg:grid-cols-[minmax(0,1fr)_18.5rem]">
-      <Suspense fallback={<div className="h-[420px] animate-pulse rounded-md border border-hair bg-surface" />}>
-        <StudentMain session={session} studentId={studentId} />
-      </Suspense>
+      <div className="flex min-w-0 flex-col gap-3">
+        <Suspense fallback={<PanelSkeleton height={150} />}><StudentTodayPanel /></Suspense>
+        <Suspense fallback={<div className="h-[420px] animate-pulse rounded-md border border-hair bg-surface" />}>
+          <StudentMain session={session} studentId={studentId} />
+        </Suspense>
+      </div>
       <div className="flex flex-col gap-3">
         <ProfileCard name={session.fullName} studentId={studentId} />
         <BusCard studentId={studentId} />

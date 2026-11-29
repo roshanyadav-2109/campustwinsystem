@@ -55,3 +55,23 @@ export async function releaseAssessment(assessmentId: number, publish: boolean) 
   revalidatePath("/dashboard/reports");
   return { ok: true };
 }
+
+// Schools (0252): a teacher sends an exam's marks to the principal, or takes them back.
+export async function submitMarks(assessmentId: number, submit: boolean) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("submit_marks_for_approval" as never, { p_assessment: assessmentId, p_submit: submit } as never);
+  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Could not send the marks. Try again." };
+  revalidatePath("/dashboard/marks");
+  return { ok: true as const };
+}
+
+// Schools (0252): the principal releases marks to students and parents, or returns them with a note.
+export async function decideMarks(assessmentId: number, release: boolean, note?: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("decide_marks" as never, { p_assessment: assessmentId, p_release: release, p_note: note ?? null } as never);
+  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Could not save. Try again." };
+  revalidatePath("/dashboard/marks");
+  revalidatePath("/dashboard/progress");
+  revalidatePath("/dashboard/reports");
+  return { ok: true as const };
+}

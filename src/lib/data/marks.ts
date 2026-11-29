@@ -1,19 +1,25 @@
 import { createClient } from "@/lib/supabase/server";
+import { untyped } from "@/lib/data/schedule";
 
-export type AssessmentOpt = { id: number; name: string; max_marks: number; assessed_on: string; type_code: string; is_published: boolean };
+// approval (0252, schools): draft -> submitted (waiting for the principal) -> released; "returned" sends it back with a note.
+export type AssessmentOpt = { id: number; name: string; max_marks: number; assessed_on: string; type_code: string; is_published: boolean;
+  approval: "draft" | "submitted" | "returned"; approval_note: string | null };
+
+type AssessmentRow = { id: number; name: string; max_marks: number; assessed_on: string; is_published: boolean; approval: string | null; approval_note: string | null; assessment_type: unknown };
 
 export async function getAssessments(sectionId: number, subjectId: number, yearId: number): Promise<AssessmentOpt[]> {
-  const supabase = await createClient();
-  const { data } = await supabase
+  const db = await untyped();
+  const { data } = await db
     .from("assessment")
-    .select("id, name, max_marks, assessed_on, is_published, assessment_type:assessment_type_id(code)")
+    .select("id, name, max_marks, assessed_on, is_published, approval, approval_note, assessment_type:assessment_type_id(code)")
     .eq("section_id", sectionId)
     .eq("subject_id", subjectId)
     .eq("academic_year_id", yearId)
     .order("assessed_on", { ascending: true });
-  return (data ?? []).map((a) => ({
+  return ((data ?? []) as AssessmentRow[]).map((a) => ({
     id: a.id, name: a.name, max_marks: Number(a.max_marks), assessed_on: a.assessed_on,
     is_published: !!a.is_published,
+    approval: (a.approval ?? "draft") as AssessmentOpt["approval"], approval_note: a.approval_note ?? null,
     type_code: (a.assessment_type as unknown as { code: string } | null)?.code ?? "",
   }));
 }

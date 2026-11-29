@@ -7,6 +7,9 @@ import { Card, CardBody } from "@/components/ui/card";
 import { PromotionConsole } from "@/components/promotion/promotion-console";
 import { PromotionSummary } from "@/components/promotion/promotion-summary";
 import { NewSessionForm } from "@/components/promotion/new-session-form";
+import { RecommendForm, PrincipalApprovals, type RecRow, type ClassRecs } from "@/components/promotion/promotion-approvals";
+import { getStaffScope } from "@/lib/data/scope";
+import { createClient } from "@/lib/supabase/server";
 import {
   getPromotionYears, getPromotableClasses, getPromotionRoster, getSectionsByLevel, getPromotionSummary,
 } from "@/lib/data/promotion";
@@ -48,12 +51,21 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
     );
   }
 
-  // ---- Principal / class teacher: read-only outcome summary ----
+  // ---- Principal / class teacher: recommend and approve (schools), then the outcome summary ----
   if (!isOffice) {
-    const rows = await getPromotionSummary(to.id);
+    const school = session?.school.edition === "school";
+    const [rows, flow] = await Promise.all([
+      getPromotionSummary(to.id),
+      !school ? Promise.resolve(null)
+        : staffRole === "principal" ? principalRecs(to.id).then((g) => <PrincipalApprovals groups={g} />)
+        : ctRecs(from.id, to.id, to.name),
+    ]);
     return (
       <div>
-        <PageHeader title={t("nav.promotion")} description={t("x.promotionSummaryDesc", { from: from.name, to: to.name })} />
+        <PageHeader title={t("nav.promotion")} description={school
+          ? (staffRole === "principal" ? `Approve the class teachers' recommendations for ${to.name}. The office then moves each class.` : `Recommend your class's outcomes for ${to.name}.`)
+          : t("x.promotionSummaryDesc", { from: from.name, to: to.name })} />
+        {flow && <div className="mb-6">{flow}</div>}
         <PromotionSummary rows={rows} toYearName={to.name} />
       </div>
     );
@@ -86,6 +98,9 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
   return (
     <div>
       <PageHeader title={t("nav.promotion")} description={t("x.promotionConsoleDesc", { from: from.name, to: to.name })} />
+      {session?.school.edition === "school" && (
+        <p className="mb-4 text-[13px] text-ink-700">Where a class teacher has recommended outcomes, a student can be moved only after the principal approves, and only to the approved outcome.</p>
+      )}
 
       <Card className="mb-5">
         <CardBody>
@@ -110,4 +125,46 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
       {console_ ?? <EmptyState art="pick-student" title={t("x.pickClassTitle")} hint={t("x.pickClassHint")} />}
     </div>
   );
+}
+
+// The class teacher's own class with any recommendations already sent (0252).
+async function ctRecs(fromYear: number, toYear: number, toYearName: string) {
+  const scope = await getStaffScope();
+  const mine = scope.sectionMeta.find((m) => m.isClassTeacher);
+  if (!mine) return null;
+  const supabase = await createClient();
+  const [{ data: enr }, { data: recs }, { data: sec }] = await Promise.all([
+    supabase.from("student_enrollment").select("student_id, roll_no, student:student_id(full_name, status)").eq("section_id", mine.id).eq("academic_year_id", fromYear),
+    supabase.from("promotion_recommendation" as never).select("id, student_id, outcome, remark, status, decision_note").eq("section_id", mine.id).eq("to_year_id", toYear),
+    supabase.from("section").select("class:class_id(level)").eq("id", mine.id).maybeSingle(),
+  ]);
+  const recBy = new Map(((recs ?? []) as unknown as { id: number; student_id: number; outcome: RecRow["outcome"]; remark: string | null; status: RecRow["status"]; decision_note: string | null }[]).map((r) => [r.student_id, r]));
+  const rows: RecRow[] = ((enr ?? []) as unknown as { student_id: number; roll_no: number | null; student: { full_name: string; status: string | null } | null }[])
+    .filter((e) => (e.student?.status ?? "active") === "active")
+    .map((e) => {
+      const r = recBy.get(e.student_id);
+      return { studentId: e.student_id, name: e.student?.full_name ?? "—", roll: e.roll_no, recId: r?.id ?? null, outcome: r?.outcome ?? null, remark: r?.remark ?? null, status: r?.status ?? null, note: r?.decision_note ?? null };
+    })
+    .sort((a, b) => (a.roll ?? 9999) - (b.roll ?? 9999) || a.name.localeCompare(b.name));
+  if (!rows.length) return null;
+  const level = Number((sec as unknown as { class: { level: number } | null } | null)?.class?.level ?? 0);
+  return <RecommendForm fromYear={fromYear} toYear={toYear} toYearName={toYearName} classLabel={mine.label} rows={rows} graduating={level >= 12} />;
+}
+
+// Every class's recommendations for the principal, grouped by class (0252).
+async function principalRecs(toYear: number): Promise<ClassRecs[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("promotion_recommendation" as never)
+    .select("id, outcome, remark, status, student:student_id(full_name), section:section_id(name, class:class_id(name, level)), by:recommended_by(full_name)")
+    .eq("to_year_id", toYear);
+  const groups = new Map<string, ClassRecs & { level: number }>();
+  for (const r of (data ?? []) as unknown as { id: number; outcome: ClassRecs["rows"][number]["outcome"]; remark: string | null; status: ClassRecs["rows"][number]["status"];
+    student: { full_name: string } | null; section: { name: string; class: { name: string; level: number } | null } | null; by: { full_name: string } | null }[]) {
+    const label = `${r.section?.class?.name ?? ""}-${r.section?.name ?? ""}`;
+    const g = groups.get(label) ?? { classLabel: label, level: r.section?.class?.level ?? 0, rows: [] };
+    g.rows.push({ id: r.id, name: r.student?.full_name ?? "—", outcome: r.outcome, remark: r.remark, status: r.status, by: r.by?.full_name ?? null });
+    groups.set(label, g);
+  }
+  return [...groups.values()].sort((a, b) => a.level - b.level || a.classLabel.localeCompare(b.classLabel))
+    .map((g) => ({ classLabel: g.classLabel, rows: g.rows.sort((a, b) => a.name.localeCompare(b.name)) }));
 }

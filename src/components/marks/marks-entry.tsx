@@ -6,7 +6,7 @@ import { BandChip } from "@/components/ui/status";
 import { CheckIcon } from "@/components/icons";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/utils";
-import { saveMarks, releaseAssessment } from "@/app/dashboard/marks/actions";
+import { saveMarks, releaseAssessment, submitMarks } from "@/app/dashboard/marks/actions";
 
 type Row = { id: number; name: string; roll: number | null };
 type Entry = { marks: number | null; absent: boolean; exempt?: boolean };
@@ -18,7 +18,7 @@ function band(pct: number | null) {
 }
 
 export function MarksEntry({
-  assessmentId, assessmentName, maxMarks, roster, initial, published,
+  assessmentId, assessmentName, maxMarks, roster, initial, published, approval = null, approvalNote = null,
 }: {
   assessmentId: number;
   assessmentName: string;
@@ -26,11 +26,19 @@ export function MarksEntry({
   roster: Row[];
   initial: Record<number, Entry>;
   published: boolean;
+  /** schools (0252): marks go to the principal for release; null keeps the direct release (colleges) */
+  approval?: "draft" | "submitted" | "returned" | null;
+  approvalNote?: string | null;
 }) {
   const t = useT();
   const [releasing, startRelease] = useTransition();
+  const [relErr, setRelErr] = useState<string | null>(null);
   function toggleRelease() {
-    startRelease(async () => { await releaseAssessment(assessmentId, !published); });
+    setRelErr(null);
+    startRelease(async () => {
+      const r = approval === null ? await releaseAssessment(assessmentId, !published) : await submitMarks(assessmentId, approval !== "submitted");
+      if (!r.ok) setRelErr(("error" in r && r.error) || t("common.error"));
+    });
   }
   const [entries, setEntries] = useState<Record<number, Entry>>(() => {
     const seed: Record<number, Entry> = {};
@@ -65,14 +73,31 @@ export function MarksEntry({
     <Card>
       <CardHeader eyebrow={t("marks.enter")} title={`${assessmentName} · ${t("marks.maxMarks", { max: maxMarks })}`}
         action={
-          <div className="flex items-center gap-3">
-            <span className={cn("text-[13px]", published ? "text-up" : "text-down")}>{published ? t("marks.released") : t("marks.draft")}</span>
-            <Button size="sm" variant={published ? "ghost" : "primary"} disabled={releasing} onClick={toggleRelease}>
-              {releasing ? t("common.saving") : published ? t("marks.unpublish") : t("marks.release")}
-            </Button>
-          </div>
+          approval === null ? (
+            <div className="flex items-center gap-3">
+              <span className={cn("text-[13px]", published ? "text-up" : "text-down")}>{published ? t("marks.released") : t("marks.draft")}</span>
+              <Button size="sm" variant={published ? "ghost" : "primary"} disabled={releasing} onClick={toggleRelease}>
+                {releasing ? t("common.saving") : published ? t("marks.unpublish") : t("marks.release")}
+              </Button>
+            </div>
+          ) : published ? (
+            <span className="text-[13px] font-medium text-up">Released by the principal</span>
+          ) : (
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <span className={cn("text-[13px]", approval === "submitted" ? "text-watch" : approval === "returned" ? "text-down" : "text-ink-700")}>
+                {approval === "submitted" ? "Waiting for the principal" : approval === "returned" ? "Returned by the principal" : t("marks.draft")}
+              </span>
+              <Button size="sm" variant={approval === "submitted" ? "ghost" : "primary"} disabled={releasing} onClick={toggleRelease}>
+                {releasing ? t("common.saving") : approval === "submitted" ? "Take back" : "Send for approval"}
+              </Button>
+            </div>
+          )
         } />
       <CardBody className="pt-2">
+        {approval === "returned" && approvalNote && !published && (
+          <p className="mb-2 rounded-sm border border-down/30 bg-down-soft px-3 py-2 text-[13px] text-ink-900"><b className="font-semibold">Principal&apos;s note: </b>{approvalNote}</p>
+        )}
+        {relErr && <p className="mb-2 text-[13px] font-medium text-down" role="alert">{relErr}</p>}
         <ul className="divide-y divide-hair">
           {roster.map((r) => {
             const e = entries[r.id];

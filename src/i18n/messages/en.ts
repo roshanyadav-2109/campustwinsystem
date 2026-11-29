@@ -552,6 +552,7 @@ const en = {
     positions: "Roles and positions",
     attendanceRules: "Attendance lock and holds",
     files: "Files and storage",
+    studentMenu: "Student menu",
     signIn: "Sign-in",
     accessLog: "Access log",
     talk: "TALK",

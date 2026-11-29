@@ -41,3 +41,21 @@ export async function createAcademicYear(input: { name: string; startDate: strin
   revalidatePath("/dashboard/promotion");
   return { ok: true as const };
 }
+
+// Schools (0252): the class teacher recommends each student's outcome for their own class.
+export async function recommendPromotion(input: { fromYear: number; toYear: number; rows: { student_id: number; outcome: PromotionDecision["outcome"]; remark?: string }[] }) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("recommend_promotion" as never, { p_from_year: input.fromYear, p_to_year: input.toYear, p_rows: input.rows } as never);
+  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Could not save the recommendations. Try again." };
+  revalidatePath("/dashboard/promotion");
+  return { ok: true as const, count: Number(data ?? 0) };
+}
+
+// Schools (0252): the principal approves the class teacher's recommendations, or returns them with a note.
+export async function decidePromotion(ids: number[], approve: boolean, note?: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("decide_promotion" as never, { p_ids: ids, p_approve: approve, p_note: note ?? null } as never);
+  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Could not save. Try again." };
+  revalidatePath("/dashboard/promotion");
+  return { ok: true as const, count: Number(data ?? 0) };
+}
