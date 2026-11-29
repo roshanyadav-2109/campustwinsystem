@@ -109,7 +109,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
   // fleet board would confidently report every bus as "Not running" and the
   // tiles as "0 / 4" while buses were on the road. Saying nothing is honest;
   // saying zero is not.
-  if (!session.seesAll) {
+  if (!session.seesAll && !session.transportHead) {
     return (
       <div>
         <PageHeader title={t("transport.title")} />
@@ -125,7 +125,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
         title={t("transport.title")}
         description={t("transport.fleetIntro")}
         // Allotting riders is office work, and the sidebar is the only other way in.
-        actions={session.isAdminScope ? (
+        actions={session.staffRole === "office" || session.transportHead ? (
           <Link prefetch={false}
             href="/dashboard/transport/riders"
             className="inline-flex h-9 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-ink-900 hover:bg-panel"

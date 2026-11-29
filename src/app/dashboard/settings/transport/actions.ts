@@ -4,9 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
 
 // Transport setup: buses, routes with their stops, and which bus runs which
-// route this year with its driver and conductor. The principal and the office
-// keep it (the database allows the same). Distances along a route are worked
-// out from the stop locations; nobody types them.
+// route this year with its driver and conductor. The transport in-charge or the
+// office keeps it (the database allows the same, 0257; not the principal).
+// Distances along a route are worked out from the stop locations; nobody types them.
 
 export type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
@@ -16,9 +16,9 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 async function leader() {
   const s = await getSession();
-  return s?.staffId && (s.staffRole === "principal" || s.staffRole === "office") ? s : null;
+  return s?.staffId && (s.staffRole === "office" || s.transportHead) ? s : null;
 }
-const NOT_ALLOWED = fail("Only the principal or the office can change transport setup.");
+const NOT_ALLOWED = fail("Only the transport in-charge or the office can change transport setup.");
 function refresh() {
   revalidatePath("/dashboard/settings/transport");
   revalidatePath("/dashboard/transport");

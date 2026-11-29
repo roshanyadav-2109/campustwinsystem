@@ -8,7 +8,7 @@ import { getSchoolOverview } from "@/lib/data/dashboard";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { KVBarChart } from "@/components/charts";
-import { DashHeader, StatCard, AnnouncementsPanel, EventsPanel, FleetStrip, ActionButtons } from "@/components/dashboards/parts";
+import { DashHeader, StatCard, AnnouncementsPanel, EventsPanel, ActionButtons } from "@/components/dashboards/parts";
 
 // School-wide overview for the principal. The school-wide numbers read the whole year's marks and attendance,
 // so they stream in on their own and the rest of the page does not wait for them.
@@ -31,7 +31,6 @@ export async function PrincipalDashboard({ session }: { session: Session }) {
           <SchoolWatch />
         </Suspense>
       )}
-      <FleetStrip />
       <div className="grid gap-5 lg:grid-cols-2">
         <AnnouncementsPanel />
         <EventsPanel />

@@ -34,7 +34,7 @@ async function ManageTeachersPageBody() {
   if (!year) return <EmptyState art="error" title="No current school year is set" hint="Ask the person who set up the portal to mark this year as current." />;
 
   const [staffRes, loginRes, sectionRes, subjectRes, classSubjectRes, allotRes] = await Promise.all([
-    supabase.from("staff").select("id, full_name, role, employee_code, email, phone, photo_path, gender, qualification, appointment, joined_on, left_on" as "id, full_name, role, employee_code, email, phone, photo_path").order("full_name"),
+    supabase.from("staff").select("id, full_name, role, employee_code, email, phone, photo_path, gender, qualification, appointment, joined_on, left_on, transport_head" as "id, full_name, role, employee_code, email, phone, photo_path").order("full_name"),
     supabase.from("profile").select("staff_id").not("staff_id", "is", null),
     supabase.from("section").select("id, name, class:class_id(id, name, level)"),
     supabase.from("subject").select("id, name, code").order("name"),
@@ -65,6 +65,7 @@ async function ManageTeachersPageBody() {
     hasLogin: withLogin.has(s.id),
     photoUrl: (s as { photo_path?: string | null }).photo_path ?? null,
     titles: titlesOf.get(s.id)?.join("; ") ?? null,
+    transportHead: !!(s as unknown as { transport_head?: boolean }).transport_head,
   }));
 
   const sections: SectionOpt[] = (sectionRes.data ?? [])
@@ -82,7 +83,7 @@ async function ManageTeachersPageBody() {
 
   return (
     <div className="space-y-6">
-      <StaffList staff={staff} canGrantManagement={(await getSession())?.staffRole === "management" || !staff.some((x) => x.role === "management" && !x.leftOn)} />
+      <StaffList staff={staff} transportTick={!(await getSession())?.school.higherEd} canGrantManagement={(await getSession())?.staffRole === "management" || !staff.some((x) => x.role === "management" && !x.leftOn)} />
       <StaffImport />
       <Assignments
         yearName={year.name}

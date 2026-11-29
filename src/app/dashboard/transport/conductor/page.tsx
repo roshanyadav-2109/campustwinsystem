@@ -12,7 +12,7 @@ export default async function ConductorPage() {
 
   // Crew and office only. RLS would refuse the writes anyway; this keeps a
   // parent from landing on a screen full of buttons that cannot work.
-  if (session.effectiveRole !== "transport" && !session.isAdminScope) redirect("/dashboard/transport");
+  if (session.effectiveRole !== "transport" && session.staffRole !== "office" && session.staffRole !== "management" && !session.transportHead) redirect("/dashboard/transport");
 
   const ctx = await getCrewContext();
   if (!ctx) {

@@ -7,6 +7,7 @@ import { PrincipalDashboard } from "@/components/dashboards/principal-dashboard"
 import { OfficeDashboard } from "@/components/dashboards/office-dashboard";
 import { ManagementDashboard } from "@/components/dashboards/management-dashboard";
 import { HigherEdDashboard } from "@/components/dashboards/higher-ed/higher-ed-dashboard";
+import { TransportHeadPanel } from "@/components/dashboards/transport-head-panel";
 
 // Thin router: each role has its OWN dashboard file, not one file with hiding.
 export default async function DashboardPage() {
@@ -28,7 +29,7 @@ export default async function DashboardPage() {
     case "transport":
       // Crew have one job on this portal; do not make them find it.
       redirect("/dashboard/transport/conductor");
-    default: // subject_teacher | class_teacher
-      return <TeacherDashboard session={session} />;
+    default: // subject_teacher | class_teacher (a teacher may also be the transport in-charge, 0257)
+      return session.transportHead ? <><TransportHeadPanel /><TeacherDashboard session={session} /></> : <TeacherDashboard session={session} />;
   }
 }

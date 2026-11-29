@@ -3,7 +3,8 @@ import type { Session } from "@/lib/session";
 import { TodoPanel } from "@/components/dashboards/todo-panel";
 import { OfficeDashboard } from "@/components/dashboards/office-dashboard";
 import { TeacherDashboard } from "@/components/dashboards/teacher-dashboard";
-import { DashHeader, AnnouncementsPanel, EventsPanel, FleetStrip } from "@/components/dashboards/parts";
+import { DashHeader, AnnouncementsPanel, EventsPanel } from "@/components/dashboards/parts";
+import { TransportHeadPanel } from "@/components/dashboards/transport-head-panel";
 import {
   AffairsPanel, CoePanel, FinancePanel, HeadPanel, MenteesPanel, PanelSkeleton, RegistrarPanel, TodayStrip, WardenPanel,
 } from "@/components/dashboards/higher-ed/panels";
@@ -27,6 +28,7 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
       {exams && <Part><CoePanel /></Part>}
       {has("student_affairs") && <Part><AffairsPanel /></Part>}
       {has("hostel") && <Part><WardenPanel /></Part>}
+      {has("transport_head") && <Part><TransportHeadPanel /></Part>}
     </>
   );
 
@@ -38,7 +40,6 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
         <Part><HeadPanel schoolId={session.schoolId} /></Part>
         {has("registrar") && <Part><RegistrarPanel /></Part>}
         {extra}
-        <FleetStrip />
         <div className="grid gap-5 lg:grid-cols-2">
           <AnnouncementsPanel />
           <EventsPanel />

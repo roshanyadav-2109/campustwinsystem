@@ -274,6 +274,15 @@ export async function removeStaffPhoto(staffId: number): Promise<ActionResult> {
   return { ok: true };
 }
 
+// Schools: tick who runs transport (0257). Colleges use a Transport Manager position instead.
+export async function setTransportHead(staffId: number, on: boolean): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_transport_head" as never, { p_staff: staffId, p_on: on } as never);
+  if (error) return { ok: false, error: plainError(error, "Could not save.") };
+  revalidatePath("/dashboard/settings/teachers");
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------------------
 // Bulk import of staff from Excel or CSV
 // ---------------------------------------------------------------------------

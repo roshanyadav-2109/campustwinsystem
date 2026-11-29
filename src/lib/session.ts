@@ -33,6 +33,8 @@ export type Session = {
   isAdminScope: boolean; // principal or office
   /** principal, office, or Management (0249): may read everything here; Management still writes nothing ordinary. */
   seesAll: boolean;
+  /** Transport in-charge (0257): runs the transport module only. */
+  transportHead: boolean;
   isClassTeacher: boolean; // holds a class-teacher allotment this year (dynamic)
   // role used to build nav/quick-links: a staff member who class-teaches a
   // section is treated as class_teacher regardless of their static staff.role.
@@ -97,7 +99,7 @@ export type SchoolBrand = {
 // The school, staff, parent and student details read with a login or membership.
 // "none" means the institution chose to show no logo (the monogram is shown instead).
 const realLogo = (u: string | null | undefined): string | null => (u && u.trim() && u.trim() !== "none" ? u.trim() : null);
-const PROFILE_JOINS = "school:school_id(slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name, talk_host), staff:staff_id(role, email, teacher_allotment(academic_year_id, is_class_teacher), staff_position(school_id, starts_on, ends_on, title:title_id(access_type, scope_level), school:school_id(university_id))), guardian:guardian_id(email), student:student_id(email)";
+const PROFILE_JOINS = "school:school_id(slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name, talk_host), staff:staff_id(role, email, transport_head, left_on, teacher_allotment(academic_year_id, is_class_teacher), staff_position(school_id, starts_on, ends_on, title:title_id(access_type, scope_level), school:school_id(university_id))), guardian:guardian_id(email), student:student_id(email)";
 
 export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await createClient();
@@ -168,7 +170,9 @@ export const getSession = cache(async (): Promise<Session | null> => {
   // the Hostel menu: wardens, residents and their families (the database decides, app-wide one check, only where hostels are on)
   const hostelOn = !!((data.school as { modules?: Record<string, boolean> | null } | null)?.modules?.hostel);
   const { data: inHostel } = hostelOn && !["principal", "office"].includes(baseStaffRole ?? "") ? await supabase.rpc("in_hostel" as never) : { data: false };
-  const accessTypes = [...new Set([...(((dbTypes ?? []) as unknown as string[]) || []), ...scopedHere.filter((t) => ["dean", "dept_head", "programme_coord"].includes(t)), ...(inHostel === true ? ["hostel"] : [])])];
+  // Transport in-charge (0257): a college position (transport_head, in dbTypes) or, at a school, a tick on the staff record
+  const transportTick = !!(data.staff as { transport_head?: boolean; left_on?: string | null } | null)?.transport_head && !(data.staff as { left_on?: string | null } | null)?.left_on;
+  const accessTypes = [...new Set([...(((dbTypes ?? []) as unknown as string[]) || []), ...scopedHere.filter((t) => ["dean", "dept_head", "programme_coord"].includes(t)), ...(inHostel === true ? ["hostel"] : []), ...(transportTick ? ["transport_head"] : [])])];
   // Management first (0249): a governing position never picks up office powers from the staff record.
   const staffRole: StaffRole | null = baseStaffRole === "management" ? baseStaffRole
     : accessTypes.includes("governing") && baseStaffRole !== "principal" ? "management"
@@ -281,6 +285,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     effectiveRole,
     isAdminScope: staffRole === "principal" || staffRole === "office",
     seesAll: staffRole === "principal" || staffRole === "office" || staffRole === "management",
+    transportHead: accessTypes.includes("transport_head"),
     isClassTeacher,
     navRole,
     school,

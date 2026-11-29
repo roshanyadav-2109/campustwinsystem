@@ -16,7 +16,7 @@ export const TYPE_LABEL: Record<string, string> = {
   finance_head: "Finance head", student_affairs: "Student affairs", exams_head: "Examinations head", exams_deputy: "Exam deputy",
   exams_staff: "Exam section staff", confidential: "Exam confidential section", evaluator: "Evaluator", moderator: "Moderator / scrutiniser",
   exam_centre: "Exam-centre staff", revaluation: "Revaluation", dean: "Dean", dept_head: "Department head", programme_coord: "Programme coordinator",
-  faculty: "Faculty", advisor: "Advisor / mentor", office_staff: "Office staff", service: "Service (hostel, library...)",
+  faculty: "Faculty", advisor: "Advisor / mentor", office_staff: "Office staff", service: "Service (hostel, library...)", transport_head: "Transport in-charge",
 };
 const LEVEL_LABEL: Record<string, string> = { university: "Whole university", campus: "This campus / college", faculty: "A faculty or school", department: "A department", programme: "A programme" };
 const KIND_LABEL: Record<string, string> = { faculty: "Faculty", school: "School", institute: "Institute", centre: "Centre" };

@@ -10,8 +10,8 @@ import { ALL_ROLES as ALL, type RouteDef } from "@/core/routes";
 
 export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard", icon: DashboardIcon, labelKey: "nav.dashboard", roles: ALL, group: "home" },
-  { href: "/dashboard/transport", icon: BusIcon, labelKey: "nav.transport", roles: [...ALL, "transport"], module: "transport", group: "campus" },
-  { href: "/dashboard/transport/riders", icon: BusRidersIcon, labelKey: "nav.transportRiders", roles: ["principal", "office"], module: "transport", group: "campus" },
+  { href: "/dashboard/transport", icon: BusIcon, labelKey: "nav.transport", roles: [...ALL.filter((r) => r !== "principal"), "transport"], module: "transport", group: "campus", types: ["transport_head"] },
+  { href: "/dashboard/transport/riders", icon: BusRidersIcon, labelKey: "nav.transportRiders", roles: ["office"], module: "transport", group: "campus", types: ["transport_head"] },
   { href: "/dashboard/progress", icon: ProgressIcon, labelKey: "nav.myProgress", roles: ["student"], group: "academics" },
   { href: "/dashboard/progress", icon: ProgressIcon, labelKey: "nav.childProgress", roles: ["guardian"], group: "academics" },
   { href: "/dashboard/progress", icon: ProgressIcon, labelKey: "nav.progress", roles: ["subject_teacher", "class_teacher", "principal"], group: "academics" },
@@ -86,7 +86,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/students/manage", labelKey: "nav.studentRecords", roles: ["office"], group: "students", menu: false },
 
   // Settings: one entry in the menu; its sections are listed inside Settings.
-  { href: "/dashboard/settings", icon: ManageIcon, labelKey: "nav.settings", roles: ["office", "principal"], group: "settings", types: ["exams_head", "exams_deputy", "exams_staff"] },
+  { href: "/dashboard/settings", icon: ManageIcon, labelKey: "nav.settings", roles: ["office", "principal"], group: "settings", types: ["exams_head", "exams_deputy", "exams_staff", "transport_head"] },
   { href: "/dashboard/settings/institution", labelKey: "settings.institution", roles: ["office"], group: "settings", menu: false },
   { href: "/dashboard/settings/programmes", labelKey: "settings.programmes", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"] },
   { href: "/dashboard/settings/positions", labelKey: "settings.positions", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"] },
@@ -97,7 +97,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/settings/teachers", labelKey: "settings.teachers", roles: ["office"], group: "settings", menu: false },
   { href: "/dashboard/settings/exams", labelKey: "settings.exams", roles: ["office"], group: "settings", menu: false },
   { href: "/dashboard/settings/fees", labelKey: "settings.fees", roles: ["office"], module: "fees", group: "settings", menu: false },
-  { href: "/dashboard/settings/transport", labelKey: "settings.transport", roles: ["principal", "office"], module: "transport", group: "settings", menu: false },
+  { href: "/dashboard/settings/transport", labelKey: "settings.transport", roles: ["office"], module: "transport", group: "settings", menu: false, types: ["transport_head"] },
   { href: "/dashboard/settings/access", labelKey: "settings.access", roles: ["office"], group: "settings", menu: false },
   { types: ["finance_head"], href: "/dashboard/settings/payments", labelKey: "settings.payments", roles: ["office"], module: "fees", group: "settings", menu: false },
   { href: "/dashboard/settings/messages", labelKey: "settings.messages", roles: ["office", "principal"], group: "settings", menu: false },

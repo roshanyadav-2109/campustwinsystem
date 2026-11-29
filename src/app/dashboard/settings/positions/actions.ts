@@ -9,7 +9,7 @@ const PATH = "/dashboard/settings/positions";
 const clean = (e: { message: string }, f: string) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : f);
 async function admin() { return managesPeople(await getSession()); }
 const ACCESS_TYPES = ["governing", "head", "deputy_head", "registrar", "finance_head", "student_affairs", "exams_head", "exams_deputy", "exams_staff",
-  "confidential", "evaluator", "moderator", "exam_centre", "revaluation", "dean", "dept_head", "programme_coord", "faculty", "advisor", "office_staff", "service"];
+  "confidential", "evaluator", "moderator", "exam_centre", "revaluation", "dean", "dept_head", "programme_coord", "faculty", "advisor", "office_staff", "service", "transport_head"];
 const LEVELS = ["university", "campus", "faculty", "department", "programme"];
 
 export async function addUsualTitles(): Promise<R> {

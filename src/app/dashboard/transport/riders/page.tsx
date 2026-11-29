@@ -15,7 +15,7 @@ export default async function TransportRidersPage({ searchParams }: { searchPara
   const session = (await getSession())!;
   // RLS already refuses the writes; this redirect only keeps other staff off a
   // screen where every button would fail.
-  if (!session.seesAll) redirect("/dashboard/transport");
+  if (!session.seesAll && !session.transportHead) redirect("/dashboard/transport");
 
   const sp = await searchParams;
   const { t } = await getT();
