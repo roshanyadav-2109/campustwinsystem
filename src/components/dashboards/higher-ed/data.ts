@@ -13,16 +13,15 @@ async function rpc<T>(name: string): Promise<T | null> {
 
 export type HeadSummary = {
   semester_id: number | null; attendance_minimum: number;
-  departments: { id: number; name: string; students: number; attendance: number | null; short: number; pass_pct: number | null }[];
+  departments: { id: number; name: string; students: number; faculty: number; attendance: number | null; short: number; pass_pct: number | null }[];
   exam: { session: string; registrations: number; admit_cards: number; papers: number; papers_ready: number; papers_held: number; scripts: number; scripts_marked: number; published: boolean } | null;
   fees: { billed: number; collected: number; overdue: number } | null;
   collected_month: number;
   admissions: Record<string, number>;
-  staff: number; vacant_positions: string[]; overloaded: number;
+  overloaded: number;
 };
 export type RegistrarSummary = {
   letters_pending: number; transcripts_pending: number; transfers_out: number; transfers_in: number; certificates_month: number;
-  staff_joined: { name: string; on: string }[]; staff_left: { name: string; on: string }[]; vacant_positions: string[];
 };
 export type FinanceSummary = {
   today: number; month: number; refunds_month: number; overdue_students: number; concessions: number; letters_pending: number;

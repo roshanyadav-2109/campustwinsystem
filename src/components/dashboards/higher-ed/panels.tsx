@@ -54,11 +54,11 @@ export async function HeadPanel({ schoolId }: { schoolId: number }) {
         <CardHeader eyebrow="Departments" title="How each department is doing" />
         <CardBody className="overflow-x-auto pt-1">
           {s.departments.length === 0 ? <p className="text-[13px] text-ink-500">No departments set up yet.</p> : (
-            <table className="w-full min-w-[520px]">
-              <thead><tr><th className={th}>Department</th><th className={th}>Students</th><th className={th}>Attendance</th><th className={th}>Below minimum</th><th className={th}>Pass rate (last results)</th></tr></thead>
+            <table className="w-full min-w-[600px]">
+              <thead><tr><th className={th}>Department</th><th className={th}>Students</th><th className={th}>Students per teacher</th><th className={th}>Attendance</th><th className={th}>Below minimum</th><th className={th}>Pass rate (last results)</th></tr></thead>
               <tbody>{s.departments.map((d) => (
                 <tr key={d.id} className="border-t border-hair">
-                  <td className="py-1.5 pr-3 text-[13px] text-ink-900">{d.name}</td><td className={td}>{d.students}</td><td className={td}>{pct(d.attendance)}</td>
+                  <td className="py-1.5 pr-3 text-[13px] text-ink-900">{d.name}</td><td className={td}>{d.students}</td><td className={td}>{d.faculty ? Math.round(d.students / d.faculty) : "—"}</td><td className={td}>{pct(d.attendance)}</td>
                   <td className={td}>{d.short}</td><td className={td}>{pct(d.pass_pct)}</td>
                 </tr>))}</tbody>
             </table>
@@ -80,10 +80,9 @@ export async function HeadPanel({ schoolId }: { schoolId: number }) {
         </Card>
       </div>
       <Card className="mb-5">
-        <CardHeader eyebrow="Staff" title={`${s.staff} staff`} />
-        <CardBody className="grid gap-2 pt-1 text-[13px] text-ink-900">
-          <p>{s.overloaded > 0 ? `${s.overloaded} teacher${s.overloaded === 1 ? " has" : "s have"} more than 24 periods a week.` : "No teacher has more than 24 periods a week."}</p>
-          <p>{s.vacant_positions.length ? <>Positions with nobody in them: {s.vacant_positions.join(", ")}.</> : "Every position has someone in it."}</p>
+        <CardHeader eyebrow="Teaching load" title="Workload" action={<Link href="/dashboard/workload" className="text-[13px] text-[#0F6CBD] hover:underline">Workload</Link>} />
+        <CardBody className="pt-1 text-[13px] text-ink-900">
+          {s.overloaded > 0 ? `${s.overloaded} teacher${s.overloaded === 1 ? " has" : "s have"} more than 24 periods a week.` : "No teacher has more than 24 periods a week."}
         </CardBody>
       </Card>
     </>
@@ -96,7 +95,7 @@ export async function RegistrarPanel() {
   if (!s) return null;
   return (
     <Card className="mb-5">
-      <CardHeader eyebrow="Registrar" title="Records and requests waiting" />
+      <CardHeader eyebrow="Registrar" title="Student records and requests waiting" />
       <CardBody className="pt-1">
         <Grid>
           <StatCard label="Letters to issue" value={s.letters_pending} tone={s.letters_pending ? "watch" : "up"} href="/dashboard/fees" />
@@ -104,11 +103,6 @@ export async function RegistrarPanel() {
           <StatCard label="Transfers out / in" value={`${s.transfers_out} / ${s.transfers_in}`} href="/dashboard/students" />
           <StatCard label="Certificates issued this month" value={s.certificates_month} href="/dashboard/students" />
         </Grid>
-        <div className="grid gap-4 text-[13px] text-ink-900 md:grid-cols-3">
-          <div><div className="font-semibold">Joined in the last 30 days</div>{s.staff_joined.length ? s.staff_joined.map((x) => <div key={x.name + x.on}>{x.name} · {x.on}</div>) : <div className="text-ink-500">Nobody</div>}</div>
-          <div><div className="font-semibold">Left in the last 30 days</div>{s.staff_left.length ? s.staff_left.map((x) => <div key={x.name + x.on}>{x.name} · {x.on}</div>) : <div className="text-ink-500">Nobody</div>}</div>
-          <div><div className="font-semibold">Positions with nobody in them</div>{s.vacant_positions.length ? s.vacant_positions.join(", ") : <span className="text-ink-500">None</span>}</div>
-        </div>
       </CardBody>
     </Card>
   );
