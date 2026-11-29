@@ -53,7 +53,8 @@ function toBrand(r: Row): Brand {
     fullName: place ? `${name}, ${place}` : name,
     shortName: (r.short_name && r.short_name.trim()) || name,
     monogram: ((r.monogram && r.monogram.trim()) || name).slice(0, 2).toUpperCase(),
-    logo: (r.logo_url && r.logo_url.trim()) || SCHOOL.logo,
+    // "none": the institution shows no logo (its monogram instead)
+    logo: r.logo_url?.trim() === "none" ? "" : (r.logo_url && r.logo_url.trim()) || SCHOOL.logo,
     loginImage: (r.login_image_url && r.login_image_url.trim()) || "",
     loginVideoId: (r.login_video_id && r.login_video_id.trim()) || SCHOOL.loginVideoId,
     primaryColor: (r.primary_color && r.primary_color.trim()) || "#0F6CBD",

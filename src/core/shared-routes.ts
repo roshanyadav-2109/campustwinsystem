@@ -38,6 +38,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/lessons", icon: HomeworkIcon, labelKey: "nav.lessons", roles: ["subject_teacher", "class_teacher", "principal", "office", "student", "guardian"], group: "academics" },
   { href: "/dashboard/marks", icon: MarksIcon, labelKey: "nav.marks", roles: ["subject_teacher", "class_teacher", "office"], group: "academics" },
   { href: "/dashboard/students", icon: StudentsIcon, labelKey: "nav.students", roles: ["class_teacher", "principal", "office"], group: "students" },
+  { href: "/dashboard/twin", icon: AnnounceIcon, labelKey: "nav.twin", roles: ALL, group: "campus" },
   { href: "/dashboard/announcements", icon: AnnounceIcon, labelKey: "nav.announcements", roles: ALL, group: "campus" },
   { href: "/dashboard/forms", icon: HomeworkIcon, labelKey: "nav.forms", roles: ALL, group: "campus" },
   { href: "/dashboard/calendar", icon: CalendarIcon, labelKey: "nav.calendar", roles: ALL, group: "campus" },

@@ -7,7 +7,8 @@ export function slugFromHost(host: string | null | undefined): string | null {
   if (!host) return null;
   const h = host.split(":")[0].toLowerCase();
   if (h === "localhost" || /^[0-9.]+$/.test(h)) return null;
-  if (!h.endsWith("." + BASE)) return null;
+  // a stand-alone copy (e.g. a demo address outside the base domain) can be pinned to one institution
+  if (!h.endsWith("." + BASE)) return process.env.NEXT_PUBLIC_FIXED_SLUG || null;
   const sub = h.slice(0, -(("." + BASE).length));
   if (!sub || sub === "www") return null;
   return sub.split(".").pop() || null;

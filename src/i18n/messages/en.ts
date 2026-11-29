@@ -50,6 +50,7 @@ const en = {
     results: "Results",
     lectures: "Lectures",
     discuss: "Course discussion",
+    twin: "Twin AI",
     courses: "Courses",
     hostel: "Hostel",
     inventory: "Inventory",
