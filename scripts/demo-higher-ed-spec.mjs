@@ -12,7 +12,7 @@ export const SPECS = [
   newStaff(1, "management@kv.demo", "Mr. Alok Verma", "management"),
   staff(1, "teacher@kv.demo", 29),
   // runs transport only (0257): schools tick staff.transport_head; colleges/universities hold the "Transport Manager" position
-  { ...newStaff(1, "transport@kv.demo", "Mr. Dinesh Parmar", "subject_teacher"), flags: { transport_head: true } },
+  { ...newStaff(1, "transport@kv.demo", "Mr. Dinesh Parmar", "transport"), flags: { transport_head: true } },
 
   // ---- Westbridge University, North Campus ----
   newStaff(WB, w("chancellor"), "Prof. Raghav Menon", "management", [{ title: "Chancellor" }], WBU),
@@ -43,7 +43,7 @@ export const SPECS = [
   staff(WB, w("deanstudents"), 336, [{ title: "Dean of Students" }]),
   staff(WB, w("warden"), 337, [{ title: "Warden" }]),
   staff(WB, w("librarian"), 338, [{ title: "Librarian" }]),
-  newStaff(WB, w("transport"), "Mr. Arjun Shekhawat", "subject_teacher", [{ title: "Transport Manager" }]),
+  newStaff(WB, w("transport"), "Mr. Arjun Shekhawat", "transport", [{ title: "Transport Manager" }]),
   { kind: "student", school: WB, email: w("student"), studentId: 3736 },
   { kind: "guardian", school: WB, email: w("parent"), guardianId: 3501 },
 
@@ -74,7 +74,7 @@ export const SPECS = [
   staff(MER, m("deanstudents"), 264, [{ title: "Dean of Students" }]),
   staff(MER, m("warden"), 262, [{ title: "Warden" }]),
   staff(MER, m("librarian"), 263, [{ title: "Librarian" }]),
-  newStaff(MER, m("transport"), "Mr. Girish Hegde", "subject_teacher", [{ title: "Transport Manager" }]),
+  newStaff(MER, m("transport"), "Mr. Girish Hegde", "transport", [{ title: "Transport Manager" }]),
   { kind: "student", school: MER, email: m("student"), studentId: 3108 },
   { kind: "guardian", school: MER, email: m("parent"), guardianId: 2873 },
 ];

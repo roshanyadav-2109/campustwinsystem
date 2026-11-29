@@ -8,6 +8,8 @@ import { OfficeDashboard } from "@/components/dashboards/office-dashboard";
 import { ManagementDashboard } from "@/components/dashboards/management-dashboard";
 import { HigherEdDashboard } from "@/components/dashboards/higher-ed/higher-ed-dashboard";
 import { TransportHeadPanel } from "@/components/dashboards/transport-head-panel";
+import { PageHeader } from "@/components/ui/page-header";
+import Link from "@/components/ui/hover-link";
 
 // Thin router: each role has its OWN dashboard file, not one file with hiding.
 export default async function DashboardPage() {
@@ -27,9 +29,34 @@ export default async function DashboardPage() {
     case "office":
       return <OfficeDashboard session={session} />;
     case "transport":
+      // the transport in-charge (non-teaching transport staff with the in-charge tick or position) gets a transport home
+      if (session.transportHead) return <TransportHome name={session.fullName} />;
       // Crew have one job on this portal; do not make them find it.
       redirect("/dashboard/transport/conductor");
     default: // subject_teacher | class_teacher (a teacher may also be the transport in-charge, 0257)
       return session.transportHead ? <><TransportHeadPanel /><TeacherDashboard session={session} /></> : <TeacherDashboard session={session} />;
   }
+}
+
+// Home for the transport in-charge: the fleet today, then the jobs they come here to do.
+function TransportHome({ name }: { name: string | null }) {
+  const links: [string, string, string][] = [
+    ["/dashboard/transport", "Live buses and trips", "Where every bus is, today's trips and alerts"],
+    ["/dashboard/transport/riders", "Riders", "Put students on a route and stop"],
+    ["/dashboard/settings/transport", "Buses, routes and crew", "Add buses and stops, assign drivers and conductors"],
+  ];
+  return (
+    <div>
+      <PageHeader title={name ? `Welcome, ${name}` : "Transport"} description="You run the institution's transport." />
+      <TransportHeadPanel />
+      <div className="grid gap-3 sm:grid-cols-3">
+        {links.map(([href, title, sub]) => (
+          <Link key={href} href={href} className="rounded-sm border border-hair bg-surface p-4 transition-colors hover:border-[#B4D6FA] hover:bg-[#F5F9FE]">
+            <div className="text-[14px] font-semibold text-ink-900">{title}</div>
+            <div className="mt-1 text-[13px] text-ink-700">{sub}</div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
 }
