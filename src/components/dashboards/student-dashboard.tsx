@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "@/components/ui/hover-link";
 import { getCurrentYear, getStudentCard, type Session } from "@/lib/session";
 import { getT } from "@/i18n/server";
@@ -40,17 +41,14 @@ function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNo
 
 // Two columns: the student's overview (main) and a right column stacking the
 // profile card, Announcements, Quick Links and the Event Calendar.
+// The overview (rank, averages, attendance) streams in on its own, so the rest of the page does not wait for it.
 export async function StudentDashboard({ session }: { session: Session }) {
-  const year = await getCurrentYear();
   const studentId = session.studentId!;
-  const [standing, att] = await Promise.all([
-    year ? getStudentStanding(studentId, year.id) : Promise.resolve(null),
-    year ? getStudentAttendance(studentId, year.id) : Promise.resolve(null),
-  ]);
-
   return (
     <div className="grid max-w-6xl items-start gap-3 lg:grid-cols-[minmax(0,1fr)_18.5rem]">
-      <MainContent name={session.fullName} standing={standing} att={att} session={session} />
+      <Suspense fallback={<div className="h-[420px] animate-pulse rounded-md border border-hair bg-surface" />}>
+        <StudentMain session={session} studentId={studentId} />
+      </Suspense>
       <div className="flex flex-col gap-3">
         <ProfileCard name={session.fullName} studentId={studentId} />
         <BusCard studentId={studentId} />
@@ -59,6 +57,15 @@ export async function StudentDashboard({ session }: { session: Session }) {
       </div>
     </div>
   );
+}
+
+async function StudentMain({ session, studentId }: { session: Session; studentId: number }) {
+  const year = await getCurrentYear();
+  const [standing, att] = await Promise.all([
+    year ? getStudentStanding(studentId, year.id) : Promise.resolve(null),
+    year ? getStudentAttendance(studentId, year.id) : Promise.resolve(null),
+  ]);
+  return <MainContent name={session.fullName} standing={standing} att={att} session={session} />;
 }
 
 // ── Right column: student profile card, with a vertical ⋮ menu by the name ───
