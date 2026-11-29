@@ -39,6 +39,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/marks", icon: MarksIcon, labelKey: "nav.marks", roles: ["subject_teacher", "class_teacher"], group: "academics" },
   // schools: teachers enter marks and the principal releases them; colleges keep the office (exam section) here
   { href: "/dashboard/marks", icon: MarksIcon, labelKey: "nav.marks", roles: ["office"], group: "academics", editions: ["college", "university"] },
+  // schools: the principal opens Marks to approve and release what teachers send (0252)
+  { href: "/dashboard/marks", icon: MarksIcon, labelKey: "nav.marks", roles: ["principal"], group: "academics", editions: ["school"] },
   { href: "/dashboard/students", icon: StudentsIcon, labelKey: "nav.students", roles: ["class_teacher", "principal", "office"], group: "students" },
   // Twin is staff-only until asking is switched on; students and parents get it then.
   { href: "/dashboard/twin", icon: AnnounceIcon, labelKey: "nav.twin", roles: ALL.filter((r) => r !== "student" && r !== "guardian"), group: "campus" },
