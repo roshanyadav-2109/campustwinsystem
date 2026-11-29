@@ -44,6 +44,7 @@ export function AppShell({
   brand,
   university,
   unread = 0,
+  talkName = null,
   children,
 }: {
   name: string;
@@ -58,6 +59,8 @@ export function AppShell({
   university?: { name: string; activeCampusName: string | null } | null;
   /** Unread notifications, for the bell. */
   unread?: number;
+  /** The institution's TALK forum name ("TALK SNU"), shown for the TALK menu item. */
+  talkName?: string | null;
   children: React.ReactNode;
 }) {
   const bName = brand?.name || SCHOOL.name;
@@ -141,7 +144,7 @@ export function AppShell({
                     <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[rgb(156,163,175)] opacity-0 transition-opacity group-hover:opacity-100" />
                   )}
                   <Icon size={20} active={active} />
-                  {t(item.labelKey)}
+                  {item.labelKey === "nav.talk" && talkName ? talkName : t(item.labelKey)}
                 </Link>
               );
             })}

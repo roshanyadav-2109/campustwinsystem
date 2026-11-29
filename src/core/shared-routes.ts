@@ -39,6 +39,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/marks", icon: MarksIcon, labelKey: "nav.marks", roles: ["subject_teacher", "class_teacher", "office"], group: "academics" },
   { href: "/dashboard/students", icon: StudentsIcon, labelKey: "nav.students", roles: ["class_teacher", "principal", "office"], group: "students" },
   { href: "/dashboard/twin", icon: AnnounceIcon, labelKey: "nav.twin", roles: ALL, group: "campus" },
+  // TALK: the college or university community forum (schools have none; no parents)
+  { href: "/dashboard/talk", icon: AnnounceIcon, labelKey: "nav.talk", roles: ["student", "subject_teacher", "class_teacher", "principal", "office", "transport"], group: "campus", editions: ["college", "university"] },
   { href: "/dashboard/announcements", icon: AnnounceIcon, labelKey: "nav.announcements", roles: ALL, group: "campus" },
   { href: "/dashboard/forms", icon: HomeworkIcon, labelKey: "nav.forms", roles: ALL, group: "campus" },
   { href: "/dashboard/calendar", icon: CalendarIcon, labelKey: "nav.calendar", roles: ALL, group: "campus" },
@@ -81,6 +83,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/settings/messages", labelKey: "settings.messages", roles: ["office", "principal"], group: "settings", menu: false },
   { href: "/dashboard/settings/files", labelKey: "settings.files", roles: ["office", "principal"], group: "settings", menu: false },
   { href: "/dashboard/settings/sign-in", labelKey: "settings.signIn", roles: ["office", "principal"], group: "settings", menu: false },
+  { href: "/dashboard/settings/talk", labelKey: "settings.talk", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"] },
   { href: "/dashboard/settings/admin", labelKey: "settings.admin", roles: ["office", "principal"], group: "settings", menu: false },
 
   // Opened from elsewhere, not listed in the menu.
