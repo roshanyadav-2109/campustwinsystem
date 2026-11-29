@@ -11,6 +11,7 @@ export type AnnouncementRow = {
   section_ids: number[] | null;
   image_url: string | null;
   staff: { full_name: string; role: string } | null;
+  course?: { code: string; name: string } | null;
 };
 
 const BASE = "id, title, body, scope, published_at, class_id, section_id, staff:created_by(full_name, role)";
@@ -24,6 +25,8 @@ export async function getAnnouncements(limit?: number): Promise<AnnouncementRow[
     const q = supabase.from("announcement").select(cols).order("published_at", { ascending: false });
     return limit ? q.limit(limit) : q;
   };
+  const withCourse = await run(`${BASE}, image_url, section_ids, course:course_id(code, name)`);
+  if (!withCourse.error) return (withCourse.data ?? []) as unknown as AnnouncementRow[];
   const full = await run(`${BASE}, image_url, section_ids`);
   if (!full.error) return (full.data ?? []) as unknown as AnnouncementRow[];
   const basic = await run(BASE);

@@ -55,6 +55,13 @@ export async function removeMaterial(id: number): Promise<R> {
   revalidatePath(PATH);
   return { ok: true, message: "Removed." };
 }
+export async function pinMaterial(id: number, on: boolean): Promise<R> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("pin_lesson_material" as never, { p_id: id, p_on: on } as never);
+  if (error) return { ok: false, error: clean(error, "Could not change it.") };
+  revalidatePath(PATH);
+  return { ok: true, message: on ? "Pinned to the course's resources." : "Unpinned." };
+}
 export async function materialLink(id: number): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("lesson_material_key" as never, { p_id: id } as never);

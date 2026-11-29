@@ -7,6 +7,8 @@ import { AnnouncementForm } from "@/components/announcements/announcement-form";
 import { AnnouncementsGrid } from "@/components/announcements/announcements-grid";
 import { getStaffScope } from "@/lib/data/scope";
 import { guardTab } from "@/lib/access";
+import { createClient } from "@/lib/supabase/server";
+import { CourseAnnouncement, type AnnounceCourse } from "@/components/announcements/course-announcement";
 
 const posterKey: Record<string, string> = { principal: "announce.byPrincipal", office: "announce.byOffice", class_teacher: "announce.byClassTeacher", subject_teacher: "announce.byTeacher" };
 
@@ -26,6 +28,7 @@ export default async function AnnouncementsPage() {
   // Who an announcement is for, in words: "Whole school", "VIII-A",
   // or "VIII-A, VIII-B, IX-A +3 more".
   const audience = (a: (typeof items)[number]) => {
+    if (a.course) return `${a.course.code} ${a.course.name}`;
     if (a.scope === "school") return t("announce.scopeSchool");
     if (a.scope === "class") return t("announce.scopeClass");
     const ids = a.section_ids ?? (a.section_id ? [a.section_id] : []);
@@ -53,11 +56,26 @@ export default async function AnnouncementsPage() {
   );
 
   if (!isStaff || !scope) return feed;
+  // colleges and universities: a teacher can announce to one course's registered students
+  let courses: AnnounceCourse[] = [];
+  let parents = false;
+  if (session.school.higherEd) {
+    const supabase = await createClient();
+    const [{ data: cs }, { data: sc }] = await Promise.all([
+      supabase.rpc("my_announce_courses" as never),
+      session.isAdminScope ? supabase.from("school").select("course_announce_parents" as "id").eq("id", session.schoolId).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    courses = (cs ?? []) as unknown as AnnounceCourse[];
+    parents = !!(sc as unknown as { course_announce_parents?: boolean } | null)?.course_announce_parents;
+  }
 
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
       {feed}
-      <AnnouncementForm sections={scope.sections} allowSchool={scope.isAdmin} />
+      <div className="space-y-5">
+        <AnnouncementForm sections={scope.sections} allowSchool={scope.isAdmin} />
+        {courses.length > 0 && <CourseAnnouncement courses={courses} isAdmin={!!session.isAdminScope} parents={parents} />}
+      </div>
     </div>
   );
 }

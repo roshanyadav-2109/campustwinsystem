@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getMyChildren } from "@/lib/data/analytics";
-import { Feed, Progress, TeacherLessons, type FeedRow, type ProgressRow } from "@/components/lessons/lessons";
+import { Feed, Progress, Resources, TeacherLessons, type FeedRow, type ProgressRow } from "@/components/lessons/lessons";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -39,12 +39,14 @@ export default async function LessonsPage({ searchParams }: { searchParams: SP }
   const uniq = [...new Map(pairs.map((p) => [`${p.section_id}:${p.subject_id}`, p])).values()].sort((a, b) => a.label.localeCompare(b.label));
   const key = one(sp.p);
   const cur = uniq.find((p) => `${p.section_id}:${p.subject_id}` === key) ?? uniq[0];
-  const [{ data: feed }, { data: prog }] = cur
+  const [{ data: feed }, { data: prog }, { data: res }] = cur
     ? await Promise.all([
         supabase.rpc("lesson_feed" as never, { p_section: cur.section_id, p_subject: cur.subject_id, p_student: student } as never),
         supabase.rpc("syllabus_progress" as never, { p_section: cur.section_id, p_subject: cur.subject_id } as never),
+        supabase.rpc("lesson_resources" as never, { p_section: cur.section_id, p_subject: cur.subject_id } as never),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }];
+  const resources = (res ?? []) as unknown as { id: number; title: string; url: string | null; file: boolean; on_date: string }[];
   const teaches = isStaff && !!cur && (session.isAdminScope || pairs.some((p) => p.section_id === cur.section_id && p.subject_id === cur.subject_id));
   const today = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
   const qs = (p: Pair) => `?p=${p.section_id}:${p.subject_id}${student && session.role === "guardian" ? `&child=${student}` : ""}`;
@@ -57,9 +59,10 @@ export default async function LessonsPage({ searchParams }: { searchParams: SP }
           <Link key={`${p.section_id}:${p.subject_id}`} href={qs(p)} className={`rounded-sm border px-2.5 py-1 text-[13px] ${p === cur ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{p.label}</Link>))}</div>
         {cur && <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
           <div className="space-y-4">
+            <Resources rows={resources} />
             {teaches && <TeacherLessons key={`${cur.section_id}:${cur.subject_id}`} sectionId={cur.section_id} subjectId={cur.subject_id} classId={cur.class_id} progress={(prog ?? []) as unknown as ProgressRow[]} today={today}
               otherSections={session.isAdminScope ? [] : uniq.filter((p) => p.subject_id === cur.subject_id && p.section_id !== cur.section_id).map((p) => ({ id: p.section_id, label: p.label }))} />}
-            <Card><CardHeader title="Lessons so far" /><CardBody><Feed rows={(feed ?? []) as unknown as FeedRow[]} canEdit={teaches} showAttendance={!isStaff} /></CardBody></Card>
+            <Card><CardHeader title="Lessons so far" /><CardBody><Feed rows={(feed ?? []) as unknown as FeedRow[]} canEdit={teaches} showAttendance={!isStaff} pinned={resources.map((r) => r.id)} /></CardBody></Card>
           </div>
           {!teaches && <Card><CardHeader title="Syllabus" /><CardBody><Progress rows={(prog ?? []) as unknown as ProgressRow[]} /></CardBody></Card>}
         </div>}

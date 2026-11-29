@@ -5,6 +5,8 @@ import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { MarkAllRead } from "@/components/notifications/mark-all-read";
+import { NotificationPrefs } from "@/components/notifications/prefs";
+import type { Pref } from "@/app/dashboard/notifications/prefs-actions";
 
 type Row = { id: number; title: string; body: string; link: string | null; created_at: string; read_at: string | null };
 
@@ -13,13 +15,18 @@ export default async function NotificationsPage() {
   const denied = await guardTab("/dashboard/notifications");
   if (denied) return denied;
   const supabase = await createClient();
-  const { data } = await supabase.rpc("my_notifications" as never, { p_limit: 100 } as never);
+  const [{ data }, { data: prefData }] = await Promise.all([
+    supabase.rpc("my_notifications" as never, { p_limit: 100 } as never),
+    supabase.rpc("my_notification_prefs" as never),
+  ]);
+  const prefs = (prefData ?? []) as unknown as Pref[];
   const rows = (data ?? []) as unknown as Row[];
   const unread = rows.filter((r) => !r.read_at).map((r) => r.id);
 
   return (
     <div className="space-y-4">
       <PageHeader title="Notifications" description="Messages from your institution." />
+      <NotificationPrefs prefs={prefs} />
       {rows.length === 0 ? (
         <EmptyState art="all-done" title="No notifications yet" hint="When the school sends you something, it appears here." />
       ) : (

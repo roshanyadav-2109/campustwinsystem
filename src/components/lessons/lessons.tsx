@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
-import { saveSyllabus, logLesson, signLessonUpload, addLessonFile, removeMaterial, materialLink } from "@/app/dashboard/lessons/actions";
+import { saveSyllabus, logLesson, signLessonUpload, addLessonFile, removeMaterial, materialLink, pinMaterial } from "@/app/dashboard/lessons/actions";
 
 export type FeedRow = { id: number; on_date: string; period: number | null; teacher: string | null; topics: { id: number; title: string; unit: string }[]; summary: string | null;
   materials: { id: number; title: string; url: string | null; file: boolean }[]; attended: string | null; course_wide: boolean };
@@ -45,7 +45,7 @@ export function Progress({ rows }: { rows: ProgressRow[] }) {
 }
 
 // The lessons of a subject, newest first: what was taught, the material shared, and (for a student) attendance.
-export function Feed({ rows, canEdit, showAttendance }: { rows: FeedRow[]; canEdit: boolean; showAttendance: boolean }) {
+export function Feed({ rows, canEdit, showAttendance, pinned = [] }: { rows: FeedRow[]; canEdit: boolean; showAttendance: boolean; pinned?: number[] }) {
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
@@ -76,6 +76,9 @@ export function Feed({ rows, canEdit, showAttendance }: { rows: FeedRow[]; canEd
               <span key={m.id} className="inline-flex items-center gap-1 rounded-sm bg-[#f5f5f5] px-1.5 py-0.5">
                 {m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-[#0F6CBD] hover:underline">{m.title}</a>
                   : <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => { const w = window.open("about:blank", "_blank"); start(async () => { const r = await materialLink(m.id); if (r.ok && w) { w.opener = null; w.location.href = r.url; } else { w?.close(); setMsg({ ok: false, text: r.ok ? "Allow pop-ups to open the file." : r.error }); } }); }}>{m.title}</button>}
+                {canEdit && <button type="button" aria-label={`${pinned.includes(m.id) ? "Unpin" : "Pin"} ${m.title} as a resource`} title={pinned.includes(m.id) ? "Unpin from resources" : "Pin to the course's resources"}
+                  className={`text-[11px] ${pinned.includes(m.id) ? "font-medium text-[#0F6CBD]" : "text-ink-500 hover:text-[#0F6CBD]"}`} disabled={pending}
+                  onClick={() => start(async () => { const r = await pinMaterial(m.id, !pinned.includes(m.id)); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>{pinned.includes(m.id) ? "Pinned" : "Pin"}</button>}
                 {canEdit && <button type="button" aria-label={`Remove ${m.title}`} className="text-ink-500 hover:text-down" disabled={pending} onClick={() => start(async () => { const r = await removeMaterial(m.id); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>×</button>}
               </span>))}
             {canEdit && <label className="cursor-pointer text-[12px] text-[#0F6CBD] hover:underline">Add a file
@@ -84,6 +87,27 @@ export function Feed({ rows, canEdit, showAttendance }: { rows: FeedRow[]; canEd
           </div>}
         </li>))}</ol>
     </div>
+  );
+}
+
+// Pinned resources of the course: notes, books, recordings the teacher keeps at the top.
+export function Resources({ rows }: { rows: { id: number; title: string; url: string | null; file: boolean; on_date: string }[] }) {
+  const [msg, setMsg] = useState<Msg>(null);
+  const [, start] = useTransition();
+  if (!rows.length) return null;
+  return (
+    <Card>
+      <CardHeader title="Resources" />
+      <CardBody className="space-y-1 text-[13px]">
+        <Note m={msg} />
+        <ul className="space-y-1">{rows.map((m) => (
+          <li key={m.id} className="flex items-baseline gap-2">
+            {m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-[#0F6CBD] hover:underline">{m.title}</a>
+              : <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => { const w = window.open("about:blank", "_blank"); start(async () => { const r = await materialLink(m.id); if (r.ok && w) { w.opener = null; w.location.href = r.url; } else { w?.close(); setMsg({ ok: false, text: r.ok ? "Allow pop-ups to open the file." : r.error }); } }); }}>{m.title}</button>}
+            <span className="text-[12px] text-ink-500">{dmy(m.on_date)}</span>
+          </li>))}</ul>
+      </CardBody>
+    </Card>
   );
 }
 
