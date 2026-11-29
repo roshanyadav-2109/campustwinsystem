@@ -50,7 +50,9 @@ const STATUS: Record<string, [string, string]> = { open: ["Not registered", "tex
 export function RegistrationDesk({ semesterId, sections, runs, semester, summer = false }: { semesterId: number; sections: SectionCount[]; runs: boolean; summer?: boolean;
   semester: { registration_opens: string | null; registration_closes: string | null; late_until: string | null; late_fine: number | null } }) {
   const [f, setF] = useState({ opens: semester.registration_opens ?? "", closes: semester.registration_closes ?? "", late: semester.late_until ?? "", fine: semester.late_fine != null ? String(Number(semester.late_fine)) : "" });
-  const [sec, setSec] = useState<number>(sections[0]?.section_id ?? 0);
+  const [picked, setSec] = useState<number>(sections[0]?.section_id ?? 0);
+  // the chosen section, or the first one (the list arrives after registration is opened)
+  const sec = sections.some((x) => x.section_id === picked) ? picked : sections[0]?.section_id ?? 0;
   const [rows, setRows] = useState<BoardRow[]>([]);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
