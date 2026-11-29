@@ -1,12 +1,12 @@
 -- Self-test for 0227 on Meridian (11): a course board is closed to students not registered and to another campus;
--- an anonymous doubt shows "A classmate" to classmates and the name to the teacher; a section-only thread is not seen
+-- a doubt shows its writer's name to classmates and the teacher (asking "anonymously" is ignored: no anonymous posts); a section-only thread is not seen
 -- by another section; only the asker, a teacher or a TA accepts; no upvoting one's own post; a closed thread refuses
 -- replies; a hidden reply is seen only by its writer and the teacher; a graded lock holds replies; a report reaches the
 -- teacher; similar questions and search find the thread; a named TA can accept. Rolled back.
 begin;
 do $$ declare s public.semester; v_course bigint; v_subj bigint; k1 bigint; k2 bigint; k3 bigint; sec1 bigint; sec2 bigint;
   su1 uuid := gen_random_uuid(); su2 uuid := gen_random_uuid(); su3 uuid := gen_random_uuid(); tu uuid := gen_random_uuid(); ou uuid := gen_random_uuid();
-  v_t bigint; v_o bigint; th1 bigint; th2 bigint; th3 bigint; rp1 bigint; rp2 bigint; j jsonb; ok boolean; n int; v_name text;
+  v_t bigint; v_o bigint; th1 bigint; th2 bigint; th3 bigint; rp1 bigint; rp2 bigint; j jsonb; ok boolean; n int; v_name text; v_k1name text;
 begin
   select * into s from public.semester where school_id = 11 and is_current;
   -- a course with a subject and two registered students without a login
@@ -48,7 +48,8 @@ begin
   if not ok then raise exception 'FAIL another campus opened the board'; end if;
   reset role;
 
-  -- student 1: an anonymous doubt for the course, and a section-only discussion
+  select full_name into v_k1name from public.student where id = k1;
+  -- student 1: a doubt for the course (asks anonymously, which is ignored), and a section-only discussion
   perform set_config('request.jwt.claims', json_build_object('sub', su1, 'role', 'authenticated')::text, true); set local role authenticated;
   if not exists (select 1 from public.my_course_boards() b where b.course_id = v_course and b.role = 'student') then raise exception 'FAIL board not listed for the student'; end if;
   th1 := public.post_thread(s.id, v_course, 'QA How does the recurrence in week three unfold', 'I do not follow the second step.', 'doubt', 3, array['Week3', 'recurrence'], true, false);
@@ -59,10 +60,10 @@ begin
   if not ok then raise exception 'FAIL upvoted own thread'; end if;
   reset role;
 
-  -- student 2: sees "A classmate", not the section-only thread of another section; replies; cannot accept
+  -- student 2: sees the writer's name, not the section-only thread of another section; replies; cannot accept
   perform set_config('request.jwt.claims', json_build_object('sub', su2, 'role', 'authenticated')::text, true); set local role authenticated;
   select author into v_name from public.course_threads(s.id, v_course) where id = th1;
-  if v_name <> 'A classmate' then raise exception 'FAIL anonymous author shown to a classmate: %', v_name; end if;
+  if v_name is distinct from v_k1name then raise exception 'FAIL author name not visible to a classmate: %', v_name; end if;
   if sec2 is distinct from sec1 and exists (select 1 from public.course_threads(s.id, v_course) where id = th2) then raise exception 'FAIL another section saw a section-only thread'; end if;
   if not exists (select 1 from public.similar_threads(s.id, v_course, 'How does the recurrence in week 3 unfold?') where id = th1) then raise exception 'FAIL similar questions'; end if;
   if not exists (select 1 from public.course_threads(s.id, v_course, 'all', null, null, 'recurrence') where id = th1) then raise exception 'FAIL search'; end if;
@@ -73,10 +74,11 @@ begin
   if not ok then raise exception 'FAIL a classmate accepted an answer'; end if;
   reset role;
 
+  if (select anonymous from public.course_thread where id = th1) then raise exception 'FAIL an anonymous thread was stored'; end if;
   -- the teacher sees the name; replies; the asker accepts
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   select author into v_name from public.course_threads(s.id, v_course) where id = th1;
-  if v_name not like '%(anonymous to classmates)' then raise exception 'FAIL teacher did not see who asked: %', v_name; end if;
+  if v_name is distinct from v_k1name then raise exception 'FAIL teacher did not see who asked: %', v_name; end if;
   if not exists (select 1 from public.board_queue() q where q.thread_id = th1) then raise exception 'FAIL not in the teacher''s queue'; end if;
   rp2 := public.post_reply(th1, 'See the worked example in the notes, page 4.');
   if exists (select 1 from public.board_queue() q where q.thread_id = th1) then raise exception 'FAIL still unanswered after the teacher replied'; end if;

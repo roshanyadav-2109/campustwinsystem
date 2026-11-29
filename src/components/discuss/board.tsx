@@ -145,7 +145,6 @@ function Composer({ board, onDone }: { board: Board; onDone: (id: number) => voi
   const [body, setBody] = useState(student ? RULES : "");
   const [week, setWeek] = useState("");
   const [tags, setTags] = useState("");
-  const [anon, setAnon] = useState(false);
   const [mine, setMine] = useState(false);
   const [like, setLike] = useState<{ id: number; title: string; answered: boolean; reply_count: number }[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
@@ -160,7 +159,7 @@ function Composer({ board, onDone }: { board: Board; onDone: (id: number) => voi
   const send = async () => {
     setBusy(true); setMsg(null);
     const r = await postThread({ sem: board.semester_id, course: board.course_id, title, body: body.trim() === RULES.trim() ? "" : body, kind, week: week ? Number(week) : null,
-      tags: tags.split(/[,\s]+/).filter(Boolean).slice(0, 5), anonymous: anon, sectionOnly: mine });
+      tags: tags.split(/[,\s]+/).filter(Boolean).slice(0, 5), sectionOnly: mine });
     setBusy(false);
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
     onDone(Number(r.data));
@@ -179,7 +178,6 @@ function Composer({ board, onDone }: { board: Board; onDone: (id: number) => voi
       <div className="flex flex-wrap items-center gap-3 text-[12px] text-ink-700">
         <label className="flex items-center gap-1">Week<Input className="h-8 w-16 text-[12px]" aria-label="Week number" value={week} onChange={(e) => setWeek(e.target.value.replace(/\D/g, "").slice(0, 2))} /></label>
         <label className="flex items-center gap-1">Tags<Input className="h-8 w-48 text-[12px]" aria-label="Tags" placeholder="for example unit2, lab" value={tags} onChange={(e) => setTags(e.target.value)} /></label>
-        {student && <label className="flex items-center gap-1"><input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} />Anonymous to classmates (teachers still see your name)</label>}
         {student && <label className="flex items-center gap-1"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />Only my section</label>}
       </div>
       <div className="flex items-center gap-2"><Button size="sm" disabled={busy || title.trim().length < 3} onClick={send}>Post</Button><Note m={msg} /></div>
@@ -192,7 +190,6 @@ function ThreadPage({ id, onBack }: { id: number; onBack: () => void }) {
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [reply, setReply] = useState("");
-  const [anon, setAnon] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
   const [until, setUntil] = useState("");
@@ -214,7 +211,6 @@ function ThreadPage({ id, onBack }: { id: number; onBack: () => void }) {
   };
   if (err) return <div className="space-y-2"><Button size="sm" variant="ghost" onClick={onBack}>Back</Button><p role="alert" className="text-[13px] text-down">{err}</p></div>;
   if (!t) return <p className="text-[13px] text-ink-500">Loading...</p>;
-  const isStudentTeam = t.role === "student" || t.role === "ta";
   const taIds = new Set(tas.map((x) => x.student_id));
   const askReason = () => { if (reason.trim().length < 3) { setMsg({ ok: false, text: "Write the reason in the box first (the writer sees it)." }); return null; } return reason.trim(); };
   return (
@@ -276,8 +272,7 @@ function ThreadPage({ id, onBack }: { id: number; onBack: () => void }) {
             <div className="space-y-2 border-t border-hair px-4 py-3">
               <Textarea className="min-h-24 text-[13px]" aria-label="Your reply" placeholder="Write a reply" value={reply} maxLength={8000} onChange={(e) => setReply(e.target.value)} />
               <div className="flex flex-wrap items-center gap-3 text-[12px]">
-                <Button size="sm" disabled={busy || !reply.trim()} onClick={async () => { if (await act(() => postReply(t.id, reply, anon), "Replied.")) setReply(""); }}>Reply</Button>
-                {isStudentTeam && <label className="flex items-center gap-1"><input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} />Anonymous to classmates</label>}
+                <Button size="sm" disabled={busy || !reply.trim()} onClick={async () => { if (await act(() => postReply(t.id, reply), "Replied.")) setReply(""); }}>Reply</Button>
               </div>
             </div>
           ) : null}

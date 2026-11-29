@@ -22,9 +22,11 @@ function useAct() {
   return { msg, pending, run };
 }
 // a timestamp as the value of a datetime-local input, in the browser's time
-const toLocal = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
-const fromLocal = (v: string) => (v ? new Date(v).toISOString() : "");
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+// India time on the server and in the browser alike (the same text both sides, no hydration mismatch)
+const IST = 330 * 60000;
+const toLocal = (iso: string) => new Date(new Date(iso).getTime() + IST).toISOString().slice(0, 16);
+const fromLocal = (v: string) => (v ? new Date(`${v}:00+05:30`).toISOString() : "");
+const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 // The university sends a test to its campuses (sending again updates the copies nobody has started).
 export function SendToCampuses({ testId, campuses }: { testId: number; campuses: CampusRow[] }) {

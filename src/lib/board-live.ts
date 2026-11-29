@@ -30,9 +30,9 @@ export const listThreads = (sem: number, course: number, filter: string, week: n
 export const similar = (sem: number, course: number, title: string) =>
   call<{ id: number; title: string; answered: boolean; reply_count: number }[]>("similar_threads", { p_semester: sem, p_course: course, p_title: title }, "");
 export const viewThread = (id: number) => call<ThreadView>("thread_view", { p_thread: id }, "Could not open the thread.");
-export const postThread = (a: { sem: number; course: number; title: string; body: string; kind: string; week: number | null; tags: string[]; anonymous: boolean; sectionOnly: boolean }) =>
-  call<number>("post_thread", { p_semester: a.sem, p_course: a.course, p_title: a.title, p_body: a.body, p_kind: a.kind, p_week: a.week, p_tags: a.tags, p_anonymous: a.anonymous, p_section_only: a.sectionOnly }, "Could not post.");
-export const postReply = (thread: number, body: string, anonymous: boolean) => call<number>("post_reply", { p_thread: thread, p_body: body, p_anonymous: anonymous }, "Could not reply.");
+export const postThread = (a: { sem: number; course: number; title: string; body: string; kind: string; week: number | null; tags: string[]; sectionOnly: boolean }) =>
+  call<number>("post_thread", { p_semester: a.sem, p_course: a.course, p_title: a.title, p_body: a.body, p_kind: a.kind, p_week: a.week, p_tags: a.tags, p_anonymous: false, p_section_only: a.sectionOnly }, "Could not post.");
+export const postReply = (thread: number, body: string) => call<number>("post_reply", { p_thread: thread, p_body: body, p_anonymous: false }, "Could not reply.");
 export const acceptReply = (reply: number) => call<boolean>("accept_reply", { p_reply: reply }, "Could not mark the answer.");
 export const vote = (thread: number | null, reply: number | null) => call<boolean>("board_vote", { p_thread: thread, p_reply: reply }, "Could not upvote.");
 export const moderate = (thread: number | null, reply: number | null, action: string, reason?: string, until?: string | null) =>
