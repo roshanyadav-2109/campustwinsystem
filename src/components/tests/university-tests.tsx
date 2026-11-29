@@ -26,7 +26,10 @@ function useAct() {
 const IST = 330 * 60000;
 const toLocal = (iso: string) => new Date(new Date(iso).getTime() + IST).toISOString().slice(0, 16);
 const fromLocal = (v: string) => (v ? new Date(`${v}:00+05:30`).toISOString() : "");
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+// formatted by hand (India time): the server's and the browser's locale data differ, which breaks hydration
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const fmt = (iso: string) => { const d = new Date(new Date(iso).getTime() + IST); const h = d.getUTCHours();
+  return `${String(d.getUTCDate()).padStart(2, "0")} ${MON[d.getUTCMonth()]}, ${String(h % 12 || 12).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
 
 // The university sends a test to its campuses (sending again updates the copies nobody has started).
 export function SendToCampuses({ testId, campuses }: { testId: number; campuses: CampusRow[] }) {
