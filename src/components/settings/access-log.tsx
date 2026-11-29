@@ -235,7 +235,7 @@ function Table({ rows, central, onOpen, onPerson }: { rows: Row[]; central: bool
               {central && <td className="py-2 pr-3">{r.campus}</td>}
               <td className="py-2 pr-3">
                 {r.actor_id ? <button type="button" className="text-left font-medium text-[#0F6CBD] hover:underline" onClick={() => onPerson(r.actor_id!)}>{r.actor_name ?? "Unknown"}</button>
-                  : <span className="text-ink-700">{r.actor_name ?? r.email ?? "Unknown"}</span>}
+                  : <span className="text-ink-700">{r.actor_name === "Eternity or system" ? "System" : r.actor_name ?? r.email ?? "Unknown"}</span>}
                 <div className="text-[12px] text-ink-500">{ROLE[r.actor_role ?? ""] ?? ""}</div>
               </td>
               <td className="py-2 pr-3"><Pill kind={r.kind} />{r.action && r.kind === "change" && <span className="ml-1 text-[12px] text-ink-500">{r.action}</span>}</td>

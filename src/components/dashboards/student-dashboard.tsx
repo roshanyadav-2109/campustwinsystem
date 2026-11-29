@@ -48,7 +48,6 @@ export async function StudentDashboard({ session }: { session: Session }) {
   return (
     <div className="grid max-w-6xl items-start gap-3 lg:grid-cols-[minmax(0,1fr)_18.5rem]">
       <div className="flex min-w-0 flex-col gap-3">
-        <Suspense fallback={<PanelSkeleton height={150} />}><StudentTodayPanel /></Suspense>
         <Suspense fallback={<div className="h-[420px] animate-pulse rounded-md border border-hair bg-surface" />}>
           <StudentMain session={session} studentId={studentId} />
         </Suspense>
@@ -69,7 +68,7 @@ async function StudentMain({ session, studentId }: { session: Session; studentId
     year ? getStudentStanding(studentId, year.id) : Promise.resolve(null),
     year ? getStudentAttendance(studentId, year.id) : Promise.resolve(null),
   ]);
-  return <MainContent name={session.fullName} standing={standing} att={att} session={session} />;
+  return <MainContent name={session.fullName} standing={standing} att={att} session={session} today={<Suspense fallback={<PanelSkeleton height={150} />}><StudentTodayPanel /></Suspense>} />;
 }
 
 // ── Right column: student profile card, with a vertical ⋮ menu by the name ───
@@ -130,10 +129,14 @@ async function BusCard({ studentId }: { studentId: number }) {
 }
 
 // ── Middle: the largest area — greeting + performance overview ───────────────
-async function MainContent({ name, standing, att, session }: { name: string; standing: Standing | null; att: Att | null; session: Session }) {
+async function MainContent({ name, standing, att, session, today }: { name: string; standing: Standing | null; att: Att | null; session: Session; today?: React.ReactNode }) {
   const { t, locale } = await getT();
   const firstName = name.split(" ").slice(-1)[0];
-  const links = navFor("student", session.school.modules, session.school.edition).filter((l) => l.href !== "/dashboard");
+  const allLinks = navFor("student", session.school.modules, session.school.edition).filter((l) => l.href !== "/dashboard");
+  // the student's everyday places, not the whole menu again
+  const TOP = ["/dashboard/homework", "/dashboard/schedule", "/dashboard/attendance", "/dashboard/tests", "/dashboard/report-cards", "/dashboard/results", "/dashboard/exam-timetable", "/dashboard/library"];
+  const picked = TOP.map((h) => allLinks.find((l) => l.href === h)).filter((l): l is (typeof allLinks)[number] => !!l);
+  const links = (picked.length >= 4 ? picked : allLinks).slice(0, 8);
   // A distinct, lively colour per quick link.
   const linkColor: Record<string, string> = {
     "/dashboard/progress": "text-[rgb(79,70,229)]",
@@ -152,8 +155,11 @@ async function MainContent({ name, standing, att, session }: { name: string; sta
 
       <ActionButtons actions={[
         { href: "/dashboard/progress", label: t("dashboard.ctaMyProgress"), icon: ProgressIcon },
-        { href: "/dashboard/reports", label: t("dashboard.ctaReportCard"), icon: ReportIcon },
+        { href: session.school.higherEd ? "/dashboard/results" : "/dashboard/report-cards", label: t("dashboard.ctaReportCard"), icon: ReportIcon },
       ]} />
+
+      {/* today first: the timetable, homework due and tests, right under the greeting */}
+      {today}
 
       <div className="grid grid-cols-2 gap-3">
         <Stat label={`${t("progress.overall")} ${t("progress.average")}`} value={fmtPercent(locale, standing?.studentAvg ?? null, 1)} tone="gold" />

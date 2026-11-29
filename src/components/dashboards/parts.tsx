@@ -138,10 +138,21 @@ export async function EventsPanel() {
   );
 }
 
+const QUICK: Partial<Record<NavRole, string[]>> = {
+  guardian: ["/dashboard/homework", "/dashboard/attendance", "/dashboard/fees", "/dashboard/report-cards", "/dashboard/results", "/dashboard/exam-timetable", "/dashboard/transport", "/dashboard/health", "/dashboard/calendar"],
+  student: ["/dashboard/homework", "/dashboard/schedule", "/dashboard/attendance", "/dashboard/tests", "/dashboard/report-cards", "/dashboard/results", "/dashboard/exam-timetable", "/dashboard/library"],
+  subject_teacher: ["/dashboard/attendance", "/dashboard/marks", "/dashboard/homework", "/dashboard/schedule", "/dashboard/lessons", "/dashboard/tests", "/dashboard/lectures", "/dashboard/hr"],
+  class_teacher: ["/dashboard/attendance", "/dashboard/marks", "/dashboard/students", "/dashboard/homework", "/dashboard/leave", "/dashboard/report-cards", "/dashboard/schedule", "/dashboard/hr"],
+};
+
 export async function QuickLinks({ role }: { role: NavRole }) {
   const { t } = await getT();
   const session = await getSession();
-  const links = navFor(role, session?.school.modules, session?.school.edition ?? "school", session?.accessTypes ?? []).filter((l) => l.href !== "/dashboard");
+  const all = navFor(role, session?.school.modules, session?.school.edition ?? "school", session?.accessTypes ?? []).filter((l) => l.href !== "/dashboard");
+  // the few things this person does most days, not a copy of the whole menu
+  const top = QUICK[role] ?? [];
+  const picked = top.map((h) => all.find((l) => l.href === h)).filter((l): l is (typeof all)[number] => !!l);
+  const links = (picked.length >= 4 ? picked : all).slice(0, 8);
   return (
     <div>
       <div className="mb-3 text-[16px] font-semibold text-ink-900">{t("dashboard.quickLinks")}</div>

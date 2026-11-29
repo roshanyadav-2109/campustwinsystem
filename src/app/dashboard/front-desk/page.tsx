@@ -29,7 +29,7 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
     ]);
     return (
       <div className="space-y-4">
-        <PageHeader title="Pick-up and health" description="Ask the school for an early pick-up, and see visits to the health room." />
+        <PageHeader title="Pick-up and medicines" description="Ask the school for an early pick-up, or ask the school to give your child a medicine. Health room visits and the full health record are under Health record." />
         <FamilyFrontDesk kids={kids} passes={(passes.data ?? []) as unknown as PassRow[]} visits={(visits.data ?? []) as unknown as HealthRow[]} />
         {session.role === "guardian" && <FamilyMedicines kids={kids} active={(meds.data ?? []) as unknown as MedicineRow[]} doses={(doses.data ?? []) as unknown as DoseRow[]} />}
       </div>

@@ -104,7 +104,7 @@ async function Overview() {
             <ul className="divide-y divide-hair text-[13px]">
               {ov.activity.map((a, i) => (
                 <li key={i} className="flex flex-wrap gap-x-2 py-1.5">
-                  <span className="font-medium text-ink-900">{a.who ?? "Someone"}</span>
+                  <span className="font-medium text-ink-900">{a.who === "Eternity or system" ? "System" : a.who ?? "Someone"}</span>
                   <span className="text-ink-700">{a.action} {a.what.replace(/_/g, " ")}{a.label ? `: ${a.label}` : ""}</span>
                   <span className="ml-auto text-ink-500">{new Date(new Date(a.at).getTime() + 5.5 * 3600_000).toISOString().slice(0, 16).replace("T", " ")}</span>
                 </li>

@@ -40,7 +40,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
   // ---- Crew: their own bus lives on the conductor screen ----
   // A narrow column even on a monitor — the crew screen is a phone screen, and
   // this page is only the door to it.
-  if (session.effectiveRole === "transport") {
+  if (session.effectiveRole === "transport" && !session.transportHead) {
     const ctx = await getCrewContext();
     return (
       <div className="mx-auto max-w-2xl">

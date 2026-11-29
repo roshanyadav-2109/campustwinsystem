@@ -41,9 +41,10 @@ export async function OfficeDashboard({ session }: { session: Session }) {
         <StatCard label={t("common.students")} value={s?.students ?? "—"} tone="gold" />
         <StatCard label={t("roles.staff")} value={s?.staff ?? "—"} />
         <StatCard label={t("nav.allotments")} value={s?.allotments ?? "—"} />
+        {/* schools: marks are the teachers' and the principal's job, so the office card is report cards instead */}
         {higherEd
           ? <StatCard label={t("marks.released")} value={`${s?.released ?? 0}`} sub={`${s?.draft ?? 0} ${t("marks.draft").toLowerCase()}`} tone="up" />
-          : <StatCard label="Marks released" value={`${s?.released ?? 0}`} sub={`${s?.draft ?? 0} waiting for the principal`} />}
+          : <StatCard label={t("nav.reportCards")} value="Print" sub="Report cards for a class, once marks are released" href="/dashboard/report-cards" />}
       </div>
 
       <FleetStrip />
