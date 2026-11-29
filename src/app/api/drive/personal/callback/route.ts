@@ -65,7 +65,10 @@ export async function GET(request: NextRequest) {
   catch (e) { await revokeToken(t.refresh_token); return fail("folder_failed", String(e)); }
 
   const { data: old } = await admin.rpc("pdrive_get_token" as never, { p_user: saved.userId } as never);
-  const oldToken = ((old ?? []) as unknown as { refresh_token: string }[])[0]?.refresh_token;
+  const prev = ((old ?? []) as unknown as { refresh_token: string; google_email: string | null }[])[0];
+  // only a DIFFERENT account's old token is revoked: revoking one token of the same Google account ends the whole
+  // grant, which would cut off the new token too
+  const oldToken = prev && prev.google_email?.toLowerCase() !== email ? prev.refresh_token : null;
   const { error } = await admin.rpc("pdrive_save_connection" as never, { p_user: saved.userId, p_email: email, p_refresh: t.refresh_token, p_root: root } as never);
   if (error) { await revokeToken(t.refresh_token); return fail("save_failed", error.message); }
   if (oldToken && oldToken !== t.refresh_token) await revokeToken(oldToken);

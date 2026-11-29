@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
-import { createFolderWithToken, readState, revokeToken } from "@/lib/gdrive";
+import { createFolderWithToken, findFolderWithToken, readState, revokeToken } from "@/lib/gdrive";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
@@ -65,12 +65,16 @@ export async function GET(request: NextRequest) {
 
   const { data: school } = await admin.from("school").select("name").eq("id", saved.schoolId).maybeSingle();
   let root: string;
-  try { root = await createFolderWithToken(t.access_token, `CampusTwin – ${(school as { name?: string } | null)?.name ?? "Institution"}`); }
+  try { const rootName = `CampusTwin – ${(school as { name?: string } | null)?.name ?? "Institution"}`;
+    root = (await findFolderWithToken(t.access_token, rootName)) ?? (await createFolderWithToken(t.access_token, rootName)); }
   catch (e) { await revokeToken(t.refresh_token); return fail("folder_failed", String(e)); }
 
   // a previous account's token is revoked once the new one is saved
   const { data: old } = await admin.rpc("drive_get_token" as never, { p_school: saved.schoolId } as never);
-  const oldToken = ((old ?? []) as unknown as { refresh_token: string }[])[0]?.refresh_token;
+  const prev = ((old ?? []) as unknown as { refresh_token: string; google_email: string | null }[])[0];
+  // only a DIFFERENT account's old token is revoked: revoking one token of the same Google account ends the whole
+  // grant, which would cut off the new token too
+  const oldToken = prev && prev.google_email?.toLowerCase() !== email.toLowerCase() ? prev.refresh_token : null;
   const { error } = await admin.rpc("drive_save_connection" as never, { p_school: saved.schoolId, p_email: email, p_refresh: t.refresh_token, p_root: root, p_by: saved.userId } as never);
   if (error) { await revokeToken(t.refresh_token); return fail("save_failed", error.message); }
   if (oldToken && oldToken !== t.refresh_token) await revokeToken(oldToken);
