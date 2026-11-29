@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { startHomeworkUpload, finishHomeworkUpload, deleteHomeworkFile } from "@/app/dashboard/homework/file-actions";
@@ -66,14 +66,16 @@ export function FileList({ files, empty }: { files: ShownFile[]; empty?: string 
   const router = useRouter();
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
+  const [shown, setShown] = useState<ShownFile | null>(null);
   if (!files.length) return empty ? <p className="text-[13px] text-ink-500">{empty}</p> : null;
   return (
     <div>
       <ul className="space-y-1">
         {files.map((f) => (
           <li key={f.id} className="flex items-center gap-2 text-[13px]">
-            <a href={`/api/files/homework/${f.id}`} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate font-medium text-[#0F6CBD] hover:underline">{f.name}</a>
+            <button type="button" onClick={() => setShown(f)} className="min-w-0 truncate text-left font-medium text-[#0F6CBD] hover:underline">{f.name}</button>
             <span className="shrink-0 tabular text-ink-500">{fmtSize(f.size)}</span>
+            <button type="button" onClick={() => setShown(f)} className="shrink-0 text-ink-500 hover:underline">Preview</button>
             <a href={`/api/files/homework/${f.id}?download=1`} className="shrink-0 text-ink-500 hover:underline">Download</a>
             {f.can_remove && (
               <button type="button" disabled={pending} className="shrink-0 text-down hover:underline disabled:opacity-50"
@@ -85,6 +87,43 @@ export function FileList({ files, empty }: { files: ShownFile[]; empty?: string 
         ))}
       </ul>
       {err && <p className="mt-1 text-[12px] font-medium text-down" role="alert">{err}</p>}
+      {shown && <Preview file={shown} onClose={() => setShown(null)} />}
+    </div>
+  );
+}
+
+// Formats a browser can show by itself; Word, Excel, PowerPoint and zip are downloaded instead.
+const SHOWABLE_IMAGE = /\.(jpe?g|png|webp|gif)$/i;
+function Preview({ file, onClose }: { file: ShownFile; onClose: () => void }) {
+  const src = `/api/files/homework/${file.id}`;
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  let body: React.ReactNode;
+  if (file.kind === "pdf" || file.kind === "text") body = <iframe src={src} title={file.name} className="h-full w-full rounded bg-white" />;
+  // eslint-disable-next-line @next/next/no-img-element -- a private file behind a permission check, not a site image
+  else if (file.kind === "image" && SHOWABLE_IMAGE.test(file.name)) body = <img src={src} alt={file.name} className="mx-auto max-h-full max-w-full object-contain" />;
+  else if (file.kind === "video") body = <video src={src} controls controlsList="nodownload" className="mx-auto max-h-full max-w-full" />;
+  else if (file.kind === "audio") body = <audio src={src} controls controlsList="nodownload" className="mx-auto mt-10 w-full max-w-md" />;
+  else body = (
+    <div className="mx-auto mt-16 max-w-sm text-center text-[14px] text-ink-700">
+      <p>This file can&apos;t be previewed here. Download it to open it.</p>
+      <a href={`${src}?download=1`} className="mt-3 inline-block font-medium text-[#0F6CBD] hover:underline">Download {file.name}</a>
+    </div>
+  );
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={file.name} onClick={onClose}>
+      <div className="mx-auto flex h-full w-full max-w-5xl flex-col rounded-md bg-white p-3" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-2 flex items-center gap-3 text-[13px]">
+          <span className="min-w-0 flex-1 truncate font-medium">{file.name}</span>
+          <span className="tabular text-ink-500">{fmtSize(file.size)}</span>
+          <a href={`${src}?download=1`} className="text-ink-500 hover:underline">Download</a>
+          <button type="button" onClick={onClose} className="font-medium hover:underline">Close</button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto rounded bg-ink-50">{body}</div>
+      </div>
     </div>
   );
 }

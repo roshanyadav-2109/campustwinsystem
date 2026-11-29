@@ -17,11 +17,22 @@ const nextConfig: NextConfig = {
   // and the camera and microphone are off (location stays available to the
   // site itself for bus tracking).
   async headers() {
+    // Homework files may be shown inside our own preview window (same site only); every other page can't be framed at all.
     return [{
-      source: "/:path*",
+      source: "/((?!api/files/).*)",
       headers: [
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+      ],
+    }, {
+      source: "/api/files/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+      ],
+    }, {
+      source: "/:path*",
+      headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Strict-Transport-Security", value: "max-age=63072000" },

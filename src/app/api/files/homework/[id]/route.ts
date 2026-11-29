@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 // Open one homework file. The database decides whether the signed-in person may
 // (0233 homework_file_get). Files in CampusTwin storage open through a short-lived
 // link; files in the institution's Google Drive are streamed through, so nobody
-// needs access to that Drive.
+// needs access to that Drive. A video or audio link lasts 30 minutes so seeking keeps working while it plays.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) return new NextResponse("Not found", { status: 404 });
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   if (f.provider === "r2") {
     const { presignGetNamed } = await import("@/lib/r2");
-    const res = NextResponse.redirect(await presignGetNamed(f.ref, f.name, download, 60));
+    const res = NextResponse.redirect(await presignGetNamed(f.ref, f.name, download, /^(video|audio)\//.test(f.mime) && !download ? 1800 : 60));
     res.headers.set("Cache-Control", "private, no-store");
     return res;
   }
