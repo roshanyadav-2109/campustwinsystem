@@ -37,6 +37,8 @@ jobs:
           CLOUDINARY_URL=${{ secrets.CLOUDINARY_URL }}
           DEMO_PASSWORD=${{ secrets.DEMO_PASSWORD }}
           NOTIFY_DISPATCH_KEY=${{ secrets.NOTIFY_DISPATCH_KEY }}
+          MS_CLIENT_ID=${{ secrets.MS_CLIENT_ID }}
+          MS_CLIENT_SECRET=${{ secrets.MS_CLIENT_SECRET }}
           ENV
       - name: Build (OpenNext for Cloudflare)
         run: npx opennextjs-cloudflare build
