@@ -9,6 +9,7 @@ import { isExams } from "@/lib/roles";
 import { getMyChildren } from "@/lib/data/analytics";
 import { ExamsDesk, FamilyExams, type SessionView, type PaperView } from "@/components/exams/exams-desk";
 import { ExamRegistrationSettings, MyExamPeriod } from "@/components/exams/exam-registration";
+import { ExamShortage } from "@/components/exams/exam-shortage";
 import type { Offer } from "@/app/dashboard/exam-timetable/registration-actions";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -66,6 +67,11 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
     : { data: [] };
   const papers = (pData ?? []) as unknown as PaperView[];
   const cur = sessions.find((s) => s.id === sessionId) ?? null;
+  // attendance shortage rule (colleges): read on its own so the page still loads if the column is not there yet
+  const { data: shortRow } = cur && cur.kind === "regular" && session.school.higherEd && isExams(session)
+    ? await supabase.from("exam_session" as never).select("shortage_rule").eq("id", cur.id).maybeSingle()
+    : { data: null };
+  const shortRule = (shortRow as unknown as { shortage_rule?: "withhold" | "allow" | "approve" } | null)?.shortage_rule;
   const printable = scope.isAdmin
     ? scope.sections.map((s) => ({ id: s.id, label: `${s.class_name}-${s.name}`, classId: s.class_id, level: s.class_level }))
     : scope.sectionMeta.filter((m) => m.isClassTeacher).map((m) => ({ id: m.id, label: m.label, classId: m.classId, level: m.classLevel }));
@@ -89,6 +95,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
       {cur && cur.kind === "regular" && isExams(session) && (
         <ExamRegistrationSettings key={cur.id} sessionId={cur.id} on={cur.needs_registration} fee={cur.exam_fee} closes={cur.registration_closes} />
       )}
+      {cur && shortRule && <ExamShortage key={`short-${cur.id}-${shortRule}`} sessionId={cur.id} rule={shortRule} />}
     </div>
   );
 }
