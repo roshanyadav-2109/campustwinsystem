@@ -9,11 +9,12 @@ import {
 import { ALL_ROLES as ALL, type RouteDef } from "@/core/routes";
 
 export const SHARED_ROUTES: RouteDef[] = [
-  { href: "/dashboard", icon: DashboardIcon, labelKey: "nav.dashboard", roles: [...ALL, "support"], group: "home" },
+  { href: "/dashboard", icon: DashboardIcon, labelKey: "nav.dashboard", roles: [...ALL, "support", "transport"], group: "home" },
   // the school nurse (0260): medical records, schools only; parents see their own child's
   { href: "/dashboard/health-room", icon: StaffHrIcon, labelKey: "nav.healthRoom", roles: [], group: "students", editions: ["school"], types: ["medical_officer"] },
   { href: "/dashboard/health", icon: StaffHrIcon, labelKey: "nav.childHealth", roles: ["guardian"], group: "students", editions: ["school"] },
-  { href: "/dashboard/transport", icon: BusIcon, labelKey: "nav.transport", roles: [...ALL.filter((r) => r !== "principal"), "transport"], module: "transport", group: "campus", types: ["transport_head"] },
+  // teachers have no transport job (the page only told them so); families see their own bus, office and the in-charge run it
+  { href: "/dashboard/transport", icon: BusIcon, labelKey: "nav.transport", roles: ["student", "guardian", "office", "transport"], module: "transport", group: "campus", types: ["transport_head"] },
   { href: "/dashboard/transport/riders", icon: BusRidersIcon, labelKey: "nav.transportRiders", roles: ["office"], module: "transport", group: "campus", types: ["transport_head"] },
   { href: "/dashboard/progress", icon: ProgressIcon, labelKey: "nav.myProgress", roles: ["student"], group: "academics" },
   { href: "/dashboard/progress", icon: ProgressIcon, labelKey: "nav.childProgress", roles: ["guardian"], group: "academics" },
@@ -37,8 +38,11 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/exam-timetable", icon: CalendarIcon, labelKey: "nav.examTimetable", roles: ["subject_teacher", "class_teacher", "principal", "office", "guardian", "student"], group: "academics" , types: ["exams_head", "exams_deputy", "exams_staff"] },
   { href: "/dashboard/attendance", icon: AttendanceIcon, labelKey: "nav.attendance", roles: ALL, group: "academics" },
   { href: "/dashboard/schedule", icon: CalendarIcon, labelKey: "nav.schedule", roles: ALL, group: "academics" },
-  { href: "/dashboard/tests", icon: MarksIcon, labelKey: "nav.tests", roles: ["subject_teacher", "class_teacher", "principal", "office", "student"], group: "academics", types: ["exams_head", "exams_deputy", "exams_staff"] },
-  { href: "/dashboard/lessons", icon: HomeworkIcon, labelKey: "nav.lessons", roles: ["subject_teacher", "class_teacher", "principal", "office", "student"], group: "academics" },
+  { href: "/dashboard/tests", icon: MarksIcon, labelKey: "nav.tests", roles: ["subject_teacher", "class_teacher", "principal", "student"], group: "academics", types: ["exams_head", "exams_deputy", "exams_staff"] },
+  { href: "/dashboard/lessons", icon: HomeworkIcon, labelKey: "nav.lessons", roles: ["subject_teacher", "class_teacher", "principal", "student"], group: "academics" },
+  // a school office has no teaching job (tests and lesson logs are the teachers'); a college office (exam section) keeps them
+  { href: "/dashboard/tests", icon: MarksIcon, labelKey: "nav.tests", roles: ["office"], group: "academics", editions: ["college", "university"] },
+  { href: "/dashboard/lessons", icon: HomeworkIcon, labelKey: "nav.lessons", roles: ["office"], group: "academics", editions: ["college", "university"] },
   { href: "/dashboard/marks", icon: MarksIcon, labelKey: "nav.marks", roles: ["subject_teacher", "class_teacher"], group: "academics" },
   // schools: teachers enter marks and the principal releases them; colleges keep the office (exam section) here
   { href: "/dashboard/marks", icon: MarksIcon, labelKey: "nav.marks", roles: ["office"], group: "academics", editions: ["college", "university"] },
@@ -49,14 +53,14 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/twin", icon: AnnounceIcon, labelKey: "nav.twin", roles: ALL.filter((r) => r !== "student" && r !== "guardian"), group: "campus" },
   // TALK: the college or university community forum (schools have none; no parents)
   { href: "/dashboard/talk", icon: AnnounceIcon, labelKey: "nav.talk", roles: ["student", "subject_teacher", "class_teacher", "principal", "office", "support"], group: "campus", editions: ["college", "university"], types: ["student_affairs"] },
-  { href: "/dashboard/announcements", icon: AnnounceIcon, labelKey: "nav.announcements", roles: [...ALL, "support"], group: "campus" },
+  { href: "/dashboard/announcements", icon: AnnounceIcon, labelKey: "nav.announcements", roles: [...ALL, "support", "transport"], group: "campus" },
   { href: "/dashboard/forms", icon: HomeworkIcon, labelKey: "nav.forms", roles: [...ALL, "support"], group: "campus" },
-  { href: "/dashboard/calendar", icon: CalendarIcon, labelKey: "nav.calendar", roles: [...ALL, "support"], group: "campus" },
+  { href: "/dashboard/calendar", icon: CalendarIcon, labelKey: "nav.calendar", roles: [...ALL, "support", "transport"], group: "campus" },
   // who handles what, and how to reach them (0266): everyone signed in
   { href: "/dashboard/contacts", icon: RoleStudentIcon, labelKey: "nav.contacts", roles: [...ALL, "transport", "support", "management"], group: "campus" },
   { href: "/dashboard/reports", icon: ReportIcon, labelKey: "nav.reports", roles: ["class_teacher", "principal", "office"], group: "academics" },
   // a college/university student or parent has one place for results: Results (Reports is the school report)
-  { href: "/dashboard/reports", icon: ReportIcon, labelKey: "nav.reports", roles: ["student", "guardian"], group: "academics", editions: ["school"] },
+  { href: "/dashboard/reports", icon: ReportIcon, labelKey: "nav.monthlyReport", roles: ["student", "guardian"], group: "academics", editions: ["school"] },
   { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["guardian", "office"], module: "fees", group: "fees", types: ["finance_head"] },
   // a school principal sees fee defaulter counts on the dashboard only; a college head keeps Fees
   { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["principal"], module: "fees", group: "fees", editions: ["college", "university"] },
@@ -67,7 +71,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/homework", icon: HomeworkIcon, labelKey: "nav.homework", roles: ["student", "subject_teacher", "class_teacher", "principal"], module: "homework", group: "academics" },
   { href: "/dashboard/homework", icon: HomeworkIcon, labelKey: "nav.homework", roles: ["guardian"], module: "homework", group: "academics", editions: ["school"] },
   { href: "/dashboard/admissions", icon: AdmissionsIcon, labelKey: "nav.admissions", roles: ["principal", "office"], module: "admissions", group: "students" },
-  { href: "/dashboard/hr", icon: StaffHrIcon, labelKey: "nav.hr", roles: ["subject_teacher", "class_teacher", "principal", "office", "support"], module: "hr", group: "staff" },
+  { href: "/dashboard/hr", icon: StaffHrIcon, labelKey: "nav.hr", roles: ["subject_teacher", "class_teacher", "principal", "office", "support", "transport"], module: "hr", group: "staff" },
   { href: "/dashboard/leave", icon: LeaveIcon, labelKey: "nav.leave", roles: ["class_teacher"], group: "students" },
   { href: "/dashboard/leave", icon: LeaveIcon, labelKey: "nav.leave", roles: ["student"], group: "students", editions: ["college", "university"] },
   // school students apply leave only when the school chooses (parents apply)
