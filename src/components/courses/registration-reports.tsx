@@ -1,4 +1,5 @@
 "use client";
+import { logDownload } from "@/lib/access-log-client";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -9,6 +10,7 @@ const csv = (name: string, head: string[], rows: (string | number | null)[][]) =
   const esc = (v: unknown) => { let x = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(x)) x = `'${x}`; return /[",\r\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
   const blob = new Blob(["﻿" + [head, ...rows].map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+  logDownload("CSV", name, { rows: rows.length });
 };
 const TH = "px-3 py-2 font-medium";
 const TD = "px-3 py-1.5 text-right tabular";

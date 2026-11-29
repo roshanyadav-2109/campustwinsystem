@@ -1,4 +1,5 @@
 "use client";
+import { logDownload } from "@/lib/access-log-client";
 import { useEffect, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -83,6 +84,7 @@ export function RegistrationDesk({ semesterId, sections, runs, semester, summer 
         r.registered_at ? new Date(r.registered_at).toLocaleDateString("en-IN") : "", r.approved_at ? new Date(r.approved_at).toLocaleDateString("en-IN") : ""].map(esc).join(","))];
     const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "semester-registration.csv"; a.click(); URL.revokeObjectURL(a.href);
+    logDownload("CSV", "semester-registration.csv", { rows: shown.length });
   };
   return (
     <div className="space-y-4 text-[13px]">

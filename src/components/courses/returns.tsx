@@ -1,4 +1,5 @@
 "use client";
+import { logDownload } from "@/lib/access-log-client";
 import { useState, useTransition } from "react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ function saveCsv(name: string, header: string[], rows: unknown[][]) {
   const text = "\ufeff" + [header, ...rows].map((r) => r.map(esc).join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a"); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
+  logDownload("CSV", name, { rows: rows.length });
 }
 // a simple CSV reader: quoted fields, commas inside quotes
 function parseCsv(text: string): string[][] {

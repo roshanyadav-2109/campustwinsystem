@@ -10,5 +10,8 @@ import { openHomeworkFile } from "@/lib/files/homework-files";
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) return new NextResponse("Not found", { status: 404 });
-  return openHomeworkFile(id, request.headers.get("range"), request.nextUrl.searchParams.get("download") === "1");
+  const download = request.nextUrl.searchParams.get("download") === "1";
+  const res = await openHomeworkFile(id, request.headers.get("range"), download);
+  if (download && res.status < 400) { const { logAccess } = await import("@/lib/access-log"); await logAccess("download", "Homework file", `File ${id}`, id); }
+  return res;
 }

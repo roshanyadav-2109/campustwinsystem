@@ -140,6 +140,7 @@ async function Activity({ who, what }: { who?: string; what?: string }) {
           <select name="who" defaultValue={who ?? ""} aria-label="Who" className="h-8 rounded-sm border border-hair bg-surface px-2 text-[13px]"><option value="">Everyone</option>{people.map((p) => <option key={p}>{p}</option>)}</select>
           <select name="what" defaultValue={what ?? ""} aria-label="What" className="h-8 rounded-sm border border-hair bg-surface px-2 text-[13px]"><option value="">Everything</option>{kinds.map((k) => <option key={k}>{k}</option>)}</select>
           <button className="h-8 rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium">Show</button>
+          <Link prefetch={false} href="/dashboard/settings/access-log" className="inline-flex h-8 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-[#0F6CBD]">Full access log</Link>
         </form>
       } />
       <CardBody className="pt-1">

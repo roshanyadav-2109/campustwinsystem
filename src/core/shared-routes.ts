@@ -91,6 +91,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/settings/sign-in", labelKey: "settings.signIn", roles: ["office", "principal"], group: "settings", menu: false },
   { href: "/dashboard/settings/talk", labelKey: "settings.talk", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"] },
   { href: "/dashboard/settings/admin", labelKey: "settings.admin", roles: ["office", "principal"], group: "settings", menu: false },
+  { href: "/dashboard/settings/access-log", labelKey: "settings.accessLog", roles: ["office", "principal"], group: "settings", menu: false },
 
   // Opened from elsewhere, not listed in the menu.
   { href: "/dashboard/notifications", labelKey: "nav.notifications", roles: ALL, group: "home", menu: false },

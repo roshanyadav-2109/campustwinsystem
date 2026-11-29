@@ -1,3 +1,4 @@
+import { AccessBeacon } from "@/components/access-beacon";
 import Link from "@/components/ui/hover-link";
 import { notFound } from "next/navigation";
 import { getSession, getCurrentYear } from "@/lib/session";
@@ -60,6 +61,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
 
   return (
     <div>
+      <AccessBeacon entity="Student profile" id={s.id} label={s.fullName} />
       <PageHeader
         title={s.fullName}
         description={[s.classLabel && `Class ${s.classLabel}`, s.rollNo && `Roll ${s.rollNo}`, `Admission no. ${s.admissionNo}`].filter(Boolean).join(" · ")}

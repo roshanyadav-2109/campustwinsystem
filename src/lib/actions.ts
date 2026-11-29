@@ -1,11 +1,15 @@
 "use server";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAuthClient } from "@/lib/supabase/server";
 import { LOCALE_COOKIE, isLocale } from "@/i18n/index";
+import { logSignInAttempt } from "@/lib/access-log";
 
 export async function signOut() {
   const supabase = await createAuthClient();
+  const { data } = await supabase.auth.getClaims().catch(() => ({ data: null }));
+  const uid = (data as { claims?: { sub?: string } } | null)?.claims?.sub ?? null;
+  if (uid) await logSignInAttempt({ headers: await headers() }, { ok: true, userId: uid, kind: "sign_out" });
   await supabase.auth.signOut();
   redirect("/login");
 }

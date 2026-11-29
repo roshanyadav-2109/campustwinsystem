@@ -1,6 +1,7 @@
 // Minimal, dependency-free XLSX writer. Builds a real .xlsx (zip of Open XML
 // parts) in the browser so class reports download as Excel — no external lib.
 // Supports several sheets per workbook (whole-school report: one per class).
+import { logDownload } from "@/lib/access-log-client";
 
 type Cell = string | number | null | undefined;
 
@@ -158,9 +159,11 @@ function saveBlob(blob: Blob, filename: string) {
 // Build the file and trigger a browser download.
 export function downloadXlsx(filename: string, headers: string[], rows: Cell[][], sheetName = "Report") {
   saveBlob(buildXlsxBlob(headers, rows, sheetName), filename);
+  logDownload("Spreadsheet", filename, { rows: rows.length });
 }
 
 // Several sheets in one workbook (e.g. whole school + one sheet per class).
 export function downloadWorkbook(filename: string, sheets: XlsxSheet[]) {
   saveBlob(buildWorkbookBlob(sheets), filename);
+  logDownload("Spreadsheet", filename, { sheets: sheets.length });
 }

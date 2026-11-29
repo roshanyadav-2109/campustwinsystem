@@ -18,6 +18,7 @@ export function roleCanOpen(role: NavRole, href: string, modules: Record<string,
 export async function guardTab(href: string): Promise<React.ReactNode | null> {
   const session = await getSession();
   if (session && roleCanOpen(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes)) return null;
+  if (session) { const { logAccess } = await import("@/lib/access-log"); await logAccess("refused", "Page", href); }
   return (
     <EmptyState
       art="no-results"

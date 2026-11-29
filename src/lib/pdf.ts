@@ -2,6 +2,7 @@
 // The page (server) describes the document as plain data — a `PdfDoc` — and a
 // button in the browser turns it into a real .pdf download. jsPDF is loaded
 // only when someone clicks, so it never weighs down the page itself.
+import { logDownload } from "@/lib/access-log-client";
 
 import { SCHOOL } from "@/lib/school";
 
@@ -89,6 +90,7 @@ export async function downloadPdf(spec: PdfDoc) {
   drawDoc(lib, spec, 1, await photoData(spec.photo));
   const name = safeFile(spec.filename);
   lib.doc.save(name.toLowerCase().endsWith(".pdf") ? name : `${name}.pdf`);
+  logDownload("PDF", name);
 }
 
 // Several documents in one file — e.g. every pupil's report card for a class.
@@ -105,6 +107,7 @@ export async function downloadPdfBook(specs: PdfDoc[], filename: string) {
   });
   const name = safeFile(filename);
   lib.doc.save(name.toLowerCase().endsWith(".pdf") ? name : `${name}.pdf`);
+  logDownload("PDF", name, { documents: specs.length });
 }
 
 // Draws one document starting on page `first` (already the current page).

@@ -552,6 +552,7 @@ const en = {
     attendanceRules: "Attendance lock and holds",
     files: "Files and storage",
     signIn: "Sign-in",
+    accessLog: "Access log",
     talk: "TALK",
     examAreas: "Exam areas",
     evaluation: "Evaluation and grading",

@@ -1,3 +1,4 @@
+import { AccessBeacon } from "@/components/access-beacon";
 import { isFinance } from "@/lib/roles";
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
@@ -46,7 +47,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
 
   try {
     if (session.role === "student" || session.role === "guardian") return await ownerScreen(session, sp);
-    if (session.isAdminScope || isFinance(session)) return await adminScreen(session, sp);
+    if (session.isAdminScope || isFinance(session)) return withBeacon(await adminScreen(session, sp));
   } catch (e) {
     if (!(e instanceof FeesNotReady)) throw e;
     return (
@@ -324,4 +325,9 @@ async function adminScreen(session: Session, sp: SP) {
       </CardBody>
     </Card>,
   );
+}
+
+// the office opening the fee ledger is recorded in the access log (0250)
+function withBeacon(screen: React.ReactNode) {
+  return <><AccessBeacon entity="Fee ledger" />{screen}</>;
 }

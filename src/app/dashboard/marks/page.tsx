@@ -1,3 +1,4 @@
+import { AccessBeacon } from "@/components/access-beacon";
 import { getT } from "@/i18n/server";
 import { getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
@@ -64,6 +65,7 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
 
   return (
     <div>
+      <AccessBeacon entity="Marks sheet" />
       <PageHeader title={t("marks.title")} />
       <MarksScopeBar years={scope.years} sectionMeta={scope.sectionMeta} assessments={assessments}
         yearId={yearId} sectionId={section.id} subjectId={subjectId} assessmentId={assessmentId} />

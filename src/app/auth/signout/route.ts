@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAuthClient } from "@/lib/supabase/server";
+import { logSignInAttempt } from "@/lib/access-log";
 
 const REASONS = new Set(["google_not_registered"]);
 
@@ -8,6 +9,9 @@ const REASONS = new Set(["google_not_registered"]);
 // behind it, so they aren't bounced between the login page and the dashboard.
 export async function GET(request: NextRequest) {
   const supabase = await createAuthClient();
+  const { data } = await supabase.auth.getClaims().catch(() => ({ data: null }));
+  const uid = (data as { claims?: { sub?: string } } | null)?.claims?.sub ?? null;
+  if (uid) await logSignInAttempt(request, { ok: true, userId: uid, kind: "sign_out" });
   await supabase.auth.signOut();
   const reason = request.nextUrl.searchParams.get("error");
   const to = new URL("/login", request.url);

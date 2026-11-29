@@ -1,3 +1,4 @@
+import { AccessBeacon } from "@/components/access-beacon";
 import { guardTab } from "@/lib/access";
 import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
@@ -101,6 +102,7 @@ export default async function ManageTeachersPage() {
   if (denied) return denied;
   return (
     <div>
+      <AccessBeacon entity="Staff member" label="Staff list" />
       <PageHeader title="Teachers and assignments" description="Staff, and who teaches which subject in which section this year." />
       {await ManageTeachersPageBody()}
     </div>

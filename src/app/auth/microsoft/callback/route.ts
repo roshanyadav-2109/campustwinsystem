@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 import { completeSignIn, readClaims, returnOrigin, type SavedSignIn } from "@/app/auth/complete-sign-in";
+import { logSignInAttempt } from "@/lib/access-log";
 import { MS_AUTHORITY, MS_CONSUMER_TENANT, MS_FILES_SCOPE } from "../ms";
 import { keepOneDrive } from "../keep-onedrive";
 
@@ -23,8 +24,9 @@ export async function GET(request: NextRequest) {
   let saved: SavedSignIn | null = null;
   try { saved = JSON.parse(request.cookies.get("ms_oauth")?.value ?? "null"); } catch { saved = null; }
 
-  const fail = (code: string, detail?: string) => {
+  const fail = async (code: string, detail?: string) => {
     if (detail) console.error("[mscb]", code, detail);
+    await logSignInAttempt(request, { ok: false, reason: code, provider: "microsoft", origin: saved?.origin });
     const res = NextResponse.redirect(new URL(`/login?error=${code}`, returnOrigin(saved, request)));
     res.cookies.delete(cookie);
     return res;

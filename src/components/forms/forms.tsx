@@ -1,4 +1,5 @@
 "use client";
+import { logDownload } from "@/lib/access-log-client";
 import { useEffect, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { when } from "@/lib/when";
@@ -217,6 +218,7 @@ export function FormResults({ formId, title, data, anonymous }: { formId: number
     const body = all.map((r) => [...(anonymous ? [] : [r.name, r.role, r.child ?? "", r.section ?? ""]), when(r.at), ...data.questions.map((q) => show(q, r.answers[q.id]))].map(esc).join(","));
     const blob = new Blob(["﻿" + [head.map(esc).join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8" });
     const el = document.createElement("a"); el.href = URL.createObjectURL(blob); el.download = `${title.replace(/[^\w\- ]+/g, "").trim() || "form"}.csv`; el.click(); URL.revokeObjectURL(el.href);
+    logDownload("Form answers", el.download, { rows: all.length });
   };
   const bar = (n: number, of: number) => (<span className="flex items-center gap-2"><span className="h-3 flex-1 rounded-sm bg-panel"><span className="block h-3 rounded-sm bg-[#0F6CBD]" style={{ width: `${of ? (100 * n) / of : 0}%` }} /></span><span className="w-16 text-right tabular text-ink-700">{n} ({of ? Math.round((100 * n) / of) : 0}%)</span></span>);
   return (

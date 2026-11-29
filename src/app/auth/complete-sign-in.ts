@@ -6,6 +6,7 @@ import { safeNext } from "@/lib/safe-next";
 import { isOwnerEmail } from "@/lib/owner";
 import { resolveLogin } from "@/lib/auth/resolve-login";
 import { slugFromHost } from "@/lib/host-slug";
+import { logSignInAttempt } from "@/lib/access-log";
 
 // The last part of "Continue with Google" and "Continue with Microsoft", shared so
 // both match a person to their CampusTwin records in exactly the same way:
@@ -65,8 +66,9 @@ type Opts = {
 export async function completeSignIn(o: Opts): Promise<NextResponse> {
   const { saved, request } = o;
   const back = returnOrigin(saved, request);
-  const fail = (code: string, detail?: string) => {
+  const fail = async (code: string, detail?: string) => {
     if (detail) console.error(`[${o.code}-cb]`, code, detail);
+    await logSignInAttempt(request, { ok: false, email: o.email, reason: `${o.code}_${code}`, provider: o.code, origin: saved.origin });
     const res = NextResponse.redirect(new URL(`/login?error=${o.code}_${code}`, back));
     res.cookies.delete(o.cookie);
     return res;
@@ -121,6 +123,7 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
     await supabase.auth.signOut();
     return fail("failed", `signin ${error?.status ?? ""} ${(error?.message ?? "").slice(0, 80)}`);
   }
+  await logSignInAttempt(request, { ok: true, email: o.email, userId: resolved.userId, provider: o.code, origin: saved.origin });
   if (o.after) {
     try { await o.after({ userId: resolved.userId, kind: resolved.primary.kind, schoolId: resolved.primary.schoolId }); }
     catch (e) { console.error(`[${o.code}-cb] after sign-in`, String(e).slice(0, 160)); }
