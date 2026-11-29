@@ -6,6 +6,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { openRegistration, registerForSemester, setHold, approveSlips } from "@/app/dashboard/courses/semester-actions";
+import { setElectiveMode, allotElectives, confirmAllotment, type Unallotted } from "@/app/dashboard/courses/options-actions";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
@@ -42,12 +43,13 @@ export function MySemesterRegistration({ semesterId, studentId, reg, onSlip, nam
 }
 
 export type BoardRow = { student_id: number; student_name: string; admission_no: string; roll_no: number | null; section_id: number; section: string; status: string; holds: string[]; office_hold: string | null;
-  late: boolean; credits: number; courses: number; groups_open: number; registered_at: string | null; approved_at: string | null; late_fine: number | null; min_credits?: number | null };
+  late: boolean; credits: number; courses: number; groups_open: number; registered_at: string | null; approved_at: string | null; late_fine: number | null; min_credits?: number | null; prereq_missing?: string | null };
 export type SectionCount = { section_id: number; section: string; total: number; open: number; held: number; registered: number; approved: number };
 const STATUS: Record<string, [string, string]> = { open: ["Not registered", "text-ink-700"], held: ["On hold", "text-[#7A4A00]"], registered: ["Waiting for approval", "text-[#0F6CBD]"], approved: ["Approved", "text-up"] };
 
 // The staff desk: open registration (office and examinations), the board, approvals, holds.
-export function RegistrationDesk({ semesterId, sections, runs, semester, summer = false }: { semesterId: number; sections: SectionCount[]; runs: boolean; summer?: boolean;
+export function RegistrationDesk({ semesterId, sections, runs, semester, summer = false, override = false, electiveMode = "choose", allottedAt = null }: { semesterId: number; sections: SectionCount[]; runs: boolean; summer?: boolean;
+  override?: boolean; electiveMode?: "choose" | "preference"; allottedAt?: string | null;
   semester: { registration_opens: string | null; registration_closes: string | null; late_until: string | null; late_fine: number | null } }) {
   const [f, setF] = useState({ opens: semester.registration_opens ?? "", closes: semester.registration_closes ?? "", late: semester.late_until ?? "", fine: semester.late_fine != null ? String(Number(semester.late_fine)) : "" });
   const [picked, setSec] = useState<number>(sections[0]?.section_id ?? 0);
@@ -71,6 +73,7 @@ export function RegistrationDesk({ semesterId, sections, runs, semester, summer 
   const router = useRouter();
   const done = (r: { ok: boolean; message?: string; error?: string }) => { setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error ?? "" }); setSel(new Set()); setTick((n) => n + 1); if (r.ok) router.refresh(); };
   const inSec = rows;
+  const approvable = (r: BoardRow) => r.status === "registered" && !r.office_hold && r.groups_open === 0 && !(r.min_credits != null && Number(r.credits) < Number(r.min_credits)) && (override || !r.prereq_missing);
   const shown = inSec.filter((r) => show === "all" || r.status === show || (show === "choose" && r.status === "registered" && r.groups_open > 0));
   const count = (s: string) => inSec.filter((r) => r.status === s).length;
   const csv = () => {
@@ -96,6 +99,7 @@ export function RegistrationDesk({ semesterId, sections, runs, semester, summer 
         <p className="text-[12px] text-ink-500">Opening adds every student of a programme to the list (running it again adds new students and keeps what is done). Students cannot register while fees are overdue (unless an extension is given), a library book is overdue or you hold them. Course choices stay open until the add/drop date.</p>
         <Button size="sm" disabled={pending || !f.closes || (f.fine.trim() !== "" && !(Number(f.fine) >= 0))} onClick={() => start(async () => done(await openRegistration(semesterId, f.opens || null, f.closes, f.late || null, f.fine ? Number(f.fine) : null)))}>{sections.length ? "Save the dates and add new students" : "Open registration"}</Button>
       </CardBody></Card>}
+      {runs && !summer && <ElectiveAllotment semesterId={semesterId} mode={electiveMode} allottedAt={allottedAt} onDone={done} />}
       {!runs && sections.length === 0 && <p className="text-ink-500">Semester registration has not opened, or none of your sections is on it.</p>}
       {sections.length > 0 && <>
         <div className="flex flex-wrap items-center gap-2">
@@ -109,17 +113,18 @@ export function RegistrationDesk({ semesterId, sections, runs, semester, summer 
         </div>
         <Card><CardBody className="overflow-x-auto p-0">
           <table className="w-full min-w-[48rem]"><thead><tr className="text-left text-[12px] text-ink-500">
-            <th className="px-3 py-2 font-normal"><input type="checkbox" aria-label="Select all waiting for approval" checked={shown.slice(0, 600).some((r) => r.status === "registered" && !r.office_hold && r.groups_open === 0 && !(r.min_credits != null && Number(r.credits) < Number(r.min_credits))) && shown.slice(0, 600).filter((r) => r.status === "registered" && !r.office_hold && r.groups_open === 0 && !(r.min_credits != null && Number(r.credits) < Number(r.min_credits))).every((r) => sel.has(r.student_id))}
-              onChange={(e) => setSel(e.target.checked ? new Set(shown.slice(0, 600).filter((r) => r.status === "registered" && !r.office_hold && r.groups_open === 0 && !(r.min_credits != null && Number(r.credits) < Number(r.min_credits))).map((r) => r.student_id)) : new Set())} /></th>
+            <th className="px-3 py-2 font-normal"><input type="checkbox" aria-label="Select all waiting for approval" checked={shown.slice(0, 600).some((r) => approvable(r)) && shown.slice(0, 600).filter((r) => approvable(r)).every((r) => sel.has(r.student_id))}
+              onChange={(e) => setSel(e.target.checked ? new Set(shown.slice(0, 600).filter((r) => approvable(r)).map((r) => r.student_id)) : new Set())} /></th>
             <th className="px-2 font-normal">Student</th><th className="px-2 font-normal">Status</th><th className="px-2 font-normal">Credits</th><th className="px-2 font-normal">Electives</th><th className="px-2 font-normal">Holds</th>{runs && <th className="px-2 font-normal" />}</tr></thead>
             <tbody>{shown.slice(0, 600).map((r) => (
               <tr key={r.student_id} className="border-t border-hair align-top">
-                <td className="px-3 py-1.5">{r.status === "registered" && !r.office_hold && r.groups_open === 0 && !(r.min_credits != null && Number(r.credits) < Number(r.min_credits)) && <input type="checkbox" aria-label={`Select ${r.student_name}`} checked={sel.has(r.student_id)} onChange={(e) => { const n = new Set(sel); if (e.target.checked) n.add(r.student_id); else n.delete(r.student_id); setSel(n); }} />}</td>
+                <td className="px-3 py-1.5">{approvable(r) && <input type="checkbox" aria-label={`Select ${r.student_name}`} checked={sel.has(r.student_id)} onChange={(e) => { const n = new Set(sel); if (e.target.checked) n.add(r.student_id); else n.delete(r.student_id); setSel(n); }} />}</td>
                 <td className="px-2 py-1.5"><b>{r.student_name}</b><span className="block text-[11px] text-ink-500">{r.admission_no} · {r.section}{r.roll_no ? ` · roll ${r.roll_no}` : ""}</span></td>
                 <td className={`px-2 py-1.5 ${STATUS[r.status]?.[1] ?? ""}`}>{STATUS[r.status]?.[0] ?? r.status}{r.late ? <span className="text-[#7A4A00]"> (late{r.late_fine ? `, Rs ${Number(r.late_fine)} billed` : ""})</span> : null}</td>
                 <td className={`px-2 py-1.5 tabular ${r.min_credits != null && Number(r.credits) < Number(r.min_credits) ? "text-down" : ""}`}>{Number(r.credits)}{r.min_credits != null && Number(r.credits) < Number(r.min_credits) ? ` (needs ${Number(r.min_credits)})` : ""}</td>
                 <td className="px-2 py-1.5">{r.groups_open > 0 ? <span className="text-[#7A4A00]">{r.groups_open} not chosen</span> : r.courses ? "chosen" : ""}</td>
-                <td className="px-2 py-1.5 text-[12px] text-ink-700">{[r.office_hold ? `Office: ${r.office_hold}` : "", ...r.holds.filter((h) => !h.startsWith("Office hold"))].filter(Boolean).join("; ")}</td>
+                <td className="px-2 py-1.5 text-[12px] text-ink-700">{[r.office_hold ? `Office: ${r.office_hold}` : "", ...r.holds.filter((h) => !h.startsWith("Office hold"))].filter(Boolean).join("; ")}
+                  {r.prereq_missing ? <span className="block text-[#7A4A00]">Prerequisite missing: {r.prereq_missing}{override ? "" : " (the office approves)"}</span> : null}</td>
                 {runs && <td className="px-2 py-1.5"><span className="flex flex-wrap items-center gap-1">
                   {(r.status === "open" || r.status === "held") && <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => done(await registerForSemester(r.student_id, semesterId)))}>Register</Button>}
                   {r.office_hold ? <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => done(await setHold(semesterId, r.student_id, null)))}>Release hold</Button>
@@ -131,5 +136,37 @@ export function RegistrationDesk({ semesterId, sections, runs, semester, summer 
         {shown.length > 600 && <p className="text-[12px] text-ink-500">Showing 600 of {shown.length}: choose a section or download the spreadsheet.</p>}
       </>}
     </div>
+  );
+}
+
+// Electives chosen directly, or ranked by students and allotted here (by CGPA or by who ranked first), then confirmed.
+function ElectiveAllotment({ semesterId, mode, allottedAt, onDone }: { semesterId: number; mode: "choose" | "preference"; allottedAt: string | null; onDone: (r: { ok: boolean; message?: string; error?: string }) => void }) {
+  const [pending, start] = useTransition();
+  const [left, setLeft] = useState<{ count: number; rows: Unallotted[] } | null>(null);
+  return (
+    <Card><CardHeader title="Electives" /><CardBody className="space-y-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-1.5"><input type="radio" name="elective-mode" checked={mode === "choose"} disabled={pending} onChange={() => start(async () => onDone(await setElectiveMode(semesterId, "choose")))} />Students choose (first come, while seats last)</label>
+        <label className="flex items-center gap-1.5"><input type="radio" name="elective-mode" checked={mode === "preference"} disabled={pending} onChange={() => start(async () => onDone(await setElectiveMode(semesterId, "preference")))} />Students rank, seats are allotted</label>
+      </div>
+      {mode === "preference" && (allottedAt
+        ? <div className="flex flex-wrap items-center gap-2"><span className="text-up">Allotment confirmed {dmy(allottedAt)}.</span><span className="text-ink-500">Change single students by choosing for them in Electives and approvals.</span>
+            <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => onDone(await confirmAllotment(semesterId, false)))}>Reopen</Button></div>
+        : <>
+          <p className="text-[12px] text-ink-500">Students registered for the semester rank the courses of each choice group. Allot when registration closes: students go in order (highest CGPA first, or who ranked first) and each gets their best-ranked course with a seat left and its prerequisites met. Run it again after any change; it replaces only its own earlier allotments. Confirm when it is final.</p>
+          <div className="flex flex-wrap gap-2">
+            {(["cgpa", "first_come"] as const).map((m) => <Button key={m} size="sm" variant={m === "cgpa" ? "primary" : "subtle"} disabled={pending} onClick={() => start(async () => {
+              const r = await allotElectives(semesterId, m);
+              onDone(r.ok ? { ok: true, message: r.message } : { ok: false, error: r.error });
+              if (r.ok) setLeft({ count: r.count, rows: r.unallotted });
+            })}>{m === "cgpa" ? "Allot by CGPA" : "Allot by who ranked first"}</Button>)}
+            <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => onDone(await confirmAllotment(semesterId, true)))}>Confirm the allotment</Button>
+          </div>
+          {left && left.count > 0 && <div className="rounded-sm border border-hair p-2 text-[12px]">
+            <p className="font-medium text-[#7A4A00]">Still without a course ({left.count}{left.count > left.rows.length ? `, first ${left.rows.length} shown` : ""})</p>
+            <ul>{left.rows.map((u) => <li key={`${u.student_id}-${u.group}`}>{u.name} ({u.admission_no}), {u.group}: {u.ranked ? "every ranked course is full or needs a prerequisite" : "did not rank"}</li>)}</ul>
+          </div>}
+        </>)}
+    </CardBody></Card>
   );
 }

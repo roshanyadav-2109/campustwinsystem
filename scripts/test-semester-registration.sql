@@ -82,7 +82,7 @@ begin
   begin perform public.register_course(s.id, v_stu, v_el); raise exception 'FAIL changed after approval'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
   -- a late registration is charged the late fee as a bill
-  select r.student_id into v_stu2 from public.semester_registration r where r.semester_id = s.id and r.status = 'open' and r.student_id <> v_stu
+  select r.student_id into v_stu2 from public.semester_registration r where r.semester_id = s.id and r.status = 'open' and r.student_id <> v_stu and not exists (select 1 from public.profile p where p.student_id = r.student_id)
     and public.overdue_fees(r.student_id, (now() at time zone 'Asia/Kolkata')::date) = 0
     and not exists (select 1 from public.library_issue i where i.student_id = r.student_id and i.returned_on is null and i.due_on < current_date) limit 1;
   if v_stu2 is not null then

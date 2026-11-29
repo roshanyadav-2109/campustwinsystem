@@ -36,17 +36,20 @@ export async function addCourse(input: { programmeId: number; semester: string; 
   if (!input.code.trim() || !input.name.trim() || !/^\d{1,2}(\.\d)?$/.test(input.credits) || !/^\d{1,2}$/.test(input.semester)) return { ok: false, error: "Give code, name, credits and semester." };
   const supabase = await createClient();
   const { data: prog } = await supabase.from("programme" as never).select("department_id").eq("id", input.programmeId).maybeSingle();
-  const { data: c, error } = await supabase.from("course" as never).insert({ department_id: (prog as { department_id: number | null } | null)?.department_id ?? null,
-    code: input.code.trim().toUpperCase().slice(0, 16), name: input.name.trim().slice(0, 120), kind: input.kind,
+  // a course code already in use is the same course offered to this programme too (a shared elective)
+  const code = input.code.trim().toUpperCase().slice(0, 16);
+  const { data: existing } = await supabase.from("course" as never).select("id").eq("code", code).maybeSingle();
+  const { data: c, error } = existing ? { data: existing, error: null } : await supabase.from("course" as never).insert({ department_id: (prog as { department_id: number | null } | null)?.department_id ?? null,
+    code, name: input.name.trim().slice(0, 120), kind: input.kind,
     lecture: Number(input.l) || 0, tutorial: Number(input.t) || 0, practical: Number(input.p) || 0, credits: Number(input.credits) } as never).select("id").single();
   if (error || !c) return { ok: false, error: msg(error, "Could not add the course.") };
   const seats = input.seats && /^\d{1,4}$/.test(input.seats) ? Number(input.seats) : null;
   const { error: e2 } = await supabase.from("programme_course" as never).insert({ programme_id: input.programmeId, course_id: (c as { id: number }).id, semester_no: Number(input.semester), elective_group: input.group.trim().slice(0, 30) || null, seat_limit: seats } as never);
   if (e2) {
-    await supabase.from("course" as never).delete().eq("id", (c as { id: number }).id);   // no orphan course
+    if (!existing) await supabase.from("course" as never).delete().eq("id", (c as { id: number }).id);   // no orphan course
     return { ok: false, error: msg(e2, "Could not place the course.") };
   }
-  revalidatePath(PATH); return { ok: true, message: "Course added." };
+  revalidatePath(PATH); return { ok: true, message: existing ? "The existing course is now offered here too." : "Course added." };
 }
 
 export async function removeFromProgramme(id: number): Promise<R> {
@@ -87,4 +90,29 @@ export async function setIntake(programmeId: number, intake: string): Promise<R>
   const { error } = await supabase.from("programme" as never).update({ intake: intake.trim() ? Number(intake) : null } as never).eq("id", programmeId);
   if (error) return { ok: false, error: msg(error, "Could not save.") };
   revalidatePath(PATH); return { ok: true, message: "Intake saved." };
+}
+
+// one seat limit for a course across every programme that offers it (empty: each programme's own limit)
+export async function setSharedSeats(courseId: number, seats: string): Promise<R> {
+  if (!(await office())) return { ok: false, error: "Only the office can change programmes." };
+  if (seats.trim() && !/^\d{1,4}$/.test(seats.trim())) return { ok: false, error: "Seats are a whole number." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_course_shared_seats" as never, { p_course: courseId, p_limit: seats.trim() ? Number(seats) : null } as never);
+  if (error) return { ok: false, error: msg(error, "Could not save.") };
+  revalidatePath(PATH); return { ok: true, message: seats.trim() ? `Shared limit: ${Number(seats)} seats across programmes.` : "Each programme's own seat limit applies." };
+}
+export async function addPrerequisite(courseId: number, needsId: number, kind: "passed" | "taken"): Promise<R> {
+  if (!(await office())) return { ok: false, error: "Only the office can change programmes." };
+  if (!courseId || !needsId) return { ok: false, error: "Choose both courses." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_course_prerequisite" as never, { p_course: courseId, p_needs: needsId, p_kind: kind } as never);
+  if (error) return { ok: false, error: msg(error, "Could not save.") };
+  revalidatePath(PATH); return { ok: true, message: "Prerequisite saved." };
+}
+export async function removePrerequisite(id: number): Promise<R> {
+  if (!(await office())) return { ok: false, error: "Only the office can change programmes." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_course_prerequisite" as never, { p_id: id } as never);
+  if (error) return { ok: false, error: msg(error, "Could not remove.") };
+  revalidatePath(PATH); return { ok: true, message: "Removed." };
 }
