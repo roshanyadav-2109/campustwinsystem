@@ -64,7 +64,8 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   }
 
   const isOffice = session.staffRole === "office";
-  const isPrincipal = session.staffRole === "principal";
+  // the head of the institution (Management) reads the library the way the principal does: read-only
+  const isPrincipal = session.staffRole === "principal" || session.staffRole === "management";
   const member: MemberRef | null = session.studentId
     ? { kind: "student", id: session.studentId }
     : session.staffId ? { kind: "staff", id: session.staffId } : null;
