@@ -31,7 +31,7 @@ export async function WhoToContactCard({ session }: { session: Session }) {
   return (
     <section className="mt-6" aria-label="Who to contact">
       <Card>
-        <CardHeader title="Who to contact" action={<Link href="/dashboard/contacts" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">See all</Link>} />
+        <CardHeader title="Who to contact" action={<span className="flex gap-3"><Link href="/dashboard/contacts?view=chart" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">See the full chart</Link><Link href="/dashboard/contacts" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">See all</Link></span>} />
         <CardBody>
           {top.length > 0 && (
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

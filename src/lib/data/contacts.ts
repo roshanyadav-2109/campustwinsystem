@@ -59,3 +59,26 @@ export function topContacts(all: Contact[], staff: boolean, n = 6): Contact[] {
     return true;
   }).slice(0, n);
 }
+
+// ---- the whole hierarchy chart (0268) ----
+export type ChartNode = {
+  tier: "top" | "head" | "office" | "academic" | "class" | "faculty" | "campus";
+  grp: string; role: string; access: string; handles: string; person: string; staff_id: number; photo: string | null;
+  dept_id: number | null; dept: string | null; faculty_unit: string | null; section_id: number | null; section: string | null;
+  campus: string | null; campus_id: number | null; university_level: boolean; sort: number;
+  work_email: string | null; work_phone: string | null; office_room: string | null; hours: string | null;
+};
+async function loadChart(): Promise<ChartNode[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("contact_chart" as never);
+  return ((data ?? []) as ChartNode[]).map((r) => ({
+    ...r, staff_id: Number(r.staff_id), sort: Number(r.sort),
+    dept_id: r.dept_id == null ? null : Number(r.dept_id), section_id: r.section_id == null ? null : Number(r.section_id),
+    campus_id: r.campus_id == null ? null : Number(r.campus_id),
+  }));
+}
+// the same for everyone at an institution (staff, students, parents): kept a minute per institution
+const chartCache = isolateCache<number, ChartNode[]>(60_000, () => loadChart());
+export async function getChart(session: Session): Promise<ChartNode[]> {
+  return chartCache(session.schoolId);
+}
