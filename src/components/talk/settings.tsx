@@ -48,7 +48,7 @@ function General({ s, onSaved }: { s: Settings; onSaved: () => Promise<void> }) 
       <CardHeader title="Name and who takes part" />
       <CardBody className="space-y-3 pt-3 text-[14px]">
         <label className="block"><span className="text-[13px] font-medium text-ink-700">Name</span>
-          <Input className="mt-1 h-9 max-w-xs" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+          <Input className="mt-1 h-9 max-w-xs" aria-label="TALK name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           <span className="mt-1 block text-[12px] text-ink-500">Shown in the menu and at the top of the forum. Suggested: {s.space.default_name}</span>
         </label>
         <label className="block"><span className="text-[13px] font-medium text-ink-700">Description (optional)</span>
