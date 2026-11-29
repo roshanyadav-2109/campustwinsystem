@@ -1,7 +1,26 @@
 import { createClient } from "@/lib/supabase/server";
+import { getSession } from "@/lib/session";
 
-// School-wide KPIs for the principal dashboard (RLS-scoped).
+// The school-wide numbers read the whole year's marks and attendance (well over 100,000 rows), so one
+// answer is kept for a minute per institution and year in this server copy. Only an answer the database
+// actually gave (to the principal or office) is kept; anyone else gets nothing back and nothing is stored.
+type Overview = Awaited<ReturnType<typeof readSchoolOverview>>;
+const overviewKept = new Map<string, { at: number; value: Overview }>();
 export async function getSchoolOverview(yearId: number) {
+  const session = await getSession();
+  if (!session?.isAdminScope) return readSchoolOverview(yearId);
+  const key = `${session?.schoolId ?? 0}:${yearId}`;
+  const hit = overviewKept.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.value;
+  const value = await readSchoolOverview(yearId);
+  if (value.found) {
+    overviewKept.set(key, { at: Date.now(), value });
+    if (overviewKept.size > 200) overviewKept.delete(overviewKept.keys().next().value as string);
+  }
+  return value;
+}
+
+async function readSchoolOverview(yearId: number) {
   const supabase = await createClient();
   const [{ data: ov }, { data: cls }] = await Promise.all([
     supabase.rpc("school_overview", { p_year: yearId }),
@@ -11,6 +30,7 @@ export async function getSchoolOverview(yearId: number) {
     | { students: number; avg_percent: number | null; attendance_pct: number | null; slippage: number }
     | undefined;
   return {
+    found: !!o,
     students: Number(o?.students ?? 0),
     avg: o?.avg_percent == null ? null : Number(o.avg_percent),
     attendancePct: o?.attendance_pct == null ? null : Number(o.attendance_pct),
