@@ -37,7 +37,10 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
   }
 
   const sp = await searchParams;
-  const view = (Array.isArray(sp.view) ? sp.view[0] : sp.view) ?? "visitors";
+  // early pick-ups and medicines are for schools; colleges and universities keep visitors and the health room
+  const schoolOnly = !session?.school.higherEd;
+  const asked = (Array.isArray(sp.view) ? sp.view[0] : sp.view) ?? "visitors";
+  const view = !schoolOnly && (asked === "passes" || asked === "medicines") ? "visitors" : asked;
   const tab = (v: string, label: string) => <Link href={`?view=${v}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${view === v ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>{label}</Link>;
   let body;
   if (view === "passes") {
@@ -61,8 +64,8 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
   }
   return (
     <div className="space-y-4">
-      <PageHeader title="Front desk" description="Visitors in and out, early pick-ups and the health room. Parents are told about pick-ups, health visits and medicines given." />
-      <div className="flex gap-1.5">{tab("visitors", "Visitors")}{tab("passes", "Gate passes")}{tab("health", "Health room")}{tab("medicines", "Medicines")}</div>
+      <PageHeader title="Front desk" description={schoolOnly ? "Visitors in and out, early pick-ups and the health room. Parents are told about pick-ups, health visits and medicines given." : "Visitors in and out, and the health room."} />
+      <div className="flex gap-1.5">{tab("visitors", "Visitors")}{schoolOnly && tab("passes", "Gate passes")}{tab("health", "Health room")}{schoolOnly && tab("medicines", "Medicines")}</div>
       {body}
     </div>
   );

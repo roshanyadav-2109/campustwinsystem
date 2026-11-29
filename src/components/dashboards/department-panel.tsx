@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import Link from "@/components/ui/hover-link";
+import { DepartmentNumbers, DepartmentTiles } from "@/components/dashboards/higher-ed/panels";
 import { createClient } from "@/lib/supabase/server";
 import type { Session } from "@/lib/session";
 import { CiaSignoff } from "@/components/dashboards/cia-signoff";
@@ -6,7 +8,8 @@ import { LeaveSteps, type LeaveStep } from "@/components/dashboards/leave-steps"
 
 // Home for a Head of Department, Dean or Programme Coordinator: what waits in
 // their department, faculty or programme. Counts come through the database's
-// scope rules, so they only ever cover the person's own area.
+// scope rules, so they only ever cover the person's own area. The real numbers
+// (attendance shortage, pass rates, coverage, faculty) come from he_department_summary (0251).
 export async function DepartmentPanel({ session }: { session: Session }) {
   const supabase = await createClient();
   const { data: sem } = await supabase.from("semester" as never).select("id").eq("is_current", true).maybeSingle();
@@ -24,8 +27,6 @@ export async function DepartmentPanel({ session }: { session: Session }) {
   const tiles = [
     { href: "/dashboard/courses", n: waiting ?? 0, label: "Course choices waiting for approval" },
     { href: "/dashboard/relaxations", n: approvals, label: "Relaxations waiting for you" },
-    { href: "/dashboard/lectures", n: sections.length, label: "Sections (attendance shortage)" },
-    { href: "/dashboard/results", n: sections.length, label: "Sections (results preview)" },
   ];
   return (
     <section className="mb-4 rounded-md border border-hair bg-surface p-4">
@@ -37,8 +38,10 @@ export async function DepartmentPanel({ session }: { session: Session }) {
             <div className="text-[12px] text-ink-700">{t.label}</div>
           </Link>
         ))}
+        <Suspense fallback={null}><DepartmentTiles /></Suspense>
       </div>
       {sections.length > 0 && <p className="mt-3 text-[12px] text-ink-500">{sections.map((s) => s.label).join(", ")}</p>}
+      <Suspense fallback={<div className="mt-4 h-24 animate-pulse rounded-sm bg-panel" />}><DepartmentNumbers dean={session.accessTypes.includes("dean")} /></Suspense>
       <LeaveSteps rows={(leaveSteps ?? []) as unknown as LeaveStep[]} />
       <CiaSignoff semesterId={semId} rows={(cia ?? []) as unknown as { section_id: number; section_label: string; subject_id: number; subject_name: string; signed: boolean }[]} />
     </section>
