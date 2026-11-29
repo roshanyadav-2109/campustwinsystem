@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { startHomeworkUpload, finishHomeworkUpload, deleteHomeworkFile, disconnectMyDrive } from "@/app/dashboard/homework/file-actions";
+import { OfficePreview } from "@/components/homework/office-preview";
 import { KINDS, KIND_SHORT, acceptFor, fmtSize, kindOf, mimeOf, type Kind } from "@/lib/files/kinds";
 
 export type ClientFilePolicy = {
@@ -135,6 +136,7 @@ function Preview({ file, onClose }: { file: ShownFile; onClose: () => void }) {
   else if (file.kind === "image" && SHOWABLE_IMAGE.test(file.name)) body = <img src={src} alt={file.name} className="mx-auto max-h-full max-w-full object-contain" />;
   else if (file.kind === "video") body = <video src={src} controls controlsList="nodownload" className="mx-auto max-h-full max-w-full" />;
   else if (file.kind === "audio") body = <audio src={src} controls controlsList="nodownload" className="mx-auto mt-10 w-full max-w-md" />;
+  else if (file.kind === "word" || file.kind === "excel" || file.kind === "powerpoint") body = <OfficePreview id={file.id} kind={file.kind} name={file.name} />;
   else body = (
     <div className="mx-auto mt-16 max-w-sm text-center text-[14px] text-ink-700">
       <p>This file can&apos;t be previewed here. Download it to open it.</p>

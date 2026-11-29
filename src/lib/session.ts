@@ -88,6 +88,8 @@ export type SchoolBrand = {
 // which verifies the JWT locally against the cached signing key — no auth-server
 // round trip (the proxy has already refreshed the cookie if it had expired).
 // The school, staff, parent and student details read with a login or membership.
+// "none" means the institution chose to show no logo (the monogram is shown instead).
+const realLogo = (u: string | null | undefined): string | null => (u && u.trim() && u.trim() !== "none" ? u.trim() : null);
 const PROFILE_JOINS = "school:school_id(slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id), staff:staff_id(role, email, teacher_allotment(academic_year_id, is_class_teacher), staff_position(school_id, starts_on, ends_on, title:title_id(access_type, scope_level), school:school_id(university_id))), guardian:guardian_id(email), student:student_id(email)";
 
 export const getSession = cache(async (): Promise<Session | null> => {
@@ -190,7 +192,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     shortName: sc?.short_name ?? null,
     place: sc?.place ?? null,
     monogram: sc?.monogram ?? null,
-    logoUrl: sc?.logo_url ?? null,
+    logoUrl: realLogo(sc?.logo_url),
     loginImageUrl: sc?.login_image_url ?? null,
     loginVideoId: sc?.login_video_id ?? null,
     primaryColor: sc?.primary_color ?? "#0F6CBD",
@@ -216,7 +218,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     if (a) {
       school = {
         slug: a.slug, name: a.name, shortName: a.short_name, place: a.place, monogram: a.monogram,
-        logoUrl: a.logo_url, loginImageUrl: a.login_image_url, loginVideoId: a.login_video_id,
+        logoUrl: realLogo(a.logo_url), loginImageUrl: a.login_image_url, loginVideoId: a.login_video_id,
         primaryColor: a.primary_color ?? "#0F6CBD", modules: (a.modules as SchoolModules) ?? {}, status: a.status ?? "active",
         edition: editionOf(a),
         higherEd: isHigherEd(editionOf(a)),
@@ -240,7 +242,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
         name: uni.name,
         slug: uni.slug,
         shortName: uni.short_name ?? null,
-        logoUrl: uni.logo_url ?? null,
+        logoUrl: realLogo(uni.logo_url),
         primaryColor: uni.primary_color ?? "#0F6CBD",
       };
     }

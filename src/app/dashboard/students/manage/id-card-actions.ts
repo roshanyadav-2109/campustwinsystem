@@ -71,7 +71,7 @@ export async function prepareIdCards(input: { sectionId?: number; studentId?: nu
   return {
     ok: true,
     sheet: {
-      school: { name: s.name ?? "", place: s.place ?? null, phone: s.phone ?? null, logoUrl: s.logo_url ?? null, color: s.primary_color || "#0F6CBD", signatory: s.signatory_title || "Principal" },
+      school: { name: s.name ?? "", place: s.place ?? null, phone: s.phone ?? null, logoUrl: s.logo_url && s.logo_url.trim() !== "none" ? s.logo_url : null, color: s.primary_color || "#0F6CBD", signatory: s.signatory_title || "Principal" },
       yearName: year.name,
       classWord: wordsFor(session.school.edition).groupParent,
       cards: rows.map((r) => ({
