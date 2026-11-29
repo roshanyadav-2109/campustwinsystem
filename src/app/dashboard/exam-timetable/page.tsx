@@ -20,7 +20,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
   const denied = await guardTab(PATH);
   if (denied) return denied;
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
-  if (!session || !year) return <EmptyState art="error" title="No current school year is set" />;
+  if (!session || !year) return <EmptyState art="error" title="No current academic year is set" hint="The office sets the academic year in Settings." />;
   const supabase = await createClient();
   const verifyBase = `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
 
@@ -49,10 +49,10 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
       ...suppP.filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i).map((x) => ({ ...x, class_id: null, subject: { name: x.subject_name } }) as PaperView), ...repeatP];
     return (
       <div className="space-y-4">
-        <PageHeader title="Exam timetable" description="Date sheets the school has published, and admit cards to download." />
+        <PageHeader title="Exam timetable" description={session.school.higherEd ? "Exam timetables the exam section has published, exam registration, and hall tickets to download." : "Date sheets the school has published, and admit cards to download."} />
         {children.map((c, i) => <MyExamPeriod key={c.id} studentId={c.id} name={children.length > 1 ? c.name : undefined} offers={offers[i]} />)}
         {sessions.length === 0 || children.length === 0
-          ? <EmptyState art="nothing-yet" title="No exam timetable yet" hint="When the school publishes a date sheet, it appears here." />
+          ? <EmptyState art="nothing-yet" title="No exam timetable yet" hint={session.school.higherEd ? "When the exam section publishes the timetable, it appears here with your hall ticket." : "When the school publishes a date sheet, it appears here."} />
           : <FamilyExams sessions={sessions} papers={papers} children={children} school={session.school.name} verifyBase={verifyBase} />}
       </div>
     );

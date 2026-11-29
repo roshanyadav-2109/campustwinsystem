@@ -33,13 +33,13 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
       ch: (await supabase.rpc("course_changes" as never, { p_student: k.id, p_semester: s.id } as never)).data as unknown as CourseChanges | null })));
     const shown = regs.filter((x) => x.r);
     return (<div className="space-y-4"><PageHeader title="Semester registration" description="Your children's registration for this semester. You can register for them; electives are chosen by the student." />
-      {shown.length === 0 ? <EmptyState art="nothing-yet" title="No semester registration open" /> : shown.map(({ k, r }) => <MySemesterRegistration key={k.id} semesterId={s.id} studentId={k.id} reg={r!} name={k.full_name} />)}
+      {shown.length === 0 ? <EmptyState art="nothing-yet" title="No semester registration open" hint="Registration opens when the office starts it for your semester. You get a notification when it does." /> : shown.map(({ k, r }) => <MySemesterRegistration key={k.id} semesterId={s.id} studentId={k.id} reg={r!} name={k.full_name} />)}
       {regs.map(({ k, ch }) => ch ? <RepeatAndWithdraw key={`ch-${k.id}`} semesterId={s.id} studentId={k.id} data={ch} /> : null)}</div>);
   }
   if (session?.role === "student" && session.studentId) {
     const { data: mine } = await supabase.rpc("student_semester" as never, { p_student: session.studentId, p_semester: s.id } as never);
     const st = ((mine ?? []) as unknown as { programme_id: number; semester_no: number }[])[0];
-    if (!st) return (<div><PageHeader title="My courses" /><EmptyState art="nothing-yet" title="Your programme is not set up yet" /></div>);
+    if (!st) return (<div><PageHeader title="My courses" /><EmptyState art="nothing-yet" title="Your programme is not set up yet" hint="Ask the office to add you to your programme and semester." /></div>);
     const [pcs, regs, rej, prefData] = await Promise.all([
       supabase.from("programme_course" as never).select("id, elective_group, seat_limit, course:course_id(id, code, name, kind, credits, shared_seat_limit)").eq("programme_id", st.programme_id).eq("semester_no", st.semester_no),
       supabase.from("course_registration" as never).select("programme_course_id, status").eq("semester_id", s.id).eq("student_id", session.studentId).neq("status", "dropped"),

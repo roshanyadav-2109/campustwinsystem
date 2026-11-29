@@ -20,7 +20,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
   const supabase = await createClient();
   const { data: semData } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on").eq("is_current", true).maybeSingle();
   const sem = semData as unknown as { id: number; kind: string; starts_on: string; ends_on: string } | null;
-  if (!session || !year || !sem) return (<div><PageHeader title="Lectures" /><EmptyState art="nothing-yet" title="No current semester" /></div>);
+  if (!session || !year || !sem) return (<div><PageHeader title="Lectures" /><EmptyState art="nothing-yet" title="No current semester" hint="The office marks the current semester in Settings → Programmes and courses." /></div>);
   const { data: sch } = await supabase.from("school").select("attendance_minimum, attendance_lock_mode, attendance_edit_days" as "id").eq("id", session.schoolId).maybeSingle();
   const rules = sch as unknown as { attendance_minimum: number; attendance_lock_mode: string; attendance_edit_days: number } | null;
   const minimum = Number(rules?.attendance_minimum ?? 75);
@@ -61,7 +61,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     const { data: scoped } = await supabase.rpc("my_scope_sections" as never);
     for (const x of (scoped ?? []) as unknown as { id: number; label: string }[]) if (!sections.some((o) => o.id === x.id)) sections.push({ id: x.id, label: x.label, subjects: [] });
   }
-  if (!sections.length) return (<div className="space-y-4"><PageHeader title="Lectures" /><Link href="/dashboard/lectures/backlog" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Backlog classes</Link><EmptyState art="no-sections" title="No sections to show" /></div>);
+  if (!sections.length) return (<div className="space-y-4"><PageHeader title="Lectures" /><Link href="/dashboard/lectures/backlog" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Backlog classes</Link><EmptyState art="no-sections" title="No sections to show" hint="Your lectures appear here once the office assigns you courses for this semester." /></div>);
   // electives this teacher takes across sections: one roster for the whole course
   const { data: elData } = await supabase.rpc("my_elective_courses" as never);
   const electives = (elData ?? []) as unknown as { subject_id: number; subject_name: string; sections: number }[];

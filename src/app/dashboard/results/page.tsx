@@ -58,7 +58,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
         <MyBacklogs studentId={sid} backlogs={backlogs} attempts={attempts} open={(openData ?? []) as unknown as { session_id: number; session_name: string; for_semester_id: number; fee_per_course: number | null; registration_closes: string | null }[]}
           applied={(appliedData ?? []) as unknown as { id: number; session_id: number; session_name: string; course_id: number; course_code: string; status: string; fee_due: number | null }[]}
           standing={((standData ?? []) as unknown as { cgpa: number | null; credits_earned: number; backlogs: number }[])[0] ?? null} />
-        {cards.length === 0 ? (held.length ? null : <EmptyState art="no-marks" title="No results published yet" />) : <MyResults cards={cards} verifyBase={verifyBase} signers={signers}
+        {cards.length === 0 ? (held.length ? null : <EmptyState art="no-marks" title="No results published yet" hint="Semester results appear here as soon as the exam section publishes them. You get a notification too." />) : <MyResults cards={cards} verifyBase={verifyBase} signers={signers}
           studentId={sid} open={(openData ?? []) as unknown as OpenExam[]} windowDays={rules?.reval_window_days ?? 15} revalFee={rules?.reval_fee ?? null} retotalFee={rules?.retotal_fee ?? null} photocopyFee={rules?.photocopy_fee ?? null}
           requested={((reqData ?? []) as unknown as (RequestView & { invoice: { status: string } | null })[]).map((r) => ({ ...r, fee_pending: !!r.invoice && (r.invoice.status === "due" || r.invoice.status === "part") }))} />}
       </div>
@@ -67,14 +67,14 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
 
   const { data: semData } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on, is_current").in("kind", ["odd", "even"]).order("starts_on", { ascending: false }).limit(12);
   const sems = (semData ?? []) as unknown as { id: number; kind: string; starts_on: string; ends_on: string; is_current: boolean }[];
-  if (!sems.length) return (<div><PageHeader title="Results" /><EmptyState art="nothing-yet" title="No semesters yet" /></div>);
+  if (!sems.length) return (<div><PageHeader title="Results" /><EmptyState art="nothing-yet" title="No semesters yet" hint="The office sets up semesters in Settings → Programmes and courses." /></div>);
   const semId = Number(one(sp.semester)) || sems[0].id;
   const scope = await getStaffScope();
   const own = scope.isAdmin ? scope.sections.map((s) => ({ id: s.id, label: `${s.class_name}-${s.name}` })) : scope.sectionMeta.filter((m) => m.isClassTeacher).map((m) => ({ id: m.id, label: m.label }));
   // Heads of Department, Deans and coordinators: their department's sections too
   const { data: scoped } = scope.isAdmin ? { data: [] } : await supabase.rpc("my_scope_sections" as never);
   const sections = [...own, ...((scoped ?? []) as unknown as { id: number; label: string }[]).filter((x) => !own.some((o) => o.id === x.id))];
-  if (!sections.length) return (<div><PageHeader title="Results" /><EmptyState art="no-sections" title="No sections to show" /></div>);
+  if (!sections.length) return (<div><PageHeader title="Results" /><EmptyState art="no-sections" title="No sections to show" hint="Results show for the sections you are section in-charge of, or your department's sections if you head one." /></div>);
   const sectionId = Number(one(sp.section)) || sections[0].id;
   const section = sections.find((s) => s.id === sectionId) ?? sections[0];
   const { data: prev, error } = await supabase.rpc("compute_course_results" as never, { p_semester: semId, p_section: section.id } as never);
