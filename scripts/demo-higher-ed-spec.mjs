@@ -68,6 +68,7 @@ export const SPECS = [
   staff(MER, m("classadvisor"), 258, [{ title: "Class Advisor" }]),
   staff(MER, m("mentor"), 261, [{ title: "Mentor" }]),
   staff(MER, m("classteacher"), 271),
+  staff(MER, m("deanstudents"), 264, [{ title: "Dean of Students" }]),
   staff(MER, m("warden"), 262, [{ title: "Warden" }]),
   staff(MER, m("librarian"), 263, [{ title: "Librarian" }]),
   { kind: "student", school: MER, email: m("student"), studentId: 3108 },
@@ -99,4 +100,48 @@ export const TALK_POSTS = [
     title: "Mock interviews for final years on Friday", body: "The department is running mock technical interviews on Friday from 10 am in Seminar Hall 2. Bring your resume." },
   { slug: "meridian", email: m("hod"), category: 3, campuses: [], tags: ["syllabus"],
     title: "Revised syllabus for Machine Design is up", body: "Unit 4 now covers gears in more depth. The updated syllabus is in the course resources." },
+];
+
+// Transport (owner asked 29 Nov 2026): a small bus network per institution so the whole
+// transport module can be tried — buses, routes with stops near the campus, crew, riders,
+// a route fee, and a few finished trips. `login` marks the crew member who gets a demo login.
+const crew = (name, role, email = null) => ({ name, role, email });
+export const TRANSPORT = [
+  {
+    school: WB, year: 12, place: "Jaipur",
+    buses: [
+      { code: "WB-BUS-01", reg: "RJ 14 PB 2101", capacity: 40, driver: crew("Mr. Ramesh Saini", "driver", w("driver1")), conductor: crew("Mr. Kailash Meena", "conductor", w("conductor")) },
+      { code: "WB-BUS-02", reg: "RJ 14 PB 2102", capacity: 40, driver: crew("Mr. Suresh Gurjar", "driver", w("driver2")), conductor: crew("Mr. Mahesh Jangid", "conductor", w("conductor2")) },
+      { code: "WB-BUS-03", reg: "RJ 14 PB 2103", capacity: 32, spare: true },
+    ],
+    routes: [
+      { code: "N1", name: "Malviya Nagar — Jagatpura", fee: 18000, bus: "WB-BUS-01", stops: [
+        ["Malviya Nagar Sector 7", 26.8531, 75.8122, "07:10", "16:20"], ["Gaurav Tower", 26.8543, 75.8061, "07:18", "16:12"],
+        ["Jawahar Circle", 26.8418, 75.8017, "07:26", "16:04"], ["Jagatpura Phatak", 26.8273, 75.8441, "07:36", "15:54"],
+        ["North Campus Gate", 26.8165, 75.8606, "07:50", "15:40"]] },
+      { code: "N2", name: "Vaishali Nagar — Mansarovar", fee: 20000, bus: "WB-BUS-02", stops: [
+        ["Vaishali Nagar Amrapali Circle", 26.9115, 75.7429, "07:00", "16:30"], ["Queens Road", 26.8993, 75.7537, "07:10", "16:20"],
+        ["Mansarovar Metro", 26.8794, 75.7488, "07:20", "16:10"], ["Tonk Phatak", 26.8770, 75.8013, "07:32", "15:58"],
+        ["North Campus Gate", 26.8165, 75.8606, "07:50", "15:40"]] },
+    ],
+    riders: { N1: [3733, 3734, 3735, 3736, 3737, 3738, 3739, 3740, 3741, 3742], N2: [3743, 3744, 3745, 3746, 3747, 3748, 3749, 3750, 3751, 3752] },
+  },
+  {
+    school: MER, year: 10, place: "Bengaluru",
+    buses: [
+      { code: "MIT-BUS-01", reg: "KA 01 MG 4401", capacity: 45, driver: crew("Mr. Manjunath Gowda", "driver", m("driver1")), conductor: crew("Mr. Ravi Kumar", "conductor", m("conductor")) },
+      { code: "MIT-BUS-02", reg: "KA 01 MG 4402", capacity: 45, driver: crew("Mr. Shivanna B", "driver", m("driver2")), conductor: crew("Mr. Prakash Naik", "conductor", m("conductor2")) },
+    ],
+    routes: [
+      { code: "M1", name: "Jayanagar — BTM Layout", fee: 22000, bus: "MIT-BUS-01", stops: [
+        ["Jayanagar 4th Block", 12.9250, 77.5838, "07:15", "16:30"], ["South End Circle", 12.9365, 77.5800, "07:23", "16:22"],
+        ["BTM Layout 2nd Stage", 12.9166, 77.6101, "07:35", "16:10"], ["Silk Board", 12.9177, 77.6233, "07:45", "16:00"],
+        ["Meridian Main Gate", 12.9352, 77.6245, "07:58", "15:45"]] },
+      { code: "M2", name: "Indiranagar — Koramangala", fee: 22000, bus: "MIT-BUS-02", stops: [
+        ["Indiranagar 100 Ft Road", 12.9719, 77.6412, "07:10", "16:35"], ["Domlur Flyover", 12.9610, 77.6387, "07:20", "16:25"],
+        ["Ejipura Signal", 12.9447, 77.6260, "07:32", "16:12"], ["Koramangala 5th Block", 12.9352, 77.6146, "07:42", "16:02"],
+        ["Meridian Main Gate", 12.9352, 77.6245, "07:58", "15:45"]] },
+    ],
+    riders: { M1: [3107, 3108, 3109, 3110, 3111, 3112, 3113, 3114, 3115, 3116], M2: [3117, 3118, 3119, 3120, 3121, 3122, 3123, 3124, 3125, 3126] },
+  },
 ];
