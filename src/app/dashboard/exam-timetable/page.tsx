@@ -8,6 +8,8 @@ import { getStaffScope } from "@/lib/data/scope";
 import { isExams } from "@/lib/roles";
 import { getMyChildren } from "@/lib/data/analytics";
 import { ExamsDesk, FamilyExams, type SessionView, type PaperView } from "@/components/exams/exams-desk";
+import { ExamRegistrationSettings, MyExamPeriod } from "@/components/exams/exam-registration";
+import type { Offer } from "@/app/dashboard/exam-timetable/registration-actions";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -22,8 +24,8 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
   const verifyBase = `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
 
   const { data: sData } = await supabase.from("exam_session" as never)
-    .select("id, name, term, assessment_type_id, instructions, withhold_fee_dues, published_at, kind").eq("academic_year_id", year.id).order("created_at");
-  const sessions = (sData ?? []) as unknown as SessionView[];
+    .select("id, name, term, assessment_type_id, instructions, withhold_fee_dues, published_at, kind, needs_registration, exam_fee, registration_closes").eq("academic_year_id", year.id).order("created_at");
+  const sessions = (sData ?? []) as unknown as (SessionView & { needs_registration: boolean; exam_fee: number | null; registration_closes: string | null })[];
 
   // ---------- families ----------
   if (session.role === "guardian" || session.role === "student") {
@@ -37,11 +39,13 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
       .in("class_id", children.length ? children.map((c) => c.classId) : [0]).order("exam_date").order("starts_at");
     const suppP = (await Promise.all(children.map(async (c) => ((await supabase.rpc("my_supp_papers" as never, { p_student: c.id } as never)).data ?? []) as unknown as
       { id: number; session_id: number; subject_id: number; exam_date: string; starts_at: string; ends_at: string; max_marks: number; note: string | null; subject_name: string }[]))).flat();
+    const offers = await Promise.all(children.map(async (c) => ((await supabase.rpc("my_exam_offers" as never, { p_student: c.id } as never)).data ?? []) as unknown as Offer[]));
     const papers = [...((pData ?? []) as unknown as PaperView[]),
       ...suppP.filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i).map((x) => ({ ...x, class_id: null, subject: { name: x.subject_name } }) as PaperView)];
     return (
       <div className="space-y-4">
         <PageHeader title="Exam timetable" description="Date sheets the school has published, and admit cards to download." />
+        {children.map((c, i) => <MyExamPeriod key={c.id} studentId={c.id} name={children.length > 1 ? c.name : undefined} offers={offers[i]} />)}
         {sessions.length === 0 || children.length === 0
           ? <EmptyState art="nothing-yet" title="No exam timetable yet" hint="When the school publishes a date sheet, it appears here." />
           : <FamilyExams sessions={sessions} papers={papers} children={children} school={session.school.name} verifyBase={verifyBase} />}
@@ -61,6 +65,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
     ? await supabase.from("exam_paper" as never).select("id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks, note, component, optional_group, subject:subject_id(name)").eq("session_id", sessionId).order("exam_date").order("starts_at")
     : { data: [] };
   const papers = (pData ?? []) as unknown as PaperView[];
+  const cur = sessions.find((s) => s.id === sessionId) ?? null;
   const printable = scope.isAdmin
     ? scope.sections.map((s) => ({ id: s.id, label: `${s.class_name}-${s.name}`, classId: s.class_id, level: s.class_level }))
     : scope.sectionMeta.filter((m) => m.isClassTeacher).map((m) => ({ id: m.id, label: m.label, classId: m.classId, level: m.classLevel }));
@@ -81,6 +86,9 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
         classes={scope.classes.map((c) => ({ id: c.id, name: c.name, subjects: (cs ?? []).filter((x) => x.class_id === c.id).map((x) => x.subject_id) }))}
         subjects={(subjects ?? []).map((s) => ({ id: s.id, name: s.name }))}
         sections={printable} school={session.school.name} verifyBase={verifyBase} />
+      {cur && cur.kind === "regular" && isExams(session) && (
+        <ExamRegistrationSettings key={cur.id} sessionId={cur.id} on={cur.needs_registration} fee={cur.exam_fee} closes={cur.registration_closes} />
+      )}
     </div>
   );
 }

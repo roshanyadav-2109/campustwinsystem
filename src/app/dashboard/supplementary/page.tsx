@@ -17,12 +17,14 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
   const [session, sp] = await Promise.all([getSession(), searchParams]);
   if (!session || !isExams(session)) return <EmptyState art="no-results" title="For the exam cell" />;
   const supabase = await createClient();
-  const [{ data: sessData }, { data: semData }, { data: pub }] = await Promise.all([
+  const [{ data: sessData }, { data: semData }, { data: pub }, { data: regData }] = await Promise.all([
     supabase.from("exam_session" as never).select("id, name, kind, for_semester_id, fee_per_course, registration_closes, created_at").in("kind", ["supplementary", "improvement"]).order("created_at", { ascending: false }).limit(30),
     supabase.from("semester" as never).select("id, kind, starts_on").in("kind", ["odd", "even"]).order("starts_on", { ascending: false }).limit(12),
     supabase.rpc("can_publish_results" as never),
+    supabase.from("exam_session" as never).select("id, name").eq("kind", "regular").order("created_at", { ascending: false }).limit(20),
   ]);
-  const sessions = (sessData ?? []) as unknown as { id: number; name: string; kind: string; for_semester_id: number; fee_per_course: number | null; registration_closes: string | null }[];
+  const regulars = (regData ?? []) as unknown as { id: number; name: string }[];
+  const sessions = (sessData ?? []) as unknown as { id: number; name: string; kind: string; for_semester_id: number | null; fee_per_course: number | null; registration_closes: string | null }[];
   // only semesters with published results can have backlogs
   const semIds = ((semData ?? []) as unknown as { id: number }[]).map((x) => x.id);
   const withResults = new Set<number>();
@@ -38,6 +40,7 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
   let backlogCount = 0;
   let courses: { id: number; code: string }[] = [];
   let courseId = 0;
+  let paperCount = 0;
   if (cur) {
     const course = Number(one(sp.course)) || 0;
     const { data: cl } = await supabase.from("supp_registration" as never).select("course:course_id(id, code)").eq("session_id", cur.id).limit(5000);
@@ -46,10 +49,14 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
     const [{ data: regs }, { data: bl }] = await Promise.all([
       supabase.from("supp_registration" as never).select("id, attempt, cia, cia_max, ese_marks, ese_max, is_absent, status, student:student_id(full_name, admission_no), course:course_id(code, name), result:result_id(grade, passed)")
         .eq("session_id", cur.id).eq("course_id", courseId).order("id").limit(1000),
-      supabase.rpc("semester_backlogs" as never, { p_semester: cur.for_semester_id } as never),
+      supabase.rpc("session_open_backlogs" as never, { p_session: cur.id } as never),
     ]);
     rows = (regs ?? []) as unknown as SuppRow[];
-    backlogCount = ((bl ?? []) as unknown[]).length;
+    backlogCount = Number(bl ?? 0);
+    if (cur.for_semester_id == null) {
+      const { count } = await supabase.from("exam_paper" as never).select("id", { count: "exact", head: true }).eq("session_id", cur.id).is("class_id", null);
+      paperCount = count ?? 0;
+    }
   }
   return (
     <div className="space-y-4">
@@ -65,7 +72,7 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
       )}
       {cur ? (
         <SupplementaryDesk key={cur.id} sessionId={cur.id} name={cur.name} kind={cur.kind} fee={cur.fee_per_course} rows={rows} openBacklogs={backlogCount} canPublish={pub === true}
-          semester={allSems.find((s) => s.id === cur.for_semester_id)?.label ?? ""} />
+          semester={cur.for_semester_id == null ? "" : allSems.find((s) => s.id === cur.for_semester_id)?.label ?? ""} regulars={cur.kind === "supplementary" ? regulars : []} papers={paperCount} />
       ) : <EmptyState art="nothing-yet" title="No supplementary exam yet" hint="Create one for the semester whose backlogs are to be cleared." />}
     </div>
   );

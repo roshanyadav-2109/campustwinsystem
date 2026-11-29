@@ -20,18 +20,32 @@ export async function createSupplementary(input: { semesterId: number; name: str
   const year = await getCurrentYear();
   if (!year) return { ok: false, error: "No current year is set." };
   const supabase = await createClient();
-  const { data: sem } = await supabase.from("semester" as never).select("academic_year_id, kind").eq("id", input.semesterId).maybeSingle();
+  // semester 0: a supplementary exam for every semester (the papers listed in the exam timetable decide who can sit)
+  const allSems = !input.semesterId && input.kind !== "improvement";
+  const { data: sem } = allSems
+    ? await supabase.from("semester" as never).select("academic_year_id, kind").eq("is_current", true).maybeSingle()
+    : await supabase.from("semester" as never).select("academic_year_id, kind").eq("id", input.semesterId).maybeSingle();
   const semRow = sem as unknown as { academic_year_id: number; kind: string } | null;
-  if (!semRow) return { ok: false, error: "Choose the semester." };
+  if (!semRow) return { ok: false, error: allSems ? "No current semester is set." : "Choose the semester." };
   const { data: t } = await supabase.from("assessment_type").select("id").eq("code", "annual").maybeSingle();
   if (!t) return { ok: false, error: "The end-semester exam type is missing (Settings, Exams)." };
   const { data, error } = await supabase.from("exam_session" as never).insert({
     academic_year_id: year.id, paper_max: input.paperMax?.trim() ? Number(input.paperMax) : 100, name, term: semRow.kind === "even" ? 2 : 1, assessment_type_id: t.id, kind: input.kind === "improvement" ? "improvement" : "supplementary",
-    for_semester_id: input.semesterId, fee_per_course: input.fee.trim() ? Number(input.fee) : null, registration_closes: input.closes || null,
+    for_semester_id: allSems ? null : input.semesterId, fee_per_course: input.fee.trim() ? Number(input.fee) : null, registration_closes: input.closes || null,
   } as never).select("id").single();
   if (error) return { ok: false, error: error.message.includes("duplicate") ? "An exam with this name already exists this year." : clean(error, "Could not create it.") };
   revalidatePath(PATH);
-  return { ok: true, id: (data as unknown as { id: number }).id, message: "Created. Register the backlogs next." };
+  return { ok: true, id: (data as unknown as { id: number }).id, message: allSems ? "Created. List its course papers (Exam timetable, or copy them from a regular exam), then register the backlogs." : "Created. Register the backlogs next." };
+}
+
+// the papers of a regular exam, for the courses with backlogs, at the same date and time
+export async function copyBacklogPapers(suppId: number, regularId: number): Promise<R> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("copy_backlog_papers" as never, { p_supp: suppId, p_regular: regularId } as never);
+  if (error) return { ok: false, error: clean(error, "Could not copy the papers.") };
+  revalidatePath(PATH); revalidatePath("/dashboard/exam-timetable");
+  const n = Number(data ?? 0);
+  return { ok: true, message: n ? `${n} papers added at the regular exam's dates and times.` : "No new papers: every course with a backlog already has one." };
 }
 
 export async function registerBacklogs(sessionId: number): Promise<R> {
