@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { signOut } from "@/lib/actions";
 
 // A simple human figure (waving goodbye) — the logout "artifact".
 function LogoutHuman() {
@@ -34,6 +33,7 @@ export function SignOutModal({
   confirmLabel: string;
   cancelLabel: string;
 }) {
+  const [leaving, setLeaving] = useState(false);
   if (!open) return null;
   return (
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -42,11 +42,15 @@ export function SignOutModal({
         <LogoutHuman />
         <p className="mt-6 t-h3 text-ink-900">{promptLabel}</p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <form action={signOut}>
-            <button className="rounded-sm bg-[#0F6CBD] px-5 py-2.5 text-[13px] font-normal text-white transition-colors hover:bg-[#115EA3]">
-              {confirmLabel}
-            </button>
-          </form>
+          <button
+            type="button"
+            disabled={leaving}
+            onClick={() => { setLeaving(true); window.location.assign("/auth/signout"); /* eslint-disable-line @next/next/no-location-assign-relative-destination -- a full load so the cleared session cookies apply everywhere */ }}
+            className="inline-flex items-center gap-2 rounded-sm bg-[#0F6CBD] px-5 py-2.5 text-[13px] font-normal text-white transition-colors hover:bg-[#115EA3] disabled:opacity-80"
+          >
+            {leaving && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
+            {leaving ? "Signing out…" : confirmLabel}
+          </button>
           <button
             onClick={onClose}
             className="rounded-sm border border-hair bg-surface px-5 py-2.5 text-[13px] font-normal text-ink-900 transition-colors hover:bg-panel"

@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import { createAuthClient } from "@/lib/supabase/server";
 import { logSignInAttempt } from "@/lib/access-log";
 
@@ -11,8 +11,9 @@ export async function GET(request: NextRequest) {
   const supabase = await createAuthClient();
   const { data } = await supabase.auth.getClaims().catch(() => ({ data: null }));
   const uid = (data as { claims?: { sub?: string } } | null)?.claims?.sub ?? null;
-  if (uid) await logSignInAttempt(request, { ok: true, userId: uid, kind: "sign_out" });
-  await supabase.auth.signOut();
+  // only this device's session ends (one call); the access-log entry is written after the reply, so it never slows sign-out
+  await supabase.auth.signOut({ scope: "local" });
+  if (uid) { const h = new Headers(request.headers); after(() => logSignInAttempt({ headers: h }, { ok: true, userId: uid, kind: "sign_out" })); }
   const reason = request.nextUrl.searchParams.get("error");
   const to = new URL("/login", request.url);
   if (reason && REASONS.has(reason)) to.searchParams.set("error", reason);

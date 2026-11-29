@@ -1,4 +1,5 @@
 "use server";
+import { after } from "next/server";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAuthClient } from "@/lib/supabase/server";
@@ -9,8 +10,8 @@ export async function signOut() {
   const supabase = await createAuthClient();
   const { data } = await supabase.auth.getClaims().catch(() => ({ data: null }));
   const uid = (data as { claims?: { sub?: string } } | null)?.claims?.sub ?? null;
-  if (uid) await logSignInAttempt({ headers: await headers() }, { ok: true, userId: uid, kind: "sign_out" });
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
+  if (uid) { const h = new Headers(await headers()); after(() => logSignInAttempt({ headers: h }, { ok: true, userId: uid, kind: "sign_out" })); }
   redirect("/login");
 }
 
