@@ -74,7 +74,7 @@ function RosterRow({ entry, maxMarks, canCheck }: { entry: RosterEntry; maxMarks
             <FileList files={entry.files} tags="staff" />
           </div>
         )}
-        {!sub && entry.files.length > 0 && (
+        {!sub && entry.files.some((f) => !f.removed) && (
           <div className="mt-1.5 space-y-1 pl-9">
             <div className="text-[12px] text-ink-500">Files added, not marked as done yet</div>
             <FileList files={entry.files} tags="staff" />

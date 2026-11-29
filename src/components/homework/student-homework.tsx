@@ -116,7 +116,7 @@ export function StudentHomeworkCard({ item, studentId, policy, storage }: { item
             <div className="space-y-2">
               <div className="t-label">Your files</div>
               <FileList files={item.myFiles} empty="No files attached yet." tags="own" />
-              <FileUploader homeworkId={item.id} studentId={studentId} policy={policy} count={item.myFiles.length} storage={storage} />
+              <FileUploader homeworkId={item.id} studentId={studentId} policy={policy} count={item.myFiles.filter((f) => !f.removed).length} storage={storage} />
             </div>
           )}
           {!sub && item.overdue && <p className="text-[13px] text-ink-500">The due date has passed, so this will be recorded as late.</p>}

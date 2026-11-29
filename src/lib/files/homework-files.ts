@@ -19,7 +19,7 @@ export type FilePolicy = {
 export type StudentPolicy = { student_storage: "institution" | "own_drive"; keep_copy_after_check: boolean };
 /** Where a file sits, as the page shows it: the school's storage or the student's own Drive, and whether it is still there. */
 export type FilePlace = { personal: boolean; problem: "removed" | "disconnected" | null; schoolCopy: boolean };
-export type HomeworkFile = { id: number; student_id: number | null; name: string; mime: string; kind: FileKind; size: number; created_at: string; can_remove: boolean; place: FilePlace };
+export type HomeworkFile = { id: number; student_id: number | null; name: string; mime: string; kind: FileKind; size: number; created_at: string; can_remove: boolean; place: FilePlace; removed?: string };
 
 type PathPiece = { label: string; key: string };
 type Begun = { id: number; provider: Provider; school_id: number; kind: FileKind; path: PathPiece[] };
@@ -93,9 +93,16 @@ export async function listHomeworkFiles(homeworkId: number, studentId: number | 
   const supabase = await createClient();
   const { data } = await supabase.rpc("homework_files" as never, { p_homework: homeworkId, p_student: studentId } as never);
   const rows = (data ?? []) as HomeworkFile[];
-  const places = await placesOf(rows.map((f) => Number(f.id)));
-  return rows.map((f) => ({ ...f, id: Number(f.id), student_id: f.student_id == null ? null : Number(f.student_id), size: Number(f.size), place: places.get(Number(f.id)) ?? NO_PLACE }));
+  const [places, gone] = await Promise.all([placesOf(rows.map((f) => Number(f.id))),
+    supabase.rpc("homework_files_removed" as never, { p_homework: homeworkId, p_student: studentId } as never)]);
+  return [...rows.map((f) => ({ ...f, id: Number(f.id), student_id: f.student_id == null ? null : Number(f.student_id), size: Number(f.size), place: places.get(Number(f.id)) ?? NO_PLACE })),
+    ...((gone.data ?? []) as RemovedRow[]).map(removedFile)];
 }
+
+// A file the institution deleted: still listed (name, size) so people know it was there.
+type RemovedRow = { homework_id?: number; id: number; student_id: number | null; name: string; kind: FileKind; size: number; removed_at: string; reason: string };
+const removedFile = (r: RemovedRow): HomeworkFile => ({ id: Number(r.id), student_id: r.student_id == null ? null : Number(r.student_id), name: r.name, mime: "",
+  kind: r.kind, size: Number(r.size), created_at: r.removed_at, can_remove: false, place: NO_PLACE, removed: r.reason || "Deleted by administrator" });
 
 /** Start one upload. Returns the address the browser sends the file's bytes to. */
 export async function beginHomeworkUpload(homeworkId: number, studentId: number | null, name: string, mime: string, size: number, origin: string, retried = false): Promise<BeginResult> {
@@ -245,10 +252,15 @@ export async function listFilesMany(homeworkIds: number[], studentId: number | n
   const supabase = await createClient();
   const { data } = await supabase.rpc("homework_files_many" as never, { p_ids: homeworkIds, p_student: studentId } as never);
   const rows = (data ?? []) as (HomeworkFile & { homework_id: number })[];
-  const places = await placesOf(rows.map((f) => Number(f.id)));
+  const [places, gone] = await Promise.all([placesOf(rows.map((f) => Number(f.id))),
+    supabase.rpc("homework_files_removed_many" as never, { p_ids: homeworkIds, p_student: studentId } as never)]);
   for (const f of rows) {
     const hid = Number(f.homework_id);
     out.set(hid, [...(out.get(hid) ?? []), { ...f, id: Number(f.id), student_id: f.student_id == null ? null : Number(f.student_id), size: Number(f.size), place: places.get(Number(f.id)) ?? NO_PLACE }]);
+  }
+  for (const r of (gone.data ?? []) as RemovedRow[]) {
+    const hid = Number(r.homework_id);
+    out.set(hid, [...(out.get(hid) ?? []), removedFile(r)]);
   }
   return out;
 }

@@ -31,7 +31,7 @@ function driveError(reason: string): string {
   }
 }
 
-const shown = (f: HomeworkFile): ShownFile => ({ id: f.id, name: f.name, kind: f.kind, size: f.size, can_remove: f.can_remove, place: f.place });
+const shown = (f: HomeworkFile): ShownFile => ({ id: f.id, name: f.name, kind: f.kind, size: f.size, can_remove: f.can_remove, place: f.place, removed: f.removed });
 import { guardTab } from "@/lib/access";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;

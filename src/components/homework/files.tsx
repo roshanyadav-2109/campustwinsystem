@@ -13,7 +13,7 @@ export type ClientFilePolicy = {
 };
 /** Where a file sits: the school's storage, or the student's own Google Drive (and whether it is still there). */
 export type ShownPlace = { personal: boolean; problem: "removed" | "disconnected" | null; schoolCopy: boolean };
-export type ShownFile = { id: number; name: string; kind: string; size: number; can_remove: boolean; place?: ShownPlace };
+export type ShownFile = { id: number; name: string; kind: string; size: number; can_remove: boolean; place?: ShownPlace; removed?: string };
 /** Where a student's or parent's new files will go, for the line above their uploader. */
 export type HandInStorage = { ownDrive: boolean; institutionDrive: boolean; connected: boolean; email?: string; broken?: boolean };
 
@@ -92,7 +92,13 @@ export function FileList({ files, empty, tags }: { files: ShownFile[]; empty?: s
   return (
     <div>
       <ul className="space-y-1">
-        {files.map((f) => (
+        {files.map((f) => f.removed ? (
+          <li key={f.id} className="flex items-center gap-2 text-[13px] text-ink-500">
+            <span className="min-w-0 truncate line-through">{f.name}</span>
+            <span className="shrink-0 tabular">{fmtSize(f.size)}</span>
+            <span className="shrink-0">{f.removed}</span>
+          </li>
+        ) : (
           <li key={f.id} className="flex items-center gap-2 text-[13px]">
             <button type="button" onClick={() => setShown(f)} className="min-w-0 truncate text-left font-medium text-[#0F6CBD] hover:underline">{f.name}</button>
             <span className="shrink-0 tabular text-ink-500">{fmtSize(f.size)}</span>
