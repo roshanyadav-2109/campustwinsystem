@@ -6,7 +6,7 @@ import { getSession } from "@/lib/session";
 // Settings → Programmes and courses (colleges and universities, office).
 type R = { ok: true; message?: string } | { ok: false; error: string };
 const PATH = "/dashboard/settings/programmes";
-const office = async () => (await getSession())?.staffRole === "office";
+const office = async () => { const s = await getSession(); return s?.staffRole === "office" || !!s?.erpCoordinator; };
 const msg = (e: { message: string } | null, f: string) => (e ? (e.message.includes("duplicate") ? "That code is already used." : e.message.length < 120 && !e.message.includes("violates") ? e.message : f) : f);
 
 export async function addDepartment(code: string, name: string): Promise<R> {

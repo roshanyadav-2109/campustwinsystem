@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentYear, getSession } from "@/lib/session";
 import { createClassExam } from "@/app/dashboard/marks/actions";
 
@@ -12,7 +13,7 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
 
 async function officeOnly(): Promise<string | null> {
   const session = await getSession();
-  if (session?.staffRole !== "office") return "Only the school office can make this change.";
+  if (session?.staffRole !== "office" && !session?.erpCoordinator) return "Only the office or the ERP coordinator can make this change.";
   return null;
 }
 
@@ -104,7 +105,7 @@ export async function updateExam(input: {
 
   // Lowering the maximum below a mark already entered would make that mark impossible.
   if (input.max !== null) {
-    const { count: over, error: overErr } = await supabase
+    const { count: over, error: overErr } = await createAdminClient()
       .from("mark")
       .select("id", { count: "exact", head: true })
       .in("assessment_id", found.ids)
@@ -138,7 +139,7 @@ export async function deleteExam(input: { classId: number; name: string }): Prom
   if ("error" in found) return { ok: false, error: `Could not find the exam: ${found.error}` };
   if (!found.ids.length) return { ok: false, error: "This exam was already deleted. Please reload the page." };
 
-  const { count, error: countErr } = await supabase
+  const { count, error: countErr } = await createAdminClient()
     .from("mark")
     .select("id", { count: "exact", head: true })
     .in("assessment_id", found.ids);

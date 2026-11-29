@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { refreshReference } from "@/lib/data/reference";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentYear, getSession } from "@/lib/session";
 import type { Database } from "@/lib/database.types";
 
@@ -14,7 +15,7 @@ const STAGES: Stage[] = ["foundational", "preparatory", "middle", "senior"];
 
 async function officeOnly(): Promise<string | null> {
   const session = await getSession();
-  if (session?.staffRole !== "office") return "Only the school office can make this change.";
+  if (session?.staffRole !== "office" && !session?.erpCoordinator) return "Only the office or the ERP coordinator can make this change.";
   return null;
 }
 
@@ -109,7 +110,7 @@ export async function deleteSection(id: number): Promise<ActionResult> {
       ? supabase.from("student_enrollment").select("id", { count: "exact", head: true }).eq("section_id", id).eq("academic_year_id", year.id)
       : Promise.resolve({ count: 0, error: null }),
     supabase.from("student_enrollment").select("id", { count: "exact", head: true }).eq("section_id", id),
-    supabase.from("attendance_record").select("id", { count: "exact", head: true }).eq("section_id", id),
+    createAdminClient().from("attendance_record").select("id", { count: "exact", head: true }).eq("section_id", id),
     supabase.from("assessment").select("id").eq("section_id", id),
   ]);
   if (thisYear.error || anyYear.error || attendance.error || exams.error) {
@@ -127,7 +128,7 @@ export async function deleteSection(id: number): Promise<ActionResult> {
   }
   const examIds = (exams.data ?? []).map((a) => a.id);
   if (examIds.length) {
-    const { count, error } = await supabase.from("mark").select("id", { count: "exact", head: true }).in("assessment_id", examIds);
+    const { count, error } = await createAdminClient().from("mark").select("id", { count: "exact", head: true }).in("assessment_id", examIds);
     if (error) return { ok: false, error: "Could not check this section. Please try again." };
     if ((count ?? 0) > 0) return { ok: false, error: "Marks have been entered for this section, so it cannot be deleted." };
   }

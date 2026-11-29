@@ -14,7 +14,7 @@ export type InstitutionDetails = {
 // with Eternity (console), since they are the institution's brand on CampusTwin.
 export async function saveInstitutionDetails(input: InstitutionDetails): Promise<{ ok: true } | { ok: false; error: string }> {
   const session = await getSession();
-  if (!session?.staffId || session.staffRole !== "office") return { ok: false, error: "Only the office can change the institution's details." };
+  if (!session?.staffId || (session.staffRole !== "office" && !session.erpCoordinator)) return { ok: false, error: "Only the office or the ERP coordinator can change the institution's details." };
   const t = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "") || null;
   const udise = (input?.udise_code ?? "").replace(/\D/g, "") || null;
   if (udise && udise.length !== 11) return { ok: false, error: "A UDISE+ code has 11 digits." };

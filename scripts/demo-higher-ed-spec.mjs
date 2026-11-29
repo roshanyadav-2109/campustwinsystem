@@ -15,6 +15,8 @@ export const SPECS = [
   { ...newStaff(1, "transport@kv.demo", "Mr. Dinesh Parmar", "transport"), flags: { transport_head: true } },
   // the school nurse (0260): non-teaching staff with the nurse tick; keeps medical records, runs the health room
   { ...newStaff(1, "nurse@kv.demo", "Ms. Kavita Rao", "support"), flags: { medical_officer: true } },
+  // the ERP coordinator (0263): non-teaching staff with the coordinator tick; runs the setup (logins, records, classes, allotments)
+  { ...newStaff(1, "erp@kv.demo", "Ms. Ritu Malhotra", "support"), flags: { erp_coordinator: true } },
 
   // ---- Westbridge University, North Campus ----
   newStaff(WB, w("chancellor"), "Prof. Raghav Menon", "management", [{ title: "Chancellor" }], WBU),
@@ -46,6 +48,7 @@ export const SPECS = [
   staff(WB, w("warden"), 337, [{ title: "Warden" }]),
   staff(WB, w("librarian"), 338, [{ title: "Librarian" }]),
   newStaff(WB, w("transport"), "Mr. Arjun Shekhawat", "transport", [{ title: "Transport Manager" }]),
+  newStaff(WB, w("erp"), "Mr. Karan Mehta", "support", [{ title: "ERP Coordinator" }]),
   { kind: "student", school: WB, email: w("student"), studentId: 3736 },
   { kind: "guardian", school: WB, email: w("parent"), guardianId: 3501 },
 
@@ -77,6 +80,7 @@ export const SPECS = [
   staff(MER, m("warden"), 262, [{ title: "Warden" }]),
   staff(MER, m("librarian"), 263, [{ title: "Librarian" }]),
   newStaff(MER, m("transport"), "Mr. Girish Hegde", "transport", [{ title: "Transport Manager" }]),
+  newStaff(MER, m("erp"), "Ms. Anjali Rao", "support", [{ title: "ERP Coordinator" }]),
   { kind: "student", school: MER, email: m("student"), studentId: 3108 },
   { kind: "guardian", school: MER, email: m("parent"), guardianId: 2873 },
 ];

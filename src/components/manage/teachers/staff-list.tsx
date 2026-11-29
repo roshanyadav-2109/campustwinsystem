@@ -7,7 +7,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/empty";
 import { PlusIcon } from "@/components/icons";
 import type { StaffRole } from "@/lib/session";
-import { addStaff, updateStaff, signStaffPhotoUpload, saveStaffPhoto, removeStaffPhoto, setTransportHead, setMedicalOfficer, type ActionResult, type StaffInput } from "@/app/dashboard/settings/teachers/actions";
+import { addStaff, updateStaff, signStaffPhotoUpload, saveStaffPhoto, removeStaffPhoto, setTransportHead, setMedicalOfficer, setErpCoordinator, type ActionResult, type StaffInput } from "@/app/dashboard/settings/teachers/actions";
 import { PhotoUpload } from "@/components/photo-upload";
 
 export type StaffRow = {
@@ -28,6 +28,8 @@ export type StaffRow = {
   /** Schools: runs the transport module (0257). */
   transportHead?: boolean;
   medicalOfficer?: boolean;
+  /** Schools: runs the institution's CampusTwin setup (0263). */
+  erpCoordinator?: boolean;
 };
 
 export const ROLE_LABEL: Record<StaffRole, string> = {
@@ -47,7 +49,8 @@ type Note = { ok: boolean; text: string } | null;
 // canGrantManagement: false once the institution has a head (Management) and the viewer
 // is not that head. The database refuses the change anyway; this hides the option.
 // transportTick: schools pick a transport in-charge here (colleges use a position).
-export function StaffList({ staff, canGrantManagement = true, transportTick = false }: { staff: StaffRow[]; canGrantManagement?: boolean; transportTick?: boolean }) {
+// coordinatorTick: schools pick an ERP coordinator here (office, principal, head; not a coordinator).
+export function StaffList({ staff, canGrantManagement = true, transportTick = false, coordinatorTick = false }: { staff: StaffRow[]; canGrantManagement?: boolean; transportTick?: boolean; coordinatorTick?: boolean }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
@@ -160,6 +163,15 @@ export function StaffList({ staff, canGrantManagement = true, transportTick = fa
                             </Button>
                           </div>
                         )}
+                        {coordinatorTick && s.role !== "management" && (
+                          <div className="mb-4 flex flex-wrap items-center gap-3 text-[13px]">
+                            <span className="text-ink-700">{s.erpCoordinator ? "Runs the institution's CampusTwin setup as the ERP coordinator." : "Not the ERP coordinator."}</span>
+                            <Button size="sm" variant="subtle" disabled={pending}
+                              onClick={() => run(() => setErpCoordinator(s.id, !s.erpCoordinator), s.erpCoordinator ? "No longer the ERP coordinator." : "Now the ERP coordinator.")}>
+                              {s.erpCoordinator ? "Remove as ERP coordinator" : "Make ERP coordinator"}
+                            </Button>
+                          </div>
+                        )}
                         <StaffForm
                           canGrantManagement={canGrantManagement}
                           initial={s}
@@ -172,7 +184,7 @@ export function StaffList({ staff, canGrantManagement = true, transportTick = fa
                     </tr>
                   ) : (
                     <tr key={s.id}>
-                      <td className="py-2 font-medium text-ink-900">{s.fullName}{s.titles ? <span className="block text-[12px] font-normal text-ink-500">{s.titles}</span> : null}{s.transportHead ? <span className="block text-[12px] font-normal text-ink-500">Transport in-charge</span> : null}{s.medicalOfficer ? <span className="block text-[12px] font-normal text-ink-500">School nurse</span> : null}</td>
+                      <td className="py-2 font-medium text-ink-900">{s.fullName}{s.titles ? <span className="block text-[12px] font-normal text-ink-500">{s.titles}</span> : null}{s.transportHead ? <span className="block text-[12px] font-normal text-ink-500">Transport in-charge</span> : null}{s.medicalOfficer ? <span className="block text-[12px] font-normal text-ink-500">School nurse</span> : null}{s.erpCoordinator ? <span className="block text-[12px] font-normal text-ink-500">ERP coordinator</span> : null}</td>
                       <td className="py-2 text-ink-700">{ROLE_LABEL[s.role]}</td>
                       <td className="py-2 tabular text-ink-900">{s.employeeCode || "—"}</td>
                       <td className="py-2 text-ink-700">{s.email || "—"}</td>

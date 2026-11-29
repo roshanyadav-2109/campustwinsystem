@@ -24,7 +24,7 @@ export default async function CalendarPage() {
   const session = (await getSession())!;
   const supabase = await createClient();
   const { t } = await getT();
-  const isLeader = session.staffRole === "principal" || session.staffRole === "office";
+  const isLeader = session.staffRole === "principal" || session.staffRole === "office" || session.erpCoordinator;
 
   const items: CalItem[] = [];
 

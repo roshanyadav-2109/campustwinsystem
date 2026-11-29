@@ -14,7 +14,7 @@ const ROLES: StaffRole[] = ["subject_teacher", "class_teacher", "principal", "of
 
 async function officeOnly(): Promise<string | null> {
   const session = await getSession();
-  if (session?.staffRole !== "office") return "Only the school office can make this change.";
+  if (session?.staffRole !== "office" && !session?.erpCoordinator) return "Only the office or the ERP coordinator can make this change.";
   return null;
 }
 
@@ -278,6 +278,15 @@ export async function removeStaffPhoto(staffId: number): Promise<ActionResult> {
 export async function setTransportHead(staffId: number, on: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_transport_head" as never, { p_staff: staffId, p_on: on } as never);
+  if (error) return { ok: false, error: plainError(error, "Could not save.") };
+  revalidatePath("/dashboard/settings/teachers");
+  return { ok: true };
+}
+
+// Schools: tick the ERP coordinator (0263), who runs the institution's CampusTwin setup.
+export async function setErpCoordinator(staffId: number, on: boolean): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_erp_coordinator" as never, { p_staff: staffId, p_on: on } as never);
   if (error) return { ok: false, error: plainError(error, "Could not save.") };
   revalidatePath("/dashboard/settings/teachers");
   return { ok: true };

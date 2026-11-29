@@ -28,7 +28,7 @@ const realDate = (s: string) => ISO.test(s) && !Number.isNaN(new Date(`${s}T00:0
 
 async function leaderSession() {
   const session = await getSession();
-  if (!session?.staffId || (session.staffRole !== "principal" && session.staffRole !== "office")) return null;
+  if (!session?.staffId || (session.staffRole !== "principal" && session.staffRole !== "office" && !session.erpCoordinator)) return null;
   return session;
 }
 

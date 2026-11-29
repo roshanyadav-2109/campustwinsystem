@@ -32,7 +32,7 @@ const STAFF_DASHBOARDS: Dashboard[] = ["principal", "office", "subject_teacher",
 
 async function officeOnly() {
   const session = await getSession();
-  return session?.staffRole === "office";
+  return session?.staffRole === "office" || !!session?.erpCoordinator;
 }
 
 function refresh() {
@@ -191,7 +191,7 @@ export async function parentsOf(studentIds: number[]): Promise<ParentOption[]> {
 // college.edu.in) can sign in to this institution. Empty = any email.
 export async function saveSignInDomains(raw: string): Promise<Result> {
   const session = await getSession();
-  if (!session?.staffId || session.staffRole !== "office") return { ok: false, error: "Only the office can change who may sign in." };
+  if (!session?.staffId || (session.staffRole !== "office" && !session.erpCoordinator)) return { ok: false, error: "Only the office or the ERP coordinator can change who may sign in." };
   const domains = [...new Set((raw ?? "").split(/[\s,;]+/).map((d) => d.trim().toLowerCase().replace(/^@/, "")).filter(Boolean))];
   if (domains.length > 10) return { ok: false, error: "Enter at most 10 domains." };
   const bad = domains.find((d) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d));
