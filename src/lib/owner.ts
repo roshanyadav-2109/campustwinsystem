@@ -21,3 +21,11 @@ export async function isOwnerEmail(email: string): Promise<boolean> {
   const { data } = await admin.from("platform_owner").select("email").eq("email", email.trim().toLowerCase()).maybeSingle();
   return !!data;
 }
+
+// True if the email belongs to an active CampusTwin support officer (0265): they
+// sign in to the console like an owner, but see only what institutions allow.
+export async function isSupportOfficerEmail(email: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("support_officer" as never).select("id").eq("email", email.trim().toLowerCase()).eq("active", true).maybeSingle();
+  return !!data;
+}

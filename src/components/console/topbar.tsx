@@ -3,7 +3,7 @@ import { Icon } from "./icons";
 import { SearchBox } from "./search-box";
 
 // Global product bar: black, 48px, persistent above every console page.
-export function TopBar({ owner }: { owner: string | null }) {
+export function TopBar({ owner, support = null }: { owner: string | null; support?: string | null }) {
   return (
     <header className="sticky top-0 z-40 flex h-12 items-center gap-4 bg-cx-bar px-4">
       <Link href="/console" className="flex shrink-0 items-center gap-2.5" aria-label="CampusTwin console home">
@@ -13,7 +13,7 @@ export function TopBar({ owner }: { owner: string | null }) {
       </Link>
 
       <div className="hidden flex-1 md:flex md:justify-center">
-        <SearchBox />
+        {support ? <span className="text-[13px] text-white/70">CampusTwin Support</span> : <SearchBox />}
       </div>
 
       <details className="relative ml-auto [&_summary::-webkit-details-marker]:hidden">
@@ -26,11 +26,12 @@ export function TopBar({ owner }: { owner: string | null }) {
           <div className="px-3 py-2.5">
             <p className="text-[12px] text-cx-muted">Signed in as</p>
             <p className="truncate text-[13px] font-medium text-cx-text" title={owner ?? ""}>{owner}</p>
+            {support && <p className="mt-0.5 text-[12px] text-cx-muted">Support officer: {support}</p>}
           </div>
           <div className="border-t border-cx-line p-1">
-            <Link href="/console/owners" className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-cx-text-2 transition-colors hover:bg-cx-raised hover:text-cx-text">
+            {!support && <Link href="/console/owners" className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-cx-text-2 transition-colors hover:bg-cx-raised hover:text-cx-text">
               <Icon name="team" size={16} className="text-cx-muted" />Team and access
-            </Link>
+            </Link>}
             <a href="/auth/signout" className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-cx-text-2 transition-colors hover:bg-cx-raised hover:text-cx-text">
               <Icon name="sign-out" size={16} className="text-cx-muted" />Sign out
             </a>

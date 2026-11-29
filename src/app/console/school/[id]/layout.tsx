@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import Link from "@/components/ui/hover-link";
+import { getConsoleUser, getSupportGrant } from "@/lib/support";
+import { SupportBeacon } from "@/components/console/support-forms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Shell, PanelTitle } from "@/components/console/shell";
 import { PanelLink, NavGroup } from "@/components/console/nav-link";
@@ -25,6 +28,10 @@ export default async function SchoolWorkspaceLayout({ params, children }: { para
   const admin = createAdminClient();
   const { data: s } = await admin.from("school").select("id, name, slug, status, university_id").eq("id", Number(id)).maybeSingle();
   if (!s) notFound();
+  // a CampusTwin support officer opens a school only while it has allowed them in (0265)
+  const user = await getConsoleUser();
+  const grant = user?.kind === "support" ? await getSupportGrant(user.email, s.id) : null;
+  if (user?.kind === "support" && !grant) return <NoSupportAccess name={s.name} />;
   const { data: uni } = s.university_id
     ? await admin.from("university").select("id, name").eq("id", s.university_id).maybeSingle()
     : { data: null };
@@ -56,7 +63,30 @@ export default async function SchoolWorkspaceLayout({ params, children }: { para
         </>
       }
     >
+      {grant && (
+        <div className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900">
+          CampusTwin support access{grant.canWrite ? " (can make changes)" : " (read-only)"}, allowed by the institution until {istTime(grant.expiresAt)}. Everything you open is recorded in its access log.
+          <SupportBeacon schoolId={s.id} />
+        </div>
+      )}
       {children}
     </Shell>
+  );
+}
+
+const IST = 5.5 * 3600_000;
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function istTime(iso: string) {
+  const d = new Date(new Date(iso).getTime() + IST); const h = d.getUTCHours();
+  return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}, ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}
+
+function NoSupportAccess({ name }: { name: string }) {
+  return (
+    <div className="mx-auto max-w-lg px-6 py-16 text-center">
+      <h1 className="text-[22px] font-semibold text-cx-text">No access to {name} right now</h1>
+      <p className="mt-2 text-[14px] text-cx-text-2">The institution hasn&apos;t allowed CampusTwin support in, or the time it allowed has ended. Ask for access from your list.</p>
+      <Link href="/console" className="mt-5 inline-block rounded-md bg-cx-text px-4 py-2 text-[13px] font-medium text-white hover:bg-black">My institutions</Link>
+    </div>
   );
 }

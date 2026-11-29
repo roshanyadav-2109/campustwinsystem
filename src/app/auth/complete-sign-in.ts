@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAuthClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeNext } from "@/lib/safe-next";
-import { isOwnerEmail } from "@/lib/owner";
+import { isOwnerEmail, isSupportOfficerEmail } from "@/lib/owner";
 import { resolveLogin } from "@/lib/auth/resolve-login";
 import { slugFromHost } from "@/lib/host-slug";
 import { logSignInAttempt } from "@/lib/access-log";
@@ -84,8 +84,8 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
     return { supabase, ...r };
   };
 
-  // Platform owner (company console): no school record required.
-  if (await isOwnerEmail(o.email)) {
+  // Platform owner or CampusTwin support officer (company console): no school record required.
+  if ((await isOwnerEmail(o.email)) || (await isSupportOfficerEmail(o.email))) {
     const admin = createAdminClient();
     // Self-signup is disabled on this project, so signInWithIdToken would 422 for
     // a brand-new owner. Provision the auth user via admin first (ignore "already

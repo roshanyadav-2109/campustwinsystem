@@ -28,11 +28,14 @@ export function PlatformPanel({ universities, schools, addresses = [] }: { unive
     );
   }
 
-  if (p.startsWith("/console/owners")) {
+  if (p.startsWith("/console/owners") || p.startsWith("/console/support-officers")) {
     return (
       <>
         <Title>Team</Title>
-        <PanelLink href="/console/owners" icon="admins" label="Console access" />
+        <div className="space-y-0.5">
+          <PanelLink href="/console/owners" icon="admins" label="Console access" />
+          <PanelLink href="/console/support-officers" icon="team" label="Support officers" />
+        </div>
       </>
     );
   }

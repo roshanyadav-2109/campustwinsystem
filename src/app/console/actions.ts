@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnerEmail } from "@/lib/owner";
+import { consoleCanWrite, logSupport } from "@/lib/support";
 import { refreshBrand } from "@/lib/brand-server";
 
 // The Indian academic year runs April to March: from April it is this year to
@@ -16,6 +17,14 @@ const DEFAULT_MODULES = { twin: false, fees: true, library: true, homework: true
 async function guard() {
   const owner = await getOwnerEmail();
   if (!owner) throw new Error("Not authorized");
+  return createAdminClient();
+}
+// School-scoped changes: an owner, or a support officer whose grant from that school allows changes (0265).
+// Support changes are recorded in the school's access log.
+async function guardSchool(schoolId: number, what: string) {
+  const user = await consoleCanWrite(schoolId);
+  if (!user) throw new Error("Not authorized");
+  if (user.kind === "support") await logSupport(user.email, schoolId, "change", what);
   return createAdminClient();
 }
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
@@ -93,7 +102,7 @@ export async function setUniversityStatus(formData: FormData) {
 // plan (the database recomputes modules = plan + exceptions). Matching the plan
 // again drops the exception.
 export async function toggleModule(formData: FormData) {
-  const admin = await guard();
+  const admin = String(formData.get("kind") || "school") === "university" ? await guard() : await guardSchool(Number(formData.get("id")), "Switched a module");
   const id = Number(formData.get("id"));
   const key = String(formData.get("key"));
   const kind = String(formData.get("kind") || "school") === "university" ? "university" : "school";
@@ -112,7 +121,7 @@ export async function toggleModule(formData: FormData) {
 
 // Back to exactly what the plan includes.
 export async function resetModules(formData: FormData) {
-  const admin = await guard();
+  const admin = String(formData.get("kind") || "school") === "university" ? await guard() : await guardSchool(Number(formData.get("id")), "Reset modules to the plan");
   const id = Number(formData.get("id"));
   const kind = String(formData.get("kind") || "school") === "university" ? "university" : "school";
   if (!id) return;
@@ -169,7 +178,7 @@ export async function savePlan(_prev: PlanResult, formData: FormData): Promise<P
 }
 
 export async function updateBranding(formData: FormData) {
-  const admin = await guard();
+  const admin = String(formData.get("kind") || "school") === "university" ? await guard() : await guardSchool(Number(formData.get("id")), "Changed branding");
   const id = Number(formData.get("id"));
   const kind = String(formData.get("kind"));
   if (!id) return;
@@ -224,7 +233,7 @@ export async function assignCentralAdmin(formData: FormData): Promise<void> {
 // script: the person then signs in with Google using this email.
 export type LoginResult = { ok: boolean; message: string } | null;
 export async function grantSchoolLogin(_prev: LoginResult, formData: FormData): Promise<LoginResult> {
-  const admin = await guard();
+  const admin = await guardSchool(Number(formData.get("schoolId")), "Gave a leader login");
   const schoolId = Number(formData.get("schoolId"));
   const name = String(formData.get("name") || "").replace(/\s+/g, " ").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();

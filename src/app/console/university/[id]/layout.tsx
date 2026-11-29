@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getConsoleUser } from "@/lib/support";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Shell, PanelTitle } from "@/components/console/shell";
 import { PanelLink, NavGroup } from "@/components/console/nav-link";
@@ -10,6 +11,8 @@ const ZONES = { campuses: "Campuses", admins: "Central admins", settings: "Setti
 
 export default async function UniversityWorkspaceLayout({ params, children }: { params: Promise<{ id: string }>; children: React.ReactNode }) {
   const { id } = await params;
+  // university-wide pages are for platform owners; a support officer opens each campus from their list (0265)
+  if ((await getConsoleUser())?.kind !== "owner") redirect("/console");
   const admin = createAdminClient();
   const { data: u } = await admin.from("university").select("id, name, slug, status").eq("id", Number(id)).maybeSingle();
   if (!u) notFound();

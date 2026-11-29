@@ -557,6 +557,7 @@ const en = {
     studentMenu: "Student menu",
     signIn: "Sign-in",
     accessLog: "Access log",
+    support: "Support access",
     talk: "TALK",
     examAreas: "Exam areas",
     evaluation: "Evaluation and grading",

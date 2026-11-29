@@ -1,10 +1,13 @@
-import { getOwnerEmail } from "@/lib/owner";
+import { consoleCanRead, logSupport } from "@/lib/support";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { csvResponse } from "@/lib/console/csv";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await getOwnerEmail())) return new Response("Forbidden", { status: 403 });
   const { id } = await params;
+  // owners, or a support officer while the institution allows it (0265; logged in its access log)
+  const user = await consoleCanRead(Number(id));
+  if (!user) return new Response("Forbidden", { status: 403 });
+  if (user.kind === "support") await logSupport(user.email, Number(id), "export", "Downloaded the staff list from the CampusTwin console");
   const schoolId = Number(id);
   const admin = createAdminClient();
   const { data: school } = await admin.from("school").select("slug").eq("id", schoolId).maybeSingle();

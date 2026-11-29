@@ -1,4 +1,4 @@
-import { getOwnerEmail } from "@/lib/owner";
+import { consoleCanRead, logSupport } from "@/lib/support";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentYear, sectionClassMaps } from "@/lib/console/tenant";
 import { csvResponse } from "@/lib/console/csv";
@@ -6,8 +6,11 @@ import { csvResponse } from "@/lib/console/csv";
 type Stu = { id: number; admission_no: string; full_name: string; gender: string | null; dob: string | null; email: string | null; phone: string | null; status: string };
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await getOwnerEmail())) return new Response("Forbidden", { status: 403 });
   const { id } = await params;
+  // owners, or a support officer while the institution allows it (0265; logged in its access log)
+  const user = await consoleCanRead(Number(id));
+  if (!user) return new Response("Forbidden", { status: 403 });
+  if (user.kind === "support") await logSupport(user.email, Number(id), "export", "Downloaded the students list from the CampusTwin console");
   const schoolId = Number(id);
   const admin = createAdminClient();
   const { data: school } = await admin.from("school").select("slug").eq("id", schoolId).maybeSingle();
