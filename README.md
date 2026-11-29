@@ -49,7 +49,16 @@ To see the suite or request a demo, contact the Eternity team through the Campus
 
 ## License
 
+> **Proprietary. All rights reserved by Anantya Overseas. Do not copy.**
+
 This software is **proprietary and confidential**. All rights reserved.
 No part of it may be used, copied, modified, distributed or used to create derivative works without prior written permission. See [LICENSE](LICENSE).
+
+Seeing this code does not give anyone the right to use it. No person, company, institution or agency anywhere may copy, run, host or build on it without a written licence signed by Anantya Overseas.
+
+- [License](LICENSE)
+- [Security Policy](SECURITY.md): report vulnerabilities privately, never in public
+- [Contributing](CONTRIBUTING.md): outside contributions are not accepted
+- [Code of Conduct](CODE_OF_CONDUCT.md)
 
 © 2026 Anantya Overseas. All rights reserved. Eternity, Eternity Suite and CampusTwin are products of Anantya Overseas.
