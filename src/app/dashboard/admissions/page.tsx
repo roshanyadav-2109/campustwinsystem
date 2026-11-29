@@ -17,7 +17,7 @@ export default async function AdmissionsPage({ searchParams }: { searchParams: S
   if (denied) return denied;
   const session = (await getSession())!;
   // The menu decides who sees the tab; the data is for principal and office only.
-  if (!session.isAdminScope) {
+  if (!session.seesAll) {
     return <EmptyState art="no-access" title="You don't have access to this page" hint="Admissions are handled by the school office." />;
   }
 

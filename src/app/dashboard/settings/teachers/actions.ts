@@ -28,6 +28,8 @@ function refresh() {
 function plainError(error: { code?: string; message: string }, duplicate: string): string {
   if (error.code === "23505") return duplicate;
   if (error.code === "42501") return "You are not allowed to make this change.";
+  // the database's own plain messages (e.g. only the head of the institution changes the Management role, 0253)
+  if (error.code === "P0001") return error.message;
   return `Could not save: ${error.message}`;
 }
 

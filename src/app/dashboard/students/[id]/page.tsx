@@ -38,11 +38,11 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   const studentId = Number(id);
   if (!Number.isInteger(studentId) || studentId <= 0) notFound();
   const [session, year] = await Promise.all([getSession(), getCurrentYear()]);
-  const admin = !!session?.isAdminScope;
+  const admin = !!session?.seesAll;
   const s = await getStudentRecord(studentId, year?.id ?? null, admin);
   if (!s) notFound();
   const p = s.profile ?? EMPTY_PROFILE;
-  const canEdit = admin || !!session?.isClassTeacher;
+  const canEdit = (admin && session?.staffRole !== "management") || !!session?.isClassTeacher;
   const address = [p.address_line, p.city, p.state, p.pincode].filter(Boolean).join(", ");
   let certs: CertRow[] = [];
   let hasCard = false;
@@ -74,7 +74,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
       )}
       <div className="grid items-start gap-5 xl:grid-cols-2">
         {canEdit && <Card><CardHeader title="Photo" /><CardBody><StudentPhoto studentId={s.id} url={s.photoUrl} name={s.fullName} /></CardBody></Card>}
-        {admin && s.status === "active" && session?.school.higherEd && <AskTransfer studentId={s.id} />}
+        {admin && session?.staffRole !== "management" && s.status === "active" && session?.school.higherEd && <AskTransfer studentId={s.id} />}
         <Card>
           <CardHeader title="Admission and personal" />
           <CardBody className="pt-1">

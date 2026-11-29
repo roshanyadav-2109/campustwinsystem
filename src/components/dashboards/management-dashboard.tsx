@@ -8,7 +8,6 @@ import { DashHeader, StatCard, AnnouncementsPanel, EventsPanel } from "@/compone
 // The head of the institution (Founder, Chairman, Director, Trustee): the whole institution at a glance,
 // read-only. The overview reads the whole institution, so it streams in and is kept for a minute (0249).
 const inr = (n: number | null | undefined) => (n == null ? "—" : `₹${Math.round(Number(n)).toLocaleString("en-IN")}`);
-const ROLE: Record<string, string> = { principal: "Principal", office: "Office", subject_teacher: "Teachers", class_teacher: "Class teachers", transport: "Transport", management: "Management" };
 const ENQ: [string, string][] = [["new", "New"], ["contacted", "Contacted"], ["visit_scheduled", "Visit booked"], ["applied", "Applied"], ["admitted", "Admitted"], ["not_interested", "Not interested"]];
 
 export async function ManagementDashboard({ session }: { session: Session }) {
@@ -31,7 +30,6 @@ export async function ManagementDashboard({ session }: { session: Session }) {
 async function Overview() {
   const ov = await getManagementOverview();
   if (!ov) return <p className="mb-6 text-[14px] text-ink-500">The overview could not be loaded. Try again in a minute.</p>;
-  const staffTotal = Object.values(ov.staff ?? {}).reduce((a, b) => a + Number(b), 0);
   const ageing = ov.fees.ageing;
   const overdue = Number(ageing.d0_30) + Number(ageing.d31_60) + Number(ageing.d61_90) + Number(ageing.d90_plus);
   const collectedPct = ov.fees.billed_year > 0 ? Math.round((100 * ov.fees.collected_year) / ov.fees.billed_year) : null;
@@ -39,7 +37,7 @@ async function Overview() {
     <>
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Students" value={ov.students.toLocaleString("en-IN")} tone="gold" />
-        <StatCard label="Staff" value={staffTotal} sub={Object.entries(ov.staff ?? {}).map(([r, n]) => `${n} ${ROLE[r] ?? r}`).join(" · ")} />
+        <StatCard label="Fees collected this year" value={collectedPct != null ? `${collectedPct}%` : "—"} sub={`${inr(ov.fees.collected_year)} of ${inr(ov.fees.billed_year)}`} tone={collectedPct != null && collectedPct < 60 ? "watch" : "ink"} />
         <StatCard label="Attendance, last 30 days" value={ov.attendance_30d != null ? `${ov.attendance_30d}%` : "—"} tone={ov.attendance_30d != null && ov.attendance_30d < 75 ? "down" : "up"} />
         <StatCard label="Average result this year" value={ov.results?.average_pct != null ? `${ov.results.average_pct}%` : "—"}
           sub={ov.results?.below_35_pct != null ? `${ov.results.below_35_pct}% of marks below 35%` : undefined} />
@@ -87,10 +85,10 @@ async function Overview() {
           <CardHeader eyebrow="Campuses" title="Campuses compared" />
           <CardBody className="overflow-x-auto pt-1">
             <table className="w-full min-w-[560px] text-[13px]">
-              <thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">Campus</th><th className="py-1 text-right font-medium">Students</th><th className="py-1 text-right font-medium">Staff</th><th className="py-1 text-right font-medium">Attendance (30 days)</th><th className="py-1 text-right font-medium">Fees this month</th></tr></thead>
+              <thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">Campus</th><th className="py-1 text-right font-medium">Students</th><th className="py-1 text-right font-medium">Attendance (30 days)</th><th className="py-1 text-right font-medium">Fees this month</th></tr></thead>
               <tbody className="tabular">
                 {ov.campuses.map((c) => (
-                  <tr key={c.name} className="border-t border-hair"><td className="py-1.5">{c.name}</td><td className="py-1.5 text-right">{c.students}</td><td className="py-1.5 text-right">{c.staff}</td>
+                  <tr key={c.name} className="border-t border-hair"><td className="py-1.5">{c.name}</td><td className="py-1.5 text-right">{c.students}</td>
                     <td className="py-1.5 text-right">{c.attendance_30d != null ? `${c.attendance_30d}%` : "—"}</td><td className="py-1.5 text-right">{inr(c.collected_month)}</td></tr>
                 ))}
               </tbody>

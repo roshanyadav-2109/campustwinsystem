@@ -25,7 +25,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: SP }
   if (isStaff) {
     // the teacher's own subjects; the office and the head can open any section's subjects
     const q = supabase.from("teacher_allotment").select("section_id, subject_id, section:section_id(name, class_id, class:class_id(name)), subject:subject_id(name)").eq("academic_year_id", year.id).not("subject_id", "is", null);
-    const { data } = session.isAdminScope ? await q.limit(2000) : await q.eq("staff_id", session.staffId ?? 0);
+    const { data } = session.seesAll ? await q.limit(2000) : await q.eq("staff_id", session.staffId ?? 0);
     pairs = ((data ?? []) as unknown as { section_id: number; subject_id: number; section: { name: string; class_id: number; class: { name: string } | null } | null; subject: { name: string } | null }[])
       .map((r) => ({ section_id: r.section_id, subject_id: r.subject_id, class_id: r.section?.class_id ?? null, label: `${r.subject?.name ?? ""} · ${r.section?.class?.name ?? ""}-${r.section?.name ?? ""}` }));
   } else {

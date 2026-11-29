@@ -15,7 +15,7 @@ export default async function SelectionPage({ searchParams }: { searchParams: SP
   const denied = await guardTab("/dashboard/admissions");
   if (denied) return denied;
   const session = await getSession();
-  if (!session?.isAdminScope) return <EmptyState art="no-access" title="Admissions are handled by the school office" />;
+  if (!session?.seesAll) return <EmptyState art="no-access" title="Admissions are handled by the school office" />;
   const year = await getCurrentYear();
   if (!year) return <EmptyState art="nothing-yet" title="No school year is set up yet" />;
   const sp = await searchParams;

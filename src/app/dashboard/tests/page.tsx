@@ -53,7 +53,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
 
   // ---------- teachers ----------
   const q = supabase.from("teacher_allotment").select("section_id, subject_id, section:section_id(name, class:class_id(name)), subject:subject_id(name)").eq("academic_year_id", year.id).not("subject_id", "is", null);
-  const { data: al } = session.isAdminScope ? await q.limit(2000) : await q.eq("staff_id", session.staffId ?? 0);
+  const { data: al } = session.seesAll ? await q.limit(2000) : await q.eq("staff_id", session.staffId ?? 0);
   const pairs: Pair[] = [...new Map(((al ?? []) as unknown as { section_id: number; subject_id: number; section: { name: string; class: { name: string } | null } | null; subject: { name: string } | null }[])
     .map((r) => [`${r.section_id}:${r.subject_id}`, { section_id: r.section_id, subject_id: r.subject_id, label: `${r.section?.class?.name ?? ""}-${r.section?.name ?? ""}`, subject: r.subject?.name ?? "" }])).values()];
   const edit = Number(one(sp.edit)) || 0, results = Number(one(sp.results)) || 0, attempt = Number(one(sp.attempt)) || 0;

@@ -47,7 +47,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
 
   try {
     if (session.role === "student" || session.role === "guardian") return await ownerScreen(session, sp);
-    if (session.isAdminScope || isFinance(session)) return withBeacon(await adminScreen(session, sp));
+    if (session.seesAll || isFinance(session)) return withBeacon(await adminScreen(session, sp));
   } catch (e) {
     if (!(e instanceof FeesNotReady)) throw e;
     return (

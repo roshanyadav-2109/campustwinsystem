@@ -85,7 +85,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
     type === "exam" ? (examName ?? "—") : type === "yearly" ? yearName : monthLabel;
 
   // ---- Whole school (office / principal): every section at once ----
-  if (session.isAdminScope && str(sp.section) === "all") {
+  if (session.seesAll && str(sp.section) === "all") {
     const exams = type === "exam" ? await getSchoolExamNames(yearId) : [];
     const examName = str(sp.exam) ?? (type === "exam" ? exams[0] ?? null : null);
     const range = type === "yearly" ? await getYearBounds(yearId) : monthBounds(month);
@@ -109,7 +109,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
   const section = scope.sections.find((s) => s.id === num(sp.section)) ?? scope.sections[0];
   const sectionLabel = `${section.class_name}-${section.name}`;
   const view = str(sp.view) === "student" ? "student" : "overview";
-  const scopeBar = session.isAdminScope
+  const scopeBar = session.seesAll
     ? <ReportScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
     : <ScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />;
 

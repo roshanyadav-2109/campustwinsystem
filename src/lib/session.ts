@@ -31,6 +31,8 @@ export type Session = {
   // effective role for labels (from staff.role)
   effectiveRole: StaffRole | "student" | "guardian";
   isAdminScope: boolean; // principal or office
+  /** principal, office, or Management (0249): may read everything here; Management still writes nothing ordinary. */
+  seesAll: boolean;
   isClassTeacher: boolean; // holds a class-teacher allotment this year (dynamic)
   // role used to build nav/quick-links: a staff member who class-teaches a
   // section is treated as class_teacher regardless of their static staff.role.
@@ -278,6 +280,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     deputyOnly,
     effectiveRole,
     isAdminScope: staffRole === "principal" || staffRole === "office",
+    seesAll: staffRole === "principal" || staffRole === "office" || staffRole === "management",
     isClassTeacher,
     navRole,
     school,

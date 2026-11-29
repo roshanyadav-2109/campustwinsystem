@@ -6,7 +6,6 @@ import { getSession } from "@/lib/session";
 // database actually gave is kept; anyone it refuses gets null and nothing is stored.
 export type ManagementOverview = {
   students: number;
-  staff: Record<string, number> | null;
   enrolment: { year: string; students: number }[];
   fees: { collected_month: number; collected_year: number; billed_year: number;
     ageing: { not_due: number; d0_30: number; d31_60: number; d61_90: number; d90_plus: number } };
@@ -14,7 +13,7 @@ export type ManagementOverview = {
   results: { average_pct: number | null; below_35_pct: number | null } | null;
   admissions: Record<string, number>;
   activity: { at: string; who: string | null; action: string; what: string; label: string | null }[];
-  campuses: { name: string; students: number; staff: number; attendance_30d: number | null; collected_month: number }[] | null;
+  campuses: { name: string; students: number; attendance_30d: number | null; collected_month: number }[] | null;
 };
 
 const kept = new Map<string, { at: number; value: ManagementOverview }>();

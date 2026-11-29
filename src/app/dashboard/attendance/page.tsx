@@ -104,7 +104,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   // ---- Principal / Office: aggregate attendance (no per-pupil board) ----
   // Both see the day/month overview; the PRINCIPAL can also drill into a
   // section for per-student detail.
-  if (session.isAdminScope) {
+  if (session.seesAll) {
     const year = await getCurrentYear();
     if (!year) return (<div><PageHeader title={t("attendance.title")} /><EmptyState title={t("common.noData")} /></div>);
 

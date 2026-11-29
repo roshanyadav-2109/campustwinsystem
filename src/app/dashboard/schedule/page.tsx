@@ -79,7 +79,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
   }
 
   // ---- Principal / office: any class or any teacher ----
-  if (session.isAdminScope) {
+  if (session.seesAll) {
     const [scope, teachers] = await Promise.all([getStaffScope(), getTeachingStaff()]);
     const sections = scope.sectionMeta.map((m) => ({ id: m.id, name: m.label, classId: m.classId }));
     const teacherId = numParam(sp.teacher);

@@ -109,7 +109,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
   // fleet board would confidently report every bus as "Not running" and the
   // tiles as "0 / 4" while buses were on the road. Saying nothing is honest;
   // saying zero is not.
-  if (!session.isAdminScope) {
+  if (!session.seesAll) {
     return (
       <div>
         <PageHeader title={t("transport.title")} />
