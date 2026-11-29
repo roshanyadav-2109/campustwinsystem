@@ -99,7 +99,7 @@ export function RegistrationDesk({ semesterId, sections, runs, semester, summer 
       {!runs && sections.length === 0 && <p className="text-ink-500">Semester registration has not opened, or none of your sections is on it.</p>}
       {sections.length > 0 && <>
         <div className="flex flex-wrap items-center gap-2">
-          <Select className="h-8 w-64" aria-label="Section" value={String(sec)} onChange={(e) => { setSec(Number(e.target.value)); setSel(new Set()); setRows([]); }}>
+          <Select className="h-8 w-64" aria-label="Section" value={String(sec)} onChange={(e) => { setSec(Number(e.target.value)); setSel(new Set()); }}>
             {sections.map((x) => <option key={x.section_id} value={x.section_id}>{x.section}: {x.approved}/{x.total} approved{x.registered ? `, ${x.registered} waiting` : ""}{x.open + x.held ? `, ${x.open + x.held} not registered` : ""}</option>)}</Select>
           {[["all", `All (${inSec.length})`], ["open", `Not registered (${count("open")})`], ["held", `On hold (${count("held")})`], ["registered", `Waiting for approval (${count("registered")})`], ["choose", "Electives not chosen"], ["approved", `Approved (${count("approved")})`]].map(([k, l]) => (
             <button key={k} type="button" onClick={() => { setShow(k); setSel(new Set()); }} className={`rounded-sm border px-2.5 py-1 ${show === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</button>))}
