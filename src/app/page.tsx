@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getUniversityLanding, getBrand, slugFromHost } from "@/lib/brand-server";
 import { SchoolEmblem } from "@/components/brand";
+import { demoAccountsFor } from "@/lib/demo";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
@@ -34,6 +35,7 @@ export default async function Home() {
           </div>
         </header>
         <main className="mx-auto w-full max-w-3xl px-5 py-8 sm:px-8">
+          <p className="mb-4 text-[13.5px] text-ink-700">Sign in on your own campus. University offices (Vice Chancellor, Registrar, Controller of Examinations) can sign in on any campus and see every campus.</p>
           {uni.campuses.length === 0 ? (
             <p className="rounded-md border border-hair px-4 py-3 text-[14px] text-ink-700">
               No campuses are published yet. Please check back soon.
@@ -43,13 +45,14 @@ export default async function Home() {
               {uni.campuses.map((c) => (
                 <a
                   key={c.id}
-                  href={`https://${c.slug}.${BASE}`}
+                  href={`https://${c.slug}.${BASE}/login`}
                   className="group flex items-center justify-between rounded-lg border border-hair bg-surface p-4 transition-colors hover:border-ink-300"
                 >
                   <div className="min-w-0">
                     <div className="truncate text-[15px] font-semibold text-ink-900">{c.name}</div>
                     {c.place && <div className="truncate text-[13px] text-ink-500">{c.place}</div>}
                     <div className="mt-1 text-[12px] text-muted">{c.slug}.{BASE}</div>
+                    {demoAccountsFor(c.slug).length > 0 && <div className="mt-1.5 inline-block rounded-sm bg-[#EBF3FC] px-1.5 py-0.5 text-[11.5px] font-medium text-[#0F6CBD]">Try the demo here</div>}
                   </div>
                   <span className="ml-3 shrink-0 text-ink-500 transition-colors group-hover:text-[#0F6CBD]" aria-hidden>→</span>
                 </a>

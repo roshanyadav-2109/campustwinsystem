@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
-import { getBrand, slugFromHost } from "@/lib/brand-server";
+import { getBrand, getUniversityLanding, slugFromHost } from "@/lib/brand-server";
+import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Suspended } from "@/components/suspended";
 import { LoginView } from "./login-view";
@@ -14,6 +15,8 @@ export default async function LoginPage() {
   const owner = slugFromHost(host) === "console";
   const brand = await getBrand();
   if (brand.slug && brand.status === "suspended") return <Suspended name={brand.name} />;
+  // a university's own address has no sign-in of its own: people sign in on their campus (the landing page lists them)
+  if (!owner && !brand.schoolId && (await getUniversityLanding())) redirect("/");
   // who adds people: a school's office, or (college, university, the apex) the institution's office
   let office = "institution's office";
   if (!owner && brand.schoolId) {
