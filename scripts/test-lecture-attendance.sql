@@ -20,7 +20,11 @@ begin
   perform public.mark_lecture(v_sec, v_subj, d, 2::smallint, '{}', null, null, 'QA change');
   select * into r from public.course_attendance(v_sec) where student_id = k and subject_id = v_subj;
   if r.held <> 4 or r.attended <> 2 or not r.short then raise exception 'FAIL attendance: %', r; end if;
-  insert into public.attendance_condonation (semester_id, student_id, subject_id, reason) values (v_sem, k, v_subj, 'Medical certificate');
+  -- condoning goes through relaxation requests (0132 took direct writes away): write it as the owner
+  reset role;
+  insert into public.attendance_condonation (school_id, semester_id, student_id, subject_id, reason) values (11, v_sem, k, v_subj, 'Medical certificate');
+  perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true);
+  set local role authenticated;
   if not (select condoned from public.course_attendance(v_sec) where student_id = k and subject_id = v_subj) then raise exception 'FAIL condonation'; end if;
   ok := false; begin perform public.mark_lecture(v_sec, v_subj, d + 1, 1::smallint, '{}', null, null, 'QA change'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL future lecture'; end if;

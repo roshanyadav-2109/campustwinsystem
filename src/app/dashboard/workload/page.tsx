@@ -28,7 +28,7 @@ export default async function WorkloadPage() {
   const over = rows.filter((r) => r.load === "over").length, under = rows.filter((r) => r.load === "under").length, clash = rows.filter((r) => r.clashes > 0).length;
   return (
     <div className="space-y-4">
-      <PageHeader title="Workload" description={`${s.kind === "odd" ? "Odd" : "Even"} semester ${s.starts_on.slice(0, 4)}. Weekly hours from the courses each teacher is allotted (lecture, tutorial and practical hours; an elective taught to several sections together counts once), against ${l?.workload_min_hours ?? 8} to ${l?.workload_max_hours ?? 18} hours.`} />
+      <PageHeader title="Workload" description={`${s.kind === "odd" ? "Odd" : "Even"} semester ${s.starts_on.slice(0, 4)}. Weekly hours from the courses each teacher is allotted (lecture, tutorial and practical hours; a teacher of one part gets that part's hours, each lab batch counts as its own session, and an elective taught to several sections together counts once), against ${l?.workload_min_hours ?? 8} to ${l?.workload_max_hours ?? 18} hours.`} />
       {(session.staffRole === "office" || session.staffRole === "principal") && <WorkloadLimits min={l?.workload_min_hours ?? 8} max={l?.workload_max_hours ?? 18} />}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[["Teachers", rows.length], ["Overloaded", over], ["Underloaded", under], ["Timetable clashes", clash]].map(([k, v]) => (
