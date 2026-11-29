@@ -25,21 +25,17 @@ function Copy({ label, value }: { label: string; value: string }) {
   );
 }
 
-// The gateway application: everything Razorpay (or another gateway) asks when the institution applies for a merchant
-// account, kept in one place; the policy pages the gateway checks are made from it. PAN and bank account number are
-// kept in the vault: only their last four digits are shown again.
+// The institution's details for its public policy pages (about, contact, privacy, terms, refund), plus the links a
+// payment gateway asks for. Bank details and PAN are NOT asked or kept: the gateway collects them in its own sign-up.
 export function GatewayApplication({ profile, site, school }: { profile: PaymentProfile | null; site: string; school: { name: string; higherEd: boolean } }) {
   const uid = useId();
   const p = profile;
   const [f, setF] = useState({
     legal_name: p?.legal_name ?? "", entity_type: p?.entity_type ?? "", registration_no: p?.registration_no ?? "", gstin: p?.gstin ?? "",
     contact_name: p?.contact_name ?? "", contact_phone: p?.contact_phone ?? "", contact_email: p?.contact_email ?? "", address: p?.address ?? "",
-    expected_monthly: p?.expected_monthly != null ? String(Number(p.expected_monthly)) : "", bank_holder: p?.bank_holder ?? "", bank_ifsc: p?.bank_ifsc ?? "",
-    admission_refundable: p?.admission_refundable ?? false, refund_days: String(p?.refund_days ?? 15),
+        admission_refundable: p?.admission_refundable ?? false, refund_days: String(p?.refund_days ?? 15),
     hostel_rule: p?.hostel_rule ?? "", transport_rule: p?.transport_rule ?? "", extra_terms: p?.extra_terms ?? "", grievance_name: p?.grievance_name ?? "",
   });
-  const [pan, setPan] = useState("");
-  const [acc, setAcc] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
@@ -47,18 +43,16 @@ export function GatewayApplication({ profile, site, school }: { profile: Payment
   const links = { privacy: `${site}/policies/privacy`, terms: `${site}/policies/terms`, refund: `${site}/policies/refund`, contact: `${site}/policies/contact`, about: `${site}/policies/about`, delivery: `${site}/policies/delivery` };
   return (
     <Card>
-      <CardHeader title="Gateway application" action={<span className="text-[12px] text-ink-500">What the gateway asks when you apply</span>} />
+      <CardHeader title="Policy pages details" action={<span className="text-[12px] text-ink-500">Shown on your public policy pages</span>} />
       <CardBody className="space-y-5">
-        <p className="text-[13px] text-ink-700">Fill this once. Your policy pages are made from it, and the panel below has everything ready to copy into the gateway&apos;s application. The PAN and the bank account number are stored encrypted; only their last four digits are shown again.</p>
+        <p className="text-[13px] text-ink-700">Fill this once. Your public pages (about, contact, privacy, terms, refund) are made from it, and the panel below has the links the gateway asks for. Your bank account and PAN are given to the gateway directly when you sign up with it; CampusTwin doesn&apos;t need them.</p>
         <section className="space-y-3">
           <h3 className="text-[13px] font-semibold text-ink-900">The institution</h3>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Legal name (as on PAN / registration)" htmlFor={`${uid}-ln`} hint={`For example the trust or society that runs ${school.name || "the institution"}.`}><Input id={`${uid}-ln`} value={f.legal_name} onChange={set("legal_name")} /></Field>
+            <Field label="Legal name (as registered)" htmlFor={`${uid}-ln`} hint={`For example the trust or society that runs ${school.name || "the institution"}.`}><Input id={`${uid}-ln`} value={f.legal_name} onChange={set("legal_name")} /></Field>
             <Field label="Type of organisation" htmlFor={`${uid}-et`}><Select id={`${uid}-et`} value={f.entity_type} onChange={set("entity_type")}><option value="">Choose</option>{ENTITY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <Field label="Registration number" htmlFor={`${uid}-rn`}><Input id={`${uid}-rn`} value={f.registration_no} onChange={set("registration_no")} /></Field>
             <Field label="GSTIN (if registered)" htmlFor={`${uid}-gst`}><Input id={`${uid}-gst`} value={f.gstin} onChange={set("gstin")} /></Field>
-            <Field label={p?.pan_last4 ? `PAN (saved: ******${p.pan_last4}; enter to replace)` : "PAN of the organisation"} htmlFor={`${uid}-pan`}><Input id={`${uid}-pan`} type="password" autoComplete="off" value={pan} onChange={(e) => setPan(e.target.value)} /></Field>
-            <Field label="Fees collected online in a month (approx., Rs)" htmlFor={`${uid}-em`}><Input id={`${uid}-em`} inputMode="numeric" value={f.expected_monthly} onChange={set("expected_monthly")} /></Field>
           </div>
         </section>
         <section className="space-y-3">
@@ -72,14 +66,6 @@ export function GatewayApplication({ profile, site, school }: { profile: Payment
           <Field label="Grievance officer (name)" htmlFor={`${uid}-gn`} hint="Shown on the privacy and refund pages; payment complaints go to them."><Input id={`${uid}-gn`} value={f.grievance_name} onChange={set("grievance_name")} /></Field>
         </section>
         <section className="space-y-3">
-          <h3 className="text-[13px] font-semibold text-ink-900">Settlement bank account (where the gateway pays the money)</h3>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="Account holder name" htmlFor={`${uid}-bh`}><Input id={`${uid}-bh`} value={f.bank_holder} onChange={set("bank_holder")} /></Field>
-            <Field label={p?.bank_last4 ? `Account number (saved: ****${p.bank_last4}; enter to replace)` : "Account number"} htmlFor={`${uid}-ba`}><Input id={`${uid}-ba`} type="password" autoComplete="off" inputMode="numeric" value={acc} onChange={(e) => setAcc(e.target.value)} /></Field>
-            <Field label="IFSC" htmlFor={`${uid}-if`}><Input id={`${uid}-if`} value={f.bank_ifsc} onChange={set("bank_ifsc")} /></Field>
-          </div>
-        </section>
-        <section className="space-y-3">
           <h3 className="text-[13px] font-semibold text-ink-900">Refunds (shown on your Refund and Cancellation page)</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Admission / registration fee" htmlFor={`${uid}-ar`}><Select id={`${uid}-ar`} value={f.admission_refundable ? "yes" : "no"} onChange={(e) => setF({ ...f, admission_refundable: e.target.value === "yes" })}><option value="no">Not refundable</option><option value="yes">Refundable</option></Select></Field>
@@ -90,7 +76,7 @@ export function GatewayApplication({ profile, site, school }: { profile: Payment
           <Field label="Anything else to add to the terms (optional)" htmlFor={`${uid}-xt`}><Textarea id={`${uid}-xt`} rows={2} value={f.extra_terms} onChange={set("extra_terms")} /></Field>
         </section>
         <div className="flex items-center gap-3">
-          <Button disabled={pending} onClick={() => start(async () => { const r = await savePaymentProfile(f, pan, acc); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) { setPan(""); setAcc(""); router.refresh(); } })}>Save</Button>
+          <Button disabled={pending} onClick={() => start(async () => { const r = await savePaymentProfile(f); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) router.refresh(); })}>Save</Button>
           {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
         </div>
         <section className="rounded-md border border-hair p-3">
@@ -107,8 +93,6 @@ export function GatewayApplication({ profile, site, school }: { profile: Payment
             <Copy label="Refund and cancellation policy" value={links.refund} />
             <Copy label="Shipping / delivery policy" value={links.delivery} />
             <Copy label="Webhook URL (Razorpay)" value={`${site}/api/payments/webhook/razorpay`} />
-            <Copy label="Business PAN" value={p?.pan_last4 ? `ending ${p.pan_last4} (type the full PAN in the gateway)` : ""} />
-            <Copy label="Settlement account" value={p?.bank_last4 ? `${f.bank_holder || ""}, ****${p.bank_last4}, ${f.bank_ifsc}` : ""} />
           </div>
           <p className="mt-2 text-[12px] text-ink-500">The gateway also asks for documents (PAN card, registration certificate, a cancelled cheque or bank statement, and the authorised signatory&apos;s ID). Upload those on the gateway&apos;s own site; CampusTwin does not keep them.</p>
         </section>

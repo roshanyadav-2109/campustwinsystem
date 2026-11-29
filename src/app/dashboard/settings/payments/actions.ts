@@ -120,11 +120,11 @@ export async function testGatewayConnection(gatewayId: number): Promise<Result> 
 }
 
 export type PaymentProfileInput = Record<string, string | boolean>;
-export async function savePaymentProfile(p: PaymentProfileInput, pan: string, bankAccount: string): Promise<Result> {
+export async function savePaymentProfile(p: PaymentProfileInput): Promise<Result> {
   if (!(await office())) return { ok: false, error: "Only the office or the finance head can change payment settings." };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("save_payment_profile" as never, { p, p_pan: pan || null, p_bank_account: bankAccount || null } as never);
-  if (error) return { ok: false, error: error.code === "P0001" || error.message.length < 120 ? error.message.replace(/^.*violates check constraint.*$/, "Check the GSTIN and IFSC format.") : "Could not save." };
+  const { error } = await supabase.rpc("save_payment_profile" as never, { p } as never);
+  if (error) return { ok: false, error: error.code === "P0001" || error.message.length < 120 ? error.message.replace(/^.*violates check constraint.*$/, "Check the GSTIN format.") : "Could not save." };
   revalidatePath(PATH);
   revalidatePath("/policies", "layout");
   return { ok: true, message: "Saved. Your policy pages now show these details." };
