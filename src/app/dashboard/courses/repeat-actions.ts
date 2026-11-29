@@ -19,9 +19,12 @@ export async function withdrawCourse(semesterId: number, studentId: number, pcId
 }
 export async function repeatCourse(semesterId: number, studentId: number, pcId: number): Promise<R> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("register_repeat_course" as never, { p_semester: semesterId, p_student: studentId, p_pc: pcId, p_section: null } as never);
+  const { data, error } = await supabase.rpc("register_repeat_course" as never, { p_semester: semesterId, p_student: studentId, p_pc: pcId, p_section: null } as never);
   if (error) return { ok: false, error: clean(error, "Could not register the course again.") };
   revalidatePath(PATH);
+  const res = String(data ?? "");
+  if (res === "registered:separate") return { ok: true, message: "Registered again. This course has a backlog class of its own; the office puts you in it and its times are given by the teacher. Any fee is under Fees." };
+  if (res.startsWith("registered:clash:")) return { ok: true, message: `Registered again, but its lectures clash with your timetable: ${res.slice(17)}. Speak to the office about another section. Any fee is under Fees.` };
   return { ok: true, message: "Registered again. Attend its lectures with the section shown; any fee is under Fees." };
 }
 export async function cancelRepeat(semesterId: number, studentId: number, pcId: number): Promise<R> {

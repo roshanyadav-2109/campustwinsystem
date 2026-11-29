@@ -104,6 +104,7 @@ export function MyExamPeriod({ studentId, name, offers }: { studentId: number; n
                       <td className="py-1 text-right">
                         {o.mine === "applied" ? <span className="text-up">Applied</span>
                           : o.mine === "regular" ? <span className="text-ink-500">Your paper</span>
+                          : o.mine === "repeat" ? <span className="text-ink-500">{s.kind === "regular" ? "Course you are taking again" : "Taking this course again: no supplementary"}</span>
                           : o.mine === "backlog" && o.course_id ? <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => applyBacklog(s.session_id, studentId, o.course_id!))}>Apply (backlog)</Button>
                           : o.mine === "improve" ? <span className="text-ink-500">Can improve: apply from Results</span> : null}
                       </td>

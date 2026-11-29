@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { markLecture, markCourseLecture } from "@/app/dashboard/lectures/actions";
+import { lectureClash } from "@/app/dashboard/courses/backlog-actions";
 import { askRelaxation } from "@/app/dashboard/relaxations/actions";
 import { AskButton } from "@/components/courses/relaxations";
 
@@ -30,6 +31,7 @@ export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveS
   const [locked, setLocked] = useState(false);
   const [needReason, setNeedReason] = useState(false);
   const [reason, setReason] = useState("");
+  const [clashKey, setClashKey] = useState("");
   const subj = subjects.find((x) => x.id === subjectId);
   const parts = subj?.parts ?? ["theory"];
   // the parts and batches this teacher takes for the subject (all, for the office or the class teacher)
@@ -69,6 +71,12 @@ export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveS
         {needReason && <Field label="Reason for changing this lecture" htmlFor={`${uid}-r`} hint="This lecture was already marked; the change and its reason are recorded.">
           <Input id={`${uid}-r`} value={reason} placeholder="For example: was in the library on the HoD's work; marked absent by mistake" onChange={(e) => setReason(e.target.value)} /></Field>}
         <Button disabled={pending || !subjectId || (needReason && !reason.trim())} onClick={() => start(async () => {
+          // a clash (another class marked by this teacher in the period, or another subject in the timetable): warn once
+          const key = `${sectionId}-${subjectId}-${date}-${period}`;
+          if (clashKey !== key) {
+            const warn = await lectureClash(sectionId, subjectId, date, Number(period));
+            if (warn) { setClashKey(key); setMsg({ ok: false, text: `Check: ${warn}. Press Save again to mark it anyway.` }); return; }
+          }
           const comp = (parts.length === 1 && parts[0] === "theory") ? null : (partNow as "theory" | "practical" | "tutorial");
           const res = electiveSubject ? await markCourseLecture({ subjectId: electiveSubject, date, period: Number(period), absent: [...absent], component: comp, reason })
             : await markLecture({ sectionId, subjectId, date, period: Number(period), absent: [...absent], component: comp, batch: batchNow || null, reason });

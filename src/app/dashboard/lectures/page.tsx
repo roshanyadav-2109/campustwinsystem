@@ -61,7 +61,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     const { data: scoped } = await supabase.rpc("my_scope_sections" as never);
     for (const x of (scoped ?? []) as unknown as { id: number; label: string }[]) if (!sections.some((o) => o.id === x.id)) sections.push({ id: x.id, label: x.label, subjects: [] });
   }
-  if (!sections.length) return (<div><PageHeader title="Lectures" /><EmptyState art="no-sections" title="No sections to show" /></div>);
+  if (!sections.length) return (<div className="space-y-4"><PageHeader title="Lectures" /><Link href="/dashboard/lectures/backlog" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Backlog classes</Link><EmptyState art="no-sections" title="No sections to show" /></div>);
   // electives this teacher takes across sections: one roster for the whole course
   const { data: elData } = await supabase.rpc("my_elective_courses" as never);
   const electives = (elData ?? []) as unknown as { subject_id: number; subject_name: string; sections: number }[];
@@ -111,6 +111,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
       <PageHeader title="Lectures" description={`${sem.kind === "odd" ? "Odd" : "Even"} semester. Mark each lecture; a course below its minimum (${minimum}% unless the course sets its own) is a shortage.`} />
       {electives.length > 0 && <div className="flex flex-wrap gap-1.5">{electives.map((e) => (
         <Link key={e.subject_id} href={`?elective=${e.subject_id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${e.subject_id === electiveId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-white text-ink-700"}`}>Elective: {e.subject_name} ({e.sections} sections)</Link>))}</div>}
+      <Link href="/dashboard/lectures/backlog" className="mr-4 text-[13px] font-medium text-[#0F6CBD] hover:underline">Backlog classes</Link>
       {(scope.isAdmin || isCt) && <Link href={`?section=${section.id}&view=setup`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Set-up: theory and practical, lab batches, teachers per part</Link>}
       <CorrectionsInbox rows={inbox} />
       <div className="flex flex-wrap gap-1.5">{sections.map((s) => (

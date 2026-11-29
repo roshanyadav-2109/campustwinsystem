@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { ProgrammesAdmin, Semesters, type ProgrammeView, type DeptView, type SemesterView } from "@/components/settings/programmes";
 import { CourseRules, type CourseOpt, type Prereq } from "@/components/settings/course-rules";
+import { BacklogModesCard } from "@/components/settings/backlog-modes-card";
 
 // Settings → Programmes and courses: departments, programmes (regulation,
 // years, semesters) and the courses of each semester with their credits.
@@ -31,6 +32,7 @@ export default async function ProgrammesPage() {
       <Semesters semesters={(sem.data ?? []) as unknown as SemesterView[]} canEdit={session?.staffRole === "office"} />
       <ProgrammesAdmin departments={(d.data ?? []) as unknown as DeptView[]} programmes={programmes} canEdit={session?.staffRole === "office"} />
       <CourseRules courses={courseOpts} prereqs={(pq.data ?? []) as unknown as Prereq[]} canEdit={session?.staffRole === "office"} />
+      <BacklogModesCard />
     </div>
   );
 }
