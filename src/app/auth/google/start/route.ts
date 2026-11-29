@@ -36,7 +36,8 @@ export async function GET(request: NextRequest) {
   // Drive (only files CampusTwin makes). Unticking it still signs them in; their files then go to school storage.
   const opts = await signInOptions(host);
   if (opts && !opts.methods.includes("google")) return NextResponse.redirect(new URL("/login?error=google_off", request.url));
-  const files = !!opts?.storageFollows;
+  // asked only once Google Cloud has the Drive API and the drive.file scope set up (GOOGLE_DRIVE_READY=1); until then sign-in asks for nothing extra
+  const files = !!opts?.storageFollows && process.env.GOOGLE_DRIVE_READY === "1";
   google.searchParams.set("scope", files ? "openid email profile https://www.googleapis.com/auth/drive.file" : "openid email profile");
   if (files) {
     google.searchParams.set("access_type", "offline");
