@@ -11,7 +11,7 @@ import { sessionSeats } from "@/app/dashboard/exam-cell/actions";
 import { studentPhotos } from "@/app/dashboard/photos-action";
 
 export type SessionView = { id: number; name: string; term: number; assessment_type_id: number; instructions: string | null; withhold_fee_dues: boolean; published_at: string | null; kind?: string };
-export type PaperView = { id: number; session_id: number; class_id: number | null; subject_id: number; exam_date: string; starts_at: string; ends_at: string; max_marks: number; note: string | null; component?: string; optional_group?: string | null; subject: { name: string } | null };
+export type PaperView = { id: number; session_id: number; class_id: number | null; subject_id: number; exam_date: string; starts_at: string; ends_at: string; max_marks: number; note: string | null; component?: string; optional_group?: string | null; subject: { name: string } | null; for_student?: number };
 type Opt = { id: number; name: string };
 
 function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
@@ -221,7 +221,7 @@ export function FamilyExams({ sessions, papers, children, school, verifyBase }: 
   return (
     <div className="space-y-4">
       {children.map((k) => sessions.map((s) => {
-        const mine = papers.filter((p) => p.session_id === s.id && (p.class_id === k.classId || p.class_id == null));
+        const mine = papers.filter((p) => p.session_id === s.id && (p.for_student == null ? p.class_id === k.classId || p.class_id == null : p.for_student === k.id));
         if (!mine.length) return null;
         return (
           <Card key={`${k.id}-${s.id}`}>

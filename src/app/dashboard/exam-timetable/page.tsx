@@ -41,8 +41,12 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
     const suppP = (await Promise.all(children.map(async (c) => ((await supabase.rpc("my_supp_papers" as never, { p_student: c.id } as never)).data ?? []) as unknown as
       { id: number; session_id: number; subject_id: number; exam_date: string; starts_at: string; ends_at: string; max_marks: number; note: string | null; subject_name: string }[]))).flat();
     const offers = await Promise.all(children.map(async (c) => ((await supabase.rpc("my_exam_offers" as never, { p_student: c.id } as never)).data ?? []) as unknown as Offer[]));
+    // papers of courses a child is taking again: the junior class's paper, shown only for that child
+    const repeatP = (await Promise.all(children.map(async (c) => (((await supabase.rpc("my_repeat_papers" as never, { p_student: c.id } as never)).data ?? []) as unknown as
+      { id: number; session_id: number; subject_id: number; exam_date: string; starts_at: string; ends_at: string; max_marks: number; note: string | null; subject_name: string }[])
+      .map((x) => ({ ...x, class_id: null, subject: { name: `${x.subject_name} (taking again)` }, for_student: c.id }) as PaperView)))).flat();
     const papers = [...((pData ?? []) as unknown as PaperView[]),
-      ...suppP.filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i).map((x) => ({ ...x, class_id: null, subject: { name: x.subject_name } }) as PaperView)];
+      ...suppP.filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i).map((x) => ({ ...x, class_id: null, subject: { name: x.subject_name } }) as PaperView), ...repeatP];
     return (
       <div className="space-y-4">
         <PageHeader title="Exam timetable" description="Date sheets the school has published, and admit cards to download." />

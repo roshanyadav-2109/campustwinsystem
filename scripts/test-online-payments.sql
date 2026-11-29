@@ -35,8 +35,14 @@ begin
   insert into public.payment_gateway (provider, mode) values ('test', 'test') returning id into v_gw;
   ok := false; begin update public.payment_gateway set active = true where id = v_gw; exception when insufficient_privilege then ok := true; end;
   if not ok then raise exception 'FAIL office switched a gateway on directly'; end if;
-  ok := false; begin perform public.set_active_gateway(v_gw, array['razorpay']); exception when others then ok := sqlerrm like '%not connected%'; end;
-  if not ok then raise exception 'FAIL gateway without a connector switched on'; end if;
+  -- a real gateway cannot be switched on before its keys are saved (the connector list argument is no longer used: since
+  -- 0198 the database knows which gateways are connected, and the always-connected test gateway can't show the refusal)
+  declare v_rz bigint; begin
+    insert into public.payment_gateway (provider, mode) values ('razorpay', 'test') returning id into v_rz;
+    ok := false; begin perform public.set_active_gateway(v_rz, array['razorpay']); exception when others then ok := sqlerrm like '%Save the gateway keys first%'; end;
+    if not ok then raise exception 'FAIL gateway without keys switched on'; end if;
+    delete from public.payment_gateway where id = v_rz;
+  end;
   perform public.set_active_gateway(v_gw, array['test']);
   perform public.set_payment_gateway_secret(v_gw, '{"key":"QA"}');
   ok := false; begin update public.payment_gateway set secret_id = gen_random_uuid() where id = v_gw; exception when insufficient_privilege then ok := true; end;
