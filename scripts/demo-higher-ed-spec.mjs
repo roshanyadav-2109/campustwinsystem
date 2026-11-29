@@ -1,0 +1,102 @@
+// Who each demo login is (used by demo-higher-ed.mjs and demo-higher-ed-remove.mjs).
+// staffId = an existing sample staff member (so the dashboard has real data);
+// newStaff = a person the script creates (leadership posts with no sample holder).
+// `keep` marks positions the sample person already held, which removal leaves alone.
+const WB = 14, WBU = 2, MER = 11;
+const w = (l) => `${l}@westbridge.kv.demo`, m = (l) => `${l}@meridian.kv.demo`;
+const staff = (school, email, staffId, positions = [], university = null) => ({ kind: "staff", school, email, staffId, positions, university });
+const newStaff = (school, email, name, role, positions = [], university = null) => ({ kind: "staff", school, email, newStaff: { name, role }, positions, university });
+
+export const SPECS = [
+  // ---- Demo School (snm) ----
+  newStaff(1, "management@kv.demo", "Mr. Alok Verma", "management"),
+  staff(1, "teacher@kv.demo", 29),
+
+  // ---- Westbridge University, North Campus ----
+  newStaff(WB, w("chancellor"), "Prof. Raghav Menon", "management", [{ title: "Chancellor" }], WBU),
+  newStaff(WB, w("vc"), "Prof. Meenakshi Iyer", "principal", [{ title: "Vice Chancellor" }], WBU),
+  newStaff(WB, w("provc"), "Dr. Sanjay Kulkarni", "principal", [{ title: "Pro Vice Chancellor" }], WBU),
+  staff(WB, w("director"), 316, [{ title: "Director", keep: true }]),
+  staff(WB, w("registrar"), 318, [{ title: "Registrar" }], WBU),
+  newStaff(WB, w("finance"), "Mr. Vikram Sethi", "office", [{ title: "Finance Officer" }], WBU),
+  staff(WB, w("office"), 317, [{ title: "Office Assistant" }]),
+  newStaff(WB, w("admissions"), "Ms. Pooja Nair", "office", [{ title: "Admissions Officer" }]),
+  staff(WB, w("coe"), 339, [{ title: "Controller of Examinations", keep: true }], WBU),
+  staff(WB, w("dycoe"), 333, [{ title: "Deputy Controller of Examinations" }]),
+  staff(WB, w("examsupt"), 334, [{ title: "Exam Section Superintendent" }]),
+  staff(WB, w("confidential"), 331, [{ title: "Confidential Officer" }]),
+  staff(WB, w("examiner"), 330, [{ title: "Examiner" }]),
+  staff(WB, w("moderator"), 329, [{ title: "Moderator" }]),
+  staff(WB, w("chiefsupt"), 328, [{ title: "Chief Superintendent (Exams)" }]),
+  staff(WB, w("invigilator"), 327, [{ title: "Invigilator" }]),
+  staff(WB, w("reval"), 326, [{ title: "Revaluation Officer" }]),
+  staff(WB, w("deanacad"), 324, [{ title: "Dean (Academics)" }]),
+  staff(WB, w("dean"), 319, [{ title: "Dean", keep: true }]),
+  staff(WB, w("hod"), 320, [{ title: "Head of Department", keep: true }]),
+  staff(WB, w("progcoord"), 325, [{ title: "Programme Coordinator", programme: 1 }]),
+  staff(WB, w("professor"), 322, [{ title: "Professor", department: 5 }]),
+  staff(WB, w("classadvisor"), 323, [{ title: "Class Advisor" }]),
+  staff(WB, w("mentor"), 321, [{ title: "Mentor" }]),
+  staff(WB, w("classteacher"), 332),
+  staff(WB, w("deanstudents"), 336, [{ title: "Dean of Students" }]),
+  staff(WB, w("warden"), 337, [{ title: "Warden" }]),
+  staff(WB, w("librarian"), 338, [{ title: "Librarian" }]),
+  { kind: "student", school: WB, email: w("student"), studentId: 3736 },
+  { kind: "guardian", school: WB, email: w("parent"), guardianId: 3501 },
+
+  // ---- Meridian Institute of Technology ----
+  newStaff(MER, m("chairman"), "Mr. Harish Agarwal", "management", [{ title: "Chairman" }]),
+  staff(MER, m("principal"), 249, [{ title: "Principal", keep: true }]),
+  staff(MER, m("viceprincipal"), 255, [{ title: "Vice Principal" }]),
+  staff(MER, m("officesupt"), 250, [{ title: "Office Superintendent" }]),
+  newStaff(MER, m("accounts"), "Mr. Naveen Rao", "office", [{ title: "Accounts Officer" }]),
+  staff(MER, m("office"), 251, [{ title: "Office Assistant" }]),
+  newStaff(MER, m("admissions"), "Ms. Kavya Reddy", "office", [{ title: "Admissions Officer" }]),
+  staff(MER, m("coe"), 282, [{ title: "Controller of Examinations", keep: true }]),
+  staff(MER, m("dycoe"), 281, [{ title: "Deputy Controller of Examinations" }]),
+  staff(MER, m("examsupt"), 280, [{ title: "Exam Section Superintendent" }]),
+  staff(MER, m("confidential"), 279, [{ title: "Confidential Officer" }]),
+  staff(MER, m("examiner"), 278, [{ title: "Examiner" }]),
+  staff(MER, m("moderator"), 277, [{ title: "Moderator" }]),
+  staff(MER, m("chiefsupt"), 276, [{ title: "Chief Superintendent (Exams)" }]),
+  staff(MER, m("invigilator"), 275, [{ title: "Invigilator" }]),
+  staff(MER, m("reval"), 274, [{ title: "Revaluation Officer" }]),
+  staff(MER, m("dean"), 252, [{ title: "Dean", keep: true }]),
+  staff(MER, m("hod"), 253, [{ title: "Head of Department", keep: true }]),
+  staff(MER, m("progcoord"), 257, [{ title: "Programme Coordinator", programme: 25 }]),
+  staff(MER, m("professor"), 256, [{ title: "Professor", department: 29 }]),
+  staff(MER, m("classadvisor"), 258, [{ title: "Class Advisor" }]),
+  staff(MER, m("mentor"), 261, [{ title: "Mentor" }]),
+  staff(MER, m("classteacher"), 271),
+  staff(MER, m("warden"), 262, [{ title: "Warden" }]),
+  staff(MER, m("librarian"), 263, [{ title: "Librarian" }]),
+  { kind: "student", school: MER, email: m("student"), studentId: 3108 },
+  { kind: "guardian", school: MER, email: m("parent"), guardianId: 2873 },
+];
+
+export const HOSTELS = [
+  { school: WB, name: "North Campus Hostel", kind: "mixed", wardenEmail: w("warden") },
+  { school: MER, name: "Meridian Hostel", kind: "mixed", wardenEmail: m("warden") },
+];
+
+export const MENTEES = [
+  { school: WB, staffId: 321, students: [3734, 3735, 3736, 3737, 3738] },
+  { school: MER, staffId: 261, students: [3107, 3108, 3109, 3110, 3111] },
+];
+
+export const TALK_POSTS = [
+  { slug: "westbridge-north", email: w("student"), category: 16, campuses: [14], tags: ["study-group", "data-structures"],
+    title: "Study group for the Data Structures mid-sem?", body: "A few of us from Section A are meeting in the library on Thursday at 4 pm to go through trees and graphs. Anyone from other sections is welcome." },
+  { slug: "westbridge-north", email: w("professor"), category: 17, campuses: [14], tags: ["labs"],
+    title: "Extra lab hours this week", body: "The programming lab will stay open till 7 pm on Wednesday and Friday for anyone who wants to finish their assignment before the deadline." },
+  { slug: "westbridge-north", email: w("deanstudents"), category: 20, campuses: [14, 15, 16], tags: ["techfest", "volunteers"],
+    title: "Inter-campus tech fest: volunteers needed", body: "The tech fest is on 14 and 15 December at the City Campus. We need volunteers from every campus for registration, stage and hospitality. Reply here with your name and campus." },
+  { slug: "westbridge-north", email: w("student"), category: 21, campuses: [14, 15], tags: ["certificates"],
+    title: "How do I get a bonafide certificate?", body: "I need one for a scholarship form. Do I ask the office or apply online somewhere?" },
+  { slug: "meridian", email: m("student"), category: 2, campuses: [], tags: ["drafting"],
+    title: "Anyone selling a second-hand drafting kit?", body: "First year here, looking for a drafter and mini-drafter for Engineering Graphics." },
+  { slug: "meridian", email: m("professor"), category: 4, campuses: [], tags: ["placements", "interviews"],
+    title: "Mock interviews for final years on Friday", body: "The department is running mock technical interviews on Friday from 10 am in Seminar Hall 2. Bring your resume." },
+  { slug: "meridian", email: m("hod"), category: 3, campuses: [], tags: ["syllabus"],
+    title: "Revised syllabus for Machine Design is up", body: "Unit 4 now covers gears in more depth. The updated syllabus is in the course resources." },
+];

@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { safeNext } from "@/lib/safe-next";
+import type { DemoAccount } from "@/lib/demo";
+import { talkDemoSignIn } from "@/app/login/actions";
 
 const ERRORS: Record<string, string> = {
   not_registered: "This account isn't on the records of any institution of this forum. Try the account your institution has on record for you.",
@@ -17,7 +19,7 @@ const message = (code: string | null) => {
   return ERRORS[k] ?? ERRORS.failed;
 };
 
-export function TalkLogin({ name, description, university }: { name: string; description: string; university: boolean }) {
+export function TalkLogin({ name, description, university, demos = [] }: { name: string; description: string; university: boolean; demos?: DemoAccount[] }) {
   const params = useSearchParams();
   const [error, setError] = useState<string | null>(() => message(params.get("error")));
   const [busy, setBusy] = useState<string | null>(null);
@@ -41,6 +43,12 @@ export function TalkLogin({ name, description, university }: { name: string; des
     // a route handler (Google / Microsoft sign-in), not a page: a full navigation
     window.location.assign(`/auth/${provider}/start?${q.toString()}`); // eslint-disable-line @next/next/no-location-assign-relative-destination
   };
+  const demo = async (email: string) => {
+    setError(null); setBusy(email);
+    const r = await talkDemoSignIn(email);
+    if (!r.ok) { setError("That demo sign-in didn't go through. Try again."); setBusy(null); return; }
+    window.location.assign(next === "/dashboard" ? "/" : next);
+  };
   return (
     <div className="mx-auto mt-[8vh] max-w-[400px] rounded-sm border border-hair bg-white p-6">
       <h1 className="text-[26px] font-semibold text-ink-900">Sign in to {name}</h1>
@@ -58,6 +66,19 @@ export function TalkLogin({ name, description, university }: { name: string; des
           {error ? "Use a Microsoft account" : "Sign in with Microsoft"}{busy === "microsoft" ? "…" : ""}
         </button>
       </div>
+      {demos.length > 0 && (
+        <div className="mt-5">
+          <div className="mb-2 flex items-center gap-3 text-[12px] text-ink-500"><span className="h-px flex-1 bg-hair" />or try a demo role<span className="h-px flex-1 bg-hair" /></div>
+          <div className="grid gap-2">
+            {demos.map((a) => (
+              <button key={a.email} type="button" disabled={busy !== null} onClick={() => demo(a.email)}
+                className="flex h-9 w-full items-center justify-center rounded-sm border border-hair bg-white text-[13.5px] text-ink-900 hover:bg-panel disabled:opacity-60">
+                {a.label}{busy === a.email ? "…" : ""}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <p className="mt-5 text-[12px] text-ink-500">Only the students and staff of the institution can read and post. Every post shows its writer&apos;s name.</p>
     </div>
   );
