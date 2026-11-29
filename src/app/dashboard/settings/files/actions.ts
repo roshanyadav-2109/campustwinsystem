@@ -51,3 +51,27 @@ export async function disconnectDrive(): Promise<R> {
   revalidatePath(PATH);
   return { ok: true };
 }
+
+// ---- where students' and parents' hand-ins go (0235) ----
+
+export type StudentStoragePolicy = { student_storage: "institution" | "own_drive"; keep_copy_after_check: boolean };
+
+export async function loadStudentStorage(): Promise<StudentStoragePolicy | null> {
+  const session = await getSession();
+  if (!session) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("file_student_policy_get" as never);
+  return (data as StudentStoragePolicy | null) ?? null;
+}
+
+export async function saveStudentStorage(input: StudentStoragePolicy): Promise<R> {
+  const session = await getSession();
+  if (!session?.isAdminScope) return { ok: false, error: "Only the principal or the office can change file settings." };
+  if (input.student_storage !== "institution" && input.student_storage !== "own_drive") return { ok: false, error: "Choose where hand-ins are kept." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("file_student_policy_set" as never, { p_student_storage: input.student_storage, p_keep_copy: !!input.keep_copy_after_check } as never);
+  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save. Please try again." };
+  revalidatePath(PATH);
+  revalidatePath("/dashboard/homework");
+  return { ok: true };
+}

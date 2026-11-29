@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { submitHomework } from "@/app/dashboard/homework/actions";
 import { SubmissionStatus, OutLink, fmtDay, fmtStamp, fmtMarks, submissionState } from "@/components/homework/shared";
-import { FileList, FileUploader, type ClientFilePolicy, type ShownFile } from "@/components/homework/files";
+import { FileList, FileUploader, type ClientFilePolicy, type HandInStorage, type ShownFile } from "@/components/homework/files";
 
 export type StudentHomeworkItem = {
   id: number;
@@ -34,7 +34,7 @@ const LINK_MAX = 500;
 
 // One piece of homework as the student (or their guardian) sees it, with the
 // form to mark it as done. It can be changed until the teacher has checked it.
-export function StudentHomeworkCard({ item, studentId, policy }: { item: StudentHomeworkItem; studentId: number; policy: ClientFilePolicy | null }) {
+export function StudentHomeworkCard({ item, studentId, policy, storage }: { item: StudentHomeworkItem; studentId: number; policy: ClientFilePolicy | null; storage?: HandInStorage }) {
   const sub = item.submission;
   const checked = !!sub?.checked_at;
   const [open, setOpen] = useState(!sub);
@@ -97,7 +97,7 @@ export function StudentHomeworkCard({ item, studentId, policy }: { item: Student
               <div className="text-[12px] text-ink-500">Marked as done on {fmtStamp(sub.submitted_at)}</div>
               {sub.note && <p className="whitespace-pre-line break-words text-[13px] text-ink-700">{sub.note}</p>}
               <OutLink href={sub.link_url}>Open submitted link</OutLink>
-              <FileList files={item.myFiles} />
+              <FileList files={item.myFiles} tags="own" />
             </div>
             {!checked && <Button size="sm" variant="subtle" onClick={() => setOpen(true)}>Change</Button>}
           </div>
@@ -115,8 +115,8 @@ export function StudentHomeworkCard({ item, studentId, policy }: { item: Student
           {policy && policy.student_files && (
             <div className="space-y-2">
               <div className="t-label">Your files</div>
-              <FileList files={item.myFiles} empty="No files attached yet." />
-              <FileUploader homeworkId={item.id} studentId={studentId} policy={policy} count={item.myFiles.length} />
+              <FileList files={item.myFiles} empty="No files attached yet." tags="own" />
+              <FileUploader homeworkId={item.id} studentId={studentId} policy={policy} count={item.myFiles.length} storage={storage} />
             </div>
           )}
           {!sub && item.overdue && <p className="text-[13px] text-ink-500">The due date has passed, so this will be recorded as late.</p>}

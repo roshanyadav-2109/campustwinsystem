@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { startHomeworkUpload, finishHomeworkUpload, deleteHomeworkFile } from "@/app/dashboard/homework/file-actions";
+import { startHomeworkUpload, finishHomeworkUpload, deleteHomeworkFile, disconnectMyDrive } from "@/app/dashboard/homework/file-actions";
 import { KINDS, KIND_SHORT, acceptFor, fmtSize, kindOf, mimeOf, type Kind } from "@/lib/files/kinds";
 
 export type ClientFilePolicy = {
@@ -11,7 +11,11 @@ export type ClientFilePolicy = {
   teacher_files: boolean;
   student_files: boolean;
 };
-export type ShownFile = { id: number; name: string; kind: string; size: number; can_remove: boolean };
+/** Where a file sits: the school's storage, or the student's own Google Drive (and whether it is still there). */
+export type ShownPlace = { personal: boolean; problem: "removed" | "disconnected" | null; schoolCopy: boolean };
+export type ShownFile = { id: number; name: string; kind: string; size: number; can_remove: boolean; place?: ShownPlace };
+/** Where a student's or parent's new files will go, for the line above their uploader. */
+export type HandInStorage = { ownDrive: boolean; institutionDrive: boolean; connected: boolean; email?: string; broken?: boolean };
 
 const onKinds = (p: ClientFilePolicy) => KINDS.filter((k) => p.kinds[k]?.on);
 
@@ -62,7 +66,24 @@ export async function uploadFiles(homeworkId: number, studentId: number | null, 
   return null;
 }
 
-export function FileList({ files, empty }: { files: ShownFile[]; empty?: string }) {
+// A small note on a hand-in file: where it is, and what happened if it is no longer in the student's Drive.
+function PlaceTag({ place, viewer }: { place: ShownPlace; viewer: "own" | "staff" }) {
+  if (place.problem) {
+    const what = place.problem === "removed"
+      ? (viewer === "own" ? "Removed from your Drive" : "Removed from the student's Drive")
+      : (viewer === "own" ? "Your Drive is disconnected" : "Student's Drive disconnected");
+    return (
+      <span className={`shrink-0 text-[12px] font-medium ${place.schoolCopy ? "text-ink-500" : "text-down"}`}>
+        {what}{place.schoolCopy ? " · opens the school's copy" : ""}
+      </span>
+    );
+  }
+  const text = place.personal ? (viewer === "own" ? "in your Drive" : "in student's Drive") : "in school storage";
+  return <span className="shrink-0 rounded-sm bg-[#f3f3f3] px-1.5 py-px text-[11px] text-ink-500">{text}{place.personal && place.schoolCopy ? " · school copy kept" : ""}</span>;
+}
+
+/** The files, each with Preview / Download (and Remove where allowed). `tags` shows where hand-in files are kept. */
+export function FileList({ files, empty, tags }: { files: ShownFile[]; empty?: string; tags?: "own" | "staff" }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
@@ -75,6 +96,7 @@ export function FileList({ files, empty }: { files: ShownFile[]; empty?: string 
           <li key={f.id} className="flex items-center gap-2 text-[13px]">
             <button type="button" onClick={() => setShown(f)} className="min-w-0 truncate text-left font-medium text-[#0F6CBD] hover:underline">{f.name}</button>
             <span className="shrink-0 tabular text-ink-500">{fmtSize(f.size)}</span>
+            {tags && f.place && <PlaceTag place={f.place} viewer={tags} />}
             <button type="button" onClick={() => setShown(f)} className="shrink-0 text-ink-500 hover:underline">Preview</button>
             <a href={`/api/files/homework/${f.id}?download=1`} className="shrink-0 text-ink-500 hover:underline">Download</a>
             {f.can_remove && (
@@ -129,8 +151,8 @@ function Preview({ file, onClose }: { file: ShownFile; onClose: () => void }) {
 }
 
 /** Pick files and upload them now (for homework that already exists). */
-export function FileUploader({ homeworkId, studentId, policy, count, label = "Attach files" }: {
-  homeworkId: number; studentId: number | null; policy: ClientFilePolicy; count: number; label?: string;
+export function FileUploader({ homeworkId, studentId, policy, count, label = "Attach files", storage }: {
+  homeworkId: number; studentId: number | null; policy: ClientFilePolicy; count: number; label?: string; storage?: HandInStorage;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -158,6 +180,7 @@ export function FileUploader({ homeworkId, studentId, policy, count, label = "At
 
   return (
     <div className="space-y-1">
+      {studentId !== null && storage && <StorageLine storage={storage} />}
       <input ref={input} type="file" multiple hidden accept={acceptFor(kinds)} onChange={(e) => picked(e.target.files)} />
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="subtle" disabled={busy || count >= max} onClick={() => input.current?.click()}>{busy ? "Uploading" : label}</Button>
@@ -165,6 +188,47 @@ export function FileUploader({ homeworkId, studentId, policy, count, label = "At
       </div>
       {progress && <Progress name={progress.name} f={progress.f} />}
       {err && <p className="text-[12px] font-medium text-down" role="alert">{err}</p>}
+    </div>
+  );
+}
+
+// Where this person's files go, with Connect / Change account / Disconnect for their own Google Drive.
+function StorageLine({ storage }: { storage: HandInStorage }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState<string | null>(null);
+  const connect = () => {
+    const here = window.location.pathname + window.location.search;
+    // a full page load: this route sends the person on to Google's sign-in page
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`/api/drive/personal/start?next=${encodeURIComponent(here)}`);
+  };
+  const disconnect = () => {
+    setErr(null);
+    start(async () => { const r = await disconnectMyDrive(); if (r.ok) router.refresh(); else setErr(r.error); });
+  };
+  const link = "font-medium text-[#0F6CBD] hover:underline disabled:opacity-50";
+  const where = storage.institutionDrive ? "the institution's Google Drive" : "the school's storage";
+  return (
+    <div className="text-[12px] text-ink-700">
+      {!storage.ownDrive ? (
+        <span>Files go to {where}.</span>
+      ) : storage.connected ? (
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <span>Files go to your Google Drive{storage.email ? <> (<span className="font-medium text-ink-900">{storage.email}</span>)</> : null}</span>
+          <span aria-hidden>·</span>
+          <button type="button" className={link} disabled={pending} onClick={connect}>Change account</button>
+          <span aria-hidden>·</span>
+          <button type="button" className={link} disabled={pending} onClick={disconnect}>Disconnect</button>
+        </span>
+      ) : (
+        <span>
+          {storage.broken ? "Your Google Drive was disconnected, so files" : "Files"} go to {where}.{" "}
+          <button type="button" className={link} onClick={connect}>{storage.broken ? "Connect it again" : "Connect your Google Drive"}</button>
+          {" "}to keep your homework in your own Drive.
+        </span>
+      )}
+      {err && <p className="mt-0.5 font-medium text-down" role="alert">{err}</p>}
     </div>
   );
 }

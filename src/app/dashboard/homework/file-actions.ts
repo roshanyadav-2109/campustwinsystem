@@ -30,3 +30,14 @@ export async function deleteHomeworkFile(id: number): Promise<Done> {
   if (res.ok) revalidatePath("/dashboard/homework");
   return res;
 }
+
+/** A student or parent stops using their own Google Drive for hand-ins. Files already there stay in their Drive. */
+export async function disconnectMyDrive(): Promise<Done> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: "Please sign in again." };
+  const { personalDisconnect, DriveError } = await import("@/lib/gdrive");
+  try { await personalDisconnect(session.userId); }
+  catch (e) { return { ok: false, error: e instanceof DriveError ? e.message : "Could not disconnect Google Drive." }; }
+  revalidatePath("/dashboard/homework");
+  return { ok: true };
+}

@@ -1,10 +1,10 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
-import { saveFilePolicy, disconnectDrive } from "@/app/dashboard/settings/files/actions";
+import { saveFilePolicy, disconnectDrive, loadStudentStorage, saveStudentStorage, type StudentStoragePolicy } from "@/app/dashboard/settings/files/actions";
 import { KINDS, KIND_LABEL, type Kind } from "@/lib/files/kinds";
 
 type Policy = {
@@ -83,6 +83,8 @@ export function FileSettings({ policy, drive, canEdit, note }: {
         </CardBody>
       </Card>
 
+      <StudentStorageCard canEdit={canEdit} />
+
       <Card>
         <CardHeader title="Who can attach files" />
         <CardBody className="space-y-2 pt-3 text-[14px] text-ink-900">
@@ -121,5 +123,49 @@ export function FileSettings({ policy, drive, canEdit, note }: {
       {msg && <p className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`} role="status">{msg.text}</p>}
       {canEdit && <Button onClick={save} disabled={pending}>{pending ? "Saving" : "Save file settings"}</Button>}
     </div>
+  );
+}
+
+// Where students' and parents' hand-ins go: their own Google Drive (connected from the homework page; anyone not
+// connected uses the institution's storage), or always the institution's storage. Saved on its own.
+function StudentStorageCard({ canEdit }: { canEdit: boolean }) {
+  const [pol, setPol] = useState<StudentStoragePolicy | null>(null);
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => { let live = true; loadStudentStorage().then((p) => { if (live) setPol(p); }); return () => { live = false; }; }, []);
+  if (!pol) return null;
+  const save = (next: StudentStoragePolicy) => {
+    setPol(next); setMsg(null);
+    start(async () => { const r = await saveStudentStorage(next); setMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error }); });
+  };
+  const option = (value: StudentStoragePolicy["student_storage"], title: string, body: string) => (
+    <label className={`flex cursor-pointer gap-3 rounded-md border px-4 py-3 ${pol.student_storage === value ? "border-[#0F6CBD] bg-[#F5F9FE]" : "border-hair bg-surface"}`}>
+      <input type="radio" name="student-storage" className="mt-1" checked={pol.student_storage === value} disabled={!canEdit || pending}
+        onChange={() => save({ ...pol, student_storage: value })} />
+      <span className="min-w-0">
+        <span className="block text-[14px] font-semibold text-ink-900">{title}</span>
+        <span className="block text-[13px] text-ink-700">{body}</span>
+      </span>
+    </label>
+  );
+  return (
+    <Card>
+      <CardHeader title="Where students' hand-ins go" />
+      <CardBody className="space-y-3 pt-3">
+        {option("own_drive", "The student's own Google Drive",
+          "A student or parent connects their Google account next to the upload button. Their files go to a CampusTwin folder in their Drive, by child, year, class, subject and homework. Anyone who has not connected uses the storage above.")}
+        {option("institution", "The storage above",
+          "Every hand-in goes where the institution's files are kept.")}
+        <label className="flex items-start gap-2 text-[14px] text-ink-900">
+          <input type="checkbox" className="mt-1" checked={pol.keep_copy_after_check} disabled={!canEdit || pending || pol.student_storage !== "own_drive"}
+            onChange={(e) => save({ ...pol, keep_copy_after_check: e.target.checked })} />
+          <span>
+            Keep a school copy once the teacher has checked it
+            <span className="block text-[13px] text-ink-500">The student owns the file in their Drive and could delete it. A copy kept in your storage stays for re-checks and records; it counts towards the storage you are billed for.</span>
+          </span>
+        </label>
+        {msg && <p className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`} role="status">{msg.text}</p>}
+      </CardBody>
+    </Card>
   );
 }

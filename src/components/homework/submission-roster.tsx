@@ -71,13 +71,13 @@ function RosterRow({ entry, maxMarks, canCheck }: { entry: RosterEntry; maxMarks
             <div className="text-[12px] text-ink-500">Submitted {fmtStamp(sub.submitted_at)}</div>
             {sub.note && <p className="whitespace-pre-line break-words text-[13px] text-ink-700">{sub.note}</p>}
             <OutLink href={sub.link_url}>Open the student&apos;s link</OutLink>
-            <FileList files={entry.files} />
+            <FileList files={entry.files} tags="staff" />
           </div>
         )}
         {!sub && entry.files.length > 0 && (
           <div className="mt-1.5 space-y-1 pl-9">
             <div className="text-[12px] text-ink-500">Files added, not marked as done yet</div>
-            <FileList files={entry.files} />
+            <FileList files={entry.files} tags="staff" />
           </div>
         )}
       </div>

@@ -152,12 +152,27 @@ export function certificateFileKey(prefix: string, studentId: number, contentTyp
 }
 
 // What actually landed in the private bucket: its size and type, or null when nothing is there.
-export async function headPrivate(key: string): Promise<{ size: number; contentType: string } | null> {
+export async function headPrivate(key: string): Promise<{ size: number; contentType: string; etag: string | null } | null> {
   try {
     const r = await client().fetch(`${PRIVATE_ENDPOINT}/${key}`, { method: "HEAD" });
     if (!r.ok) return null;
-    return { size: Number(r.headers.get("content-length") ?? 0), contentType: r.headers.get("content-type") ?? "" };
+    return { size: Number(r.headers.get("content-length") ?? 0), contentType: r.headers.get("content-type") ?? "", etag: (r.headers.get("etag") ?? "").replace(/"/g, "") || null };
   } catch { return null; }
+}
+
+// Store bytes as a private file from the server (a school copy of a file kept in a student's own Drive).
+// R2 needs the length up front, so a stream is given its exact length.
+export async function putPrivate(key: string, body: ReadableStream<Uint8Array> | ArrayBuffer, size: number, contentType: string): Promise<boolean> {
+  try {
+    // on Workers a stream only goes out with a fixed length through FixedLengthStream
+    const FLS = (globalThis as { FixedLengthStream?: new (n: number) => TransformStream<Uint8Array, Uint8Array> }).FixedLengthStream;
+    if (!(body instanceof ArrayBuffer) && FLS) { const fl = new FLS(size); void body.pipeTo(fl.writable).catch(() => {}); body = fl.readable; }
+    const r = await client().fetch(`${PRIVATE_ENDPOINT}/${key}`, {
+      method: "PUT", body: body as BodyInit, headers: { "Content-Type": contentType || "application/octet-stream", "Content-Length": String(size) },
+      ...(body instanceof ArrayBuffer ? {} : { duplex: "half" }),
+    } as RequestInit);
+    return r.ok;
+  } catch { return false; }
 }
 
 // Remove a private file. Never throws (best-effort cleanup).

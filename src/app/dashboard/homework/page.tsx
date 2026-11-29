@@ -16,10 +16,22 @@ import { SubmissionRoster, type RosterEntry } from "@/components/homework/submis
 import { StudentHomeworkCard, type StudentHomeworkItem } from "@/components/homework/student-homework";
 import { OutLink, fmtDay, fmtMarks } from "@/components/homework/shared";
 import { numParam } from "@/lib/utils";
-import { getFilePolicy, listFilesMany, listHomeworkFiles, type HomeworkFile } from "@/lib/files/homework-files";
-import { FileList, FileUploader, type ShownFile } from "@/components/homework/files";
+import { getFilePolicy, getMyDrive, getStudentPolicy, listFilesMany, listHomeworkFiles, type HomeworkFile } from "@/lib/files/homework-files";
+import { FileList, FileUploader, type HandInStorage, type ShownFile } from "@/components/homework/files";
 
-const shown = (f: HomeworkFile): ShownFile => ({ id: f.id, name: f.name, kind: f.kind, size: f.size, can_remove: f.can_remove });
+// Why connecting a person's own Google Drive did not finish (the reason comes back from /api/drive/personal/callback).
+function driveError(reason: string): string {
+  switch (reason) {
+    case "cancelled": return "Google Drive was not connected: the permission was not given.";
+    case "no_drive_permission": return "Google Drive was not connected: tick the box that lets CampusTwin add files to your Drive.";
+    case "not_set_up": return "Connecting Google Drive is not switched on yet for CampusTwin.";
+    case "not_allowed": return "Only students and parents connect their own Google Drive here.";
+    case "expired": return "That took too long. Please connect Google Drive again.";
+    default: return "Google Drive could not be connected. Please try again.";
+  }
+}
+
+const shown = (f: HomeworkFile): ShownFile => ({ id: f.id, name: f.name, kind: f.kind, size: f.size, can_remove: f.can_remove, place: f.place });
 import { guardTab } from "@/lib/access";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -67,12 +79,21 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
 
     const list = await listHomework({ yearId: year.id, sectionIds: [section.id] });
     if (list.missing) return notSetUp;
-    const [subs, names, fileMap, policy] = await Promise.all([
+    const [subs, names, fileMap, policy, studentPolicy, myDrive] = await Promise.all([
       getStudentSubmissions(studentId, list.rows.map((h) => h.id)),
       getNames({ subjectIds: list.rows.map((h) => h.subject_id), staffIds: list.rows.map((h) => h.created_by) }),
       listFilesMany(list.rows.map((h) => h.id), studentId),
       getFilePolicy(),
+      getStudentPolicy(),
+      getMyDrive(),
     ]);
+    // where this person's new hand-in files go: their own Drive when the institution allows it and they have connected one
+    const storage: HandInStorage = {
+      ownDrive: studentPolicy?.student_storage === "own_drive", institutionDrive: policy?.storage === "google_drive",
+      connected: myDrive.connected, email: myDrive.email, broken: myDrive.broken,
+    };
+    const driveNote = sp.pdrive === "connected" ? { ok: true, text: "Your Google Drive is connected. New homework files go there." }
+      : sp.pdrive === "error" ? { ok: false, text: driveError(String(sp.reason ?? "")) } : null;
 
     const items: StudentHomeworkItem[] = list.rows.map((h) => {
       const s = subs.get(h.id) ?? null;
@@ -102,6 +123,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
       <div>
         <PageHeader title={TITLE} description={section.label ? `Class ${section.label}` : undefined} />
         {switcher}
+        {driveNote && <p className={`mb-4 text-[13px] font-medium ${driveNote.ok ? "text-up" : "text-down"}`} role="status">{driveNote.text}</p>}
         {!items.length ? (
           <EmptyState title="No homework yet" hint="Homework set by your teachers will appear here." />
         ) : (
@@ -109,7 +131,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
             <section aria-labelledby="hw-todo">
               <h2 id="hw-todo" className="mb-3 text-[15px] font-semibold text-ink-900">To do <span className="font-normal tabular text-ink-500">{todo.length}</span></h2>
               {todo.length ? (
-                <ul className="space-y-3">{todo.map((i) => (<StudentHomeworkCard key={i.id} item={i} studentId={studentId!} policy={policy} />))}</ul>
+                <ul className="space-y-3">{todo.map((i) => (<StudentHomeworkCard key={i.id} item={i} studentId={studentId!} policy={policy} storage={storage} />))}</ul>
               ) : (
                 <p className="rounded-md border border-hair bg-surface px-4 py-6 text-center text-[14px] text-ink-500">All homework is done.</p>
               )}
@@ -117,7 +139,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
             <section aria-labelledby="hw-done">
               <h2 id="hw-done" className="mb-3 text-[15px] font-semibold text-ink-900">Done <span className="font-normal tabular text-ink-500">{done.length}</span></h2>
               {done.length ? (
-                <ul className="space-y-3">{done.map((i) => (<StudentHomeworkCard key={i.id} item={i} studentId={studentId!} policy={policy} />))}</ul>
+                <ul className="space-y-3">{done.map((i) => (<StudentHomeworkCard key={i.id} item={i} studentId={studentId!} policy={policy} storage={storage} />))}</ul>
               ) : (
                 <p className="rounded-md border border-hair bg-surface px-4 py-6 text-center text-[14px] text-ink-500">Nothing marked as done yet.</p>
               )}

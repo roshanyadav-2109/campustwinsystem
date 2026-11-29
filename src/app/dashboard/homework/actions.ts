@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getStaffScope } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
@@ -225,6 +226,9 @@ export async function checkSubmission(input: { submissionId: number; marks?: num
 
   const { error } = await db.rpc("homework_check", { p_submission: input.submissionId, p_marks: marks, p_remark: remark || null });
   if (error) return fail(dbMessage(error));
+  // files the student keeps in their own Drive get a school copy (when the institution keeps them), after the answer is sent
+  const submissionId = input.submissionId;
+  after(async () => { const { keepSchoolCopies } = await import("@/lib/files/homework-files"); await keepSchoolCopies(submissionId); });
   revalidatePath("/dashboard/homework");
   return { ok: true };
 }
