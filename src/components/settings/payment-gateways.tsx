@@ -140,6 +140,8 @@ const NOTICE: Record<string, string> = {
   payu: "Required for PayU: in PayU, Developers, Webhooks, add this address for Successful payments (Payments type). Without it, a payer who closes the page before returning may not be credited automatically.",
   cashfree: "Cashfree is told this address with each payment; nothing to set up.",
   easebuzz: "In Easebuzz, Settings, Webhooks: add this address for transactions.",
+  ccavenue: "Nothing to set up: each payment is confirmed with CCAvenue's status service when the payer returns. In CCAvenue, register this website's address against the access code. If a payer closes the page before returning, the office can check the payment again.",
+  hdfc: "In the SmartGateway dashboard, Settings, Webhooks: add this address for order events. In test mode the bank's sandbox (hdfcmaster) is used.",
 };
 // Keys of PayU, Cashfree, Easebuzz, CCAvenue: public fields are shown again; secrets never are.
 function HostedKeys({ g, webhookBase, onMsg }: { g: GatewayRow; webhookBase: string; onMsg: (m: { ok: boolean; text: string } | null) => void }) {

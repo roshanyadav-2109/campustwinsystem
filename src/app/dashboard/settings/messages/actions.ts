@@ -7,11 +7,11 @@ import { safeGatewayUrl } from "@/core/notifications/providers";
 // Settings → Messages and alerts. The office chooses, per channel, how messages
 // go out. Keys go straight into Vault and are never shown again.
 export type Channel = "email" | "sms" | "whatsapp";
-export type Provider = "off" | "log" | "http" | "ses";
+export type Provider = "off" | "log" | "http" | "ses" | "msg91" | "twilio" | "meta_wa";
 export type Result = { ok: true; message?: string } | { ok: false; error: string };
 
 const CHANNELS: Channel[] = ["email", "sms", "whatsapp"];
-const ALLOWED: Record<Channel, Provider[]> = { email: ["off", "log", "ses"], sms: ["off", "log", "http"], whatsapp: ["off", "log", "http"] };
+const ALLOWED: Record<Channel, Provider[]> = { email: ["off", "log", "ses"], sms: ["off", "log", "http", "msg91", "twilio"], whatsapp: ["off", "log", "http", "meta_wa", "twilio"] };
 const REGION = /^[a-z]{2}-[a-z]+-\d$/;
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
@@ -24,6 +24,9 @@ export type ChannelInput = {
   channel: Channel; provider: Provider;
   region?: string; from?: string;                                    // ses
   url?: string; method?: string; body?: string; headers?: string; contentType?: "json" | "form";   // http
+  sender?: string; route?: string; peId?: string;                   // msg91
+  accountSid?: string; twilioFrom?: string;                          // twilio
+  phoneNumberId?: string; language?: string; graphVersion?: string;  // meta_wa
   dailyLimit?: string;
 };
 
@@ -53,6 +56,26 @@ export async function saveChannel(input: ChannelInput): Promise<Result> {
     }
     const body = (input.body ?? "").slice(0, 2000);
     config = { url, method, headers, body, content_type: input.contentType === "form" ? "form" : "json" };
+  }
+  if (input.provider === "msg91") {
+    const sender = (input.sender ?? "").trim(), route = (input.route ?? "4").trim() || "4", pe_id = (input.peId ?? "").trim();
+    if (!/^[A-Za-z0-9]{6}$/.test(sender)) return { ok: false, error: "The sender id is the 6-character header approved on DLT, for example SCHOOL." };
+    if (!/^\d{1,2}$/.test(route)) return { ok: false, error: "The route is a number (4 for transactional SMS)." };
+    if (pe_id && !/^\d{10,25}$/.test(pe_id)) return { ok: false, error: "The DLT entity id is a number." };
+    config = { sender, route, ...(pe_id ? { pe_id } : {}) };
+  }
+  if (input.provider === "twilio") {
+    const account_sid = (input.accountSid ?? "").trim(), from = (input.twilioFrom ?? "").trim();
+    if (!/^AC[0-9a-f]{32}$/.test(account_sid)) return { ok: false, error: "The account SID starts with AC (Twilio console, Account info)." };
+    if (!/^(\+\d{8,15}|MG[0-9a-f]{32})$/.test(from)) return { ok: false, error: "Send from a Twilio number with its country code (+1...) or a Messaging Service id (MG...)." };
+    config = { account_sid, from };
+  }
+  if (input.provider === "meta_wa") {
+    const phone_number_id = (input.phoneNumberId ?? "").trim(), language = (input.language ?? "en").trim() || "en", graph_version = (input.graphVersion ?? "").trim();
+    if (!/^\d{5,25}$/.test(phone_number_id)) return { ok: false, error: "The phone number id is a number (WhatsApp Manager, API setup)." };
+    if (!/^[a-z]{2,3}(_[A-Z]{2})?$/.test(language)) return { ok: false, error: "The template language is a code such as en or en_US or hi." };
+    if (graph_version && !/^v\d{1,2}\.0$/.test(graph_version)) return { ok: false, error: "The Graph API version looks like v27.0." };
+    config = { phone_number_id, language, ...(graph_version ? { graph_version } : {}) };
   }
   const lim = (input.dailyLimit ?? "").trim();
   if (lim && !/^\d{1,7}$/.test(lim)) return { ok: false, error: "The daily limit must be a whole number, or empty for no limit." };
