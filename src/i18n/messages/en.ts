@@ -49,6 +49,7 @@ const en = {
     relaxations: "Relaxations",
     results: "Results",
     lectures: "Lectures",
+    discuss: "Course discussion",
     courses: "Courses",
     hostel: "Hostel",
     inventory: "Inventory",
