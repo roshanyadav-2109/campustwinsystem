@@ -20,12 +20,28 @@ function GoogleMark({ size = 18 }: { size?: number }) {
   );
 }
 
+function MicrosoftMark({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 21 21" aria-hidden>
+      <rect x="1" y="1" width="9" height="9" fill="#F25022" />
+      <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
+      <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
+      <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
+    </svg>
+  );
+}
+
 const GOOGLE_ERRORS: Record<string, string> = {
   google_not_registered: "This Google account isn't registered here. Ask your school office to add your email.",
   google_other_login: "Your record is linked to a different login. Ask your school office.",
   google_ambiguous: "This email is on more than one record. Ask your school office.",
   google_failed: "Google sign-in didn't go through. Try again.",
   google_off: "Google sign-in isn't set up yet.",
+  microsoft_not_registered: "This Microsoft account isn't registered here. Ask your school office to add your email.",
+  microsoft_failed: "Microsoft sign-in didn't go through. Try again.",
+  microsoft_cancelled: "Microsoft sign-in was cancelled.",
+  microsoft_unverified: "Microsoft didn't confirm this account's email. Ask your IT team, or sign in another way.",
+  microsoft_off: "Microsoft sign-in isn't set up yet.",
 };
 
 function Spinner() {
@@ -34,7 +50,7 @@ function Spinner() {
 
 // One sign-in screen. On a school subdomain it carries that school's logo, name
 // and colour; on the console host it carries the CampusTwin mark. Same layout.
-export function LoginView({ brand, owner = false, demo = false }: { brand: Brand; owner?: boolean; demo?: boolean }) {
+export function LoginView({ brand, owner = false, demo = false, methods = ["google", "microsoft"] }: { brand: Brand; owner?: boolean; demo?: boolean; methods?: string[] }) {
   const t = useT();
   const params = useSearchParams();
   const [busy, setBusy] = useState<string | null>(null);
@@ -47,11 +63,14 @@ export function LoginView({ brand, owner = false, demo = false }: { brand: Brand
     // one full page load: push + refresh built the dashboard twice (about 30 ms of Worker CPU each on the free plan)
     window.location.assign(safeNext(params.get("next"))); // eslint-disable-line @next/next/no-location-assign-relative-destination
   }
-  function google() {
-    setBusy("google");
+  function provider(p: "google" | "microsoft") {
+    setBusy(p);
     const next = params.get("next");
-    window.location.assign(`/auth/google/start${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+    window.location.assign(`/auth/${p}/start${next ? `?next=${encodeURIComponent(next)}` : ""}`); // eslint-disable-line @next/next/no-location-assign-relative-destination -- a route handler, not a page
   }
+  const withGoogle = methods.includes("google");
+  const withMicrosoft = methods.includes("microsoft");
+  const account = withGoogle && withMicrosoft ? "Google or Microsoft account" : withMicrosoft ? "Microsoft account" : "Google account";
   const googleError = GOOGLE_ERRORS[params.get("error") ?? ""];
   const message = error ? t("auth.invalid") : googleError;
 
@@ -84,15 +103,28 @@ export function LoginView({ brand, owner = false, demo = false }: { brand: Brand
             <p role="alert" className="mt-4 rounded-md border border-cx-bad/25 bg-cx-bad/[0.06] px-3 py-2 text-[13px] text-cx-bad">{message}</p>
           )}
 
-          <button
-            onClick={google}
-            disabled={busy !== null}
-            className="relative mt-6 flex h-10 w-full items-center justify-center rounded-md border border-cx-line-strong bg-white text-[14px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-60"
-          >
-            <span className="absolute left-3"><GoogleMark /></span>
-            Sign in with Google
-            {busy === "google" && <span className="absolute right-3"><Spinner /></span>}
-          </button>
+          {withGoogle && (
+            <button
+              onClick={() => provider("google")}
+              disabled={busy !== null}
+              className="relative mt-6 flex h-10 w-full items-center justify-center rounded-md border border-cx-line-strong bg-white text-[14px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-60"
+            >
+              <span className="absolute left-3"><GoogleMark /></span>
+              Sign in with Google
+              {busy === "google" && <span className="absolute right-3"><Spinner /></span>}
+            </button>
+          )}
+          {withMicrosoft && (
+            <button
+              onClick={() => provider("microsoft")}
+              disabled={busy !== null}
+              className={`relative ${withGoogle ? "mt-2" : "mt-6"} flex h-10 w-full items-center justify-center rounded-md border border-cx-line-strong bg-white text-[14px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-60`}
+            >
+              <span className="absolute left-3"><MicrosoftMark /></span>
+              Sign in with Microsoft
+              {busy === "microsoft" && <span className="absolute right-3"><Spinner /></span>}
+            </button>
+          )}
 
           {!owner && demo && DEMO_ACCOUNTS.length > 0 && (
             <>
@@ -119,8 +151,8 @@ export function LoginView({ brand, owner = false, demo = false }: { brand: Brand
 
           <p className="mt-6 text-[13px] leading-5 text-cx-muted">
             {owner
-              ? "Use the Google account your access was granted to."
-              : "Use the Google account your school has on record for you."}
+              ? `Use the ${account} your access was granted to.`
+              : `Use the ${account} your school has on record for you.`}
           </p>
         </div>
       </main>

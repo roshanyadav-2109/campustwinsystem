@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
 import { safeNext } from "@/lib/safe-next";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
+import { signInOptions } from "@/app/auth/complete-sign-in";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
@@ -31,7 +32,16 @@ export async function GET(request: NextRequest) {
   google.searchParams.set("client_id", clientId);
   google.searchParams.set("redirect_uri", redirectUri);
   google.searchParams.set("response_type", "code");
-  google.searchParams.set("scope", "openid email profile");
+  // Where the institution's files follow sign-in, the same step also asks to keep the person's homework in their own
+  // Drive (only files CampusTwin makes). Unticking it still signs them in; their files then go to school storage.
+  const opts = await signInOptions(host);
+  if (opts && !opts.methods.includes("google")) return NextResponse.redirect(new URL("/login?error=google_off", request.url));
+  const files = !!opts?.storageFollows;
+  google.searchParams.set("scope", files ? "openid email profile https://www.googleapis.com/auth/drive.file" : "openid email profile");
+  if (files) {
+    google.searchParams.set("access_type", "offline");
+    google.searchParams.set("include_granted_scopes", "true");
+  }
   google.searchParams.set("state", state);
   // Google puts this value in the ID token; Supabase is given the raw nonce and
   // checks that its SHA-256 matches.
@@ -40,7 +50,7 @@ export async function GET(request: NextRequest) {
 
   const domain = cookieDomainForHost(host);
   const res = NextResponse.redirect(google);
-  res.cookies.set("g_oauth", JSON.stringify({ state, nonce, next, origin: request.nextUrl.origin }), {
+  res.cookies.set("g_oauth", JSON.stringify({ state, nonce, next, origin: request.nextUrl.origin, files }), {
     httpOnly: true,
     secure: request.nextUrl.protocol === "https:",
     sameSite: "lax",

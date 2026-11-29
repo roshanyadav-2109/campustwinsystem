@@ -309,6 +309,24 @@ export async function personalDisconnect(userId: string): Promise<void> {
   if (error) throw new DriveError("Could not disconnect Google Drive.");
 }
 
+/** Keep a person's own Drive connected from the tokens of their Google sign-in (when the institution's files follow
+ *  sign-in). Finds or makes the "CampusTwin" folder and saves the refresh token in the vault. A token of a different
+ *  Google account saved earlier is revoked; the same account's is not (revoking it would end the new grant too). */
+export async function savePersonalGoogleFromLogin(userId: string, t: { accessToken: string; refreshToken: string; email: string }): Promise<void> {
+  const admin = createAdminClient();
+  const root = (await findFolderWithToken(t.accessToken, "CampusTwin")) ?? (await createFolderWithToken(t.accessToken, "CampusTwin"));
+  const [{ data: old }, { data: was }] = await Promise.all([
+    admin.rpc("pdrive_get_token" as never, { p_user: userId } as never),
+    admin.from("personal_drive_connection" as never).select("google_email").eq("user_id", userId).maybeSingle(),
+  ]);
+  const oldToken = ((old ?? []) as unknown as { refresh_token: string }[])[0]?.refresh_token;
+  const oldEmail = (was as { google_email?: string } | null)?.google_email?.toLowerCase();
+  const { error } = await admin.rpc("pdrive_save_connection" as never, { p_user: userId, p_email: t.email, p_refresh: t.refreshToken, p_root: root } as never);
+  if (error) throw new DriveError("Could not keep the Google Drive connection.");
+  TOKENS.delete(srcKey(forUser(userId)));
+  if (oldToken && oldToken !== t.refreshToken && oldEmail && oldEmail !== t.email.toLowerCase()) await revokeToken(oldToken);
+}
+
 // ---- the connect handshakes' cookies: signed, so nobody can point another school's (or person's) storage at their Drive ----
 
 const enc = new TextEncoder();

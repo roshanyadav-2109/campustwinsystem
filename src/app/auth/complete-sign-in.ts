@@ -1,0 +1,216 @@
+import "server-only";
+import { NextResponse, type NextRequest } from "next/server";
+import { createAuthClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { safeNext } from "@/lib/safe-next";
+import { isOwnerEmail } from "@/lib/owner";
+import { resolveLogin } from "@/lib/auth/resolve-login";
+import { slugFromHost } from "@/lib/host-slug";
+
+// The last part of "Continue with Google" and "Continue with Microsoft", shared so
+// both match a person to their CampusTwin records in exactly the same way:
+//
+// Access follows the email on the institutions' records, worked out afresh at
+// every sign-in: every staff, parent or student record holding this email, at
+// any institution, becomes a membership of one login (see
+// src/lib/auth/resolve-login.ts). No record with this email: no entry.
+
+const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
+
+export type SavedSignIn = { state: string; nonce: string; next: string; origin?: string; files?: boolean };
+export type SignedIn = { userId: string; kind: "staff" | "guardian" | "student"; schoolId: number };
+
+// Where to send the signed-in user back to. Only the base domain, its campus
+// subdomains, or the current host are trusted; anything else falls back to here.
+export function returnOrigin(saved: SavedSignIn | null, reqOrigin: string): string {
+  const o = saved?.origin;
+  if (!o) return reqOrigin;
+  try {
+    const u = new URL(o);
+    const h = u.hostname.toLowerCase();
+    if (h === BASE || h.endsWith("." + BASE)) return u.origin;
+  } catch { /* ignore */ }
+  return reqOrigin;
+}
+
+// An ID token straight from the provider's token endpoint over TLS, in exchange
+// for our secret, can be read as-is; Supabase checks its signature when it
+// opens the session.
+export function readClaims<T>(idToken: string): T | null {
+  try { return JSON.parse(Buffer.from(idToken.split(".")[1], "base64url").toString("utf8")) as T; } catch { return null; }
+}
+
+type Opts = {
+  provider: "google" | "azure";
+  /** prefix of the error codes the sign-in page shows: google_failed, microsoft_not_registered, ... */
+  code: "google" | "microsoft";
+  idToken: string;
+  email: string;
+  name?: string;
+  saved: SavedSignIn;
+  request: NextRequest;
+  cookie: { name: string; path: string; domain?: string };
+  /** After a school record's sign-in: e.g. keep the person's own Drive connected. Never blocks the sign-in. */
+  after?: (who: SignedIn) => Promise<void>;
+};
+
+export async function completeSignIn(o: Opts): Promise<NextResponse> {
+  const { saved, request } = o;
+  const back = returnOrigin(saved, request.nextUrl.origin);
+  const fail = (code: string, detail?: string) => {
+    if (detail) console.error(`[${o.code}-cb]`, code, detail);
+    const res = NextResponse.redirect(new URL(`/login?error=${o.code}_${code}`, back));
+    res.cookies.delete(o.cookie);
+    return res;
+  };
+  const done = (to: string) => {
+    const res = NextResponse.redirect(new URL(to, back));
+    res.cookies.delete(o.cookie);
+    return res;
+  };
+  const signIn = async () => {
+    const supabase = await createAuthClient();
+    const r = await supabase.auth.signInWithIdToken({ provider: o.provider, token: o.idToken, nonce: saved.nonce });
+    return { supabase, ...r };
+  };
+
+  // Platform owner (company console): no school record required.
+  if (await isOwnerEmail(o.email)) {
+    const admin = createAdminClient();
+    // Self-signup is disabled on this project, so signInWithIdToken would 422 for
+    // a brand-new owner. Provision the auth user via admin first (ignore "already
+    // exists"); then the sign-in matches an existing user instead of signing up.
+    await admin.auth.admin.createUser({ email: o.email, email_confirm: true, user_metadata: { platform_owner: true } });
+    const { error } = await signIn();
+    if (error) return fail("failed", `ownersignin ${error.status ?? ""} ${(error.message ?? "").slice(0, 80)}`);
+    const nx = safeNext(saved.next);
+    return done(nx === "/" ? "/console" : nx);
+  }
+
+  const admin = createAdminClient();
+  // The institution whose website they started from decides where they open.
+  let startSlug: string | null = null;
+  try { startSlug = slugFromHost(saved.origin ? new URL(saved.origin).hostname : null); } catch { startSlug = null; }
+  const resolved = await resolveLogin(admin, o.email, startSlug, o.name);
+  if (!resolved) {
+    // Not on any school's records: an employee in Eternity HR, an Eternity team
+    // member, or a verified alumnus may still sign in.
+    const other = (await hrEmployeeLogin(o.email, o.name)) ?? (await eternityLogin(o.email)) ?? (await alumniLogin(o.email, o.name));
+    if (!other) return fail("not_registered");
+    const { supabase, data, error } = await signIn();
+    if (error || data.user?.id !== other) {
+      await supabase.auth.signOut();
+      return fail("failed", `othersignin ${error?.status ?? ""} ${(error?.message ?? "").slice(0, 80)}`);
+    }
+    return done(safeNext(saved.next));
+  }
+
+  // Nobody else may keep this account or email, so Supabase links the sign-in
+  // to exactly this record's login.
+  await admin.rpc("release_login_email" as never, { p_email: o.email, p_keep: resolved.userId } as never);
+  const { supabase, data, error } = await signIn();
+  if (error || data.user?.id !== resolved.userId) {
+    await supabase.auth.signOut();
+    return fail("failed", `signin ${error?.status ?? ""} ${(error?.message ?? "").slice(0, 80)}`);
+  }
+  if (o.after) {
+    try { await o.after({ userId: resolved.userId, kind: resolved.primary.kind, schoolId: resolved.primary.schoolId }); }
+    catch (e) { console.error(`[${o.code}-cb] after sign-in`, String(e).slice(0, 160)); }
+  }
+  return done(safeNext(saved.next));
+}
+
+// Eternity HR: the login for an employee whose email is on an HR employee record
+// in an organisation that has HR. Reuses the login the record is already linked
+// to; otherwise links an existing login with that email, or creates one. Linking
+// a login to the employee also makes it a member of the organisation with HR
+// access (done by the database). Returns the login id, or null.
+async function hrEmployeeLogin(email: string, name?: string): Promise<string | null> {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!key || !url) return null;
+  const { createClient: createJs } = await import("@supabase/supabase-js");
+  const opts = { auth: { autoRefreshToken: false, persistSession: false } };
+  const hr = createJs(url, key, { ...opts, db: { schema: "hr" } });
+  const core = createJs(url, key, { ...opts, db: { schema: "core" } });
+
+  const { data: emps, error } = await hr.from("employee").select("id, org_id, user_id").eq("email", email).neq("status", "left");
+  if (error || !emps?.length) return null;
+  const { data: subs } = await core.from("subscription").select("org_id")
+    .in("org_id", [...new Set(emps.map((e) => e.org_id as string))])
+    .eq("product_code", "hr").in("status", ["trial", "active", "past_due"]);
+  const live = new Set((subs ?? []).map((s) => s.org_id as string));
+  const mine = emps.filter((e) => live.has(e.org_id as string));
+  if (!mine.length) return null;
+
+  const linked = mine.find((e) => e.user_id)?.user_id as string | undefined;
+  if (linked) return linked;
+
+  // Rewriting the email makes the database link an existing login with it.
+  const ids = mine.map((e) => e.id as number);
+  await hr.from("employee").update({ email }).in("id", ids);
+  const { data: again } = await hr.from("employee").select("user_id").in("id", ids).not("user_id", "is", null).limit(1);
+  if (again?.[0]?.user_id) return again[0].user_id as string;
+
+  const admin = createAdminClient();
+  const { data: created, error: createErr } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: name ?? email } });
+  if (createErr || !created.user) return null;
+  const { error: linkErr } = await hr.from("employee").update({ user_id: created.user.id }).in("id", ids);
+  if (linkErr) {
+    await admin.auth.admin.deleteUser(created.user.id);
+    return null;
+  }
+  return created.user.id;
+}
+
+// Anyone whose login has been given access to an Eternity product (organisation
+// member, Finance or HR team). Decided by the database; returns the login id.
+async function eternityLogin(email: string): Promise<string | null> {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!key || !url) return null;
+  const { createClient: createJs } = await import("@supabase/supabase-js");
+  const core = createJs(url, key, { auth: { autoRefreshToken: false, persistSession: false }, db: { schema: "core" } });
+  const { data, error } = await core.rpc("login_for_email", { p_email: email });
+  return error || !data ? null : (data as string);
+}
+
+// Eternity Alumni: a verified alumnus (imported or approved by the alumni
+// office) whose record holds this email, in an institution that has Alumni.
+// Reuses the linked login, or creates one the first time and links it.
+async function alumniLogin(email: string, name?: string): Promise<string | null> {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!key || !url) return null;
+  const { createClient: createJs } = await import("@supabase/supabase-js");
+  const opts = { auth: { autoRefreshToken: false, persistSession: false } };
+  const alum = createJs(url, key, { ...opts, db: { schema: "alum" } });
+  const { data: recs } = await alum.from("member").select("id, org_id, user_id").eq("email", email).eq("status", "verified");
+  if (!recs?.length) return null;
+  const live: typeof recs = [];
+  for (const r of recs) {
+    const { data: ok } = await alum.rpc("subscribed", { p_org: r.org_id });
+    if (ok) live.push(r);
+  }
+  if (!live.length) return null;
+  const linked = live.find((r) => r.user_id)?.user_id as string | undefined;
+  if (linked) return linked;
+  const admin = createAdminClient();
+  const { data: created, error } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: name ?? email } });
+  if (error || !created.user) return null;
+  const { error: linkErr } = await alum.from("member").update({ user_id: created.user.id }).in("id", live.map((r) => r.id as number));
+  if (linkErr) {
+    await admin.auth.admin.deleteUser(created.user.id);
+    return null;
+  }
+  return created.user.id;
+}
+
+/** Sign-in options of the institution at this host (which buttons; whether files follow sign-in). */
+export async function signInOptions(host: string | null): Promise<{ methods: string[]; storageFollows: boolean } | null> {
+  const slug = slugFromHost(host);
+  if (!slug || slug === "console") return null;
+  const { data } = await createAdminClient().rpc("sign_in_options" as never, { p_slug: slug } as never);
+  const r = ((data ?? []) as unknown as { methods: string[]; storage_follows: boolean }[])[0];
+  return r ? { methods: r.methods ?? [], storageFollows: !!r.storage_follows } : null;
+}

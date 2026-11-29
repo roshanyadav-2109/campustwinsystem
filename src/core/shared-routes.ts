@@ -80,6 +80,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { types: ["finance_head"], href: "/dashboard/settings/payments", labelKey: "settings.payments", roles: ["office", "principal"], module: "fees", group: "settings", menu: false },
   { href: "/dashboard/settings/messages", labelKey: "settings.messages", roles: ["office", "principal"], group: "settings", menu: false },
   { href: "/dashboard/settings/files", labelKey: "settings.files", roles: ["office", "principal"], group: "settings", menu: false },
+  { href: "/dashboard/settings/sign-in", labelKey: "settings.signIn", roles: ["office", "principal"], group: "settings", menu: false },
   { href: "/dashboard/settings/admin", labelKey: "settings.admin", roles: ["office", "principal"], group: "settings", menu: false },
 
   // Opened from elsewhere, not listed in the menu.

@@ -550,6 +550,7 @@ const en = {
     positions: "Roles and positions",
     attendanceRules: "Attendance lock and holds",
     files: "Files and storage",
+    signIn: "Sign-in",
     examAreas: "Exam areas",
     evaluation: "Evaluation and grading",
     programmes: "Programmes and courses",
