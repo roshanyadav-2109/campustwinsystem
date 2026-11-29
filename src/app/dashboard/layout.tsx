@@ -50,6 +50,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ["dean", "Dean"], ["dept_head", "Head of Department"]];
   const roleLabel = session.navRole === "support" || session.navRole === "management"
     ? (POSITION_LABEL.find(([k]) => session.accessTypes.includes(k))?.[1] ?? (session.navRole === "management" ? "Management" : "Staff"))
+    // transport staff who run transport are the in-charge, not a bus conductor
+    : session.navRole === "transport" && session.transportHead ? (session.school.higherEd ? "Transport Manager" : "Transport in-charge")
     : t(`roles.${session.navRole}`);
   const university = session.isUniversityAdmin && session.university
     ? { name: session.university.name, activeCampusName: session.school.name }
