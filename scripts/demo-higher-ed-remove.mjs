@@ -78,4 +78,6 @@ for (const s of SPECS) {
     if (u) { await admin.from("profile").delete().eq("id", u.id); await admin.auth.admin.deleteUser(u.id); }
   }
 }
+// the demo contact cards (demo-contact-cards.mjs): the ones carrying a demo login email
+{ const { error } = await admin.from("staff_contact_card").delete().ilike("work_email", "%kv.demo"); if (error) throw new Error(`contact cards: ${error.message}`); }
 console.log("demo logins removed");

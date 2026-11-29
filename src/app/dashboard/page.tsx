@@ -12,9 +12,10 @@ import { HealthRoomHome } from "@/components/medical/health-room-home";
 import { SetupHealthPanel, ErpLinks } from "@/components/dashboards/setup-health-panel";
 import { PageHeader } from "@/components/ui/page-header";
 import Link from "@/components/ui/hover-link";
+import { WhoToContactCard } from "@/components/contacts/who-to-contact-card";
 
 // Thin router: each role has its OWN dashboard file, not one file with hiding.
-export default async function DashboardPage() {
+async function DashboardBody() {
   const session = (await getSession())!;
   // college and university staff: the parts their positions need (migration 0251)
   if (session.school.higherEd && ["principal", "office", "subject_teacher", "class_teacher"].includes(session.effectiveRole) && !session.accessTypes.includes("governing"))
@@ -90,4 +91,11 @@ function ErpHome({ name }: { name: string | null }) {
       <ErpLinks />
     </div>
   );
+}
+
+// Every role's dashboard ends with "Who to contact" (0266): who handles what, and how to reach them.
+export default async function DashboardPage() {
+  const body = await DashboardBody();
+  const session = (await getSession())!;
+  return (<>{body}<WhoToContactCard session={session} /></>);
 }

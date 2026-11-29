@@ -217,3 +217,6 @@ console.log("transport ready");
 
 // the school nurse's sample records at Demo School (0260)
 await import("./demo-school-medical.mjs");
+
+// demo contact cards for the "Who to contact" chart (0266)
+await import("./demo-contact-cards.mjs");

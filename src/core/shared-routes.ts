@@ -52,6 +52,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/announcements", icon: AnnounceIcon, labelKey: "nav.announcements", roles: ALL, group: "campus" },
   { href: "/dashboard/forms", icon: HomeworkIcon, labelKey: "nav.forms", roles: ALL, group: "campus" },
   { href: "/dashboard/calendar", icon: CalendarIcon, labelKey: "nav.calendar", roles: ALL, group: "campus" },
+  // who handles what, and how to reach them (0266): everyone signed in
+  { href: "/dashboard/contacts", icon: RoleStudentIcon, labelKey: "nav.contacts", roles: [...ALL, "transport", "support", "management"], group: "campus" },
   { href: "/dashboard/reports", icon: ReportIcon, labelKey: "nav.reports", roles: ["class_teacher", "principal", "office"], group: "academics" },
   // a college/university student or parent has one place for results: Results (Reports is the school report)
   { href: "/dashboard/reports", icon: ReportIcon, labelKey: "nav.reports", roles: ["student", "guardian"], group: "academics", editions: ["school"] },

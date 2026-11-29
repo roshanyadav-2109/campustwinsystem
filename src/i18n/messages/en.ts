@@ -51,6 +51,7 @@ const en = {
     lectures: "Lectures",
     discuss: "Course discussion",
     twin: "Twin AI",
+    contacts: "Who to contact",
     talk: "TALK",
     courses: "Courses",
     hostel: "Hostel",
