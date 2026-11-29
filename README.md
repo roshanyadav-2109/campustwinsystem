@@ -52,4 +52,4 @@ To see the suite or request a demo, contact the Eternity team through the Campus
 This software is **proprietary and confidential**. All rights reserved.
 No part of it may be used, copied, modified, distributed or used to create derivative works without prior written permission. See [LICENSE](LICENSE).
 
-© 2026 Eternity. All rights reserved.
+© 2026 Anantya Overseas. All rights reserved. Eternity, Eternity Suite and CampusTwin are products of Anantya Overseas.
