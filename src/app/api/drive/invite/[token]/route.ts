@@ -19,6 +19,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { data } = await admin.rpc("drive_invite_open" as never, { p_token_hash: createHash("sha256").update(token).digest("hex") } as never);
   const inv = ((data ?? []) as Invite[])[0];
   if (!inv) return invitePage("This invite has expired or was already used", "Ask the principal or the office to send a new invite.", undefined, 410);
+  // an invite for OneDrive (0238) opens the Microsoft flow instead
+  if ((inv as Invite & { provider?: string }).provider === "microsoft") return NextResponse.redirect(new URL(`/api/onedrive/invite/${token}${request.nextUrl.search}`, request.url));
 
   if (request.nextUrl.searchParams.get("go") !== "1") {
     return invitePage(`Connect Google Drive for ${inv.school_name}`,

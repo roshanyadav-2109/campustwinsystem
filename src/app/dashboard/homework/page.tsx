@@ -16,18 +16,22 @@ import { SubmissionRoster, type RosterEntry } from "@/components/homework/submis
 import { StudentHomeworkCard, type StudentHomeworkItem } from "@/components/homework/student-homework";
 import { OutLink, fmtDay, fmtMarks } from "@/components/homework/shared";
 import { numParam } from "@/lib/utils";
-import { getFilePolicy, getMyDrive, getStudentPolicy, listFilesMany, listHomeworkFiles, type HomeworkFile } from "@/lib/files/homework-files";
+import { getFilePolicy, getMyDrives, getStudentPolicy, listFilesMany, listHomeworkFiles, type HomeworkFile } from "@/lib/files/homework-files";
 import { FileList, FileUploader, type HandInStorage, type ShownFile } from "@/components/homework/files";
 
 // Why connecting a person's own Google Drive did not finish (the reason comes back from /api/drive/personal/callback).
-function driveError(reason: string): string {
+function driveError(reason: string, what = "Google Drive"): string {
   switch (reason) {
-    case "cancelled": return "Google Drive was not connected: the permission was not given.";
-    case "no_drive_permission": return "Google Drive was not connected: tick the box that lets CampusTwin add files to your Drive.";
-    case "not_set_up": return "Connecting Google Drive is not switched on yet for CampusTwin.";
-    case "not_allowed": return "Only students and parents connect their own Google Drive here.";
-    case "expired": return "That took too long. Please connect Google Drive again.";
-    default: return "Google Drive could not be connected. Please try again.";
+    case "cancelled": return `${what} was not connected: the permission was not given.`;
+    case "no_drive_permission": return what === "OneDrive"
+      ? "OneDrive was not connected: allow CampusTwin to use its own folder in your OneDrive."
+      : "Google Drive was not connected: tick the box that lets CampusTwin add files to your Drive.";
+    case "not_set_up": return `Connecting ${what} is not switched on yet for CampusTwin.`;
+    case "not_allowed": return `Only students and parents connect their own ${what} here.`;
+    case "expired": return `That took too long. Please connect ${what} again.`;
+    default: return what === "OneDrive"
+      ? "OneDrive could not be connected. Please try again. Some colleges need their IT admin to allow CampusTwin once."
+      : "Google Drive could not be connected. Please try again.";
   }
 }
 
@@ -85,15 +89,18 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
       listFilesMany(list.rows.map((h) => h.id), studentId),
       getFilePolicy(),
       getStudentPolicy(),
-      getMyDrive(),
+      getMyDrives(),
     ]);
     // where this person's new hand-in files go: their own Drive when the institution allows it and they have connected one
     const storage: HandInStorage = {
-      ownDrive: studentPolicy?.student_storage === "own_drive", institutionDrive: policy?.storage === "google_drive",
-      connected: myDrive.connected, email: myDrive.email, broken: myDrive.broken,
+      ownDrive: studentPolicy?.student_storage === "own_drive",
+      institution: policy?.storage === "google_drive" ? "google" : policy?.storage === "microsoft_onedrive" ? "microsoft" : "campustwin",
+      signin: myDrive.signin, google: myDrive.google, microsoft: myDrive.microsoft,
     };
     const driveNote = sp.pdrive === "connected" ? { ok: true, text: "Your Google Drive is connected. New homework files go there." }
-      : sp.pdrive === "error" ? { ok: false, text: driveError(String(sp.reason ?? "")) } : null;
+      : sp.pdrive === "error" ? { ok: false, text: driveError(String(sp.reason ?? "")) }
+      : sp.onedrive === "connected" ? { ok: true, text: "Your OneDrive is connected. New homework files go there." }
+      : sp.onedrive === "error" ? { ok: false, text: driveError(String(sp.reason ?? ""), "OneDrive") } : null;
 
     const items: StudentHomeworkItem[] = list.rows.map((h) => {
       const s = subs.get(h.id) ?? null;

@@ -9,7 +9,7 @@ import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 // Access tokens already verified in this Worker copy, with their expiry (seconds).
 const VERIFIED = new Map<string, number>();
 
-const PUBLIC_PATHS = ["/login", "/auth", "/apply", "/verify", "/api/notifications/dispatch", "/api/cron/files/purge", "/api/drive/invite", "/api/drive/connect/callback", "/api/payments/webhook", "/api/payments/razorpay", "/api/payments/return", "/api/payments/back", "/pay", "/policies"];
+const PUBLIC_PATHS = ["/login", "/auth", "/apply", "/verify", "/api/notifications/dispatch", "/api/cron/files/purge", "/api/drive/invite", "/api/drive/connect/callback", "/api/onedrive/invite", "/api/onedrive/connect/callback", "/api/payments/webhook", "/api/payments/razorpay", "/api/payments/return", "/api/payments/back", "/pay", "/policies"];
 
 // The session cookie as @supabase/ssr writes it (one cookie or numbered chunks, "base64-" + base64url JSON),
 // read without building a client. Any surprise returns null and the full path below runs instead.

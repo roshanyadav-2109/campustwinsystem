@@ -8,15 +8,17 @@ import { saveFilePolicy, disconnectDrive, loadStudentStorage, saveStudentStorage
 import { KINDS, KIND_LABEL, type Kind } from "@/lib/files/kinds";
 
 type Policy = {
-  storage: "campustwin" | "google_drive";
+  storage: "campustwin" | "google_drive" | "microsoft_onedrive";
   kinds: Record<Kind, { on: boolean; mb: number }>;
   max_files: number;
   teacher_files: boolean;
   student_files: boolean;
 };
 
-export function FileSettings({ policy, drive, canEdit, note }: {
-  policy: Policy; drive: { connected: boolean; email?: string; broken?: string }; canEdit: boolean; note: { ok: boolean; text: string } | null;
+type DriveStatus = { connected: boolean; email?: string; broken?: string };
+
+export function FileSettings({ policy, drive, onedrive, canEdit, note }: {
+  policy: Policy; drive: DriveStatus; onedrive: DriveStatus; canEdit: boolean; note: { ok: boolean; text: string } | null;
 }) {
   const router = useRouter();
   const [storage, setStorage] = useState(policy.storage);
@@ -38,14 +40,46 @@ export function FileSettings({ policy, drive, canEdit, note }: {
       if (r.ok) router.refresh();
     });
   }
-  function disconnect() {
+  function disconnect(which: "google" | "microsoft") {
     setMsg(null);
+    const name = which === "microsoft" ? "OneDrive" : "Google Drive";
     start(async () => {
-      const r = await disconnectDrive();
-      if (r.ok) { setStorage("campustwin"); setMsg({ ok: true, text: "Google Drive is disconnected. New files go to CampusTwin storage; files already in your Drive stay there." }); router.refresh(); }
-      else setMsg({ ok: false, text: r.error });
+      const r = await disconnectDrive(which);
+      if (r.ok) {
+        if (storage === (which === "microsoft" ? "microsoft_onedrive" : "google_drive")) setStorage("campustwin");
+        setMsg({ ok: true, text: `${name} is disconnected. New files go to CampusTwin storage; files already in your ${name} stay there.` });
+        router.refresh();
+      } else setMsg({ ok: false, text: r.error });
     });
   }
+
+  // one connection box per Drive: who it is connected as, Connect / Reconnect / Disconnect
+  const connection = (which: "google" | "microsoft", st: DriveStatus) => {
+    const name = which === "microsoft" ? "OneDrive" : "Google Drive";
+    const href = which === "microsoft" ? "/api/onedrive/connect/start" : "/api/drive/connect/start";
+    const sees = which === "microsoft" ? "CampusTwin works only in its own folder there (Apps / CampusTwin)." : "CampusTwin can only see the files and folders it makes there.";
+    const best = which === "microsoft" ? "a Microsoft 365 account of your institution is best" : "a Google Workspace account is best";
+    return (
+      <div className="rounded-md border border-hair bg-[#fafafa] px-4 py-3 text-[13px] text-ink-700">
+        {st.connected ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{name} connected{st.email ? <> as <span className="font-medium text-ink-900">{st.email}</span></> : null}. {sees}</span>
+            {canEdit && (
+              <span className="flex gap-2">
+                <a href={href} className="inline-flex h-8 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-ink-900 hover:bg-[#f5f5f5]">Reconnect</a>
+                <Button size="sm" variant="ghost" disabled={pending} onClick={() => disconnect(which)}>Disconnect</Button>
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{st.broken ?? `${name} is not connected. Use an account of your institution (${best}), not a personal one.`}</span>
+            {canEdit && <a href={href} className="inline-flex h-8 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-ink-900 hover:bg-[#f5f5f5]">{st.broken ? `Reconnect ${name}` : `Connect ${name}`}</a>}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const option = (value: Policy["storage"], title: string, body: React.ReactNode, disabled?: boolean) => (
     <label className={`flex cursor-pointer gap-3 rounded-md border px-4 py-3 ${storage === value ? "border-[#0F6CBD] bg-[#F5F9FE]" : "border-hair bg-surface"} ${disabled ? "cursor-not-allowed opacity-60" : ""}`}>
@@ -67,19 +101,11 @@ export function FileSettings({ policy, drive, canEdit, note }: {
           {option("google_drive", "Your institution's Google Drive",
             "Files go into a folder tree in your own Drive (year, class, section, subject, homework, student). You look after the Drive and its storage; there is no storage charge from us.",
             !drive.connected && storage !== "google_drive")}
-          <div className="rounded-md border border-hair bg-[#fafafa] px-4 py-3 text-[13px] text-ink-700">
-            {drive.connected ? (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span>Google Drive connected{drive.email ? <> as <span className="font-medium text-ink-900">{drive.email}</span></> : null}. CampusTwin can only see the files and folders it makes there.</span>
-                {canEdit && <Button size="sm" variant="ghost" disabled={pending} onClick={disconnect}>Disconnect</Button>}
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span>{drive.broken ?? "Google Drive is not connected. Use an account of your institution (a Google Workspace account is best), not a personal one."}</span>
-                {canEdit && <a href="/api/drive/connect/start" className="inline-flex h-8 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-ink-900 hover:bg-[#f5f5f5]">{drive.broken ? "Reconnect Google Drive" : "Connect Google Drive"}</a>}
-              </div>
-            )}
-          </div>
+          {connection("google", drive)}
+          {option("microsoft_onedrive", "Your institution's Microsoft OneDrive",
+            "For institutions on Microsoft 365 (Outlook). Files go into the same folder tree inside the CampusTwin folder of your OneDrive. You look after the OneDrive and its storage; there is no storage charge from us.",
+            !onedrive.connected && storage !== "microsoft_onedrive")}
+          {connection("microsoft", onedrive)}
         </CardBody>
       </Card>
 
@@ -152,8 +178,8 @@ function StudentStorageCard({ canEdit }: { canEdit: boolean }) {
     <Card>
       <CardHeader title="Where students' hand-ins go" />
       <CardBody className="space-y-3 pt-3">
-        {option("own_drive", "The student's own Google Drive",
-          "A student or parent connects their Google account next to the upload button. Their files go to a CampusTwin folder in their Drive, by child, year, class, subject and homework. Anyone who has not connected uses the storage above.")}
+        {option("own_drive", "The student's own Google Drive or OneDrive",
+          "A student or parent connects their own Drive next to the upload button: OneDrive if they sign in with Microsoft, Google Drive if they sign in with Google, either one otherwise. Their files go to a CampusTwin folder there, by child, year, class, subject and homework. Anyone who has not connected uses the storage above.")}
         {option("institution", "The storage above",
           "Every hand-in goes where the institution's files are kept.")}
         <label className="flex items-start gap-2 text-[14px] text-ink-900">

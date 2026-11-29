@@ -8,7 +8,7 @@ export type RetentionMode = "forever" | "days" | "semester_end" | "session_end" 
 export type Retention = { teacher_mode: RetentionMode; teacher_days: number; student_mode: RetentionMode; student_days: number; higher_ed: boolean };
 export type Hold = { id: number; homework_id: number | null; student_id: number | null; label: string; reason: string; created_at: string };
 export type DueFile = { id: number; delete_after: string; name: string; size: number | null; homework_id: number; homework: string; class_section: string | null; student_id: number | null; student: string | null };
-export type DriveInvite = { id: number; email: string; created_at: string; expires_at: string; state: "waiting" | "used" | "cancelled" | "expired"; emailed: boolean; by_name: string | null };
+export type DriveInvite = { id: number; email: string; created_at: string; expires_at: string; state: "waiting" | "used" | "cancelled" | "expired"; emailed: boolean; by_name: string | null; provider?: "google" | "microsoft" };
 
 export async function getRetentionPage(): Promise<{ retention: Retention | null; holds: Hold[]; due: DueFile[]; invites: DriveInvite[] }> {
   const supabase = await createClient();

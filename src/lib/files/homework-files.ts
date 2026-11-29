@@ -2,23 +2,26 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// Files on homework, kept in CampusTwin storage (the private bucket), in the institution's own Google Drive,
-// or (for a student's or parent's hand-in, 0235) in that person's own Google Drive. The browser uploads straight
-// to the storage; these helpers start an upload, check what landed, open and remove files. The database decides
-// who may add, see or remove a file (0233, 0235).
+// Files on homework, kept in CampusTwin storage (the private bucket), in the institution's own Google Drive or
+// OneDrive, or (for a student's or parent's hand-in, 0235, 0238) in that person's own Google Drive or OneDrive.
+// The browser uploads straight to the storage; these helpers start an upload, check what landed, open and remove
+// files. The database decides who may add, see or remove a file (0233, 0235, 0238).
 
 export type FileKind = "pdf" | "word" | "excel" | "powerpoint" | "text" | "image" | "video" | "audio" | "zip";
-export type Provider = "r2" | "gdrive" | "gdrive_personal";
+export type Provider = "r2" | "gdrive" | "gdrive_personal" | "onedrive" | "onedrive_personal";
+const PERSONAL: Provider[] = ["gdrive_personal", "onedrive_personal"];
+const isPersonal = (p: string): p is "gdrive_personal" | "onedrive_personal" => (PERSONAL as string[]).includes(p);
 export type FilePolicy = {
-  storage: "campustwin" | "google_drive";
+  storage: "campustwin" | "google_drive" | "microsoft_onedrive";
   kinds: Record<FileKind, { on: boolean; mb: number }>;
   max_files: number;
   teacher_files: boolean;
   student_files: boolean;
 };
 export type StudentPolicy = { student_storage: "institution" | "own_drive"; keep_copy_after_check: boolean };
-/** Where a file sits, as the page shows it: the school's storage or the student's own Drive, and whether it is still there. */
-export type FilePlace = { personal: boolean; problem: "removed" | "disconnected" | null; schoolCopy: boolean };
+/** Where a file sits, as the page shows it: the school's storage or the student's own Drive (Google or OneDrive),
+ *  and whether it is still there. */
+export type FilePlace = { personal: boolean; drive?: "google" | "microsoft"; problem: "removed" | "disconnected" | null; schoolCopy: boolean };
 export type HomeworkFile = { id: number; student_id: number | null; name: string; mime: string; kind: FileKind; size: number; created_at: string; can_remove: boolean; place: FilePlace; removed?: string };
 
 type PathPiece = { label: string; key: string };
@@ -43,6 +46,62 @@ const baseMime = (m: string) => (m || "").split(";")[0].trim().toLowerCase();
 const plain = (e: { code?: string; message?: string } | null, fallback: string) =>
   e?.code === "P0001" && e.message ? e.message : fallback;
 
+// ---- the Drives, Google and Microsoft, behind one shape ----
+
+type Meta = { size: number; mimeType: string; parents: string[]; checksum: string | null };
+type SchoolDrive = {
+  label: string;
+  notConnected: string;
+  status(school: number): Promise<{ connected: boolean; broken?: string }>;
+  start(school: number, path: string[], name: string, mime: string, size: number, origin: string): Promise<{ uploadUrl: string; folderId: string }>;
+  meta(school: number, ref: string): Promise<Meta | null>;
+  stream(school: number, ref: string, range: string | null): Promise<Response>;
+  del(school: number, ref: string): Promise<void>;
+};
+type PersonalDrive = {
+  label: string;
+  brokenText: string;
+  start(owner: string, path: string[], name: string, mime: string, size: number, origin: string): Promise<{ uploadUrl: string; folderId: string }>;
+  check(owner: string, ref: string): Promise<Meta | "missing" | "broken">;
+  stream(owner: string, ref: string, range: string | null): Promise<Response>;
+  del(owner: string, ref: string): Promise<void>;
+  isBroken(e: unknown): boolean;
+};
+
+async function schoolDrive(p: "gdrive" | "onedrive"): Promise<SchoolDrive> {
+  if (p === "gdrive") {
+    const gd = await import("@/lib/gdrive");
+    return {
+      label: "Google Drive", notConnected: "Google Drive is not connected yet. Ask the office to connect it in Settings → Files.",
+      status: gd.driveStatus, start: gd.driveStartUpload,
+      meta: async (s, r) => { const m = await gd.driveFileMeta(s, r); return m ? { size: m.size, mimeType: m.mimeType, parents: m.parents, checksum: m.md5 } : null; },
+      stream: gd.driveStream, del: gd.driveDelete,
+    };
+  }
+  const od = await import("@/lib/onedrive");
+  return {
+    label: "OneDrive", notConnected: "OneDrive is not connected yet. Ask the office to connect it in Settings → Files.",
+    status: od.odStatus, start: (s, path, name, _mime, size) => od.odStartUpload(s, path, name, size),
+    meta: od.odFileMeta, stream: od.odStream, del: od.odDelete,
+  };
+}
+
+async function personalDrive(p: "gdrive_personal" | "onedrive_personal"): Promise<PersonalDrive> {
+  if (p === "gdrive_personal") {
+    const gd = await import("@/lib/gdrive");
+    return {
+      label: "Google Drive", brokenText: gd.PERSONAL_BROKEN, start: gd.personalStartUpload,
+      check: async (o, r) => { const m = await gd.personalFileCheck(o, r); return typeof m === "string" ? m : { size: m.size, mimeType: m.mimeType, parents: m.parents, checksum: m.md5 }; },
+      stream: gd.personalStream, del: gd.personalDelete, isBroken: (e) => e instanceof gd.DriveBroken,
+    };
+  }
+  const od = await import("@/lib/onedrive");
+  return {
+    label: "OneDrive", brokenText: od.OD_PERSONAL_BROKEN, start: (o, path, name, _mime, size) => od.odPersonalStartUpload(o, path, name, size),
+    check: od.odPersonalFileCheck, stream: od.odPersonalStream, del: od.odPersonalDelete, isBroken: (e) => e instanceof od.OneDriveBroken,
+  };
+}
+
 export async function getFilePolicy(): Promise<FilePolicy | null> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("file_policy_get" as never);
@@ -55,13 +114,29 @@ export async function getStudentPolicy(): Promise<StudentPolicy | null> {
   return (data as StudentPolicy | null) ?? null;
 }
 
-/** The signed-in person's own Drive, for the line above their uploader. */
-export async function getMyDrive(): Promise<{ connected: boolean; email?: string; broken?: boolean }> {
+export type MyDriveState = { connected: boolean; email?: string; broken?: boolean };
+/** The signed-in person's own Drives and how they signed in, for the line above their uploader. A Microsoft sign-in
+ *  is offered only OneDrive, a Google sign-in only Google Drive; an email sign-in is offered both. */
+export async function getMyDrives(): Promise<{ google: MyDriveState; microsoft: MyDriveState; signin: "google" | "microsoft" | "email" | null }> {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("my_drive_status" as never);
-  const r = ((data ?? []) as { connected: boolean; google_email: string; status: string }[])[0];
-  if (!r) return { connected: false };
-  return r.connected ? { connected: true, email: r.google_email } : { connected: false, email: r.google_email, broken: true };
+  const [g, m, how] = await Promise.all([
+    supabase.rpc("my_drive_status" as never),
+    supabase.rpc("my_ms_drive_status" as never),
+    supabase.rpc("my_signin_provider" as never),
+  ]);
+  const gr = ((g.data ?? []) as { connected: boolean; google_email: string }[])[0];
+  const mr = ((m.data ?? []) as { connected: boolean; ms_email: string }[])[0];
+  const state = (r: { connected: boolean } | undefined, email?: string): MyDriveState =>
+    !r ? { connected: false } : r.connected ? { connected: true, email } : { connected: false, email, broken: true };
+  const signin = how.data as string | null;
+  return {
+    google: state(gr, gr?.google_email), microsoft: state(mr, mr?.ms_email),
+    signin: signin === "google" || signin === "microsoft" || signin === "email" ? signin : null,
+  };
+}
+/** The signed-in person's own Google Drive (kept for older callers). */
+export async function getMyDrive(): Promise<MyDriveState> {
+  return (await getMyDrives()).google;
 }
 
 // Where each listed file sits, read on the server for rows the database already let this person see.
@@ -71,16 +146,21 @@ async function placesOf(ids: number[]): Promise<Map<number, FilePlace>> {
   const admin = createAdminClient();
   const { data } = await admin.from("homework_file" as never).select("id, provider, owner_user, missing_at, copy_ref").in("id", ids);
   const rows = (data ?? []) as { id: number; provider: Provider; owner_user: string | null; missing_at: string | null; copy_ref: string | null }[];
-  const owners = [...new Set(rows.filter((r) => r.provider === "gdrive_personal" && r.owner_user).map((r) => r.owner_user!))];
-  const ok = new Set<string>();
-  if (owners.length) {
-    const { data: c } = await admin.from("personal_drive_connection" as never).select("user_id, status").in("user_id", owners);
-    for (const x of (c ?? []) as { user_id: string; status: string }[]) if (x.status === "ok") ok.add(x.user_id);
-  }
+  const ownersOf = (p: Provider) => [...new Set(rows.filter((r) => r.provider === p && r.owner_user).map((r) => r.owner_user!))];
+  const okG = new Set<string>(), okM = new Set<string>();
+  const gOwners = ownersOf("gdrive_personal"), mOwners = ownersOf("onedrive_personal");
+  const [gc, mc] = await Promise.all([
+    gOwners.length ? admin.from("personal_drive_connection" as never).select("user_id, status").in("user_id", gOwners) : Promise.resolve({ data: [] }),
+    mOwners.length ? admin.from("personal_ms_connection" as never).select("user_id, status").in("user_id", mOwners) : Promise.resolve({ data: [] }),
+  ]);
+  for (const x of (gc.data ?? []) as { user_id: string; status: string }[]) if (x.status === "ok") okG.add(x.user_id);
+  for (const x of (mc.data ?? []) as { user_id: string; status: string }[]) if (x.status === "ok") okM.add(x.user_id);
   for (const r of rows) {
-    const personal = r.provider === "gdrive_personal";
+    const personal = isPersonal(r.provider);
+    const ok = r.provider === "onedrive_personal" ? okM : okG;
     out.set(Number(r.id), {
       personal,
+      drive: r.provider === "onedrive_personal" || r.provider === "onedrive" ? "microsoft" : r.provider === "r2" ? undefined : "google",
       problem: !personal ? null : r.missing_at ? "removed" : r.owner_user && ok.has(r.owner_user) ? null : "disconnected",
       schoolCopy: !!r.copy_ref,
     });
@@ -126,36 +206,37 @@ export async function beginHomeworkUpload(homeworkId: number, studentId: number 
     return { ok: true, id: b.id, provider: "r2", uploadUrl: await presignPrivatePut(key, 3600) };
   }
 
-  const gd = await import("@/lib/gdrive");
-  if (b.provider === "gdrive_personal") {
+  if (isPersonal(b.provider)) {
+    const drive = await personalDrive(b.provider);
     const { data: row } = await admin.from("homework_file" as never).select("owner_user").eq("id", b.id).maybeSingle();
     const owner = (row as { owner_user: string | null } | null)?.owner_user;
     try {
-      if (!owner) throw new gd.DriveBroken(gd.PERSONAL_BROKEN);
-      const { uploadUrl, folderId } = await gd.personalStartUpload(owner, b.path.map((p) => p.label), name, type, size, origin);
+      if (!owner) throw Object.assign(new Error(drive.brokenText), { broken: true });
+      const { uploadUrl, folderId } = await drive.start(owner, b.path.map((p) => p.label), name, type, size, origin);
       // a school copy, if one is kept after checking, goes where a school-storage hand-in would: .../Submissions/<student>/
       const [child, ...mid] = b.path;
       const copyKey = await r2Key([...mid, { label: "Submissions", key: "submissions" }, child]);
       await admin.rpc("homework_file_target" as never, { p_id: b.id, p_ref: null, p_folder: folderId } as never);
       await admin.from("homework_file" as never).update({ copy_key: copyKey } as never).eq("id", b.id);
-      return { ok: true, id: b.id, provider: "gdrive_personal", uploadUrl };
+      return { ok: true, id: b.id, provider: b.provider, uploadUrl };
     } catch (e) {
       await abandon();
       // their Drive was disconnected: it is now marked so, and the same upload goes to school storage instead
-      if (e instanceof gd.DriveBroken && !retried) return beginHomeworkUpload(homeworkId, studentId, name, mime, size, origin, true);
-      return { ok: false, error: e instanceof Error && e.message.length < 200 ? e.message : "Google Drive did not accept the upload. Please try again." };
+      if ((drive.isBroken(e) || (e as { broken?: boolean })?.broken) && !retried) return beginHomeworkUpload(homeworkId, studentId, name, mime, size, origin, true);
+      return { ok: false, error: e instanceof Error && e.message.length < 200 ? e.message : `${drive.label} did not accept the upload. Please try again.` };
     }
   }
 
+  const drive = await schoolDrive(b.provider);
   try {
-    const st = await gd.driveStatus(Number(b.school_id));
-    if (!st.connected) { await abandon(); return { ok: false, error: st.broken ?? "Google Drive is not connected yet. Ask the office to connect it in Settings → Files." }; }
-    const { uploadUrl, folderId } = await gd.driveStartUpload(Number(b.school_id), b.path.map((p) => p.label), name, type, size, origin);
+    const st = await drive.status(Number(b.school_id));
+    if (!st.connected) { await abandon(); return { ok: false, error: st.broken ?? drive.notConnected }; }
+    const { uploadUrl, folderId } = await drive.start(Number(b.school_id), b.path.map((p) => p.label), name, type, size, origin);
     await admin.rpc("homework_file_target" as never, { p_id: b.id, p_ref: null, p_folder: folderId } as never);
-    return { ok: true, id: b.id, provider: "gdrive", uploadUrl };
+    return { ok: true, id: b.id, provider: b.provider, uploadUrl };
   } catch (e) {
     await abandon();
-    return { ok: false, error: e instanceof Error && e.message.length < 200 ? e.message : "Google Drive did not accept the upload. Please try again." };
+    return { ok: false, error: e instanceof Error && e.message.length < 200 ? e.message : `${drive.label} did not accept the upload. Please try again.` };
   }
 }
 
@@ -183,32 +264,33 @@ export async function confirmHomeworkUpload(id: number, driveFileId?: string | n
   }
 
   const fileId = (driveFileId ?? "").trim();
-  const gd = await import("@/lib/gdrive");
 
-  if (row.provider === "gdrive_personal") {
+  if (isPersonal(row.provider)) {
+    const drive = await personalDrive(row.provider);
     const { data: o } = await admin.from("homework_file" as never).select("owner_user").eq("id", id).maybeSingle();
     const owner = (o as { owner_user: string | null } | null)?.owner_user;
-    const meta = owner && fileId ? await gd.personalFileCheck(owner, fileId).catch(() => null) : null;
+    const meta = owner && fileId ? await drive.check(owner, fileId).catch(() => null) : null;
     if (!meta || typeof meta === "string" || !row.folder_ref || !meta.parents.includes(row.folder_ref)) {
-      if (owner && meta && typeof meta !== "string") await gd.personalDelete(owner, fileId);
+      if (owner && meta && typeof meta !== "string") await drive.del(owner, fileId);
       await abandon();
-      return { ok: false, error: meta === "broken" ? gd.PERSONAL_BROKEN : "The file did not reach the right folder in your Google Drive. Please try again." };
+      return { ok: false, error: meta === "broken" ? drive.brokenText : `The file did not reach the right folder in your ${drive.label}. Please try again.` };
     }
     const { data: why } = await admin.rpc("homework_file_ready" as never, { p_id: id, p_ref: fileId, p_real_size: meta.size, p_mime: meta.mimeType } as never);
-    if (why) { await gd.personalDelete(owner!, fileId); await abandon(); return { ok: false, error: String(why) }; }
-    await note(meta.md5);
+    if (why) { await drive.del(owner!, fileId); await abandon(); return { ok: false, error: String(why) }; }
+    await note(meta.checksum);
     return { ok: true };
   }
 
-  const meta = fileId ? await gd.driveFileMeta(school, fileId) : null;
+  const drive = await schoolDrive(row.provider);
+  const meta = fileId ? await drive.meta(school, fileId).catch(() => null) : null;
   if (!meta || !row.folder_ref || !meta.parents.includes(row.folder_ref)) {
-    if (meta) await gd.driveDelete(school, fileId);
+    if (meta) await drive.del(school, fileId);
     await abandon();
-    return { ok: false, error: "The file did not reach the right Google Drive folder. Please try again." };
+    return { ok: false, error: `The file did not reach the right ${drive.label} folder. Please try again.` };
   }
   const { data: why } = await admin.rpc("homework_file_ready" as never, { p_id: id, p_ref: fileId, p_real_size: meta.size, p_mime: meta.mimeType } as never);
-  if (why) { await gd.driveDelete(school, fileId); await abandon(); return { ok: false, error: String(why) }; }
-  await note(meta.md5);
+  if (why) { await drive.del(school, fileId); await abandon(); return { ok: false, error: String(why) }; }
+  await note(meta.checksum);
   return { ok: true };
 }
 
@@ -216,8 +298,8 @@ export async function confirmHomeworkUpload(id: number, driveFileId?: string | n
 export async function deleteHomeworkFileObject(row: StoredFile): Promise<void> {
   try {
     if (row.provider === "r2" && row.ref) { const { deletePrivate } = await import("@/lib/r2"); await deletePrivate(row.ref); }
-    else if (row.provider === "gdrive" && row.ref) { const { driveDelete } = await import("@/lib/gdrive"); await driveDelete(Number(row.school_id), row.ref); }
-    else if (row.provider === "gdrive_personal" && row.ref && row.owner_user) { const { personalDelete } = await import("@/lib/gdrive"); await personalDelete(row.owner_user, row.ref); }
+    else if ((row.provider === "gdrive" || row.provider === "onedrive") && row.ref) await (await schoolDrive(row.provider)).del(Number(row.school_id), row.ref);
+    else if (isPersonal(row.provider) && row.ref && row.owner_user) await (await personalDrive(row.provider)).del(row.owner_user, row.ref);
     if (row.copy_ref) { const { deletePrivate } = await import("@/lib/r2"); await deletePrivate(row.copy_ref); }
   } catch { /* best effort */ }
 }
@@ -286,7 +368,6 @@ export async function openHomeworkFile(id: number, range: string | null, downloa
   } });
   if (f.provider === "r2") return fromR2(f.ref);
 
-  const gd = await import("@/lib/gdrive");
   const named = (res: Response) => {
     if (res.ok || res.status === 206) {
       res.headers.set("Cache-Control", "private, no-store");
@@ -294,31 +375,33 @@ export async function openHomeworkFile(id: number, range: string | null, downloa
     }
     return res;
   };
-  if (f.provider === "gdrive") return named(await gd.driveStream(Number(f.school_id), f.ref, range));
+  if (f.provider === "gdrive" || f.provider === "onedrive") return named(await (await schoolDrive(f.provider)).stream(Number(f.school_id), f.ref, range));
+  if (!isPersonal(f.provider)) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 
   // in a student's own Drive: if it is gone (deleted, in the bin) or their Drive is disconnected, the school copy is used when there is one
+  const drive = await personalDrive(f.provider);
   const admin = createAdminClient();
   const { data: extra } = await admin.from("homework_file" as never).select("owner_user, copy_ref, missing_at").eq("id", id).maybeSingle();
   const x = (extra ?? {}) as { owner_user?: string | null; copy_ref?: string | null; missing_at?: string | null };
   const fallback = async (why: "removed" | "disconnected") => {
     if (why === "removed" && !x.missing_at) await admin.from("homework_file" as never).update({ missing_at: new Date().toISOString() } as never).eq("id", id);
     if (x.copy_ref) return fromR2(x.copy_ref);
-    return gone(why === "removed" ? "This file was removed from the student's Google Drive." : "The student's Google Drive is disconnected, so this file can't be opened now.");
+    return gone(why === "removed" ? `This file was removed from the student's ${drive.label}.` : `The student's ${drive.label} is disconnected, so this file can't be opened now.`);
   };
   if (!x.owner_user) return fallback("disconnected");
   // a range request (video seeking) streams straight away; a first open checks the file is still there
   if (!range) {
-    const check = await gd.personalFileCheck(x.owner_user, f.ref).catch(() => null);
+    const check = await drive.check(x.owner_user, f.ref).catch(() => null);
     if (check === "broken") return fallback("disconnected");
     if (check === "missing") return fallback("removed");
   }
   try {
-    const res = await gd.personalStream(x.owner_user, f.ref, range);
+    const res = await drive.stream(x.owner_user, f.ref, range);
     if (res.status === 404) return fallback("removed");
     if (!res.ok && res.status !== 206) return x.copy_ref ? fromR2(x.copy_ref) : res;
     return named(res);
   } catch (e) {
-    if (e instanceof gd.DriveBroken) return fallback("disconnected");
+    if (drive.isBroken(e)) return fallback("disconnected");
     throw e;
   }
 }
@@ -332,21 +415,21 @@ export async function keepSchoolCopies(submissionId: number): Promise<void> {
   const s = sub as { homework_id: number; student_id: number } | null;
   if (!s) return;
   const { data: rows } = await admin.from("homework_file" as never)
-    .select("id, school_id, ref, owner_user, copy_key, size, mime").eq("homework_id", s.homework_id).eq("student_id", s.student_id)
-    .eq("provider", "gdrive_personal").eq("status", "ready").is("copy_ref", null);
-  const files = (rows ?? []) as { id: number; school_id: number; ref: string | null; owner_user: string | null; copy_key: string | null; size: number; mime: string }[];
+    .select("id, school_id, provider, ref, owner_user, copy_key, size, mime").eq("homework_id", s.homework_id).eq("student_id", s.student_id)
+    .in("provider", PERSONAL).eq("status", "ready").is("copy_ref", null);
+  const files = (rows ?? []) as { id: number; school_id: number; provider: "gdrive_personal" | "onedrive_personal"; ref: string | null; owner_user: string | null; copy_key: string | null; size: number; mime: string }[];
   if (!files.length) return;
   const { data: pol } = await admin.from("file_policy" as never).select("keep_copy_after_check").eq("school_id", files[0].school_id).maybeSingle();
   if ((pol as { keep_copy_after_check?: boolean } | null)?.keep_copy_after_check === false) return;
-  const gd = await import("@/lib/gdrive");
   const { putPrivate, headPrivate, deletePrivate } = await import("@/lib/r2");
   for (const f of files) {
     if (!f.ref || !f.owner_user || !f.copy_key) continue;
     try {
-      const check = await gd.personalFileCheck(f.owner_user, f.ref);
+      const drive = await personalDrive(f.provider);
+      const check = await drive.check(f.owner_user, f.ref);
       if (check === "missing") { await admin.from("homework_file" as never).update({ missing_at: new Date().toISOString() } as never).eq("id", f.id); continue; }
       if (check === "broken") continue;
-      const res = await gd.personalStream(f.owner_user, f.ref, null);
+      const res = await drive.stream(f.owner_user, f.ref, null);
       if (!res.ok || !res.body) continue;
       const size = Number(check.size || f.size);
       const sent = await putPrivate(f.copy_key, res.body, size, check.mimeType || f.mime);

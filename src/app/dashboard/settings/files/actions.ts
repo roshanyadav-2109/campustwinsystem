@@ -8,7 +8,7 @@ type R = { ok: true } | { ok: false; error: string };
 const PATH = "/dashboard/settings/files";
 
 export async function saveFilePolicy(input: {
-  storage: "campustwin" | "google_drive"; kinds: Record<string, { on: boolean; mb: number }>; maxFiles: number; teacherFiles: boolean; studentFiles: boolean;
+  storage: "campustwin" | "google_drive" | "microsoft_onedrive"; kinds: Record<string, { on: boolean; mb: number }>; maxFiles: number; teacherFiles: boolean; studentFiles: boolean;
 }): Promise<R> {
   const session = await getSession();
   if (!session?.isAdminScope) return { ok: false, error: "Only the principal or the office can change file settings." };
@@ -16,6 +16,11 @@ export async function saveFilePolicy(input: {
     const { driveStatus } = await import("@/lib/gdrive");
     const st = await driveStatus(session.schoolId);
     if (!st.connected) return { ok: false, error: "Connect Google Drive first, then choose it." };
+  }
+  if (input.storage === "microsoft_onedrive") {
+    const { odStatus } = await import("@/lib/onedrive");
+    const st = await odStatus(session.schoolId);
+    if (!st.connected) return { ok: false, error: "Connect OneDrive first, then choose it." };
   }
   const kinds: Record<string, { on: boolean; mb: number }> = {};
   for (const k of KINDS) {
@@ -35,19 +40,25 @@ export async function saveFilePolicy(input: {
   return { ok: true };
 }
 
-// Stop using the institution's Google Drive. Files already there stay in that Drive; new files go to CampusTwin storage.
-export async function disconnectDrive(): Promise<R> {
+// Stop using the institution's Google Drive or OneDrive. Files already there stay in that Drive; when it was the
+// chosen storage, new files go to CampusTwin storage.
+export async function disconnectDrive(which: "google" | "microsoft" = "google"): Promise<R> {
   const session = await getSession();
   if (!session?.isAdminScope) return { ok: false, error: "Only the principal or the office can do this." };
   const supabase = await createClient();
   const { data: pol } = await supabase.rpc("file_policy_get" as never);
-  const p = pol as { kinds: Record<string, { on: boolean; mb: number }>; max_files: number; teacher_files: boolean; student_files: boolean } | null;
-  if (p) {
+  const p = pol as { storage: string; kinds: Record<string, { on: boolean; mb: number }>; max_files: number; teacher_files: boolean; student_files: boolean } | null;
+  if (p && p.storage === (which === "microsoft" ? "microsoft_onedrive" : "google_drive")) {
     const { error } = await supabase.rpc("file_policy_set" as never, { p_storage: "campustwin", p_kinds: p.kinds, p_max_files: p.max_files, p_teacher: p.teacher_files, p_student: p.student_files } as never);
     if (error) return { ok: false, error: "Could not switch storage back. Please try again." };
   }
-  const { driveDisconnect } = await import("@/lib/gdrive");
-  await driveDisconnect(session.schoolId);
+  if (which === "microsoft") {
+    const { odDisconnect } = await import("@/lib/onedrive");
+    await odDisconnect(session.schoolId);
+  } else {
+    const { driveDisconnect } = await import("@/lib/gdrive");
+    await driveDisconnect(session.schoolId);
+  }
   revalidatePath(PATH);
   return { ok: true };
 }

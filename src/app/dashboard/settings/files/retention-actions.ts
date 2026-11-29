@@ -14,9 +14,10 @@ const plain = (e: { code?: string; message?: string } | null, f: string) => (e?.
 
 /** Makes a one-time link (7 days). Only its hash is stored; the link is shown once here and emailed when an email
  *  channel is set up. */
-export async function createDriveInvite(email: string): Promise<{ ok: true; link: string; emailed: boolean } | { ok: false; error: string }> {
+export async function createDriveInvite(email: string, provider: "google" | "microsoft" = "google"): Promise<{ ok: true; link: string; emailed: boolean } | { ok: false; error: string }> {
   const session = await getSession();
-  if (!session?.isAdminScope) return { ok: false, error: "Only the principal or the office can invite someone to connect Google Drive." };
+  if (provider !== "google" && provider !== "microsoft") return { ok: false, error: "Choose Google Drive or OneDrive." };
+  if (!session?.isAdminScope) return { ok: false, error: `Only the principal or the office can invite someone to connect ${provider === "microsoft" ? "OneDrive" : "Google Drive"}.` };
   const to = String(email ?? "").trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || to.length > 200) return { ok: false, error: "Enter a valid email address." };
   const h = await headers();
@@ -24,10 +25,10 @@ export async function createDriveInvite(email: string): Promise<{ ok: true; link
   if (!host) return { ok: false, error: "Could not make the invite. Please try again." };
   const proto = host.startsWith("localhost") ? "http" : "https";
   const token = randomBytes(32).toString("base64url");
-  const link = `${proto}://${host}/api/drive/invite/${token}`;
+  const link = `${proto}://${host}/api/${provider === "microsoft" ? "onedrive" : "drive"}/invite/${token}`;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("drive_invite_create" as never, {
-    p_email: to, p_token_hash: createHash("sha256").update(token).digest("hex"), p_link: link.replace(/^http:/, "https:"),
+    p_email: to, p_token_hash: createHash("sha256").update(token).digest("hex"), p_link: link.replace(/^http:/, "https:"), p_provider: provider,
   } as never);
   if (error) return { ok: false, error: plain(error, "Could not make the invite. Please try again.") };
   revalidatePath(PATH);

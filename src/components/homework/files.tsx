@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { startHomeworkUpload, finishHomeworkUpload, deleteHomeworkFile, disconnectMyDrive } from "@/app/dashboard/homework/file-actions";
+import { startHomeworkUpload, finishHomeworkUpload, deleteHomeworkFile, disconnectMyDrive, disconnectMyOneDrive } from "@/app/dashboard/homework/file-actions";
 import { OfficePreview } from "@/components/homework/office-preview";
 import { KINDS, KIND_SHORT, acceptFor, fmtSize, kindOf, mimeOf, type Kind } from "@/lib/files/kinds";
 
@@ -12,11 +12,19 @@ export type ClientFilePolicy = {
   teacher_files: boolean;
   student_files: boolean;
 };
-/** Where a file sits: the school's storage, or the student's own Google Drive (and whether it is still there). */
-export type ShownPlace = { personal: boolean; problem: "removed" | "disconnected" | null; schoolCopy: boolean };
+/** Where a file sits: the school's storage, or the student's own Google Drive or OneDrive (and whether it is still there). */
+export type ShownPlace = { personal: boolean; drive?: "google" | "microsoft"; problem: "removed" | "disconnected" | null; schoolCopy: boolean };
 export type ShownFile = { id: number; name: string; kind: string; size: number; can_remove: boolean; place?: ShownPlace; removed?: string };
-/** Where a student's or parent's new files will go, for the line above their uploader. */
-export type HandInStorage = { ownDrive: boolean; institutionDrive: boolean; connected: boolean; email?: string; broken?: boolean };
+type DriveState = { connected: boolean; email?: string; broken?: boolean };
+/** Where a student's or parent's new files will go, for the line above their uploader: their own Drive when the
+ *  institution allows it (Google or OneDrive, matching how they signed in), else the institution's storage. */
+export type HandInStorage = {
+  ownDrive: boolean;
+  institution: "campustwin" | "google" | "microsoft";
+  signin: "google" | "microsoft" | "email" | null;
+  google: DriveState;
+  microsoft: DriveState;
+};
 
 const onKinds = (p: ClientFilePolicy) => KINDS.filter((k) => p.kinds[k]?.on);
 
@@ -49,6 +57,29 @@ function put(url: string, file: File, mime: string, onProgress: (f: number) => v
   });
 }
 
+// OneDrive takes a file in pieces: each a multiple of 320 KiB (10 MiB here), sent in order with its byte range.
+// Microsoft answers 202 until the last piece, then 200/201 with the file's details ({ id }).
+const OD_CHUNK = 320 * 1024 * 32;
+async function putChunks(url: string, file: File, onProgress: (f: number) => void): Promise<{ ok: boolean; body: string }> {
+  let start = 0;
+  while (start < file.size) {
+    const end = Math.min(start + OD_CHUNK, file.size);
+    const piece = await new Promise<{ status: number; body: string }>((resolve) => {
+      const x = new XMLHttpRequest();
+      x.open("PUT", url);
+      x.setRequestHeader("Content-Range", `bytes ${start}-${end - 1}/${file.size}`);
+      x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress((start + e.loaded) / file.size); };
+      x.onload = () => resolve({ status: x.status, body: x.responseText });
+      x.onerror = () => resolve({ status: 0, body: "" });
+      x.send(file.slice(start, end));
+    });
+    if (piece.status === 200 || piece.status === 201) return { ok: true, body: piece.body };
+    if (piece.status !== 202) return { ok: false, body: piece.body };
+    start = end;
+  }
+  return { ok: false, body: "" };
+}
+
 /** Upload files one after another. Returns the first problem, or null when all went in. */
 export async function uploadFiles(homeworkId: number, studentId: number | null, files: File[], onProgress: (name: string, f: number) => void): Promise<string | null> {
   for (const file of files) {
@@ -56,9 +87,11 @@ export async function uploadFiles(homeworkId: number, studentId: number | null, 
     onProgress(file.name, 0);
     const start = await startHomeworkUpload({ homeworkId, studentId, name: file.name, mime, size: file.size });
     if (!start.ok) return start.error;
-    const sent = await put(start.uploadUrl, file, mime, (f) => onProgress(file.name, f));
+    const chunked = start.provider === "onedrive" || start.provider === "onedrive_personal";
+    const sent = chunked ? await putChunks(start.uploadUrl, file, (f) => onProgress(file.name, f)) : await put(start.uploadUrl, file, mime, (f) => onProgress(file.name, f));
+    // every Drive (Google or OneDrive, the institution's or the person's own) answers with the new file's id
     let driveId: string | null = null;
-    if (start.provider === "gdrive") { try { driveId = (JSON.parse(sent.body) as { id?: string }).id ?? null; } catch { driveId = null; } }
+    if (start.provider !== "r2") { try { driveId = (JSON.parse(sent.body) as { id?: string }).id ?? null; } catch { driveId = null; } }
     if (!sent.ok) { await finishHomeworkUpload(start.id, driveId); return `${file.name} did not upload. Check the connection and try again.`; }
     const done = await finishHomeworkUpload(start.id, driveId);
     if (!done.ok) return done.error;
@@ -69,17 +102,18 @@ export async function uploadFiles(homeworkId: number, studentId: number | null, 
 
 // A small note on a hand-in file: where it is, and what happened if it is no longer in the student's Drive.
 function PlaceTag({ place, viewer }: { place: ShownPlace; viewer: "own" | "staff" }) {
+  const d = place.drive === "microsoft" ? "OneDrive" : "Drive";
   if (place.problem) {
     const what = place.problem === "removed"
-      ? (viewer === "own" ? "Removed from your Drive" : "Removed from the student's Drive")
-      : (viewer === "own" ? "Your Drive is disconnected" : "Student's Drive disconnected");
+      ? (viewer === "own" ? `Removed from your ${d}` : `Removed from the student's ${d}`)
+      : (viewer === "own" ? `Your ${d} is disconnected` : `Student's ${d} disconnected`);
     return (
       <span className={`shrink-0 text-[12px] font-medium ${place.schoolCopy ? "text-ink-500" : "text-down"}`}>
         {what}{place.schoolCopy ? " · opens the school's copy" : ""}
       </span>
     );
   }
-  const text = place.personal ? (viewer === "own" ? "in your Drive" : "in student's Drive") : "in school storage";
+  const text = place.personal ? (viewer === "own" ? `in your ${d}` : `in student's ${d}`) : "in school storage";
   return <span className="shrink-0 rounded-sm bg-[#f3f3f3] px-1.5 py-px text-[11px] text-ink-500">{text}{place.personal && place.schoolCopy ? " · school copy kept" : ""}</span>;
 }
 
@@ -200,40 +234,51 @@ export function FileUploader({ homeworkId, studentId, policy, count, label = "At
   );
 }
 
-// Where this person's files go, with Connect / Change account / Disconnect for their own Google Drive.
+// Where this person's files go, with Connect / Change account / Disconnect for their own Drive. Someone who signed
+// in with Microsoft is offered only OneDrive, with Google only Google Drive; an email sign-in is offered both.
 function StorageLine({ storage }: { storage: HandInStorage }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
-  const connect = () => {
+  const connect = (which: "google" | "microsoft") => {
     const here = window.location.pathname + window.location.search;
-    // a full page load: this route sends the person on to Google's sign-in page
+    // a full page load: this route sends the person on to Google's or Microsoft's sign-in page
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign(`/api/drive/personal/start?next=${encodeURIComponent(here)}`);
+    window.location.assign(`${which === "microsoft" ? "/api/onedrive/personal/start" : "/api/drive/personal/start"}?next=${encodeURIComponent(here)}`);
   };
-  const disconnect = () => {
+  const disconnect = (which: "google" | "microsoft") => {
     setErr(null);
-    start(async () => { const r = await disconnectMyDrive(); if (r.ok) router.refresh(); else setErr(r.error); });
+    start(async () => { const r = await (which === "microsoft" ? disconnectMyOneDrive() : disconnectMyDrive()); if (r.ok) router.refresh(); else setErr(r.error); });
   };
   const link = "font-medium text-[#0F6CBD] hover:underline disabled:opacity-50";
-  const where = storage.institutionDrive ? "the institution's Google Drive" : "the school's storage";
+  const where = storage.institution === "google" ? "the institution's Google Drive" : storage.institution === "microsoft" ? "the institution's OneDrive" : "the school's storage";
+  const offered: ("google" | "microsoft")[] = storage.signin === "microsoft" ? ["microsoft"] : storage.signin === "google" ? ["google"] : ["google", "microsoft"];
+  const label = (w: "google" | "microsoft") => (w === "microsoft" ? "OneDrive" : "Google Drive");
+  // the Drive in use: the offered one that is connected (Google first when both are)
+  const using = offered.find((w) => storage[w].connected) ?? null;
+  const broken = offered.find((w) => storage[w].broken) ?? null;
   return (
     <div className="text-[12px] text-ink-700">
       {!storage.ownDrive ? (
         <span>Files go to {where}.</span>
-      ) : storage.connected ? (
+      ) : using ? (
         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-          <span>Files go to your Google Drive{storage.email ? <> (<span className="font-medium text-ink-900">{storage.email}</span>)</> : null}</span>
+          <span>Files go to your {label(using)}{storage[using].email ? <> (<span className="font-medium text-ink-900">{storage[using].email}</span>)</> : null}</span>
           <span aria-hidden>·</span>
-          <button type="button" className={link} disabled={pending} onClick={connect}>Change account</button>
+          <button type="button" className={link} disabled={pending} onClick={() => connect(using)}>Change account</button>
           <span aria-hidden>·</span>
-          <button type="button" className={link} disabled={pending} onClick={disconnect}>Disconnect</button>
+          <button type="button" className={link} disabled={pending} onClick={() => disconnect(using)}>Disconnect</button>
         </span>
       ) : (
         <span>
-          {storage.broken ? "Your Google Drive was disconnected, so files" : "Files"} go to {where}.{" "}
-          <button type="button" className={link} onClick={connect}>{storage.broken ? "Connect it again" : "Connect your Google Drive"}</button>
-          {" "}to keep your homework in your own Drive.
+          {broken ? `Your ${label(broken)} was disconnected, so files` : "Files"} go to {where}.{" "}
+          {offered.map((w, i) => (
+            <span key={w}>
+              {i > 0 && " or "}
+              <button type="button" className={link} onClick={() => connect(w)}>{broken === w ? `Connect your ${label(w)} again` : `Connect your ${label(w)}`}</button>
+            </span>
+          ))}
+          {" "}to keep your homework in your own {offered.length > 1 ? "Drive" : label(offered[0])}.
         </span>
       )}
       {err && <p className="mt-0.5 font-medium text-down" role="alert">{err}</p>}

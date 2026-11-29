@@ -41,3 +41,14 @@ export async function disconnectMyDrive(): Promise<Done> {
   revalidatePath("/dashboard/homework");
   return { ok: true };
 }
+
+/** A student or parent stops using their own OneDrive for hand-ins. Files already there stay in their OneDrive. */
+export async function disconnectMyOneDrive(): Promise<Done> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: "Please sign in again." };
+  const { odPersonalDisconnect, OneDriveError } = await import("@/lib/onedrive");
+  try { await odPersonalDisconnect(session.userId); }
+  catch (e) { return { ok: false, error: e instanceof OneDriveError ? e.message : "Could not disconnect OneDrive." }; }
+  revalidatePath("/dashboard/homework");
+  return { ok: true };
+}
