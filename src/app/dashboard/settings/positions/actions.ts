@@ -6,7 +6,7 @@ import { managesPeople } from "@/lib/roles";
 
 type R = { ok: true; message?: string } | { ok: false; error: string };
 const PATH = "/dashboard/settings/positions";
-const clean = (e: { message: string }, f: string) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : f);
+const clean = (e: { message: string }, f: string) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 async function admin() { return managesPeople(await getSession()); }
 const ACCESS_TYPES = ["governing", "head", "deputy_head", "registrar", "finance_head", "student_affairs", "exams_head", "exams_deputy", "exams_staff",
   "confidential", "evaluator", "moderator", "exam_centre", "revaluation", "dean", "dept_head", "programme_coord", "faculty", "advisor", "office_staff", "service", "transport_head"];

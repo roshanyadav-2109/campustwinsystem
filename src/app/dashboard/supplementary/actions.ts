@@ -6,7 +6,7 @@ import { isExams } from "@/lib/roles";
 
 type R = { ok: true; message?: string; id?: number } | { ok: false; error: string };
 const PATH = "/dashboard/supplementary";
-const clean = (e: { message: string }, f: string) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : f);
+const clean = (e: { message: string }, f: string) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 
 export async function createSupplementary(input: { semesterId: number; name: string; fee: string; closes: string; paperMax?: string; kind?: "supplementary" | "improvement" }): Promise<R> {
   const s = await getSession();

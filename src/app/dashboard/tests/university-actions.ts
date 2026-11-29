@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 // University-wide tests: send a test to campuses (and re-sync), the combined summary; a campus sets its copy.
 type R = { ok: true; message?: string } | { ok: false; error: string };
-const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 200 && !/violates|function|relation|column/.test(e.message))) ? e.message : f);
+const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 200 && !/violates|function|relation|column/.test(e.message))) ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 const PATH = "/dashboard/tests";
 
 export type CampusRow = { id: number; name: string; copy_id: number | null; published: boolean | null; started: number | null };

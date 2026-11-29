@@ -6,7 +6,7 @@ import { isExams } from "@/lib/roles";
 
 // Registering for an exam: the exam cell's settings and summary; a student's (or parent's) registration and backlog applications.
 type R = { ok: true; message?: string } | { ok: false; error: string };
-const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 160 && !/violates|function|relation|column/.test(e.message))) ? e.message : f);
+const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 160 && !/violates|function|relation|column/.test(e.message))) ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 
 export type RegSummary = { class_id: number; class_name: string; eligible: number; registered: number; fee_unpaid: number };
 export type Offer = { session_id: number; session_name: string; kind: string; closes: string | null; fee: number | null; needs_registration: boolean; registered: boolean;

@@ -6,7 +6,7 @@ import { untyped } from "@/lib/data/schedule";
 
 type R = { ok: true; message: string } | { ok: false; error: string };
 const PATH = "/dashboard/schedule/generate";
-const clean = (e: { message: string } | null, f: string) => (e && e.message.length < 200 && !/violates|function|relation|column/.test(e.message) ? e.message : f);
+const clean = (e: { message: string } | null, f: string) => (e && e.message.length < 200 && !/violates|function|relation|column/.test(e.message) ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 async function office() { const s = await getSession(); return !!s && s.staffRole === "office"; }
 
 export type LoadRow = { subjectId: number; periods: number; double: boolean; maxPerDay: number | null; room: string | null };

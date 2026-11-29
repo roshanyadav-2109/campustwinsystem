@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 // Withdrawing from a course ("W") and taking a failed course again; the institution's rules for both.
 type R = { ok: true; message?: string } | { ok: false; error: string };
 const PATH = "/dashboard/courses";
-const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 180 && !/violates|function|relation|column/.test(e.message))) ? e.message : f);
+const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 180 && !/violates|function|relation|column/.test(e.message))) ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 
 export type ChangeRow = { student_id: number; student_name: string; admission_no: string; section_label: string | null; course_code: string; course_name: string;
   kind: string; status: string; reason: string | null; attend_section: string | null; at: string };

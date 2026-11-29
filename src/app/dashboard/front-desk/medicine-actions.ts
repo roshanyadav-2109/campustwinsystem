@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 type R = { ok: true; message: string } | { ok: false; error: string };
 const PATH = "/dashboard/front-desk";
-const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 160 && !/violates|function|relation|column/.test(e.message))) ? e.message : f);
+const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 160 && !/violates|function|relation|column/.test(e.message))) ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 
 export async function addMedicine(input: { studentId: number | null; admissionNo: string; medicine: string; dose: string; times: string[]; from: string; to: string; instructions: string; doctor: string; consent: boolean }): Promise<R> {
   if (!input.medicine.trim() || !input.dose.trim()) return { ok: false, error: "Give the medicine and the dose." };

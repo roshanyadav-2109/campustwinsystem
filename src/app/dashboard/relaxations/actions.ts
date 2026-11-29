@@ -5,7 +5,7 @@ import { getSession } from "@/lib/session";
 import { setsAttendanceRules } from "@/lib/roles";
 
 type R = { ok: true; message?: string } | { ok: false; error: string };
-const clean = (e: { message: string }, f: string) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : f);
+const clean = (e: { message: string }, f: string) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const refresh = () => { revalidatePath("/dashboard/relaxations"); revalidatePath("/dashboard/lectures"); };
 

@@ -26,7 +26,7 @@ export async function switchCampus(formData: FormData) {
 }
 
 type R = { ok: true; message: string } | { ok: false; error: string };
-const clean = (e: { message?: string; code?: string } | null, fallback: string) => (e?.message && ((e.code === "P0001" && e.message.length < 400) || !/[_(]|violates|function|relation/.test(e.message)) ? e.message : fallback);
+const clean = (e: { message?: string; code?: string } | null, fallback: string) => (e?.message && ((e.code === "P0001" && e.message.length < 400) || !/[_(]|violates|function|relation/.test(e.message)) ? e.message : `${fallback} Try again; if it keeps failing, ask your office (see Who to contact).`);
 
 export async function campusSections(campusId: number) {
   const supabase = await createClient();

@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 type R = { ok: true; message?: string } | { ok: false; error: string };
 const PATH = "/dashboard/courses";
-const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 160 && !/violates|function|relation|column/.test(e.message))) ? e.message : f);
+const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 160 && !/violates|function|relation|column/.test(e.message))) ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 
 export async function openRegistration(semesterId: number, opens: string | null, closes: string, lateUntil: string | null, fine: number | null): Promise<R> {
   const supabase = await createClient();

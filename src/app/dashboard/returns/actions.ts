@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { consolidatedData } from "@/app/dashboard/results/actions";
 
 type R = { ok: true; message?: string } | { ok: false; error: string };
-const clean = (e: { message?: string; code?: string } | null, fallback: string) => (e?.message && ((e.code === "P0001" && e.message.length < 400) || !/[_(]|violates|function|relation/.test(e.message)) ? e.message : fallback);
+const clean = (e: { message?: string; code?: string } | null, fallback: string) => (e?.message && ((e.code === "P0001" && e.message.length < 400) || !/[_(]|violates|function|relation/.test(e.message)) ? e.message : `${fallback} Try again; if it keeps failing, ask your office (see Who to contact).`);
 
 // The exam cell issues a transcript: the standing at this moment, with a QR check.
 export async function issueTranscript(admissionNo: string) {

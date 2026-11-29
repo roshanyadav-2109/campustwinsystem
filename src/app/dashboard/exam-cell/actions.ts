@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { untyped } from "@/lib/data/schedule";
 
 type R = { ok: true; message?: string } | { ok: false; error: string };
-const clean = (e: { message: string }, f: string) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : f);
+const clean = (e: { message: string }, f: string) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 async function rpc(name: string, args: Record<string, unknown>, paths: string[], done: (d: unknown) => string, fail: string): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc(name as never, args as never);

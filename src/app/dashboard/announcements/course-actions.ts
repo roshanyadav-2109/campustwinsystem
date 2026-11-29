@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 // Course announcements (colleges and universities): to the students registered for one course this semester.
 type R = { ok: true; message: string } | { ok: false; error: string };
-const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 160 && !/violates|function|relation|column/.test(e.message))) ? e.message : f);
+const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 160 && !/violates|function|relation|column/.test(e.message))) ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 
 export async function postCourseAnnouncement(courseId: number, semesterId: number, title: string, body: string): Promise<R> {
   if (title.trim().length < 3 || title.trim().length > 200) return { ok: false, error: "Give a title (3 to 200 characters)." };

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 // Backlogs: how each course clears them (with juniors, a backlog class of its own, or exam only); backlog classes,
 // their lectures (any day and time) and marks; the clash warning before marking a lecture.
 type R = { ok: true; message?: string; id?: number } | { ok: false; error: string };
-const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 180 && !/violates|function|relation|column/.test(e.message))) ? e.message : f);
+const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 180 && !/violates|function|relation|column/.test(e.message))) ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 const PATH = "/dashboard/lectures/backlog";
 
 export type BacklogMode = "with_juniors" | "separate" | "exam_only";
