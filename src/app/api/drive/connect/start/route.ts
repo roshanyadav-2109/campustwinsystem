@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
 import { getSession } from "@/lib/session";
+import { getFileRoles } from "@/lib/files/file-roles";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 import { DRIVE_SCOPE, signState } from "@/lib/gdrive";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
-// Step 1 of connecting an institution's Google Drive: only the principal or the office of the current
+// Step 1 of connecting an institution's Google Drive: only the head of the institution (or the office, where there is no head) of the current
 // institution may start it. The school and the person are bound into a signed, short-lived cookie that the
 // callback checks. On a campus subdomain the handshake finishes on the apex, so Google needs one redirect address.
 export async function GET(request: NextRequest) {
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
   if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) return back("not_set_up");
   const session = await getSession();
   if (!session) return NextResponse.redirect(new URL("/login?next=/dashboard/settings/files", request.url));
-  if (!session.isAdminScope || !session.staffId) return back("not_allowed");
+  if (!session.staffId || !(await getFileRoles()).storage) return back("not_allowed");
 
   const host = (request.headers.get("host") || request.nextUrl.host).split(":")[0].toLowerCase();
   const onCampus = host !== BASE && host.endsWith("." + BASE);

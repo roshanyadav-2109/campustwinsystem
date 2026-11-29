@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { KINDS } from "@/lib/files/kinds";
+import { getFileRoles, STORAGE_REFUSED } from "@/lib/files/file-roles";
 
 type R = { ok: true } | { ok: false; error: string };
 const PATH = "/dashboard/settings/files";
@@ -11,7 +12,9 @@ export async function saveFilePolicy(input: {
   storage: "campustwin" | "google_drive" | "microsoft_onedrive"; kinds: Record<string, { on: boolean; mb: number }>; maxFiles: number; teacherFiles: boolean; studentFiles: boolean;
 }): Promise<R> {
   const session = await getSession();
-  if (!session?.isAdminScope) return { ok: false, error: "Only the principal or the office can change file settings." };
+  if (!session) return { ok: false, error: "Sign in again." };
+  const roles = await getFileRoles();
+  if (!roles.homework) return { ok: false, error: "Only the principal, the office or the head of the institution can change homework file rules." };
   if (input.storage === "google_drive") {
     const { driveStatus } = await import("@/lib/gdrive");
     const st = await driveStatus(session.schoolId);
@@ -44,7 +47,7 @@ export async function saveFilePolicy(input: {
 // chosen storage, new files go to CampusTwin storage.
 export async function disconnectDrive(which: "google" | "microsoft" = "google"): Promise<R> {
   const session = await getSession();
-  if (!session?.isAdminScope) return { ok: false, error: "Only the principal or the office can do this." };
+  if (!session || !(await getFileRoles()).storage) return { ok: false, error: STORAGE_REFUSED };
   const supabase = await createClient();
   const { data: pol } = await supabase.rpc("file_policy_get" as never);
   const p = pol as { storage: string; kinds: Record<string, { on: boolean; mb: number }>; max_files: number; teacher_files: boolean; student_files: boolean } | null;
@@ -77,7 +80,7 @@ export async function loadStudentStorage(): Promise<StudentStoragePolicy | null>
 
 export async function saveStudentStorage(input: StudentStoragePolicy): Promise<R> {
   const session = await getSession();
-  if (!session?.isAdminScope) return { ok: false, error: "Only the principal or the office can change file settings." };
+  if (!session || !(await getFileRoles()).storage) return { ok: false, error: STORAGE_REFUSED };
   if (input.student_storage !== "institution" && input.student_storage !== "own_drive") return { ok: false, error: "Choose where hand-ins are kept." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("file_student_policy_set" as never, { p_student_storage: input.student_storage, p_keep_copy: !!input.keep_copy_after_check } as never);

@@ -17,8 +17,8 @@ type Policy = {
 
 type DriveStatus = { connected: boolean; email?: string; broken?: string };
 
-export function FileSettings({ policy, drive, onedrive, canEdit, note }: {
-  policy: Policy; drive: DriveStatus; onedrive: DriveStatus; canEdit: boolean; note: { ok: boolean; text: string } | null;
+export function FileSettings({ policy, drive, onedrive, canStorage, canRules, ownerNote, note }: {
+  policy: Policy; drive: DriveStatus; onedrive: DriveStatus; canStorage: boolean; canRules: boolean; ownerNote: string; note: { ok: boolean; text: string } | null;
 }) {
   const router = useRouter();
   const [storage, setStorage] = useState(policy.storage);
@@ -64,7 +64,7 @@ export function FileSettings({ policy, drive, onedrive, canEdit, note }: {
         {st.connected ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>{name} connected{st.email ? <> as <span className="font-medium text-ink-900">{st.email}</span></> : null}. {sees}</span>
-            {canEdit && (
+            {canStorage && (
               <span className="flex gap-2">
                 <a href={href} className="inline-flex h-8 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-ink-900 hover:bg-[#f5f5f5]">Reconnect</a>
                 <Button size="sm" variant="ghost" disabled={pending} onClick={() => disconnect(which)}>Disconnect</Button>
@@ -74,7 +74,7 @@ export function FileSettings({ policy, drive, onedrive, canEdit, note }: {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>{st.broken ?? `${name} is not connected. Use an account of your institution (${best}), not a personal one.`}</span>
-            {canEdit && <a href={href} className="inline-flex h-8 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-ink-900 hover:bg-[#f5f5f5]">{st.broken ? `Reconnect ${name}` : `Connect ${name}`}</a>}
+            {canStorage && <a href={href} className="inline-flex h-8 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-ink-900 hover:bg-[#f5f5f5]">{st.broken ? `Reconnect ${name}` : `Connect ${name}`}</a>}
           </div>
         )}
       </div>
@@ -83,7 +83,7 @@ export function FileSettings({ policy, drive, onedrive, canEdit, note }: {
 
   const option = (value: Policy["storage"], title: string, body: React.ReactNode, disabled?: boolean) => (
     <label className={`flex cursor-pointer gap-3 rounded-md border px-4 py-3 ${storage === value ? "border-[#0F6CBD] bg-[#F5F9FE]" : "border-hair bg-surface"} ${disabled ? "cursor-not-allowed opacity-60" : ""}`}>
-      <input type="radio" name="storage" className="mt-1" checked={storage === value} disabled={!canEdit || disabled || pending} onChange={() => setStorage(value)} />
+      <input type="radio" name="storage" className="mt-1" checked={storage === value} disabled={!canStorage || disabled || pending} onChange={() => setStorage(value)} />
       <span className="min-w-0">
         <span className="block text-[14px] font-semibold text-ink-900">{title}</span>
         <span className="block text-[13px] text-ink-700">{body}</span>
@@ -96,6 +96,7 @@ export function FileSettings({ policy, drive, onedrive, canEdit, note }: {
       <Card>
         <CardHeader title="Where files are kept" />
         <CardBody className="space-y-3 pt-3">
+          {!canStorage && <p className="text-[13px] text-ink-500">{ownerNote}</p>}
           {option("campustwin", "CampusTwin storage",
             "Files are kept safely by us, separate for your institution. Storage used is counted and billed with your plan.")}
           {option("google_drive", "Your institution's Google Drive",
@@ -109,16 +110,16 @@ export function FileSettings({ policy, drive, onedrive, canEdit, note }: {
         </CardBody>
       </Card>
 
-      <StudentStorageCard canEdit={canEdit} />
+      <StudentStorageCard canEdit={canStorage} ownerNote={ownerNote} />
 
       <Card>
         <CardHeader title="Who can attach files" />
         <CardBody className="space-y-2 pt-3 text-[14px] text-ink-900">
-          <label className="flex items-center gap-2"><input type="checkbox" checked={teacher} disabled={!canEdit || pending} onChange={(e) => setTeacher(e.target.checked)} /> Teachers attach files when they set homework</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={student} disabled={!canEdit || pending} onChange={(e) => setStudent(e.target.checked)} /> Students and parents attach files when they hand homework in</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={teacher} disabled={!canRules || pending} onChange={(e) => setTeacher(e.target.checked)} /> Teachers attach files when they set homework</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={student} disabled={!canRules || pending} onChange={(e) => setStudent(e.target.checked)} /> Students and parents attach files when they hand homework in</label>
           <label className="flex items-center gap-2 pt-1">
             Files per hand-in, up to
-            <Input type="number" min={1} max={20} className="h-8 w-20" value={maxFiles} disabled={!canEdit || pending} onChange={(e) => setMaxFiles(e.target.value)} aria-label="Files per hand-in" />
+            <Input type="number" min={1} max={20} className="h-8 w-20" value={maxFiles} disabled={!canRules || pending} onChange={(e) => setMaxFiles(e.target.value)} aria-label="Files per hand-in" />
           </label>
         </CardBody>
       </Card>
@@ -130,12 +131,12 @@ export function FileSettings({ policy, drive, onedrive, canEdit, note }: {
             {KINDS.map((k) => (
               <li key={k} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
                 <label className="flex items-center gap-2 text-[14px] text-ink-900">
-                  <input type="checkbox" checked={kinds[k].on} disabled={!canEdit || pending} onChange={(e) => setKinds({ ...kinds, [k]: { ...kinds[k], on: e.target.checked } })} />
+                  <input type="checkbox" checked={kinds[k].on} disabled={!canRules || pending} onChange={(e) => setKinds({ ...kinds, [k]: { ...kinds[k], on: e.target.checked } })} />
                   {KIND_LABEL[k]}
                 </label>
                 <label className="flex items-center gap-2 text-[13px] text-ink-700">
                   Up to
-                  <Input type="number" min={1} max={2048} className="h-8 w-24" value={kinds[k].mb} disabled={!canEdit || pending || !kinds[k].on}
+                  <Input type="number" min={1} max={2048} className="h-8 w-24" value={kinds[k].mb} disabled={!canRules || pending || !kinds[k].on}
                     onChange={(e) => setKinds({ ...kinds, [k]: { ...kinds[k], mb: e.target.value } })} aria-label={`${KIND_LABEL[k]} size limit in MB`} />
                   MB each
                 </label>
@@ -147,14 +148,14 @@ export function FileSettings({ policy, drive, onedrive, canEdit, note }: {
       </Card>
 
       {msg && <p className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`} role="status">{msg.text}</p>}
-      {canEdit && <Button onClick={save} disabled={pending}>{pending ? "Saving" : "Save file settings"}</Button>}
+      {(canRules || canStorage) && <Button onClick={save} disabled={pending}>{pending ? "Saving" : "Save file settings"}</Button>}
     </div>
   );
 }
 
 // Where students' and parents' hand-ins go: their own Google Drive (connected from the homework page; anyone not
 // connected uses the institution's storage), or always the institution's storage. Saved on its own.
-function StudentStorageCard({ canEdit }: { canEdit: boolean }) {
+function StudentStorageCard({ canEdit, ownerNote }: { canEdit: boolean; ownerNote: string }) {
   const [pol, setPol] = useState<StudentStoragePolicy | null>(null);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -178,6 +179,7 @@ function StudentStorageCard({ canEdit }: { canEdit: boolean }) {
     <Card>
       <CardHeader title="Where students' hand-ins go" />
       <CardBody className="space-y-3 pt-3">
+        {!canEdit && <p className="text-[13px] text-ink-500">{ownerNote}</p>}
         {option("own_drive", "The student's own Google Drive or OneDrive",
           "A student or parent connects their own Drive next to the upload button: OneDrive if they sign in with Microsoft, Google Drive if they sign in with Google, either one otherwise. Their files go to a CampusTwin folder there, by child, year, class, subject and homework. Anyone who has not connected uses the storage above.")}
         {option("institution", "The storage above",

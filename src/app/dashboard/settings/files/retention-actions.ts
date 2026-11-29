@@ -5,6 +5,7 @@ import { randomBytes, createHash } from "node:crypto";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import type { RetentionMode } from "@/lib/files/retention";
+import { getFileRoles, STORAGE_REFUSED } from "@/lib/files/file-roles";
 
 type R = { ok: true } | { ok: false; error: string };
 const PATH = "/dashboard/settings/files";
@@ -17,7 +18,7 @@ const plain = (e: { code?: string; message?: string } | null, f: string) => (e?.
 export async function createDriveInvite(email: string, provider: "google" | "microsoft" = "google"): Promise<{ ok: true; link: string; emailed: boolean } | { ok: false; error: string }> {
   const session = await getSession();
   if (provider !== "google" && provider !== "microsoft") return { ok: false, error: "Choose Google Drive or OneDrive." };
-  if (!session?.isAdminScope) return { ok: false, error: `Only the principal or the office can invite someone to connect ${provider === "microsoft" ? "OneDrive" : "Google Drive"}.` };
+  if (!session || !(await getFileRoles()).storage) return { ok: false, error: STORAGE_REFUSED };
   const to = String(email ?? "").trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) || to.length > 200) return { ok: false, error: "Enter a valid email address." };
   const h = await headers();
