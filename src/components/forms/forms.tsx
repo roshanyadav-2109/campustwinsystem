@@ -23,10 +23,12 @@ const blank = (kind: FKind = "single"): QD => ({ key: seq++, kind, prompt: "", h
 export type FormEdit = FormIn & { id: number; published: boolean; locked: boolean; questions: (FQuestion & { id: number })[] };
 
 // The form builder: who it goes to, when, and the questions.
-export function FormBuilder({ initial, sections, isAdmin }: { initial: FormEdit | null; sections: { id: number; label: string }[]; isAdmin: boolean }) {
+export function FormBuilder({ initial, sections, isAdmin, positions = [], years = [] }: { initial: FormEdit | null; sections: { id: number; label: string }[]; isAdmin: boolean;
+  positions?: { id: number; name: string }[]; years?: { id: number; name: string; current: boolean }[] }) {
   const [f, setF] = useState({
     title: initial?.title ?? "", description: initial?.description ?? "", to_students: initial?.to_students ?? true, to_guardians: initial?.to_guardians ?? false, to_staff: initial?.to_staff ?? false,
-    section_ids: initial?.section_ids ?? [] as number[], staff_roles: initial?.staff_roles ?? [] as string[], anonymous: initial?.anonymous ?? false, editable: initial?.editable ?? true,
+    section_ids: initial?.section_ids ?? [] as number[], staff_roles: initial?.staff_roles ?? [] as string[], staff_titles: initial?.staff_titles ?? [] as number[],
+    academic_year_id: initial?.academic_year_id ?? years.find((y) => y.current)?.id ?? null, anonymous: initial?.anonymous ?? false, editable: initial?.editable ?? true,
     opens: initial?.opens_at ? toLocal(initial.opens_at) : "", closes: initial?.closes_at ? toLocal(initial.closes_at) : "", done_message: initial?.done_message ?? "",
   });
   const [qs, setQs] = useState<QD[]>(initial?.questions?.length ? initial.questions.map((q) => ({ ...blank(q.kind), prompt: q.prompt, hint: q.hint ?? "", options: (q.options ?? []).join("\n"),
@@ -41,7 +43,7 @@ export function FormBuilder({ initial, sections, isAdmin }: { initial: FormEdit 
   const move = (i: number, d: number) => setQs((a) => { const b = [...a]; const j = i + d; if (j < 0 || j >= b.length) return b; [b[i], b[j]] = [b[j], b[i]]; return b; });
   const save = () => start(async () => {
     const r = await saveForm(initial?.id ?? null, { title: f.title, description: f.description, to_students: f.to_students, to_guardians: f.to_guardians, to_staff: f.to_staff,
-      section_ids: f.section_ids, staff_roles: f.staff_roles, anonymous: f.anonymous, editable: f.editable, opens_at: fromLocal(f.opens), closes_at: fromLocal(f.closes), done_message: f.done_message,
+      section_ids: f.section_ids, staff_roles: f.staff_roles, staff_titles: f.to_staff ? f.staff_titles : [], academic_year_id: f.academic_year_id, anonymous: f.anonymous, editable: f.editable, opens_at: fromLocal(f.opens), closes_at: fromLocal(f.closes), done_message: f.done_message,
       questions: qs.map((q) => ({ kind: q.kind, prompt: q.prompt, hint: q.hint, required: q.required, section_title: q.section ? q.section_title : null, section_note: q.section ? q.section_note : null,
         options: ["single", "multi", "dropdown", "grid"].includes(q.kind) ? lines(q.options) : [],
         config: q.kind === "scale" ? { min: Number(q.min), max: Number(q.max), low: q.low, high: q.high } : q.kind === "grid" ? { rows: lines(q.rows) } : {} })) });
@@ -70,12 +72,17 @@ export function FormBuilder({ initial, sections, isAdmin }: { initial: FormEdit 
         </div>}
         {f.to_staff && <div className="flex flex-wrap gap-x-4 gap-y-1"><span className="text-ink-700">Staff (none ticked means all):</span>{STAFF_ROLES.map(([k, l]) => (
           <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={f.staff_roles.includes(k)} onChange={(e) => setF({ ...f, staff_roles: e.target.checked ? [...f.staff_roles, k] : f.staff_roles.filter((x) => x !== k) })} />{l}</label>))}</div>}
+        {f.to_staff && positions.length > 0 && <div className="flex flex-wrap gap-x-4 gap-y-1"><span className="text-ink-700">Or holders of the positions:</span>{positions.map((p) => (
+          <label key={p.id} className="flex items-center gap-1"><input type="checkbox" checked={f.staff_titles.includes(p.id)} onChange={(e) => setF({ ...f, staff_titles: e.target.checked ? [...f.staff_titles, p.id] : f.staff_titles.filter((x) => x !== p.id) })} />{p.name}</label>))}</div>}
+        {f.to_staff && <p className="text-[12px] text-ink-500">Nothing ticked: all staff. Otherwise staff with a ticked role or holding a ticked position.</p>}
       </CardBody></Card>
       <Card><CardHeader title="Settings" /><CardBody className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
         <label className="flex items-center gap-1.5"><input type="checkbox" disabled={locked} checked={f.anonymous} onChange={(e) => setF({ ...f, anonymous: e.target.checked })} />Anonymous: answers are never shown with names</label>
         <label className="flex items-center gap-1.5"><input type="checkbox" checked={f.editable} onChange={(e) => setF({ ...f, editable: e.target.checked })} />People can change their answers until it closes</label>
         <label>Opens (optional)<Input type="datetime-local" className="mt-1" aria-label="Opens at" value={f.opens} onChange={(e) => setF({ ...f, opens: e.target.value })} /></label>
         <label>Closes (optional)<Input type="datetime-local" className="mt-1" aria-label="Closes at" value={f.closes} onChange={(e) => setF({ ...f, closes: e.target.value })} /></label>
+        {years.length > 1 && <label>Academic year<Select className="mt-1" aria-label="Academic year" value={f.academic_year_id ?? ""} onChange={(e) => setF({ ...f, academic_year_id: Number(e.target.value) || null })}>
+          {years.map((y) => <option key={y.id} value={y.id}>{y.name}{y.current ? " (current)" : ""}</option>)}</Select></label>}
         <label className="sm:col-span-2">Message after sending (optional)<Input className="mt-1" aria-label="Message after sending" value={f.done_message} onChange={(e) => setF({ ...f, done_message: e.target.value })} /></label>
       </CardBody></Card>
       {locked && <p className="rounded-sm border border-hair bg-panel px-3 py-2 text-ink-700">People have answered, so the questions can no longer change. You can still change who it goes to and the dates.</p>}
@@ -123,7 +130,8 @@ export function FormBuilder({ initial, sections, isAdmin }: { initial: FormEdit 
 }
 
 type OpenQ = { id: number; kind: FKind; prompt: string; hint: string | null; options: string[]; config: { min?: number; max?: number; low?: string; high?: string; rows?: string[] }; required: boolean; section_title: string | null; section_note: string | null };
-export type OpenForm = { id: number; title: string; description: string | null; anonymous: boolean; editable: boolean; open: boolean; not_yet?: boolean; preview?: boolean; opens_at?: string; done_message: string | null; mine: Record<string, unknown> | null; questions: OpenQ[] };
+export type OpenForm = { id: number; title: string; description: string | null; anonymous: boolean; editable: boolean; open: boolean; not_yet?: boolean; preview?: boolean; opens_at?: string; done_message: string | null; mine: Record<string, unknown> | null; questions: OpenQ[];
+  children?: { id: number; name: string; answered: boolean }[] | null; child?: number | null };
 
 // Filling a form.
 export function FormFill({ form }: { form: OpenForm }) {
@@ -134,12 +142,20 @@ export function FormFill({ form }: { form: OpenForm }) {
   const [pending, start] = useTransition();
   const set = (id: number, v: unknown) => setA((x) => ({ ...x, [id]: v }));
   const empty = (q: OpenQ) => { const v = a[q.id]; return v == null || v === "" || (Array.isArray(v) && (v.length === 0 || (q.kind === "grid" && v.some((x) => x == null)))); };
-  if (done) return <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">Sent.</p>{form.done_message && <p className="text-ink-700">{form.done_message}</p>}<Link href="/dashboard/forms" className="text-[#0F6CBD] underline">Back to forms</Link></CardBody></Card>;
+  const kids = form.children ?? [];
+  const kid = kids.find((k) => k.id === form.child) ?? null;
+  const next = kids.find((k) => k.id !== form.child && !k.answered);
+  if (done) return <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">Sent{kid ? ` for ${kid.name}` : ""}.</p>{form.done_message && <p className="text-ink-700">{form.done_message}</p>}
+    {next && <Link href={`/dashboard/forms?fill=${form.id}&child=${next.id}`} className="block font-medium text-[#0F6CBD] underline">Now fill it for {next.name}</Link>}
+    <Link href="/dashboard/forms" className="text-[#0F6CBD] underline">Back to forms</Link></CardBody></Card>;
   const readOnly = !form.open || !!form.preview || (!!form.mine && !form.editable);
   return (
     <div className="space-y-3 text-[14px]">
       <Card className="border-t-4 border-t-[#0F6CBD]"><CardBody className="space-y-1"><p className="text-[20px] font-semibold text-ink-900">{form.title}</p>{form.description && <p className="whitespace-pre-line text-ink-700">{form.description}</p>}
         <p className="text-[12px] text-ink-500">{form.anonymous ? "Anonymous: your name is not shown with your answers." : "Your name is shown with your answers."}{form.mine ? (form.editable && form.open ? " You have answered; you can change your answers." : " You have answered.") : ""}{form.preview ? " Preview: this is how the form looks to the group." : form.not_yet ? ` Opens ${form.opens_at ? when(form.opens_at) : "later"}.` : !form.open ? " This form is closed." : ""}</p>
+        {kids.length > 1 && <div className="flex flex-wrap items-center gap-1.5 text-[13px]"><span className="text-ink-700">Answering for:</span>{kids.map((k) => (
+          <Link key={k.id} href={`/dashboard/forms?fill=${form.id}&child=${k.id}`} className={`rounded-sm border px-2 py-0.5 ${k.id === form.child ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{k.name}{k.answered ? " (answered)" : ""}</Link>))}</div>}
+        {kids.length === 1 && kid && <p className="text-[13px] text-ink-700">Answering for {kid.name}.</p>}
         <p className="text-[12px] text-down">* Required</p></CardBody></Card>
       {form.questions.map((q, i) => (
         <div key={q.id} className="space-y-2">
@@ -169,14 +185,14 @@ export function FormFill({ form }: { form: OpenForm }) {
       {!readOnly && <Button disabled={pending} onClick={() => {
         const miss = form.questions.filter((q) => q.required && empty(q));
         if (miss.length) { setMsg({ ok: false, text: `Answer the required question${miss.length === 1 ? "" : "s"} (marked *): ${miss.map((q) => form.questions.indexOf(q) + 1).join(", ")}.` }); return; }
-        start(async () => { const r = await submitForm(form.id, a); if (r.ok) setDone(true); else setMsg({ ok: false, text: r.error }); });
+        start(async () => { const r = await submitForm(form.id, a, form.child ?? null); if (r.ok) setDone(true); else setMsg({ ok: false, text: r.error }); });
       }}>{form.mine ? "Send the changes" : "Send"}</Button>}
     </div>
   );
 }
 
 type ResQ = { id: number; kind: FKind; prompt: string; options: string[]; config: OpenQ["config"]; answered: number; counts: (number | number[])[] | null; average: number | null; texts: string[] | null };
-type Row = { name: string; role: string; section: string | null; at: string; answers: Record<string, unknown>; total?: number };
+type Row = { name: string; role: string; section: string | null; child?: string | null; at: string; answers: Record<string, unknown>; total?: number };
 export type FormResultsData = { responses: number; hidden?: boolean; by_role: Record<string, number>; questions: ResQ[]; rows: Row[] };
 const fetchRows = async (id: number, offset: number, limit: number) => {
   const { data } = await createClient().rpc("form_rows" as never, { p_id: id, p_offset: offset, p_limit: limit } as never);
@@ -197,8 +213,8 @@ export function FormResults({ formId, title, data, anonymous }: { formId: number
     for (let off = 0; off < 20000; off += 1000) { const page = await fetchRows(formId, off, 1000); all.push(...page); if (page.length < 1000) break; }
     setBusy(false);
     const esc = (v: unknown) => { let x = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(x)) x = `'${x}`; return /[",\r\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
-    const head = [...(anonymous ? [] : ["Name", "Role", "Section"]), "Answered at", ...data.questions.map((q) => q.prompt)];
-    const body = all.map((r) => [...(anonymous ? [] : [r.name, r.role, r.section ?? ""]), when(r.at), ...data.questions.map((q) => show(q, r.answers[q.id]))].map(esc).join(","));
+    const head = [...(anonymous ? [] : ["Name", "Role", "Child", "Section"]), "Answered at", ...data.questions.map((q) => q.prompt)];
+    const body = all.map((r) => [...(anonymous ? [] : [r.name, r.role, r.child ?? "", r.section ?? ""]), when(r.at), ...data.questions.map((q) => show(q, r.answers[q.id]))].map(esc).join(","));
     const blob = new Blob(["﻿" + [head.map(esc).join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8" });
     const el = document.createElement("a"); el.href = URL.createObjectURL(blob); el.download = `${title.replace(/[^\w\- ]+/g, "").trim() || "form"}.csv`; el.click(); URL.revokeObjectURL(el.href);
   };
@@ -223,7 +239,7 @@ export function FormResults({ formId, title, data, anonymous }: { formId: number
       {!anonymous && rows.length > 0 && <Card><CardHeader title={`Each response (${total})`} /><CardBody className="overflow-x-auto p-0">
         <table className="w-full text-[12px]"><thead><tr className="text-left text-ink-500"><th className="px-3 py-2 font-normal">Name</th><th className="px-2 font-normal">When</th>{data.questions.map((q, i) => <th key={q.id} className="px-2 font-normal">{i + 1}</th>)}</tr></thead>
           <tbody>{rows.map((r, k) => (
-            <tr key={k} className="border-t border-hair"><td className="px-3 py-1.5"><b>{r.name}</b><span className="block text-ink-500">{r.role === "guardian" ? "parent" : r.role}{r.section ? ` · ${r.section}` : ""}</span></td>
+            <tr key={k} className="border-t border-hair"><td className="px-3 py-1.5"><b>{r.name}</b><span className="block text-ink-500">{r.role === "guardian" ? `parent${r.child ? ` of ${r.child}` : ""}` : r.role}{r.section ? ` · ${r.section}` : ""}</span></td>
               <td className="px-2 text-ink-500">{when(r.at)}</td>
               {data.questions.map((q) => <td key={q.id} className="px-2">{show(q, r.answers[q.id])}</td>)}</tr>))}</tbody></table>
         {rows.length < total && <div className="p-2"><Button size="sm" variant="ghost" disabled={busy} onClick={() => { setBusy(true); void fetchRows(formId, rows.length, 200).then((more) => { setRows((x) => [...x, ...more]); setBusy(false); }); }}>Show more</Button></div>}
