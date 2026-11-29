@@ -10,7 +10,7 @@ import { fmtSize } from "@/lib/files/kinds";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 const PAID = ["fees", "library", "homework", "admissions", "hr", "transport"];
-const MODULE_LABEL: Record<string, string> = { fees: "Fees", library: "Library", homework: "Homework", admissions: "Admissions", hr: "HR and payroll", transport: "Transport" };
+const MODULE_LABEL: Record<string, string> = { fees: "Fees", library: "Library", homework: "Homework", admissions: "Admissions", hr: "Staff leave", transport: "Transport" };
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 export default async function SchoolOverview({ params }: { params: Promise<{ id: string }> }) {

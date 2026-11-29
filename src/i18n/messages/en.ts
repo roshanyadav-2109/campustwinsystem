@@ -68,7 +68,7 @@ const en = {
     studentRecords: "Student records",
     homework: "Homework",
     admissions: "Admissions",
-    hr: "Staff HR",
+    hr: "Staff leave",
     dashboard: "Dashboard",
     progress: "Progress",
     myProgress: "My Progress",

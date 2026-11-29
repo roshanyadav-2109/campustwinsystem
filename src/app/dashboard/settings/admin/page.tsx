@@ -20,7 +20,7 @@ type View = "overview" | "activity" | "access" | "health";
 const BASE = "/dashboard/settings/admin";
 const MODULES: { key: string; label: string }[] = [
   { key: "fees", label: "Fees" }, { key: "library", label: "Library" }, { key: "homework", label: "Homework" },
-  { key: "admissions", label: "Admissions" }, { key: "hr", label: "Staff HR and payroll" }, { key: "transport", label: "Transport" },
+  { key: "admissions", label: "Admissions" }, { key: "hr", label: "Staff leave" }, { key: "transport", label: "Transport" },
 ];
 const tabCls = (on: boolean) => cn("rounded-sm border px-3.5 py-2 text-[14px] font-medium transition-colors",
   on ? "border-[#0F6CBD] bg-[#EBF3FC] font-semibold text-[#0F6CBD]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]");

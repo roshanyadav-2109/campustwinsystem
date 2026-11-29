@@ -9,7 +9,7 @@ const MODULES: { key: string; label: string; desc: string }[] = [
   { key: "library", label: "Library", desc: "Catalogue, issues and returns" },
   { key: "homework", label: "Homework", desc: "Assignments and submissions" },
   { key: "admissions", label: "Admissions", desc: "Enquiries and follow-ups" },
-  { key: "hr", label: "HR and payroll", desc: "Staff leave, salaries and payslips" },
+  { key: "hr", label: "Staff leave", desc: "Staff leave requests and approvals" },
   { key: "transport", label: "Transport", desc: "Routes, buses and live tracking" },
 ];
 const hint = "mt-1 text-[12px] text-cx-muted";

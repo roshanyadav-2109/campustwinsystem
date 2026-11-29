@@ -8,7 +8,7 @@ export const PLAN_MODULES: { key: string; label: string }[] = [
   { key: "library", label: "Library" },
   { key: "homework", label: "Homework" },
   { key: "admissions", label: "Admissions" },
-  { key: "hr", label: "HR and payroll" },
+  { key: "hr", label: "Staff leave" },
   { key: "transport", label: "Transport" },
 ];
 

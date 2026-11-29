@@ -1,10 +1,11 @@
 import { untyped, isMissingTable } from "@/lib/data/schedule";
 
-// Staff HR data (migration 0044): staff leave, salary structures, payroll.
+// Staff leave data (migration 0044). Salaries and payroll are not part of
+// CampusTwin: they belong to the Eternity HR product.
 // The generated database types do not know these tables yet, so queries go
 // through the untyped client and results are cast to the row types below.
 // What each person gets back is decided by the database's row rules: a teacher
-// only ever receives their own leave and their own finalised payslips.
+// only ever receives their own leave.
 
 export type LeaveStatus = "pending" | "approved" | "rejected" | "cancelled";
 
@@ -30,59 +31,11 @@ export type StaffLeave = {
 
 export type StaffRef = { id: number; full_name: string; role: string; employee_code: string | null };
 
-export type Salary = {
-  staff_id: number;
-  basic: number;
-  hra: number;
-  da: number;
-  other_allowance: number;
-  pf_deduction: number;
-  tax_deduction: number;
-  other_deduction: number;
-  bank_name: string | null;
-  account_last4: string | null;
-  effective_from: string;
-  updated_at: string;
-};
-
-export type PayrollRun = { id: number; month: string; status: "draft" | "finalised"; created_at: string; finalised_at: string | null };
-
-export type Payslip = {
-  id: number;
-  run_id: number;
-  staff_id: number;
-  month: string;
-  working_days: number;
-  unpaid_leave_days: number;
-  basic: number;
-  hra: number;
-  da: number;
-  other_allowance: number;
-  gross: number;
-  pf_deduction: number;
-  tax_deduction: number;
-  other_deduction: number;
-  lwp_deduction: number;
-  net: number;
-};
-
 const LEAVE_COLS = "id, staff_id, academic_year_id, leave_type_id, from_date, to_date, days, reason, status, decided_by, decided_at, decision_note, created_at, step, step_log";
-const SALARY_COLS = "staff_id, basic, hra, da, other_allowance, pf_deduction, tax_deduction, other_deduction, bank_name, account_last4, effective_from, updated_at";
-const PAYSLIP_COLS = "id, run_id, staff_id, month, working_days, unpaid_leave_days, basic, hra, da, other_allowance, gross, pf_deduction, tax_deduction, other_deduction, lwp_deduction, net";
 
 const n = (v: unknown): number => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 
 const asLeave = (r: StaffLeave): StaffLeave => ({ ...r, days: n(r.days) });
-const asSalary = (r: Salary): Salary => ({
-  ...r, basic: n(r.basic), hra: n(r.hra), da: n(r.da), other_allowance: n(r.other_allowance),
-  pf_deduction: n(r.pf_deduction), tax_deduction: n(r.tax_deduction), other_deduction: n(r.other_deduction),
-});
-const asPayslip = (r: Payslip): Payslip => ({
-  ...r, working_days: n(r.working_days), unpaid_leave_days: n(r.unpaid_leave_days),
-  basic: n(r.basic), hra: n(r.hra), da: n(r.da), other_allowance: n(r.other_allowance), gross: n(r.gross),
-  pf_deduction: n(r.pf_deduction), tax_deduction: n(r.tax_deduction), other_deduction: n(r.other_deduction),
-  lwp_deduction: n(r.lwp_deduction), net: n(r.net),
-});
 
 // ---------------------------------------------------------------------------
 // Dates. Everything works on plain "YYYY-MM-DD" strings in UTC so the server's
@@ -196,52 +149,11 @@ export async function getOnLeave(date: string): Promise<StaffLeave[]> {
 }
 
 // ---------------------------------------------------------------------------
-// Staff, salary, payroll
+// Staff
 // ---------------------------------------------------------------------------
 export async function getStaffList(): Promise<StaffRef[]> {
   const db = await untyped();
   const { data, error } = await db.from("staff").select("id, full_name, role, employee_code").order("full_name");
   if (error) throw new Error(error.message);
   return (data ?? []) as StaffRef[];
-}
-
-export async function getSalaries(): Promise<Salary[]> {
-  const db = await untyped();
-  const { data, error } = await db.from("staff_salary").select(SALARY_COLS);
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as Salary[]).map(asSalary);
-}
-
-export async function getPayrollRuns(): Promise<PayrollRun[]> {
-  const db = await untyped();
-  const { data, error } = await db.from("payroll_run").select("id, month, status, created_at, finalised_at")
-    .order("month", { ascending: false }).limit(36);
-  if (error) throw new Error(error.message);
-  return (data ?? []) as PayrollRun[];
-}
-
-export async function getRunPayslips(runId: number): Promise<Payslip[]> {
-  const db = await untyped();
-  const { data, error } = await db.from("payslip").select(PAYSLIP_COLS).eq("run_id", runId);
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as Payslip[]).map(asPayslip);
-}
-
-// A staff member's own payslips. The row rules only release finalised months;
-// the principal and office can also read drafts, so those are left out here by
-// checking the run.
-export async function getMyPayslips(staffId: number, canSeeRuns: boolean): Promise<Payslip[]> {
-  const db = await untyped();
-  const { data, error } = await db.from("payslip").select(PAYSLIP_COLS).eq("staff_id", staffId)
-    .order("month", { ascending: false }).limit(60);
-  if (error) throw new Error(error.message);
-  let rows = ((data ?? []) as Payslip[]).map(asPayslip);
-  if (canSeeRuns && rows.length) {
-    const { data: runs, error: runErr } = await db.from("payroll_run").select("id")
-      .eq("status", "finalised").in("id", [...new Set(rows.map((r) => r.run_id))]);
-    if (runErr) throw new Error(runErr.message);
-    const done = new Set(((runs ?? []) as { id: number }[]).map((r) => r.id));
-    rows = rows.filter((r) => done.has(r.run_id));
-  }
-  return rows;
 }

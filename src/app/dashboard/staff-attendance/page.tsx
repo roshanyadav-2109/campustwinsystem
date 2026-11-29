@@ -31,7 +31,7 @@ export default async function StaffAttendancePage({ searchParams }: { searchPara
   }
   return (
     <div className="space-y-4">
-      <PageHeader title="Staff attendance" description="Mark staff attendance each day. Approved leave and holidays are filled in for you; the month's totals are ready for payroll." />
+      <PageHeader title="Staff attendance" description="Mark staff attendance each day. Approved leave and holidays are filled in for you; the month's totals are shown below." />
       <div className="flex gap-1.5">{tab("day", "Day register", `?view=day&date=${date}`)}{tab("month", "Month totals", `?view=month&month=${month}`)}</div>
       {body}
     </div>
