@@ -47,7 +47,7 @@ export default async function HrPage({ searchParams }: { searchParams: SP }) {
   if (typeRes.missing) {
     return (<div><PageHeader title={TITLE} /><EmptyState art="coming-soon" title="Staff leave isn't set up yet" hint="It will appear here once the school office has switched it on." /></div>);
   }
-  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title="No school year is open yet" /></div>);
+  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
   const types = typeRes.types;
 
   const isAdmin = session.isAdminScope;

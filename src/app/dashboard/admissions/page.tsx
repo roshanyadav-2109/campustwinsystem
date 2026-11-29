@@ -24,7 +24,7 @@ export default async function AdmissionsPage({ searchParams }: { searchParams: S
   const sp = await searchParams;
   const year = await getCurrentYear();
   if (!year) {
-    return <EmptyState art="nothing-yet" title="No school year is set up yet" hint="Once the current school year is added, enquiries can be recorded here." />;
+    return <EmptyState art="nothing-yet" title="No school year is set up yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes; then enquiries can be recorded here." />;
   }
 
   const [classes, staff] = await Promise.all([getClassList(), getAdmissionStaff()]);

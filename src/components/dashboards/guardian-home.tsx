@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import Link from "@/components/ui/hover-link";
 import { cn } from "@/lib/utils";
+import { ReceiptButton } from "@/components/fees/fees-downloads";
+import type { ReceiptData } from "@/components/fees/shared";
 
 // The parent's home (0252 guardian_home): for the chosen child, fees due with
 // Pay now, today's attendance and homework due today or tomorrow. A parent with
@@ -18,7 +20,7 @@ const day = (iso: string) => { const [, m, d] = iso.split("-").map(Number); retu
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const KEY = "ct-guardian-child";
 
-export function GuardianHome({ kids, today, feesOn, healthOn = false }: { kids: ChildHome[]; today: string; feesOn: boolean; healthOn?: boolean }) {
+export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts = {} }: { kids: ChildHome[]; today: string; feesOn: boolean; healthOn?: boolean; receipts?: Record<number, ReceiptData> }) {
   const [id, setId] = useState(kids[0]?.id);
   useEffect(() => {
     try {
@@ -74,6 +76,12 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false }: { kids: 
                     {c.fee_next ? (c.fee_next < today ? `Overdue since ${day(c.fee_next)}` : `Due ${day(c.fee_next)}`) : ""}
                   </span>
                   <Link href={`/dashboard/fees?child=${c.id}`} className="rounded-sm bg-[#0F6CBD] px-2.5 py-1 font-semibold text-white hover:bg-[#115EA3]">Pay now</Link>
+                </div>
+              )}
+              {receipts[c.id] && (
+                <div className="mt-2 flex items-center justify-between gap-2 border-t border-hair pt-2 text-[12px] text-ink-700">
+                  <span>Last paid {rupees(receipts[c.id].amount)} on {day(receipts[c.id].paidOn)}</span>
+                  <ReceiptButton receipt={receipts[c.id]} />
                 </div>
               )}
             </div>

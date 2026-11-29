@@ -208,6 +208,27 @@ export async function getRecentPayments(limit = 200): Promise<PaymentView[]> {
   return toPaymentViews((data ?? []) as unknown as PaymentRow[]);
 }
 
+/** Each child's latest fee receipt (not refunds), for the parent's home. Row rules return only their own children. */
+export async function getLatestReceipts(studentIds: number[]): Promise<Record<number, PaymentView>> {
+  if (!studentIds.length) return {};
+  const db = await untyped();
+  const { data, error } = await db.from("fee_payment").select(PAYMENT_COLS).in("student_id", studentIds).eq("is_refund", false)
+    .order("paid_on", { ascending: false }).order("id", { ascending: false }).limit(20);
+  check(error);
+  const seen = new Set<number>();
+  const firsts = ((data ?? []) as unknown as PaymentRow[]).filter((r) => (seen.has(r.student_id) ? false : (seen.add(r.student_id), true)));
+  const views = await toPaymentViews(firsts);
+  return Object.fromEntries(views.map((v) => [v.studentId, v]));
+}
+
+/** Every payment and refund recorded on one day (the office's day-end count). */
+export async function getPaymentsOn(day: string): Promise<PaymentView[]> {
+  const db = await untyped();
+  const { data, error } = await db.from("fee_payment").select(PAYMENT_COLS).eq("paid_on", day).order("id", { ascending: true }).limit(PAGE);
+  check(error);
+  return toPaymentViews((data ?? []) as unknown as PaymentRow[]);
+}
+
 // ---------------------------------------------------------------------------
 // One student: invoices and payment history
 // ---------------------------------------------------------------------------

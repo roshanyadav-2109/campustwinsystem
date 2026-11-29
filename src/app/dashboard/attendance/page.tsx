@@ -46,7 +46,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       children = await getMyChildren();
       studentId = num(sp.child) ?? children[0]?.id ?? null;
     }
-    if (!studentId || !year) return <EmptyState title={t("common.noData")} />;
+    if (!studentId || !year) return <EmptyState title={t("common.noData")} hint="If a child is missing or nothing shows, ask the class teacher or the school office. See Who to contact." />;
     const since = daysAgoIST(15);
     const supabase = await createClient();
     const [att, { data: absData }, { data: corrData }] = await Promise.all([
@@ -106,7 +106,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   // section for per-student detail.
   if (session.seesAll) {
     const year = await getCurrentYear();
-    if (!year) return (<div><PageHeader title={t("attendance.title")} /><EmptyState title={t("common.noData")} /></div>);
+    if (!year) return (<div><PageHeader title={t("attendance.title")} /><EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
 
     const period: "day" | "month" = str(sp.period) === "month" ? "month" : "day";
     const date = str(sp.date) ?? (await getLatestAttendanceDateAll(year.id)) ?? new Date().toISOString().slice(0, 10);

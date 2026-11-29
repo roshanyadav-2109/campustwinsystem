@@ -8,6 +8,7 @@ import { DashHeader, AnnouncementsPanel, EventsPanel, QuickLinks, transportCardL
 import { TransportCard } from "@/components/transport/transport-card";
 import { transportOn } from "@/lib/transport-on";
 import { GuardianHome, type ChildHome } from "@/components/dashboards/guardian-home";
+import { getLatestReceipts } from "@/lib/data/fees";
 
 // Parent view (0252): today for each child, one read for all of them. A parent
 // with several children switches between them on the page.
@@ -31,7 +32,8 @@ export async function GuardianDashboard({ session }: { session: Session }) {
         { href: session.school.higherEd ? "/dashboard/results" : "/dashboard/report-cards", label: t("dashboard.ctaReportCard"), icon: ReportIcon },
       ]} />
 
-      <GuardianHome kids={kids} today={today} feesOn={!!session.school.modules?.fees} healthOn={!session.school.higherEd} />
+      <GuardianHome kids={kids} today={today} feesOn={!!session.school.modules?.fees} healthOn={!session.school.higherEd}
+        receipts={session.school.modules?.fees ? await getLatestReceipts(kids.map((k) => k.id)).catch(() => ({})) : {}} />
 
       <BusStrip childIds={kids.map((k) => k.id)} showNames={kids.length > 1} />
 

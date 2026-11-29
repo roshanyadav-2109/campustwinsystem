@@ -15,7 +15,7 @@ export default async function GeneratePage() {
   if (denied) return denied;
   const [session, year, bell] = await Promise.all([getSession(), getCurrentYear(), getPeriods()]);
   if (!session?.isAdminScope) return <EmptyState art="no-access" title="The timetable is made by the school office" />;
-  if (!year) return <EmptyState art="nothing-yet" title="No school year is open yet" />;
+  if (!year) return <EmptyState art="nothing-yet" title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />;
   if (bell.missing || !bell.periods.length) return (
     <div><PageHeader title="Generate timetable" /><EmptyState art="nothing-yet" title="Set the bell times first" hint="Schedule, Bell times: the periods of the day and the breaks." /></div>
   );

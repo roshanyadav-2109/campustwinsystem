@@ -12,7 +12,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { getStaffScope } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
 import {
-  FeesNotReady, getConcessionTypes, getDues, getFeeLetters, getFeeHeads, getFeeOverview, getFeeStructure, getInstalments, getRecentPayments,
+  FeesNotReady, getConcessionTypes, getDues, getFeeLetters, getFeeHeads, getFeeOverview, getFeeStructure, getInstalments, getRecentPayments, getPaymentsOn,
   getStudentBrief, getStudentConcessions, getStudentLedger, searchStudents,
 } from "@/lib/data/fees";
 import { InstalmentRaise, StudentConcessions } from "@/components/fees/fees-plan";
@@ -23,7 +23,8 @@ import { DemandNoticesButton, DuesExcelButton, TuitionCertificateButton } from "
 import { InvoiceTable, OverviewView, PaymentTable, SegLinks, Stat } from "@/components/fees/fees-views";
 import { PayOnline } from "@/components/fees/pay-online";
 import { createClient as createSupabase } from "@/lib/supabase/server";
-import { TD, TD_R, TH, TH_R, fmtDay, fmtMoney } from "@/components/fees/shared";
+import { TD, TD_R, TH, TH_R, fmtDay, fmtMoney, MODE_LABEL } from "@/components/fees/shared";
+import { schoolTodayISO } from "@/lib/data/homework";
 import type { Session } from "@/lib/session";
 
 type SP = Record<string, string | string[] | undefined>;
@@ -35,6 +36,7 @@ const VIEWS = [
   { key: "collect", label: "Collect", officeOnly: true },
   { key: "dues", label: "Dues list", officeOnly: false },
   { key: "receipts", label: "Receipts", officeOnly: false },
+  { key: "dayend", label: "Day-end", officeOnly: true },
   { key: "letters", label: "Fee letters", officeOnly: true },
 ] as const;
 type ViewKey = (typeof VIEWS)[number]["key"];
@@ -143,7 +145,7 @@ async function adminScreen(session: Session, sp: SP) {
       {body}
     </div>
   );
-  if (!year) return frame(<EmptyState title="No academic year is set as current" />);
+  if (!year) return frame(<EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />);
 
   if (view === "overview") {
     return frame(<OverviewView data={await getFeeOverview(year.id, scope.sections)} yearName={year.name} />);
@@ -313,6 +315,49 @@ async function adminScreen(session: Session, sp: SP) {
   }
 
   if (view === "letters") return frame(<OfficeFeeLetters letters={await getFeeLetters({ limit: 200 })} />);
+
+  // Day-end: what the counter took today, by mode, to tally the cash box before closing
+  if (view === "dayend") {
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(strParam(sp.day) ?? "") ? strParam(sp.day)! : schoolTodayISO();
+    const rows = await getPaymentsOn(day);
+    const by = new Map<string, { n: number; inAmt: number; outAmt: number }>();
+    for (const r of rows) {
+      const m = by.get(r.mode) ?? { n: 0, inAmt: 0, outAmt: 0 };
+      m.n += 1; if (r.isRefund) m.outAmt += r.amount; else m.inAmt += r.amount;
+      by.set(r.mode, m);
+    }
+    const totalIn = rows.filter((r) => !r.isRefund).reduce((a, r) => a + r.amount, 0);
+    const totalOut = rows.filter((r) => r.isRefund).reduce((a, r) => a + r.amount, 0);
+    return frame(
+      <div className="space-y-4">
+        <Card>
+          <CardHeader eyebrow="Day-end summary" title={fmtDay(day)} action={
+            <form className="flex items-center gap-2 text-[13px]"><input type="hidden" name="view" value="dayend" />
+              <label htmlFor="dayend-day" className="text-ink-500">Another day</label>
+              <input id="dayend-day" type="date" name="day" defaultValue={day} className="h-8 rounded-sm border border-hair px-2" />
+              <button className="h-8 rounded-sm border border-hair px-3 hover:bg-panel">Show</button></form>} />
+          <CardBody>
+            {rows.length === 0 ? <p className="text-[13px] text-ink-500">No fees were collected on this day.</p> : (
+              <div className="overflow-x-auto"><table className="w-full text-[13px]">
+                <thead><tr><th className={TH}>Mode</th><th className={TH_R}>Receipts</th><th className={TH_R}>Received</th><th className={TH_R}>Refunded</th><th className={TH_R}>Net</th></tr></thead>
+                <tbody>
+                  {[...by.entries()].map(([mode, m]) => (
+                    <tr key={mode}><td className={TD}>{MODE_LABEL[mode as keyof typeof MODE_LABEL] ?? mode}</td><td className={TD_R}>{m.n}</td><td className={TD_R}>{fmtMoney(m.inAmt)}</td><td className={TD_R}>{m.outAmt ? fmtMoney(m.outAmt) : "—"}</td><td className={TD_R}>{fmtMoney(m.inAmt - m.outAmt)}</td></tr>
+                  ))}
+                  <tr className="font-semibold"><td className={TD}>Total</td><td className={TD_R}>{rows.length}</td><td className={TD_R}>{fmtMoney(totalIn)}</td><td className={TD_R}>{totalOut ? fmtMoney(totalOut) : "—"}</td><td className={TD_R}>{fmtMoney(totalIn - totalOut)}</td></tr>
+                </tbody>
+              </table></div>
+            )}
+            {rows.length > 0 && <p className="mt-2 text-[12px] text-ink-500">Match the Cash line with the cash box before closing the counter.</p>}
+          </CardBody>
+        </Card>
+        {rows.length > 0 && (
+          <Card><CardHeader eyebrow="Receipts" title="This day's receipts" />
+            <CardBody><PaymentTable payments={rows} showStudent empty="" studentHref={(id) => `${BASE}?view=collect&student=${id}`} /></CardBody></Card>
+        )}
+      </div>,
+    );
+  }
 
   // Receipts
   const payments = await getRecentPayments(200);

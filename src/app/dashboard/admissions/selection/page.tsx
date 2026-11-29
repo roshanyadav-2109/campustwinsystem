@@ -17,7 +17,7 @@ export default async function SelectionPage({ searchParams }: { searchParams: SP
   const session = await getSession();
   if (!session?.seesAll) return <EmptyState art="no-access" title="Admissions are handled by the school office" />;
   const year = await getCurrentYear();
-  if (!year) return <EmptyState art="nothing-yet" title="No school year is set up yet" />;
+  if (!year) return <EmptyState art="nothing-yet" title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />;
   const sp = await searchParams;
   const supabase = await createClient();
   const { data: seatData } = await supabase.rpc("admission_seats" as never, { p_year: year.id } as never);

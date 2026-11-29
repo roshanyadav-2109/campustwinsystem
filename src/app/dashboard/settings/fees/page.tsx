@@ -13,7 +13,7 @@ export default async function FeeStructurePage() {
   const denied = await guardTab("/dashboard/settings/fees");
   if (denied) return denied;
   const [year, scope] = await Promise.all([getCurrentYear(), getStaffScope()]);
-  if (!year) return <EmptyState title="No academic year is set as current" />;
+  if (!year) return <EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />;
   const supabase = await createClient();
   const [heads, structure, { count: paidRoutes }] = await Promise.all([
     getFeeHeads(), getFeeStructure(year.id),

@@ -10,7 +10,7 @@ export default async function InstalmentsPage() {
   const denied = await guardTab("/dashboard/settings/fees");
   if (denied) return denied;
   const year = await getCurrentYear();
-  if (!year) return <EmptyState title="No academic year is set as current" />;
+  if (!year) return <EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />;
   const supabase = await createClient();
   const [instalments, { data: yr }] = await Promise.all([
     getInstalments(year.id),

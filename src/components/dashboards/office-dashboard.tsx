@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { TodoPanel } from "@/components/dashboards/todo-panel";
 import { getOfficeStats } from "@/lib/data/dashboard";
 import { StatCard, DashHeader, AnnouncementsPanel, EventsPanel, FleetStrip, ActionButtons } from "@/components/dashboards/parts";
-import { MarksIcon, AnnounceIcon, AllotmentIcon, FeesIcon, AdmissionsIcon } from "@/components/icons";
+import { AnnounceIcon, AllotmentIcon, FeesIcon, AdmissionsIcon, StudentsIcon } from "@/components/icons";
 
 type OfficeDay = { collected_today: number; receipts_today: number; enquiries: Record<string, number>; follow_ups_due: number;
   certificates_month: number; visitors_today: number; visitors_inside: number; id_cards_to_print: number };
@@ -13,7 +13,8 @@ const inr = (n: number) => `₹${Math.round(Number(n)).toLocaleString("en-IN")}`
 
 // The office: fees, admissions, records, front desk. At schools the day's money and front desk come first;
 // marks are entered by teachers and released by the principal, so the office has no marks button there.
-export async function OfficeDashboard({ session }: { session: Session }) {
+// lead: parts shown right under the greeting (a college position's panels)
+export async function OfficeDashboard({ session, lead }: { session: Session; lead?: React.ReactNode }) {
   const { t } = await getT();
   const higherEd = !!session.school.higherEd;
   const year = await getCurrentYear();
@@ -22,10 +23,12 @@ export async function OfficeDashboard({ session }: { session: Session }) {
   return (
     <div>
       <DashHeader name={session.fullName} />
+      {lead}
+      {/* a college office keeps records, admissions and certificates; marks belong to the exam section */}
       <ActionButtons actions={higherEd ? [
-        { href: "/dashboard/marks", label: s && s.draft > 0 ? t("dashboard.ctaShareMarks") : t("dashboard.ctaEnterMarks"), icon: MarksIcon },
+        { href: "/dashboard/students", label: "Student records", icon: StudentsIcon },
+        { href: "/dashboard/admissions", label: "Admission enquiries", icon: AdmissionsIcon },
         { href: "/dashboard/announcements", label: t("dashboard.ctaPostNotice"), icon: AnnounceIcon },
-        { href: "/dashboard/allotments", label: t("dashboard.ctaAssignedTeachers"), icon: AllotmentIcon },
       ] : [
         { href: "/dashboard/fees", label: "Collect fees", icon: FeesIcon },
         { href: "/dashboard/admissions", label: "Admission enquiries", icon: AdmissionsIcon },
@@ -39,7 +42,8 @@ export async function OfficeDashboard({ session }: { session: Session }) {
       )}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label={t("common.students")} value={s?.students ?? "—"} tone="gold" />
-        <StatCard label={t("roles.staff")} value={s?.staff ?? "—"} />
+        {/* staff numbers are HR's (Eternity HR), not the college office's */}
+        {!higherEd && <StatCard label={t("roles.staff")} value={s?.staff ?? "—"} />}
         <StatCard label={t("nav.allotments")} value={s?.allotments ?? "—"} />
         {/* schools: marks are the teachers' and the principal's job, so the office card is report cards instead */}
         {higherEd
@@ -64,7 +68,7 @@ async function TodayNumbers() {
   const open = Object.values(d.enquiries ?? {}).reduce((a, b) => a + Number(b), 0);
   return (
     <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <StatCard label="Fees collected today" value={inr(d.collected_today)} sub={`${d.receipts_today} receipt${d.receipts_today === 1 ? "" : "s"}`} tone="gold" href="/dashboard/fees" />
+      <StatCard label="Fees collected today" value={inr(d.collected_today)} sub={`${d.receipts_today} receipt${d.receipts_today === 1 ? "" : "s"} · day-end summary`} tone="gold" href="/dashboard/fees?view=dayend" />
       <StatCard label="Open enquiries" value={open} sub={d.follow_ups_due ? `${d.follow_ups_due} follow-up${d.follow_ups_due === 1 ? "" : "s"} due` : "No follow-ups due"} tone={d.follow_ups_due ? "watch" : "ink"} href="/dashboard/admissions" />
       <StatCard label="Visitors today" value={d.visitors_today} sub={d.visitors_inside ? `${d.visitors_inside} still inside` : "None inside now"} href="/dashboard/front-desk" />
       <StatCard label="ID cards to print" value={d.id_cards_to_print} sub={`${d.certificates_month} certificate${d.certificates_month === 1 ? "" : "s"} issued this month`} tone={d.id_cards_to_print ? "watch" : "ink"} href="/dashboard/students" />

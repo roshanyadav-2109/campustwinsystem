@@ -12,7 +12,7 @@ export default async function TransportSetupPage() {
   if (denied) return denied;
   await getSession();
   const year = await getCurrentYear();
-  if (!year) return (<div><PageHeader title="Buses and Routes" /><EmptyState title="No school year is open yet" /></div>);
+  if (!year) return (<div><PageHeader title="Buses and Routes" /><EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
   const supabase = await createClient();
   const [{ data: buses }, { data: routes }, { data: stops }, { data: runs }, { data: staff }] = await Promise.all([
     supabase.from("bus").select("id, code, registration_no, capacity, is_active").order("code"),

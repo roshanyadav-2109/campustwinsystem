@@ -24,7 +24,7 @@ async function ManageStudentsPageBody({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const [year, scope, session] = await Promise.all([getCurrentYear(), getStaffScope(), getSession()]);
   if (!year) {
-    return <EmptyState art="nothing-yet" title="No school year is set up yet" hint="Once the current school year is added, students can be managed here." />;
+    return <EmptyState art="nothing-yet" title="No school year is set up yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes; then students can be managed here." />;
   }
 
   const sections: SectionRef[] = scope.sections.map((s) => ({
