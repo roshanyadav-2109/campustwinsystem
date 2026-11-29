@@ -9,7 +9,7 @@
 // Needs SUPABASE_ACCESS_TOKEN, SUPABASE_REF and DEMO_PASSWORD in .env.tokens.local.
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { SPECS, HOSTELS, MENTEES, TALK_POSTS, TRANSPORT } from "./demo-higher-ed-spec.mjs";
+import { SPECS, HOSTELS, MENTEES, TALK_POSTS, TRANSPORT, MODULES_ON } from "./demo-higher-ed-spec.mjs";
 
 const env = Object.fromEntries(readFileSync(".env.tokens.local", "utf8").split(/\r?\n/).filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim()]));
 const REF = env.SUPABASE_REF, PASSWORD = env.DEMO_PASSWORD;
@@ -33,8 +33,8 @@ for (let page = 1; ; page++) {
 async function ensureStaff(s) {
   if (s.staffId) return s.staffId;
   const found = must(await admin.from("staff").select("id").eq("school_id", s.school).eq("email", s.email).maybeSingle(), "find staff");
-  if (found) return found.id;
-  const row = must(await admin.from("staff").insert({ school_id: s.school, full_name: s.newStaff.name, role: s.newStaff.role, email: s.email }).select("id").single(), `new staff ${s.email}`);
+  if (found) { if (s.flags) must(await admin.from("staff").update(s.flags).eq("id", found.id), `flags ${s.email}`); return found.id; }
+  const row = must(await admin.from("staff").insert({ school_id: s.school, full_name: s.newStaff.name, role: s.newStaff.role, email: s.email, ...(s.flags ?? {}) }).select("id").single(), `new staff ${s.email}`);
   return row.id;
 }
 
@@ -77,6 +77,16 @@ for (const s of SPECS) {
 }
 console.log("demo logins ready:", made);
 
+// the modules these demos need, switched on for the institution
+for (const mo of MODULES_ON) {
+  const table = mo.university ? "university" : "school", id = mo.university ?? mo.school;
+  const sc = must(await admin.from(table).select("module_overrides").eq("id", id).single(), `${table} modules`);
+  const overrides = { ...(sc.module_overrides ?? {}) };
+  for (const k of mo.modules) overrides[k] = true;
+  // the plan trigger works out the institution's modules (and a university's campuses') from the overrides
+  must(await admin.from(table).update({ module_overrides: overrides }).eq("id", id), "modules on");
+}
+
 // a hostel for each warden, and mentees for each mentor (small, so those dashboards aren't empty)
 for (const h of HOSTELS) {
   const staffId = must(await admin.from("staff_position").select("staff_id, position_title!inner(name)").eq("school_id", h.school).eq("position_title.name", "Warden").is("ends_on", null).limit(1), "warden")[0]?.staff_id;
@@ -85,6 +95,32 @@ for (const h of HOSTELS) {
   const exists = must(await admin.from("hostel").select("id").eq("school_id", h.school).eq("name", h.name).maybeSingle(), "hostel");
   if (!exists) must(await admin.from("hostel").insert({ school_id: h.school, name: h.name, kind: h.kind, warden_staff_id: wid }), "hostel insert");
   else must(await admin.from("hostel").update({ warden_staff_id: wid }).eq("id", exists.id), "hostel warden");
+}
+// rooms, beds, students allotted, and a couple of students out on an outing right now (one late back)
+for (const h of HOSTELS) {
+  if (!h.rooms) continue;
+  const hostel = must(await admin.from("hostel").select("id").eq("school_id", h.school).eq("name", h.name).single(), "hostel id");
+  const roomIds = [];
+  for (let i = 1; i <= h.rooms; i++) {
+    const name = `${h.prefix}${100 + i}`;
+    let room = must(await admin.from("hostel_room").select("id").eq("hostel_id", hostel.id).eq("name", name).maybeSingle(), "find room");
+    if (!room) room = must(await admin.from("hostel_room").insert({ school_id: h.school, hostel_id: hostel.id, name, beds: 2 }).select("id").single(), `room ${name}`);
+    roomIds.push(room.id);
+  }
+  for (const [k, sid] of h.students.entries()) {
+    const have = must(await admin.from("hostel_allocation").select("id").eq("student_id", sid).is("to_date", null).maybeSingle(), "find allocation");
+    if (have) continue;
+    must(await admin.from("hostel_allocation").insert({ school_id: h.school, room_id: roomIds[Math.floor(k / 2)], bed_no: (k % 2) + 1, student_id: sid,
+      from_date: new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10) }), `allot ${sid}`);
+  }
+  for (const [k, sid] of (h.out ?? []).entries()) {
+    const out = must(await admin.from("hostel_pass").select("id").eq("student_id", sid).eq("status", "out").maybeSingle(), "find pass");
+    if (out) continue;
+    const now = Date.now(), late = k === h.out.length - 1;
+    const outAt = new Date(now - (late ? 5 : 1) * 3600_000).toISOString(), backBy = new Date(now + (late ? -1 : 3) * 3600_000).toISOString();
+    must(await admin.from("hostel_pass").insert({ school_id: h.school, student_id: sid, hostel_id: hostel.id, kind: "outing",
+      reason: late ? "Market for stationery" : "Visiting a relative in the city", out_at: outAt, back_by: backBy, status: "out", left_at: outAt }), `pass ${sid}`);
+  }
 }
 for (const m of MENTEES) {
   for (const sid of m.students) {

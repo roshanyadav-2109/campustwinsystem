@@ -39,7 +39,15 @@ for (const net of TRANSPORT) {
   }
 }
 for (const t of TALK_POSTS) await admin.from("talk_thread").delete().eq("title", t.title);
-for (const h of HOSTELS) await admin.from("hostel").delete().eq("school_id", h.school).eq("name", h.name);
+for (const h of HOSTELS) {
+  const { data: hostel } = await admin.from("hostel").select("id").eq("school_id", h.school).eq("name", h.name).maybeSingle();
+  if (hostel) {
+    await admin.from("hostel_pass").delete().eq("hostel_id", hostel.id);
+    const { data: rooms } = await admin.from("hostel_room").select("id").eq("hostel_id", hostel.id);
+    if (rooms?.length) await admin.from("hostel_allocation").delete().in("room_id", rooms.map((r) => r.id));
+  }
+  await admin.from("hostel").delete().eq("school_id", h.school).eq("name", h.name);
+}
 for (const m of MENTEES) await admin.from("student_mentor").delete().eq("staff_id", m.staffId).in("student_id", m.students);
 
 for (const s of SPECS) {

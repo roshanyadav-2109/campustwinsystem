@@ -11,6 +11,8 @@ export const SPECS = [
   // ---- Demo School (snm) ----
   newStaff(1, "management@kv.demo", "Mr. Alok Verma", "management"),
   staff(1, "teacher@kv.demo", 29),
+  // runs transport only (0257): schools tick staff.transport_head; colleges/universities hold the "Transport Manager" position
+  { ...newStaff(1, "transport@kv.demo", "Mr. Dinesh Parmar", "subject_teacher"), flags: { transport_head: true } },
 
   // ---- Westbridge University, North Campus ----
   newStaff(WB, w("chancellor"), "Prof. Raghav Menon", "management", [{ title: "Chancellor" }], WBU),
@@ -41,6 +43,7 @@ export const SPECS = [
   staff(WB, w("deanstudents"), 336, [{ title: "Dean of Students" }]),
   staff(WB, w("warden"), 337, [{ title: "Warden" }]),
   staff(WB, w("librarian"), 338, [{ title: "Librarian" }]),
+  newStaff(WB, w("transport"), "Mr. Arjun Shekhawat", "subject_teacher", [{ title: "Transport Manager" }]),
   { kind: "student", school: WB, email: w("student"), studentId: 3736 },
   { kind: "guardian", school: WB, email: w("parent"), guardianId: 3501 },
 
@@ -71,13 +74,21 @@ export const SPECS = [
   staff(MER, m("deanstudents"), 264, [{ title: "Dean of Students" }]),
   staff(MER, m("warden"), 262, [{ title: "Warden" }]),
   staff(MER, m("librarian"), 263, [{ title: "Librarian" }]),
+  newStaff(MER, m("transport"), "Mr. Girish Hegde", "subject_teacher", [{ title: "Transport Manager" }]),
   { kind: "student", school: MER, email: m("student"), studentId: 3108 },
   { kind: "guardian", school: MER, email: m("parent"), guardianId: 2873 },
 ];
 
+// Modules the demo needs switched on at these institutions.
+// (a campus follows its university, so Westbridge is switched on at university level)
+export const MODULES_ON = [{ university: WBU, modules: ["transport", "hostel"] }, { school: MER, modules: ["transport", "hostel"] }];
+
 export const HOSTELS = [
-  { school: WB, name: "North Campus Hostel", kind: "mixed", wardenEmail: w("warden") },
-  { school: MER, name: "Meridian Hostel", kind: "mixed", wardenEmail: m("warden") },
+  // rooms "<prefix>101".., two beds each; `students` are allotted in order; `out` are on an outing now (the last one late)
+  { school: WB, name: "North Campus Hostel", kind: "mixed", wardenEmail: w("warden"), rooms: 10, prefix: "N-",
+    students: [3746, 3747, 3748, 3749, 3750, 3751, 3752, 3753, 3754, 3755, 3756, 3757, 3758, 3759, 3760], out: [3753, 3754] },
+  { school: MER, name: "Meridian Hostel", kind: "mixed", wardenEmail: m("warden"), rooms: 10, prefix: "M-",
+    students: [3116, 3117, 3118, 3119, 3120, 3121, 3122, 3123, 3124, 3125, 3126, 3127, 3128, 3129, 3130], out: [3121, 3122] },
 ];
 
 export const MENTEES = [
