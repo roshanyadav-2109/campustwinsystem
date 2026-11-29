@@ -4325,6 +4325,7 @@ export type Database = {
         | "principal"
         | "office"
         | "transport"
+        | "management"
       stop_event_kind: "approaching" | "arrived" | "departed" | "skipped"
       transport_alert_kind:
         | "trip_started"
@@ -4483,6 +4484,7 @@ export const Constants = {
         "principal",
         "office",
         "transport",
+        "management",
       ],
       stop_event_kind: ["approaching", "arrived", "departed", "skipped"],
       transport_alert_kind: [

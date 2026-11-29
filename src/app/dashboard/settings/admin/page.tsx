@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty";
 import { UpgradeRequest } from "@/components/admin/upgrade-request";
+import { getOwnerSettings } from "@/lib/data/management";
 import { analyticsConfigured, hostDetail } from "@/lib/console/health";
 
 // School admin: the office's and principal's view of their own school on
@@ -65,6 +66,7 @@ export default async function SchoolAdminPage({ searchParams }: { searchParams: 
 async function Overview({ schoolId }: { schoolId: number }) {
   const supabase = await createClient();
   const year = await getCurrentYear();
+  const owner = await getOwnerSettings();   // plan changes belong to the head of the institution (0249)
   const [{ data: me }, { data: catalog }, { data: requests }, students, staff, { data: logins }] = await Promise.all([
     supabase.from("school").select("plan, modules").eq("id", schoolId).single(),
     supabase.rpc("campustwin_plan_catalog" as never),
@@ -113,7 +115,9 @@ async function Overview({ schoolId }: { schoolId: number }) {
         <Card>
           <CardHeader title="Change plan" />
           <CardBody className="pt-1">
-            <UpgradeRequest plans={plans.map((p) => ({ code: p.code, name: p.name }))} current={me?.plan ?? ""} pending={pending ? plans.find((p) => p.code === pending.requested_plan)?.name ?? pending.requested_plan : null} />
+            {owner.settings
+              ? <UpgradeRequest plans={plans.map((p) => ({ code: p.code, name: p.name }))} current={me?.plan ?? ""} pending={pending ? plans.find((p) => p.code === pending.requested_plan)?.name ?? pending.requested_plan : null} />
+              : <p className="text-[13px] text-ink-500">Only the {owner.title.toLowerCase()} can ask for a plan change.</p>}
           </CardBody>
         </Card>
       </div>

@@ -10,8 +10,9 @@ export type Result = { ok: true } | { ok: false; error: string };
 // the modules on at once.
 export async function requestUpgrade(input: { plan: string; note: string }): Promise<Result> {
   const session = await getSession();
-  if (!session?.staffId || (session.staffRole !== "office" && session.staffRole !== "principal")) {
-    return { ok: false, error: "Only the principal or the office can ask for a plan change." };
+  // the head of the institution asks (0249); until there is one, the principal or office
+  if (!session?.staffId || !["office", "principal", "management"].includes(session.staffRole ?? "")) {
+    return { ok: false, error: "Only the head of the institution can ask for a plan change." };
   }
   const supabase = await createClient();
   const { data: catalog } = await supabase.rpc("campustwin_plan_catalog" as never);
@@ -23,6 +24,7 @@ export async function requestUpgrade(input: { plan: string; note: string }): Pro
   const note = (input?.note ?? "").trim().slice(0, 500) || null;
   const { error } = await supabase.from("plan_request" as never).insert({ requested_plan: plan.code, note, requested_by: session.staffId } as never);
   if (error) {
+    if (error.code === "42501") return { ok: false, error: "Only the head of the institution can ask for a plan change." };
     return { ok: false, error: error.code === "23505" ? "A request is already waiting. The Eternity team will contact you about it." : "The request could not be sent. Please try again." };
   }
   revalidatePath("/dashboard/settings/admin");

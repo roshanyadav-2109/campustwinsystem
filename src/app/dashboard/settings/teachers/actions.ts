@@ -10,7 +10,7 @@ import { tenantPrefixForSchool, staffPhotoKey, presignPut, publicUrl, urlUnderPr
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
-const ROLES: StaffRole[] = ["subject_teacher", "class_teacher", "principal", "office", "transport"];
+const ROLES: StaffRole[] = ["subject_teacher", "class_teacher", "principal", "office", "transport", "management"];
 
 async function officeOnly(): Promise<string | null> {
   const session = await getSession();

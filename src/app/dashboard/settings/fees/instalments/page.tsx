@@ -1,3 +1,4 @@
+import { guardTab } from "@/lib/access";
 import { getCurrentYear } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { getInstalments } from "@/lib/data/fees";
@@ -5,6 +6,9 @@ import { EmptyState } from "@/components/ui/empty";
 import { InstalmentPlanner } from "@/components/fees/fees-plan";
 
 export default async function InstalmentsPage() {
+  // each page guards itself too, not only through the layout
+  const denied = await guardTab("/dashboard/settings/fees");
+  if (denied) return denied;
   const year = await getCurrentYear();
   if (!year) return <EmptyState title="No academic year is set as current" />;
   const supabase = await createClient();

@@ -39,6 +39,10 @@ export async function getTodo(session: Session): Promise<TodoItem[]> {
     { key: "overdue", count: overdue.count ?? 0, href: "/dashboard/fees?view=dues" },
     { key: "letters", count: letters.count ?? 0, href: "/dashboard/fees?view=letters" },
   ];
+  // Each role gets its own list: at schools the principal follows attendance and marks, the office follows
+  // enquiries, dues and letters (0249 split). Colleges keep one list for both.
+  const ROLE_KEYS: Record<string, string[]> = { principal: ["attendance", "marks"], office: ["enquiries", "overdue", "letters"] };
+  const mine = !session.school.higherEd && ROLE_KEYS[session.navRole];
   // Only work this person can open.
-  return items.filter((i) => i.count > 0 && canOpen(session.navRole, i.href.split("?")[0], mods, session.school.edition, session.accessTypes));
+  return items.filter((i) => (!mine || mine.includes(i.key)) && i.count > 0 && canOpen(session.navRole, i.href.split("?")[0], mods, session.school.edition, session.accessTypes));
 }

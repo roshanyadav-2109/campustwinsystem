@@ -33,6 +33,7 @@ export const ROLE_LABEL: Record<StaffRole, string> = {
   principal: "Principal",
   office: "Office",
   transport: "Transport staff",
+  management: "Management (head of the institution)",
 };
 
 type Note = { ok: boolean; text: string } | null;

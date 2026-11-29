@@ -5,6 +5,7 @@ import { GuardianDashboard } from "@/components/dashboards/guardian-dashboard";
 import { TeacherDashboard } from "@/components/dashboards/teacher-dashboard";
 import { PrincipalDashboard } from "@/components/dashboards/principal-dashboard";
 import { OfficeDashboard } from "@/components/dashboards/office-dashboard";
+import { ManagementDashboard } from "@/components/dashboards/management-dashboard";
 import { HigherEdDashboard } from "@/components/dashboards/higher-ed/higher-ed-dashboard";
 
 // Thin router: each role has its OWN dashboard file, not one file with hiding.
@@ -13,6 +14,8 @@ export default async function DashboardPage() {
   // college and university staff: the parts their positions need (migration 0251)
   if (session.school.higherEd && ["principal", "office", "subject_teacher", "class_teacher"].includes(session.effectiveRole) && !session.accessTypes.includes("governing"))
     return <HigherEdDashboard session={session} />;
+  // the head of the institution (Management / governing, 0249): read-only overview of everything
+  if (session.staffRole === "management") return <ManagementDashboard session={session} />;
   switch (session.effectiveRole) {
     case "student":
       return <StudentDashboard session={session} />;

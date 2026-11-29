@@ -6,9 +6,10 @@ import { createClient, getVerifiedClaims } from "@/lib/supabase/server";
 import type { Database } from "@/lib/database.types";
 import { getReference } from "@/lib/data/reference";
 
+// "management" (0249): the institution's top head; reads everything, changes only owner settings.
 export type StaffRole = Database["public"]["Enums"]["staff_role"];
 export type ProfileRole = Database["public"]["Enums"]["profile_role"];
-export type NavRole = "student" | "guardian" | "subject_teacher" | "class_teacher" | "principal" | "office" | "transport";
+export type NavRole = "student" | "guardian" | "subject_teacher" | "class_teacher" | "principal" | "office" | "transport" | "management";
 
 export type Session = {
   userId: string;
@@ -166,7 +167,10 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const hostelOn = !!((data.school as { modules?: Record<string, boolean> | null } | null)?.modules?.hostel);
   const { data: inHostel } = hostelOn && !["principal", "office"].includes(baseStaffRole ?? "") ? await supabase.rpc("in_hostel" as never) : { data: false };
   const accessTypes = [...new Set([...(((dbTypes ?? []) as unknown as string[]) || []), ...scopedHere.filter((t) => ["dean", "dept_head", "programme_coord"].includes(t)), ...(inHostel === true ? ["hostel"] : [])])];
-  const staffRole: StaffRole | null = baseStaffRole === "principal" ? baseStaffRole
+  // Management first (0249): a governing position never picks up office powers from the staff record.
+  const staffRole: StaffRole | null = baseStaffRole === "management" ? baseStaffRole
+    : accessTypes.includes("governing") && baseStaffRole !== "principal" ? "management"
+    : baseStaffRole === "principal" ? baseStaffRole
     : accessTypes.some((t) => t === "head" || t === "deputy_head") ? "principal"
     : baseStaffRole === "office" ? baseStaffRole
     : accessTypes.includes("registrar") ? "office" : baseStaffRole;
@@ -182,7 +186,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const isClassTeacher = !!year && allots.some((a) => a.is_class_teacher && a.academic_year_id === year.id);
 
   // A position that makes someone principal or office opens those menus even if they also class-teach.
-  const navRole: NavRole = upgraded ? (staffRole as NavRole) : isClassTeacher ? "class_teacher" : (effectiveRole as NavRole);
+  const navRole: NavRole = staffRole === "management" ? "management" : upgraded ? (staffRole as NavRole) : isClassTeacher ? "class_teacher" : (effectiveRole as NavRole);
 
   const sc = data.school as unknown as {
     slug: string; name: string; short_name: string | null; place: string | null; monogram: string | null;

@@ -1,3 +1,4 @@
+import { guardTab } from "@/lib/access";
 import { getCurrentYear } from "@/lib/session";
 import { getStaffScope } from "@/lib/data/scope";
 import { getFeeHeads, getFeeStructure } from "@/lib/data/fees";
@@ -8,6 +9,9 @@ import Link from "@/components/ui/hover-link";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function FeeStructurePage() {
+  // each page guards itself too, not only through the layout
+  const denied = await guardTab("/dashboard/settings/fees");
+  if (denied) return denied;
   const [year, scope] = await Promise.all([getCurrentYear(), getStaffScope()]);
   if (!year) return <EmptyState title="No academic year is set as current" />;
   const supabase = await createClient();

@@ -37,7 +37,9 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/tests", icon: MarksIcon, labelKey: "nav.tests", roles: ["subject_teacher", "class_teacher", "principal", "office", "student"], group: "academics", types: ["exams_head", "exams_deputy", "exams_staff"] },
   { href: "/dashboard/lessons", icon: HomeworkIcon, labelKey: "nav.lessons", roles: ["subject_teacher", "class_teacher", "principal", "office", "student"], group: "academics" },
   { href: "/dashboard/lessons", icon: HomeworkIcon, labelKey: "nav.lessons", roles: ["guardian"], group: "academics", editions: ["school"] },
-  { href: "/dashboard/marks", icon: MarksIcon, labelKey: "nav.marks", roles: ["subject_teacher", "class_teacher", "office"], group: "academics" },
+  { href: "/dashboard/marks", icon: MarksIcon, labelKey: "nav.marks", roles: ["subject_teacher", "class_teacher"], group: "academics" },
+  // schools: teachers enter marks and the principal releases them; colleges keep the office (exam section) here
+  { href: "/dashboard/marks", icon: MarksIcon, labelKey: "nav.marks", roles: ["office"], group: "academics", editions: ["college", "university"] },
   { href: "/dashboard/students", icon: StudentsIcon, labelKey: "nav.students", roles: ["class_teacher", "principal", "office"], group: "students" },
   { href: "/dashboard/twin", icon: AnnounceIcon, labelKey: "nav.twin", roles: ALL, group: "campus" },
   // TALK: the college or university community forum (schools have none; no parents)
@@ -48,7 +50,9 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/reports", icon: ReportIcon, labelKey: "nav.reports", roles: ["class_teacher", "principal", "office"], group: "academics" },
   // a college/university student or parent has one place for results: Results (Reports is the school report)
   { href: "/dashboard/reports", icon: ReportIcon, labelKey: "nav.reports", roles: ["student", "guardian"], group: "academics", editions: ["school"] },
-  { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["student", "guardian", "principal", "office"], module: "fees", group: "fees", types: ["finance_head"] },
+  { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["student", "guardian", "office"], module: "fees", group: "fees", types: ["finance_head"] },
+  // a school principal sees fee defaulter counts on the dashboard only; a college head keeps Fees
+  { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["principal"], module: "fees", group: "fees", editions: ["college", "university"] },
   { href: "/dashboard/library", icon: LibraryIcon, labelKey: "nav.library", roles: ["student", "subject_teacher", "class_teacher", "principal", "office"], module: "library", group: "campus" },
   { href: "/dashboard/homework", icon: HomeworkIcon, labelKey: "nav.homework", roles: ["student", "subject_teacher", "class_teacher", "principal"], module: "homework", group: "academics" },
   { href: "/dashboard/homework", icon: HomeworkIcon, labelKey: "nav.homework", roles: ["guardian"], module: "homework", group: "academics", editions: ["school"] },
@@ -58,11 +62,13 @@ export const SHARED_ROUTES: RouteDef[] = [
   // a college student applies for their own leave; parents only do it in schools
   { href: "/dashboard/leave", icon: LeaveIcon, labelKey: "nav.leave", roles: ["guardian"], group: "students", editions: ["school"] },
   { href: "/dashboard/substitutions", icon: AllotmentIcon, labelKey: "nav.substitutions", roles: ["principal", "office"], group: "staff", editions: ["school"] },
-  { href: "/dashboard/front-desk", icon: AnnounceIcon, labelKey: "nav.frontDesk", roles: ["principal", "office"], group: "campus" },
+  { href: "/dashboard/front-desk", icon: AnnounceIcon, labelKey: "nav.frontDesk", roles: ["office"], group: "campus" },
   { href: "/dashboard/front-desk", icon: AnnounceIcon, labelKey: "nav.pickupHealth", roles: ["guardian"], group: "students", editions: ["school"] },
   { href: "/dashboard/hostel", icon: ManageIcon, labelKey: "nav.hostel", roles: ["principal", "office"], module: "hostel", group: "campus", types: ["hostel", "student_affairs"] },
-  { href: "/dashboard/inventory", icon: ManageIcon, labelKey: "nav.inventory", roles: ["principal", "office"], group: "campus" },
-  { href: "/dashboard/gate-scan", icon: StudentsIcon, labelKey: "nav.gateScan", roles: ["principal", "office", "transport"], group: "campus" },
+  { href: "/dashboard/inventory", icon: ManageIcon, labelKey: "nav.inventory", roles: ["office"], group: "campus" },
+  { href: "/dashboard/gate-scan", icon: StudentsIcon, labelKey: "nav.gateScan", roles: ["office", "transport"], group: "campus" },
+  // discipline log: the principal and class teachers record incidents (schools)
+  { href: "/dashboard/discipline", icon: LeaveIcon, labelKey: "nav.discipline", roles: ["principal", "class_teacher"], group: "students", editions: ["school"] },
   { href: "/dashboard/allotments", icon: AllotmentIcon, labelKey: "nav.allotments", roles: ["principal", "office"], group: "staff" },
   { href: "/dashboard/promotion", icon: PromotionIcon, labelKey: "nav.promotion", roles: ["office", "principal", "class_teacher"], group: "students", editions: ["school"] },
   { href: "/dashboard/details", icon: RoleStudentIcon, labelKey: "nav.details", roles: ["student"], group: "students" },
@@ -85,7 +91,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/settings/fees", labelKey: "settings.fees", roles: ["office"], module: "fees", group: "settings", menu: false },
   { href: "/dashboard/settings/transport", labelKey: "settings.transport", roles: ["principal", "office"], module: "transport", group: "settings", menu: false },
   { href: "/dashboard/settings/access", labelKey: "settings.access", roles: ["office"], group: "settings", menu: false },
-  { types: ["finance_head"], href: "/dashboard/settings/payments", labelKey: "settings.payments", roles: ["office", "principal"], module: "fees", group: "settings", menu: false },
+  { types: ["finance_head"], href: "/dashboard/settings/payments", labelKey: "settings.payments", roles: ["office"], module: "fees", group: "settings", menu: false },
   { href: "/dashboard/settings/messages", labelKey: "settings.messages", roles: ["office", "principal"], group: "settings", menu: false },
   { href: "/dashboard/settings/files", labelKey: "settings.files", roles: ["office", "principal"], group: "settings", menu: false },
   { href: "/dashboard/settings/sign-in", labelKey: "settings.signIn", roles: ["office", "principal"], group: "settings", menu: false },

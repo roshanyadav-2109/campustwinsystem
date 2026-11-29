@@ -5,7 +5,7 @@
 import type { IconComponent } from "@/components/icons";
 import type { Edition } from "@/core/edition";
 
-export type NavRole = "student" | "guardian" | "subject_teacher" | "class_teacher" | "principal" | "office" | "transport";
+export type NavRole = "student" | "guardian" | "subject_teacher" | "class_teacher" | "principal" | "office" | "transport" | "management";
 
 // Paid modules an institution can switch on or off. Pages with no module are
 // always available.
@@ -42,8 +42,12 @@ export function editionOn(route: RouteDef, edition: Edition | undefined): boolea
 }
 
 /** Pages this role may open here (menu or not). */
+// Management (the institution's top head) may open every page the principal or office can, read-only
+// (the database gives it read rules and no write rules), plus pages listed for it.
+const opensFor = (r: RouteDef, role: NavRole) => r.roles.includes(role) || (role === "management" && (r.roles.includes("principal") || r.roles.includes("office")));
+
 export function openableRoutes(routes: RouteDef[], role: NavRole, enabled?: Record<string, boolean>, edition?: Edition, types: string[] = []): RouteDef[] {
-  return routes.filter((r) => (r.roles.includes(role) || !!r.types?.some((t) => types.includes(t))) && moduleOn(r.module, enabled) && editionOn(r, edition));
+  return routes.filter((r) => (opensFor(r, role) || !!r.types?.some((t) => types.includes(t))) && moduleOn(r.module, enabled) && editionOn(r, edition));
 }
 
 /** The side menu: openable pages that are listed, one entry per address. */

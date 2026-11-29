@@ -1,4 +1,5 @@
 import { isFinance } from "@/lib/roles";
+import { getOwnerSettings } from "@/lib/data/management";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { headers } from "next/headers";
@@ -18,6 +19,8 @@ export default async function PaymentSettingsPage() {
   if (denied) return denied;
   const session = await getSession();
   const supabase = await createClient();
+  // gateway keys belong to the head of the institution once there is one (0249); until then the office / finance head
+  const owner = await getOwnerSettings();
   const [gwRes, ordRes, attRes] = await Promise.all([
     supabase.from("payment_gateway" as never).select("id, provider, label, mode, active, config, secret_id, updated_at").order("id"),
     supabase.from("payment_order" as never).select("id, created_at, amount, status, mode, provider, failure_reason, refund_due, refunded_amount, method, student:student_id(full_name), fee_payment:fee_payment_id(receipt_no)")
@@ -37,7 +40,8 @@ export default async function PaymentSettingsPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Online payment" description="Parents pay fees online into your own merchant account. Add your gateway and its keys; the receipt, the bill and Finance update by themselves." />
-      {isFinance(session) && <PaymentGateways gateways={gateways} webhookBase={site} />}
+      {owner.payments && <PaymentGateways gateways={gateways} webhookBase={site} />}
+      {!owner.payments && isFinance(session) && <p className="text-[13px] text-ink-500">Gateway keys are managed by the {owner.title.toLowerCase()}.</p>}
       {isFinance(session) && <GatewayApplication profile={(prof ?? null) as unknown as PaymentProfile | null} site={site} school={{ name: session?.school.name ?? "", higherEd: !!session?.school.higherEd }} />}
       {attention.length > 0 && (
         <Card>

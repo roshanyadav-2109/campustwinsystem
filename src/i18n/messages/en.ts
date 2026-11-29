@@ -56,6 +56,7 @@ const en = {
     hostel: "Hostel",
     inventory: "Inventory",
     frontDesk: "Front desk",
+    discipline: "Discipline",
     pickupHealth: "Pick-up and health",
     substitutions: "Substitutions",
     staffAttendance: "Staff attendance",
