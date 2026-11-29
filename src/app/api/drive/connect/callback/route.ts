@@ -25,8 +25,10 @@ export async function GET(request: NextRequest) {
   const domain = cookieDomainForHost(request.headers.get("host"));
   const saved = await readState(request.cookies.get("g_drive")?.value);
   const origin = trusted(saved?.origin, request.nextUrl.origin);
+  // a Drive invite (0236): the person is not signed in to CampusTwin, so they land on a plain page instead
+  const invite = (saved as { invite?: number } | null)?.invite;
   const done = (q: string) => {
-    const res = NextResponse.redirect(new URL(`/dashboard/settings/files?${q}`, origin));
+    const res = NextResponse.redirect(new URL(`${invite ? "/api/drive/invite/done" : "/dashboard/settings/files"}?${q}`, origin));
     res.cookies.delete({ name: "g_drive", path: "/api/drive", ...(domain ? { domain } : {}) });
     return res;
   };
@@ -42,6 +44,10 @@ export async function GET(request: NextRequest) {
   const admin = createAdminClient();
   const { data: staffRow } = await admin.from("staff").select("id").eq("id", saved.staffId).eq("school_id", saved.schoolId).maybeSingle();
   if (!staffRow) return fail("not_allowed", "staff gone");
+  if (invite) {
+    const { data: open } = await admin.rpc("drive_invite_still_open" as never, { p_id: invite, p_school: saved.schoolId } as never);
+    if (!open) return fail("expired", "invite closed");
+  }
 
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -68,5 +74,6 @@ export async function GET(request: NextRequest) {
   const { error } = await admin.rpc("drive_save_connection" as never, { p_school: saved.schoolId, p_email: email, p_refresh: t.refresh_token, p_root: root, p_by: saved.userId } as never);
   if (error) { await revokeToken(t.refresh_token); return fail("save_failed", error.message); }
   if (oldToken && oldToken !== t.refresh_token) await revokeToken(oldToken);
+  if (invite) await admin.rpc("drive_invite_used" as never, { p_id: invite, p_school: saved.schoolId } as never);
   return done("drive=connected");
 }
