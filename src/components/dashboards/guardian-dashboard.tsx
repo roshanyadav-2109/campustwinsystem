@@ -30,7 +30,7 @@ export async function GuardianDashboard({ session }: { session: Session }) {
         { href: "/dashboard/reports", label: t("dashboard.ctaReportCard"), icon: ReportIcon },
       ]} />
 
-      <GuardianHome kids={kids} today={today} feesOn={!!session.school.modules?.fees} />
+      <GuardianHome kids={kids} today={today} feesOn={!!session.school.modules?.fees} healthOn={!session.school.higherEd} />
 
       <BusStrip childIds={kids.map((k) => k.id)} showNames={kids.length > 1} />
 

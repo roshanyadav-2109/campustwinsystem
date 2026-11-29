@@ -9,7 +9,10 @@ import {
 import { ALL_ROLES as ALL, type RouteDef } from "@/core/routes";
 
 export const SHARED_ROUTES: RouteDef[] = [
-  { href: "/dashboard", icon: DashboardIcon, labelKey: "nav.dashboard", roles: ALL, group: "home" },
+  { href: "/dashboard", icon: DashboardIcon, labelKey: "nav.dashboard", roles: [...ALL, "support"], group: "home" },
+  // the school nurse (0260): medical records, schools only; parents see their own child's
+  { href: "/dashboard/health-room", icon: StaffHrIcon, labelKey: "nav.healthRoom", roles: [], group: "students", editions: ["school"], types: ["medical_officer"] },
+  { href: "/dashboard/health", icon: StaffHrIcon, labelKey: "nav.childHealth", roles: ["guardian"], group: "students", editions: ["school"] },
   { href: "/dashboard/transport", icon: BusIcon, labelKey: "nav.transport", roles: [...ALL.filter((r) => r !== "principal"), "transport"], module: "transport", group: "campus", types: ["transport_head"] },
   { href: "/dashboard/transport/riders", icon: BusRidersIcon, labelKey: "nav.transportRiders", roles: ["office"], module: "transport", group: "campus", types: ["transport_head"] },
   { href: "/dashboard/progress", icon: ProgressIcon, labelKey: "nav.myProgress", roles: ["student"], group: "academics" },

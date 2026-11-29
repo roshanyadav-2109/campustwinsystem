@@ -214,3 +214,6 @@ for (const net of TRANSPORT) {
   }
 }
 console.log("transport ready");
+
+// the school nurse's sample records at Demo School (0260)
+await import("./demo-school-medical.mjs");

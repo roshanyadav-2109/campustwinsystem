@@ -44,6 +44,7 @@ const ROLE_LABEL: Record<string, string> = {
   office: "Office",
   class_teacher: "Class teacher",
   subject_teacher: "Teacher",
+  support: "Non-teaching staff",
 };
 export function roleLabel(role: string | null | undefined): string {
   if (!role) return "Staff";

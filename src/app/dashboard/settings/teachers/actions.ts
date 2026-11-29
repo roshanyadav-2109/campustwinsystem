@@ -10,7 +10,7 @@ import { tenantPrefixForSchool, staffPhotoKey, presignPut, publicUrl, urlUnderPr
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
-const ROLES: StaffRole[] = ["subject_teacher", "class_teacher", "principal", "office", "transport", "management"];
+const ROLES: StaffRole[] = ["subject_teacher", "class_teacher", "principal", "office", "transport", "management", "support"];
 
 async function officeOnly(): Promise<string | null> {
   const session = await getSession();
@@ -278,6 +278,15 @@ export async function removeStaffPhoto(staffId: number): Promise<ActionResult> {
 export async function setTransportHead(staffId: number, on: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_transport_head" as never, { p_staff: staffId, p_on: on } as never);
+  if (error) return { ok: false, error: plainError(error, "Could not save.") };
+  revalidatePath("/dashboard/settings/teachers");
+  return { ok: true };
+}
+
+// Schools: tick the school nurse / medical officer (0260), who keeps students' medical records.
+export async function setMedicalOfficer(staffId: number, on: boolean): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_medical_officer" as never, { p_staff: staffId, p_on: on } as never);
   if (error) return { ok: false, error: plainError(error, "Could not save.") };
   revalidatePath("/dashboard/settings/teachers");
   return { ok: true };

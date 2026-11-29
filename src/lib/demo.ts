@@ -16,6 +16,7 @@ const SCHOOL: DemoAccount[] = [
   { email: "office@kv.demo", label: "Office / Admin", group: "Administration", note: "Fees, admissions, records" },
   { email: "classteacher@kv.demo", label: "Class teacher", group: "Academic", note: "Class teacher VIII-A + Science elsewhere" },
   { email: "teacher@kv.demo", label: "Subject teacher", group: "Academic" },
+  { email: "nurse@kv.demo", label: "School Nurse", group: "Campus life", note: "Health room, medical records, care plans" },
   { email: "transport@kv.demo", label: "Transport In-charge", group: "Transport", note: "Buses, routes, riders, live tracking" },
   { email: "conductor@kv.demo", label: "Bus conductor", group: "Transport", note: "BUS-03, Route R3" },
   { email: "student@kv.demo", label: "Student", group: "Students & parents", note: "Class VIII-A" },

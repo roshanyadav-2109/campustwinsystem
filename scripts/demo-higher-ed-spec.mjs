@@ -13,6 +13,8 @@ export const SPECS = [
   staff(1, "teacher@kv.demo", 29),
   // runs transport only (0257): schools tick staff.transport_head; colleges/universities hold the "Transport Manager" position
   { ...newStaff(1, "transport@kv.demo", "Mr. Dinesh Parmar", "transport"), flags: { transport_head: true } },
+  // the school nurse (0260): non-teaching staff with the nurse tick; keeps medical records, runs the health room
+  { ...newStaff(1, "nurse@kv.demo", "Ms. Kavita Rao", "support"), flags: { medical_officer: true } },
 
   // ---- Westbridge University, North Campus ----
   newStaff(WB, w("chancellor"), "Prof. Raghav Menon", "management", [{ title: "Chancellor" }], WBU),

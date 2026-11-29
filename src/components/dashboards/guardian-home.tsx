@@ -18,7 +18,7 @@ const day = (iso: string) => { const [, m, d] = iso.split("-").map(Number); retu
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const KEY = "ct-guardian-child";
 
-export function GuardianHome({ kids, today, feesOn }: { kids: ChildHome[]; today: string; feesOn: boolean }) {
+export function GuardianHome({ kids, today, feesOn, healthOn = false }: { kids: ChildHome[]; today: string; feesOn: boolean; healthOn?: boolean }) {
   const [id, setId] = useState(kids[0]?.id);
   useEffect(() => {
     try {
@@ -54,6 +54,7 @@ export function GuardianHome({ kids, today, feesOn }: { kids: ChildHome[]; today
             <div className="text-[13px] text-ink-700">{c.section ? `Class ${c.section}` : "—"}{c.roll != null ? ` · Roll ${c.roll}` : ""}</div>
           </div>
           <Link href={`/dashboard/progress?child=${c.id}`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Progress</Link>
+          {healthOn && <Link href={`/dashboard/health?child=${c.id}`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Health</Link>}
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="rounded-sm border border-hair p-3">

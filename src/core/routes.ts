@@ -5,7 +5,7 @@
 import type { IconComponent } from "@/components/icons";
 import type { Edition } from "@/core/edition";
 
-export type NavRole = "student" | "guardian" | "subject_teacher" | "class_teacher" | "principal" | "office" | "transport" | "management";
+export type NavRole = "student" | "guardian" | "subject_teacher" | "class_teacher" | "principal" | "office" | "transport" | "management" | "support";
 
 // Paid modules an institution can switch on or off. Pages with no module are
 // always available.

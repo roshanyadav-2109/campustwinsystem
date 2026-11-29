@@ -58,6 +58,8 @@ const en = {
     frontDesk: "Front desk",
     discipline: "Discipline",
     pickupHealth: "Pick-up and health",
+    healthRoom: "Health room",
+    childHealth: "Health record",
     substitutions: "Substitutions",
     staffAttendance: "Staff attendance",
     gateScan: "Gate scan",

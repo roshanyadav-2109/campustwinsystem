@@ -10,6 +10,7 @@ import { isScopedLead } from "@/lib/roles";
 import { DepartmentPanel } from "@/components/dashboards/department-panel";
 import { DutiesPanel } from "@/components/dashboards/duties-panel";
 import { MyDayPanel, ClassSummaryPanel, PanelSkeleton } from "@/components/dashboards/home-panels";
+import { CarePlansPanel } from "@/components/medical/care-plans";
 
 // One unified teacher portal: own class (full access) + subject-only sections.
 export async function TeacherDashboard({ session }: { session: Session }) {
@@ -41,6 +42,7 @@ export async function TeacherDashboard({ session }: { session: Session }) {
 
       {!session.school.higherEd && <Suspense fallback={<PanelSkeleton height={190} />}><MyDayPanel /></Suspense>}
       {myClass && <Suspense fallback={<PanelSkeleton height={150} />}><ClassSummaryPanel sectionId={myClass.id} /></Suspense>}
+      {myClass && !session.school.higherEd && <Suspense fallback={null}><CarePlansPanel /></Suspense>}
 
       {isScopedLead(session) && <DepartmentPanel session={session} />}
       {session.school.higherEd && <DutiesPanel />}

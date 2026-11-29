@@ -3,6 +3,7 @@ import { StudentsIcon, AttendanceIcon, AnnounceIcon } from "@/components/icons";
 import { getCurrentYear, type Session } from "@/lib/session";
 import { getT } from "@/i18n/server";
 import { TodoPanel } from "@/components/dashboards/todo-panel";
+import { MedicalCountsPanel } from "@/components/medical/medical-counts";
 import { fmtPercent } from "@/i18n/format";
 import { getSchoolOverview } from "@/lib/data/dashboard";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,7 @@ export async function PrincipalDashboard({ session }: { session: Session }) {
           <SchoolWatch />
         </Suspense>
       )}
+      {!session.school.higherEd && <Suspense fallback={null}><MedicalCountsPanel /></Suspense>}
       <div className="grid gap-5 lg:grid-cols-2">
         <AnnouncementsPanel />
         <EventsPanel />

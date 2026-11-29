@@ -7,7 +7,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/empty";
 import { PlusIcon } from "@/components/icons";
 import type { StaffRole } from "@/lib/session";
-import { addStaff, updateStaff, signStaffPhotoUpload, saveStaffPhoto, removeStaffPhoto, setTransportHead, type ActionResult, type StaffInput } from "@/app/dashboard/settings/teachers/actions";
+import { addStaff, updateStaff, signStaffPhotoUpload, saveStaffPhoto, removeStaffPhoto, setTransportHead, setMedicalOfficer, type ActionResult, type StaffInput } from "@/app/dashboard/settings/teachers/actions";
 import { PhotoUpload } from "@/components/photo-upload";
 
 export type StaffRow = {
@@ -27,6 +27,7 @@ export type StaffRow = {
   leftOn?: string | null;
   /** Schools: runs the transport module (0257). */
   transportHead?: boolean;
+  medicalOfficer?: boolean;
 };
 
 export const ROLE_LABEL: Record<StaffRole, string> = {
@@ -35,6 +36,7 @@ export const ROLE_LABEL: Record<StaffRole, string> = {
   principal: "Principal",
   office: "Office",
   transport: "Transport staff",
+  support: "Non-teaching staff (nurse, clerk, helper)",
   management: "Management (head of the institution)",
 };
 
@@ -149,6 +151,15 @@ export function StaffList({ staff, canGrantManagement = true, transportTick = fa
                             </Button>
                           </div>
                         )}
+                        {transportTick && s.role !== "transport" && s.role !== "management" && (
+                          <div className="mb-4 flex flex-wrap items-center gap-3 text-[13px]">
+                            <span className="text-ink-700">{s.medicalOfficer ? "Keeps students' medical records as the school nurse." : "Not the school nurse."}</span>
+                            <Button size="sm" variant="subtle" disabled={pending}
+                              onClick={() => run(() => setMedicalOfficer(s.id, !s.medicalOfficer), s.medicalOfficer ? "No longer the school nurse." : "Now the school nurse.")}>
+                              {s.medicalOfficer ? "Remove as school nurse" : "Make school nurse"}
+                            </Button>
+                          </div>
+                        )}
                         <StaffForm
                           canGrantManagement={canGrantManagement}
                           initial={s}
@@ -161,7 +172,7 @@ export function StaffList({ staff, canGrantManagement = true, transportTick = fa
                     </tr>
                   ) : (
                     <tr key={s.id}>
-                      <td className="py-2 font-medium text-ink-900">{s.fullName}{s.titles ? <span className="block text-[12px] font-normal text-ink-500">{s.titles}</span> : null}{s.transportHead ? <span className="block text-[12px] font-normal text-ink-500">Transport in-charge</span> : null}</td>
+                      <td className="py-2 font-medium text-ink-900">{s.fullName}{s.titles ? <span className="block text-[12px] font-normal text-ink-500">{s.titles}</span> : null}{s.transportHead ? <span className="block text-[12px] font-normal text-ink-500">Transport in-charge</span> : null}{s.medicalOfficer ? <span className="block text-[12px] font-normal text-ink-500">School nurse</span> : null}</td>
                       <td className="py-2 text-ink-700">{ROLE_LABEL[s.role]}</td>
                       <td className="py-2 tabular text-ink-900">{s.employeeCode || "—"}</td>
                       <td className="py-2 text-ink-700">{s.email || "—"}</td>

@@ -8,6 +8,7 @@ import { OfficeDashboard } from "@/components/dashboards/office-dashboard";
 import { ManagementDashboard } from "@/components/dashboards/management-dashboard";
 import { HigherEdDashboard } from "@/components/dashboards/higher-ed/higher-ed-dashboard";
 import { TransportHeadPanel } from "@/components/dashboards/transport-head-panel";
+import { HealthRoomHome } from "@/components/medical/health-room-home";
 import { PageHeader } from "@/components/ui/page-header";
 import Link from "@/components/ui/hover-link";
 
@@ -28,12 +29,17 @@ export default async function DashboardPage() {
       return <PrincipalDashboard session={session} />;
     case "office":
       return <OfficeDashboard session={session} />;
+    case "support":
+      // non-teaching staff: the school nurse gets the health room as home; others get the pages their ticks open
+      if (session.medicalOfficer) return <NurseHome name={session.fullName} />;
+      return <div><PageHeader title={`Welcome, ${session.fullName}`} description="Your pages are in the menu." /></div>;
     case "transport":
       // the transport in-charge (non-teaching transport staff with the in-charge tick or position) gets a transport home
       if (session.transportHead) return <TransportHome name={session.fullName} />;
       // Crew have one job on this portal; do not make them find it.
       redirect("/dashboard/transport/conductor");
     default: // subject_teacher | class_teacher (a teacher may also be the transport in-charge, 0257)
+      if (session.medicalOfficer) return <><HealthRoomHome /><div className="mt-6" /><TeacherDashboard session={session} /></>;
       return session.transportHead ? <><TransportHeadPanel /><TeacherDashboard session={session} /></> : <TeacherDashboard session={session} />;
   }
 }
@@ -57,6 +63,16 @@ function TransportHome({ name }: { name: string | null }) {
           </Link>
         ))}
       </div>
+    </div>
+  );
+}
+
+// Home for the school nurse (0260): the health room today.
+function NurseHome({ name }: { name: string | null }) {
+  return (
+    <div>
+      <PageHeader title={name ? `Welcome, ${name}` : "Health room"} description="You keep the school's medical records and run the health room." />
+      <HealthRoomHome />
     </div>
   );
 }

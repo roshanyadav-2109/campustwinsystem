@@ -21,6 +21,14 @@ for (let page = 1; ; page++) {
   if (data.users.length < 1000) break;
 }
 
+// the Demo School medical sample (demo-school-medical.mjs): every record of the children it seeded
+{
+  const { data: seeded } = await admin.from("student_checkup").select("student_id").eq("school_id", 1).eq("doctor", "Dr. S. Mehta");
+  const kids = [...new Set((seeded ?? []).map((r) => r.student_id))];
+  if (kids.length) for (const t of ["student_condition", "student_vaccination", "student_checkup", "student_medical_note", "student_sports_fitness", "health_visit"])
+    await admin.from(t).delete().eq("school_id", 1).in("student_id", kids);
+}
+
 // transport first: riders, then routes (stops, runs and trips go with them), buses, crew
 for (const net of TRANSPORT) {
   const codes = net.routes.map((r) => r.code);

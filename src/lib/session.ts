@@ -9,7 +9,7 @@ import { getReference } from "@/lib/data/reference";
 // "management" (0249): the institution's top head; reads everything, changes only owner settings.
 export type StaffRole = Database["public"]["Enums"]["staff_role"];
 export type ProfileRole = Database["public"]["Enums"]["profile_role"];
-export type NavRole = "student" | "guardian" | "subject_teacher" | "class_teacher" | "principal" | "office" | "transport" | "management";
+export type NavRole = "student" | "guardian" | "subject_teacher" | "class_teacher" | "principal" | "office" | "transport" | "management" | "support";
 
 export type Session = {
   userId: string;
@@ -35,6 +35,7 @@ export type Session = {
   seesAll: boolean;
   /** Transport in-charge (0257): runs the transport module only. */
   transportHead: boolean;
+  medicalOfficer: boolean;
   isClassTeacher: boolean; // holds a class-teacher allotment this year (dynamic)
   // role used to build nav/quick-links: a staff member who class-teaches a
   // section is treated as class_teacher regardless of their static staff.role.
@@ -99,7 +100,7 @@ export type SchoolBrand = {
 // The school, staff, parent and student details read with a login or membership.
 // "none" means the institution chose to show no logo (the monogram is shown instead).
 const realLogo = (u: string | null | undefined): string | null => (u && u.trim() && u.trim() !== "none" ? u.trim() : null);
-const PROFILE_JOINS = "school:school_id(slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name, talk_host), staff:staff_id(role, email, transport_head, left_on, teacher_allotment(academic_year_id, is_class_teacher), staff_position(school_id, starts_on, ends_on, title:title_id(access_type, scope_level), school:school_id(university_id))), guardian:guardian_id(email), student:student_id(email)";
+const PROFILE_JOINS = "school:school_id(slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name, talk_host), staff:staff_id(role, email, transport_head, medical_officer, left_on, teacher_allotment(academic_year_id, is_class_teacher), staff_position(school_id, starts_on, ends_on, title:title_id(access_type, scope_level), school:school_id(university_id))), guardian:guardian_id(email), student:student_id(email)";
 
 export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await createClient();
@@ -172,7 +173,10 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const { data: inHostel } = hostelOn && !["principal", "office"].includes(baseStaffRole ?? "") ? await supabase.rpc("in_hostel" as never) : { data: false };
   // Transport in-charge (0257): a college position (transport_head, in dbTypes) or, at a school, a tick on the staff record
   const transportTick = !!(data.staff as { transport_head?: boolean; left_on?: string | null } | null)?.transport_head && !(data.staff as { left_on?: string | null } | null)?.left_on;
-  const accessTypes = [...new Set([...(((dbTypes ?? []) as unknown as string[]) || []), ...scopedHere.filter((t) => ["dean", "dept_head", "programme_coord"].includes(t)), ...(inHostel === true ? ["hostel"] : []), ...(transportTick ? ["transport_head"] : [])])];
+  // School nurse (0260): a tick on the staff record, schools only (the database checks the edition too)
+  const scIsSchool = (data.school as { institution_type?: string | null; university_id?: number | null } | null)?.institution_type === "school" && !hereUni;
+  const medicalTick = scIsSchool && !!(data.staff as { medical_officer?: boolean } | null)?.medical_officer && !(data.staff as { left_on?: string | null } | null)?.left_on;
+  const accessTypes = [...new Set([...(((dbTypes ?? []) as unknown as string[]) || []), ...scopedHere.filter((t) => ["dean", "dept_head", "programme_coord"].includes(t)), ...(inHostel === true ? ["hostel"] : []), ...(transportTick ? ["transport_head"] : []), ...(medicalTick ? ["medical_officer"] : [])])];
   // Management first (0249): a governing position never picks up office powers from the staff record.
   const staffRole: StaffRole | null = baseStaffRole === "management" ? baseStaffRole
     : accessTypes.includes("governing") && baseStaffRole !== "principal" ? "management"
@@ -286,6 +290,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     isAdminScope: staffRole === "principal" || staffRole === "office",
     seesAll: staffRole === "principal" || staffRole === "office" || staffRole === "management",
     transportHead: accessTypes.includes("transport_head"),
+    medicalOfficer: accessTypes.includes("medical_officer"),
     isClassTeacher,
     navRole,
     school,
