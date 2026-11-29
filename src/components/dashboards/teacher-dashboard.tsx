@@ -39,7 +39,7 @@ export async function TeacherDashboard({ session }: { session: Session }) {
         { href: "/dashboard/announcements", label: t("dashboard.ctaPostNotice"), icon: AnnounceIcon },
       ]} />
 
-      <Suspense fallback={<PanelSkeleton height={190} />}><MyDayPanel /></Suspense>
+      {!session.school.higherEd && <Suspense fallback={<PanelSkeleton height={190} />}><MyDayPanel /></Suspense>}
       {myClass && <Suspense fallback={<PanelSkeleton height={150} />}><ClassSummaryPanel sectionId={myClass.id} /></Suspense>}
 
       {isScopedLead(session) && <DepartmentPanel session={session} />}
