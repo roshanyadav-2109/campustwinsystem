@@ -33,15 +33,15 @@ export async function requestCorrection(input: { studentId: number; date: string
   const supabase = await createClient();
   const { error } = await supabase.rpc("request_attendance_correction" as never, { p_student: input.studentId, p_date: input.date, p_period: input.period, p_subject: input.subjectId, p_reason: input.reason } as never);
   if (error) return { ok: false, error: clean(error) };
-  revalidatePath(PATH);
-  return { ok: true, message: "Sent to the teacher. You will be told the decision." };
+  revalidatePath(PATH); revalidatePath("/dashboard/attendance");
+  return { ok: true, message: input.period == null ? "Sent to the class teacher. You will be told the decision." : "Sent to the teacher. You will be told the decision." };
 }
 export async function decideCorrection(id: number, accept: boolean, note: string): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("decide_attendance_correction" as never, { p_id: id, p_accept: accept, p_note: note || null } as never);
   if (error) return { ok: false, error: clean(error) };
-  revalidatePath(PATH);
-  return { ok: true, message: accept ? "Corrected to present; the student is told." : "Declined; the student is told." };
+  revalidatePath(PATH); revalidatePath("/dashboard/attendance");
+  return { ok: true, message: accept ? "Corrected to present; the family is told." : "Declined; the family is told." };
 }
 
 // Set-up (colleges): a subject's parts, a section's lab batches, and who takes which part or batch.

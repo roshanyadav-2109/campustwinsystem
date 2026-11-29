@@ -6,7 +6,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { openRegistration, registerForSemester, setHold, approveSlips } from "@/app/dashboard/courses/semester-actions";
-import { setElectiveMode, allotElectives, confirmAllotment, type Unallotted } from "@/app/dashboard/courses/options-actions";
+import { setElectiveMode, allotElectives, confirmAllotment, waivePrerequisites, type Unallotted } from "@/app/dashboard/courses/options-actions";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
@@ -124,11 +124,13 @@ export function RegistrationDesk({ semesterId, sections, runs, semester, summer 
                 <td className={`px-2 py-1.5 tabular ${r.min_credits != null && Number(r.credits) < Number(r.min_credits) ? "text-down" : ""}`}>{Number(r.credits)}{r.min_credits != null && Number(r.credits) < Number(r.min_credits) ? ` (needs ${Number(r.min_credits)})` : ""}</td>
                 <td className="px-2 py-1.5">{r.groups_open > 0 ? <span className="text-[#7A4A00]">{r.groups_open} not chosen</span> : r.courses ? "chosen" : ""}</td>
                 <td className="px-2 py-1.5 text-[12px] text-ink-700">{[r.office_hold ? `Office: ${r.office_hold}` : "", ...r.holds.filter((h) => !h.startsWith("Office hold"))].filter(Boolean).join("; ")}
-                  {r.prereq_missing ? <span className="block text-[#7A4A00]">Prerequisite missing: {r.prereq_missing}{override ? "" : " (the office approves)"}</span> : null}</td>
+                  {r.prereq_missing ? <span className="block text-[#7A4A00]">Prerequisite missing: {r.prereq_missing}{override ? "" : " (the office approves)"}
+                    {runs && <Button size="sm" variant="ghost" disabled={pending || (hold[r.student_id] ?? "").trim().length < 3} title="Uses the reason typed in the box (for example lateral entry)"
+                      onClick={() => start(async () => done(await waivePrerequisites(semesterId, r.student_id, hold[r.student_id] ?? "")))}>Waive (reason in the box)</Button>}</span> : null}</td>
                 {runs && <td className="px-2 py-1.5"><span className="flex flex-wrap items-center gap-1">
                   {(r.status === "open" || r.status === "held") && <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => done(await registerForSemester(r.student_id, semesterId)))}>Register</Button>}
                   {r.office_hold ? <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => done(await setHold(semesterId, r.student_id, null)))}>Release hold</Button>
-                    : r.status !== "approved" && <><Input className="h-7 w-36 text-[12px]" aria-label={`Hold reason for ${r.student_name}`} placeholder="Hold reason" value={hold[r.student_id] ?? ""} onChange={(e) => setHoldText({ ...hold, [r.student_id]: e.target.value })} />
+                    : r.status !== "approved" && <><Input className="h-7 w-36 text-[12px]" aria-label={`Hold reason for ${r.student_name}`} placeholder={r.prereq_missing ? "Reason (hold or waiver)" : "Hold reason"} value={hold[r.student_id] ?? ""} onChange={(e) => setHoldText({ ...hold, [r.student_id]: e.target.value })} />
                       <Button size="sm" variant="ghost" disabled={pending || (hold[r.student_id] ?? "").trim().length < 3} onClick={() => start(async () => done(await setHold(semesterId, r.student_id, hold[r.student_id])))}>Hold</Button></>}
                 </span></td>}
               </tr>))}</tbody></table>

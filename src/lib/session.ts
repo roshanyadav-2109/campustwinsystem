@@ -157,7 +157,10 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const scopedHere = [...new Set(positions
     .filter((p) => p.title && (p.school_id === ((data as { active_campus_id: number | null }).active_campus_id ?? data.school_id) || (p.title.scope_level === "university" && !!hereUni && p.school?.university_id === hereUni)) && (["campus", "university"].includes(p.title.scope_level) || ["dean", "dept_head", "programme_coord"].includes(p.title.access_type)) && p.starts_on <= todayIST && (!p.ends_on || p.ends_on >= todayIST))
     .map((p) => p.title!.access_type))];
-  const accessTypes = [...new Set([...(((dbTypes ?? []) as unknown as string[]) || []), ...scopedHere.filter((t) => ["dean", "dept_head", "programme_coord"].includes(t))])];
+  // the Hostel menu: wardens, residents and their families (the database decides, app-wide one check, only where hostels are on)
+  const hostelOn = !!((data.school as { modules?: Record<string, boolean> | null } | null)?.modules?.hostel);
+  const { data: inHostel } = hostelOn && !["principal", "office"].includes(baseStaffRole ?? "") ? await supabase.rpc("in_hostel" as never) : { data: false };
+  const accessTypes = [...new Set([...(((dbTypes ?? []) as unknown as string[]) || []), ...scopedHere.filter((t) => ["dean", "dept_head", "programme_coord"].includes(t)), ...(inHostel === true ? ["hostel"] : [])])];
   const staffRole: StaffRole | null = baseStaffRole === "principal" ? baseStaffRole
     : accessTypes.some((t) => t === "head" || t === "deputy_head") ? "principal"
     : baseStaffRole === "office" ? baseStaffRole

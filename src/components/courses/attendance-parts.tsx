@@ -36,7 +36,7 @@ export function PartsTable({ rows, names, minimum }: { rows: PartRow[]; names: R
 }
 
 // The student's recent absences: "I was present" goes to the teacher; and the requests already sent.
-export function MyCorrections({ studentId, absences, sent }: { studentId: number; absences: Absence[]; sent: Correction[] }) {
+export function MyCorrections({ studentId, absences, sent, parent = false }: { studentId: number; absences: Absence[]; sent: Correction[]; parent?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [msg, setMsg] = useState<Msg>(null);
@@ -53,9 +53,9 @@ export function MyCorrections({ studentId, absences, sent }: { studentId: number
           <li key={key(a)} className="flex flex-wrap items-center gap-2">
             <span className="tabular">{dmy(a.on_date)}{a.period ? ` · P${a.period}` : ""}</span><span>{a.subject ?? "Day"}{a.component && a.component !== "theory" ? ` (${PART[a.component]})` : ""}</span>
             {waiting.has(key(a)) ? <span className="text-ink-500">correction asked</span> : open === key(a) ? <>
-              <Input className="h-8 w-72 text-[12px]" aria-label={`Why you were present on ${a.on_date}`} placeholder="What happened (you were present)" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <Input className="h-8 w-72 text-[12px]" aria-label={`Why ${parent ? "your child was" : "you were"} present on ${a.on_date}`} placeholder={parent ? "What happened (your child was present)" : "What happened (you were present)"} value={reason} onChange={(e) => setReason(e.target.value)} />
               <Button size="sm" disabled={pending || reason.trim().length < 3} onClick={() => start(async () => { const r = await requestCorrection({ studentId, date: a.on_date, period: a.period, subjectId: a.subject_id, reason }); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) { setOpen(null); setReason(""); router.refresh(); } })}>Send</Button></>
-              : <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => { setOpen(key(a)); setReason(""); }}>I was present</button>}
+              : <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => { setOpen(key(a)); setReason(""); }}>{parent ? "Was present" : "I was present"}</button>}
           </li>))}</ul>}
         {sent.length > 0 && <div className="border-t border-hair pt-2"><p className="font-medium text-ink-900">Corrections asked</p>
           <ul className="mt-1 space-y-0.5">{sent.map((c) => <li key={c.id}>{dmy(c.on_date)}{c.period ? ` · P${c.period}` : ""} {c.subject ?? ""}: <span className={c.status === "accepted" ? "text-up" : c.status === "declined" ? "text-down" : "text-ink-500"}>{c.status === "pending" ? "waiting" : c.status}{c.decision_note ? ` (${c.decision_note})` : ""}</span></li>)}</ul></div>}

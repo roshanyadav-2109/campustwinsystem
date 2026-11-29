@@ -28,7 +28,8 @@ export function FamilyPasses({ kids, passes }: { kids: { id: number; name: strin
         <label>Leaving<Input type="datetime-local" className="mt-1 h-8" aria-label="Leaving at" value={f.out} onChange={(e) => setF({ ...f, out: e.target.value })} /></label>
         <label>Back by<Input type="datetime-local" className="mt-1 h-8" aria-label="Back by" value={f.back} onChange={(e) => setF({ ...f, back: e.target.value })} /></label>
         <label className="flex-1">Reason<Input className="mt-1 h-8" aria-label="Reason for the pass" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></label>
-        <Button size="sm" disabled={pending || !f.out || !f.back || f.reason.trim().length < 3} onClick={() => start(async () => { const r = await askPass(f.child, f.kind, f.reason, fromLocal(f.out), fromLocal(f.back)); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) { setF({ ...f, reason: "", out: "", back: "" }); router.refresh(); } })}>Send to the warden</Button>
+        {f.kind === "outing" && f.out && f.back && f.out.slice(0, 10) !== f.back.slice(0, 10) && <p role="alert" className="w-full text-[12px] text-down">An outing comes back the same day. For a night away, choose Going home.</p>}
+        <Button size="sm" disabled={pending || !f.out || !f.back || f.reason.trim().length < 3 || (f.kind === "outing" && f.out.slice(0, 10) !== f.back.slice(0, 10))} onClick={() => start(async () => { const r = await askPass(f.child, f.kind, f.reason, fromLocal(f.out), fromLocal(f.back)); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) { setF({ ...f, reason: "", out: "", back: "" }); router.refresh(); } })}>Send to the warden</Button>
       </CardBody></Card>
       <Card><CardHeader title="Passes" /><CardBody className="p-0">{passes.length === 0 ? <p className="px-4 py-3 text-ink-500">No passes yet.</p> : (
         <table className="w-full"><tbody>{passes.map((p) => (
@@ -100,5 +101,27 @@ export function Wardens({ hostels, staff }: { hostels: { id: number; name: strin
             onChange={(e) => start(async () => { const r = await setWarden(h.id, e.target.value ? Number(e.target.value) : null); setMsg(r.ok ? { ok: true, text: "Warden saved; they can approve passes and take the roll." } : { ok: false, text: r.error }); router.refresh(); })}>
             <option value="">No warden</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>))}
     </CardBody></Card>
+  );
+}
+
+export type LateRow = { id: number; student_id: number; student_name: string; kind: string; out_at: string; back_by: string; returned_at: string | null; late_minutes: number; what: string };
+const late = (m: number) => (m >= 120 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
+
+// The warden: late returns (still out past the time given, outings not back by the end of their day, back late recently).
+export function LateReturns({ rows }: { rows: LateRow[] }) {
+  if (!rows.length) return null;
+  return (
+    <Card>
+      <CardHeader title={`Late returns (${rows.length})`} />
+      <CardBody className="p-0">
+        <table className="w-full text-[13px]"><tbody>{rows.map((r) => (
+          <tr key={r.id} className="border-t border-hair first:border-t-0">
+            <td className="px-4 py-1.5 font-medium">{r.student_name}</td>
+            <td className="px-4 py-1.5 text-ink-700">{r.kind === "home" ? "Home" : "Outing"}, due back {when(r.back_by)}</td>
+            <td className={`px-4 py-1.5 ${r.what === "back_late" ? "text-ink-700" : "font-medium text-down"}`}>
+              {r.what === "not_back_overnight" ? "Outing not back by the end of the day" : r.what === "not_back" ? "Not back yet" : `Back ${when(r.returned_at!)}`}, {late(r.late_minutes)} late</td>
+          </tr>))}</tbody></table>
+      </CardBody>
+    </Card>
   );
 }

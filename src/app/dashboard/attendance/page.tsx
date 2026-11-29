@@ -18,12 +18,17 @@ import type { AttStatus } from "@/app/dashboard/attendance/actions";
 
 import { numParam, strParam } from "@/lib/utils";
 import { guardTab } from "@/lib/access";
+import { createClient } from "@/lib/supabase/server";
+import { MyCorrections, CorrectionsInbox, type Absence, type Correction } from "@/components/courses/attendance-parts";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const num = numParam;
 const str = strParam;
 const statusStyle: Record<string, "up" | "down" | "watch" | "flat"> = { present: "up", absent: "down", late: "watch", leave: "flat", holiday: "flat" };
 const statusText: Record<"up" | "down" | "watch" | "flat", string> = { up: "text-up", down: "text-down", watch: "text-watch", flat: "text-muted" };
+
+// the date n days ago in India
+function daysAgoIST(n: number) { return new Date(Date.now() + 5.5 * 3600 * 1000 - n * 86400000).toISOString().slice(0, 10); }
 
 export default async function AttendancePage({ searchParams }: { searchParams: SP }) {
   const denied = await guardTab("/dashboard/attendance");
@@ -42,7 +47,19 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       studentId = num(sp.child) ?? children[0]?.id ?? null;
     }
     if (!studentId || !year) return <EmptyState title={t("common.noData")} />;
-    const att = await getStudentAttendance(studentId, year.id);
+    const since = daysAgoIST(15);
+    const supabase = await createClient();
+    const [att, { data: absData }, { data: corrData }] = await Promise.all([
+      getStudentAttendance(studentId, year.id),
+      // students raise lecture corrections on Lectures; here the whole days (and, for families, lectures too)
+      (session.role === "guardian"
+        ? supabase.from("attendance_record").select("on_date, period, subject_id, component, subject:subject_id(name)" as "on_date").eq("student_id", studentId).eq("status", "absent").gte("on_date", since)
+        : supabase.from("attendance_record").select("on_date, period, subject_id, component, subject:subject_id(name)" as "on_date").eq("student_id", studentId).eq("status", "absent").is("period", null).gte("on_date", since))
+        .order("on_date", { ascending: false }).limit(60),
+      supabase.from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note, subject:subject_id(name)").eq("student_id", studentId).order("created_at", { ascending: false }).limit(30),
+    ]);
+    const absences = ((absData ?? []) as unknown as (Omit<Absence, "subject"> & { subject: { name: string } | null })[]).map((a) => ({ ...a, subject: a.subject?.name ?? null }));
+    const sent = ((corrData ?? []) as unknown as (Omit<Correction, "subject"> & { subject: { name: string } | null })[]).map((c) => ({ ...c, subject: c.subject?.name ?? null }));
     return (
       <div>
         <PageHeader title={t("attendance.title")} />
@@ -79,6 +96,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
             </CardBody>
           </Card>
         </div>
+        {(absences.length > 0 || sent.length > 0) && <div className="mt-5"><MyCorrections key={studentId} studentId={studentId} absences={absences} sent={sent} parent={session.role === "guardian"} /></div>}
       </div>
     );
   }
@@ -157,13 +175,20 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   const canMark = ctIds.has(section.id);
   const date = str(sp.date) ?? (await getLatestAttendanceDate(section.id)) ?? new Date().toISOString().slice(0, 10);
 
-  const [roster, initialMap, summaryMap, onLeave, holidayName] = await Promise.all([
+  const supabase = await createClient();
+  const [roster, initialMap, summaryMap, onLeave, holidayName, { data: corrData }] = await Promise.all([
     getSectionStudents(section.id, yearId),
     getDateAttendance(section.id, date),
     getSectionAttendanceSummary(section.id, yearId),
     getApprovedLeaveIds(section.id, date),
     getHolidayFor(section.id, date),
+    // whole-day corrections asked by students or parents, for the class teacher (lecture ones are on Lectures)
+    canMark
+      ? supabase.from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note, by_parent, student:student_id(full_name)").eq("section_id", section.id).eq("status", "pending").is("period", null).order("created_at").limit(100)
+      : Promise.resolve({ data: [] }),
   ]);
+  const inbox = ((corrData ?? []) as unknown as (Omit<Correction, "student"> & { by_parent: boolean; student: { full_name: string } | null })[])
+    .map((c) => ({ ...c, subject: null, student: `${c.student?.full_name ?? ""}${c.by_parent ? " (asked by the parent)" : ""}` }));
   const initial: Record<number, AttStatus> = {};
   for (const [k, v] of initialMap) if (v !== "holiday") initial[k] = v as AttStatus;
   const summary: Record<number, { pct: number; present: number; total: number }> = {};
@@ -174,6 +199,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       <PageHeader title={t("attendance.title")}
         description={canMark ? undefined : t("x.attViewOnly")} />
       <ScopeBar years={scope.years} sections={sections} yearId={yearId} sectionId={section.id} date={date} />
+      {inbox.length > 0 && <div className="mb-4"><CorrectionsInbox rows={inbox} /></div>}
       <AttendanceBoard key={`${section.id}-${date}`} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} readOnly={!canMark} />
     </div>
   );

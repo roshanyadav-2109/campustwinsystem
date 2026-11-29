@@ -37,3 +37,10 @@ export async function confirmAllotment(semesterId: number, confirm: boolean): Pr
   revalidatePath(PATH);
   return { ok: true, message: confirm ? "Allotment confirmed. Change single students by choosing for them." : "Allotment reopened." };
 }
+export async function waivePrerequisites(semesterId: number, studentId: number, reason: string): Promise<R> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("waive_missing_prerequisites" as never, { p_semester: semesterId, p_student: studentId, p_reason: reason.trim() } as never);
+  if (error) return { ok: false, error: clean(error, "Could not waive.") };
+  revalidatePath(PATH);
+  return { ok: true, message: `${Number(data ?? 0)} prerequisite${Number(data ?? 0) === 1 ? "" : "s"} waived; the slip can be approved.` };
+}

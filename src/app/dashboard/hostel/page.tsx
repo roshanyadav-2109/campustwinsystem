@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
 import { getMyChildren } from "@/lib/data/analytics";
 import { HostelDesk, type HostelView } from "@/components/operations/operations";
-import { FamilyPasses, WardenPasses, RollCall, Wardens, type PassRow } from "@/components/hostel/passes";
+import { FamilyPasses, WardenPasses, RollCall, Wardens, LateReturns, type PassRow, type LateRow } from "@/components/hostel/passes";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -45,8 +45,12 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
     </div>);
   let body: React.ReactNode = null;
   if (view === "passes") {
-    const { data } = await supabase.rpc("hostel_open_passes" as never, { p_hostel: hostelId } as never);
-    body = <WardenPasses passes={((data ?? []) as unknown as (PassRow & { student_name: string })[]).map((x) => ({ ...x, student: { full_name: x.student_name } }))} />;
+    const [{ data }, { data: late }] = await Promise.all([
+      supabase.rpc("hostel_open_passes" as never, { p_hostel: hostelId } as never),
+      supabase.rpc("hostel_late_returns" as never, { p_hostel: hostelId } as never),
+    ]);
+    body = <><LateReturns rows={(late ?? []) as unknown as LateRow[]} />
+      <WardenPasses passes={((data ?? []) as unknown as (PassRow & { student_name: string })[]).map((x) => ({ ...x, student: { full_name: x.student_name } }))} /></>;
   } else if (view === "roll") {
     const asked = one(sp.day) ?? "";
     const day = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : today();
