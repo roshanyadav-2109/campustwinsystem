@@ -51,7 +51,6 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/admissions", icon: AdmissionsIcon, labelKey: "nav.admissions", roles: ["principal", "office"], module: "admissions", group: "students" },
   { href: "/dashboard/hr", icon: StaffHrIcon, labelKey: "nav.hr", roles: ["subject_teacher", "class_teacher", "principal", "office"], module: "hr", group: "staff" },
   { href: "/dashboard/leave", icon: LeaveIcon, labelKey: "nav.leave", roles: ["student", "guardian", "class_teacher"], group: "students" },
-  { href: "/dashboard/staff-attendance", icon: AttendanceIcon, labelKey: "nav.staffAttendance", roles: ["principal", "office"], group: "staff" },
   { href: "/dashboard/substitutions", icon: AllotmentIcon, labelKey: "nav.substitutions", roles: ["principal", "office"], group: "staff" },
   { href: "/dashboard/front-desk", icon: AnnounceIcon, labelKey: "nav.frontDesk", roles: ["principal", "office"], group: "campus" },
   { href: "/dashboard/front-desk", icon: AnnounceIcon, labelKey: "nav.pickupHealth", roles: ["guardian"], group: "students" },

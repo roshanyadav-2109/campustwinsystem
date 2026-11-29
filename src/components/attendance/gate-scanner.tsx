@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
-import { scanCard } from "@/app/dashboard/staff-attendance/actions";
+import { scanCard } from "@/app/dashboard/gate-scan/actions";
 
 type Hit = { at: string; ok: boolean; message: string; student: string | null; cls: string | null; photo?: string | null };
 type Detector = { detect: (s: CanvasImageSource) => Promise<{ rawValue: string }[]> };
