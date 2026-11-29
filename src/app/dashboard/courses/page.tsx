@@ -10,6 +10,8 @@ import { MySemesterRegistration, RegistrationDesk, type MyReg, type SectionCount
 import { getMyChildren } from "@/lib/data/analytics";
 import { RegistrationSlip } from "@/components/courses/registration-slip";
 import { RegistrationReports, type ReportRow, type CourseCount } from "@/components/courses/registration-reports";
+import { RepeatAndWithdraw, CourseChangeDesk, type CourseChanges, type ChangeRules } from "@/components/courses/repeat-withdraw";
+import type { ChangeRow } from "@/app/dashboard/courses/repeat-actions";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -27,10 +29,12 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   // parents: each child's semester registration (they may register for them)
   if (session?.role === "guardian") {
     const kids = await getMyChildren();
-    const regs = await Promise.all(kids.map(async (k) => ({ k, r: (await supabase.rpc("my_semester_registration" as never, { p_student: k.id, p_semester: s.id } as never)).data as unknown as MyReg | null })));
+    const regs = await Promise.all(kids.map(async (k) => ({ k, r: (await supabase.rpc("my_semester_registration" as never, { p_student: k.id, p_semester: s.id } as never)).data as unknown as MyReg | null,
+      ch: (await supabase.rpc("course_changes" as never, { p_student: k.id, p_semester: s.id } as never)).data as unknown as CourseChanges | null })));
     const shown = regs.filter((x) => x.r);
     return (<div className="space-y-4"><PageHeader title="Semester registration" description="Your children's registration for this semester. You can register for them; electives are chosen by the student." />
-      {shown.length === 0 ? <EmptyState art="nothing-yet" title="No semester registration open" /> : shown.map(({ k, r }) => <MySemesterRegistration key={k.id} semesterId={s.id} studentId={k.id} reg={r!} name={k.full_name} />)}</div>);
+      {shown.length === 0 ? <EmptyState art="nothing-yet" title="No semester registration open" /> : shown.map(({ k, r }) => <MySemesterRegistration key={k.id} semesterId={s.id} studentId={k.id} reg={r!} name={k.full_name} />)}
+      {regs.map(({ k, ch }) => ch ? <RepeatAndWithdraw key={`ch-${k.id}`} semesterId={s.id} studentId={k.id} data={ch} /> : null)}</div>);
   }
   if (session?.role === "student" && session.studentId) {
     const { data: mine } = await supabase.rpc("student_semester" as never, { p_student: session.studentId, p_semester: s.id } as never);
@@ -46,10 +50,12 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     for (const x of (prefData.data ?? []) as unknown as { programme_course_id: number; elective_group: string }[]) (prefs[x.elective_group] ??= []).push(x.programme_course_id);
     const rejected = ((rej.data ?? []) as unknown as { drop_reason: string | null; pc: { course: { code: string; name: string } } }[]).map((r) => ({ course: `${r.pc.course.code} ${r.pc.course.name}`, reason: r.drop_reason }));
     const reg = new Map(((regs.data ?? []) as unknown as { programme_course_id: number; status: string }[]).map((r) => [r.programme_course_id, r.status]));
-    const [{ data: used }, { data: regData }] = await Promise.all([
+    const [{ data: used }, { data: regData }, { data: chData }] = await Promise.all([
       supabase.rpc("course_seat_usage" as never, { p_semester: s.id } as never),
       supabase.rpc("my_semester_registration" as never, { p_student: session.studentId, p_semester: s.id } as never),
+      supabase.rpc("course_changes" as never, { p_student: session.studentId, p_semester: s.id } as never),
     ]);
+    const changes = (chData ?? null) as unknown as CourseChanges | null;
     const semReg = (regData ?? null) as unknown as MyReg | null;
     // seats left: the course's shared limit across programmes when it has one, else this programme's own
     const usage = new Map(((used ?? []) as unknown as { programme_course_id: number; used: number; shared_used: number | null; shared_limit: number | null }[]).map((u) => [u.programme_course_id, u]));
@@ -76,6 +82,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
         {semReg && <MySemesterRegistration semesterId={s.id} studentId={session.studentId} reg={semReg} />}
         {rejected.length > 0 && <div className="rounded-sm border border-down bg-white px-3 py-2 text-[13px] text-down">{rejected.map((r, i) => <p key={i}>{r.course}: not approved{r.reason ? ` (${r.reason})` : ""}. You can choose again.</p>)}</div>}
         {!needsReg && <MyCourses semesterId={s.id} studentId={session.studentId} courses={courses} locked={semReg?.status === "approved"} mode={s.elective_mode ?? "choose"} prefs={prefs} allotted={!!s.electives_allotted_at} />}
+        {!needsReg && changes && <RepeatAndWithdraw semesterId={s.id} studentId={session.studentId} data={changes} />}
       </div>
     );
   }
@@ -83,10 +90,26 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   const runs = isExamsDept(session);
   const { data: secData } = await supabase.rpc("semester_registration_sections" as never, { p_semester: s.id } as never);
   const sectionCounts = (secData ?? []) as unknown as SectionCount[];
-  const tab = one(sp.tab) === "electives" ? "electives" : one(sp.tab) === "reports" ? "reports" : one(sp.tab) === "semester" || runs || sectionCounts.length ? "semester" : "electives";
+  const tab = one(sp.tab) === "electives" ? "electives" : one(sp.tab) === "reports" ? "reports" : one(sp.tab) === "changes" ? "changes" : one(sp.tab) === "semester" || runs || sectionCounts.length ? "semester" : "electives";
   const tabs = (
-    <div className="flex flex-wrap gap-1.5">{([["semester", "Semester registration"], ["electives", "Electives and approvals"], ["reports", "Reports"]] as const).map(([k, l]) => (
+    <div className="flex flex-wrap gap-1.5">{([["semester", "Semester registration"], ["electives", "Electives and approvals"], ["reports", "Reports"], ["changes", "Withdrawals and repeats"]] as const).map(([k, l]) => (
       <Link key={k} href={`?tab=${k}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${tab === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}</div>);
+  if (tab === "changes") {
+    const [{ data: rules }, { data: list }] = await Promise.all([
+      supabase.rpc("course_change_rules" as never),
+      supabase.rpc("course_changes_list" as never, { p_semester: s.id } as never),
+    ]);
+    const canSet = runs || session?.staffRole === "office" || !!session?.isAdminScope;
+    const rows = (list ?? []) as unknown as ChangeRow[];
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Course registration" description="Students withdrawing from a course (W on the grade card) and taking failed courses again with a junior section. Both stay off until set here." />
+        {tabs}
+        {rules && (canSet || rows.length) ? <CourseChangeDesk rules={rules as unknown as ChangeRules} rows={rows} canSet={canSet} />
+          : <EmptyState art="nothing-yet" title="No withdrawals or repeats this semester" />}
+      </div>
+    );
+  }
   if (tab === "reports") {
     const [{ data: rep }, { data: cc }] = await Promise.all([
       supabase.rpc("registration_report" as never, { p_semester: s.id } as never),

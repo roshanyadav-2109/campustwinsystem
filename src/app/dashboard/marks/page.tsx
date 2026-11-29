@@ -7,6 +7,7 @@ import { MarksEntry } from "@/components/marks/marks-entry";
 import { NewExamButton } from "@/components/marks/new-exam-button";
 import { MarksSheet } from "@/components/marks/marks-sheet";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
+import { createClient } from "@/lib/supabase/server";
 import { getAssessments, getAssessmentMarks } from "@/lib/data/marks";
 
 import { numParam } from "@/lib/utils";
@@ -48,10 +49,16 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
   const assessmentId = num(sp.assessment) ?? assessments.at(-1)?.id ?? null;
   const assessment = assessments.find((a) => a.id === assessmentId) ?? null;
 
-  const [roster, marksMap] = await Promise.all([
+  const [sectionRoster, marksMap, repeatersRes] = await Promise.all([
     getSectionStudents(section.id, yearId),
     assessment ? getAssessmentMarks(assessment.id) : Promise.resolve(new Map()),
+    // students of senior sections taking this course again with this section (colleges)
+    yearId === scope.currentYearId && subjectId ? (await createClient()).rpc("section_repeaters" as never, { p_section: section.id, p_subject: subjectId } as never) : Promise.resolve({ data: [] }),
   ]);
+  const repeaters = ((repeatersRes.data ?? []) as unknown as { student_id: number; student_name: string; admission_no: string; own_section: string | null }[])
+    .filter((r) => !sectionRoster.some((s) => s.id === r.student_id))
+    .map((r) => ({ id: r.student_id, name: `${r.student_name} (taking again${r.own_section ? `, ${r.own_section}` : ""})`, admissionNo: r.admission_no, roll: null as number | null }));
+  const roster = [...sectionRoster, ...repeaters];
   const initial: Record<number, { marks: number | null; absent: boolean; exempt?: boolean }> = {};
   for (const [k, v] of marksMap) initial[k] = v;
 

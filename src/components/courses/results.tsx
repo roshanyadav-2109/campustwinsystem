@@ -146,7 +146,7 @@ export function MyResults({ cards, verifyBase, signers, studentId, open = [], wi
                 const asked = requested.filter((r) => r.result_id === x.result_id);
                 return (
                   <tr key={x.code} className="border-t border-hair first:border-t-0"><td className="py-1 pr-3 font-medium">{x.code}</td><td className="pr-3">{x.name}</td><td className="pr-3 tabular">{n(x.credits)} cr</td>
-                    <td className={`pr-3 ${x.passed ? "" : "text-down"}`}>{x.grade === "Ab" ? "Absent" : x.grade}{x.grace ? <span className="text-[11px] text-ink-500"> (grace {n(x.grace)})</span> : null}</td><td className="pr-3 tabular">{n(x.point)}</td>
+                    <td className={`pr-3 ${x.passed ? "" : "text-down"}`}>{x.grade === "Ab" ? "Absent" : x.grade === "W" ? "W (withdrawn)" : x.grade}{x.grace ? <span className="text-[11px] text-ink-500"> (grace {n(x.grace)})</span> : null}</td><td className="pr-3 tabular">{n(x.point)}</td>
                     <td className="py-1 text-right">
                       {asked.filter((a) => a.status !== "withdrawn").map((a) => (
                         <span key={a.id} className="block text-[12px] text-ink-700">
@@ -155,7 +155,7 @@ export function MyResults({ cards, verifyBase, signers, studentId, open = [], wi
                           {a.note ? ` (${a.note})` : ""}
                           {a.status === "requested" && studentId ? <Button size="sm" variant="ghost" disabled={pending} aria-label={`Withdraw ${a.kind} of ${x.code}`} onClick={() => act(() => withdrawRevaluation(a.id))}>Withdraw</Button> : null}
                         </span>))}
-                      {studentId && windowOpen && x.grade !== "Ab" && !asked.some((a) => a.status === "requested") ? (
+                      {studentId && windowOpen && x.grade !== "Ab" && x.grade !== "W" && !asked.some((a) => a.status === "requested") ? (
                         confirming === `${x.result_id}` ? (
                           <span className="inline-flex flex-wrap gap-1">
                             {!asked.some((a) => a.kind === "revaluation" && a.status !== "withdrawn") && <Button size="sm" disabled={pending} aria-label={`Confirm revaluation of ${x.code}`} onClick={() => { setConfirming(null); act(() => requestRevaluation(x.result_id, "revaluation")); }}>Confirm revaluation{revalFee ? ` (Rs ${n(revalFee)})` : ""}</Button>}
