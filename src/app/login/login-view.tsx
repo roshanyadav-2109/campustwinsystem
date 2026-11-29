@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- static brand wordmark from /public */
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
 import { SchoolEmblem } from "@/components/brand";
 import type { Brand } from "@/lib/brand-server";
@@ -36,7 +36,6 @@ function Spinner() {
 // and colour; on the console host it carries the CampusTwin mark. Same layout.
 export function LoginView({ brand, owner = false, demo = false }: { brand: Brand; owner?: boolean; demo?: boolean }) {
   const t = useT();
-  const router = useRouter();
   const params = useSearchParams();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState(false);
@@ -45,8 +44,8 @@ export function LoginView({ brand, owner = false, demo = false }: { brand: Brand
     setBusy(em); setError(false);
     const r = await demoSignIn(em);
     if (!r.ok) { setError(true); setBusy(null); return; }
-    router.push(safeNext(params.get("next")));
-    router.refresh();
+    // one full page load: push + refresh built the dashboard twice (about 30 ms of Worker CPU each on the free plan)
+    window.location.assign(safeNext(params.get("next"))); // eslint-disable-line @next/next/no-location-assign-relative-destination
   }
   function google() {
     setBusy("google");
