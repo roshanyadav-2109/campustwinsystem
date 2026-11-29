@@ -41,6 +41,14 @@ function fromSaved(q: QuestionIn): QDraft {
 }
 
 // The teacher's builder, laid out like a form: a card per question, settings in groups.
+// a grid's keys are per row: when rows are added or removed, each key follows its row's text; while a row is being
+// retyped (same number of rows) keys stay by position
+function gridKeysForRows(before: string, after: string, keys: number[]): number[] {
+  const a = before.split("\n").map((x) => x.trim()).filter(Boolean), b = after.split("\n").map((x) => x.trim()).filter(Boolean);
+  if (a.length === b.length) return keys;
+  return b.map((row) => { const j = a.indexOf(row); return j >= 0 ? keys[j] : (undefined as unknown as number); });
+}
+
 export function TestBuilder({ pairs, initial, survey = false, zones = [], staff = [] }: { pairs: Pair[]; initial?: (Initial & { kind?: string; anonymous?: boolean; location_mode?: string; zone_ids?: number[]; invigilators?: number[] }) | null;
   survey?: boolean; zones?: { id: number; name: string; radius_m: number }[]; staff?: { id: number; name: string }[] }) {
   const subjects = [...new Map(pairs.map((p) => [p.subject_id, p.subject])).entries()];
@@ -216,15 +224,16 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                         onChange={(e) => setQ(q.key, { correct: q.kind === "multi" ? (e.target.checked ? [...q.correct, k] : q.correct.filter((x) => x !== k)) : [k] })} /> : <span className="w-3 text-ink-300">{q.kind === "multi" ? "□" : "○"}</span>}
                       <Input className={`h-8 flex-1 ${q.correct.includes(k) ? "border-up" : ""}`} aria-label={`Question ${i + 1} choice ${k + 1}`} disabled={locked} placeholder={`Choice ${k + 1}`} value={o}
                         onChange={(e) => setQ(q.key, { options: q.options.map((x, j) => (j === k ? e.target.value : x)) })}
-                        onKeyDown={(e) => { if (e.key === "Enter" && !locked) { e.preventDefault(); setQ(q.key, { options: [...q.options.slice(0, k + 1), "", ...q.options.slice(k + 1)], correct: q.correct.map((c) => (c > k ? c + 1 : c)) }); } }}
-                        onPaste={(e) => { const t = e.clipboardData.getData("text"); if (t.includes("\n") && !locked) { e.preventDefault(); const lines = t.split(/\r?\n/).map((x) => x.trim()).filter(Boolean); setQ(q.key, { options: [...q.options.slice(0, k), ...lines, ...q.options.slice(k + 1)], correct: [] }); } }} />
-                      {!locked && q.options.length > 2 && <button type="button" aria-label={`Remove choice ${k + 1}`} className="px-1 text-ink-500 hover:text-down" onClick={() => setQ(q.key, { options: q.options.filter((_, j) => j !== k), correct: q.correct.filter((c) => c !== k).map((c) => (c > k ? c - 1 : c)) })}>×</button>}
+                        onKeyDown={(e) => { if (e.key === "Enter" && !locked) { e.preventDefault(); setQ(q.key, { options: [...q.options.slice(0, k + 1), "", ...q.options.slice(k + 1)], correct: q.correct.map((c) => (c > k ? c + 1 : c)), gcorrect: q.gcorrect.map((c) => (c != null && c > k ? c + 1 : c)) }); } }}
+                        onPaste={(e) => { const t = e.clipboardData.getData("text"); if (t.includes("\n") && !locked) { e.preventDefault(); const lines = t.split(/\r?\n/).map((x) => x.trim()).filter(Boolean); setQ(q.key, { options: [...q.options.slice(0, k), ...lines, ...q.options.slice(k + 1)], correct: [], gcorrect: [] }); } }} />
+                      {!locked && q.options.length > 2 && <button type="button" aria-label={`Remove choice ${k + 1}`} className="px-1 text-ink-500 hover:text-down" onClick={() => setQ(q.key, { options: q.options.filter((_, j) => j !== k), correct: q.correct.filter((c) => c !== k).map((c) => (c > k ? c - 1 : c)),
+                        gcorrect: q.gcorrect.map((c) => (c == null || c === k ? (undefined as unknown as number) : c > k ? c - 1 : c)) })}>×</button>}
                     </div>))}
                   {!locked && <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => setQ(q.key, { options: [...q.options, ""] })}>Add a choice</button>}
                   <p className="text-[12px] text-ink-500">{isSurvey || q.kind === "grid" ? "" : `Tick the correct ${q.kind === "multi" ? "choices" : "choice"}. `}Paste a list to add several at once.</p>
                 </div>}
                 {q.kind === "grid" && <div className="space-y-1.5">
-                  <label className="block">Rows, one per line<Textarea className="mt-1" rows={3} aria-label={`Question ${i + 1} rows`} disabled={locked} placeholder={"run\nhappy"} value={q.rows} onChange={(e) => setQ(q.key, { rows: e.target.value })} /></label>
+                  <label className="block">Rows, one per line<Textarea className="mt-1" rows={3} aria-label={`Question ${i + 1} rows`} disabled={locked} placeholder={"run\nhappy"} value={q.rows} onChange={(e) => setQ(q.key, { rows: e.target.value, gcorrect: gridKeysForRows(q.rows, e.target.value, q.gcorrect) })} /></label>
                   {!isSurvey && q.rows.split("\n").map((x) => x.trim()).filter(Boolean).length > 0 && <div className="overflow-x-auto"><table className="text-[12px]"><thead><tr><th />{q.options.map((o, c) => <th key={c} className="px-2 font-normal text-ink-700">{o || `Column ${c + 1}`}</th>)}</tr></thead>
                     <tbody>{q.rows.split("\n").map((x) => x.trim()).filter(Boolean).map((row, r) => (
                       <tr key={r}><td className="pr-2">{row}</td>{q.options.map((_, c) => <td key={c} className="px-2 text-center"><input type="radio" disabled={locked} name={`grid-${q.key}-${r}`} aria-label={`Row ${r + 1} correct column ${c + 1}`} checked={q.gcorrect[r] === c}

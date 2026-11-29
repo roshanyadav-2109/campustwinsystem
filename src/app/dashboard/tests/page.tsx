@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { TestBuilder, TakeTest, Review, TestSummary, ResultsCsv, TestMonitor, type Pair } from "@/components/tests/tests";
+import { SendToCampuses, UniversitySummary, CampusCopySettings, InvigilatorPicker } from "@/components/tests/university-tests";
+import type { CampusRow, UniSummaryRow } from "@/app/dashboard/tests/university-actions";
 import { isExamsDept } from "@/lib/roles";
 import { when } from "@/lib/when";
 
@@ -55,8 +57,41 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   const pairs: Pair[] = [...new Map(((al ?? []) as unknown as { section_id: number; subject_id: number; section: { name: string; class: { name: string } | null } | null; subject: { name: string } | null }[])
     .map((r) => [`${r.section_id}:${r.subject_id}`, { section_id: r.section_id, subject_id: r.subject_id, label: `${r.section?.class?.name ?? ""}-${r.section?.name ?? ""}`, subject: r.subject?.name ?? "" }])).values()];
   const edit = Number(one(sp.edit)) || 0, results = Number(one(sp.results)) || 0, attempt = Number(one(sp.attempt)) || 0;
-  const { data: mine } = await supabase.rpc("my_set_tests" as never);
+  const [{ data: mine }, { data: uniData }, { data: originData }] = await Promise.all([
+    supabase.rpc("my_set_tests" as never), supabase.rpc("university_tests" as never), supabase.rpc("campus_test_origins" as never)]);
+  // university-wide tests: those this person sends to campuses, and this campus's copies of them
+  const uniIds = new Set(((uniData ?? []) as unknown as { id: number }[]).map((x) => x.id));
+  const origins = new Map(((originData ?? []) as unknown as { test_id: number; university: string | null; from_campus: string; opens_at: string; closes_at: string; location_mode: string;
+    my_opens: string; my_closes: string; my_location: string; my_zones: number[]; published: boolean }[]).map((x) => [x.test_id, x]));
+  const runsCampus = isExamsDept(session) || session.isAdminScope;
   const tests = (mine ?? []) as unknown as { id: number; title: string; subject: string; sections: string; opens_at: string; closes_at: string; published: boolean; attempts: number; to_mark: number; my_role: string; location_mode: string; kind: string; anonymous: boolean }[];
+  const back = <Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] hover:underline">Back to tests</Link>;
+  const send = Number(one(sp.send)) || 0, uni = Number(one(sp.uni)) || 0, campusCopy = Number(one(sp.campus)) || 0, invigilate = Number(one(sp.invigilate)) || 0;
+  if (send || uni) {
+    const id = send || uni;
+    const t = tests.find((x) => x.id === id);
+    if (!t || !uniIds.has(id)) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">Only the university sends this test to campuses.</p></div>);
+    const [{ data: cs }, { data: sm }] = await Promise.all([supabase.rpc("test_campuses" as never, { p_test: id } as never), supabase.rpc("university_test_summary" as never, { p_test: id } as never)]);
+    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} · ${when(t.opens_at)} to ${when(t.closes_at)}`} />{back}
+      <div className="flex gap-1.5">{[["send", "Send to campuses"], ["uni", "All campuses"]].map(([k, l]) => (
+        <Link key={k} href={`?${k}=${id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${(k === "send" ? send : uni) ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}</div>
+      {send ? <SendToCampuses testId={id} campuses={(cs ?? []) as unknown as CampusRow[]} /> : <UniversitySummary title={t.title} rows={(sm ?? []) as unknown as UniSummaryRow[]} />}</div>);
+  }
+  if (campusCopy) {
+    const t = tests.find((x) => x.id === campusCopy), o = origins.get(campusCopy);
+    if (!t || !o || !runsCampus) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">The campus&apos;s examinations department sets this test.</p></div>);
+    const { data: z } = await supabase.rpc("list_geo_zones" as never);
+    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} · ${t.sections}`} />{back}
+      <CampusCopySettings testId={t.id} from={o.university ?? o.from_campus} opens={o.my_opens} closes={o.my_closes} uniOpens={o.opens_at} uniCloses={o.closes_at} location={o.my_location} uniLocation={o.location_mode}
+        zoneIds={o.my_zones ?? []} zones={((z ?? []) as unknown as { id: number; name: string; radius_m: number; active?: boolean }[]).filter((x) => x.active !== false)} published={o.published} /></div>);
+  }
+  if (invigilate) {
+    const t = tests.find((x) => x.id === invigilate);
+    if (!t || !(runsCampus || t.my_role === "setter")) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">The examinations department or the test&apos;s teacher picks invigilators.</p></div>);
+    const [{ data: ids }, { data: st }] = await Promise.all([supabase.rpc("test_invigilator_ids" as never, { p_test: t.id } as never), supabase.from("staff").select("id, full_name").order("full_name").limit(1000)]);
+    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} · ${t.sections} · ${when(t.opens_at)} to ${when(t.closes_at)}`} />{back}
+      <InvigilatorPicker testId={t.id} initial={((ids ?? []) as unknown as number[]).map(Number)} staff={((st ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} /></div>);
+  }
   const watch = Number(one(sp.monitor)) || 0;
   if (watch) {
     const t = tests.find((x) => x.id === watch);
@@ -111,10 +146,13 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
       <Card><CardHeader title="Your tests" /><CardBody className="p-0">{tests.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No tests yet.</p> : (
         <table className="w-full text-[13px]"><tbody>{tests.map((t) => (
           <tr key={t.id} className="border-t border-hair first:border-t-0">
-            <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey{t.anonymous ? ", anonymous" : ""}</span>}{t.my_role === "invigilator" && <span className="ml-1.5 text-[12px] text-[#0F6CBD]">you invigilate</span>}<span className="block text-[12px] text-ink-500">{t.subject} · {t.sections} · {when(t.opens_at)} to {when(t.closes_at)}</span></td>
+            <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey{t.anonymous ? ", anonymous" : ""}</span>}{t.my_role === "invigilator" && <span className="ml-1.5 text-[12px] text-[#0F6CBD]">you invigilate</span>}{origins.get(t.id) && <span className="ml-1.5 text-[12px] text-[#0F6CBD]">from {origins.get(t.id)!.university ?? origins.get(t.id)!.from_campus}</span>}{uniIds.has(t.id) && <span className="ml-1.5 text-[12px] text-ink-500">university test</span>}<span className="block text-[12px] text-ink-500">{t.subject} · {t.sections} · {when(t.opens_at)} to {when(t.closes_at)}</span></td>
             <td className="px-2 py-2">{t.published ? <span className="text-up">published</span> : <span className="text-ink-500">draft</span>}</td>
             <td className="px-2 py-2 tabular">{t.attempts} submitted{t.to_mark ? `, ${t.to_mark} to mark` : ""}</td>
-            <td className="px-4 py-2 text-right">{t.my_role === "setter" && <><Link href={`?edit=${t.id}`} className="text-[#0F6CBD] hover:underline">Edit</Link> · <Link href={`?results=${t.id}`} className="text-[#0F6CBD] hover:underline">Results</Link> · </>}
+            <td className="px-4 py-2 text-right">{t.my_role === "setter" && <>{!origins.has(t.id) && <><Link href={`?edit=${t.id}`} className="text-[#0F6CBD] hover:underline">Edit</Link> · </>}<Link href={`?results=${t.id}`} className="text-[#0F6CBD] hover:underline">Results</Link> · </>}
+              {uniIds.has(t.id) && <><Link href={`?send=${t.id}`} className="text-[#0F6CBD] hover:underline">Send to campuses</Link> · <Link href={`?uni=${t.id}`} className="text-[#0F6CBD] hover:underline">All campuses</Link> · </>}
+              {origins.has(t.id) && runsCampus && <><Link href={`?campus=${t.id}`} className="text-[#0F6CBD] hover:underline">Set for this campus</Link> · </>}
+              {(runsCampus || t.my_role === "setter") && <><Link href={`?invigilate=${t.id}`} className="text-[#0F6CBD] hover:underline">Invigilators</Link> · </>}
               <Link href={`?monitor=${t.id}`} className="text-[#0F6CBD] hover:underline">{t.my_role === "exams" ? "Summary" : "Watch"}</Link></td>
           </tr>))}</tbody></table>)}</CardBody></Card>
     </div>
