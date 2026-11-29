@@ -1,4 +1,5 @@
 "use client";
+import { TalkUnreadBadge } from "@/components/talk/unread-badge";
 import { useEffect, useState } from "react";
 import { setPdfSchool } from "@/lib/pdf";
 import Link from "@/components/ui/hover-link";
@@ -45,6 +46,7 @@ export function AppShell({
   university,
   unread = 0,
   talkName = null,
+  talkHref = null,
   children,
 }: {
   name: string;
@@ -61,6 +63,8 @@ export function AppShell({
   unread?: number;
   /** The institution's TALK forum name ("TALK SNU"), shown for the TALK menu item. */
   talkName?: string | null;
+  /** TALK's own address, where the menu item goes (null: /dashboard/talk). */
+  talkHref?: string | null;
   children: React.ReactNode;
 }) {
   const bName = brand?.name || SCHOOL.name;
@@ -130,7 +134,7 @@ export function AppShell({
               return (
                 <Link
                   key={item.href + item.labelKey}
-                  href={item.href}
+                  href={item.labelKey === "nav.talk" && talkHref ? talkHref : item.href}
                   onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
@@ -145,6 +149,7 @@ export function AppShell({
                   )}
                   <Icon size={20} active={active} />
                   {item.labelKey === "nav.talk" && talkName ? talkName : t(item.labelKey)}
+                  {item.labelKey === "nav.talk" && talkName && <TalkUnreadBadge />}
                 </Link>
               );
             })}

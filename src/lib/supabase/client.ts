@@ -9,7 +9,8 @@ import { institutionHeaders } from "@/lib/host-slug";
 // boundary, so this is safe to ship to the client. On a campus subdomain the
 // session cookie is scoped to the base domain so it is shared across campuses
 // (consistent with the server/proxy writers and the Google OAuth flow).
-export function createClient() {
+// `headers` replaces the institution header (TALK's own site names the institution the person takes part from).
+export function createClient(headers?: Record<string, string>) {
   const host = typeof window !== "undefined" ? window.location.hostname : undefined;
   const domain = host ? cookieDomainForHost(host) : undefined;
   return createBrowserClient<Database>(
@@ -17,7 +18,7 @@ export function createClient() {
     SUPABASE_ANON_KEY,
     {
       // Every call says which institution's website it came from (0078).
-      global: { headers: institutionHeaders(host) },
+      global: { headers: headers ?? institutionHeaders(host) },
       ...(domain ? { cookieOptions: { domain } } : {}),
     },
   );

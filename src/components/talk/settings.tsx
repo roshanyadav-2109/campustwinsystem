@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { talkSettings, saveSettings, saveCategory, findPeople, setModerator, type Settings } from "@/lib/talk-live";
+import { talkSettings, saveSettings, saveCategory, findPeople, setModerator, checkHost, type Settings } from "@/lib/talk-live";
 import { Note, type Msg } from "@/components/talk/talk";
 
 // Settings → TALK (the institution's admins; at a university, its central admins).
@@ -34,13 +34,17 @@ function General({ s, onSaved }: { s: Settings; onSaved: () => Promise<void> }) 
   const [color, setColor] = useState(s.space.color ?? "");
   const [students, setStudents] = useState(s.space.students_on);
   const [staff, setStaff] = useState(s.space.staff_on);
+  const [host, setHost] = useState(s.space.host ?? "");
+  const [hostNote, setHostNote] = useState<string | null>(null);
+  const [hours, setHours] = useState(String(s.space.edit_hours ?? 24));
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true); setMsg(null);
-    const r = await saveSettings({ name, description, color, students, staff });
+    const r = await saveSettings({ name, description, color, students, staff, host: host.trim().toLowerCase(), editHours: Number(hours) || 0 });
     setBusy(false);
-    setMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error });
+    const moved = r.ok && host.trim() && host.trim() !== s.space.host;
+    setMsg(r.ok ? { ok: true, text: moved ? `Saved. TALK's new address works within a minute: https://${host.trim()}.campustwin.org` : "Saved." } : { ok: false, text: r.error });
     if (r.ok) { await onSaved(); router.refresh(); }
   };
   return (
@@ -50,6 +54,22 @@ function General({ s, onSaved }: { s: Settings; onSaved: () => Promise<void> }) 
         <label className="block"><span className="text-[13px] font-medium text-ink-700">Name</span>
           <Input className="mt-1 h-9 max-w-xs" aria-label="TALK name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           <span className="mt-1 block text-[12px] text-ink-500">Shown in the menu and at the top of the forum. Suggested: {s.space.default_name}</span>
+        </label>
+        <label className="block"><span className="text-[13px] font-medium text-ink-700">Address</span>
+          <span className="mt-1 flex items-center gap-1 text-[14px]">
+            <span className="text-ink-500">https://</span>
+            <Input className="h-9 w-56" aria-label="TALK address" value={host} maxLength={40}
+              onChange={(e) => { setHost(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")); setHostNote(null); }}
+              onBlur={async () => { const h = host.trim(); if (!h || h === s.space.host) return; const r = await checkHost(h); setHostNote(r.ok ? (r.data ?? "Free to use.") : r.error); }} />
+            <span className="text-ink-500">.campustwin.org</span>
+          </span>
+          <span className="mt-1 block text-[12px] text-ink-500">{hostNote ?? "TALK's own address. Starting with \"talk\" keeps it easy to recognise, for example talksnu."}</span>
+        </label>
+        <label className="block"><span className="text-[13px] font-medium text-ink-700">Edit window</span>
+          <span className="mt-1 flex items-center gap-2 text-[14px]">
+            <Input className="h-9 w-24" type="number" min={0} max={720} aria-label="Edit window in hours" value={hours} onChange={(e) => setHours(e.target.value)} />
+            <span className="text-ink-500">hours after posting, writers can edit their posts (moderators always can)</span>
+          </span>
         </label>
         <label className="block"><span className="text-[13px] font-medium text-ink-700">Description (optional)</span>
           <Input className="mt-1 h-9" value={description} maxLength={300} placeholder="What the forum is for, in one line" onChange={(e) => setDescription(e.target.value)} />

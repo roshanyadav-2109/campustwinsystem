@@ -82,6 +82,8 @@ export type SchoolBrand = {
   higherEd: boolean;
   /** The institution's TALK forum name ("TALK SNU"); null where there is none (schools). */
   talkName: string | null;
+  /** TALK's own address label ("talksnu" for talksnu.campustwin.org). */
+  talkHost: string | null;
 };
 
 // Load the signed-in user's profile (RLS: self-read). Returns null if signed out.
@@ -92,7 +94,7 @@ export type SchoolBrand = {
 // The school, staff, parent and student details read with a login or membership.
 // "none" means the institution chose to show no logo (the monogram is shown instead).
 const realLogo = (u: string | null | undefined): string | null => (u && u.trim() && u.trim() !== "none" ? u.trim() : null);
-const PROFILE_JOINS = "school:school_id(slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name), staff:staff_id(role, email, teacher_allotment(academic_year_id, is_class_teacher), staff_position(school_id, starts_on, ends_on, title:title_id(access_type, scope_level), school:school_id(university_id))), guardian:guardian_id(email), student:student_id(email)";
+const PROFILE_JOINS = "school:school_id(slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name, talk_host), staff:staff_id(role, email, teacher_allotment(academic_year_id, is_class_teacher), staff_position(school_id, starts_on, ends_on, title:title_id(access_type, scope_level), school:school_id(university_id))), guardian:guardian_id(email), student:student_id(email)";
 
 export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await createClient();
@@ -186,7 +188,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     slug: string; name: string; short_name: string | null; place: string | null; monogram: string | null;
     logo_url: string | null; login_image_url: string | null; login_video_id: string | null;
     primary_color: string; modules: SchoolModules | null; status: string;
-    institution_type?: string | null; university_id?: number | null; talk_name?: string | null;
+    institution_type?: string | null; university_id?: number | null; talk_name?: string | null; talk_host?: string | null;
   } | null;
   let school: SchoolBrand = {
     slug: sc?.slug ?? "",
@@ -203,6 +205,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     edition: editionOf({ institution_type: sc?.institution_type, university_id: sc?.university_id }),
     higherEd: isHigherEd(editionOf({ institution_type: sc?.institution_type, university_id: sc?.university_id })),
     talkName: sc?.talk_name ?? null,
+    talkHost: sc?.talk_host ?? null,
   };
 
   const universityId = (data as { university_id: number | null }).university_id ?? null;
@@ -214,7 +217,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   if (activeCampusId && activeCampusId !== data.school_id) {
     const { data: ac } = await supabase
       .from("school")
-      .select("slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name")
+      .select("slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name, talk_host")
       .eq("id", activeCampusId)
       .maybeSingle();
     const a = ac as unknown as typeof sc;
@@ -226,6 +229,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
         edition: editionOf(a),
         higherEd: isHigherEd(editionOf(a)),
         talkName: a.talk_name ?? null,
+        talkHost: a.talk_host ?? null,
       };
     }
   }

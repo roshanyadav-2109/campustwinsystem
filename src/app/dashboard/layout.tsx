@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { slugFromHost } from "@/lib/brand-server";
 import { getT } from "@/i18n/server";
 import { AppShell } from "@/components/app-shell";
+import { talkRedirect } from "@/lib/talk-host";
 import type { NavRole } from "@/lib/nav";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -15,7 +16,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // must agree: someone opening an institution they do not belong to is told so
   // (with links to their own) instead of seeing their data under its name. A
   // central university admin may move between that university's own campuses.
-  const hostSlug = slugFromHost((await headers()).get("host"));
+  const host = (await headers()).get("host");
+  const hostSlug = slugFromHost(host);
   if (hostSlug && hostSlug !== "console" && session.school.slug && hostSlug !== session.school.slug) {
     // The session already follows the person's membership on this website
     // (see getSession); still a mismatch means they do not belong here.
@@ -44,7 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ? { name: session.university.name, activeCampusName: session.school.name }
     : null;
   return (
-    <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName}>
+    <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")}>
       {children}
     </AppShell>
   );

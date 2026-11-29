@@ -3,6 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/config";
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/safe-next";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
+import { talkHostLabel, talkLabelOf } from "@/lib/talk-host";
 
 // Next 16 renamed `middleware` -> `proxy`. Runs before render: refreshes the
 // Supabase session cookie and gates unauthenticated users to /login.
@@ -40,7 +41,7 @@ export async function proxy(request: NextRequest) {
   // already verified, needs no refresh and no Supabase client.
   const quick = cookieSession(request);
   if (quick && quick.expiresAt > Date.now() / 1000 + 120 && (VERIFIED.get(quick.token) ?? 0) > Date.now() / 1000 + 5) {
-    return route(request, true, NextResponse.next({ request }));
+    return await route(request, true, NextResponse.next({ request }));
   }
 
   let response = NextResponse.next({ request });
@@ -90,13 +91,17 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return route(request, !!user, response);
+  return await route(request, !!user, response);
 }
 
 // Where a request goes once it is known whether someone is signed in.
-function route(request: NextRequest, signedIn: boolean, response: NextResponse) {
+async function route(request: NextRequest, signedIn: boolean, response: NextResponse) {
   const user = signedIn;
   const path = request.nextUrl.pathname;
+  // TALK's own site (talk<short>.campustwin.org): only TALK's pages, at clean paths
+  const host = request.headers.get("host");
+  if (talkLabelOf(host) && (await talkHostLabel(host))) return talkRoute(request, user, response);
+  if (path === "/talk-host" || path.startsWith("/talk-host/")) return NextResponse.redirect(new URL("/dashboard", request.url));
   // "/" is public: the root page shows a university landing on a university host,
   // or redirects to /dashboard elsewhere (which the proxy then gates as usual).
   const isPublic = path === "/" || PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + "/"));
@@ -117,6 +122,30 @@ function route(request: NextRequest, signedIn: boolean, response: NextResponse) 
   }
 
   return response;
+}
+
+// On a TALK address: "/" is the thread list, "/t/<id>" a thread, "/settings" its settings, "/login" its sign-in page.
+// Sign-in itself (/auth) and files pass through; anything else (the ERP's pages) goes back to "/". Signed out, every
+// page asks to sign in first, so no post is ever shown to someone signed out.
+function talkRoute(request: NextRequest, user: boolean, response: NextResponse) {
+  const path = request.nextUrl.pathname;
+  if (path.startsWith("/auth/") || path.startsWith("/api/") || path.startsWith("/_next/") || /\.[a-z0-9]{2,5}$/i.test(path)) return response;
+  const target = path === "/" ? "/talk-host"
+    : /^\/t\/\d{1,12}$/.test(path) ? "/talk-host" + path
+    : path === "/settings" ? "/talk-host/settings"
+    : path === "/login" ? "/talk-host/login" : null;
+  if (!target) return NextResponse.redirect(new URL("/", request.url));
+  if (!user && path !== "/login") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    url.searchParams.set("next", path + request.nextUrl.search);
+    return NextResponse.redirect(url);
+  }
+  if (user && path === "/login") return NextResponse.redirect(new URL(safeNext(request.nextUrl.searchParams.get("next")), request.url));
+  const rewritten = NextResponse.rewrite(new URL(target + request.nextUrl.search, request.url), { request });
+  for (const c of response.cookies.getAll()) rewritten.cookies.set(c);
+  return rewritten;
 }
 
 export const config = {
