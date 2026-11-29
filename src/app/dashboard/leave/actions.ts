@@ -79,7 +79,7 @@ export async function signLeaveProof(studentId: number, contentType: string, siz
   if (size > 10 * 1024 * 1024) return { ok: false, error: "The file is over 10 MB." };
   const supabase = await createClient();
   const { data: school } = await supabase.rpc("leave_upload_ok" as never, { p_student: studentId } as never);
-  if (!school) return { ok: false, error: "Not allowed." };
+  if (!school) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const { presignPrivatePut, tenantPrefixForSchool } = await import("@/lib/r2");
   const key = `${await tenantPrefixForSchool(Number(school))}/students/${studentId}/leave/${crypto.randomUUID()}.${ext}`;
   return { ok: true, key, uploadUrl: await presignPrivatePut(key) };

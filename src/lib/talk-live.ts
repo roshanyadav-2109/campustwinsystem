@@ -93,7 +93,7 @@ export type Settings = {
 export const talkSettings = () => call<Settings>("talk_settings", {}, "Could not load the TALK settings.");
 export const saveSettings = (a: { name: string; description: string; color: string; students: boolean; staff: boolean; host: string; editHours: number }) =>
   call<null>("talk_settings_save", { p_name: a.name, p_description: a.description, p_color: a.color || null, p_students: a.students, p_staff: a.staff,
-    p_host: a.host || null, p_edit_hours: a.editHours }, "Could not save.");
+    p_host: a.host || null, p_edit_hours: a.editHours }, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 export const checkHost = (label: string) => call<string | null>("talk_host_check", { p_label: label }, "Could not check the address.");
 export const saveCategory = (a: { id: number | null; name: string; sort: number; staffOnly: boolean; answers: boolean; archived: boolean }) =>
   call<number>("talk_category_save", { p_id: a.id, p_name: a.name, p_sort: a.sort, p_staff_only: a.staffOnly, p_answers: a.answers, p_archived: a.archived }, "Could not save the category.");

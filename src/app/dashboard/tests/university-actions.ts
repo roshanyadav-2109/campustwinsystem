@@ -32,7 +32,7 @@ export async function setCampusTest(testId: number, opens: string, closes: strin
   if (Number.isNaN(o.getTime()) || Number.isNaN(c.getTime())) return { ok: false, error: "Check the times." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_campus_test" as never, { p_test: testId, p_opens: o.toISOString(), p_closes: c.toISOString(), p_location: location, p_zones: zones, p_publish: publish } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: publish ? "Saved and published: the campus's students can see it." : "Saved (not published yet)." };
 }

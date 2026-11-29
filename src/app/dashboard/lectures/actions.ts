@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
 
 type R = { ok: true; message?: string } | { ok: false; error: string };
-const clean = (e: { message: string }) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : "Could not save.");
+const clean = (e: { message: string }) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 const PATH = "/dashboard/lectures";
 type Part = "theory" | "practical" | "tutorial" | null;
 

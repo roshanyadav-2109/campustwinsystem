@@ -40,7 +40,7 @@ export async function moveOut(allocationId: number): Promise<R> {
   if (!(await office())) return { ok: false, error: "Only the office can change beds." };
   const supabase = await createClient();
   const { error } = await supabase.from("hostel_allocation" as never).update({ to_date: new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10) } as never).eq("id", allocationId).is("to_date", null);
-  if (error) return { ok: false, error: "Could not save." };
+  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/hostel");
   return { ok: true, message: "Moved out." };
 }
@@ -60,7 +60,7 @@ export async function moveStock(itemId: number, kind: string, qty: string, perso
   if (!["received", "issued", "returned", "adjusted"].includes(kind) || !/^-?\d{1,6}(\.\d{1,2})?$/.test(qty) || Number(qty) === 0) return { ok: false, error: "Give how many." };
   const supabase = await createClient();
   const { error } = await supabase.from("inventory_move" as never).insert({ item_id: itemId, kind, qty: Number(qty), person: person.trim().slice(0, 80) || null, note: note.trim().slice(0, 200) || null } as never);
-  if (error) return { ok: false, error: err(error, "Could not save.") };
+  if (error) return { ok: false, error: err(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/inventory");
   return { ok: true, message: "Saved." };
 }

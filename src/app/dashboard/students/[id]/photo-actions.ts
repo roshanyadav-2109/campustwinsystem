@@ -104,7 +104,7 @@ export async function incomingTransfers() {
 export async function answerTransfer(id: number, ok: boolean, note: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("receive_transfer" as never, { p_id: id, p_ok: ok, p_note: note || null } as never);
-  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save." };
+  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   return { ok: true, message: ok ? "Agreed. Central administration completes the transfer." : "Declined; central administration is told." };
 }
 export async function setTransferFee(fee: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {

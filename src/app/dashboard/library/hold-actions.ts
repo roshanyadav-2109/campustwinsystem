@@ -14,7 +14,7 @@ async function rpc(name: string, args: Record<string, unknown>, ok: string, fail
 }
 export const holdBook = async (bookId: number) => rpc("hold_book", { p_book: bookId }, "Reserved. You will be told when a copy is back.", "Could not reserve.");
 export const cancelHold = async (id: number) => rpc("cancel_hold", { p_id: id }, "Cancelled.", "Could not cancel.");
-export const collectHold = async (id: number) => rpc("collect_hold", { p_id: id }, "Collected.", "Could not save.");
+export const collectHold = async (id: number) => rpc("collect_hold", { p_id: id }, "Collected.", "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 export const saveLink = async (kind: string, title: string, url: string, note: string) => {
   if (!/^https:\/\/\S+$/.test(url.trim())) return { ok: false as const, error: "Links start with https://" };
   return rpc("save_library_link", { p_id: null, p_kind: kind, p_title: title, p_url: url.trim(), p_note: note || null }, "Added.", "Could not add.");

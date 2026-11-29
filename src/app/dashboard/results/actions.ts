@@ -8,7 +8,7 @@ type R = { ok: true; message?: string } | { ok: false; error: string };
 
 export async function publishResults(semesterId: number, sectionId: number, reviseReason?: string): Promise<R> {
   const s = await getSession();
-  if (!s?.staffRole) return { ok: false, error: "Not allowed." }; // the database decides who publishes
+  if (!s?.staffRole) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." }; // the database decides who publishes
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("publish_semester_results" as never, { p_semester: semesterId, p_section: sectionId, p_revise_reason: reviseReason?.trim().slice(0, 200) || null } as never);
   if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Could not publish." };
@@ -36,7 +36,7 @@ type GradeCard_ = import("@/lib/data/results").GradeCard;
 // Grade cards of a section (office) for one semester, for the PDF.
 export async function sectionGradeCards(semesterId: number, sectionId: number): Promise<{ ok: true; cards: GradeCard_[] } | { ok: false; error: string }> {
   const s = await getSession();
-  if (!s || !s.staffRole) return { ok: false, error: "Not allowed." };
+  if (!s || !s.staffRole) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const supabase = await createClient();
   const { data: kids } = await supabase.from("student_enrollment").select("student_id").eq("section_id", sectionId).limit(1000);
   const ids = (kids ?? []).map((k) => k.student_id);
@@ -55,7 +55,7 @@ export async function decideRevaluation(id: number, newEse: string, note: string
   if (newEse.trim() && !/^\d{1,3}(\.\d{1,2})?$/.test(newEse.trim())) return { ok: false, error: "Marks are a number." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("decide_revaluation" as never, { p_id: id, p_new_ese: newEse.trim() ? Number(newEse) : null, p_note: note.trim() || null } as never);
-  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save." };
+  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/revaluation"); revalidatePath("/dashboard/results");
   return { ok: true, message: data === "revised" ? "Revised. The grade card now shows the new result." : "No change recorded." };
 }

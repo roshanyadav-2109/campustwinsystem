@@ -80,7 +80,7 @@ export async function requestTranscript(studentId: number, copies: number, purpo
 export async function decideTranscriptRequest(id: number, issue: boolean, note: string, waive = ""): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("decide_transcript_request" as never, { p_id: id, p_issue: issue, p_note: note || null, p_waive: waive || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/transcripts");
   return { ok: true, message: issue ? "Issued. The student can download it on the Results page." : "Request declined." };
 }
@@ -88,7 +88,7 @@ export async function setTranscriptFee(fee: string): Promise<R> {
   if (fee.trim() && !/^\d{1,6}(\.\d{1,2})?$/.test(fee.trim())) return { ok: false, error: "Enter the fee in rupees." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_transcript_fee" as never, { p_fee: fee.trim() ? Number(fee) : null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/transcripts");
   return { ok: true, message: "Fee saved." };
 }

@@ -67,10 +67,14 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["student"], module: "fees", group: "fees", editions: ["college", "university"] },
   // school students see Fees only when the school chooses (parents pay)
   { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["student"], module: "student_fees", group: "fees", editions: ["school"] },
-  { href: "/dashboard/library", icon: LibraryIcon, labelKey: "nav.library", roles: ["student", "subject_teacher", "class_teacher", "principal", "office"], module: "library", group: "campus", types: ["librarian"] },
+  { href: "/dashboard/library", icon: LibraryIcon, labelKey: "nav.library", roles: ["student", "subject_teacher", "class_teacher", "office"], module: "library", group: "campus", types: ["librarian"] },
+  // a school principal only read library figures; a college head keeps it
+  { href: "/dashboard/library", icon: LibraryIcon, labelKey: "nav.library", roles: ["principal"], module: "library", group: "campus", editions: ["college", "university"] },
   { href: "/dashboard/homework", icon: HomeworkIcon, labelKey: "nav.homework", roles: ["student", "subject_teacher", "class_teacher", "principal"], module: "homework", group: "academics" },
   { href: "/dashboard/homework", icon: HomeworkIcon, labelKey: "nav.homework", roles: ["guardian"], module: "homework", group: "academics", editions: ["school"] },
-  { href: "/dashboard/admissions", icon: AdmissionsIcon, labelKey: "nav.admissions", roles: ["principal", "office"], module: "admissions", group: "students" },
+  { href: "/dashboard/admissions", icon: AdmissionsIcon, labelKey: "nav.admissions", roles: ["office"], module: "admissions", group: "students" },
+  // the school office runs admissions (the principal only read them); a college head keeps the page
+  { href: "/dashboard/admissions", icon: AdmissionsIcon, labelKey: "nav.admissions", roles: ["principal"], module: "admissions", group: "students", editions: ["college", "university"] },
   { href: "/dashboard/hr", icon: StaffHrIcon, labelKey: "nav.hr", roles: ["subject_teacher", "class_teacher", "principal", "office", "support", "transport"], module: "hr", group: "staff" },
   { href: "/dashboard/leave", icon: LeaveIcon, labelKey: "nav.leave", roles: ["class_teacher"], group: "students" },
   { href: "/dashboard/leave", icon: LeaveIcon, labelKey: "nav.leave", roles: ["student"], group: "students", editions: ["college", "university"] },
@@ -81,7 +85,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/substitutions", icon: AllotmentIcon, labelKey: "nav.substitutions", roles: ["principal", "office"], group: "staff", editions: ["school"] },
   { href: "/dashboard/front-desk", icon: AnnounceIcon, labelKey: "nav.frontDesk", roles: ["office"], group: "campus" },
   { href: "/dashboard/front-desk", icon: AnnounceIcon, labelKey: "nav.pickupHealth", roles: ["guardian"], group: "students", editions: ["school"] },
-  { href: "/dashboard/hostel", icon: ManageIcon, labelKey: "nav.hostel", roles: ["principal", "office"], module: "hostel", group: "campus", types: ["hostel", "student_affairs"] },
+  { href: "/dashboard/hostel", icon: ManageIcon, labelKey: "nav.hostel", roles: ["office"], module: "hostel", group: "campus", types: ["hostel", "student_affairs"] },
+  { href: "/dashboard/hostel", icon: ManageIcon, labelKey: "nav.hostel", roles: ["principal"], module: "hostel", group: "campus", editions: ["college", "university"] },
   { href: "/dashboard/inventory", icon: ManageIcon, labelKey: "nav.inventory", roles: ["office"], group: "campus" },
   { href: "/dashboard/gate-scan", icon: StudentsIcon, labelKey: "nav.gateScan", roles: ["office", "transport"], group: "campus" },
   // discipline log: the principal and class teachers record incidents (schools)

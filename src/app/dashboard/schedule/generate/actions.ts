@@ -19,10 +19,10 @@ export async function saveLoads(yearId: number, classId: number, rows: LoadRow[]
   const db = await untyped();
   const keep = rows.filter((r) => r.periods > 0);
   const { error: e1 } = await db.from("timetable_load").delete().eq("academic_year_id", yearId).eq("class_id", classId);
-  if (e1) return { ok: false, error: "Could not save." };
+  if (e1) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   if (keep.length) {
     const { error } = await db.from("timetable_load").insert(keep.map((r) => ({ academic_year_id: yearId, class_id: classId, subject_id: r.subjectId, periods: r.periods, double_period: r.double, max_per_day: r.maxPerDay, room: r.room?.trim().slice(0, 40) || null })) as never);
-    if (error) return { ok: false, error: clean(error, "Could not save.") };
+    if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   }
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
@@ -57,10 +57,10 @@ export async function saveUnavailable(staffId: number, cells: { day: number; per
   const supabase = await createClient();
   const db = await untyped();
   const { error: e1 } = await db.from("staff_unavailable").delete().eq("staff_id", staffId);
-  if (e1) return { ok: false, error: "Could not save." };
+  if (e1) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   if (cells.length) {
     const { error } = await db.from("staff_unavailable").insert(cells.map((c) => ({ staff_id: staffId, day_of_week: c.day, period_no: c.period })) as never);
-    if (error) return { ok: false, error: clean(error, "Could not save.") };
+    if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   }
   revalidatePath(PATH);
   return { ok: true, message: cells.length ? `${cells.length} period${cells.length === 1 ? "" : "s"} marked not available.` : "Available every period." };
@@ -72,7 +72,7 @@ export async function saveRules(days: number[], maxPerDay: number, classTeacherF
   if (!Number.isInteger(maxPerDay) || maxPerDay < 1 || maxPerDay > 12) return { ok: false, error: "A teacher's daily limit is 1 to 12 periods." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_timetable_rules" as never, { p_days: days, p_max: maxPerDay, p_ct_first: classTeacherFirst } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
@@ -109,7 +109,7 @@ export async function saveShape(dayPeriods: Record<number, number>, blocked: { d
   if (!(await office())) return { ok: false, error: "Only the office can change the timetable." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_timetable_shape" as never, { p_day_periods: dayPeriods, p_blocked: blocked } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
@@ -132,7 +132,7 @@ export async function saveConsecutive(max: number): Promise<R> {
   if (!(await office())) return { ok: false, error: "Only the office can change the timetable." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_timetable_consecutive" as never, { p_max: max } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }

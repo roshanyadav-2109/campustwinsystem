@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function saveStudentMenu(fees: boolean, leave: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_student_views" as never, { p_fees: fees, p_leave: leave } as never);
-  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save. Try again." };
+  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard", "layout");
   return { ok: true };
 }

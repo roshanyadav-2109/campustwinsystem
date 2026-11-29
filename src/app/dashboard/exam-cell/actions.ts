@@ -26,7 +26,7 @@ export async function addRoom(name: string, capacity: string, layout?: { rows: s
 export async function setRoomActive(id: number, active: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.from("exam_room" as never).update({ active } as never).eq("id", id);
-  if (error) return { ok: false, error: "Could not save." };
+  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/seating");
   return { ok: true, message: active ? "In use." : "Not in use." };
 }
@@ -51,7 +51,7 @@ export async function saveScriptMarks(rows: { id: number; marks: string; absent:
   for (const r of rows) if (!r.absent && r.marks.trim() && !/^\d{1,3}(\.\d{1,2})?$/.test(r.marks.trim())) return { ok: false, error: "Marks are numbers." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("save_script_marks" as never, { p_ids: rows.map((r) => r.id), p_marks: rows.map((r) => (r.absent || !r.marks.trim() ? null : Number(r.marks))), p_absent: rows.map((r) => r.absent) } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/scripts");
   const saved = Number(data ?? 0), skipped = rows.length - saved;
   return skipped ? { ok: false, error: `Saved ${saved}; ${skipped} not saved (above the paper maximum).` } : { ok: true, message: `Saved ${saved}.` };
@@ -59,7 +59,7 @@ export async function saveScriptMarks(rows: { id: number; marks: string; absent:
 export const signCia = async (semesterId: number, sectionId: number, subjectId: number, undo = false) =>
   rpc("sign_cia", { p_semester: semesterId, p_section: sectionId, p_subject: subjectId, p_undo: undo }, ["/dashboard"], () => (undo ? "Sign-off removed." : "Signed off."), "Could not sign off.");
 export const setCiaRequired = async (required: boolean) =>
-  rpc("set_cia_signoff_required", { p_required: required }, ["/dashboard/settings/evaluation"], () => "Saved.", "Could not save.");
+  rpc("set_cia_signoff_required", { p_required: required }, ["/dashboard/settings/evaluation"], () => "Saved.", "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 
 export async function sessionSeats(sessionId: number, studentId?: number, sectionId?: number) {
   const supabase = await createClient();
@@ -92,9 +92,9 @@ export async function reportIncident(seatId: number, description: string): Promi
 export type Penalty = "warning" | "cancel_paper" | "cancel_all" | "debar";
 export const decideIncident = async (id: number, status: "cleared" | "penalised", decision: string, penalty?: Penalty) =>
   rpc("decide_incident", { p_id: id, p_status: status, p_decision: decision, p_penalty: penalty ?? null }, ["/dashboard/exam-cell"],
-    () => (status === "cleared" ? "Cleared; the result is released." : penalty === "cancel_all" || penalty === "debar" ? "Penalty recorded; the result stays withheld." : "Penalty recorded."), "Could not save.");
+    () => (status === "cleared" ? "Cleared; the result is released." : penalty === "cancel_all" || penalty === "debar" ? "Penalty recorded; the result stays withheld." : "Penalty recorded."), "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 export const setOwnTeacherEvaluation = async (on: boolean) =>
-  rpc("set_own_teacher_evaluation", { p_on: on }, ["/dashboard/settings/evaluation"], () => (on ? "Teachers may value their own students' coded scripts." : "Teachers cannot value their own students' scripts."), "Could not save.");
+  rpc("set_own_teacher_evaluation", { p_on: on }, ["/dashboard/settings/evaluation"], () => (on ? "Teachers may value their own students' coded scripts." : "Teachers cannot value their own students' scripts."), "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 
 export async function saveBooklets(rows: { seat: number; booklet: string; extra: number | null; late: boolean }[]): Promise<R> {
   if (rows.some((r) => r.booklet.length > 30 || (r.extra != null && (r.extra < 0 || r.extra > 40)))) return { ok: false, error: "A booklet number has at most 30 characters; extra sheets 0 to 40." };
@@ -102,7 +102,7 @@ export async function saveBooklets(rows: { seat: number; booklet: string; extra:
   for (const r of rows) { const b = r.booklet.trim().toUpperCase(); if (!b) continue; if (seen.has(b)) return { ok: false, error: `Booklet ${r.booklet} is entered twice.` }; seen.add(b); }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("save_booklets" as never, { p_seats: rows.map((x) => x.seat), p_booklets: rows.map((x) => x.booklet), p_extra: rows.map((x) => x.extra), p_late: rows.map((x) => x.late) } as never);
-  if (error) return { ok: false, error: /uq_exam_seat_booklet/.test(error.message) ? "A booklet number is already used for another student in this exam." : clean(error, "Could not save.") };
+  if (error) return { ok: false, error: /uq_exam_seat_booklet/.test(error.message) ? "A booklet number is already used for another student in this exam." : clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/invigilation");
   return { ok: true, message: `Booklets saved for ${Number(data ?? 0)}.` };
 }
@@ -155,10 +155,10 @@ export async function signPhotocopy(requestId: number, contentType: string, size
   const supabase = await createClient();
   // only the exam cell, only for a waiting request (or a lead replacing a supplied one)
   const { data: studentId } = await supabase.rpc("photocopy_upload_ok" as never, { p_id: requestId } as never);
-  if (!studentId) return { ok: false, error: "Not allowed." };
+  if (!studentId) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const { getSession } = await import("@/lib/session");
   const s = await getSession();
-  if (!s) return { ok: false, error: "Not allowed." };
+  if (!s) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const { presignPrivatePut, tenantPrefixForSchool } = await import("@/lib/r2");
   const ext = contentType === "application/pdf" ? "pdf" : contentType === "image/png" ? "png" : "jpg";
   const key = `${await tenantPrefixForSchool(s.schoolId)}/students/${Number(studentId)}/scripts/${crypto.randomUUID()}.${ext}`;
@@ -169,7 +169,7 @@ export async function supplyPhotocopy(requestId: number, key: string): Promise<R
   const { tenantPrefixForSchool } = await import("@/lib/r2");
   const s = await getSession();
   if (!s || !key.startsWith(`${await tenantPrefixForSchool(s.schoolId)}/students/`)) return { ok: false, error: "Could not save the file." };
-  return rpc("supply_photocopy", { p_id: requestId, p_key: key }, ["/dashboard/revaluation", "/dashboard/results"], () => "Photocopy supplied; the student can download it.", "Could not save.");
+  return rpc("supply_photocopy", { p_id: requestId, p_key: key }, ["/dashboard/revaluation", "/dashboard/results"], () => "Photocopy supplied; the student can download it.", "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 }
 export async function photocopyLink(requestId: number): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const supabase = await createClient();
@@ -179,4 +179,4 @@ export async function photocopyLink(requestId: number): Promise<{ ok: true; url:
   const { presignGet } = await import("@/lib/r2");
   return { ok: true, url: await presignGet(String(data)) };
 }
-export const setPhotocopyFee = async (fee: string) => rpc("set_photocopy_fee", { p_fee: fee.trim() ? Number(fee) : null }, ["/dashboard/settings/evaluation"], () => "Saved.", "Could not save.");
+export const setPhotocopyFee = async (fee: string) => rpc("set_photocopy_fee", { p_fee: fee.trim() ? Number(fee) : null }, ["/dashboard/settings/evaluation"], () => "Saved.", "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");

@@ -40,7 +40,7 @@ export async function saveChangeRules(redo: boolean, withdrawCore: boolean, fee:
   if (withdrawUntil && !/^\d{4}-\d{2}-\d{2}$/.test(withdrawUntil)) return { ok: false, error: "Check the date." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_course_change_rules" as never, { p_redo: redo, p_withdraw_core: withdrawCore, p_repeat_fee: fee.trim() ? Number(fee) : null, p_max_attempts: attempts.trim() ? Number(attempts) : null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   if (semesterId) {
     const { error: e2 } = await supabase.rpc("set_withdraw_until" as never, { p_semester: semesterId, p_date: withdrawUntil || null } as never);
     if (e2) return { ok: false, error: clean(e2, "Could not save the date.") };

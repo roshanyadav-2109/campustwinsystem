@@ -17,13 +17,13 @@ export async function addVisitor(input: { name: string; phone: string; purpose: 
   const supabase = await createClient();
   const { error } = await supabase.from("visitor" as never).insert({ name: t(input.name, 80), phone: t(input.phone, 16) || null, purpose: t(input.purpose, 120) || null,
     meeting: t(input.meeting, 80) || null, id_proof: t(input.idProof, 60) || null, vehicle: t(input.vehicle, 20) || null, badge_no: t(input.badge, 20) || null, created_by: s.staffId } as never);
-  if (error) return { ok: false, error: "Could not save." };
+  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
   return { ok: true, message: "Signed in." };
 }
 
 export async function visitorOut(id: number): Promise<R> {
-  if (!(await staffOnly())) return { ok: false, error: "Not allowed." };
+  if (!(await staffOnly())) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const supabase = await createClient();
   const { data, error } = await supabase.from("visitor" as never).update({ out_at: new Date().toISOString() } as never).eq("id", id).is("out_at", null).select("id");
   if (error || !(data as unknown[] | null)?.length) return { ok: false, error: "Already signed out." };
@@ -57,7 +57,7 @@ export async function decideGatePass(id: number, status: "approved" | "rejected"
   let q = supabase.from("gate_pass" as never).update(patch as never).eq("id", id);
   if (expected) q = q.eq("status", expected);
   const { data, error } = await q.select("id");
-  if (error || !(data as unknown[] | null)?.length) return { ok: false, error: "Not allowed." };
+  if (error || !(data as unknown[] | null)?.length) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   revalidatePath(PATH);
   return { ok: true, message: status === "approved" ? "Approved. The parents are told." : status === "left" ? "Recorded. The parents are told." : status === "rejected" ? "Not approved. The parents are told." : "Cancelled." };
 }
@@ -69,7 +69,7 @@ export async function addHealthVisit(input: { studentId: number; complaint: stri
   const supabase = await createClient();
   const { error } = await supabase.from("health_visit" as never).insert({ student_id: input.studentId, complaint: t(input.complaint, 200), action_taken: t(input.action, 300) || null,
     sent_home: input.sentHome, tell_parent: input.tellParent, recorded_by: s.staffId } as never);
-  if (error) return { ok: false, error: "Could not save." };
+  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   // sent home: a gate pass is raised and approved, so the gate knows the child may leave
   if (input.sentHome) {
     const { data: gp } = await supabase.from("gate_pass" as never).insert({ student_id: input.studentId, reason: `Sent home from the health room: ${t(input.complaint, 150)}`,

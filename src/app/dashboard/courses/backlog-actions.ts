@@ -20,7 +20,7 @@ export type MarkRow = { test_name: string; type_id: number; max_marks: number; a
 export async function setBacklogMode(courseId: number, mode: BacklogMode): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_course_backlog_mode" as never, { p_course: courseId, p_mode: mode } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/settings/programmes");
   return { ok: true, message: "Saved." };
 }
@@ -64,7 +64,7 @@ export async function markBacklogLecture(batchId: number, date: string, start: s
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(start)) return { ok: false, error: "Give the date and the time." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("mark_backlog_lecture" as never, { p_batch: batchId, p_date: date, p_start: start, p_absent: absent, p_reason: reason.trim() || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: `Saved for ${Number(data ?? 0)} students; ${absent.length} absent.` };
 }

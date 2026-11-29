@@ -31,7 +31,7 @@ export async function saveTitle(input: { id?: number | null; name: string; acces
   const { error } = input.id
     ? await supabase.from("position_title" as never).update(row as never).eq("id", input.id)
     : await supabase.from("position_title" as never).insert(row as never);
-  if (error) return { ok: false, error: error.message.includes("duplicate") || error.message.includes("uq_position") ? "A title with this name exists." : clean(error, "Could not save.") };
+  if (error) return { ok: false, error: error.message.includes("duplicate") || error.message.includes("uq_position") ? "A title with this name exists." : clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
@@ -44,7 +44,7 @@ export async function saveUnit(input: { id?: number | null; code: string; name: 
   const supabase = await createClient();
   const row = { code, name, kind: input.kind, parent_id: input.parentId ?? null };
   const { error } = input.id ? await supabase.from("academic_unit" as never).update(row as never).eq("id", input.id) : await supabase.from("academic_unit" as never).insert(row as never);
-  if (error) return { ok: false, error: error.message.includes("duplicate") ? "This code is taken." : clean(error, "Could not save.") };
+  if (error) return { ok: false, error: error.message.includes("duplicate") ? "This code is taken." : clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
@@ -53,7 +53,7 @@ export async function setUnitParent(unitId: number, parentId: number | null): Pr
   if (!(await admin())) return { ok: false, error: "Only the office or the head can change this." };
   const supabase = await createClient();
   const { error } = await supabase.from("academic_unit" as never).update({ parent_id: parentId } as never).eq("id", unitId);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
@@ -71,7 +71,7 @@ export async function setDepartmentUnit(departmentId: number, unitId: number | n
   if (!(await admin())) return { ok: false, error: "Only the office or the head can change this." };
   const supabase = await createClient();
   const { error } = await supabase.from("department" as never).update({ unit_id: unitId } as never).eq("id", departmentId);
-  if (error) return { ok: false, error: "Could not save." };
+  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }

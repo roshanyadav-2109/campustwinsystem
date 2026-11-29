@@ -252,7 +252,7 @@ export async function grantSchoolLogin(_prev: LoginResult, formData: FormData): 
   const taken = st.data?.[0] ?? gu.data?.[0] ?? su.data?.[0];
   if (taken) return { ok: false, message: `${email} already signs in as ${taken.full_name}${taken.school_id === schoolId ? " at this school" : " at another school"}. Use a different email.` };
   const { error } = await admin.from("staff").insert({ school_id: schoolId, full_name: name, email, role: role as never });
-  if (error) return { ok: false, message: "Could not save. Please try again." };
+  if (error) return { ok: false, message: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(`/console/school/${schoolId}/access`);
   return { ok: true, message: `${name} can now sign in with Google as ${email}.` };
 }

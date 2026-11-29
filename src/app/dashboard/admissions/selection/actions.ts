@@ -21,7 +21,7 @@ export async function setSeats(classId: number, seats: string): Promise<R> {
   } else {
     if (!/^\d{1,4}$/.test(seats.trim())) return { ok: false, error: "Seats must be a whole number." };
     const { error } = await supabase.from("admission_seat" as never).upsert({ academic_year_id: year.id, class_id: classId, seats: Number(seats) } as never, { onConflict: "academic_year_id,class_id" });
-    if (error) return { ok: false, error: "Could not save." };
+    if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   }
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
@@ -37,7 +37,7 @@ export async function saveApplicant(id: number, input: { score: string; scoreNot
     score: num(input.score), score_note: input.scoreNote.trim().slice(0, 200) || null,
     app_fee_amount: num(input.fee), app_fee_paid_on: input.feeOn || null, app_fee_ref: input.feeRef.trim().slice(0, 80) || null,
   } as never).eq("id", id);
-  if (error) return { ok: false, error: "Could not save." };
+  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   // test and interview bookings: changed in one step, so a full slot never loses the old booking
   for (const [kind, slotId] of [["test", input.testSlot], ["interview", input.interviewSlot]] as const) {
     if (slotId == null) { await supabase.from("admission_booking" as never).delete().eq("enquiry_id", id).eq("kind", kind); continue; }
@@ -90,7 +90,7 @@ export async function recordAdmissionDoc(enquiryId: number, kind: string, key: s
 
 export async function admissionDocLink(docId: number): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const s = await getSession();
-  if (!s || (s.staffRole !== "office" && s.staffRole !== "principal")) return { ok: false, error: "Not allowed." };
+  if (!s || (s.staffRole !== "office" && s.staffRole !== "principal")) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const supabase = await createClient();
   const { data } = await supabase.from("admission_document" as never).select("file_key").eq("id", docId).maybeSingle();
   const key = (data as { file_key: string } | null)?.file_key;
@@ -104,7 +104,7 @@ export async function setAdmissionRules(fee: string, offerDays: string, auto: bo
   if (!/^\d{1,2}$/.test(offerDays.trim())) return { ok: false, error: "Enter how many days an offer stays open." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_admission_rules" as never, { p_fee: fee.trim() ? Number(fee) : null, p_offer_days: Number(offerDays), p_auto: auto } as never);
-  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save." };
+  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/admissions/selection");
   return { ok: true, message: "Saved." };
 }

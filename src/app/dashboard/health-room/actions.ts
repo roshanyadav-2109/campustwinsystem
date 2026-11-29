@@ -101,7 +101,7 @@ export async function setFitness(input: { studentId: number; fit: boolean; valid
   const supabase = await createClient();
   const { error } = await supabase.from("student_sports_fitness" as never).upsert({ student_id: input.studentId, fit: !!input.fit, valid_until: date(input.validUntil),
     note: txt(input.note, 200) || null, updated_at: new Date().toISOString() } as never, { onConflict: "student_id" });
-  if (error) return fail(plain(error, "Could not save."));
+  if (error) return fail(plain(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)."));
   refresh(input.studentId);
   return { ok: true };
 }

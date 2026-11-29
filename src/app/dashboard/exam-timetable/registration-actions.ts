@@ -19,7 +19,7 @@ export async function saveExamRegistration(sessionId: number, on: boolean, fee: 
   const supabase = await createClient();
   const { error } = await supabase.from("exam_session" as never).update({ needs_registration: on, exam_fee: fee.trim() ? Number(fee) : null, registration_closes: closes || null } as never)
     .eq("id", sessionId).eq("kind", "regular");
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/exam-timetable");
   return { ok: true, message: on ? "Saved. Students register for this exam; only registered students get hall tickets and seats." : "Saved. Everyone in the classes sits this exam." };
 }

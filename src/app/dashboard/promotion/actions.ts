@@ -55,7 +55,7 @@ export async function recommendPromotion(input: { fromYear: number; toYear: numb
 export async function decidePromotion(ids: number[], approve: boolean, note?: string) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("decide_promotion" as never, { p_ids: ids, p_approve: approve, p_note: note ?? null } as never);
-  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Could not save. Try again." };
+  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/promotion");
   return { ok: true as const, count: Number(data ?? 0) };
 }

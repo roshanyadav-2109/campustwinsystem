@@ -278,7 +278,7 @@ export async function removeStaffPhoto(staffId: number): Promise<ActionResult> {
 export async function setTransportHead(staffId: number, on: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_transport_head" as never, { p_staff: staffId, p_on: on } as never);
-  if (error) return { ok: false, error: plainError(error, "Could not save.") };
+  if (error) return { ok: false, error: plainError(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/settings/teachers");
   return { ok: true };
 }
@@ -287,7 +287,7 @@ export async function setTransportHead(staffId: number, on: boolean): Promise<Ac
 export async function setErpCoordinator(staffId: number, on: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_erp_coordinator" as never, { p_staff: staffId, p_on: on } as never);
-  if (error) return { ok: false, error: plainError(error, "Could not save.") };
+  if (error) return { ok: false, error: plainError(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/settings/teachers");
   return { ok: true };
 }
@@ -296,7 +296,7 @@ export async function setErpCoordinator(staffId: number, on: boolean): Promise<A
 export async function setMedicalOfficer(staffId: number, on: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_medical_officer" as never, { p_staff: staffId, p_on: on } as never);
-  if (error) return { ok: false, error: plainError(error, "Could not save.") };
+  if (error) return { ok: false, error: plainError(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/settings/teachers");
   return { ok: true };
 }

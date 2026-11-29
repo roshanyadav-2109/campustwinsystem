@@ -19,7 +19,7 @@ export async function postCourseAnnouncement(courseId: number, semesterId: numbe
 export async function setCourseAnnounceParents(on: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_course_announce_parents" as never, { p_on: on } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/announcements");
   return { ok: true, message: on ? "Parents also get course announcements." : "Course announcements go to students only." };
 }

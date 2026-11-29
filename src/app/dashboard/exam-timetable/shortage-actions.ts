@@ -18,7 +18,7 @@ export async function shortList(sessionId: number): Promise<{ ok: true; rows: Sh
 export async function setShortageRule(sessionId: number, rule: "withhold" | "allow" | "approve"): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_shortage_rule" as never, { p_session: sessionId, p_rule: rule } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: rule === "allow" ? "Saved: everyone sits, short or not." : rule === "withhold" ? "Saved: students short of attendance get no hall ticket or seat." : "Saved: short students sit only when you allow them." };
 }

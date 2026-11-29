@@ -76,11 +76,11 @@ export async function giveAccess(input: GiveAccessInput): Promise<Result> {
     let staffId = input.staffId;
     if (staffId) {
       const { error } = await supabase.from("staff").update({ email, role: role as never, ...withPhone }).eq("id", staffId);
-      if (error) return { ok: false, error: "Could not save. Please try again." };
+      if (error) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
     } else {
       if (!name) return { ok: false, error: "Please type the person's full name." };
       const { data, error } = await supabase.from("staff").insert({ full_name: name, email, role: role as never, ...withPhone }).select("id").single();
-      if (error || !data) return { ok: false, error: "Could not save. Please try again." };
+      if (error || !data) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
       staffId = data.id;
     }
     if (input.dashboard === "class_teacher" && input.sectionId) {
@@ -97,12 +97,12 @@ export async function giveAccess(input: GiveAccessInput): Promise<Result> {
     let guardianId = input.guardianId;
     if (guardianId) {
       const { error } = await supabase.from("guardian").update({ email, ...withPhone }).eq("id", guardianId);
-      if (error) return { ok: false, error: "Could not save. Please try again." };
+      if (error) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
     } else {
       if (!name) return { ok: false, error: "Please type the parent's full name." };
       const { data, error } = await supabase.from("guardian")
         .insert({ full_name: name, email, relation: input.relation.trim() || null, ...withPhone }).select("id").single();
-      if (error || !data) return { ok: false, error: "Could not save. Please try again." };
+      if (error || !data) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
       guardianId = data.id;
     }
     const { data: links } = await supabase.from("guardian_student").select("student_id, guardian_id").in("student_id", input.studentIds);
@@ -123,7 +123,7 @@ export async function giveAccess(input: GiveAccessInput): Promise<Result> {
     const id = input.studentIds[0];
     if (!id) return { ok: false, error: "Please choose the student." };
     const { data, error } = await supabase.from("student").update({ email, ...withPhone }).eq("id", id).select("id");
-    if (error || !data?.length) return { ok: false, error: "Could not save. Please try again." };
+    if (error || !data?.length) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
     refresh();
     return { ok: true };
   }

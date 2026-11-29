@@ -18,7 +18,7 @@ export async function savePreferences(semesterId: number, studentId: number, gro
 export async function setElectiveMode(semesterId: number, mode: "choose" | "preference"): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_elective_mode" as never, { p_semester: semesterId, p_mode: mode } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: mode === "preference" ? "Students now rank electives; you allot the seats." : "Students now choose electives directly." };
 }
@@ -33,7 +33,7 @@ export async function allotElectives(semesterId: number, method: "cgpa" | "first
 export async function confirmAllotment(semesterId: number, confirm: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("confirm_elective_allotment" as never, { p_semester: semesterId, p_confirm: confirm } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: confirm ? "Allotment confirmed. Change single students by choosing for them." : "Allotment reopened." };
 }

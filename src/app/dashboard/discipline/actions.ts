@@ -20,7 +20,7 @@ export async function recordIncident(input: { studentId: number; date: string; c
   const db = await untyped();
   const { error } = await db.from("discipline_incident").insert({ student_id: input.studentId, occurred_on: input.date, category: input.category,
     description, action_taken: action, recorded_by: s.staffId });
-  if (error) return { ok: false, error: error.code === "42501" ? "You can record incidents only for students of your own class." : "Could not save. Please try again." };
+  if (error) return { ok: false, error: error.code === "42501" ? "You can record incidents only for students of your own class." : "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
   return { ok: true };
 }

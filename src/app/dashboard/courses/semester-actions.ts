@@ -25,7 +25,7 @@ export async function registerForSemester(studentId: number, semesterId: number)
 export async function setHold(semesterId: number, studentId: number, reason: string | null): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_registration_hold" as never, { p_semester: semesterId, p_student: studentId, p_reason: reason } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: reason ? "Held." : "Hold released." };
 }

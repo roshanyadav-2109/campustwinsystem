@@ -56,7 +56,7 @@ export async function resolvePayment(orderId: number, note: string): Promise<Res
   if (!note.trim()) return { ok: false, error: "Write what was done (for example: refunded by bank transfer on 2 Dec)." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("resolve_payment_order" as never, { p_order: orderId, p_note: note.trim().slice(0, 300) } as never);
-  if (error) return { ok: false, error: "Could not save." };
+  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
   return { ok: true, message: "Marked as resolved." };
 }
@@ -124,7 +124,7 @@ export async function savePaymentProfile(p: PaymentProfileInput): Promise<Result
   if (!(await office())) return { ok: false, error: "Only the office or the finance head can change payment settings." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_payment_profile" as never, { p } as never);
-  if (error) return { ok: false, error: error.code === "P0001" || error.message.length < 120 ? error.message.replace(/^.*violates check constraint.*$/, "Check the GSTIN format.") : "Could not save." };
+  if (error) return { ok: false, error: error.code === "P0001" || error.message.length < 120 ? error.message.replace(/^.*violates check constraint.*$/, "Check the GSTIN format.") : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
   revalidatePath("/policies", "layout");
   return { ok: true, message: "Saved. Your policy pages now show these details." };

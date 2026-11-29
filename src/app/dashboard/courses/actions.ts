@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 type R = { ok: true; message?: string } | { ok: false; error: string };
 const PATH = "/dashboard/courses";
-const clean = (e: { message: string }) => (e.message.length < 140 && !e.message.includes("violates") ? e.message : "Could not save.");
+const clean = (e: { message: string }) => (e.message.length < 140 && !e.message.includes("violates") ? e.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 
 export async function registerCore(semesterId: number): Promise<R> {
   const supabase = await createClient();

@@ -9,7 +9,7 @@ const admin = async () => { const s = await getSession(); return s && (s.staffRo
 const day = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
 
 export async function candidates(date: string, slotId: number): Promise<{ ok: true; list: Candidate[] } | { ok: false; error: string }> {
-  if (!(await admin()) || !day(date)) return { ok: false, error: "Not allowed." };
+  if (!(await admin()) || !day(date)) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("substitution_candidates" as never, { p_date: date, p_slot: slotId } as never);
   if (error) return { ok: false, error: "Could not find free teachers." };
@@ -28,7 +28,7 @@ export async function assign(date: string, slotId: number, staffId: number): Pro
 }
 
 export async function unassign(id: number): Promise<R> {
-  if (!(await admin())) return { ok: false, error: "Not allowed." };
+  if (!(await admin())) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const supabase = await createClient();
   const { error } = await supabase.from("substitution" as never).delete().eq("id", id);
   if (error) return { ok: false, error: "Could not remove." };

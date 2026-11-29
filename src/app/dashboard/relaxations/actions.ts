@@ -28,7 +28,7 @@ export async function askRelaxation(input: { kind: "attendance" | "fees" | "unlo
 // The office asks for a fee extension for a student, found by admission number.
 export async function askFeeExtension(admissionNo: string, until: string, reason: string, direct = false): Promise<R> {
   const s = await getSession();
-  if (!s?.staffRole) return { ok: false, error: "Not allowed." };
+  if (!s?.staffRole) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const supabase = await createClient();
   const { data: st } = await supabase.from("student").select("id").eq("admission_no", admissionNo.trim()).maybeSingle();
   if (!st) return { ok: false, error: "No student with this admission number." };
@@ -38,7 +38,7 @@ export async function askFeeExtension(admissionNo: string, until: string, reason
 export async function decideRelaxation(id: number, approve: boolean, note: string): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("decide_relaxation" as never, { p_id: id, p_approve: approve, p_note: note.trim().slice(0, 300) || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   refresh();
   const r = String(data);
   return { ok: true, message: r === "approved" ? "Approved." : r === "rejected" ? "Rejected." : "Approved and sent to the next person." };
@@ -72,7 +72,7 @@ export async function saveAttendanceRules(input: { mode: string; days: string; m
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_attendance_rules" as never, { p_mode: input.mode, p_days: days, p_minimum: min, p_floor: floor, p_hold_fees: input.holdFees,
     p_chain: input.chain, p_cutoff: DATE.test(input.cutoff) ? input.cutoff : null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/settings/attendance-rules");
   return { ok: true, message: "Saved." };
 }
@@ -91,7 +91,7 @@ export async function saveCondonationFee(fee: string): Promise<R> {
   if (fee.trim() && !/^\d{1,6}(\.\d{1,2})?$/.test(fee.trim())) return { ok: false, error: "The fee is an amount in rupees." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_condonation_fee" as never, { p_fee: fee.trim() ? Number(fee) : null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/settings/attendance-rules");
   return { ok: true, message: "Saved." };
 }

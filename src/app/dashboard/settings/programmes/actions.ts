@@ -88,7 +88,7 @@ export async function setIntake(programmeId: number, intake: string): Promise<R>
   if (intake.trim() && !/^\d{1,5}$/.test(intake.trim())) return { ok: false, error: "Intake is a whole number." };
   const supabase = await createClient();
   const { error } = await supabase.from("programme" as never).update({ intake: intake.trim() ? Number(intake) : null } as never).eq("id", programmeId);
-  if (error) return { ok: false, error: msg(error, "Could not save.") };
+  if (error) return { ok: false, error: msg(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH); return { ok: true, message: "Intake saved." };
 }
 
@@ -98,7 +98,7 @@ export async function setSharedSeats(courseId: number, seats: string): Promise<R
   if (seats.trim() && !/^\d{1,4}$/.test(seats.trim())) return { ok: false, error: "Seats are a whole number." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_course_shared_seats" as never, { p_course: courseId, p_limit: seats.trim() ? Number(seats) : null } as never);
-  if (error) return { ok: false, error: msg(error, "Could not save.") };
+  if (error) return { ok: false, error: msg(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH); return { ok: true, message: seats.trim() ? `Shared limit: ${Number(seats)} seats across programmes.` : "Each programme's own seat limit applies." };
 }
 export async function addPrerequisite(courseId: number, needsId: number, kind: "passed" | "taken"): Promise<R> {
@@ -106,7 +106,7 @@ export async function addPrerequisite(courseId: number, needsId: number, kind: "
   if (!courseId || !needsId) return { ok: false, error: "Choose both courses." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_course_prerequisite" as never, { p_course: courseId, p_needs: needsId, p_kind: kind } as never);
-  if (error) return { ok: false, error: msg(error, "Could not save.") };
+  if (error) return { ok: false, error: msg(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH); return { ok: true, message: "Prerequisite saved." };
 }
 export async function removePrerequisite(id: number): Promise<R> {

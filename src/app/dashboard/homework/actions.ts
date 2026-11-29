@@ -15,7 +15,7 @@ const NOTE_MAX = 1000;
 const REMARK_MAX = 500;
 const LINK_MAX = 500;
 const MARKS_CEILING = 1000;
-const GENERIC = "Could not save. Please try again.";
+const GENERIC = "Could not save. Try again; if it keeps failing, ask your office (see Who to contact).";
 
 const fail = (error: string): Result => ({ ok: false, error });
 const posInt = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n > 0;

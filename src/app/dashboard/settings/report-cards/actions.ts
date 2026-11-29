@@ -98,7 +98,7 @@ export async function setAssignment(input: { classId: number; sectionId: number 
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_report_assignment" as never,
     { p_year: year.id, p_class: input.classId, p_section: input.sectionId, p_scheme: input.schemeId } as never);
-  if (error) return { ok: false, error: error.message.includes("another institution") ? "That section is not in this class." : "Could not save." };
+  if (error) return { ok: false, error: error.message.includes("another institution") ? "That section is not in this class." : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/settings/report-cards");
   return { ok: true, message: "Saved." };
 }

@@ -14,9 +14,9 @@ async function call(name: string, args: Record<string, unknown>, ok: string, fai
 }
 
 export const assignSetter = async (paperId: number, setter: number, moderator: number | null, release: number) =>
-  call("assign_question_setter", { p_paper: paperId, p_setter: setter, p_moderator: moderator, p_release: release }, "Saved; the setter is told.", "Could not save.");
+  call("assign_question_setter", { p_paper: paperId, p_setter: setter, p_moderator: moderator, p_release: release }, "Saved; the setter is told.", "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 export const moderatePaper = async (qpId: number, approve: boolean, note: string) =>
-  call("moderate_question_paper", { p_qp: qpId, p_approve: approve, p_note: note || null }, approve ? "Approved." : "Sent back to the setter.", "Could not save.");
+  call("moderate_question_paper", { p_qp: qpId, p_approve: approve, p_note: note || null }, approve ? "Approved." : "Sent back to the setter.", "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 
 // The setter's upload goes straight to private storage, into this paper's own folder.
 export async function signPaperUpload(qpId: number, contentType: string, size: number): Promise<{ ok: true; key: string; uploadUrl: string } | { ok: false; error: string }> {
@@ -25,7 +25,7 @@ export async function signPaperUpload(qpId: number, contentType: string, size: n
   if (size > 20 * 1024 * 1024) return { ok: false, error: "The file is over 20 MB." };
   const supabase = await createClient();
   const { data: school } = await supabase.rpc("question_paper_upload_ok" as never, { p_qp: qpId } as never);
-  if (!school) return { ok: false, error: "Not allowed." };
+  if (!school) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const { presignPrivatePut, tenantPrefixForSchool } = await import("@/lib/r2");
   const key = `${await tenantPrefixForSchool(Number(school))}/exams/question-papers/${qpId}/${crypto.randomUUID()}.${ext}`;
   return { ok: true, key, uploadUrl: await presignPrivatePut(key) };

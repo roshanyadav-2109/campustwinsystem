@@ -146,7 +146,7 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
   }
 
   const { error } = await admin.from("student").update({ phone: phone || null }).eq("id", session.studentId);
-  if (error) return { ok: false, error: "Could not save. Please try again." };
+  if (error) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   for (const p of input.parents) {
     const { error: gErr } = await admin.from("guardian")
       .update({ phone: tidy(p.phone) || null, email: tidy(p.email).toLowerCase() || null }).eq("id", p.id);

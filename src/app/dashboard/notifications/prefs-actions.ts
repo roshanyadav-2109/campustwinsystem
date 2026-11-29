@@ -9,7 +9,7 @@ export async function setPref(event: string, mode: Pref["mode"]): Promise<{ ok: 
   if (!["immediate", "digest", "off"].includes(mode)) return { ok: false, error: "Choose how you are told." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_notification_pref" as never, { p_event: event, p_mode: mode } as never);
-  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save." };
+  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/notifications");
   return { ok: true, message: "Saved." };
 }

@@ -55,7 +55,7 @@ export async function saveRetention(input: { teacherMode: RetentionMode; teacher
   if (![td, sd].every((d) => Number.isFinite(d) && d >= 0 && d <= 3650)) return { ok: false, error: "Days must be between 0 and 3650." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("file_retention_set" as never, { p_teacher_mode: input.teacherMode, p_teacher_days: td, p_student_mode: input.studentMode, p_student_days: sd } as never);
-  if (error) return { ok: false, error: plain(error, "Could not save. Please try again.") };
+  if (error) return { ok: false, error: plain(error, "Could not save. Try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true };
 }

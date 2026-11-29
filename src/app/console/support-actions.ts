@@ -26,7 +26,7 @@ export async function addSupportOfficer(_prev: SupportResult, formData: FormData
   const { data: owner } = await admin.from("platform_owner").select("email").eq("email", email).maybeSingle();
   if (owner) return { ok: false, message: "That email is already a console owner." };
   const { error } = await admin.from("support_officer" as never).upsert({ email, full_name: name, phone, active: true } as never, { onConflict: "email" });
-  if (error) return { ok: false, message: "Could not save. Please try again." };
+  if (error) return { ok: false, message: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/console/support-officers");
   return { ok: true, message: `${name} can now sign in to the console as a support officer.` };
 }

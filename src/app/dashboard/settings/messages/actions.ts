@@ -83,7 +83,7 @@ export async function saveChannel(input: ChannelInput): Promise<Result> {
   const supabase = await createClient();
   const { error } = await supabase.from("notification_setting" as never)
     .upsert({ channel: input.channel, provider: input.provider, config, daily_limit, updated_at: new Date().toISOString() } as never, { onConflict: "school_id,channel" });
-  if (error) return { ok: false, error: "Could not save. Please try again." };
+  if (error) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/settings/messages");
   return { ok: true, message: input.provider === "off" ? "Switched off." : "Saved." };
 }
@@ -117,7 +117,7 @@ export async function saveEventChannels(choices: { event: string; channel: Chann
     .map((c) => ({ event_key: c.event, channel: c.channel, enabled: !!c.enabled }));
   const supabase = await createClient();
   const { error } = await supabase.from("notification_event_channel" as never).upsert(rows as never, { onConflict: "school_id,event_key,channel" });
-  if (error) return { ok: false, error: "Could not save." };
+  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/settings/messages");
   return { ok: true, message: "Saved." };
 }

@@ -36,7 +36,7 @@ export async function signLessonUpload(lessonId: number, contentType: string, si
   if (size > 25 * 1024 * 1024) return { ok: false, error: "The file is over 25 MB." };
   const supabase = await createClient();
   const { data: school } = await supabase.rpc("lesson_upload_ok" as never, { p_lesson: lessonId } as never);
-  if (!school) return { ok: false, error: "Not allowed." };
+  if (!school) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const { presignPrivatePut, tenantPrefixForSchool } = await import("@/lib/r2");
   const key = `${await tenantPrefixForSchool(Number(school))}/lessons/${lessonId}/${crypto.randomUUID()}.${ext}`;
   return { ok: true, key, uploadUrl: await presignPrivatePut(key) };
