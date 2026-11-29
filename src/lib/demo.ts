@@ -4,8 +4,8 @@
 // rest), and 0255 stops demo accounts changing sensitive settings.
 // Accounts are created by scripts/demo-higher-ed.mjs (removed by demo-higher-ed-remove.mjs).
 
-export type DemoGroup = "Leadership" | "Administration" | "Exams" | "Academic" | "Campus life" | "Students & parents";
-export const DEMO_GROUPS: DemoGroup[] = ["Leadership", "Administration", "Exams", "Academic", "Campus life", "Students & parents"];
+export type DemoGroup = "Leadership" | "Administration" | "Exams" | "Academic" | "Campus life" | "Transport" | "Students & parents";
+export const DEMO_GROUPS: DemoGroup[] = ["Leadership", "Administration", "Exams", "Academic", "Campus life", "Transport", "Students & parents"];
 export type DemoAccount = { email: string; label: string; group: DemoGroup; note?: string };
 
 // Demo School (snm). One teacher = one unified portal; the class teacher and a
@@ -16,7 +16,7 @@ const SCHOOL: DemoAccount[] = [
   { email: "office@kv.demo", label: "Office / Admin", group: "Administration", note: "Fees, admissions, records" },
   { email: "classteacher@kv.demo", label: "Class teacher", group: "Academic", note: "Class teacher VIII-A + Science elsewhere" },
   { email: "teacher@kv.demo", label: "Subject teacher", group: "Academic" },
-  { email: "conductor@kv.demo", label: "Bus conductor", group: "Campus life", note: "BUS-03, Route R3" },
+  { email: "conductor@kv.demo", label: "Bus conductor", group: "Transport", note: "BUS-03, Route R3" },
   { email: "student@kv.demo", label: "Student", group: "Students & parents", note: "Class VIII-A" },
   { email: "parent@kv.demo", label: "Parent / Guardian", group: "Students & parents", note: "Two children" },
 ];
@@ -54,7 +54,9 @@ const WESTBRIDGE: DemoAccount[] = [
   { email: W("warden"), label: "Warden", group: "Campus life" },
   { email: W("librarian"), label: "Librarian", group: "Campus life" },
   { email: W("student"), label: "Student", group: "Students & parents" },
-  { email: W("parent"), label: "Parent", group: "Students & parents" },
+  { email: W("conductor"), label: "Bus conductor", group: "Transport", note: "WB-BUS-01, Route N1" },
+  { email: W("driver2"), label: "Bus driver", group: "Transport", note: "WB-BUS-02, Route N2" },
+  { email: W("parent"), label: "Parent", group: "Students & parents", note: "Child rides bus N1" },
 ];
 
 // Meridian Institute of Technology (a standalone college).
@@ -87,7 +89,9 @@ const MERIDIAN: DemoAccount[] = [
   { email: M("warden"), label: "Warden", group: "Campus life" },
   { email: M("librarian"), label: "Librarian", group: "Campus life" },
   { email: M("student"), label: "Student", group: "Students & parents" },
-  { email: M("parent"), label: "Parent", group: "Students & parents" },
+  { email: M("conductor"), label: "Bus conductor", group: "Transport", note: "MIT-BUS-01, Route M1" },
+  { email: M("driver2"), label: "Bus driver", group: "Transport", note: "MIT-BUS-02, Route M2" },
+  { email: M("parent"), label: "Parent", group: "Students & parents", note: "Child rides bus M1" },
 ];
 
 const BY_SLUG: Record<string, DemoAccount[]> = {

@@ -1,11 +1,12 @@
 // Undo scripts/demo-higher-ed.mjs: removes the demo logins it made (auth users and
 // profiles), the staff it created, the positions it added (positions the sample
+// people already held stay), its buses, routes, stops, riders, trips and bus crew,
 // people already held stay), its hostels, mentor links and TALK posts.
 // The original Demo School logins (principal@kv.demo, etc.) are left alone.
 // Usage (repo root): node scripts/demo-higher-ed-remove.mjs
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { SPECS, HOSTELS, MENTEES, TALK_POSTS } from "./demo-higher-ed-spec.mjs";
+import { SPECS, HOSTELS, MENTEES, TALK_POSTS, TRANSPORT } from "./demo-higher-ed-spec.mjs";
 
 const env = Object.fromEntries(readFileSync(".env.tokens.local", "utf8").split(/\r?\n/).filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim()]));
 const keys = await (await fetch(`https://api.supabase.com/v1/projects/${env.SUPABASE_REF}/api-keys`, { headers: { Authorization: `Bearer ${env.SUPABASE_ACCESS_TOKEN}` } })).json();
@@ -20,6 +21,23 @@ for (let page = 1; ; page++) {
   if (data.users.length < 1000) break;
 }
 
+// transport first: riders, then routes (stops, runs and trips go with them), buses, crew
+for (const net of TRANSPORT) {
+  const codes = net.routes.map((r) => r.code);
+  const { data: routes } = await admin.from("route").select("id").eq("school_id", net.school).in("code", codes);
+  const ids = (routes ?? []).map((r) => r.id);
+  if (ids.length) {
+    await admin.from("student_transport").delete().in("route_id", ids);
+    await admin.from("bus_live").delete().in("route_id", ids);
+    await admin.from("route").delete().in("id", ids);
+  }
+  await admin.from("bus").delete().eq("school_id", net.school).in("code", net.buses.map((b) => b.code));
+  for (const c of net.buses.flatMap((b) => [b.driver, b.conductor]).filter(Boolean)) {
+    const u = users.get(c.email.toLowerCase());
+    if (u) { await admin.from("profile").delete().eq("id", u.id); await admin.auth.admin.deleteUser(u.id); }
+    await admin.from("staff").delete().eq("school_id", net.school).eq("email", c.email);
+  }
+}
 for (const t of TALK_POSTS) await admin.from("talk_thread").delete().eq("title", t.title);
 for (const h of HOSTELS) await admin.from("hostel").delete().eq("school_id", h.school).eq("name", h.name);
 for (const m of MENTEES) await admin.from("student_mentor").delete().eq("staff_id", m.staffId).in("student_id", m.students);

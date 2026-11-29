@@ -1,4 +1,6 @@
 // Demo role logins for the sample institutions (owner asked for them, 29 Nov 2026):
+//   plus a small bus network (buses, routes, stops, crew, riders, route fees, recent trips)
+//   at Westbridge North and Meridian so transport can be tried end to end;
 //   Demo School (snm): Management (Head) + Subject teacher added to the existing ones;
 //   Westbridge University (North Campus) and Meridian Institute of Technology: one login
 //   per position and base role, mostly on existing sample staff so the dashboards have data.
@@ -7,7 +9,7 @@
 // Needs SUPABASE_ACCESS_TOKEN, SUPABASE_REF and DEMO_PASSWORD in .env.tokens.local.
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import { SPECS, HOSTELS, MENTEES, TALK_POSTS } from "./demo-higher-ed-spec.mjs";
+import { SPECS, HOSTELS, MENTEES, TALK_POSTS, TRANSPORT } from "./demo-higher-ed-spec.mjs";
 
 const env = Object.fromEntries(readFileSync(".env.tokens.local", "utf8").split(/\r?\n/).filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim()]));
 const REF = env.SUPABASE_REF, PASSWORD = env.DEMO_PASSWORD;
@@ -105,3 +107,74 @@ for (const t of TALK_POSTS) {
   await c.auth.signOut();
 }
 console.log("TALK posts ready");
+
+// ---- transport: buses, routes and stops, crew, riders, route fees and a few finished trips ----
+const ist = (date, hhmm) => new Date(`${date}T${hhmm}:00+05:30`).toISOString();
+const shiftMin = (hhmm, d) => { const [h, mi] = hhmm.split(":").map(Number); const t = h * 60 + mi + d; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
+const istDate = (offsetDays) => new Date(Date.now() + 5.5 * 3600_000 - offsetDays * 86_400_000).toISOString().slice(0, 10);
+
+async function ensureCrew(school, c) {
+  const found = must(await admin.from("staff").select("id").eq("school_id", school).eq("email", c.email).maybeSingle(), "find crew");
+  const id = found?.id ?? must(await admin.from("staff").insert({ school_id: school, full_name: c.name, role: "transport", email: c.email }).select("id").single(), `crew ${c.email}`).id;
+  return id;
+}
+
+for (const net of TRANSPORT) {
+  const busIds = {}, crewIds = {};
+  for (const b of net.buses) {
+    let bus = must(await admin.from("bus").select("id").eq("school_id", net.school).eq("code", b.code).maybeSingle(), "find bus");
+    if (!bus) bus = must(await admin.from("bus").insert({ school_id: net.school, code: b.code, registration_no: b.reg, capacity: b.capacity }).select("id").single(), `bus ${b.code}`);
+    busIds[b.code] = bus.id;
+    if (b.driver) crewIds[b.code] = { driver: await ensureCrew(net.school, b.driver), conductor: await ensureCrew(net.school, b.conductor) };
+  }
+  // every crew member gets a demo login (the conductor buttons use them; drivers can be tried too)
+  for (const b of net.buses) for (const c of [b.driver, b.conductor].filter(Boolean)) {
+    const staffId = await ensureCrew(net.school, c);
+    const uid = await ensureUser(c.email, c.name);
+    must(await admin.from("profile").upsert({ id: uid, role: "staff", full_name: c.name, staff_id: staffId, school_id: net.school }, { onConflict: "id" }), `crew profile ${c.email}`);
+  }
+  for (const r of net.routes) {
+    let route = must(await admin.from("route").select("id").eq("school_id", net.school).eq("code", r.code).maybeSingle(), "find route");
+    if (!route) route = must(await admin.from("route").insert({ school_id: net.school, code: r.code, name: r.name, annual_fee: r.fee }).select("id").single(), `route ${r.code}`);
+    else must(await admin.from("route").update({ name: r.name, annual_fee: r.fee }).eq("id", route.id), "route fee");
+    const stopIds = [];
+    for (const [i, [name, lat, lng, am, pm]] of r.stops.entries()) {
+      let st = must(await admin.from("route_stop").select("id").eq("route_id", route.id).eq("seq", i + 1).maybeSingle(), "find stop");
+      if (!st) st = must(await admin.from("route_stop").insert({ school_id: net.school, route_id: route.id, seq: i + 1, name, lat, lng, sched_am: am, sched_pm: pm }).select("id").single(), `stop ${name}`);
+      stopIds.push(st.id);
+    }
+    const busId = busIds[r.bus], cr = crewIds[r.bus];
+    let asg = must(await admin.from("bus_assignment").select("id").eq("bus_id", busId).eq("route_id", route.id).eq("academic_year_id", net.year).maybeSingle(), "find run");
+    if (!asg) asg = must(await admin.from("bus_assignment").insert({ school_id: net.school, bus_id: busId, route_id: route.id, academic_year_id: net.year,
+      driver_staff_id: cr.driver, conductor_staff_id: cr.conductor }).select("id").single(), `run ${r.code}`);
+    // riders: spread over the stops before the campus gate
+    const riders = net.riders[r.code] ?? [];
+    for (const [k, sid] of riders.entries()) {
+      const stop = stopIds[k % (stopIds.length - 1)];
+      must(await admin.from("student_transport").upsert({ school_id: net.school, student_id: sid, academic_year_id: net.year, route_id: route.id,
+        pickup_stop_id: stop, drop_stop_id: stop, is_active: true }, { onConflict: "student_id,academic_year_id" }), `rider ${sid}`);
+    }
+    // finished trips: yesterday morning and afternoon, today morning, with arrivals at each stop
+    const trips = [[istDate(1), "morning"], [istDate(1), "afternoon"], [istDate(0), "morning"]];
+    for (const [date, shift] of trips) {
+      const have = must(await admin.from("trip").select("id").eq("bus_assignment_id", asg.id).eq("service_date", date).eq("shift", shift).maybeSingle(), "find trip");
+      if (have) continue;
+      const order = shift === "morning" ? r.stops.map((x, i) => [i, x[3]]) : r.stops.map((x, i) => [i, x[4]]).reverse();
+      const first = order[0][1], last = order[order.length - 1][1];
+      const trip = must(await admin.from("trip").insert({ school_id: net.school, bus_assignment_id: asg.id, service_date: date, shift, status: "completed",
+        started_at: ist(date, shiftMin(first, -5)), ended_at: ist(date, shiftMin(last, 3)) }).select("id").single(), `trip ${r.code} ${date} ${shift}`);
+      const events = [];
+      for (const [k, [i, t]] of order.entries()) {
+        const late = k === 2 ? 4 : 1; // one stop a few minutes late, so delays show
+        events.push({ school_id: net.school, trip_id: trip.id, route_stop_id: stopIds[i], event: "arrived", at: ist(date, shiftMin(t, late)) });
+        events.push({ school_id: net.school, trip_id: trip.id, route_stop_id: stopIds[i], event: "departed", at: ist(date, shiftMin(t, late + 1)) });
+      }
+      must(await admin.from("trip_stop_event").insert(events), "stop events");
+    }
+    // where the bus was left: parked at the campus gate, not running
+    const gate = r.stops[r.stops.length - 1];
+    must(await admin.from("bus_live").upsert({ school_id: net.school, bus_id: busId, route_id: route.id, lat: gate[1], lng: gate[2], is_running: false,
+      updated_at: ist(istDate(0), shiftMin(gate[3], 3)) }, { onConflict: "bus_id" }), "bus live");
+  }
+}
+console.log("transport ready");
