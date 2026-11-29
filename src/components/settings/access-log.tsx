@@ -88,7 +88,9 @@ export function AccessLog({ me }: { me: AccessMe }) {
   }, [db, campus]);
 
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
-  const person = f.actor ? people.find((p) => p.id === f.actor) : null;
+  // the person picked (from the list, or from a row of someone not active when the list loaded)
+  const person: Person | null = !f.actor ? null : people.find((p) => p.id === f.actor)
+    ?? { id: f.actor, name: rows.find((r) => r.actor_id === f.actor)?.actor_name ?? null, role: null };
 
   async function csv() {
     setBusy(true);
@@ -137,6 +139,7 @@ export function AccessLog({ me }: { me: AccessMe }) {
           <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-7">
             <Select id="al-person" aria-label="Person" value={f.actor} onChange={(e) => set("actor", e.target.value)}>
               <option value="">Everyone</option>
+              {person && !people.some((p) => p.id === person.id) && <option value={person.id}>{person.name ?? "Unknown"}</option>}
               {people.map((p) => <option key={p.id} value={p.id}>{p.name ?? "Unknown"}</option>)}
             </Select>
             <Select id="al-role" aria-label="Role" value={f.role} onChange={(e) => set("role", e.target.value)}>
