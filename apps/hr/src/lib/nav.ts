@@ -37,10 +37,13 @@ export const NAV: NavEntry[] = [
   // Phase 6
   { href: "/recruitment", icon: "admissions", label: "Recruitment", show: (c) => hrEditor(c) || c.isManager },
   { href: "/interviews", icon: "classes", label: "My interviews", show: (c) => !!c.employeeId },
+  { href: "/jobs", icon: "admissions", label: "Internal jobs", show: (c) => !!c.employeeId },
   { href: "/onboarding", icon: "new", label: "Onboarding", show: (c) => hrEditor(c) || !!c.employeeId },
   { href: "/appraisal", icon: "pulse", label: "Appraisal", show: (c) => hrEditor(c) || !!c.employeeId },
   { href: "/promotion", icon: "students", label: "Promotion files", show: (c) => hrEditor(c) || !!c.employeeId },
   { href: "/training", icon: "library", label: "Training", show: (c) => hrEditor(c) || !!c.employeeId },
+  // Leftovers
+  { href: "/documents/expiring", icon: "exams", label: "Expiring documents", show: hrEditor },
   // Phase 0
   { href: "/settings", icon: "access", label: "Settings", show: (c) => c.isAdmin },
   { href: "/console", icon: "pulse", label: "Eternity console", show: (c) => c.billing.platformOwner },

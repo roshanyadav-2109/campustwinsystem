@@ -5,6 +5,7 @@ import { employmentLabel, STATUS_LABEL, fmtDate } from "@/lib/format";
 import { STAFF_CATEGORIES, label } from "@/lib/people";
 import { PageHeader, Section, Empty, Table, td, inputBase, btnPrimary, btnGhost, btnQuiet, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { Avatar } from "@/components/people/avatar";
 import { saveView, deleteView } from "../people-actions";
 
 export const metadata = { title: "Employees" };
@@ -25,7 +26,7 @@ export default async function Employees({ searchParams }: { searchParams: Promis
   const page = Math.max(1, Number(sp.page) || 1);
 
   let query = db.from("employee")
-    .select("id, code, full_name, email, department_id, designation_id, location_id, staff_category, employment_type, date_of_joining, status, user_id", { count: "exact" })
+    .select("id, code, full_name, email, department_id, designation_id, location_id, staff_category, employment_type, date_of_joining, status, user_id, photo_key", { count: "exact" })
     .eq("org_id", org.id);
   if (q) {
     // Characters with meaning in the filter syntax are dropped, so a search can
@@ -142,8 +143,13 @@ export default async function Employees({ searchParams }: { searchParams: Promis
             {rows.map((e) => (
               <tr key={e.id}>
                 <td className={td}>
-                  <Link href={`/employees/${e.id}`} className={linkCls}>{e.full_name}</Link>
-                  <div className="text-[12.5px] text-cx-muted">{e.code}{e.designation_id ? `, ${desigName.get(e.designation_id)}` : ""}{e.email && !e.user_id ? ", no login yet" : ""}</div>
+                  <div className="flex items-center gap-2.5">
+                    <Avatar id={e.id} name={e.full_name} has={!!e.photo_key} size={30} />
+                    <div>
+                      <Link href={`/employees/${e.id}`} className={linkCls}>{e.full_name}</Link>
+                      <div className="text-[12.5px] text-cx-muted">{e.code}{e.designation_id ? `, ${desigName.get(e.designation_id)}` : ""}{e.email && !e.user_id ? ", no login yet" : ""}</div>
+                    </div>
+                  </div>
                 </td>
                 <td className={td}>{e.department_id ? deptName.get(e.department_id) : ""}</td>
                 <td className={td}>{e.location_id ? locName.get(e.location_id) : ""}</td>

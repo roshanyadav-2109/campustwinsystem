@@ -24,6 +24,7 @@ export default async function Careers({ params }: { params: Promise<{ sub: strin
           </Link>
         )) : <p className="px-5 py-10 text-center text-[13.5px] text-cx-muted">There are no open posts right now. Please check again soon.</p>}
       </div>
+      <p className="mt-5 text-[13px] text-cx-muted">Already applied? <Link href={`/careers/${sub}/status`} className="text-cx-link hover:underline">Check your application</Link></p>
     </CareersFrame>
   );
 }

@@ -102,60 +102,6 @@ export async function decideLeave(_: ActionResult, f: FormData): Promise<ActionR
 }
 
 // ------------------------------------------------------------ employees
-function employeeFields(f: FormData) {
-  return {
-    code: str(f, "code"),
-    full_name: str(f, "full_name"),
-    email: str(f, "email").toLowerCase() || null,
-    phone: str(f, "phone") || null,
-    department_id: intOrNull(str(f, "department_id")),
-    designation_id: intOrNull(str(f, "designation_id")),
-    manager_id: intOrNull(str(f, "manager_id")),
-    employment_type: str(f, "employment_type") || "permanent",
-    date_of_joining: str(f, "date_of_joining") || null,
-    gender: str(f, "gender") || null,
-    date_of_birth: str(f, "date_of_birth") || null,
-  };
-}
-
-function checkEmployee(e: ReturnType<typeof employeeFields>): string | null {
-  if (!e.code) return "Add an employee number.";
-  if (!e.full_name) return "Add the employee's name.";
-  if (e.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.email)) return "The email does not look right.";
-  if (e.date_of_joining && !isDay(e.date_of_joining)) return "Check the joining date.";
-  if (e.date_of_birth && !isDay(e.date_of_birth)) return "Check the date of birth.";
-  return null;
-}
-
-export async function addEmployee(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can add employees." };
-  const e = employeeFields(f);
-  const bad = checkEmployee(e);
-  if (bad) return { error: bad };
-  const { data, error } = await db.from("employee").insert({ org_id: org.id, ...e }).select("id").single();
-  if (error) return { error: friendly(error.message) };
-  revalidatePath("/", "layout");
-  return { go: `/employees/${data.id}?added=1` };
-}
-
-export async function updateEmployee(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only HR admins can edit employees." };
-  const id = intOrNull(str(f, "id"));
-  if (!id) return { error: "Employee not found." };
-  const e = employeeFields(f);
-  const bad = checkEmployee(e);
-  if (bad) return { error: bad };
-  if (e.manager_id === id) return { error: "An employee cannot report to themselves." };
-  const status = str(f, "status");
-  const leaving = str(f, "date_of_leaving") || null;
-  if (!["active", "on_notice", "left"].includes(status)) return { error: "Choose a status." };
-  if (leaving && !isDay(leaving)) return { error: "Check the leaving date." };
-  const { error } = await db.from("employee").update({ ...e, status, date_of_leaving: leaving }).eq("org_id", org.id).eq("id", id);
-  return error ? { error: friendly(error.message) } : done("Saved.");
-}
-
 export async function adjustLeave(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
   if (!isAdmin) return { error: "Only HR admins can adjust leave." };

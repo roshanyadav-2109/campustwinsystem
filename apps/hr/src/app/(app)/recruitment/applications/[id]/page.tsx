@@ -6,10 +6,12 @@ import { EMPLOYMENT_TYPES, fmtDate } from "@/lib/format";
 import { POST_TYPES, STAFF_CATEGORIES } from "@/lib/people";
 import { INTERVIEW_KINDS, INTERVIEW_MODES, REC_LABEL, STAGES, STAGE_LABEL, STAGE_TONE, fmtDateTime } from "@/lib/recruit";
 import { loadLookups } from "@/lib/lookups";
-import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btnGhost, btnDanger, btnQuiet } from "@/components/ui";
+import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { cancelInterview, decideOffer, eraseApplicant, hireCandidate, issueOffer, moveApplication, scheduleInterview } from "../../actions";
+import { cancelInterview, decideOffer, hireCandidate, issueOffer, moveApplication, scheduleInterview } from "../../actions";
 import { ResumeUpload } from "./resume-upload";
+import { OfferLink } from "./offer-link";
+import { EraseCandidate } from "./erase-candidate";
 
 export const metadata = { title: "Candidate" };
 
@@ -150,6 +152,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
                   ))}
                 </ul>
               )}
+              {liveOffer?.status === "issued" && <div className="mb-4"><OfferLink offerId={liveOffer.id} /></div>}
               {liveOffer?.status === "accepted" && a.stage !== "hired" && (
                 <ActionForm action={hireCandidate} className="mb-4 space-y-3 rounded-md border border-cx-line bg-cx-raised p-4">
                   <p className="text-[14px] font-medium text-cx-text">Make them an employee</p>
@@ -206,6 +209,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
               {a.cover_note && <div><dt className="text-cx-muted">Note from the candidate</dt><dd className="whitespace-pre-line text-cx-text">{a.cover_note}</dd></div>}
               {a.reject_reason && <div><dt className="text-cx-muted">Reason</dt><dd className="text-cx-text">{a.reject_reason}</dd></div>}
               <div><dt className="text-cx-muted">Applied</dt><dd className="text-cx-text">{fmtDate(a.created_at.slice(0, 10))}</dd></div>
+              {isHr && a.status_ref && <div><dt className="text-cx-muted">Status reference (the candidate uses it with their email on the status page)</dt><dd className="font-mono text-cx-text">{a.status_ref}</dd></div>}
             </dl>
             <div className="mt-4 border-t border-cx-line pt-4">
               <p className="mb-2 text-[13px] font-medium text-cx-text">Resume</p>
@@ -234,10 +238,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
 
           {isHr && (
             <Section title="Erase on request" desc="Deletes this person, their applications and resumes for good. An employee made from them is not affected.">
-              <ActionForm action={eraseApplicant}>
-                <input type="hidden" name="id" value={a.applicant_id} />
-                <Submit className={btnDanger} pending="Erasing">Erase this candidate</Submit>
-              </ActionForm>
+              <EraseCandidate applicantId={a.applicant_id} name={ap?.full_name ?? "this candidate"} />
             </Section>
           )}
         </div>

@@ -19,6 +19,9 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
   const ctx = await getCtx();
   const { data: p } = await loose(ctx.db).rpc("payslip_get", { p_payslip: Number(id) });
   if (!p) notFound();
+  // The photo shows only to someone row security lets see this employee.
+  const { data: ph } = await ctx.db.from("employee").select("photo_key").eq("org_id", ctx.org.id).eq("id", p.employee_id).maybeSingle();
+  const photo = !!ph?.photo_key;
   const s = p.snapshot as Record<string, string | null>;
   const lines = (p.lines ?? []) as Line[];
   const earn = lines.filter((l) => l.kind === "earning");
@@ -31,7 +34,13 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
       <div className="mx-auto flex max-w-[800px] items-center gap-3 px-6 pt-5 print:hidden"><PrintButton /></div>
       <article className="mx-auto max-w-[800px] px-6 py-8 text-[13.5px] print:px-0 print:py-0">
         <header className="mb-4 flex items-end justify-between border-b border-black pb-3">
-          <p className="text-[20px] font-semibold">{p.org}</p>
+          <div className="flex items-center gap-3">
+            {photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`/employees/${p.employee_id}/photo`} alt="" width={48} height={48} className="h-12 w-12 rounded-full border border-black object-cover" />
+            ) : null}
+            <p className="text-[20px] font-semibold">{p.org}</p>
+          </div>
           <p className="text-[14px]">Payslip for {monthLabel(p.month)}</p>
         </header>
         {p.run_status !== "approved" && p.run_status !== "paid" && <p className="mb-3 border border-black px-2 py-1 text-[12px]">Draft: this run is not approved yet.</p>}

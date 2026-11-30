@@ -6,6 +6,7 @@ export function ApplyForm({ sub, opening, consent }: { sub: string; opening: num
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [ref, setRef] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -16,8 +17,8 @@ export function ApplyForm({ sub, opening, consent }: { sub: string; opening: num
     setBusy(true);
     try {
       const r = await fetch(`/careers/${sub}/apply`, { method: "POST", body: f });
-      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (j.ok) setDone(true);
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; ref?: string };
+      if (j.ok) { setRef(j.ref ?? null); setDone(true); }
       else setError(j.error ?? "Your application could not be sent. Please try again.");
     } catch {
       setError("Your application could not be sent. Please check your connection and try again.");
@@ -31,6 +32,7 @@ export function ApplyForm({ sub, opening, consent }: { sub: string; opening: num
       <div role="status" className="rounded-[10px] border border-cx-line bg-cx-card p-6">
         <p className="text-[16px] font-semibold text-cx-text">Thank you, your application has been received.</p>
         <p className="mt-1 text-[13.5px] text-cx-muted">We will contact you if your profile matches the post.</p>
+        {ref && <p className="mt-3 text-[13.5px] text-cx-text">Your reference is <span className="font-mono font-semibold">{ref}</span>. Note it down: with your email it lets you <a href={`/careers/${sub}/status`} className="text-cx-link underline">check your application</a> later.</p>}
       </div>
     );
   }
