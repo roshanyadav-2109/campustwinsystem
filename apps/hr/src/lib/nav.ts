@@ -23,6 +23,9 @@ export const NAV: NavEntry[] = [
   // Phase 2
   { href: "/leave/team", icon: "team", label: "Team calendar", show: (c) => !!c.employeeId || approver(c) },
   { href: "/attendance/shifts", icon: "attendance", label: "Shifts and punches", show: (c) => c.isAdmin },
+  // Phase 3
+  { href: "/payroll", icon: "classes", label: "Payroll", show: (c) => c.canSeePay || c.isOwner },
+  { href: "/payslips", icon: "exams", label: "My payslips", show: (c) => !!c.employeeId },
   // Phase 4
   { href: "/statutory", icon: "settings", label: "Statutory", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
   // Phase 6

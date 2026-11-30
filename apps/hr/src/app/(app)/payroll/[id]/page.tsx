@@ -1,0 +1,197 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { loose } from "@/lib/loose";
+import { requirePayOrOwner, canManagePay, inr, monthLabel, RUN_STATUS } from "@/lib/payroll";
+import { PageHeader, Section, Table, td, Empty, Kpi, kpiStrip, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
+import { ActionForm, Submit } from "@/components/action-form";
+import { calculateRun, submitRun, approveRun, sendBackRun, markPaid, reverseRun, deleteRun } from "../actions";
+
+export const metadata = { title: "Payroll run" };
+export const dynamic = "force-dynamic";
+
+type Run = {
+  id: number; month: string; status: string; employee_count: number; total_gross: number; total_deduction: number; total_net: number;
+  employer_cost_amount: number; prepared_by: string | null; calculated_by: string | null; submitted_by: string | null; approved_by: string | null; note: string | null;
+};
+type Check = { severity: string; kind: string; employee_id: number; employee: string; message: string };
+type Slip = { payslip_id: number; code: string; full_name: string; department: string | null; paid_days: number; lop_days: number; gross: number; deduction: number; net: number; held: boolean };
+type Diff = { employee_id: number; code: string; full_name: string; prev_net: number | null; net: number | null; diff: number; change: string };
+type Total = { dimension: string; name: string; employees: number; gross: number; deduction: number; net: number; employer_cost: number };
+
+export default async function RunPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^\d+$/.test(id)) notFound();
+  const ctx = await requirePayOrOwner();
+  const db = loose(ctx.db);
+  const { data: run } = await db.from("payroll_run").select("*").eq("id", Number(id)).eq("org_id", ctx.org.id).maybeSingle();
+  if (!run) notFound();
+  const r = run as Run;
+  const manage = canManagePay(ctx);
+  const detail = ctx.canSeePay;
+  const isHead = ctx.roles.includes("hr_head");
+  const final = r.status === "approved" || r.status === "paid";
+  const mine = [r.prepared_by, r.calculated_by, r.submitted_by].includes(ctx.userId);
+
+  const [checks, slips, diffs, totals] = await Promise.all([
+    detail && r.status !== "reversed" ? db.rpc("run_checks", { p_run: r.id }) : Promise.resolve({ data: [] }),
+    detail && (manage || final) ? db.rpc("payroll_register", { p_run: r.id }) : Promise.resolve({ data: [] }),
+    manage && !final && r.status !== "reversed" ? db.rpc("run_compare", { p_run: r.id }) : Promise.resolve({ data: [] }),
+    final || manage ? db.rpc("run_totals", { p_run: r.id }) : Promise.resolve({ data: [] }),
+  ]);
+  const chk = (checks.data ?? []) as Check[];
+  const rows = (slips.data ?? []) as Slip[];
+  const dif = (diffs.data ?? []) as Diff[];
+  const tot = (totals.data ?? []) as Total[];
+  const blocks = chk.filter((c) => c.severity === "block").length;
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title={`Payroll, ${monthLabel(r.month)}`} sub={RUN_STATUS[r.status] ?? r.status}>
+        <Link href="/payroll" className={btnGhost}>All runs</Link>
+        {detail && final && <a href={`/api/payroll/file?kind=register&run=${r.id}`} className={btnGhost}>Download register</a>}
+      </PageHeader>
+
+      <div className={kpiStrip}>
+        <Kpi label="People" value={r.employee_count} />
+        <Kpi label="Gross" value={inr(r.total_gross)} />
+        <Kpi label="Deductions" value={inr(r.total_deduction)} />
+        <Kpi label="Net pay" value={inr(r.total_net)} />
+        <Kpi label="Cost to employer" value={inr(r.employer_cost_amount)} />
+      </div>
+
+      {manage && (
+        <Section title="Steps" desc="Calculate, check, submit. A different HR Head approves; whoever prepared, calculated or submitted cannot.">
+          <div className="flex flex-wrap items-start gap-4">
+            {(r.status === "draft" || r.status === "calculated") && (
+              <ActionForm action={calculateRun}>
+                <input type="hidden" name="run" value={r.id} />
+                <Submit className={btnPrimary} pending="Calculating">{r.status === "draft" ? "Calculate" : "Calculate again"}</Submit>
+              </ActionForm>
+            )}
+            {r.status === "calculated" && (
+              <ActionForm action={submitRun}>
+                <input type="hidden" name="run" value={r.id} />
+                <Submit className={btnGhost} pending="Submitting">Submit for approval</Submit>
+                {blocks > 0 && <p className="mt-1 text-[12.5px] text-cx-bad">{blocks} problem(s) must be fixed first.</p>}
+              </ActionForm>
+            )}
+            {r.status === "submitted" && isHead && (
+              <>
+                <ActionForm action={approveRun}>
+                  <input type="hidden" name="run" value={r.id} />
+                  <Submit className={btnPrimary} pending="Approving">Approve run</Submit>
+                  {mine && <p className="mt-1 text-[12.5px] text-cx-muted">You prepared, calculated or submitted this run, so another HR Head must approve it.</p>}
+                </ActionForm>
+                <ActionForm action={sendBackRun} className="flex items-end gap-2">
+                  <input type="hidden" name="run" value={r.id} />
+                  <input name="note" aria-label="Reason" placeholder="Reason" className={inputCls} />
+                  <Submit className={btnGhost} pending="Sending">Send back</Submit>
+                </ActionForm>
+              </>
+            )}
+            {r.status === "submitted" && !isHead && <p className="text-[13px] text-cx-muted">Waiting for an HR Head to approve.</p>}
+            {r.status === "approved" && (
+              <ActionForm action={markPaid} className="flex items-end gap-2">
+                <input type="hidden" name="run" value={r.id} />
+                <div><label htmlFor="ref" className={labelCls}>Bank reference</label><input id="ref" name="ref" maxLength={100} className={inputCls} /></div>
+                <Submit className={btnPrimary} pending="Saving">Mark paid</Submit>
+              </ActionForm>
+            )}
+            {(r.status === "draft" || r.status === "calculated") && (
+              <ActionForm action={deleteRun}>
+                <input type="hidden" name="run" value={r.id} />
+                <Submit className={btnDanger} pending="Deleting">Delete run</Submit>
+              </ActionForm>
+            )}
+            {final && isHead && (
+              <ActionForm action={reverseRun} className="flex items-end gap-2">
+                <input type="hidden" name="run" value={r.id} />
+                <div><label htmlFor="why" className={labelCls}>Reason to reverse</label><input id="why" name="reason" required className={inputCls} /></div>
+                <Submit className={btnDanger} pending="Reversing">Reverse run</Submit>
+              </ActionForm>
+            )}
+          </div>
+        </Section>
+      )}
+
+      {final && (
+        <Section title="Bank file" desc="Salary transfer file for your bank. Held salaries and people without bank details are left out and listed.">
+          <div className="flex flex-wrap gap-2">
+            {[["generic", "Generic CSV"], ["hdfc", "HDFC"], ["icici", "ICICI"], ["sbi", "SBI"], ["axis", "Axis"]].map(([k, l]) => (
+              <a key={k} href={`/api/payroll/file?kind=bank&run=${r.id}&format=${k}`} className={btnGhost}>{l}</a>
+            ))}
+          </div>
+          <p className="mt-2 text-[12.5px] text-cx-muted">Column layouts follow common bulk-transfer formats; check against the template your bank gives you.</p>
+        </Section>
+      )}
+
+      {chk.length > 0 && (
+        <Section title="Checks" desc="Fix the red ones before submitting; the rest are worth a look." flush>
+          <Table head={[{ label: "" }, { label: "Person" }, { label: "What" }]}>
+            {chk.map((c, i) => (
+              <tr key={i}>
+                <td className={td}>{c.severity === "block" ? "Fix" : c.severity === "warn" ? "Look" : "Note"}</td>
+                <td className={td}>{c.employee}</td>
+                <td className={td}>{c.message}</td>
+              </tr>
+            ))}
+          </Table>
+        </Section>
+      )}
+
+      {dif.length > 0 && (
+        <Section title="Different from last month" flush>
+          <Table head={[{ label: "Person" }, { label: "Last month", right: true }, { label: "This month", right: true }, { label: "Change", right: true }, { label: "" }]}>
+            {dif.map((d) => (
+              <tr key={d.employee_id}>
+                <td className={td}>{d.full_name} <span className="text-cx-faint">{d.code}</span></td>
+                <td className={`${td} text-right tabular-nums`}>{inr(d.prev_net)}</td>
+                <td className={`${td} text-right tabular-nums`}>{inr(d.net)}</td>
+                <td className={`${td} text-right tabular-nums`}>{inr(d.diff)}</td>
+                <td className={td}>{d.change === "changed" ? "" : d.change}</td>
+              </tr>
+            ))}
+          </Table>
+        </Section>
+      )}
+
+      {tot.length > 0 && (
+        <Section title="Totals by department and place" desc={detail ? undefined : "Totals only. Individual salaries are not shown to the account owner."} flush>
+          <Table head={[{ label: "" }, { label: "Name" }, { label: "People", right: true }, { label: "Gross", right: true }, { label: "Deductions", right: true }, { label: "Net pay", right: true }, { label: "Employer cost", right: true }]}>
+            {tot.map((t, i) => (
+              <tr key={i}>
+                <td className={td}>{t.dimension === "department" ? "Department" : "Place"}</td>
+                <td className={td}>{t.name}</td>
+                <td className={`${td} text-right tabular-nums`}>{t.employees}</td>
+                <td className={`${td} text-right tabular-nums`}>{inr(t.gross)}</td>
+                <td className={`${td} text-right tabular-nums`}>{inr(t.deduction)}</td>
+                <td className={`${td} text-right tabular-nums`}>{inr(t.net)}</td>
+                <td className={`${td} text-right tabular-nums`}>{inr(t.employer_cost)}</td>
+              </tr>
+            ))}
+          </Table>
+        </Section>
+      )}
+
+      {detail && (
+        <Section title="Payslips" flush>
+          {rows.length ? (
+            <Table head={[{ label: "Person" }, { label: "Paid days", right: true }, { label: "Loss of pay", right: true }, { label: "Gross", right: true }, { label: "Deductions", right: true }, { label: "Net pay", right: true }, { label: "" }]}>
+              {rows.map((s) => (
+                <tr key={s.payslip_id}>
+                  <td className={td}>{s.full_name} <span className="text-cx-faint">{s.code}</span>{s.held && <span className="text-cx-warn"> on hold</span>}</td>
+                  <td className={`${td} text-right tabular-nums`}>{s.paid_days}</td>
+                  <td className={`${td} text-right tabular-nums`}>{s.lop_days}</td>
+                  <td className={`${td} text-right tabular-nums`}>{inr(s.gross)}</td>
+                  <td className={`${td} text-right tabular-nums`}>{inr(s.deduction)}</td>
+                  <td className={`${td} text-right tabular-nums`}>{inr(s.net)}</td>
+                  <td className={`${td} text-right`}><Link href={`/print/payslip/${s.payslip_id}`} className="font-medium text-cx-link hover:underline">Payslip</Link></td>
+                </tr>
+              ))}
+            </Table>
+          ) : <Empty>{r.status === "draft" ? "Calculate the run to see payslips." : "No payslips."}</Empty>}
+        </Section>
+      )}
+    </div>
+  );
+}

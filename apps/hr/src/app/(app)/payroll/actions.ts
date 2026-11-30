@@ -1,0 +1,109 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { getCtx } from "@/lib/context";
+import { loose } from "@/lib/loose";
+import { fr } from "@/lib/time";
+import type { ActionResult } from "@/components/action-form";
+
+// Payroll actions. They run in the signed-in session; the database functions
+// decide what is allowed and repeat every role check.
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const intOrNull = (s: string) => (s && /^\d+$/.test(s) ? Number(s) : null);
+const numOrNull = (s: string) => (s !== "" && Number.isFinite(Number(s)) ? Number(s) : null);
+const isMonth = (s: string) => /^\d{4}-\d{2}$/.test(s);
+const done = (ok: string, go?: string): ActionResult => { revalidatePath("/", "layout"); return { ok, go }; };
+const fail = (e: { message: string }): ActionResult => ({ error: fr(e.message) });
+
+async function call(fn: string, args: Record<string, unknown>, ok: string, go?: string): Promise<ActionResult> {
+  const { db } = await getCtx();
+  const { error } = await loose(db).rpc(fn, args);
+  return error ? fail(error) : done(ok, go);
+}
+
+export async function createRun(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db, org } = await getCtx();
+  const m = str(f, "month");
+  if (!isMonth(m)) return { error: "Choose the month." };
+  const { data, error } = await loose(db).rpc("create_run", { p_org: org.id, p_month: m + "-01", p_location_ids: null, p_note: str(f, "note") || null });
+  return error ? fail(error) : done("Run started.", `/payroll/${data}`);
+}
+export async function calculateRun(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db } = await getCtx();
+  const { data, error } = await loose(db).rpc("calculate_run", { p_run: intOrNull(str(f, "run")), p_from_id: intOrNull(str(f, "from")), p_to_id: intOrNull(str(f, "to")) });
+  return error ? fail(error) : done(`Calculated ${data?.employees ?? 0} payslips.`);
+}
+export const submitRun = async (_: ActionResult, f: FormData) => call("submit_run", { p_run: intOrNull(str(f, "run")) }, "Submitted for approval.");
+export const approveRun = async (_: ActionResult, f: FormData) => call("approve_run", { p_run: intOrNull(str(f, "run")) }, "Run approved. Payslips are now visible to employees.");
+export const sendBackRun = async (_: ActionResult, f: FormData) => call("send_back_run", { p_run: intOrNull(str(f, "run")), p_note: str(f, "note") || null }, "Sent back.");
+export const markPaid = async (_: ActionResult, f: FormData) => call("mark_paid", { p_run: intOrNull(str(f, "run")), p_ref: str(f, "ref") || null }, "Marked paid.");
+export const reverseRun = async (_: ActionResult, f: FormData) => call("reverse_run", { p_run: intOrNull(str(f, "run")), p_reason: str(f, "reason") }, "Run reversed.", "/payroll");
+export const deleteRun = async (_: ActionResult, f: FormData) => call("delete_run", { p_run: intOrNull(str(f, "run")) }, "Run deleted.", "/payroll");
+
+export async function seedDefaults(): Promise<ActionResult> {
+  const { org } = await getCtx();
+  return call("seed_pay_defaults", { p_org: org.id }, "Standard components and structures added.");
+}
+export async function saveSetting(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { org } = await getCtx();
+  return call("save_pay_setting", { p_org: org.id, p_data: {
+    days_basis: str(f, "days_basis"), attendance_mode: str(f, "attendance_mode"), wage_floor_percent: numOrNull(str(f, "wage_floor_percent")) ?? 50,
+    encash_divisor: intOrNull(str(f, "encash_divisor")) ?? 30, arrears_months: intOrNull(str(f, "arrears_months")) ?? 12,
+    debit_bank: str(f, "debit_bank"), debit_account: str(f, "debit_account"), payslip_note: str(f, "payslip_note") } }, "Settings saved.");
+}
+export async function saveComponent(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { org } = await getCtx();
+  const yes = (k: string) => f.get(k) === "on";
+  return call("save_component", { p_org: org.id, p_data: {
+    id: intOrNull(str(f, "id")), code: str(f, "code"), name: str(f, "name"), kind: str(f, "kind"), role: str(f, "role") || null,
+    taxable: yes("taxable"), pf_wage: yes("pf_wage"), esi_wage: yes("esi_wage"), code_wage: yes("code_wage"), prorate: yes("prorate"),
+    active: true, sort: intOrNull(str(f, "sort")) ?? 100 } }, "Component saved.");
+}
+export async function saveStructure(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { org } = await getCtx();
+  const comps = f.getAll("component").map(String), calcs = f.getAll("calc").map(String), pofs = f.getAll("percent_of").map(String), vals = f.getAll("value").map(String);
+  const lines = comps.map((c, i) => ({ component_id: intOrNull(c), calc: calcs[i], percent_of: calcs[i] === "percent" ? pofs[i] : null, value: numOrNull(vals[i]) ?? 0 })).filter((l) => l.component_id);
+  return call("save_structure", { p_org: org.id, p_id: intOrNull(str(f, "id")), p_name: str(f, "name"), p_description: str(f, "description"), p_lines: lines }, "Structure saved.");
+}
+export async function addScale(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { org } = await getCtx();
+  return call("add_scale", { p_org: org.id, p_name: str(f, "name") }, "Pay scale added.");
+}
+export async function saveMatrix(_: ActionResult, f: FormData): Promise<ActionResult> {
+  // one line per cell: level, cell, amount
+  const rows = str(f, "rows").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => l.split(/[\s,]+/));
+  const bad = rows.find((r) => r.length < 3 || r.slice(0, 3).some((x) => !Number.isFinite(Number(x))));
+  if (bad || !rows.length) return { error: "Give one line per cell: level, cell, amount." };
+  return call("save_matrix", { p_scale: intOrNull(str(f, "scale")), p_from: str(f, "from"), p_rows: rows.map((r) => ({ level: Number(r[0]), cell: Number(r[1]), amount: Number(r[2]) })) }, "Pay matrix saved.");
+}
+export async function addDa(_: ActionResult, f: FormData): Promise<ActionResult> {
+  return call("add_da_rate", { p_scale: intOrNull(str(f, "scale")), p_from: str(f, "from"), p_percent: numOrNull(str(f, "percent")), p_note: str(f, "note") || null }, "DA rate added. Months already paid get arrears in the next run.");
+}
+export async function assignPay(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db } = await getCtx();
+  const comps = f.getAll("ov_component").map(String), amts = f.getAll("ov_amount").map(String);
+  const lines = comps.map((c, i) => ({ component_id: intOrNull(c), amount: numOrNull(amts[i] ?? "") })).filter((l) => l.component_id && l.amount !== null);
+  const { data, error } = await loose(db).rpc("assign_pay", {
+    p_employee: intOrNull(str(f, "employee")), p_from: str(f, "from"), p_structure: intOrNull(str(f, "structure")), p_gross: numOrNull(str(f, "gross")),
+    p_ctc: numOrNull(str(f, "ctc")), p_scale: intOrNull(str(f, "scale")), p_level: intOrNull(str(f, "level")), p_cell: intOrNull(str(f, "cell")),
+    p_lines: lines, p_note: str(f, "note") || null });
+  if (error) return fail(error);
+  const extra = [data?.wage_ok === false ? `Warning: basic and DA are only ${data.wage_pct}% of pay (labour-code wage test).` : "",
+    data?.arrears_months ? `Arrears will be added in the next run for ${data.arrears_months} month(s) already paid.` : ""].filter(Boolean).join(" ");
+  return done(("Pay saved. " + extra).trim());
+}
+export async function addOneTime(_: ActionResult, f: FormData): Promise<ActionResult> {
+  return call("add_one_time", { p_employee: intOrNull(str(f, "employee")), p_month: str(f, "month") + "-01", p_component: intOrNull(str(f, "component")),
+    p_qty: numOrNull(str(f, "qty")) ?? 1, p_unit: numOrNull(str(f, "unit")), p_note: str(f, "note") || null }, "Added.");
+}
+export const removeOneTime = async (_: ActionResult, f: FormData) => call("remove_one_time", { p_id: intOrNull(str(f, "id")) }, "Removed.");
+export const holdSalary = async (_: ActionResult, f: FormData) => call("hold_salary", { p_employee: intOrNull(str(f, "employee")), p_from_month: str(f, "month") + "-01", p_reason: str(f, "reason") }, "Salary put on hold.");
+export const releaseSalary = async (_: ActionResult, f: FormData) => call("release_salary", { p_hold: intOrNull(str(f, "id")) }, "Salary released.");
+export async function setLop(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const d = numOrNull(str(f, "days"));
+  return call("set_lop", { p_employee: intOrNull(str(f, "employee")), p_month: str(f, "month") + "-01", p_days: d, p_reason: str(f, "reason") || "Set by hand" }, d === null ? "Loss of pay cleared." : "Loss of pay saved.");
+}
+export async function saveIds(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const yes = (k: string) => f.get(k) === "on";
+  return call("payroll_save_ids", { p_employee: intOrNull(str(f, "employee")), p_data: {
+    uan: str(f, "uan"), esi_ip: str(f, "esi_ip"), pf_applicable: yes("pf"), esi_applicable: yes("esi"), pt_applicable: yes("pt"), gratuity_applicable: yes("gratuity") } }, "Saved.");
+}
