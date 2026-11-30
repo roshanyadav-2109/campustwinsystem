@@ -6,7 +6,6 @@ import { leaveStartMonth, leaveYearOf } from "@/lib/time";
 import { PageHeader, Section, Kpi, kpiStrip, Empty, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { HrDashboard } from "@/components/hr-dashboard";
-import { HrDashboard } from "@/components/hr-dashboard";
 import { checkIn, checkOut } from "../actions";
 
 export const metadata = { title: "Home" };
@@ -36,8 +35,6 @@ export default async function Home() {
   return (
     <div>
       <PageHeader title={name ? `Hello, ${name}` : "Home"} sub={fmtShort(today)} />
-
-      <HrDashboard />
 
       <HrDashboard />
 
