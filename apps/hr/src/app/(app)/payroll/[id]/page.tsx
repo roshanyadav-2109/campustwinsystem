@@ -5,6 +5,7 @@ import { requirePayOrOwner, canManagePay, inr, monthLabel, RUN_STATUS } from "@/
 import { PageHeader, Section, Table, td, Empty, Kpi, kpiStrip, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { CalculateChunked } from "@/components/payroll/calculate-chunked";
+import { PayoutRunner } from "@/components/payroll/payout-runner";
 import { calculateRun, submitRun, approveRun, sendBackRun, markPaid, reverseRun, deleteRun } from "../actions";
 
 export const metadata = { title: "Payroll run" };
@@ -20,6 +21,8 @@ type Diff = { employee_id: number; code: string; full_name: string; prev_net: nu
 type Held = { waiting: number; total: number; made_recently: number; without_bank: number };
 type BankCheck = { rows: number; total: number; neft: number; rtgs: number; internal: number; skipped: { code: string; name: string; reason: string }[]; warnings: string[] };
 const BANK_FORMATS: [string, string][] = [["generic", "Generic CSV"], ["hdfc", "HDFC"], ["icici", "ICICI"], ["sbi", "SBI"], ["axis", "Axis"], ["kotak", "Kotak"]];
+type PayRow = { id: number; code: string; name: string; amount: number; mode: string; status: string; reason: string | null; attempt: number; utr: string | null };
+type PayoutState = { connected: boolean; provider?: string; mode?: string; counts: Record<string, number>; rows: PayRow[]; not_started: number; can_pay: boolean };
 type Later = { id: number; month: string; status: string };
 type Total = { dimension: string; name: string; employees: number | null; gross: number | null; deduction: number | null; net: number | null; employer_cost: number | null };
 
@@ -43,7 +46,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const mine = [r.prepared_by, r.calculated_by, r.submitted_by].includes(ctx.userId);
 
   const wantHeld = final && (manage || ctx.roles.includes("accounts"));
-  const [checks, slips, diffs, totals, heldRes, bankRes, laterRes] = await Promise.all([
+  const [checks, slips, diffs, totals, heldRes, bankRes, laterRes, payoutRes] = await Promise.all([
     detail && r.status !== "reversed" ? db.rpc("run_checks", { p_run: r.id }) : Promise.resolve({ data: [] }),
     detail && (manage || final) ? db.rpc("payroll_register", { p_run: r.id }) : Promise.resolve({ data: [] }),
     manage && !final && r.status !== "reversed" ? db.rpc("run_compare", { p_run: r.id }) : Promise.resolve({ data: [] }),
@@ -51,7 +54,9 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     wantHeld ? db.rpc("held_payout_status", { p_org: ctx.org.id }) : Promise.resolve({ data: null }),
     final && (manage || ctx.roles.includes("accounts")) ? db.rpc("bank_check", { p_run: r.id, p_format: "generic" }) : Promise.resolve({ data: null }),
     final && isHead ? db.from("payroll_run").select("id, month, status").eq("org_id", ctx.org.id).gt("month", r.month).in("status", ["approved", "paid"]).order("month", { ascending: false }) : Promise.resolve({ data: [] }),
+    final && (manage || ctx.roles.includes("accounts")) ? db.rpc("payout_status", { p_run: r.id }) : Promise.resolve({ data: null }),
   ]);
+  const payout = (payoutRes.data ?? null) as PayoutState | null;
   const held = (heldRes.data ?? null) as Held | null;
   const later = (laterRes.data ?? []) as Later[];
   const bank = (bankRes.data ?? null) as BankCheck | null;
@@ -182,6 +187,27 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
             the debit account and the payment date are chosen in your bank&apos;s screen. Pay by IMPS is not made here.
           </p>
         </Section>
+      )}
+
+      {final && payout?.connected && (
+        <Section title="Pay salaries" desc={`Paid from your own ${payout.provider} account in ${payout.mode} mode. Eternity never holds the money. Held salaries are not paid; people with missing or invalid bank details are left out and listed.`}>
+          <PayoutRunner run={r.id} live={payout.mode === "live"} canPay={payout.can_pay} failed={(payout.counts.failed ?? 0) + (payout.counts.reversed ?? 0)}
+            pending={Object.keys(payout.counts).length > 0 && (payout.counts.queued ?? 0) > 0} />
+          {Object.keys(payout.counts).length > 0 && (
+            <p className="mt-3 text-[13px] text-cx-text-2">
+              {(["queued", "processing", "paid", "failed", "reversed"] as const).filter((k) => payout.counts[k]).map((k) => `${payout.counts[k]} ${k}`).join(", ")}
+              {payout.not_started > 0 ? `, ${payout.not_started} not started` : ""}. The run is marked paid when every payment has gone through.
+            </p>
+          )}
+          {payout.rows.filter((x) => x.status !== "paid").length > 0 && (
+            <ul className="mt-2 list-disc pl-5 text-[13px] text-cx-text-2">
+              {payout.rows.filter((x) => x.status !== "paid").slice(0, 100).map((x) => <li key={x.id}>{x.code} {x.name}: {x.status}{x.reason ? `, ${x.reason}` : ""}{x.attempt > 1 ? ` (attempt ${x.attempt})` : ""}</li>)}
+            </ul>
+          )}
+        </Section>
+      )}
+      {final && payout && !payout.connected && isHead && (
+        <p className="text-[13px] text-cx-muted">To pay salaries from here, <Link href="/settings/payments" className="font-medium text-cx-link hover:underline">connect your payout account</Link>.</p>
       )}
 
       {wantHeld && held && (held.waiting > 0 || held.made_recently > 0 || held.without_bank > 0) && (
