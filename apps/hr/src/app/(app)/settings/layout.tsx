@@ -1,0 +1,21 @@
+import { requireAdmin } from "@/lib/context";
+import { PageHeader } from "@/components/ui";
+import { Tabs } from "@/components/tabs";
+
+export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
+  const ctx = await requireAdmin();
+  const head = ctx.isOwner || ctx.isHrHead;
+  const tabs = [
+    { href: "/settings/branding", label: "Branding and year" },
+    { href: "/settings/locations", label: "Locations" },
+    { href: "/settings/roles", label: "Roles" },
+    ...(head ? [{ href: "/settings/billing", label: "Billing" }, { href: "/settings/access-log", label: "Access log" }] : []),
+  ];
+  return (
+    <div>
+      <PageHeader title="Settings" sub={ctx.brand.name} />
+      <Tabs items={tabs} />
+      {children}
+    </div>
+  );
+}

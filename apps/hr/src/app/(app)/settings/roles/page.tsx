@@ -1,0 +1,73 @@
+import { getCtx } from "@/lib/context";
+import { loose } from "@/lib/loose";
+import { ROLE_INFO, roleLabel } from "@/lib/states";
+import { fmtDate } from "@/lib/format";
+import { Section, Table, td, Empty, inputCls, labelCls, btnGhost, btnQuiet } from "@/components/ui";
+import { ActionForm, Submit } from "@/components/action-form";
+import { grantRole, revokeRole } from "../actions";
+
+export const metadata = { title: "Roles" };
+
+type Row = { user_id: string; email: string; name: string; role: string; granted_at: string };
+
+export default async function Roles() {
+  const ctx = await getCtx();
+  const { data } = await loose(ctx.db).rpc("list_roles", { p_org: ctx.org.id });
+  const rows = (data ?? []) as Row[];
+  const canGive = ctx.isOwner || ctx.isHrHead;
+
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <Section title="Who can do what" desc="One person can hold several roles. Employees and approvers need no role: they are worked out from the employee records." flush>
+        {rows.length ? (
+          <Table head={[{ label: "Person" }, { label: "Role" }, { label: "Since" }, { label: "" }]}>
+            {rows.map((r) => (
+              <tr key={r.user_id + r.role}>
+                <td className={td}><span className="text-cx-text">{r.name}</span><span className="block text-[12.5px] text-cx-muted">{r.email}</span></td>
+                <td className={td}>{roleLabel(r.role)}</td>
+                <td className={td}>{fmtDate(r.granted_at.slice(0, 10))}</td>
+                <td className={`${td} text-right`}>
+                  {r.role !== "owner" && canGive && (ctx.isOwner || r.role !== "hr_head") && (
+                    <ActionForm action={revokeRole}>
+                      <input type="hidden" name="user" value={r.user_id} />
+                      <input type="hidden" name="role" value={r.role} />
+                      <Submit className={btnQuiet} pending="Removing">Remove</Submit>
+                    </ActionForm>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </Table>
+        ) : <Empty>No roles yet.</Empty>}
+      </Section>
+
+      <div className="space-y-4">
+        <Section title="Give a role">
+          {canGive ? (
+            <ActionForm action={grantRole} reset className="space-y-3">
+              <div>
+                <label htmlFor="role-email" className={labelCls}>Email</label>
+                <input id="role-email" name="email" type="email" required maxLength={200} placeholder="name@yourorganisation.in" className={inputCls} />
+              </div>
+              <div>
+                <label htmlFor="role-role" className={labelCls}>Role</label>
+                <select id="role-role" name="role" className={inputCls} defaultValue="hr_exec">
+                  {ROLE_INFO.filter((r) => r.code !== "owner" && (ctx.isOwner || r.code !== "hr_head")).map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
+                </select>
+              </div>
+              <Submit className={btnGhost} pending="Giving">Give role</Submit>
+              <p className="text-[12.5px] leading-5 text-cx-muted">They sign in with Google using this email. {ctx.isOwner ? "Only you, the account owner, can make an HR Head." : "Only the account owner can make an HR Head."}</p>
+            </ActionForm>
+          ) : <p className="text-[13.5px] text-cx-text-2">Only the account owner or an HR Head can give roles.</p>}
+        </Section>
+        <Section title="What each role does">
+          <dl className="space-y-2.5">
+            {ROLE_INFO.map((r) => (
+              <div key={r.code}><dt className="text-[13.5px] font-medium text-cx-text">{r.label}</dt><dd className="text-[12.5px] leading-5 text-cx-muted">{r.what}</dd></div>
+            ))}
+          </dl>
+        </Section>
+      </div>
+    </div>
+  );
+}

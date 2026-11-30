@@ -2,11 +2,14 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createClient, createCoreReader } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase";
+import { loose } from "@/lib/loose";
 
 export const ORG_COOKIE = "hr_org";
 
 export type Org = { id: string; name: string };
+export type Brand = { name: string; colour: string; hasLogo: boolean; logoVersion: number; sub: string | null };
+export type BillingState = { status: string | null; writable: boolean; planName: string | null; trialDaysLeft: number | null; platformOwner: boolean };
 export type Ctx = {
   db: Awaited<ReturnType<typeof createClient>>;
   userId: string;
@@ -16,37 +19,44 @@ export type Ctx = {
   isAdmin: boolean;
   employeeId: number | null;
   isManager: boolean;
+  // Phase 0: roles (owner, hr_head, hr_exec, payroll, accounts, approver, employee), branding, plan.
+  roles: string[];
+  isOwner: boolean;
+  isHrHead: boolean;
+  canSeePay: boolean;
+  brand: Brand;
+  billing: BillingState;
+  /** True once the trial or plan has ended: everything can be read, nothing changed. */
+  readOnly: boolean;
+  onboardingDone: boolean;
 };
 
 // Everything a page needs to know about who is signed in and which
-// organisation they are working in. Cached for the request.
+// organisation they are working in. Cached for the request. Two database calls
+// (the organisations, then the whole context of the chosen one) keep it light.
 export const getCtx = cache(async (): Promise<Ctx> => {
   const db = await createClient();
   const { data: claims } = await db.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (!userId) redirect("/login");
 
-  const { data: orgIds } = await db.rpc("my_orgs");
-  const ids = (orgIds ?? []) as unknown as string[];
-  if (!ids.length) redirect("/no-access");
-
-  const { data: rows } = await createCoreReader().from("organisation").select("id, name").in("id", ids).order("name");
-  const orgs: Org[] = (rows ?? []).map((r) => ({ id: r.id, name: r.name }));
+  const { data: list } = await loose(db).rpc("my_org_list");
+  const orgs: Org[] = ((list ?? []) as { id: string; name: string }[]).map((r) => ({ id: r.id, name: r.name }));
   if (!orgs.length) redirect("/no-access");
 
   const chosen = (await cookies()).get(ORG_COOKIE)?.value;
   const org = orgs.find((o) => o.id === chosen) ?? orgs[0];
 
-  const [{ data: isAdmin }, { data: employeeId }] = await Promise.all([
-    db.rpc("is_admin", { p_org: org.id }),
-    db.rpc("my_employee", { p_org: org.id }),
-  ]);
-  let isManager = false;
-  if (employeeId) {
-    const { count } = await db.from("employee").select("id", { count: "exact", head: true })
-      .eq("org_id", org.id).eq("manager_id", employeeId).neq("status", "left");
-    isManager = (count ?? 0) > 0;
-  }
+  const { data: c } = await loose(db).rpc("my_context", { p_org: org.id });
+  if (!c) redirect("/no-access");
+  const roles: string[] = c.roles ?? [];
+  const billing: BillingState = {
+    status: c.billing?.status ?? null,
+    writable: c.billing?.writable !== false,
+    planName: c.billing?.plan_name ?? null,
+    trialDaysLeft: c.billing?.trial_days_left ?? null,
+    platformOwner: !!c.billing?.platform_owner,
+  };
 
   return {
     db,
@@ -54,9 +64,23 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     email: (claims?.claims?.email as string | undefined) ?? null,
     org,
     orgs,
-    isAdmin: !!isAdmin,
-    employeeId: (employeeId as number | null) ?? null,
-    isManager,
+    isAdmin: !!c.is_admin,
+    employeeId: (c.employee_id as number | null) ?? null,
+    isManager: roles.includes("approver"),
+    roles,
+    isOwner: roles.includes("owner"),
+    isHrHead: roles.includes("hr_head"),
+    canSeePay: roles.includes("payroll") || roles.includes("hr_head") || roles.includes("accounts"),
+    brand: {
+      name: c.brand?.name ?? org.name,
+      colour: c.brand?.colour ?? "#1f2937",
+      hasLogo: !!c.brand?.has_logo,
+      logoVersion: c.brand?.logo_version ?? 0,
+      sub: c.brand?.sub ?? null,
+    },
+    billing,
+    readOnly: !billing.writable,
+    onboardingDone: c.onboarding_done !== false,
   };
 });
 
@@ -70,5 +94,19 @@ export async function requireAdmin(): Promise<Ctx> {
 export async function requireApprover(): Promise<Ctx> {
   const ctx = await getCtx();
   if (!ctx.isAdmin && !ctx.isManager) redirect("/home");
+  return ctx;
+}
+
+// Phase 0 gates. The owner and HR Head run branding, billing, roles and the access log.
+export async function requireOwnerOrHead(): Promise<Ctx> {
+  const ctx = await getCtx();
+  if (!ctx.isOwner && !ctx.isHrHead) redirect("/home");
+  return ctx;
+}
+
+// Eternity's own team (the console).
+export async function requireOperator(): Promise<Ctx> {
+  const ctx = await getCtx();
+  if (!ctx.billing.platformOwner) redirect("/home");
   return ctx;
 }

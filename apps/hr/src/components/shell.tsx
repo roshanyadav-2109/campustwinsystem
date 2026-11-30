@@ -4,31 +4,27 @@ import { NavLink } from "@/components/nav-link";
 import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
+import { NAV } from "@/lib/nav";
 
 const PREVIEW = process.env.NEXT_PUBLIC_HR_PREVIEW === "1";
 
 // Black product bar, a short sidebar for this product only, and the work area.
 export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
-  const approver = ctx.isAdmin || ctx.isManager;
   const nav = (
     <>
-      <NavLink href="/home" icon="home" label="Home" exact />
-      {ctx.employeeId && <NavLink href="/attendance" icon="attendance" label="Attendance" />}
-      {ctx.employeeId && <NavLink href="/leave" icon="briefcase" label="My leave" exact />}
-      {approver && <NavLink href="/approvals" icon="admins" label="Approvals" />}
-      {approver && <NavLink href="/employees" icon="team" label="Employees" />}
-      {approver && <NavLink href="/register" icon="classes" label="Attendance register" />}
-      {ctx.isAdmin && <NavLink href="/organisation" icon="institution" label="Organisation" />}
-      {ctx.isAdmin && <NavLink href="/leave/policy" icon="settings" label="Leave policy" />}
+      {NAV.filter((n) => n.show(ctx)).map((n) => <NavLink key={n.href} href={n.href} icon={n.icon} label={n.label} exact={n.exact} />)}
     </>
   );
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 flex h-12 items-center gap-3 bg-cx-bar px-4 text-white">
-        <Link href="/home" className="flex items-baseline gap-2">
-          <span className="text-[15px] font-semibold tracking-[-0.01em]">Eternity</span>
-          <span className="text-[15px] text-white/70">HR</span>
+      <header className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b-[3px] bg-cx-bar px-4 text-white" style={{ borderBottomColor: ctx.brand.colour }}>
+        <Link href="/home" className="flex min-w-0 items-center gap-2.5">
+          {ctx.brand.hasLogo && ctx.brand.sub && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/brand/logo/${ctx.brand.sub}?v=${ctx.brand.logoVersion}`} alt="" className="h-7 w-auto max-w-[120px] rounded-[3px] bg-white object-contain p-0.5" />
+          )}
+          <span className="truncate text-[15px] font-semibold tracking-[-0.01em]">{ctx.brand.name}</span>
         </Link>
         {PREVIEW && <span className="rounded border border-white/25 px-1.5 text-[11.5px] text-white/70">Preview</span>}
         <div className="ml-auto flex min-w-0 items-center gap-3">
@@ -41,7 +37,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
               <button className="rounded-md border border-white/20 px-2 py-1 text-[12.5px] text-white/85 hover:bg-white/10">Open</button>
             </ActionForm>
           ) : (
-            <span className="truncate text-[13px] text-white/80">{ctx.org.name}</span>
+            <span className="hidden truncate text-[13px] text-white/60 sm:inline">Eternity HR</span>
           )}
           <details className="relative">
             <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10">
@@ -63,14 +59,42 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
         {/* The column carries the grey to the bottom of long pages; the menu inside stays in view. */}
         <div className="hidden border-r border-cx-line bg-cx-side lg:block">
           <aside className="sticky top-12 h-[calc(100dvh-3rem)] overflow-y-auto px-2 pb-6 pt-3">
-            <p className="mb-2 truncate px-3 text-[13px] font-semibold text-cx-text" title={ctx.org.name}>{ctx.org.name}</p>
+            <p className="mb-2 truncate px-3 text-[13px] font-semibold text-cx-text" title={ctx.brand.name}>{ctx.brand.name}</p>
             <nav className="space-y-0.5">{nav}</nav>
           </aside>
         </div>
         <nav className="sticky top-12 z-20 flex gap-1 overflow-x-auto border-b border-cx-line bg-cx-side px-2 py-1.5 lg:hidden">{nav}</nav>
-        <main className="mx-auto w-full max-w-[1280px] min-w-0 px-4 pb-12 pt-5 sm:px-6">{children}</main>
+        <div className="flex min-w-0 flex-col">
+          <Banner ctx={ctx} />
+          <main className="mx-auto w-full max-w-[1280px] min-w-0 flex-1 px-4 pb-12 pt-5 sm:px-6">{children}</main>
+          <footer className="px-4 pb-5 text-center text-[12px] text-cx-faint sm:px-6">Powered by Eternity</footer>
+        </div>
       </div>
       <Toaster />
     </div>
   );
+}
+
+// Trial and read-only notices, for everyone; billing links only for those who can act on them.
+function Banner({ ctx }: { ctx: Ctx }) {
+  const b = ctx.billing;
+  const canBill = ctx.isOwner || ctx.isAdmin;
+  if (ctx.readOnly) {
+    return (
+      <div role="status" className="border-b border-cx-line bg-cx-card px-4 py-2.5 text-[13px] text-cx-text-2 sm:px-6">
+        <b className="font-semibold text-cx-text">{b.status === "paused" ? "This account is suspended." : "The trial or plan has ended, so everything is read-only."}</b>{" "}
+        Nothing has been deleted.{" "}
+        {canBill ? <Link href="/settings/billing" className="font-medium text-cx-link hover:underline">See billing</Link> : "Ask the account owner to pay the open invoice."}
+      </div>
+    );
+  }
+  if (b.status === "trial" && b.trialDaysLeft !== null && b.trialDaysLeft <= 14) {
+    return (
+      <div role="status" className="border-b border-cx-line bg-cx-card px-4 py-2 text-[13px] text-cx-text-2 sm:px-6">
+        Free trial: <b className="font-semibold text-cx-text">{b.trialDaysLeft} {b.trialDaysLeft === 1 ? "day" : "days"} left</b>.{" "}
+        {canBill && <Link href="/settings/billing" className="font-medium text-cx-link hover:underline">Choose a plan</Link>}
+      </div>
+    );
+  }
+  return null;
 }

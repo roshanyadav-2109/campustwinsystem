@@ -1,11 +1,13 @@
+import Link from "next/link";
 import { LoginForm } from "./login-form";
+import { serviceClient } from "@/lib/service";
 
 export const metadata = { title: "Sign in" };
 
 const ERRORS: Record<string, string> = {
   google_off: "Google sign-in is not available here yet. Use your email and password.",
   google_failed: "Google sign-in did not complete. Please try again.",
-  google_not_registered: "This Google account is not linked to any organisation yet. Ask your HR team to add your email.",
+  google_not_registered: "This Google account is not linked to any organisation yet. Ask your HR team to add your email, or start a free trial for your own organisation.",
 };
 
 // Google sign-in goes through the shared sign-in service, which signs people in
@@ -23,15 +25,32 @@ function GoogleMark() {
   );
 }
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
+// A customer's own page: /login?org=<address> shows their name, colour and logo.
+async function brandFor(sub: string | undefined): Promise<{ name: string; colour: string; has_logo: boolean; logo_version: number } | null> {
+  if (!sub || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(sub.toLowerCase())) return null;
+  try {
+    const { data } = await serviceClient("hr").rpc("public_brand", { p_sub: sub.toLowerCase() });
+    return (data as { name: string; colour: string; has_logo: boolean; logo_version: number } | null) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; org?: string }> }) {
   const sp = await searchParams;
+  const brand = await brandFor(sp.org);
   const next = sp.next ?? "/home";
   const problem = sp.error ? ERRORS[sp.error] ?? ERRORS.google_failed : null;
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-12 items-center bg-cx-bar px-4 text-white">
-        <span className="text-[15px] font-semibold tracking-[-0.01em]">Eternity</span>
-        <span className="ml-2 text-[15px] text-white/70">HR</span>
+      <header className="flex h-12 items-center gap-2.5 border-b-[3px] bg-cx-bar px-4 text-white" style={{ borderBottomColor: brand?.colour ?? "#0a0a0a" }}>
+        {brand?.has_logo && sp.org && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/brand/logo/${sp.org.toLowerCase()}?v=${brand.logo_version}`} alt="" className="h-7 w-auto max-w-[120px] rounded-[3px] bg-white object-contain p-0.5" />
+        )}
+        <span className="text-[15px] font-semibold tracking-[-0.01em]">{brand?.name ?? "Eternity"}</span>
+        {!brand && <span className="text-[15px] text-white/70">HR</span>}
+        {brand && <span className="ml-auto text-[12.5px] text-white/60">Eternity HR</span>}
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pt-[12vh]">
         <div className="w-full max-w-[380px]">
@@ -50,6 +69,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <LoginForm next={next} />
           </div>
           <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">Signed in to another Eternity product on this browser? You are signed in here too.</p>
+          <p className="mt-2 text-[12.5px] leading-5 text-cx-muted">New here? <Link href="/signup" className="font-medium text-cx-link hover:underline">Start a free 14-day trial</Link> for your organisation.</p>
+          {brand && <p className="mt-6 text-[12px] text-cx-faint">Powered by Eternity</p>}
         </div>
       </main>
     </div>
