@@ -7,18 +7,26 @@ import { SetupClient } from "../two-step/setup-client";
 export const metadata = { title: "Set up your second step" };
 export const dynamic = "force-dynamic";
 
-// Signing in with a password needs a second step. Set it up here: a passkey (recommended) or an authenticator app,
-// then 10 backup codes. Someone who already has a second step must pass it first.
+// Signing in with a password needs a second step: a code from an authenticator app, then 10 backup codes.
+// Someone who already has an authenticator must pass it first. There is no fingerprint or passkey in HR.
 export default async function Setup({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = safeNext((await searchParams).next);
   const s = await stepSession();
   const m = await methodsFor(s.userId);
-  const has = m.totp + m.passkeys > 0;
-  if (has && !s.strong) redirect(`/verify-2step?next=${encodeURIComponent(next)}`);
+  if (m.totp > 0 && !s.strong) redirect(`/verify-2step?next=${encodeURIComponent(next)}`);
   if (s.demo) redirect(next);
+  // A passkey made in CampusTwin on this same login: HR does not use it, and the database will not let a new
+  // authenticator be added next to it until an HR Head resets the login.
+  if (m.totp === 0 && m.passkeys > 0 && !s.strong) {
+    return (
+      <Frame title="Ask your HR Head" sub="This login has a fingerprint sign-in made in CampusTwin, which Eternity HR does not use. Ask your HR Head to choose Reset 2-step for this login, then sign in again and set up an authenticator app.">
+        <></>
+      </Frame>
+    );
+  }
   return (
     <Frame title="Set up your second step" sub="Your password alone is not enough to open Eternity HR. Add a second step now, once.">
-      <SetupClient next={next} first={!has} />
+      <SetupClient next={next} first={m.totp === 0} />
     </Frame>
   );
 }

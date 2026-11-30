@@ -18,7 +18,7 @@ export function LoginForm({ next }: { next: string }) {
         <input id="password" name="password" type="password" autoComplete="current-password" required className={inputCls} />
       </div>
       <Submit className={`${btnPrimary} w-full`} pending="Signing in">Sign in</Submit>
-      <p className="text-[12px] leading-5 text-cx-faint">Signing in with a password needs a second step: a passkey or an authenticator app.</p>
+      <p className="text-[12px] leading-5 text-cx-faint">Signing in with a password needs a second step: a 6-digit code from an authenticator app (Google Authenticator or Microsoft Authenticator).</p>
     </ActionForm>
   );
 }

@@ -1,16 +1,15 @@
 "use client";
 import { useState } from "react";
-import { startRegistration, browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
-import { beginPasskeyRegistration, finishPasskeyRegistration, issueBackupCodes } from "./actions";
+import { issueBackupCodes } from "./actions";
 import { browserDb, safeGo } from "./shared";
 
-type Step = "choose" | "app" | "codes";
+type Step = "start" | "app" | "codes";
 type Totp = { factorId: string; qr: string; secret: string };
 
-// First set-up of the second step: a passkey (recommended) or an authenticator app. Then, once, 10 backup codes.
+// First set-up of the second step: an authenticator app (Google Authenticator or Microsoft Authenticator). Then, once, 10 backup codes.
 export function SetupClient({ next, first }: { next: string; first: boolean }) {
-  const [step, setStep] = useState<Step>("choose");
+  const [step, setStep] = useState<Step>("start");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [totp, setTotp] = useState<Totp | null>(null);
@@ -23,22 +22,6 @@ export function SetupClient({ next, first }: { next: string; first: boolean }) {
     const r = await issueBackupCodes();
     if (!r.ok) { setBusy(false); return setError(r.error); }
     setCodes(r.codes); setStep("codes"); setBusy(false);
-  }
-
-  async function passkey() {
-    setBusy(true); setError(null);
-    try {
-      const begin = await beginPasskeyRegistration();
-      if (!begin.ok) throw new Error(begin.error);
-      const response = await startRegistration({ optionsJSON: begin.options as Parameters<typeof startRegistration>[0]["optionsJSON"] });
-      const done = await finishPasskeyRegistration(response, "Passkey");
-      if (!done.ok) throw new Error(done.error);
-      await finish();
-    } catch (e) {
-      const m = e instanceof Error ? e.message : "";
-      setError(/NotAllowed|cancel|abort|timed out/i.test(m) ? "Setting up the passkey was cancelled. Try again." : m || "The passkey could not be set up. Try an authenticator app instead.");
-      setBusy(false);
-    }
   }
 
   async function startApp() {
@@ -68,7 +51,7 @@ export function SetupClient({ next, first }: { next: string; first: boolean }) {
   if (step === "codes") {
     return (
       <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
-        <p className="text-[13.5px] leading-6 text-cx-text-2">Keep these 10 backup codes somewhere safe. Each works once if you lose your passkey or phone. They are shown only now.</p>
+        <p className="text-[13.5px] leading-6 text-cx-text-2">Keep these 10 backup codes somewhere safe. Each works once if you lose your phone. They are shown only now.</p>
         <ul className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-md bg-cx-raised p-3 font-mono text-[14px] text-cx-text">{codes.map((c) => <li key={c}>{c}</li>)}</ul>
         <div className="flex gap-2">
           <button type="button" className={btnGhost} onClick={() => navigator.clipboard?.writeText(codes.join("\n")).catch(() => {})}>Copy</button>
@@ -82,13 +65,10 @@ export function SetupClient({ next, first }: { next: string; first: boolean }) {
 
   return (
     <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
-      {step === "choose" && (
+      {step === "start" && (
         <>
-          <button type="button" disabled={busy} onClick={passkey} className={`${btnPrimary} w-full`}>{busy ? "Waiting for your device" : "Use a passkey (recommended)"}</button>
-          <p className="text-[12.5px] leading-5 text-cx-muted">One tap with your phone or laptop screen lock or fingerprint. It is kept safe and recoverable through your Google, Microsoft or Apple account.</p>
-          <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or<span className="h-px flex-1 bg-cx-line" /></div>
-          <button type="button" disabled={busy} onClick={startApp} className={`${btnGhost} w-full`}>Use an authenticator app instead</button>
-          {typeof window !== "undefined" && !browserSupportsWebAuthn() && <p className="text-[12.5px] text-cx-muted">This browser does not support passkeys. Use an authenticator app.</p>}
+          <p className="text-[13.5px] leading-6 text-cx-text-2">Install Google Authenticator or Microsoft Authenticator on a phone. Each time you sign in with your password you will type the 6-digit code it shows.</p>
+          <button type="button" disabled={busy} onClick={startApp} className={`${btnPrimary} w-full`}>{busy ? "Please wait" : "Show the QR code"}</button>
         </>
       )}
       {step === "app" && totp && (
@@ -96,7 +76,8 @@ export function SetupClient({ next, first }: { next: string; first: boolean }) {
           <p className="text-[13.5px] leading-6 text-cx-text-2">Scan this with Google Authenticator or Microsoft Authenticator, then type the 6 digits it shows.</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={totp.qr} alt="QR code for your authenticator app" className="mx-auto h-40 w-40 rounded-md bg-white p-1" />
-          <p className="text-center text-[12px] text-cx-faint">Cannot scan? Enter this key: <span className="select-all break-all font-mono text-cx-text-2">{totp.secret}</span></p>
+          <p className="text-center text-[12px] text-cx-faint">Cannot scan? Type this key into the app: <span className="select-all break-all font-mono text-cx-text-2">{totp.secret}</span></p>
+          <p className="rounded-md bg-cx-raised p-3 text-[12.5px] leading-5 text-cx-text-2">Several people use this login? The same QR code, or the same key, can be scanned on more than one phone, so everyone on duty gets the code. Scan it on every phone you need now, before you press the button. It is not shown again.</p>
           <div><label htmlFor="code" className={labelCls}>6-digit code</label><input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} className={inputCls} autoFocus /></div>
           <button disabled={busy} className={`${btnPrimary} w-full`}>{busy ? "Checking" : "Turn on"}</button>
         </form>

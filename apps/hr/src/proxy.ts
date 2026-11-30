@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { PROOF_COOKIE, secondStepDone } from "@/lib/second-step";
+import { secondStepDone } from "@/lib/second-step";
 
 // Next 16 `proxy` (formerly middleware): refreshes the session cookie on every
 // request and sends signed-out visitors to the sign-in page.
@@ -45,11 +45,11 @@ export async function proxy(request: NextRequest) {
     if (path !== "/") url.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
-  // Server-side second step: a password session may not go further until it has passed a passkey or authenticator check.
+  // Server-side second step: a password session may not go further until it has passed an authenticator-app check.
   if (signedIn) {
     const open = BEFORE_SECOND_STEP.some((p) => path === p || path.startsWith(p + "/")) || path === "/robots.txt"
       || ((path === "/" || path === "/signup") && request.method === "GET");
-    if (!open && !(await secondStepDone(data?.claims as Record<string, unknown>, request.cookies.get(PROOF_COOKIE)?.value))) {
+    if (!open && !secondStepDone(data?.claims as Record<string, unknown>)) {
       if (path.startsWith("/api/")) return NextResponse.json({ error: "second_step_required" }, { status: 401 });
       const url = request.nextUrl.clone();
       url.pathname = "/verify-2step";

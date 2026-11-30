@@ -39,7 +39,7 @@ export async function resetTwoStep(_: ActionResult, f: FormData): Promise<Action
   if (!(ctx.isHrHead || ctx.isOwner)) return { error: "Only an HR Head or the account owner can do this." };
   const { data, error } = await loose(ctx.db).rpc("mfa_reset_check", { p_employee: id });
   if (error || typeof data !== "string") return { error: friendly(error?.message) };
-  // removes authenticators, passkeys and backup codes, and ends the person's sessions
+  // removes authenticators and backup codes (and any CampusTwin passkey on the same login), and ends the person's sessions
   const { error: e2 } = await serviceClient("core").rpc("mfa_reset" as never, { p_user: data, p_keep: null } as never);
   if (e2) return { error: "The reset did not finish. Please try again." };
   return { ok: "2-step reset. They set it up again the next time they sign in." };

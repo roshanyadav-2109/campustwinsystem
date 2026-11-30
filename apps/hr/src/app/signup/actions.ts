@@ -51,7 +51,7 @@ export async function startSignup(_: ActionResult, f: FormData): Promise<ActionR
 }
 
 // Email and password. We cannot send mail, so the email is not confirmed by us: the owner proves it later by signing
-// in with Google or Microsoft if they want, and a second step (passkey or authenticator app) is required before
+// in with Google or Microsoft if they want, and a second step (authenticator app) is required before
 // anything opens. An email that already has a login is refused (sign in instead); nobody's existing login is touched.
 async function signupWithPassword(f: FormData, email: string, v: { name: string; kind: string; state: string }): Promise<ActionResult> {
   const pw = String(f.get("password") ?? "");

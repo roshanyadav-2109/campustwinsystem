@@ -21,7 +21,7 @@ export default async function SetPassword({ params }: { params: Promise<{ token:
             <p className="mt-3 text-[14px] text-cx-muted">This link has expired or was already used. Ask your HR Head for a new one.</p>
           ) : (
             <>
-              <p className="mb-6 mt-1 text-[14px] text-cx-muted">For {email}. After this you will set up a second step (a passkey or an authenticator app).</p>
+              <p className="mb-6 mt-1 text-[14px] text-cx-muted">For {email}. After this you will set up a second step (a code from an authenticator app).</p>
               <div className="rounded-[10px] border border-cx-line bg-cx-card p-5">
                 <ActionForm action={setFirstPassword} className="space-y-4">
                   <input type="hidden" name="token" value={token} />

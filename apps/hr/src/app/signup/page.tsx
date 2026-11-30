@@ -70,7 +70,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
                     <div className="mt-3 space-y-3">
                       <div><label htmlFor="password" className={labelCls}>Password</label><input id="password" name="password" type="password" autoComplete="new-password" minLength={10} className={inputCls} /></div>
                       <div><label htmlFor="again" className={labelCls}>Type it again</label><input id="again" name="again" type="password" autoComplete="new-password" minLength={10} className={inputCls} /></div>
-                      <p className="text-[12px] text-cx-faint">At least 10 characters. You will then set up a second step: a passkey (recommended) or an authenticator app.</p>
+                      <p className="text-[12px] text-cx-faint">At least 10 characters. You will then set up a second step: a code from an authenticator app.</p>
                       <button name="method" value="password" className={`${btnPrimary} w-full`}>Create with a password</button>
                     </div>
                   </details>

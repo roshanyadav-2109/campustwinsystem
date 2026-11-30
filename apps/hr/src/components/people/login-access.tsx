@@ -17,7 +17,7 @@ export function LoginAccess({ employeeId }: { employeeId: number }) {
       <div className="mt-3 flex flex-wrap gap-2">
         <form action={makeLink}><input type="hidden" name="employee" value={employeeId} />
           <button disabled={making} className={btnGhost}>{making ? "Making" : "Make a password link"}</button></form>
-        <form action={doReset} onSubmit={(e) => { if (!confirm("Remove this person's second step (passkey, authenticator and backup codes)? They will set it up again at their next sign-in.")) e.preventDefault(); }}>
+        <form action={doReset} onSubmit={(e) => { if (!confirm("Remove this person's second step (authenticator app and backup codes)? They will set it up again at their next sign-in.")) e.preventDefault(); }}>
           <input type="hidden" name="employee" value={employeeId} />
           <button disabled={resetting} className={btnGhost}>{resetting ? "Resetting" : "Reset 2-step"}</button>
         </form>
