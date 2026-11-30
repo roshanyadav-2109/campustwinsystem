@@ -28,6 +28,12 @@ export const NAV: NavEntry[] = [
   { href: "/payslips", icon: "exams", label: "My payslips", show: (c) => !!c.employeeId },
   // Phase 4
   { href: "/statutory", icon: "settings", label: "Statutory", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
+  // Phase 5
+  { href: "/claims", icon: "fees", label: "Claims", show: (c) => !!c.employeeId || approver(c) || c.canSeePay },
+  { href: "/loans", icon: "briefcase", label: "Loans and advances", show: (c) => !!c.employeeId || c.canSeePay },
+  { href: "/exits", icon: "admissions", label: "Exits", show: (c) => !!c.employeeId || hrEditor(c) || c.canSeePay },
+  { href: "/declaration", icon: "exams", label: "Tax declaration", show: (c) => !!c.employeeId || c.roles.includes("payroll") || c.roles.includes("hr_head") },
+  { href: "/statutory/options", icon: "settings", label: "Statutory options", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
   // Phase 6
   { href: "/recruitment", icon: "admissions", label: "Recruitment", show: (c) => hrEditor(c) || c.isManager },
   { href: "/interviews", icon: "classes", label: "My interviews", show: (c) => !!c.employeeId },

@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
+import { loose } from "@/lib/loose";
 import { btnGhost } from "@/components/ui";
 
 export const metadata = { title: "No access" };
@@ -7,6 +9,9 @@ export default async function NoAccess() {
   const db = await createClient();
   const { data } = await db.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? null;
+  // a person who has left an organisation keeps their payslips there
+  const { data: former } = data?.claims ? await loose(db).rpc("former_orgs") : { data: null };
+  if (Array.isArray(former) && former.length) redirect("/former");
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-12 items-center bg-cx-bar px-4 text-white">
