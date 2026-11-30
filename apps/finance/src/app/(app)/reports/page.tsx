@@ -1,201 +1,151 @@
 import Link from "next/link";
 import { requireBooks } from "@/lib/context";
-import { balances } from "@/lib/data";
-import { todayIST, fyOf, amt, inr, fmtDate, KIND_LABEL } from "@/lib/format";
-import { PageHeader, Section, Empty, Table, td, inputBase, btnGhost, linkCls, Status } from "@/components/ui";
+import { loose } from "@/lib/loose";
+import { dimensions } from "@/lib/ledger";
+import { loadReport, parseParams, REPORTS, PAGE_ROWS, DAY_KINDS as KINDS, type Report } from "@/lib/reports";
+import { todayIST, fyOf, amt, fmtDate } from "@/lib/format";
+import { PageHeader, Section, Empty, inputBase, btnGhost, linkCls, Status } from "@/components/ui";
+import { PrintButton } from "@/components/print-button";
 
 export const metadata = { title: "Reports" };
 
-const TABS = [
-  ["tb", "Trial balance"], ["pl", "Profit and loss"], ["bs", "Balance sheet"], ["ledger", "Account ledger"], ["gst", "GST summary"],
-] as const;
-type Tab = (typeof TABS)[number][0];
-const isDay = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
-
-export default async function Reports({ searchParams }: { searchParams: Promise<{ r?: string; from?: string; to?: string; account?: string }> }) {
+type Sp = Record<string, string | undefined>;
+export default async function Reports({ searchParams }: { searchParams: Promise<Sp> }) {
   const { db, org } = await requireBooks();
   const sp = await searchParams;
-  const tab: Tab = (TABS.map((t) => t[0]) as string[]).includes(sp.r ?? "") ? (sp.r as Tab) : "tb";
+  const { key, p } = parseParams(sp);
   const today = todayIST();
-  const fy = fyOf(today);
-  const to = isDay(sp.to) ? sp.to! : today;
-  const from = isDay(sp.from) && sp.from! <= to ? sp.from! : fyOf(to).start;
-  const accountId = Number(sp.account) || null;
-  const q = (extra: Record<string, string>) => `/reports?${new URLSearchParams({ r: tab, from, to, ...(accountId ? { account: String(accountId) } : {}), ...extra })}`;
+  const needsAccount = key === "ledger" || key === "cash" || key === "bank";
+  const asOn = key === "bs";
+  const l = loose(db);
 
-  const tb = await balances(db, org.id, from, to);
-  const { data: accts } = await db.from("account").select("id, code, name").eq("org_id", org.id).eq("is_group", false).order("code");
+  const [dims, accts, parties] = await Promise.all([
+    dimensions(db, org.id),
+    needsAccount ? l.from("account").select("id, code, name, account_type").eq("org_id", org.id).eq("is_group", false).order("code").limit(2000) : Promise.resolve({ data: [] }),
+    key === "ledger" ? l.from("party").select("id, name").eq("org_id", org.id).order("name").limit(2000) : Promise.resolve({ data: [] }),
+  ]);
+  let report: Report;
+  let failed: string | null = null;
+  try { report = await loadReport(db, org.id, key, p); } catch (e) { failed = e instanceof Error ? e.message : "Could not run the report."; report = { title: "", sub: "", head: [], rows: [] }; }
 
-  let body: React.ReactNode = null;
-  if (tab === "tb") {
-    const rows = tb.filter((r) => r.opening || r.debit || r.credit);
-    const sum = (k: "debit" | "credit") => rows.reduce((s, r) => s + r[k], 0);
-    const dr = rows.reduce((s, r) => s + Math.max(r.closing, 0), 0), cr = rows.reduce((s, r) => s + Math.max(-r.closing, 0), 0);
-    body = rows.length ? (
-      <Table head={[{ label: "Account" }, { label: "Opening", right: true }, { label: "Debit", right: true }, { label: "Credit", right: true }, { label: "Closing Dr", right: true }, { label: "Closing Cr", right: true }]}>
-        {rows.map((r) => (
-          <tr key={r.account_id}>
-            <td className={td}><Link href={q({ r: "ledger", account: String(r.account_id) })} className="text-cx-text hover:underline">{r.name}</Link> <span className="text-cx-faint">{r.code}</span></td>
-            <td className={`${td} text-right tabular-nums`}>{r.opening ? `${amt(Math.abs(r.opening))} ${r.opening > 0 ? "Dr" : "Cr"}` : ""}</td>
-            <td className={`${td} text-right tabular-nums`}>{amt(r.debit, true)}</td>
-            <td className={`${td} text-right tabular-nums`}>{amt(r.credit, true)}</td>
-            <td className={`${td} text-right tabular-nums`}>{r.closing > 0 ? amt(r.closing) : ""}</td>
-            <td className={`${td} text-right tabular-nums`}>{r.closing < 0 ? amt(-r.closing) : ""}</td>
-          </tr>
-        ))}
-        <tr className="font-semibold text-cx-text">
-          <td className={td}>Total</td><td className={td} />
-          <td className={`${td} text-right tabular-nums`}>{amt(sum("debit"))}</td><td className={`${td} text-right tabular-nums`}>{amt(sum("credit"))}</td>
-          <td className={`${td} text-right tabular-nums`}>{amt(dr)}</td><td className={`${td} text-right tabular-nums`}>{amt(cr)}</td>
-        </tr>
-      </Table>
-    ) : <Empty>No entries in this period.</Empty>;
-  }
-
-  if (tab === "pl") {
-    const inc = tb.filter((r) => r.root_type === "income" && (r.debit || r.credit)).map((r) => ({ ...r, v: r.credit - r.debit }));
-    const exp = tb.filter((r) => r.root_type === "expense" && (r.debit || r.credit)).map((r) => ({ ...r, v: r.debit - r.credit }));
-    const ti = inc.reduce((s, r) => s + r.v, 0), te = exp.reduce((s, r) => s + r.v, 0);
-    const block = (title: string, list: typeof inc, total: number) => (
-      <div>
-        <p className="border-b border-cx-line px-5 py-2.5 text-[13px] font-semibold text-cx-text">{title}</p>
-        <ul className="divide-y divide-cx-line">
-          {list.map((r) => <li key={r.account_id} className="flex justify-between px-5 py-2 text-[14px]"><Link href={q({ r: "ledger", account: String(r.account_id) })} className="text-cx-text-2 hover:underline">{r.name}</Link><span className="tabular-nums">{amt(r.v)}</span></li>)}
-          <li className="flex justify-between px-5 py-2 text-[14px] font-semibold"><span>Total {title.toLowerCase()}</span><span className="tabular-nums">{amt(total)}</span></li>
-        </ul>
-      </div>
-    );
-    body = (
-      <div>
-        {block("Income", inc, ti)}
-        {block("Expenses", exp, te)}
-        <p className="flex justify-between border-t border-cx-line px-5 py-3 text-[16px] font-semibold"><span>{ti - te >= 0 ? "Surplus" : "Deficit"}</span><span className="tabular-nums">{inr(Math.abs(ti - te))}</span></p>
-      </div>
-    );
-  }
-
-  if (tab === "bs") {
-    // As on `to`: balance sheet accounts are cumulative; this year's surplus is
-    // added to equity together with everything carried from earlier years.
-    const yr = await balances(db, org.id, fyOf(to).start, to);
-    const { data: carried } = await db.rpc("retained_until", { p_org: org.id, p_date: to });
-    const thisYear = -yr.filter((r) => r.root_type === "income" || r.root_type === "expense").reduce((s, r) => s + r.closing, 0);
-    const side = (root: string, sign: number) => yr.filter((r) => r.root_type === root && r.closing).map((r) => ({ ...r, v: r.closing * sign }));
-    const assets = side("asset", 1), liab = side("liability", -1), eq = side("equity", -1);
-    const ta = assets.reduce((s, r) => s + r.v, 0);
-    const tl = liab.reduce((s, r) => s + r.v, 0);
-    const te = eq.reduce((s, r) => s + r.v, 0) + Number(carried ?? 0) + thisYear;
-    const ok = Math.abs(ta - tl - te) < 0.005;
-    const list = (rows: typeof assets) => rows.map((r) => <li key={r.account_id} className="flex justify-between px-5 py-2 text-[14px]"><span className="text-cx-text-2">{r.name}</span><span className="tabular-nums">{amt(r.v)}</span></li>);
-    body = (
-      <div className="grid md:grid-cols-2 md:divide-x divide-cx-line">
-        <div>
-          <p className="border-b border-cx-line px-5 py-2.5 text-[13px] font-semibold">What you own</p>
-          <ul className="divide-y divide-cx-line">{list(assets)}<li className="flex justify-between px-5 py-2.5 font-semibold"><span>Total assets</span><span className="tabular-nums">{amt(ta)}</span></li></ul>
-        </div>
-        <div>
-          <p className="border-b border-cx-line px-5 py-2.5 text-[13px] font-semibold">What you owe and your funds</p>
-          <ul className="divide-y divide-cx-line">
-            {list(liab)}
-            <li className="flex justify-between px-5 py-2 text-[14px] font-medium"><span>Total liabilities</span><span className="tabular-nums">{amt(tl)}</span></li>
-            {list(eq)}
-            {Number(carried ?? 0) !== 0 && <li className="flex justify-between px-5 py-2 text-[14px]"><span className="text-cx-text-2">Surplus from earlier years</span><span className="tabular-nums">{amt(carried)}</span></li>}
-            <li className="flex justify-between px-5 py-2 text-[14px]"><span className="text-cx-text-2">{thisYear >= 0 ? "Surplus" : "Deficit"} this year</span><span className="tabular-nums">{amt(thisYear)}</span></li>
-            <li className="flex justify-between px-5 py-2.5 font-semibold"><span>Total</span><span className="tabular-nums">{amt(tl + te)}</span></li>
-          </ul>
-        </div>
-        <p className="border-t border-cx-line px-5 py-3 md:col-span-2"><Status tone={ok ? "ok" : "bad"}>{ok ? "Balanced: assets equal liabilities plus funds" : `Out of balance by ${amt(ta - tl - te)}`}</Status></p>
-      </div>
-    );
-  }
-
-  if (tab === "ledger") {
-    if (!accountId) body = <Empty>Choose an account above.</Empty>;
-    else {
-      const row = tb.find((r) => r.account_id === accountId);
-      const { data: gl } = await db.from("gl_entry").select("id, date, debit, credit, is_reversal, voucher_id, voucher:voucher!gl_entry_org_id_voucher_id_fkey(kind, number, narration), party:party!gl_entry_org_id_party_id_fkey(name)")
-        .eq("org_id", org.id).eq("account_id", accountId).gte("date", from).lte("date", to).order("date").order("id").limit(5000);
-      const opening = row?.opening ?? 0;
-      const lines = (gl ?? []).reduce<(NonNullable<typeof gl>[number] & { run: number })[]>((acc, g) => {
-        const prev = acc.length ? acc[acc.length - 1].run : opening;
-        acc.push({ ...g, run: Math.round((prev + Number(g.debit) - Number(g.credit)) * 100) / 100 });
-        return acc;
-      }, []);
-      body = (
-        <Table head={[{ label: "Date" }, { label: "Document" }, { label: "Debit", right: true }, { label: "Credit", right: true }, { label: "Balance", right: true }]}>
-          <tr><td className={td}>{fmtDate(from)}</td><td className={td}>Opening balance</td><td className={td} /><td className={td} /><td className={`${td} text-right tabular-nums`}>{amt(Math.abs(opening))} {opening >= 0 ? "Dr" : "Cr"}</td></tr>
-          {lines.map((g) => {
-            const run = g.run;
-            const v = g.voucher as unknown as { kind: string; number: string; narration: string | null };
-            return (
-              <tr key={g.id} className={g.is_reversal ? "text-cx-muted" : ""}>
-                <td className={td}>{fmtDate(g.date)}</td>
-                <td className={td}><Link href={`/v/${g.voucher_id}`} className={linkCls}>{KIND_LABEL[v?.kind]} {v?.number}</Link>
-                  <div className="text-[12px] text-cx-muted">{[(g.party as unknown as { name: string } | null)?.name, g.is_reversal ? "cancelled" : v?.narration].filter(Boolean).join(", ")}</div></td>
-                <td className={`${td} text-right tabular-nums`}>{amt(g.debit, true)}</td>
-                <td className={`${td} text-right tabular-nums`}>{amt(g.credit, true)}</td>
-                <td className={`${td} text-right tabular-nums`}>{amt(Math.abs(run))} {run >= 0 ? "Dr" : "Cr"}</td>
-              </tr>
-            );
-          })}
-        </Table>
-      );
-    }
-  }
-
-  if (tab === "gst") {
-    const { data: g } = await db.rpc("gst_summary", { p_org: org.id, p_from: from, p_to: to });
-    const rows = (g ?? []).map((r) => ({ ...r, taxable: Number(r.taxable), cgst: Number(r.cgst), sgst: Number(r.sgst), igst: Number(r.igst), tax_rate: Number(r.tax_rate) }));
-    const tax = (side: string) => rows.filter((r) => r.side === side).reduce((s, r) => s + r.cgst + r.sgst + r.igst, 0);
-    body = rows.length ? (
-      <>
-        <Table head={[{ label: "" }, { label: "Rate", right: true }, { label: "Taxable value", right: true }, { label: "CGST", right: true }, { label: "SGST", right: true }, { label: "IGST", right: true }]}>
-          {rows.map((r) => (
-            <tr key={r.side + r.tax_rate}>
-              <td className={td}>{r.side === "output" ? "On sales (output)" : "On purchases (input)"}</td>
-              <td className={`${td} text-right tabular-nums`}>{r.tax_rate}%</td>
-              <td className={`${td} text-right tabular-nums`}>{amt(r.taxable)}</td>
-              <td className={`${td} text-right tabular-nums`}>{amt(r.cgst, true)}</td>
-              <td className={`${td} text-right tabular-nums`}>{amt(r.sgst, true)}</td>
-              <td className={`${td} text-right tabular-nums`}>{amt(r.igst, true)}</td>
-            </tr>
-          ))}
-        </Table>
-        <p className="flex justify-between border-t border-cx-line px-5 py-3 text-[15px] font-semibold">
-          <span>{tax("output") - tax("input") >= 0 ? "GST to pay (output less input credit)" : "Input credit carried forward"}</span>
-          <span className="tabular-nums">{inr(Math.abs(tax("output") - tax("input")))}</span>
-        </p>
-      </>
-    ) : <Empty>No GST in this period.</Empty>;
-  }
+  const qs = (extra: Record<string, string> = {}) => {
+    const all: Record<string, string | undefined> = { ...sp, r: key, ...extra };
+    return new URLSearchParams(Object.entries(all).filter((e): e is [string, string] => !!e[1])).toString();
+  };
+  const accounts = ((accts.data ?? []) as { id: number; code: string; name: string; account_type: string | null }[]).filter((a) => key === "ledger" || a.account_type === key);
+  const showCc = (key === "pl" || key === "ledger") && dims.costCentres.length > 0;
+  const showFund = (key === "pl" || key === "ledger" || key === "cc") && dims.funds.length > 0;
 
   return (
     <div>
-      <PageHeader title="Reports" sub={tab === "bs" ? `As on ${fmtDate(to)}` : `${fmtDate(from)} to ${fmtDate(to)}`} />
-      <div className="mb-3 flex flex-wrap gap-1 border-b border-cx-line">
-        {TABS.map(([k, label]) => (
-          <Link key={k} href={`/reports?${new URLSearchParams({ r: k, from, to, ...(accountId ? { account: String(accountId) } : {}) })}`}
-            className={`-mb-px border-b-2 px-3 py-2 text-[13.5px] ${tab === k ? "border-cx-text font-medium text-cx-text" : "border-transparent text-cx-text-2 hover:text-cx-text"}`}>{label}</Link>
+      <style>{`@media print { header, nav, aside, .no-print { display: none !important; } body { background: #fff; } }`}</style>
+      <PageHeader title="Reports" sub={asOn ? `As on ${fmtDate(p.to)}` : `${fmtDate(p.from)} to ${fmtDate(p.to)}`}>
+        {!failed && report.rows.length > 0 && (
+          <span className="no-print flex gap-2">
+            <Link href={`/reports/csv?${qs()}`} className={btnGhost} prefetch={false}>Download CSV</Link>
+            <PrintButton />
+          </span>
+        )}
+      </PageHeader>
+
+      <div className="no-print mb-3 flex flex-wrap gap-1 border-b border-cx-line">
+        {REPORTS.map(([k, label]) => (
+          <Link key={k} href={`/reports?${new URLSearchParams({ r: k, from: p.from, to: p.to, ...(k === key && p.fmt === "trust" ? { fmt: "trust" } : {}) })}`}
+            className={`-mb-px border-b-2 px-3 py-2 text-[13.5px] ${k === key ? "border-cx-text font-medium text-cx-text" : "border-transparent text-cx-text-2 hover:text-cx-text"}`}>{label}</Link>
         ))}
       </div>
-      <form className="mb-3 flex flex-wrap items-center gap-2">
-        <input type="hidden" name="r" value={tab} />
-        {tab !== "bs" && <><label htmlFor="from" className="text-[13px] text-cx-muted">From</label><input id="from" name="from" type="date" defaultValue={from} className={`${inputBase} w-auto`} /></>}
-        <label htmlFor="to" className="text-[13px] text-cx-muted">{tab === "bs" ? "As on" : "To"}</label>
-        <input id="to" name="to" type="date" defaultValue={to} className={`${inputBase} w-auto`} />
-        {tab === "ledger" && (
+
+      <form className="no-print mb-3 flex flex-wrap items-center gap-2">
+        <input type="hidden" name="r" value={key} />
+        {!asOn && <><label htmlFor="from" className="text-[13px] text-cx-muted">From</label><input id="from" name="from" type="date" defaultValue={p.from} className={`${inputBase} w-auto`} /></>}
+        <label htmlFor="to" className="text-[13px] text-cx-muted">{asOn ? "As on" : "To"}</label>
+        <input id="to" name="to" type="date" defaultValue={p.to} className={`${inputBase} w-auto`} />
+        {needsAccount && (
           <>
             <label htmlFor="account" className="sr-only">Account</label>
-            <select id="account" name="account" defaultValue={accountId ?? ""} className={`${inputBase} w-auto`}>
-              <option value="">Choose an account</option>
-              {(accts ?? []).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
+            <select id="account" name="account" defaultValue={p.account ?? ""} className={`${inputBase} w-auto max-w-[240px]`}>
+              <option value="">{key === "ledger" ? "Choose an account" : `All ${key} accounts`}</option>
+              {accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
             </select>
           </>
         )}
+        {key === "ledger" && (
+          <select name="party" aria-label="Customer or vendor" defaultValue={p.party ?? ""} className={`${inputBase} w-auto max-w-[200px]`}>
+            <option value="">Any customer or vendor</option>
+            {((parties.data ?? []) as { id: number; name: string }[]).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        )}
+        {showCc && (
+          <select name="cc" aria-label="Cost centre" defaultValue={p.cc ?? ""} className={`${inputBase} w-auto max-w-[180px]`}>
+            <option value="">All cost centres</option>{dims.costCentres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        )}
+        {showFund && (
+          <select name="fund" aria-label="Fund" defaultValue={p.fund ?? ""} className={`${inputBase} w-auto max-w-[180px]`}>
+            <option value="">All funds</option>{dims.funds.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </select>
+        )}
+        {(key === "pl" || key === "bs") && (
+          <select name="fmt" aria-label="Format" defaultValue={p.fmt} className={`${inputBase} w-auto`}>
+            <option value="standard">{key === "pl" ? "Profit and loss" : "Standard"}</option><option value="trust">{key === "pl" ? "Income and expenditure (trust)" : "Trust format (corpus and funds)"}</option>
+          </select>
+        )}
+        {key === "pl" && <label className="flex items-center gap-1.5 text-[13px] text-cx-text-2"><input type="checkbox" name="prev" value="1" defaultChecked={p.prev} className="h-4 w-4 accent-cx-text" /> Compare with last year</label>}
+        {key === "day" && (
+          <select name="kind" aria-label="Type" defaultValue={sp.kind ?? ""} className={`${inputBase} w-auto`}>
+            <option value="">All types</option>
+            {KINDS.map((k) => <option key={k} value={k}>{k.replace("_", " ")}</option>)}
+          </select>
+        )}
         <button className={btnGhost}>Show</button>
-        <Link href={`/reports?r=${tab}&from=${fy.start}&to=${today}`} className="text-[13px] text-cx-link hover:underline">This financial year</Link>
+        <Link href={`/reports?r=${key}&from=${fyOf(today).start}&to=${today}`} className="text-[13px] text-cx-link hover:underline">This financial year</Link>
       </form>
-      <Section flush>{body}</Section>
+
+      <Section flush>
+        {failed ? <p role="alert" className="px-5 py-6 text-[13.5px] text-cx-bad">{failed}</p> : <ReportTable r={report} />}
+        {!failed && (report.truncated || p.page > 1) && (
+          <div className="no-print flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
+            <span>Rows {(p.page - 1) * PAGE_ROWS + 1} to {(p.page - 1) * PAGE_ROWS + report.rows.length}</span>
+            <span className="flex gap-2">
+              {p.page > 1 && <Link href={`/reports?${qs({ page: String(p.page - 1) })}`} className={btnGhost}>Previous</Link>}
+              {report.truncated && <Link href={`/reports?${qs({ page: String(p.page + 1) })}`} className={btnGhost}>Next</Link>}
+            </span>
+          </div>
+        )}
+      </Section>
+      {!failed && report.note && <p className="mt-3 text-[13px]"><Status tone={/Out of balance|differ/.test(report.note) ? "bad" : "ok"}>{report.note}</Status></p>}
+      <p className="mt-2 text-[12px] text-cx-faint">Layouts follow common practice for Indian schools, colleges and trusts. Have your chartered accountant confirm them before you file.</p>
+    </div>
+  );
+}
+
+function ReportTable({ r }: { r: Report }) {
+  if (!r.rows.length) return <Empty>{r.sub === "Choose an account" ? "Choose an account above." : "Nothing in this period."}</Empty>;
+  const linkCol = Math.max(0, r.head.findIndex((x) => !x.right && x.label !== "" && x.label !== "Date" && x.label !== "Code"));
+  return (
+    <div className="overflow-x-auto">
+      <div className="hidden px-5 py-3 print:block"><p className="text-[16px] font-semibold">{r.title}</p><p className="text-[12px]">{r.sub}</p></div>
+      <table className="w-full text-[13.5px]">
+        <thead>
+          <tr className="border-b border-cx-line text-left">
+            {r.head.map((h, i) => <th key={i} scope="col" className={`whitespace-nowrap px-3 py-2.5 text-[12.5px] font-medium text-cx-muted first:pl-5 last:pr-5 ${h.right ? "text-right" : ""}`}>{h.label}</th>)}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-cx-line">
+          {r.rows.map((row, i) => (
+            <tr key={i} className={row.kind === "total" ? "bg-cx-raised font-semibold text-cx-text" : row.kind === "section" ? "bg-cx-raised/60 font-medium text-cx-text" : ""}>
+              {row.cells.map((c, j) => {
+                const h = r.head[j];
+                const text = c == null ? "" : typeof c === "number" ? (h?.money ? amt(c) : String(c)) : c;
+                const cls = `px-3 py-2 align-top first:pl-5 last:pr-5 ${h?.right ? "text-right tabular-nums" : ""} ${row.kind ? "" : "text-cx-text-2"}`;
+                const content = row.href && j === linkCol
+                  ? <Link href={row.href} className={row.kind ? "" : linkCls}>{text}</Link> : text;
+                return <td key={j} className={cls} style={typeof c === "string" && /^ {2}/.test(c) ? { paddingLeft: 32, whiteSpace: "pre" } : undefined}>{content}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

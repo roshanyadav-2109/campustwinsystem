@@ -7,8 +7,8 @@ type Opt = { id: number; name: string };
 type Party = Opt & { state_code: string | null };
 type Account = Opt & { code: string };
 type OpenDoc = { id: number; number: string; date: string; party_id: number; due: number };
-type Item = { description: string; account: string; qty: string; rate: string; tax: string };
-type Line = { account: string; party: string; debit: string; credit: string; memo: string };
+type Item = { description: string; account: string; qty: string; rate: string; tax: string; cc?: string };
+type Line = { account: string; party: string; debit: string; credit: string; memo: string; cc?: string; fund?: string };
 export type Initial = {
   id?: number; date: string; due_date?: string | null; party_id?: number | null; reference?: string | null; narration?: string | null;
   amount?: number | null; cash_account_id?: number | null;
@@ -29,7 +29,7 @@ const KIND_TEXT = {
 } as const;
 
 // One form for every kind of document. Saves as a draft, or saves and posts.
-export function VoucherForm({ kind, action, initial, parties, accounts, cashAccounts, openDocs, orgState, canPost }: {
+export function VoucherForm({ kind, action, initial, parties, accounts, cashAccounts, openDocs, orgState, canPost, costCentres = [], funds = [] }: {
   kind: keyof typeof KIND_TEXT;
   action: (prev: ActionResult, f: FormData) => Promise<ActionResult>;
   initial: Initial;
@@ -39,6 +39,8 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
   openDocs: OpenDoc[];
   orgState: string | null;
   canPost: boolean;
+  costCentres?: Opt[];
+  funds?: Opt[];
 }) {
   const text = KIND_TEXT[kind];
   const [party, setParty] = useState(initial.party_id ? String(initial.party_id) : "");
@@ -119,7 +121,7 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
                 <tr className="border-b border-cx-line bg-cx-raised text-left text-[12.5px] text-cx-muted">
                   <th className="px-2 py-2 font-medium">Description</th><th className="px-2 py-2 font-medium">Account</th>
                   <th className="w-20 px-2 py-2 text-right font-medium">Qty</th><th className="w-32 px-2 py-2 text-right font-medium">Rate (₹)</th>
-                  <th className="w-24 px-2 py-2 font-medium">GST</th><th className="w-32 px-2 py-2 text-right font-medium">Amount</th><th className="w-10" />
+                  <th className="w-24 px-2 py-2 font-medium">GST</th>{costCentres.length > 0 && <th className="w-36 px-2 py-2 font-medium">Cost centre</th>}<th className="w-32 px-2 py-2 text-right font-medium">Amount</th><th className="w-10" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-cx-line">
@@ -138,6 +140,9 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
                         {RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
                       </select>
                     </td>
+                    {costCentres.length > 0
+                      ? <td className="px-2 py-1.5"><select aria-label={`Line ${i + 1} cost centre`} name="item_cc" value={it.cc ?? ""} onChange={(e) => setItem(i, "cc", e.target.value)} className={inputCls}><option value="">None</option>{costCentres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></td>
+                      : <td className="hidden"><input type="hidden" name="item_cc" value="" /></td>}
                     <td className="px-2 py-1.5 text-right tabular-nums text-cx-text">{fmt(r2(num(it.qty) * num(it.rate)))}</td>
                     <td className="px-2 py-1.5 text-center">
                       {items.length > 1 && <button type="button" aria-label={`Remove line ${i + 1}`} onClick={() => setItems((xs) => xs.filter((_, j) => j !== i))} className={btnQuiet}>Remove</button>}
@@ -148,7 +153,7 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
             </table>
           </div>
           <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-            <button type="button" onClick={() => setItems((xs) => [...xs, { description: "", account: "", qty: "1", rate: "", tax: xs[xs.length - 1]?.tax ?? "0" }])} className={btnGhost}>Add line</button>
+            <button type="button" onClick={() => setItems((xs) => [...xs, { description: "", account: "", qty: "1", rate: "", tax: xs[xs.length - 1]?.tax ?? "0", cc: xs[xs.length - 1]?.cc ?? "" }])} className={btnGhost}>Add line</button>
             <dl className="grid min-w-[260px] grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-[13.5px]">
               <dt className="text-cx-muted">Before tax</dt><dd className="text-right tabular-nums">{fmt(totals.sub)}</dd>
               {interstate
@@ -208,7 +213,7 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
                 <tr className="border-b border-cx-line bg-cx-raised text-left text-[12.5px] text-cx-muted">
                   <th className="px-2 py-2 font-medium">Account</th><th className="px-2 py-2 font-medium">Customer or vendor</th>
                   <th className="w-32 px-2 py-2 text-right font-medium">Debit (₹)</th><th className="w-32 px-2 py-2 text-right font-medium">Credit (₹)</th>
-                  <th className="px-2 py-2 font-medium">Note</th><th className="w-10" />
+                  {costCentres.length > 0 && <th className="w-36 px-2 py-2 font-medium">Cost centre</th>}{funds.length > 0 && <th className="w-36 px-2 py-2 font-medium">Fund</th>}<th className="px-2 py-2 font-medium">Note</th><th className="w-10" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-cx-line">
@@ -218,6 +223,12 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
                     <td className="px-2 py-1.5"><select aria-label={`Line ${i + 1} party`} name="line_party" value={l.party} onChange={(e) => setLine(i, "party", e.target.value)} className={inputCls}><option value="">None</option>{partyOpts}</select></td>
                     <td className="px-2 py-1.5"><input aria-label={`Line ${i + 1} debit`} name="line_debit" inputMode="decimal" value={l.debit} onChange={(e) => setLine(i, "debit", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
                     <td className="px-2 py-1.5"><input aria-label={`Line ${i + 1} credit`} name="line_credit" inputMode="decimal" value={l.credit} onChange={(e) => setLine(i, "credit", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
+                    {costCentres.length > 0
+                      ? <td className="px-2 py-1.5"><select aria-label={`Line ${i + 1} cost centre`} name="line_cc" value={l.cc ?? ""} onChange={(e) => setLine(i, "cc", e.target.value)} className={inputCls}><option value="">None</option>{costCentres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></td>
+                      : <td className="hidden"><input type="hidden" name="line_cc" value="" /></td>}
+                    {funds.length > 0
+                      ? <td className="px-2 py-1.5"><select aria-label={`Line ${i + 1} fund`} name="line_fund" value={l.fund ?? ""} onChange={(e) => setLine(i, "fund", e.target.value)} className={inputCls}><option value="">None</option>{funds.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></td>
+                      : <td className="hidden"><input type="hidden" name="line_fund" value="" /></td>}
                     <td className="px-2 py-1.5"><input aria-label={`Line ${i + 1} note`} name="line_memo" maxLength={200} value={l.memo} onChange={(e) => setLine(i, "memo", e.target.value)} className={inputCls} /></td>
                     <td className="px-2 py-1.5 text-center">{lines.length > 2 && <button type="button" aria-label={`Remove line ${i + 1}`} onClick={() => setLines((xs) => xs.filter((_, j) => j !== i))} className={btnQuiet}>Remove</button>}</td>
                   </tr>

@@ -5,6 +5,7 @@ import { todayIST, fmtDate, amt, KIND_PATH } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, inputBase, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
 import { VoucherForm } from "@/components/voucher-form";
 import { saveDraft } from "@/app/(app)/actions";
+import { dimensions } from "@/lib/ledger";
 
 const TITLE: Record<Kind, { list: string; one: string; sub: string }> = {
   sales_invoice: { list: "Invoices", one: "invoice", sub: "Money you are owed" },
@@ -88,7 +89,7 @@ export async function VoucherList({ kind, searchParams }: { kind: Kind; searchPa
 
 export async function NewVoucher({ kind, searchParams }: { kind: Kind; searchParams?: Promise<{ party?: string }> }) {
   const { db, org } = await requireWriter();
-  const choices = await formChoices(db, org.id, kind);
+  const [choices, dims] = await Promise.all([formChoices(db, org.id, kind), dimensions(db, org.id)]);
   const party = Number((await searchParams)?.party) || null;
   const t = TITLE[kind];
   const missing = (kind === "receipt" || kind === "payment") && !choices.cashAccounts.length;
@@ -100,7 +101,7 @@ export async function NewVoucher({ kind, searchParams }: { kind: Kind; searchPar
           <Section><p className="text-[14px] text-cx-text-2">Add a {kind === "sales_invoice" || kind === "receipt" ? "customer" : "vendor"} first, under <Link href="/parties" className={linkCls}>Customers and vendors</Link>.</p></Section>
         ) : (
           <Section>
-            <VoucherForm kind={kind} action={saveDraft} initial={{ date: todayIST(), party_id: party }} canPost {...choices} />
+            <VoucherForm kind={kind} action={saveDraft} initial={{ date: todayIST(), party_id: party }} canPost {...choices} {...dims} />
           </Section>
         )
       )}

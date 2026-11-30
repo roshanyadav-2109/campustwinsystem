@@ -192,7 +192,7 @@ export async function saveDraft(_: ActionResult, f: FormData): Promise<ActionRes
 
   if (kind === "sales_invoice" || kind === "purchase_bill") {
     if (!h.party_id) return { error: `Choose the ${kind === "sales_invoice" ? "customer" : "vendor"}.` };
-    const d = all(f, "item_description"), a = all(f, "item_account"), q = all(f, "item_qty"), r = all(f, "item_rate"), t = all(f, "item_tax");
+    const d = all(f, "item_description"), a = all(f, "item_account"), q = all(f, "item_qty"), r = all(f, "item_rate"), t = all(f, "item_tax"), cc = all(f, "item_cc");
     for (let i = 0; i < d.length; i++) {
       if (!d[i] && !r[i]) continue;
       const qty = Number(q[i] || "1"), rate = money(r[i] || ""), tax = Number(t[i] || "0"), account = intOrNull(a[i]);
@@ -201,7 +201,7 @@ export async function saveDraft(_: ActionResult, f: FormData): Promise<ActionRes
       if (!(qty > 0)) return { error: `Line ${i + 1}: quantity must be more than zero.` };
       if (Number.isNaN(rate) || rate < 0) return { error: `Line ${i + 1}: enter the rate in rupees and paise.` };
       if (![0, 0.25, 3, 5, 12, 18, 28].includes(tax)) return { error: `Line ${i + 1}: choose a GST rate.` };
-      items.push({ org_id: org.id, line_no: items.length + 1, description: d[i], account_id: account, qty, rate, tax_rate: tax });
+      items.push({ org_id: org.id, line_no: items.length + 1, description: d[i], account_id: account, qty, rate, tax_rate: tax, cost_centre_id: intOrNull(cc[i] ?? "") });
     }
     if (!items.length) return { error: "Add at least one line." };
   } else if (kind === "receipt" || kind === "payment") {
@@ -221,14 +221,14 @@ export async function saveDraft(_: ActionResult, f: FormData): Promise<ActionRes
     }
     if (allocs.reduce((s, x) => s + x.amount, 0) > amount + 1e-9) return { error: "Matched amounts add up to more than the amount." };
   } else {
-    const a = all(f, "line_account"), p = all(f, "line_party"), dr = all(f, "line_debit"), cr = all(f, "line_credit"), m = all(f, "line_memo");
+    const a = all(f, "line_account"), p = all(f, "line_party"), dr = all(f, "line_debit"), cr = all(f, "line_credit"), m = all(f, "line_memo"), lcc = all(f, "line_cc"), lfd = all(f, "line_fund");
     for (let i = 0; i < a.length; i++) {
       if (!a[i] && !dr[i] && !cr[i]) continue;
       const debit = dr[i] ? money(dr[i]) : 0, credit = cr[i] ? money(cr[i]) : 0;
       if (!intOrNull(a[i])) return { error: `Line ${i + 1}: choose the account.` };
       if (Number.isNaN(debit) || Number.isNaN(credit) || debit < 0 || credit < 0) return { error: `Line ${i + 1}: check the amount.` };
       if ((debit > 0) === (credit > 0)) return { error: `Line ${i + 1}: enter either a debit or a credit.` };
-      lines.push({ org_id: org.id, line_no: lines.length + 1, account_id: Number(a[i]), party_id: intOrNull(p[i]), debit, credit, memo: m[i] || null });
+      lines.push({ org_id: org.id, line_no: lines.length + 1, account_id: Number(a[i]), party_id: intOrNull(p[i]), debit, credit, memo: m[i] || null, cost_centre_id: intOrNull(lcc[i] ?? ""), fund_id: intOrNull(lfd[i] ?? "") });
     }
     if (lines.length < 2) return { error: "A journal needs at least two lines." };
   }
@@ -266,6 +266,7 @@ export async function saveDraft(_: ActionResult, f: FormData): Promise<ActionRes
       revalidatePath("/", "layout");
       return { error: why, go: `/v/${vid}?problem=${encodeURIComponent(why)}` };
     }
+    if (typeof num === "string" && num.startsWith("pending:")) return done("Saved. It waits for a second person to approve it.", `/v/${vid}`);
     return done(`Posted as ${num}.`, `/v/${vid}`);
   }
   return done("Draft saved.", `/v/${vid}`);
@@ -277,7 +278,9 @@ export async function postVoucher(_: ActionResult, f: FormData): Promise<ActionR
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Not found." };
   const { data, error } = await db.rpc("post_voucher", { p_voucher: id });
-  return error ? { error: friendly(error.message) } : done(`Posted as ${data}.`);
+  if (error) return { error: friendly(error.message) };
+  if (typeof data === "string" && data.startsWith("pending:")) return done("It waits for a second person to approve it. After that, post it again.");
+  return done(`Posted as ${data}.`);
 }
 
 export async function cancelVoucher(_: ActionResult, f: FormData): Promise<ActionResult> {

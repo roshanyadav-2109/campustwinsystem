@@ -6,6 +6,9 @@ import { fmtDate, amt, inr, stateName, KIND_LABEL, KIND_PATH } from "@/lib/forma
 import { PageHeader, Section, Table, td, btnPrimary, btnGhost, btnDanger, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { VoucherForm } from "@/components/voucher-form";
+import { ContraDraft, NoteDraft } from "@/components/ledger-pages";
+import { dimensions } from "@/lib/ledger";
+import { loose } from "@/lib/loose";
 import { saveDraft, postVoucher, cancelVoucher, deleteDraft } from "../../actions";
 
 export const metadata = { title: "Document" };
@@ -20,6 +23,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
   if (loadError) throw new Error("Could not load this document: " + loadError.message);
   if (!v) notFound();
   const kind = v.kind as Kind;
+  const isNoteKind = (v.kind as string) === "credit_note" || (v.kind as string) === "debit_note";
   const party = v.party as unknown as { id: number; name: string; gstin: string | null; state_code: string | null; address: string | null } | null;
 
   const [items, lines, allocs, against, gl, settings] = await Promise.all([
@@ -38,12 +42,19 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
   const paid = paidAgainst.reduce((s, a) => s + Number(a.amount), 0);
 
   if (v.status === "draft" && canWrite) {
-    const choices = await formChoices(db, org.id, kind);
+    const isContra = (v.kind as string) === "contra", isNote = isNoteKind;
+    const choices = isContra || isNote ? null : await formChoices(db, org.id, kind);
+    const dims = isContra || isNote ? null : await dimensions(db, org.id);
+    // cost centre and fund columns come after the generated types, so they are read through the loose client
+    const tags = kind === "journal"
+      ? ((await loose(db).from("journal_line").select("line_no, cost_centre_id, fund_id").eq("voucher_id", id)).data ?? [])
+      : ((await loose(db).from("voucher_item").select("line_no, cost_centre_id").eq("voucher_id", id)).data ?? []);
+    const tag = new Map<number, { cost_centre_id: number | null; fund_id?: number | null }>((tags as { line_no: number; cost_centre_id: number | null; fund_id?: number | null }[]).map((t) => [t.line_no, t]));
     const initial = {
       id: v.id, date: v.date, due_date: v.due_date, party_id: v.party_id, reference: v.reference, narration: v.narration,
       amount: v.amount == null ? null : Number(v.amount), cash_account_id: v.cash_account_id,
-      items: (items.data ?? []).map((i) => ({ description: i.description, account: String(i.account_id), qty: String(i.qty), rate: String(i.rate), tax: String(Number(i.tax_rate)) })),
-      lines: (lines.data ?? []).map((l) => ({ account: String(l.account_id), party: l.party_id ? String(l.party_id) : "", debit: Number(l.debit) ? String(l.debit) : "", credit: Number(l.credit) ? String(l.credit) : "", memo: l.memo ?? "" })),
+      items: (items.data ?? []).map((i) => ({ description: i.description, account: String(i.account_id), qty: String(i.qty), rate: String(i.rate), tax: String(Number(i.tax_rate)), cc: String(tag.get(i.line_no)?.cost_centre_id ?? "") })),
+      lines: (lines.data ?? []).map((l) => ({ account: String(l.account_id), party: l.party_id ? String(l.party_id) : "", debit: Number(l.debit) ? String(l.debit) : "", credit: Number(l.credit) ? String(l.credit) : "", memo: l.memo ?? "", cc: String(tag.get(l.line_no)?.cost_centre_id ?? ""), fund: String(tag.get(l.line_no)?.fund_id ?? "") })),
       allocations: Object.fromEntries((allocs.data ?? []).map((a) => [a.against_id, String(a.amount)])),
     };
     return (
@@ -54,7 +65,9 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
         </PageHeader>
         {problem && <p role="alert" className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-bad">{problem}</p>}
         <Section title="Edit draft" desc="Posting checks it, gives it a number and writes it to the books.">
-          <VoucherForm kind={kind} action={saveDraft} initial={initial} canPost {...choices} />
+          {isContra && <ContraDraft v={v as never} />}
+          {isNote && <NoteDraft v={v as never} items={(items.data ?? []).map((i) => ({ ...i, cost_centre_id: tag.get(i.line_no)?.cost_centre_id ?? null })) as never} />}
+          {choices && <VoucherForm kind={kind} action={saveDraft} initial={initial} canPost {...choices} {...dims!} />}
         </Section>
       </div>
     );
@@ -80,7 +93,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
             </div>
             {party && (
               <div>
-                <p className="text-[12.5px] text-cx-muted">{kind === "sales_invoice" || kind === "receipt" ? "Customer" : "Vendor"}</p>
+                <p className="text-[12.5px] text-cx-muted">{kind === "sales_invoice" || kind === "receipt" || (v.kind as string) === "credit_note" ? "Customer" : "Vendor"}</p>
                 <Link href={`/parties/${party.id}`} className={linkCls}>{party.name}</Link>
                 {party.gstin && <p className="text-cx-text-2">GSTIN {party.gstin}</p>}
                 {party.address && <p className="whitespace-pre-line text-cx-text-2">{party.address}</p>}
@@ -90,7 +103,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
             {v.reference && <div><p className="text-[12.5px] text-cx-muted">Reference</p><p className="text-cx-text">{v.reference}</p></div>}
           </div>
 
-          {(kind === "sales_invoice" || kind === "purchase_bill") && (
+          {(kind === "sales_invoice" || kind === "purchase_bill" || isNoteKind) && (
             <>
               <Table head={[{ label: "Description" }, { label: "Qty", right: true }, { label: "Rate", right: true }, { label: "GST", right: true }, { label: "Amount", right: true }]}>
                 {(items.data ?? []).map((i) => (
@@ -110,7 +123,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
                   : <><dt className="text-cx-muted">CGST</dt><dd className="text-right tabular-nums">{amt(Math.round(Number(v.tax_total) * 50) / 100)}</dd>
                       <dt className="text-cx-muted">SGST</dt><dd className="text-right tabular-nums">{amt(Number(v.tax_total) - Math.round(Number(v.tax_total) * 50) / 100)}</dd></>}
                 <dt className="border-t border-cx-line pt-1 font-semibold">Total</dt><dd className="border-t border-cx-line pt-1 text-right font-semibold tabular-nums">{inr(v.total)}</dd>
-                {v.status === "posted" && <><dt className="text-cx-muted">Paid</dt><dd className="text-right tabular-nums">{amt(paid)}</dd>
+                {v.status === "posted" && !isNoteKind && <><dt className="text-cx-muted">Paid</dt><dd className="text-right tabular-nums">{amt(paid)}</dd>
                   <dt className="font-medium">Still due</dt><dd className="text-right font-medium tabular-nums">{amt(Number(v.total) - paid)}</dd></>}
               </dl>
             </>
@@ -128,6 +141,21 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
                 </ul>
               ) : <p className="mt-2 text-cx-muted">Not matched to any {kind === "receipt" ? "invoice" : "bill"}; kept as an advance.</p>}
             </div>
+          )}
+
+          {(v.kind as string) === "contra" && (
+            <div className="p-5 text-[14px]">
+              <p className="text-[24px] font-semibold tabular-nums text-cx-text">{inr(v.amount)}</p>
+              <p className="mt-1 text-cx-text-2">Moved between your own accounts; see the entries on the right.</p>
+            </div>
+          )}
+          {isNoteKind && (allocs.data?.length ?? 0) > 0 && (
+            <ul className="space-y-1 border-t border-cx-line px-5 py-3 text-[13.5px] text-cx-text-2">
+              {allocs.data!.map((a) => {
+                const d = a.doc as unknown as { number: string; date: string };
+                return <li key={a.against_id}>{amt(a.amount)} taken off <Link href={`/v/${a.against_id}`} className={linkCls}>{d?.number}</Link> of {fmtDate(d?.date)}</li>;
+              })}
+            </ul>
           )}
 
           {kind === "journal" && (

@@ -33,9 +33,11 @@ export function fyOf(day: string): { label: string; start: string; end: string }
 
 export const KIND_LABEL: Record<string, string> = {
   sales_invoice: "Invoice", purchase_bill: "Bill", receipt: "Receipt", payment: "Payment", journal: "Journal",
+  contra: "Contra", credit_note: "Credit note", debit_note: "Debit note", opening: "Opening balances", closing: "Year close",
 };
 export const KIND_PATH: Record<string, string> = {
   sales_invoice: "/sales", purchase_bill: "/purchases", receipt: "/receipts", payment: "/payments", journal: "/journal",
+  contra: "/contra", credit_note: "/notes", debit_note: "/notes", opening: "/opening", closing: "/year-close",
 };
 export const ROOT_LABEL: Record<string, string> = {
   asset: "Assets", liability: "Liabilities", equity: "Equity", income: "Income", expense: "Expenses",
