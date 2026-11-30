@@ -19,6 +19,9 @@ export const NAV: NavEntry[] = [
   { href: "/leave/policy", icon: "settings", label: "Leave policy", show: (c) => c.isAdmin },
   // Phase 1
   { href: "/letters", icon: "exams", label: "Letters", show: (c) => c.roles.includes("hr_head") || c.roles.includes("hr_exec") },
+  // Phase 2
+  { href: "/leave/team", icon: "team", label: "Team calendar", show: (c) => !!c.employeeId || approver(c) },
+  { href: "/attendance/shifts", icon: "attendance", label: "Shifts and punches", show: (c) => c.isAdmin },
   // Phase 0
   { href: "/settings", icon: "access", label: "Settings", show: (c) => c.isAdmin },
   { href: "/console", icon: "pulse", label: "Eternity console", show: (c) => c.billing.platformOwner },

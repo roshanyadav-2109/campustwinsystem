@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getCtx, ORG_COOKIE } from "@/lib/context";
 import { friendly } from "@/lib/format";
+import { fr } from "@/lib/time";
 import type { ActionResult } from "@/components/action-form";
 
 // Every action runs with the signed-in person's own database session, so row
@@ -51,7 +52,7 @@ export async function markAttendance(_: ActionResult, f: FormData): Promise<Acti
     const { error } = await db.from("attendance").delete().eq("org_id", org.id).eq("employee_id", employee).eq("day", day);
     return error ? { error: friendly(error.message) } : done("Cleared.");
   }
-  if (!["present", "absent", "half_day", "on_leave", "holiday"].includes(status)) return { error: "Choose a status." };
+  if (!["present", "absent", "half_day", "on_leave", "holiday", "week_off", "on_duty"].includes(status)) return { error: "Choose a status." };
   const { error } = await db.from("attendance").upsert(
     { org_id: org.id, employee_id: employee, day, status, source: "manual" },
     { onConflict: "employee_id,day" },
@@ -200,8 +201,14 @@ export async function addHoliday(_: ActionResult, f: FormData): Promise<ActionRe
   const day = str(f, "day");
   const name = str(f, "name");
   if (!isDay(day) || !name) return { error: "Choose a date and add a name." };
-  const { error } = await db.from("holiday").insert({ org_id: org.id, day, name });
-  return error ? { error: friendly(error.message) } : done("Holiday added.");
+  // Goes into the organisation's default holiday calendar (phase 2 keeps one calendar per location).
+  let { data: cal } = await db.from("holiday_calendar").select("id").eq("org_id", org.id).eq("is_default", true).maybeSingle();
+  if (!cal) {
+    ({ data: cal } = await db.from("holiday_calendar").insert({ org_id: org.id, name: "Default", is_default: true }).select("id").single());
+  }
+  if (!cal) return { error: "Could not find the holiday calendar." };
+  const { error } = await db.from("holiday").insert({ org_id: org.id, calendar_id: cal.id, day, name });
+  return error ? { error: fr(error.message) } : done("Holiday added.");
 }
 
 export async function removeHoliday(_: ActionResult, f: FormData): Promise<ActionResult> {

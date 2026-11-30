@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireApprover } from "@/lib/context";
-import { todayIST, addDays, fmtShort, fmtTime, ATTENDANCE_LABEL } from "@/lib/format";
+import { todayIST, addDays, fmtShort, fmtTime } from "@/lib/format";
+import { DAY_STATUS_LABEL as ATTENDANCE_LABEL, fmtMinutes } from "@/lib/time";
 import { PageHeader, Section, Empty, Table, td, inputBase, btnGhost, Kpi, kpiStrip } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { markAttendance } from "../actions";
@@ -15,9 +16,9 @@ export default async function Register({ searchParams }: { searchParams: Promise
 
   const [people, marks, leave, holiday] = await Promise.all([
     db.from("employee").select("id, code, full_name").eq("org_id", org.id).neq("status", "left").order("full_name"),
-    db.from("attendance").select("employee_id, status, check_in, check_out, source").eq("org_id", org.id).eq("day", day),
+    db.from("attendance").select("employee_id, status, check_in, check_out, source, late_minutes").eq("org_id", org.id).eq("day", day),
     db.from("leave_request").select("employee_id").eq("org_id", org.id).eq("status", "approved").lte("from_date", day).gte("to_date", day),
-    db.from("holiday").select("name").eq("org_id", org.id).eq("day", day).maybeSingle(),
+    db.from("holiday").select("name").eq("org_id", org.id).eq("day", day).order("id").limit(1).maybeSingle(),
   ]);
   const mark = new Map((marks.data ?? []).map((m) => [m.employee_id, m]));
   const onLeave = new Set((leave.data ?? []).map((l) => l.employee_id));
@@ -27,6 +28,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
   return (
     <div>
       <PageHeader title="Attendance register" sub={holiday.data ? `${fmtShort(day)}, holiday: ${holiday.data.name}` : fmtShort(day)}>
+        <Link href="/register/month" className={btnGhost}>Monthly summary</Link>
         <Link href={`/register?day=${addDays(day, -1)}`} className={btnGhost}>Previous day</Link>
         {day < today && <Link href={`/register?day=${addDays(day, 1)}`} className={btnGhost}>Next day</Link>}
         <form className="flex items-center gap-2">
@@ -52,7 +54,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
               return (
                 <tr key={p.id}>
                   <td className={td}><span className="font-medium text-cx-text">{p.full_name}</span> <span className="text-cx-faint">{p.code}</span></td>
-                  <td className={td}>{status}{m?.source === "self" && <span className="text-cx-faint">, self</span>}</td>
+                  <td className={td}>{status}{m?.source === "self" && <span className="text-cx-faint">, self</span>}{m && m.late_minutes > 0 && <span className="text-cx-faint">, late {fmtMinutes(m.late_minutes)}</span>}</td>
                   <td className={`${td} tabular-nums`}>{fmtTime(m?.check_in)}</td>
                   <td className={`${td} tabular-nums`}>{fmtTime(m?.check_out)}</td>
                   {isAdmin && (
