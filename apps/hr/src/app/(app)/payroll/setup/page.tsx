@@ -4,7 +4,7 @@ import { requirePayManage, inr } from "@/lib/payroll";
 import { fmtDate } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnGhost, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { saveSetting, saveComponent, saveStructure, addScale, saveMatrix, addDa, seedDefaults } from "../actions";
+import { saveSetting, decideWageRule, saveComponent, saveStructure, addScale, saveMatrix, addDa, seedDefaults } from "../actions";
 
 export const metadata = { title: "Payroll setup" };
 export const dynamic = "force-dynamic";
@@ -14,15 +14,17 @@ type Struct = { id: number; name: string; description: string | null };
 type Line = { structure_id: number; component_id: number; calc: string; percent_of: string | null; value: number };
 type Scale = { id: number; name: string };
 type Da = { id: number; scale_id: number; effective_from: string; percent: number; note: string | null };
-type Setting = { days_basis: string; attendance_mode: string; wage_floor_percent: number; encash_divisor: number; arrears_months: number; debit_bank: string | null; debit_account: string | null; payslip_note: string | null };
+type Setting = { days_basis: string; attendance_mode: string; wage_floor_percent: number; encash_divisor: number; arrears_months: number; debit_bank: string | null; debit_account: string | null; payslip_note: string | null; early_calc_day: number | null };
 
 const CALC: Record<string, string> = { fixed: "Fixed amount", percent: "Percent of", balance: "Balance of gross", matrix: "From pay matrix", da: "From DA table" };
 const BASE: Record<string, string> = { basic: "basic", basic_da: "basic + DA", gross: "gross" };
-const ROLE: Record<string, string> = { basic: "Basic", da: "DA", retaining: "Retaining allowance" };
+const ROLE: Record<string, string> = { basic: "Basic", da: "DA", retaining: "Retaining allowance", hra: "House rent allowance", nps_er: "Employer NPS" };
 
 export default async function Setup() {
   const ctx = await requirePayManage();
   const db = loose(ctx.db);
+  const wr = await db.from("wage_rule_change").select("id, percent, requested_at, requested_by").eq("org_id", ctx.org.id).eq("status", "pending").order("id");
+  const pendingWage = (wr.data ?? []) as { id: number; percent: number; requested_at: string; requested_by: string }[];
   const [s, c, st, ln, sc, da, mx] = await Promise.all([
     db.from("payroll_setting").select("*").eq("org_id", ctx.org.id).maybeSingle(),
     db.from("pay_component").select("*").eq("org_id", ctx.org.id).order("sort").order("code"),
@@ -32,7 +34,7 @@ export default async function Setup() {
     db.from("da_rate").select("id, scale_id, effective_from, percent, note").eq("org_id", ctx.org.id).order("effective_from", { ascending: false }),
     db.from("pay_matrix").select("scale_id, basic_level, basic_cell, effective_from, amount").eq("org_id", ctx.org.id).order("effective_from", { ascending: false }).order("basic_level").order("basic_cell"),
   ]);
-  const set: Setting = s.data ?? { days_basis: "calendar", attendance_mode: "attendance", wage_floor_percent: 50, encash_divisor: 30, arrears_months: 12, debit_bank: null, debit_account: null, payslip_note: null };
+  const set: Setting = s.data ?? { days_basis: "calendar", attendance_mode: "attendance", wage_floor_percent: 50, encash_divisor: 30, arrears_months: 12, debit_bank: null, debit_account: null, payslip_note: null, early_calc_day: null };
   const comps = (c.data ?? []) as Comp[];
   const structs = (st.data ?? []) as Struct[];
   const lines = (ln.data ?? []) as Line[];
@@ -55,6 +57,18 @@ export default async function Setup() {
         </Section>
       )}
 
+      {pendingWage.length > 0 && (
+        <Section title="Wage rule change waiting" desc="The share of pay that counts as wages changes only when a second person approves it.">
+          {pendingWage.map((w) => (
+            <ActionForm key={w.id} action={decideWageRule} className="flex flex-wrap items-center gap-3 text-[13.5px]">
+              <input type="hidden" name="id" value={w.id} />
+              <span>Change to {Number(w.percent)} percent, asked {fmtDate(w.requested_at.slice(0, 10))}</span>
+              <button name="approve" value="yes" className={btnPrimary}>Approve</button>
+              <button name="approve" value="no" className={btnGhost}>Turn down</button>
+            </ActionForm>
+          ))}
+        </Section>
+      )}
       <Section title="Settings">
         <ActionForm action={saveSetting} className="grid gap-3 sm:grid-cols-3">
           <div><label htmlFor="s-basis" className={labelCls}>Pay days in a month</label>
@@ -63,6 +77,8 @@ export default async function Setup() {
             <select id="s-att" name="attendance_mode" defaultValue={set.attendance_mode} className={inputCls}><option value="attendance">Attendance (unmarked days count as absent)</option><option value="leave_only">Approved unpaid leave only</option></select></div>
           <div><label htmlFor="s-floor" className={labelCls}>Wage test, percent of pay</label>
             <input id="s-floor" name="wage_floor_percent" type="number" step="0.01" min="0" max="100" defaultValue={set.wage_floor_percent} className={inputCls} /></div>
+          <div><label htmlFor="s-early" className={labelCls}>Calculate early from day (15 to 28, empty = after the month ends)</label>
+            <input id="s-early" name="early_calc_day" type="number" min="15" max="28" defaultValue={set.early_calc_day ?? ""} className={inputCls} /></div>
           <div><label htmlFor="s-enc" className={labelCls}>Leave encashment divisor</label>
             <input id="s-enc" name="encash_divisor" type="number" min="20" max="31" defaultValue={set.encash_divisor} className={inputCls} /></div>
           <div><label htmlFor="s-arr" className={labelCls}>Arrears looked back (months)</label>
@@ -97,7 +113,7 @@ export default async function Setup() {
             <div><label htmlFor="c-name" className={labelCls}>Name</label><input id="c-name" name="name" required maxLength={80} className={inputCls} /></div>
             <div><label htmlFor="c-kind" className={labelCls}>Kind</label><select id="c-kind" name="kind" className={inputCls}><option value="earning">Earning</option><option value="deduction">Deduction</option></select></div>
             <div><label htmlFor="c-role" className={labelCls}>Counts as</label>
-              <select id="c-role" name="role" className={inputCls}><option value="">Ordinary</option><option value="basic">Basic</option><option value="da">DA</option><option value="retaining">Retaining allowance</option></select></div>
+              <select id="c-role" name="role" className={inputCls}><option value="">Ordinary</option><option value="basic">Basic</option><option value="da">DA</option><option value="retaining">Retaining allowance</option><option value="hra">House rent allowance</option><option value="nps_er">Employer NPS contribution</option></select></div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] sm:col-span-3">
               <label className="flex items-center gap-1.5"><input type="checkbox" name="taxable" defaultChecked />Taxable</label>
               <label className="flex items-center gap-1.5"><input type="checkbox" name="pf_wage" />Part of PF wage</label>

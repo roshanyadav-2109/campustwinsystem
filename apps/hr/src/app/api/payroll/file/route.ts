@@ -1,5 +1,6 @@
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
+import { sanitizeCsv } from "@/lib/csv";
 
 // The payroll register and the bank file. Both are built in the database (nothing is
 // computed here); the functions check the role and write the download to the access log.
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   if (kind === "register") {
     const { data, error } = await db.rpc("register_csv", { p_run: Number(run) });
     if (error) return new Response(error.message, { status: 400 });
-    return download(String(data), `payroll-register-${run}.csv`);
+    return download(sanitizeCsv(String(data)), `payroll-register-${run}.csv`);
   }
   if (kind === "bank") {
     const format = u.searchParams.get("format") ?? "generic";

@@ -21,7 +21,7 @@ declare
   ua uuid; ub uuid; uc uuid;
   o1 uuid; o2 uuid; sub1 text; sub2 text;
   ea bigint; eb bigint; ec bigint; ed bigint;
-  desig1 bigint; desig2 bigint; dept bigint;
+  desig1 bigint; desig2 bigint; dept bigint; desigx bigint;
   rq1 bigint; rq2 bigint; op1 bigint; op2 bigint; op3 bigint; opx bigint;
   ap_a bigint; ap_b bigint; ap_c bigint; app_a bigint; app_b bigint; app_c bigint;
   iv_a bigint; iv_b bigint; ofr bigint; hired bigint; t_offer bigint; t_appr bigint; ob_t bigint;
@@ -40,6 +40,7 @@ begin
   insert into core.subscription (org_id, product_code, status) values (o1, 'hr', 'active'), (o2, 'hr', 'active');
   insert into core.membership (org_id, user_id, role) values (o1, ua, 'owner'), (o2, uc, 'owner');
   insert into hr.role_grant (org_id, user_id, role) values (o1, ua, 'hr_head'), (o1, uc, 'payroll');
+  insert into hr.designation (org_id, name) values (o2, 'Other organisation designation') returning id into desigx;
   sub1 := 'sample-hire-' || substr(md5(random()::text), 1, 8);
   sub2 := 'sample-hire-' || substr(md5(random()::text), 1, 8);
   insert into hr.settings (org_id, brand_name, sub_address) values (o1, 'Sample Hiring One', sub1), (o2, 'Sample Hiring Two', sub2);
@@ -51,10 +52,12 @@ begin
   insert into hr.department (org_id, name) values (o1, 'Physics') returning id into dept;
   insert into hr.designation (org_id, name) values (o1, 'Assistant Professor') returning id into desig1;
   insert into hr.designation (org_id, name) values (o1, 'Associate Professor') returning id into desig2;
+  reset role;   -- (0282: logins are linked by the system, not by a signed-in caller)
   insert into hr.employee (org_id, code, full_name, user_id, date_of_joining, designation_id, department_id) values (o1, 'E1', 'Head Person', ua, '2015-06-01', desig1, dept) returning id into ea;
   insert into hr.employee (org_id, code, full_name, user_id, email, manager_id, date_of_joining, designation_id) values (o1, 'E2', 'Panel Person', ub, 'panel@example.org', ea, '2019-06-01', desig1) returning id into eb;
   insert into hr.employee (org_id, code, full_name, manager_id, date_of_joining) values (o1, 'E3', 'Reports To Panel', eb, '2024-06-01') returning id into ec;
   insert into hr.employee (org_id, code, full_name, date_of_joining) values (o1, 'E4', 'Other Colleague', '2023-06-01') returning id into ed;
+  set local role authenticated;
 
   -- 1. standard templates, added once
   n := hr.seed_recruit_defaults(o1);
@@ -140,7 +143,8 @@ begin
   if (j ->> 'ok') is distinct from 'true' then raise exception 'FAIL 5: application refused: %', j; end if;
   app_a := (j ->> 'application_id')::bigint;
   j := hr.public_apply(sub1, op1, 'Alice Again', 'ALICE@example.org', null, null, null, null, null, true, '10.0.0.1', null, null, null);
-  if j ->> 'error' is null then raise exception 'FAIL 5: same person applied twice for the same post'; end if;
+  -- 0282: the same quiet answer as a new applicant (nothing reveals that the email applied), but no second application
+  if (j ->> 'ok') is distinct from 'true' or j ? 'application_id' or (select count(*) from hr.application where opening_id = op1) <> 1 then raise exception 'FAIL 5: same person applied twice for the same post: %', j; end if;
   j := hr.public_apply(sub1, op1, 'Trap', 'trap@example.org', null, null, null, null, null, true, '10.0.0.1', null, null, null, 'http://spam');
   if (j ->> 'trap') is distinct from 'true' then raise exception 'FAIL 5: spam trap not honoured'; end if;
   j := hr.public_apply(sub1, op3, 'Bob Applicant', 'bob@example.org', null, null, null, null, null, true, '10.0.0.2', null, null, null);
@@ -228,6 +232,7 @@ begin
   if pg_temp.denied(format('select hr.hire_candidate(%s, ''E9'')', ofr)) is not true then raise exception 'FAIL 7: hired before acceptance'; end if;
   if pg_temp.denied(format('select hr.issue_offer(%s, %s, hr.today() + 20, null, null, null, null, null, null, null, null)', app_a, t_offer)) is not true then raise exception 'FAIL 7: second live offer'; end if;
   if pg_temp.denied(format('select hr.issue_offer(%s, %s, hr.today() + 20, null, null, null, null, null, null, null, null)', app_b, t_offer)) is not true then raise exception 'FAIL 7: offer to someone not selected'; end if;
+  if pg_temp.denied(format('select hr.issue_offer(%s, %s, hr.today() + 20, null, null, %s, null, null, null, null, null)', app_b, t_offer, desigx)) is not true then raise exception 'FAIL E: offer with another organisation''s designation'; end if;
   perform hr.decide_offer(ofr, 'accepted');
   if pg_temp.denied(format('select hr.hire_candidate(%s, ''E1'')', ofr)) is not true then raise exception 'FAIL 7: duplicate employee code accepted'; end if;
   hired := hr.hire_candidate(ofr, 'E9', eb, ob_t);
@@ -244,6 +249,7 @@ begin
   -- declining an offer closes the candidate
   perform hr.move_application(app_b, 'selected', null);
   declare o2x bigint; begin
+    if pg_temp.denied(format('select hr.issue_offer(%s, %s, hr.today() + 30, null, null, %s, null, null, null, null, null)', app_b, t_offer, desigx)) is not true then raise exception 'FAIL E: offer with another organisation''s designation'; end if;
     o2x := hr.issue_offer(app_b, t_offer, hr.today() + 30, null, null, null, null, null, 'permanent', null, null, '{}'::jsonb);
     perform hr.decide_offer(o2x, 'declined');
   end;
@@ -343,6 +349,8 @@ begin
   set local role authenticated;
   perform hr.set_cycle_stage(cyc, 'calibration');
   perform hr.calibrate(rv_b, 4, 'Meets expectations overall', 'Raised after calibration');
+  if pg_temp.denied(format('select hr.calibrate(%s, 3, null, null)', rv_a)) is not true then raise exception 'FAIL E: HR calibrated their own appraisal'; end if;
+  if (select note from hr.review_calibration where review_id = rv_b) is distinct from 'Raised after calibration' then raise exception 'FAIL E: calibration note not kept in its own table'; end if;
   perform hr.set_cycle_stage(cyc, 'closed');
   if (select final_rating from hr.review where id = rv_b) <> 4 or (select final_rating from hr.review where id = rv_c) <> 5 then raise exception 'FAIL 9: final ratings'; end if;
   if (select count(*) from hr.review where cycle_id = cyc and status <> 'final') <> 0 then raise exception 'FAIL 9: closing left open reviews'; end if;

@@ -45,11 +45,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   });
   if (error || !data) return json({ error: "Your application could not be saved. Please try again." }, 500);
   if (data.error) return json({ error: String(data.error) }, 400);
-  if (data.trap) return json({ ok: true });   // a robot filled the hidden field: look successful, store nothing
+  // The reference for the status page. When nothing is stored a look-alike comes back, so every screen is the same.
+  const refFor = async (id: number | null) => ((await db.rpc("apply_ref", { p_application: id })).data as string | null) ?? null;
+  if (data.trap) return json({ ok: true, ref: await refFor(null) });   // a robot filled the hidden field: look successful, store nothing
 
+  // The same confirmation is shown whether or not this email had applied already (no application id
+  // comes back then): nothing is stored and nothing is said about it.
+  if (!data.application_id) return json({ ok: true, ref: await refFor(null) });
   if (key && bytes && !(await putObject(key, bytes, type))) {
     await db.rpc("public_apply_abort", { p_application: data.application_id });
     return json({ error: "Your resume could not be saved. Please try again." }, 502);
   }
-  return json({ ok: true });
+  return json({ ok: true, ref: await refFor(data.application_id as number) });
 }

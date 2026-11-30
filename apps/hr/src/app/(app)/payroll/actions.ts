@@ -44,11 +44,29 @@ export async function seedDefaults(): Promise<ActionResult> {
   return call("seed_pay_defaults", { p_org: org.id }, "Standard components and structures added.");
 }
 export async function saveSetting(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const { org } = await getCtx();
-  return call("save_pay_setting", { p_org: org.id, p_data: {
-    days_basis: str(f, "days_basis"), attendance_mode: str(f, "attendance_mode"), wage_floor_percent: numOrNull(str(f, "wage_floor_percent")) ?? 50,
+  const { org, db } = await getCtx();
+  // The wage rule changes only when a second person approves: a different value becomes a request.
+  const { data: cur } = await loose(db).from("payroll_setting").select("wage_floor_percent").eq("org_id", org.id).maybeSingle();
+  const wanted = numOrNull(str(f, "wage_floor_percent"));
+  const current = cur ? Number((cur as { wage_floor_percent: number }).wage_floor_percent) : 50;
+  let asked = false;
+  if (wanted !== null && wanted !== current) {
+    const { error } = await loose(db).rpc("request_wage_rule", { p_org: org.id, p_percent: wanted, p_note: null });
+    if (error) return { error: fr(error.message) };
+    asked = true;
+  }
+  const saved = await call("save_pay_setting", { p_org: org.id, p_data: {
+    days_basis: str(f, "days_basis"), attendance_mode: str(f, "attendance_mode"), wage_floor_percent: current,
+    early_calc_day: intOrNull(str(f, "early_calc_day")),
     encash_divisor: intOrNull(str(f, "encash_divisor")) ?? 30, arrears_months: intOrNull(str(f, "arrears_months")) ?? 12,
     debit_bank: str(f, "debit_bank"), debit_account: str(f, "debit_account"), payslip_note: str(f, "payslip_note") } }, "Settings saved.");
+  if (saved?.error || !asked) return saved;
+  return done("Settings saved. The new wage rule waits for a second person (the HR Head or the account owner) to approve it.");
+}
+export async function decideWageRule(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db } = await getCtx();
+  const { error } = await loose(db).rpc("decide_wage_rule", { p_id: intOrNull(str(f, "id")), p_approve: f.get("approve") === "yes" });
+  return error ? { error: fr(error.message) } : done(f.get("approve") === "yes" ? "Wage rule changed." : "Request turned down.");
 }
 export async function saveComponent(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { org } = await getCtx();

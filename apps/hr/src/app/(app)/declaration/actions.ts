@@ -32,8 +32,9 @@ export async function saveDeclaration(input: { employeeId: number; fy: string; r
   if (input.regime !== "new" && input.regime !== "old") return { error: "Choose a tax regime." };
   const items = (input.items ?? []).filter((i) => i.code && Number(i.amount) > 0).slice(0, 60);
   // a proof key already stored for this person stays; a new one must be in their own folder and have arrived
-  const { data: old } = await a.ldb.from("tax_decl_item").select("proof_key").eq("org_id", a.org.id).eq("employee_id", input.employeeId);
-  const stored = new Set<string>(((old ?? []) as { proof_key: string | null }[]).map((r) => r.proof_key).filter((k): k is string => !!k));
+  const { data: oldDecl } = await a.ldb.rpc("tax_declaration_get", { p_org: a.org.id, p_employee: input.employeeId, p_fy: input.fy });
+  const old = ((oldDecl as { items?: { proof_key: string | null }[] } | null)?.items ?? []);
+  const stored = new Set<string>(old.map((r) => r.proof_key).filter((k): k is string => !!k));
   const fresh = items.map((i) => i.proof_key).filter((k): k is string => !!k && !stored.has(k));
   for (const k of fresh) {
     if (!keyBelongsTo(k, a.org.id, input.employeeId)) return { error: "A proof file does not belong here. Attach it again." };

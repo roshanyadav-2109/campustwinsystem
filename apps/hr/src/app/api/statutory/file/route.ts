@@ -1,5 +1,6 @@
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
+import { csvCell, sanitizeCsv } from "@/lib/csv";
 
 // Upload-ready statutory files. The database function checks the role and logs the download.
 export const dynamic = "force-dynamic";
@@ -7,7 +8,6 @@ export const dynamic = "force-dynamic";
 function download(body: string, name: string, type = "text/plain") {
   return new Response(body, { headers: { "Content-Type": `${type}; charset=utf-8`, "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "no-store" } });
 }
-const csvCell = (x: unknown) => `"${String(x ?? "").replace(/"/g, '""')}"`;
 
 export async function GET(request: Request) {
   const ctx = await getCtx();
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   if (kind === "esi") {
     const { data, error } = await db.rpc("esi_return", { p_org: ctx.org.id, p_month: month });
     if (error) return fail(error.message);
-    return download(data.file, `ESI_${month.slice(0, 7)}.csv`, "text/csv");
+    return download(sanitizeCsv(String(data.file)), `ESI_${month.slice(0, 7)}.csv`, "text/csv");
   }
   if (kind === "pt" || kind === "lwf") {
     const { data, error } = await db.rpc(kind === "pt" ? "pt_return" : "lwf_return", { p_org: ctx.org.id, p_month: month });
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     if (!/^\d{4}-04-01$/.test(fy) || !(q >= 1 && q <= 4)) return fail("Choose the year and quarter.");
     const { data, error } = await db.rpc("form138_data", { p_org: ctx.org.id, p_fy: fy, p_quarter: q });
     if (error) return fail(error.message);
-    return download(data.csv, `Form138_${fy.slice(0, 4)}_Q${q}.csv`, "text/csv");
+    return download(sanitizeCsv(String(data.csv)), `Form138_${fy.slice(0, 4)}_Q${q}.csv`, "text/csv");
   }
   return fail("Unknown file.");
 }

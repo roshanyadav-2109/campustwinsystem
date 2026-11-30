@@ -83,8 +83,10 @@ begin
   if (select status from hr.import_job where id = job) <> 'done' then raise exception 'FAIL: job not done'; end if;
 
   -- income and TDS land in the two columns payroll reads; nothing goes into the statutory ledger
+  reset role;   -- 0282 (A9): the declaration table is read through logged functions only, so the test looks as the system
   if not exists (select 1 from hr.tax_declaration d where d.org_id = o1 and d.employee_id = e1 and d.fy_start = fy
                   and d.prev_income = 630000 and d.prev_tds = 15000) then raise exception 'FAIL: tax declaration not fed'; end if;
+  set local role authenticated;
   if not exists (select 1 from hr.opening_balance b where b.org_id = o1 and b.employee_id = e1 and b.ytd_gross = 480000 and b.ytd_pt = 1750 and b.prev_employer_income = 150000) then raise exception 'FAIL: opening row'; end if;
   reset role;
   if exists (select 1 from hr.stat_ledger where org_id = o1) then raise exception 'FAIL: statutory ledger touched'; end if;
@@ -107,7 +109,9 @@ begin
   j := hr.opening_chunk(job, asof, jsonb_build_array(
     jsonb_build_object('_row', 2, 'code', 'E1', 'ytd_gross', '500000', 'ytd_tds', '10000', 'leave', jsonb_build_object('CL', '7'))));
   if (j ->> 'imported')::int <> 1 then raise exception 'FAIL: reimport %', j; end if;
+  reset role;   -- 0282 (A9): the declaration table is read through logged functions only, so the test looks as the system
   if not exists (select 1 from hr.tax_declaration d where d.org_id = o1 and d.employee_id = e1 and d.fy_start = fy and d.prev_income = 500000 and d.prev_tds = 10000) then raise exception 'FAIL: reimport did not replace'; end if;
+  set local role authenticated;
   if (select count(*) from hr.opening_balance where org_id = o1 and employee_id = e1) <> 1 then raise exception 'FAIL: duplicate opening rows'; end if;
   select remaining into v from hr.leave_balances(o1, e1) where code = 'CL';
   if v <> 7 then raise exception 'FAIL: leave reimport balance %', v; end if;

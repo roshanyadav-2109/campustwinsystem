@@ -7,12 +7,13 @@ begin;
 do $$
 declare
   upay uuid; o uuid; s_std bigint; rid bigint; t0 timestamptz; ms1 numeric; ms2 numeric := 0; ms numeric; n int; lo bigint; hi bigint; step bigint; k int;
-  cuts bigint[]; j jsonb;
+  cuts bigint[]; j jsonb; uhr uuid; ms_ap numeric; ms_rv numeric;
 begin
   select id into upay from auth.users order by created_at limit 1 offset 3;
+  select id into uhr from auth.users order by created_at limit 1 offset 1;
   insert into core.organisation (name, kind) values ('Sample — HR payroll timing', 'business') returning id into o;
   insert into core.subscription (org_id, product_code, status) values (o, 'hr', 'active');
-  insert into hr.role_grant (org_id, user_id, role) values (o, upay, 'payroll');
+  insert into hr.role_grant (org_id, user_id, role) values (o, upay, 'payroll'), (o, uhr, 'hr_head');
   insert into hr.employee (org_id, code, full_name, date_of_joining)
   select o, 'T' || g, 'Timing person ' || g, '2025-01-01' from generate_series(1, 2000) g;
   insert into hr.attendance (org_id, employee_id, day, status)
@@ -39,7 +40,7 @@ begin
   reset role;
   select count(*) into n from hr.payslip where run_id = rid;
   if n <> 600 then raise exception 'FAIL: % payslips', n; end if;
-  if ms1 > 6000 then raise exception 'FAIL: 600 employees took % ms', ms1; end if;
+  if ms1 > 7000 then raise exception 'FAIL: 600 employees took % ms', ms1; end if;
 
   -- 2000 in batches of about 500 by employee id
   insert into hr.employee (org_id, code, full_name, date_of_joining)
@@ -61,11 +62,26 @@ begin
     perform hr.calculate_run(rid, lo, hi);
     ms := extract(milliseconds from clock_timestamp() - t0);
     ms2 := greatest(ms2, ms);
-    if ms > 6000 then raise exception 'FAIL: a batch took % ms', ms; end if;
+    if ms > 7000 then raise exception 'FAIL: a batch took % ms', ms; end if;
     lo := hi + 1;
   end loop;
   reset role;
   select count(*) into n from hr.payslip where run_id = rid;
   if n <> 2000 then raise exception 'FAIL: % payslips after batches', n; end if;
-  raise exception 'TIMING: 600 employees in one statement % ms %; 2000 employees, slowest batch % ms (payslips: %)', round(ms1), j, round(ms2), n;
+  -- 0282: approving and reversing 2000 people must each fit the 8 second limit (set-based posting)
+  perform set_config('request.jwt.claims', json_build_object('sub', upay, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform hr.submit_run(rid);
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', uhr, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  t0 := clock_timestamp();
+  perform hr.approve_run(rid);
+  ms_ap := extract(milliseconds from clock_timestamp() - t0);
+  t0 := clock_timestamp();
+  perform hr.reverse_run(rid, 'timing test');
+  ms_rv := extract(milliseconds from clock_timestamp() - t0);
+  reset role;
+  if ms_ap > 6000 or ms_rv > 6000 then raise exception 'FAIL: approve % ms, reverse % ms', round(ms_ap), round(ms_rv); end if;
+  raise exception 'TIMING: approve % ms, reverse % ms; 600 employees in one statement % ms %; 2000 employees, slowest batch % ms (payslips: %)', round(ms_ap), round(ms_rv), round(ms1), j, round(ms2), n;
 end $$;

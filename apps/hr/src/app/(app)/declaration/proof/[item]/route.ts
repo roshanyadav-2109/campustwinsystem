@@ -12,7 +12,9 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ item: 
   if (!/^\d+$/.test(item) || !storageReady()) return new NextResponse("Not found", { status: 404 });
   const { db: sdb, org } = await getCtx();
   const db = loose(sdb);
-  const { data: i } = await db.from("tax_decl_item").select("proof_key, code, employee_id").eq("org_id", org.id).eq("id", Number(item)).maybeSingle();
+  const { data: got } = await db.rpc("tax_item_proof", { p_item: Number(item) });
+  const i = got as { proof_key: string | null; code: string; employee_id: number; org_id: string } | null;
+  if (i && i.org_id !== org.id) return new NextResponse("Not found", { status: 404 });
   if (!i || !i.proof_key || !safeKey(i.proof_key) || !i.proof_key.startsWith(`hr/${org.id}/${i.employee_id}/`)) return new NextResponse("Not found", { status: 404 });
   await db.rpc("log_view", { p_org: org.id, p_entity: "tax_proof", p_entity_id: item, p_label: null });
   const url = await presignGetNamed(i.proof_key, "Tax proof " + i.code);

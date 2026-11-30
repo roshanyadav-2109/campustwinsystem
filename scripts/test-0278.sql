@@ -142,10 +142,10 @@ begin
   r := hr.statutory_for_run(o1, '2026-11-01', wr, pg_temp.ln(10000, 0, 40000));
   perform pg_temp.chk('50% rule ee', pg_temp.amt(r, 'PF_EE'), 3000);
   if not pg_temp.has_note(r, '50%') then raise exception 'FAIL 50%% rule note missing'; end if;
-  perform hr.save_stat_setting(o1, '{"apply_wage_rule":false}');
+  insert into hr.payroll_setting (org_id, wage_floor_percent) values (o1, 0) on conflict (org_id) do update set wage_floor_percent = 0;   -- 0282: one wage-rule setting (payroll settings)
   r := hr.statutory_for_run(o1, '2026-11-01', wr, pg_temp.ln(10000, 0, 40000));
   perform pg_temp.chk('50% rule off', pg_temp.amt(r, 'PF_EE'), 1200);
-  perform hr.save_stat_setting(o1, '{"apply_wage_rule":true}');
+  update hr.payroll_setting set wage_floor_percent = 50 where org_id = o1;
 
   -- ============================================================ ESI
   perform hr.save_stat_setting(o1, '{"tan":"ABCD12345E"}');
@@ -187,10 +187,10 @@ begin
   r := hr.statutory_for_run(o1, '2026-11-01', fem, pg_temp.ln(25000, 0, 0)); perform pg_temp.chk('mh women 25000', pg_temp.amt(r, 'PT'), null);
   r := hr.statutory_for_run(o1, '2026-11-01', fem, pg_temp.ln(25001, 0, 0)); perform pg_temp.chk('mh women 25001', pg_temp.amt(r, 'PT'), 200);
   r := hr.statutory_for_run(o1, '2027-02-01', fem, pg_temp.ln(26000, 0, 0)); perform pg_temp.chk('mh women feb', pg_temp.amt(r, 'PT'), 300);
-  -- Karnataka: nil to 24,999; 200 from 25,000
+  -- Karnataka (Act 33 of 2025): nil to 24,999; 200 from 25,000; February 300; 2,500 a year
   r := hr.statutory_for_run(o1, '2026-11-01', ka, pg_temp.ln(24999, 0, 0));  perform pg_temp.chk('ka 24999', pg_temp.amt(r, 'PT'), null);
   r := hr.statutory_for_run(o1, '2026-11-01', ka, pg_temp.ln(25000, 0, 0));  perform pg_temp.chk('ka 25000', pg_temp.amt(r, 'PT'), 200);
-  r := hr.statutory_for_run(o1, '2027-02-01', ka, pg_temp.ln(40000, 0, 0));  perform pg_temp.chk('ka feb', pg_temp.amt(r, 'PT'), 200);
+  r := hr.statutory_for_run(o1, '2027-02-01', ka, pg_temp.ln(40000, 0, 0));  perform pg_temp.chk('ka feb', pg_temp.amt(r, 'PT'), 300);
   -- a person with no place of work takes the organisation's default state (Karnataka)
   r := hr.statutory_for_run(o1, '2026-11-01', dflt, pg_temp.ln(30000, 0, 0)); perform pg_temp.chk('default state', pg_temp.amt(r, 'PT'), 200);
   -- West Bengal
@@ -200,11 +200,19 @@ begin
   r := hr.statutory_for_run(o1, '2026-11-01', wb, pg_temp.ln(30000, 0, 0));  perform pg_temp.chk('wb 30000', pg_temp.amt(r, 'PT'), 150);
   r := hr.statutory_for_run(o1, '2026-11-01', wb, pg_temp.ln(45000, 0, 0));  perform pg_temp.chk('wb 45000', pg_temp.amt(r, 'PT'), 200);
   -- Tamil Nadu: half-yearly, deducted in September and March only
-  r := hr.statutory_for_run(o1, '2026-09-01', tn, pg_temp.ln(30000, 0, 0));  perform pg_temp.chk('tn sep 30000', pg_temp.amt(r, 'PT'), 1250);
-  r := hr.statutory_for_run(o1, '2027-03-01', tn, pg_temp.ln(30000, 0, 0));  perform pg_temp.chk('tn mar 30000', pg_temp.amt(r, 'PT'), 1250);
+  -- C4 (0282): the half-year's ACTUAL earnings decide the slab, not this month times six (Greater Chennai slabs from 1 Oct 2024)
+  r := hr.statutory_for_run(o1, '2026-09-01', tn, pg_temp.ln(30000, 0, 0));  perform pg_temp.chk('tn sep 30000 alone = 30,000 a half-year', pg_temp.amt(r, 'PT'), 180);
   r := hr.statutory_for_run(o1, '2026-10-01', tn, pg_temp.ln(30000, 0, 0));  perform pg_temp.chk('tn oct', pg_temp.amt(r, 'PT'), null);
-  r := hr.statutory_for_run(o1, '2026-09-01', tn, pg_temp.ln(5000, 0, 0));   perform pg_temp.chk('tn 5000 (30,000 a half-year)', pg_temp.amt(r, 'PT'), 135);
-  r := hr.statutory_for_run(o1, '2026-09-01', tn, pg_temp.ln(3000, 0, 0));   perform pg_temp.chk('tn 3000 (18,000 a half-year)', pg_temp.amt(r, 'PT'), null);
+  r := hr.statutory_for_run(o1, '2026-09-01', tn, pg_temp.ln(5000, 0, 0));   perform pg_temp.chk('tn 5000 (5,000 a half-year)', pg_temp.amt(r, 'PT'), null);
+  r := hr.statutory_for_run(o1, '2026-09-01', tn, pg_temp.ln(3000, 0, 0));   perform pg_temp.chk('tn 3000 (3,000 a half-year)', pg_temp.amt(r, 'PT'), null);
+  -- joined in August: August 30,000 + September 30,000 = 60,000 -> Rs 930 (average times six would wrongly give 1,250)
+  insert into hr.stat_ledger (org_id, employee_id, month, gross) values (o1, tn, '2026-08-01', 30000);
+  r := hr.statutory_for_run(o1, '2026-09-01', tn, pg_temp.ln(30000, 0, 0));  perform pg_temp.chk('tn joined august', pg_temp.amt(r, 'PT'), 930);
+  insert into hr.stat_ledger (org_id, employee_id, month, gross) select o1, tn, mm, 30000 from unnest(array['2026-04-01','2026-05-01','2026-06-01','2026-07-01']::date[]) mm;
+  r := hr.statutory_for_run(o1, '2026-09-01', tn, pg_temp.ln(30000, 0, 0));  perform pg_temp.chk('tn sep 30000 full half-year', pg_temp.amt(r, 'PT'), 1250);
+  insert into hr.stat_ledger (org_id, employee_id, month, gross) select o1, tn, mm, 30000 from unnest(array['2026-10-01','2026-11-01','2026-12-01','2027-01-01','2027-02-01']::date[]) mm;
+  r := hr.statutory_for_run(o1, '2027-03-01', tn, pg_temp.ln(30000, 0, 0));  perform pg_temp.chk('tn mar 30000 full half-year', pg_temp.amt(r, 'PT'), 1250);
+  delete from hr.stat_ledger where employee_id = tn;
   -- a state with no slab loaded says so and deducts nothing; a state with no tax says nothing
   r := hr.statutory_for_run(o1, '2026-11-01', kl, pg_temp.ln(30000, 0, 0));
   perform pg_temp.chk('kerala', pg_temp.amt(r, 'PT'), null);
@@ -260,8 +268,8 @@ begin
   if (select count(*) from hr.stat_ledger where employee_id = fy) <> 12 then raise exception 'FAIL ledger rows'; end if;
   perform hr.stat_post(o1, '2026-04-01', fy, pg_temp.ln(60000, 30000, 30000), 30, 0);     -- posting again replaces
   if (select count(*) from hr.stat_ledger where employee_id = fy) <> 12 then raise exception 'FAIL re-post duplicated'; end if;
-  -- the yearly cap: Rs 2,400 already paid in Karnataka leaves nothing for February
-  insert into hr.stat_ledger (org_id, employee_id, month, gross, pt) values (o1, ka, '2027-01-01', 40000, 2400);
+  -- the yearly cap: Rs 2,500 already paid in Karnataka leaves nothing for February
+  insert into hr.stat_ledger (org_id, employee_id, month, gross, pt) values (o1, ka, '2027-01-01', 40000, 2500);
   r := hr.statutory_for_run(o1, '2027-02-01', ka, pg_temp.ln(40000, 0, 0));
   perform pg_temp.chk('pt cap reached', pg_temp.amt(r, 'PT'), null);
 
@@ -323,6 +331,11 @@ begin
   perform hr.save_employee_stat(o1, gr3, '{"fixed_term":true}');
   j := hr.gratuity_amount(o1, gr3, '2026-06-30', 30000);               -- fixed term: one year is enough
   perform pg_temp.chk('gratuity fixed term', (j ->> 'amount')::numeric, 17308);
+  -- 0282 C7: with the pro-rata switch on (CA decision) the exact months count: 30000 x 15 / 26 x 1.0833 = 18,750
+  insert into hr.stat_rate (code, effective_from, value, source) values ('gratuity_fixed_term_prorata', '2026-01-01', 1, 'test') on conflict (code, effective_from) do update set value = 1;
+  j := hr.gratuity_amount(o1, gr3, '2026-06-30', 30000);
+  perform pg_temp.chk('gratuity fixed term, pro rata switch on', (j ->> 'amount')::numeric, 18750);
+  update hr.stat_rate set value = 0 where code = 'gratuity_fixed_term_prorata' and effective_from = '2026-01-01';
   j := hr.gratuity_amount(o1, gr4, '2025-12-31', 250000);              -- 16 years: capped at 20 lakh
   perform pg_temp.chk('gratuity cap', (j ->> 'amount')::numeric, 2000000);
   perform pg_temp.chk('gratuity accrual report has rows', (select count(*) from hr.gratuity_accrual(o1, '2026-12-31') where code = 'GR1')::numeric, 1);
@@ -369,7 +382,7 @@ begin
   perform pg_temp.chk('ecr ac21', (j -> 'totals' ->> 'ac21')::numeric, 325);
 
   j := hr.esi_return(o1, '2026-04-01');
-  if (j ->> 'file') not like '%1234567890,"Esi Person",30,20000,0,%' then raise exception 'FAIL esi file: %', j ->> 'file'; end if;
+  if (j ->> 'file') not like '%1234567890,Esi Person,30,20000,0,%' then raise exception 'FAIL esi file: %', j ->> 'file'; end if;
   perform pg_temp.chk('esi total', (j -> 'totals' ->> 'total')::numeric, 800);
 
   if (select count(*) from hr.pt_return(o1, '2026-11-01')) <> 3 then raise exception 'FAIL pt return rows'; end if;
@@ -377,7 +390,7 @@ begin
 
   j := hr.form138_data(o1, '2026-04-01', 1);
   perform pg_temp.chk('form 138 q1 tds', (j -> 'totals' ->> 'tds')::numeric, 3 * 7345);
-  if (j ->> 'csv') not like 'Quarter,Employee code,PAN,Name%' or (j ->> 'csv') not like '%Q1,F1,ABCDE1234F,"Full Year",04/2026,120000,120000,7345,new%' then
+  if (j ->> 'csv') not like 'Quarter,Employee code,PAN,Name%' or (j ->> 'csv') not like '%Q1,F1,ABCDE1234F,Full Year,04/2026,120000,120000,7345,new%' then
     raise exception 'FAIL form 138 csv: %', j ->> 'csv'; end if;
   if (j -> 'deductor' ->> 'tan') <> 'ABCD12345E' then raise exception 'FAIL form 138 deductor'; end if;
   j := hr.form138_data(o1, '2026-04-01', 4);
@@ -401,8 +414,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   set local role authenticated;
   -- ub is Bina Shah (an employee, no role): own figures yes, others no, no files, no settings
-  if jsonb_array_length(hr.statutory_for_run(o1, '2026-11-01', fem, pg_temp.ln(30000, 0, 0)) -> 'lines') < 1 then raise exception 'FAIL own figures'; end if;
-  if not pg_temp.denied(format('select hr.statutory_for_run(%L, %L, %s, %L)', o1, '2026-11-01', a, pg_temp.ln(30000, 0, 0)::text)) then raise exception 'FAIL others figures'; end if;
+  if jsonb_array_length(hr.statutory_detail(o1, '2026-11-01', fem, pg_temp.ln(30000, 0, 0)) -> 'lines') < 1 then raise exception 'FAIL own figures'; end if;
+  if not pg_temp.denied(format('select hr.statutory_detail(%L, %L, %s, %L)', o1, '2026-11-01', a, pg_temp.ln(30000, 0, 0)::text)) then raise exception 'FAIL others figures'; end if;
   if not pg_temp.denied(format('select hr.ecr_file(%L, %L)', o1, '2026-11-01')) then raise exception 'FAIL ecr by employee'; end if;
   if not pg_temp.denied(format('select hr.save_stat_setting(%L, %L)', o1, '{"tan":"ZZZZ99999Z"}')) then raise exception 'FAIL settings by employee'; end if;
   if not pg_temp.denied(format('select hr.save_employee_stat(%L, %s, %L)', o1, fem, '{"vpf_pct":50}')) then raise exception 'FAIL employee stat by employee'; end if;
@@ -411,8 +424,12 @@ begin
   if not pg_temp.denied(format('select hr.verify_tax_item(%s, 5, %L)', item, 'verified')) then raise exception 'FAIL verify by employee'; end if;
   -- the person may declare for themself
   perform hr.save_tax_declaration(o1, fem, '2026-04-01', '{"regime":"old","items":[{"code":"sec_80c","amount":50000}]}');
-  if (select count(*) from hr.tax_declaration) <> 1 then raise exception 'FAIL declaration visibility (only own)'; end if;
-  if (select count(*) from hr.stat_ledger) <> 0 then raise exception 'FAIL ledger visible to others'; end if;
+  -- 0282 (A9): the tables are not readable directly; the logged functions show a person their own declaration only
+  if hr.tax_declaration_get(o1, fem, '2026-04-01') -> 'items' -> 0 ->> 'code' is distinct from 'sec_80c' then raise exception 'FAIL own declaration read'; end if;
+  if not pg_temp.denied(format('select hr.tax_declaration_get(%L, %s, %L)', o1, a, '2026-04-01')) then raise exception 'FAIL declaration of another person readable'; end if;
+  if not pg_temp.denied('select count(*) from hr.tax_declaration') then raise exception 'FAIL declaration table readable directly'; end if;
+  if not pg_temp.denied('select count(*) from hr.stat_ledger') then raise exception 'FAIL ledger table readable directly'; end if;
+  if not pg_temp.denied('select count(*) from hr.tax_decl_item') then raise exception 'FAIL items table readable directly'; end if;
   if not pg_temp.denied(format('insert into hr.tax_declaration (org_id, employee_id, fy_start) values (%L, %s, %L)', o1, fem, '2027-04-01')) then raise exception 'FAIL direct write'; end if;
   if not pg_temp.denied(format('update hr.stat_rate set value = 1 where code = %L', 'esi_wage_limit')) then raise exception 'FAIL rate edit by user'; end if;
   reset role;

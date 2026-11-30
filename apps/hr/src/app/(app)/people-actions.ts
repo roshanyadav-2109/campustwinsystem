@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getCtx } from "@/lib/context";
 import { friendly } from "@/lib/format";
 import { DOC_KINDS, DOC_MAX_BYTES, DOC_TYPES, IMPORT_COLUMNS } from "@/lib/people";
-import { deleteObject, documentKey, headObject, keyBelongsTo, presignPut, storageReady } from "@/lib/r2";
+import { deleteObject, discardIssued, documentKey, headObject, issuedTo, keyBelongsTo, presignPut, sealKey, storageReady } from "@/lib/r2";
 import type { ActionResult } from "@/components/action-form";
 
 // Employee master actions. Like the others they run in the signed-in person's
@@ -249,35 +249,34 @@ export async function addServiceEvent(_: ActionResult, f: FormData): Promise<Act
 export type Prepared = { error: string } | { url: string; key: string };
 
 export async function prepareUpload(employeeId: number, contentType: string, size: number): Promise<Prepared> {
-  const { org, canEdit, employeeId: mine } = await editor();
+  const { org, canEdit, employeeId: mine, userId } = await editor();
   if (!storageReady()) return { error: "File storage is not set up yet." };
   if (!canEdit && mine !== employeeId) return { error: "You cannot add files here." };
   if (!DOC_TYPES.includes(contentType)) return { error: "Upload a PDF, Word file or image (JPEG, PNG, WebP)." };
   if (!Number.isFinite(size) || size <= 0 || size > DOC_MAX_BYTES) return { error: "A file can be up to 10 MB." };
-  const key = documentKey(org.id, employeeId, contentType);
+  const key = await sealKey(documentKey(org.id, employeeId, contentType), userId);
   return { key, url: await presignPut(key) };
 }
 
 export async function finishUpload(input: {
   employeeId: number; key: string; kind: string; title: string; expiresOn: string; contentType: string; size: number;
 }): Promise<ActionResult> {
-  const { db, org } = await getCtx();
+  const { db, org, userId, canEdit, employeeId: mine } = await editor();
   const { employeeId, key, kind, title, expiresOn } = input;
-  if (!keyBelongsTo(key, org.id, employeeId)) return { error: "That file does not belong here." };
+  if (!canEdit && mine !== employeeId) return { error: "You cannot add files here." };
+  if (!keyBelongsTo(key, org.id, employeeId) || !(await issuedTo(key, userId))) return { error: "That file does not belong here." };
   if (!DOC_KINDS.some(([k]) => k === kind)) return { error: "Choose what kind of document it is." };
   if (expiresOn && !isDay(expiresOn)) return { error: "Check the expiry date." };
   const head = await headObject(key);
   if (!head || head.size <= 0 || head.size > DOC_MAX_BYTES) {
-    await deleteObject(key);
-    return { error: "The file did not arrive. Please try again." };
+    return { error: "The file did not arrive. Please try again." + (await discardIssued(key, userId)) };
   }
   const { error } = await db.from("document").insert({
     org_id: org.id, employee_id: employeeId, kind, title: title.slice(0, 200) || null, storage_key: key,
     content_type: input.contentType.slice(0, 100), size_bytes: head.size, expires_on: expiresOn || null,
   });
   if (error) {
-    await deleteObject(key);
-    return { error: friendly(error.message) };
+    return { error: friendly(error.message) + (await discardIssued(key, userId)) };
   }
   return done("File added.");
 }
@@ -291,7 +290,8 @@ export async function removeDocument(_: ActionResult, f: FormData): Promise<Acti
   const { error, count } = await db.from("document").delete({ count: "exact" }).eq("org_id", org.id).eq("id", id);
   if (error) return { error: friendly(error.message) };
   if (!count) return { error: "You cannot remove this file." };
-  await deleteObject(doc.storage_key);
+  const gone = await deleteObject(doc.storage_key);
+  if (!gone.ok) return { ok: "Removed. The stored file could not be deleted; tell your administrator." };
   return done("Removed.");
 }
 

@@ -1,7 +1,7 @@
 "use server";
 import { actor, done, intOrNull, isDay, numOrNull, str } from "@/lib/act";
 import { friendly } from "@/lib/format";
-import { deleteObject, headObject, keyBelongsTo } from "@/lib/r2";
+import { deleteObject, discardIssued, headObject, issuedTo, keyBelongsTo } from "@/lib/r2";
 import { DOC_MAX_BYTES, DOC_TYPES } from "@/lib/people";
 import { TRAINING_KINDS } from "@/lib/recruit";
 import type { ActionResult } from "@/components/action-form";
@@ -12,7 +12,7 @@ export async function addTraining(input: {
   employeeId: number; title: string; kind: string; provider: string; from: string; to: string; hours: string; mode: string;
   certKey: string | null; certType: string | null;
 }): Promise<ActionResult> {
-  const { ldb, org, employeeId, isHr } = await actor();
+  const { ldb, org, employeeId, isHr, userId } = await actor();
   const emp = isHr ? input.employeeId : employeeId;
   if (!emp) return { error: "Choose the person." };
   const title = input.title.trim();
@@ -24,11 +24,10 @@ export async function addTraining(input: {
   if (hours !== null && (hours < 0 || hours > 5000)) return { error: "Check the hours." };
   let size: number | null = null;
   if (input.certKey) {
-    if (!keyBelongsTo(input.certKey, org.id, emp)) return { error: "That file does not belong here." };
+    if (!keyBelongsTo(input.certKey, org.id, emp) || !(await issuedTo(input.certKey, userId))) return { error: "That file does not belong here." };
     const head = await headObject(input.certKey);
     if (!head || head.size <= 0 || head.size > DOC_MAX_BYTES || !DOC_TYPES.includes(input.certType ?? "")) {
-      await deleteObject(input.certKey);
-      return { error: "The certificate did not arrive. Please try again." };
+      return { error: "The certificate did not arrive. Please try again." + (await discardIssued(input.certKey, userId)) };
     }
     size = head.size;
   }
@@ -39,8 +38,7 @@ export async function addTraining(input: {
   });
   void size;
   if (error) {
-    if (input.certKey) await deleteObject(input.certKey);
-    return { error: friendly(error.message) };
+    return { error: friendly(error.message) + (input.certKey ? await discardIssued(input.certKey, userId) : "") };
   }
   return done("Training recorded.");
 }
@@ -53,7 +51,10 @@ export async function removeTraining(_: ActionResult, f: FormData): Promise<Acti
   const { error, count } = await ldb.from("training").delete({ count: "exact" }).eq("org_id", org.id).eq("id", id);
   if (error) return { error: friendly(error.message) };
   if (!count) return { error: "You cannot remove this record." };
-  if (t?.certificate_key) await deleteObject(t.certificate_key);
+  if (t?.certificate_key) {
+    const r = await deleteObject(t.certificate_key);
+    if (!r.ok) return { ok: "Removed. The stored certificate could not be deleted; tell your administrator." };
+  }
   return done("Removed.");
 }
 

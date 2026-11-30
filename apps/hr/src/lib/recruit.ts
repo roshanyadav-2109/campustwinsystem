@@ -56,7 +56,7 @@ export const extFor = (type: string) => EXT[type] ?? "bin";
 // hr/<org>/recruit/<random>.<ext>: resumes live apart from employee files.
 export const resumeKey = (org: string, type: string) => `hr/${org}/recruit/${crypto.randomUUID()}.${extFor(type)}`;
 export const promoKey = (org: string, caseId: number, type: string) => `hr/${org}/promo/${caseId}/${crypto.randomUUID()}.${extFor(type)}`;
-export const promoKeyBelongs = (key: string, org: string, caseId: number) => key.startsWith(`hr/${org}/promo/${caseId}/`) && !key.includes("..");
+export const promoKeyBelongs = (key: string, org: string, caseId: number) => /^[A-Za-z0-9][A-Za-z0-9._\-\/]{0,399}$/.test(key) && !key.split("/").some((p) => p === "" || p === "." || p === "..") && key.startsWith(`hr/${org}/promo/${caseId}/`);
 
 // What a resume really is, from its first bytes (not just what the browser says).
 export function sniffResume(b: Uint8Array): string | null {

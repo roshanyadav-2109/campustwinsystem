@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { actor, done, intOrNull, isDay, numOrNull, str } from "@/lib/act";
 import { friendly } from "@/lib/format";
-import { deleteObject, headObject, presignPut, storageReady } from "@/lib/r2";
+import { deleteObject, discardIssued, headObject, issuedTo, presignPut, sealKey, storageReady } from "@/lib/r2";
 import { RESUME_MAX, RESUME_TYPES, resumeKey } from "@/lib/recruit";
 import type { ActionResult } from "@/components/action-form";
 
@@ -102,28 +102,28 @@ export async function moveApplication(_: ActionResult, f: FormData): Promise<Act
 
 // ------------------------------------------------------------ resume (HR adds one by hand)
 export async function prepareResume(applicationId: number, contentType: string, size: number): Promise<{ error: string } | { url: string; key: string }> {
-  const { org, isHr } = await actor();
+  const { org, isHr, userId } = await actor();
   if (!isHr) return { error: "Only HR can add a resume." };
   if (!storageReady()) return { error: "File storage is not set up yet." };
   if (!RESUME_TYPES.includes(contentType)) return { error: "Upload a PDF or Word file." };
   if (!Number.isFinite(size) || size <= 0 || size > RESUME_MAX) return { error: "A resume can be up to 3 MB." };
-  const key = resumeKey(org.id, contentType);
+  const key = await sealKey(resumeKey(org.id, contentType), userId);
   void applicationId;
   return { key, url: await presignPut(key) };
 }
 
 export async function finishResume(input: { applicationId: number; key: string; contentType: string }): Promise<ActionResult> {
-  const { ldb, org } = await actor();
-  if (!input.key.startsWith(`hr/${org.id}/recruit/`) || input.key.includes("..")) return { error: "That file does not belong here." };
+  const { ldb, org, isHr, userId } = await actor();
+  if (!isHr) return { error: "Only HR can add a resume." };
+  // Only a key this person was just issued by prepareResume is accepted; nothing else is touched.
+  if (typeof input.key !== "string" || !input.key.startsWith(`hr/${org.id}/recruit/`) || !(await issuedTo(input.key, userId))) return { error: "That file does not belong here." };
   const head = await headObject(input.key);
   if (!head || head.size <= 0 || head.size > RESUME_MAX) {
-    await deleteObject(input.key);
-    return { error: "The file did not arrive. Please try again." };
+    return { error: "The file did not arrive. Please try again." + (await discardIssued(input.key, userId)) };
   }
   const { data: old, error } = await ldb.rpc("set_resume", { p_application: input.applicationId, p_key: input.key, p_type: input.contentType, p_size: head.size });
   if (error) {
-    await deleteObject(input.key);
-    return { error: friendly(error.message) };
+    return { error: friendly(error.message) + (await discardIssued(input.key, userId)) };
   }
   if (typeof old === "string" && old !== input.key) await deleteObject(old);
   return done("Resume added.");

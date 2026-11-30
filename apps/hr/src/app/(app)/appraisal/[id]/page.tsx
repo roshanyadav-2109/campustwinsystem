@@ -27,7 +27,9 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
     db.from("employee").select("id, full_name, code").eq("org_id", ctx.org.id).order("full_name").limit(2500),
     db.from("letter_template").select("id, name").eq("org_id", ctx.org.id).eq("kind", "appraisal").eq("active", true),
   ]);
-  const rows = (data ?? []) as Rv[];
+  const { data: notes } = await db.from("review_calibration").select("review_id, note").eq("cycle_id", c.id);
+  const noteOf = new Map<number, string | null>(((notes ?? []) as { review_id: number; note: string | null }[]).map((n) => [n.review_id, n.note]));
+  const rows = ((data ?? []) as Rv[]).map((r) => ({ ...r, calibration_note: noteOf.get(r.id) ?? null }));
   const name = new Map<number, string>((people ?? []).map((p: { id: number; full_name: string; code: string }) => [p.id, `${p.full_name} (${p.code})`]));
   const stageIdx = CYCLE_STAGES.findIndex(([k]) => k === c.stage);
   const next = CYCLE_STAGES[stageIdx + 1];

@@ -32,9 +32,10 @@ export default async function Declaration({ searchParams }: { searchParams: Prom
   const latest = new Map<string, Sec>();
   for (const s of (secs.data ?? []) as Sec[]) if (!latest.has(s.code)) latest.set(s.code, s);
   const sections = [...latest.values()].sort((a, b) => a.sort - b.sort).map((s) => ({ code: s.code, label: s.label, cap: s.cap === null ? null : Number(s.cap), kind: s.kind }));
-  const { data: d } = emp ? await db.from("tax_declaration").select("*").eq("org_id", ctx.org.id).eq("employee_id", emp).eq("fy_start", fy).maybeSingle() : { data: null };
-  const decl = d as (Decl & { id: number }) | null;
-  const { data: items } = decl ? await db.from("tax_decl_item").select("code, declared_amount, description, proof_key, status, verified_amount").eq("declaration_id", decl.id) : { data: [] };
+  // read through the logged function (the tables are not readable directly)
+  const { data: got } = emp ? await db.rpc("tax_declaration_get", { p_org: ctx.org.id, p_employee: emp, p_fy: fy }) : { data: null };
+  const decl = (got ?? null) as (Decl & { id: number; items?: unknown[] }) | null;
+  const items = (decl?.items ?? []) as { code: string; declared_amount: number; description: string | null; proof_key: string | null; status: string; verified_amount: number | null }[];
   const years = [0, 1, 2].map((n) => { const y = Number(currentFy().slice(0, 4)) - n; return `${y}-04-01`; });
   const fyLabel = (s: string) => `${s.slice(0, 4)}-${String(Number(s.slice(0, 4)) + 1).slice(2)}`;
 

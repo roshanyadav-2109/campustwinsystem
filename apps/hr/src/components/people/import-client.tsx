@@ -52,7 +52,10 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
-const csvCell = (s: string) => (/[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+const csvCell = (s: string) => {
+  const t = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+  return /[",\n\r']/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+};
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");

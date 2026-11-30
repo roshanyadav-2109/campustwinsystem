@@ -16,7 +16,7 @@ type Run = {
 type Check = { severity: string; kind: string; employee_id: number; employee: string; message: string };
 type Slip = { payslip_id: number; code: string; full_name: string; department: string | null; paid_days: number; lop_days: number; gross: number; deduction: number; net: number; held: boolean };
 type Diff = { employee_id: number; code: string; full_name: string; prev_net: number | null; net: number | null; diff: number; change: string };
-type Total = { dimension: string; name: string; employees: number; gross: number; deduction: number; net: number; employer_cost: number };
+type Total = { dimension: string; name: string; employees: number | null; gross: number | null; deduction: number | null; net: number | null; employer_cost: number | null };
 
 export default async function RunPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -160,13 +160,13 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           <Table head={[{ label: "" }, { label: "Name" }, { label: "People", right: true }, { label: "Gross", right: true }, { label: "Deductions", right: true }, { label: "Net pay", right: true }, { label: "Employer cost", right: true }]}>
             {tot.map((t, i) => (
               <tr key={i}>
-                <td className={td}>{t.dimension === "department" ? "Department" : "Place"}</td>
+                <td className={td}>{t.dimension === "department" ? "Department" : t.dimension === "total" ? "Total" : "Place"}</td>
                 <td className={td}>{t.name}</td>
-                <td className={`${td} text-right tabular-nums`}>{t.employees}</td>
-                <td className={`${td} text-right tabular-nums`}>{inr(t.gross)}</td>
-                <td className={`${td} text-right tabular-nums`}>{inr(t.deduction)}</td>
-                <td className={`${td} text-right tabular-nums`}>{inr(t.net)}</td>
-                <td className={`${td} text-right tabular-nums`}>{inr(t.employer_cost)}</td>
+                <td className={`${td} text-right tabular-nums`}>{t.employees ?? "fewer than 3"}</td>
+                <td className={`${td} text-right tabular-nums`}>{t.gross == null ? "" : inr(t.gross)}</td>
+                <td className={`${td} text-right tabular-nums`}>{t.deduction == null ? "" : inr(t.deduction)}</td>
+                <td className={`${td} text-right tabular-nums`}>{t.net == null ? "" : inr(t.net)}</td>
+                <td className={`${td} text-right tabular-nums`}>{t.employer_cost == null ? "" : inr(t.employer_cost)}</td>
               </tr>
             ))}
           </Table>

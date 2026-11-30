@@ -69,6 +69,9 @@ begin
   -- ------------------------------------------------------------ roles (as A, the owner of o1 and its HR Head)
   perform set_config('request.jwt.claims', json_build_object('sub', u_a, 'role', 'authenticated')::text, true);
   set local role authenticated;
+  -- 0282 (A8): signing up does not make the owner HR Head; they take the role on purpose, and it is logged
+  if not hr.has_role(o1, 'owner') or hr.has_role(o1, 'hr_head') or hr.has_role(o1, 'hr_exec') then raise exception 'FAIL 3: new owner must not be HR Head'; end if;
+  perform hr.take_hr_head(o1);
   if not (hr.has_role(o1, 'owner') and hr.has_role(o1, 'hr_head') and hr.has_role(o1, 'hr_exec')) then raise exception 'FAIL 3: owner flags'; end if;
   if hr.has_role(o1, 'payroll') or hr.has_role(o1, 'accounts') or hr.has_role(o1, 'employee') then raise exception 'FAIL 3: owner has roles it was not given'; end if;
   if hr.has_role(o2, 'owner') or hr.is_admin(o2) then raise exception 'FAIL 3: owner of one organisation is admin of another'; end if;
@@ -77,8 +80,10 @@ begin
   insert into hr.employee (org_id, code, full_name, email, date_of_joining) values (o1, 'S2', 'Sample Employee', 'qa-hr0-e@example.com', date '2026-01-01');
   perform hr.grant_role(o1, 'qa-hr0-b@example.com', 'payroll');
   perform hr.grant_role(o1, 'qa-hr0-c@example.com', 'hr_exec');
-  begin perform hr.grant_role(o1, 'nobody-here@example.com', 'payroll'); raise exception 'FAIL 3: unknown email accepted';
-  exception when others then if sqlerrm like 'FAIL%' then raise; end if; if sqlerrm <> 'NO_LOGIN' then raise exception 'FAIL 3: unexpected error %', sqlerrm; end if; end;
+  select count(*) into n from hr.role_grant where org_id = o1;
+  perform hr.grant_role(o1, 'nobody-here@example.com', 'payroll');   -- 0282: the same quiet answer; nothing is recorded for an unknown login
+  select count(*) into n2 from hr.role_grant where org_id = o1;
+  if n2 <> n then raise exception 'FAIL 3: role recorded for an unknown email'; end if;
   begin perform hr.grant_role(o1, 'qa-hr0-c@example.com', 'bogus'); raise exception 'FAIL 3: bogus role accepted';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   begin perform hr.revoke_role(o1, u_a, 'hr_head'); raise exception 'FAIL 3: last HR Head removed';
@@ -138,7 +143,7 @@ begin
   begin insert into hr.location (org_id, name, state) values (o1, 'Sample Nowhere', 'Atlantis'); raise exception 'FAIL 4: bad state on a location';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   -- the same login owns o2: there it is the owner, an HR admin through the owner membership, but not HR Head
-  if not hr.has_role(o2, 'owner') or not hr.has_role(o2, 'hr_head') then raise exception 'FAIL 4: o2 owner flags'; end if;
+  if not hr.has_role(o2, 'owner') or hr.has_role(o2, 'hr_head') then raise exception 'FAIL 4: o2 owner flags'; end if;
   reset role;
   select count(*) into n from hr.access_event where org_id = o1 and kind = 'refused' and actor_id = uc;
   if n < 1 then raise exception 'FAIL 4: refused pay view not logged'; end if;
@@ -230,6 +235,7 @@ begin
     select o1, 'T' || g, 'Sample Staff ' || g, date '2026-01-01' from generate_series(1, 10) g;     -- 12 people now
   select count(*) into n from hr.employee where org_id = o1;
   if n <> 12 then raise exception 'FAIL 7: % employees', n; end if;
+  delete from hr.punch where org_id = o1;      -- 0282: the earlier check-in today would make a second one a quiet no-op
   update core.subscription set trial_ends_at = now() - interval '1 day' where org_id = o1 and product_code = 'hr';
   if hr.writable(o1) then raise exception 'FAIL 7: ended trial with 12 employees is still writable'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u_a, 'role', 'authenticated')::text, true);

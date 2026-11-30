@@ -43,6 +43,7 @@ begin
   set local role authenticated;
 
   insert into hr.employee (org_id, code, full_name, user_id, date_of_joining) values (o1, 'E1', 'Admin Person', ua, '2024-01-01') returning id into ea;
+  reset role; update hr.employee set user_id = ua where id = ea; set local role authenticated;   -- 0282: the link is made by the system
   insert into hr.employee (org_id, code, full_name, email, manager_id, gender, date_of_joining)
     values (o1, 'E2', 'Staff Person', eb, ea, 'male', '2024-01-01') returning id into e2;
   insert into hr.employee (org_id, code, full_name, date_of_joining) values (o1, 'E3', 'Hand Counted', '2025-01-01') returning id into e3;
@@ -385,9 +386,8 @@ begin
 
   -- ============================================================ G. delegation and escalation
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  -- (0282: a signed-in person cannot name a login on a record; the test makes the link as the system)
   insert into hr.employee (org_id, code, full_name, user_id, date_of_joining) values (o1, 'E6', 'Delegate Person', uc, '2024-01-01') returning id into e6;
-  reset role;
 
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   set local role authenticated;

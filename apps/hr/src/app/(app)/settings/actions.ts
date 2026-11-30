@@ -106,14 +106,21 @@ export async function grantRole(_: ActionResult, f: FormData): Promise<ActionRes
     return { error: role === "hr_head" ? "Only the account owner can make an HR Head." : "Only the account owner or an HR Head can give roles." };
   }
   const args = { p_org: ctx.org.id, p_email: email, p_role: role };
-  let { error } = await loose(ctx.db).rpc("grant_role", args);
-  if (error?.message === "NO_LOGIN") {
-    // The person has no login yet: make one (they sign in with Google using this email).
-    const made = await serviceClient("core").auth.admin.createUser({ email, email_confirm: true });
-    if (made.error && !/already|registered|exists/i.test(made.error.message)) return { error: "Could not add that person. Check the email address." };
-    ({ error } = await loose(ctx.db).rpc("grant_role", args));
-  }
+  // Always make sure the login exists first (the person signs in with Google using this email), so the answer
+  // is the same whether or not the email was known before.
+  const made = await serviceClient("core").auth.admin.createUser({ email, email_confirm: true });
+  if (made.error && !/already|registered|exists/i.test(made.error.message)) return { error: "Could not add that person. Check the email address." };
+  const { error } = await loose(ctx.db).rpc("grant_role", args);
+  // One answer whether or not the email already has a login, so this form cannot be used to find out.
   return error ? { error: friendly(error.message) } : done("Role given.");
+}
+
+// The owner is not HR Head by default; in a small organisation they can take the role on purpose (it is logged).
+export async function takeHrHead(): Promise<ActionResult> {
+  const ctx = await getCtx();
+  if (!ctx.isOwner) return { error: "Only the account owner can do this." };
+  const { error } = await loose(ctx.db).rpc("take_hr_head", { p_org: ctx.org.id });
+  return error ? { error: friendly(error.message) } : done("You are now an HR Head. This is recorded in the change log.");
 }
 
 export async function revokeRole(_: ActionResult, f: FormData): Promise<ActionResult> {

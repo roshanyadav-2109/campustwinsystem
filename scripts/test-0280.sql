@@ -555,7 +555,9 @@ begin
   if pg_temp.denied(format($f$select hr.save_tax_declaration(%L, %s, %L, '{"items":[{"code":"sec_80c","amount":100000,"proof_key":"hr/%s/%s/p.pdf"}]}'::jsonb)$f$, o1, e04, v_fy, o1, e02)) is not true then
     raise exception 'FAIL H4: a proof of another person was accepted'; end if;
   perform hr.save_tax_declaration(o1, e04, v_fy, format('{"items":[{"code":"sec_80c","amount":100000,"proof_key":"hr/%s/%s/p.pdf"}]}', o1, e04)::jsonb);
+  perform pg_temp.sup();   -- 0282 (A9): the items table is read through logged functions only, so the test looks as the system
   select i.id into k from hr.tax_decl_item i where i.employee_id = e04;
+  perform pg_temp.as_user(upay);
   perform hr.verify_tax_item(k, 90000, 'verified', 'Checked');
   perform pg_temp.sup();
   select verified_amount into v from hr.tax_decl_item where id = k;

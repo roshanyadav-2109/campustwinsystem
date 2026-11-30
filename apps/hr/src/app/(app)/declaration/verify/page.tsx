@@ -21,11 +21,11 @@ export default async function VerifyProofs({ searchParams }: { searchParams: Pro
   const d0 = new Date();
   const cur = `${d0.getUTCMonth() >= 3 ? d0.getUTCFullYear() : d0.getUTCFullYear() - 1}-04-01`;
   const fy = sp.fy && /^\d{4}-04-01$/.test(sp.fy) ? sp.fy : cur;
-  const { data: decls } = await db.from("tax_declaration").select("id, employee_id, regime, stage").eq("org_id", ctx.org.id).eq("fy_start", fy).limit(2000);
-  const ds = (decls ?? []) as Decl[];
+  const { data: year } = await db.rpc("tax_year_items", { p_org: ctx.org.id, p_fy: fy });
+  const ds = ((year as { declarations?: Decl[] } | null)?.declarations ?? []) as Decl[];
   const ids = ds.map((d) => d.id);
-  const [{ data: items }, { data: emps }, { data: secs }] = await Promise.all([
-    ids.length ? db.from("tax_decl_item").select("id, employee_id, code, description, declared_amount, proof_key, verified_amount, status, note, declaration_id").in("declaration_id", ids).limit(10000) : Promise.resolve({ data: [] }),
+  const items = ((year as { items?: Item[] } | null)?.items ?? []) as Item[];
+  const [{ data: emps }, { data: secs }] = await Promise.all([
     ids.length ? db.from("employee").select("id, full_name, code").in("id", ds.map((d) => d.employee_id)) : Promise.resolve({ data: [] }),
     db.from("tax_section").select("code, label").lte("effective_from", fy).order("effective_from", { ascending: false }),
   ]);
