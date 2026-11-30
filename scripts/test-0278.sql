@@ -194,11 +194,11 @@ begin
   -- a person with no place of work takes the organisation's default state (Karnataka)
   r := hr.statutory_for_run(o1, '2026-11-01', dflt, pg_temp.ln(30000, 0, 0)); perform pg_temp.chk('default state', pg_temp.amt(r, 'PT'), 200);
   -- West Bengal
-  r := hr.statutory_for_run(o1, '2026-11-01', wb, pg_temp.ln(10000, 0, 0));  perform pg_temp.chk('wb 10000', pg_temp.amt(r, 'PT'), null);
-  r := hr.statutory_for_run(o1, '2026-11-01', wb, pg_temp.ln(12000, 0, 0));  perform pg_temp.chk('wb 12000', pg_temp.amt(r, 'PT'), 110);
-  r := hr.statutory_for_run(o1, '2026-11-01', wb, pg_temp.ln(20000, 0, 0));  perform pg_temp.chk('wb 20000', pg_temp.amt(r, 'PT'), 130);
-  r := hr.statutory_for_run(o1, '2026-11-01', wb, pg_temp.ln(30000, 0, 0));  perform pg_temp.chk('wb 30000', pg_temp.amt(r, 'PT'), 150);
-  r := hr.statutory_for_run(o1, '2026-11-01', wb, pg_temp.ln(45000, 0, 0));  perform pg_temp.chk('wb 45000', pg_temp.amt(r, 'PT'), 200);
+  r := hr.statutory_for_run(o1, '2026-09-01', wb, pg_temp.ln(10000, 0, 0));  perform pg_temp.chk('wb 10000', pg_temp.amt(r, 'PT'), null);
+  r := hr.statutory_for_run(o1, '2026-09-01', wb, pg_temp.ln(12000, 0, 0));  perform pg_temp.chk('wb 12000', pg_temp.amt(r, 'PT'), 110);
+  r := hr.statutory_for_run(o1, '2026-09-01', wb, pg_temp.ln(20000, 0, 0));  perform pg_temp.chk('wb 20000', pg_temp.amt(r, 'PT'), 130);
+  r := hr.statutory_for_run(o1, '2026-09-01', wb, pg_temp.ln(30000, 0, 0));  perform pg_temp.chk('wb 30000', pg_temp.amt(r, 'PT'), 150);
+  r := hr.statutory_for_run(o1, '2026-09-01', wb, pg_temp.ln(45000, 0, 0));  perform pg_temp.chk('wb 45000', pg_temp.amt(r, 'PT'), 200);
   -- Tamil Nadu: half-yearly, deducted in September and March only
   -- C4 (0282): the half-year's ACTUAL earnings decide the slab, not this month times six (Greater Chennai slabs from 1 Oct 2024)
   r := hr.statutory_for_run(o1, '2026-09-01', tn, pg_temp.ln(30000, 0, 0));  perform pg_temp.chk('tn sep 30000 alone = 30,000 a half-year', pg_temp.amt(r, 'PT'), 180);
@@ -215,8 +215,8 @@ begin
   delete from hr.stat_ledger where employee_id = tn;
   -- a state with no slab loaded says so and deducts nothing; a state with no tax says nothing
   r := hr.statutory_for_run(o1, '2026-11-01', kl, pg_temp.ln(30000, 0, 0));
-  perform pg_temp.chk('kerala', pg_temp.amt(r, 'PT'), null);
-  if not pg_temp.has_note(r, 'No Professional Tax slab is loaded for Kerala') then raise exception 'FAIL kerala note'; end if;
+  perform pg_temp.chk('kerala november (half-yearly, Sep and Mar only)', pg_temp.amt(r, 'PT'), null);
+  if pg_temp.has_note(r, 'No Professional Tax slab is loaded') then raise exception 'FAIL kerala is loaded (0305), half-yearly: nothing in November'; end if;
   r := hr.statutory_for_run(o1, '2026-11-01', dl, pg_temp.ln(30000, 0, 0));
   perform pg_temp.chk('delhi', pg_temp.amt(r, 'PT'), null);
   if pg_temp.has_note(r, 'Professional Tax') then raise exception 'FAIL delhi should have no note'; end if;
