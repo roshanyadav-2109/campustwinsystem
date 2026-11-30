@@ -6,8 +6,9 @@ const nextConfig: NextConfig = {
   // CampusTwin one above it.
   turbopack: { root: path.resolve(__dirname) },
   async headers() {
+    // The embeddable application form (for the school's own website) is the one page meant to be framed.
     return [{
-      source: "/:path*",
+      source: "/((?!careers/[^/]+/embed/).*)",
       headers: [
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },

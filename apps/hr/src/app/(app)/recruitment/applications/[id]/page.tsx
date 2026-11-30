@@ -8,14 +8,16 @@ import { INTERVIEW_KINDS, INTERVIEW_MODES, REC_LABEL, STAGES, STAGE_LABEL, STAGE
 import { loadLookups } from "@/lib/lookups";
 import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { cancelInterview, decideOffer, hireCandidate, issueOffer, moveApplication, scheduleInterview } from "../../actions";
+import { cancelInterview, decideOffer, hireCandidate, issueOffer, moveApplication, rescheduleInterview, scheduleInterview } from "../../actions";
+import { meetConfig } from "@/lib/meeting-config";
 import { ResumeUpload } from "./resume-upload";
 import { OfferLink } from "./offer-link";
 import { EraseCandidate } from "./erase-candidate";
 
 export const metadata = { title: "Candidate" };
 
-type Interview = { id: number; kind: string; round_name: string | null; scheduled_at: string; duration_min: number; mode: string; venue: string | null; status: string };
+type Interview = { id: number; kind: string; round_name: string | null; scheduled_at: string; duration_min: number; mode: string; venue: string | null; status: string; meet_provider: string | null; meet_url: string | null; meet_error: string | null };
+type Answer = { id: number; label: string; kind: string; answer: string | null; file_key: string | null; flagged: boolean };
 type Panel = { interview_id: number; employee_id: number; score: number | null; recommendation: string | null; comments: string | null; submitted_at: string | null };
 type Offer = { id: number; number: string; status: string; joining_on: string; issued_on: string; ctc_text: string | null };
 
@@ -37,6 +39,15 @@ export default async function Application({ params }: { params: Promise<{ id: st
   const { data: panelRows } = interviews.length ? await db.from("interview_panel").select("*").in("interview_id", interviews.map((i) => i.id)) : { data: [] };
   const panel = (panelRows ?? []) as Panel[];
 
+  const { data: ansRows } = await db.from("application_answer").select("id, label, kind, answer, file_key, flagged").eq("application_id", a.id).order("id");
+  const answers = (ansRows ?? []) as Answer[];
+  let connected: string[] = [];
+  if (isHr) {
+    const { data: conns } = await db.from("meeting_conn").select("provider").eq("org_id", ctx.org.id);
+    connected = ((conns ?? []) as { provider: string }[]).map((c) => c.provider);
+  }
+  const meetGoogle = connected.includes("google") && meetConfig("google") !== null;
+  const meetTeams = connected.includes("microsoft") && meetConfig("microsoft") !== null;
   let lk: Awaited<ReturnType<typeof loadLookups>> | null = null;
   let offers: Offer[] = [];
   let templates: { id: number; name: string }[] = [];
@@ -79,11 +90,24 @@ export default async function Application({ params }: { params: Promise<{ id: st
                         <div>
                           <p className="text-[14px] font-medium text-cx-text">{INTERVIEW_KINDS.find(([k]) => k === i.kind)?.[1]}{i.round_name ? `: ${i.round_name}` : ""}</p>
                           <p className="text-[12.5px] text-cx-muted">{fmtDateTime(i.scheduled_at)} · {i.duration_min} min · {INTERVIEW_MODES.find(([k]) => k === i.mode)?.[1]}{i.venue ? ` · ${i.venue}` : ""}</p>
+                          {i.meet_url && <p className="text-[12.5px]"><a href={i.meet_url} target="_blank" rel="noopener noreferrer" className="text-cx-link hover:underline">Join the video meeting ({i.meet_provider === "google" ? "Google Meet" : i.meet_provider === "teams" ? "Microsoft Teams" : "link"})</a></p>}
+                          {i.meet_error && <p className="text-[12.5px] text-cx-bad">{i.meet_error}</p>}
                         </div>
                         <div className="flex items-center gap-3">
                           <Status tone={i.status === "done" ? "ok" : i.status === "cancelled" ? "off" : "warn"}>{i.status === "done" ? "Done" : i.status === "cancelled" ? "Cancelled" : "Scheduled"}</Status>
                           {isHr && i.status === "scheduled" && <ActionForm action={cancelInterview}><input type="hidden" name="id" value={i.id} /><Submit className={btnQuiet} pending="Cancelling">Cancel</Submit></ActionForm>}
                         </div>
+                        {isHr && i.status === "scheduled" && (
+                          <details className="mt-2 w-full text-[13px]">
+                            <summary className="cursor-pointer text-cx-link">Move to another time</summary>
+                            <ActionForm action={rescheduleInterview} className="mt-2 flex flex-wrap items-end gap-2">
+                              <input type="hidden" name="id" value={i.id} />
+                              <div><label htmlFor={`rs-w-${i.id}`} className={labelCls}>New date and time (IST)</label><input id={`rs-w-${i.id}`} name="when" type="datetime-local" required className={inputCls} /></div>
+                              <div className="w-24"><label htmlFor={`rs-m-${i.id}`} className={labelCls}>Minutes</label><input id={`rs-m-${i.id}`} name="minutes" type="number" min={5} max={600} defaultValue={i.duration_min} className={inputCls} /></div>
+                              <Submit className={btnGhost} pending="Moving">Move</Submit>
+                            </ActionForm>
+                          </details>
+                        )}
                       </div>
                       <ul className="mt-2 space-y-1">
                         {rows.map((p) => (
@@ -110,8 +134,19 @@ export default async function Application({ params }: { params: Promise<{ id: st
                   <div><label htmlFor="iv-when" className={labelCls}>Date and time (IST)</label><input id="iv-when" name="when" type="datetime-local" required className={inputCls} /></div>
                   <div><label htmlFor="iv-min" className={labelCls}>Minutes</label><input id="iv-min" name="minutes" type="number" min={5} max={600} defaultValue={30} className={inputCls} /></div>
                   <div><label htmlFor="iv-mode" className={labelCls}>How</label><select id="iv-mode" name="mode" className={inputCls}>{INTERVIEW_MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-                  <div><label htmlFor="iv-venue" className={labelCls}>Room or link</label><input id="iv-venue" name="venue" maxLength={300} className={inputCls} /></div>
+                  <div><label htmlFor="iv-venue" className={labelCls}>Room or note</label><input id="iv-venue" name="venue" maxLength={300} className={inputCls} /></div>
                 </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div><label htmlFor="iv-meet" className={labelCls}>Video meeting</label>
+                    <select id="iv-meet" name="meet" defaultValue="" className={inputCls}>
+                      <option value="">No video link</option>
+                      {meetGoogle && <option value="google">Google Meet (made for you)</option>}
+                      {meetTeams && <option value="teams">Microsoft Teams (made for you)</option>}
+                      <option value="own">My own link (Zoom, Jitsi, any)</option>
+                    </select></div>
+                  <div className="sm:col-span-2"><label htmlFor="iv-url" className={labelCls}>Your own link (only for &quot;My own link&quot;)</label><input id="iv-url" name="meet_url" type="url" maxLength={600} placeholder="https://" className={inputCls} /></div>
+                </div>
+                {(meetGoogle || meetTeams) && <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="invite" className="h-4 w-4 rounded border-cx-line-strong" /> Also send a calendar invitation to the candidate and the panel (Meet and Teams only)</label>}
                 <div>
                   <label htmlFor="iv-panel" className={labelCls}>Panel (hold Ctrl or Command to choose several)</label>
                   <select id="iv-panel" name="panel" multiple size={6} required className={inputCls}>
@@ -206,6 +241,8 @@ export default async function Application({ params }: { params: Promise<{ id: st
               {ap?.current_employer && <div><dt className="text-cx-muted">Present employer</dt><dd className="text-cx-text">{ap.current_employer}</dd></div>}
               {ap?.experience_years != null && <div><dt className="text-cx-muted">Experience</dt><dd className="text-cx-text">{ap.experience_years} years</dd></div>}
               {ap?.qualification && <div><dt className="text-cx-muted">Qualification</dt><dd className="text-cx-text">{ap.qualification}</dd></div>}
+              {a.source_tag && <div><dt className="text-cx-muted">Came from</dt><dd className="text-cx-text">{a.source_tag}</dd></div>}
+              {isHr && a.screen_flag && <div><dt className="text-cx-muted">Flagged by the form&apos;s rules</dt><dd className="text-cx-bad">{a.screen_flag}</dd></div>}
               {a.cover_note && <div><dt className="text-cx-muted">Note from the candidate</dt><dd className="whitespace-pre-line text-cx-text">{a.cover_note}</dd></div>}
               {a.reject_reason && <div><dt className="text-cx-muted">Reason</dt><dd className="text-cx-text">{a.reject_reason}</dd></div>}
               <div><dt className="text-cx-muted">Applied</dt><dd className="text-cx-text">{fmtDate(a.created_at.slice(0, 10))}</dd></div>
@@ -217,6 +254,19 @@ export default async function Application({ params }: { params: Promise<{ id: st
               {isHr && <div className="mt-3"><ResumeUpload applicationId={a.id} /></div>}
             </div>
           </Section>
+
+          {answers.length > 0 && (
+            <Section title="Answers to the form">
+              <dl className="space-y-2 text-[13.5px]">
+                {answers.map((w) => (
+                  <div key={w.id}>
+                    <dt className="text-cx-muted">{w.label}{w.flagged ? " (does not match the rule)" : ""}</dt>
+                    <dd className="whitespace-pre-line text-cx-text">{w.file_key ? <Link href={`/recruitment/applications/${a.id}/answer/${w.id}`} target="_blank" className="text-cx-link hover:underline">Open the file</Link> : w.answer}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+          )}
 
           {isHr && (
             <Section title="Stage">

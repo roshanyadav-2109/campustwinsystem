@@ -5,6 +5,7 @@ import { friendly } from "@/lib/format";
 import { deleteOrQueue, noteUpload, sweepOrg } from "@/lib/r2-queue";
 import { discardIssued, headObject, issuedTo, presignPut, sealKey, storageReady } from "@/lib/r2";
 import { RESUME_MAX, RESUME_TYPES, resumeKey } from "@/lib/recruit";
+import { cancelMeeting, createMeeting, moveMeeting } from "@/lib/meeting-server";
 import type { ActionResult } from "@/components/action-form";
 
 // ------------------------------------------------------------ requisitions
@@ -141,11 +142,33 @@ export async function scheduleInterview(_: ActionResult, f: FormData): Promise<A
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when)) return { error: "Choose the date and time." };
   const panel = f.getAll("panel").map((v) => intOrNull(String(v))).filter((v): v is number => v !== null);
   if (!panel.length) return { error: "Choose at least one panel member." };
-  const { error } = await ldb.rpc("schedule_interview", {
+  const meet = str(f, "meet");
+  if (meet && !["google", "teams", "own"].includes(meet)) return { error: "Choose how the video link is made." };
+  const { data: id, error } = await ldb.rpc("schedule_interview", {
     p_app: app, p_kind: str(f, "kind") || "interview", p_round: str(f, "round") || null, p_at: `${when}:00+05:30`,
     p_minutes: intOrNull(str(f, "minutes")) ?? 30, p_mode: str(f, "mode") || "in_person", p_venue: str(f, "venue") || null, p_panel: panel,
+    p_meet: meet || null, p_url: str(f, "meet_url") || null, p_invite: f.get("invite") === "on",
   });
-  return error ? { error: friendly(error.message) } : done("Interview scheduled.");
+  if (error) return { error: friendly(error.message) };
+  if (meet === "google" || meet === "teams") {
+    const warn = await createMeeting(ldb, Number(id));
+    if (warn) return done(`Interview scheduled, but the video link could not be made: ${warn}`);
+    return done("Interview scheduled with a video link.");
+  }
+  return done("Interview scheduled.");
+}
+
+export async function rescheduleInterview(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { ldb, isHr } = await actor();
+  if (!isHr) return { error: "Only HR can move interviews." };
+  const id = intOrNull(str(f, "id"));
+  const when = str(f, "when");
+  if (!id) return { error: "Not found." };
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when)) return { error: "Choose the new date and time." };
+  const { error } = await ldb.rpc("reschedule_interview", { p_id: id, p_at: `${when}:00+05:30`, p_minutes: intOrNull(str(f, "minutes")) });
+  if (error) return { error: friendly(error.message) };
+  const warn = await moveMeeting(ldb, id);
+  return done(warn ? `Interview moved, but the calendar was not updated: ${warn}` : "Interview moved.");
 }
 
 export async function cancelInterview(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -153,7 +176,9 @@ export async function cancelInterview(_: ActionResult, f: FormData): Promise<Act
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Not found." };
   const { error } = await ldb.rpc("cancel_interview", { p_id: id });
-  return error ? { error: friendly(error.message) } : done("Interview cancelled.");
+  if (error) return { error: friendly(error.message) };
+  const warn = await cancelMeeting(ldb, id);
+  return done(warn ? `Interview cancelled, but the calendar event was not removed: ${warn}` : "Interview cancelled.");
 }
 
 export async function submitFeedback(_: ActionResult, f: FormData): Promise<ActionResult> {

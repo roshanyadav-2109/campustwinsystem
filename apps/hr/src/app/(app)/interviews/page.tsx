@@ -9,7 +9,7 @@ import { submitFeedback } from "../recruitment/actions";
 
 export const metadata = { title: "My interviews" };
 
-type Iv = { id: number; application_id: number; kind: string; round_name: string | null; scheduled_at: string; duration_min: number; mode: string; venue: string | null; status: string };
+type Iv = { id: number; application_id: number; kind: string; round_name: string | null; scheduled_at: string; duration_min: number; mode: string; venue: string | null; status: string; meet_url: string | null; meet_provider: string | null };
 
 // The interviews the signed-in person sits on, and their own score for each. A panel member
 // sees only these candidates, and nobody else's scores.
@@ -44,6 +44,7 @@ export default async function MyInterviews() {
               <Section key={i.id} title={info?.who ?? "Candidate"} desc={`${info?.post ?? ""} · ${INTERVIEW_KINDS.find(([k]) => k === i.kind)?.[1]}${i.round_name ? `: ${i.round_name}` : ""} · ${fmtDateTime(i.scheduled_at)} · ${INTERVIEW_MODES.find(([k]) => k === i.mode)?.[1]}${i.venue ? `, ${i.venue}` : ""}`}
                 right={<><Status tone={m?.submitted_at ? "ok" : i.status === "cancelled" ? "off" : "warn"}>{m?.submitted_at ? "Scored" : i.status === "cancelled" ? "Cancelled" : "To score"}</Status>
                   <Link href={`/recruitment/applications/${i.application_id}`} className={btnGhost}>Candidate</Link></>}>
+                {i.status !== "cancelled" && i.meet_url && <p className="mb-3 text-[13.5px]"><a href={i.meet_url} target="_blank" rel="noopener noreferrer" className="text-cx-link hover:underline">Join the video meeting ({i.meet_provider === "google" ? "Google Meet" : i.meet_provider === "teams" ? "Microsoft Teams" : "link"})</a></p>}
                 {i.status === "cancelled" ? <p className="text-[13.5px] text-cx-muted">This interview was cancelled.</p> : (
                   <ActionForm action={submitFeedback} className="space-y-3">
                     <input type="hidden" name="interview_id" value={i.id} />

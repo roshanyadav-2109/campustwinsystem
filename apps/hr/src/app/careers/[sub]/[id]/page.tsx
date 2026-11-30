@@ -3,17 +3,21 @@ import { notFound } from "next/navigation";
 import { employmentLabel, fmtDate } from "@/lib/format";
 import { CareersFrame, loadCareers } from "../frame";
 import { ApplyForm } from "./apply-form";
+import { serviceClient } from "@/lib/service";
+import { cleanSrc, type PublicForm } from "@/lib/apply-form";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Apply" };
 
-export default async function Post({ params }: { params: Promise<{ sub: string; id: string }> }) {
+export default async function Post({ params, searchParams }: { params: Promise<{ sub: string; id: string }>; searchParams: Promise<{ src?: string }> }) {
   const { sub: raw, id } = await params;
   const sub = raw.toLowerCase();
   if (!/^\d+$/.test(id)) notFound();
   const page = await loadCareers(sub, Number(id));
   const o = page?.openings[0];
   if (!page || !o) notFound();
+  const src = cleanSrc((await searchParams).src);
+  const { data: form } = await serviceClient("hr").rpc("public_form", { p_sub: sub, p_opening: o.id });
   return (
     <CareersFrame page={page} sub={sub}>
       <Link href={`/careers/${sub}`} className="text-[13px] text-cx-link hover:underline">All posts</Link>
@@ -29,7 +33,7 @@ export default async function Post({ params }: { params: Promise<{ sub: string; 
         </>
       )}
       <h2 className="mb-3 mt-8 text-[18px] font-semibold text-cx-text">Apply for this post</h2>
-      <ApplyForm sub={sub} opening={o.id} consent={page.consent} />
+      <ApplyForm sub={sub} opening={o.id} consent={page.consent} form={(form as PublicForm | null) ?? null} src={src} />
     </CareersFrame>
   );
 }
