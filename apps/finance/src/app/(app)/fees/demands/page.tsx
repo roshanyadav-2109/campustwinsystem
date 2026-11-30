@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { feeCtx } from "@/lib/fees";
+import { loose } from "@/lib/loose";
+import { amt, fmtDate } from "@/lib/format";
+import { PageHeader, Section, Table, td, Empty, linkCls } from "@/components/ui";
+
+export const metadata = { title: "Demand runs" };
+
+export default async function Demands({ searchParams }: { searchParams: Promise<{ batch?: string }> }) {
+  const { db, org } = await feeCtx("setup");
+  const sp = await searchParams;
+  const l = loose(db);
+  const batchId = /^\d+$/.test(sp.batch ?? "") ? Number(sp.batch) : null;
+  const { data: runs } = await l.from("fee_batch").select("id, kind, label, run_on, payers, total, created_at").eq("org_id", org.id).order("id", { ascending: false }).limit(50);
+  let sample: { id: number; label: string; gross: number; concession: number; net: number; due_date: string; payer: { name: string; admission_no: string } }[] = [];
+  if (batchId) {
+    const { data } = await l.from("fee_demand").select("id, label, gross, concession, net, due_date, payer:payer!fee_demand_org_id_payer_id_fkey(name, admission_no)").eq("batch_id", batchId).order("id").limit(100);
+    sample = data ?? [];
+  }
+  return (
+    <div>
+      <PageHeader title="Demand runs" sub="Every billing and fine run, newest first. Raise demands from a fee structure; assess fines from Concessions and fines." />
+      <Section flush>
+        {(runs ?? []).length ? (
+          <Table head={[{ label: "Run" }, { label: "Kind" }, { label: "Date" }, { label: "Payers", right: true }, { label: "Amount", right: true }]}>
+            {(runs as { id: number; kind: string; label: string; run_on: string; payers: number; total: number }[]).map((r) => (
+              <tr key={r.id}><td className={td}><Link href={`/fees/demands?batch=${r.id}`} className={linkCls}>{r.label}</Link></td><td className={td}>{r.kind === "demand" ? "Fee demand" : r.kind === "fine" ? "Fines" : "Charge"}</td>
+                <td className={td}>{fmtDate(r.run_on)}</td><td className={`${td} text-right tabular-nums`}>{r.payers}</td><td className={`${td} text-right tabular-nums`}>{amt(r.total)}</td></tr>
+            ))}
+          </Table>
+        ) : <Empty>No runs yet.</Empty>}
+      </Section>
+      {batchId && (
+        <div className="mt-4">
+          <Section title={`Run ${batchId}, first ${sample.length} demands`} flush>
+            {sample.length ? (
+              <Table head={[{ label: "Payer" }, { label: "Demand" }, { label: "Due" }, { label: "Gross", right: true }, { label: "Concession", right: true }, { label: "To pay", right: true }]}>
+                {sample.map((d) => <tr key={d.id}><td className={td}>{d.payer.name} <span className="text-cx-faint">{d.payer.admission_no}</span></td><td className={td}>{d.label}</td><td className={td}>{fmtDate(d.due_date)}</td>
+                  <td className={`${td} text-right tabular-nums`}>{amt(d.gross)}</td><td className={`${td} text-right tabular-nums`}>{amt(d.concession, true)}</td><td className={`${td} text-right tabular-nums`}>{amt(d.net)}</td></tr>)}
+              </Table>
+            ) : <Empty>Nobody was billed in this run (everyone already had it).</Empty>}
+          </Section>
+        </div>
+      )}
+    </div>
+  );
+}
