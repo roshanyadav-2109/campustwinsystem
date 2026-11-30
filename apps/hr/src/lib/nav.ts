@@ -28,6 +28,7 @@ export const NAV: NavEntry[] = [
   { href: "/payslips", icon: "exams", label: "My payslips", show: (c) => !!c.employeeId },
   // Phase 4
   { href: "/statutory", icon: "settings", label: "Statutory", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
+  { href: "/payroll/accounting", icon: "fees", label: "Accounting link", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
   // Phase 5
   { href: "/claims", icon: "fees", label: "Claims", show: (c) => !!c.employeeId || approver(c) || c.canSeePay },
   { href: "/loans", icon: "briefcase", label: "Loans and advances", show: (c) => !!c.employeeId || c.canSeePay },
