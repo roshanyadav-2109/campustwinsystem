@@ -67,8 +67,14 @@ begin
 
   select * into r from hr.reveal_statutory(eb_id);
   if r.o_pan <> 'ABCDE1234F' or r.o_account <> '123456789012' or r.o_ifsc <> 'SBIN0001234' then raise exception 'FAIL 9: reveal returned wrong values'; end if;
-  select count(*) into n from hr.private_access_log where employee_id = eb_id and what = 'reveal_pan_bank';
-  if n <> 1 then raise exception 'FAIL 10: reveal not logged'; end if;
+  select count(*) into n from hr.access_event where org_id = o1 and kind = 'reveal' and entity = 'pan_bank' and entity_id = eb_id::text;
+  if n <> 1 then raise exception 'FAIL 10: reveal not logged (%)', n; end if;
+  perform hr.note_private_view(o1, eb_id, 'statutory');
+  select count(*) into n from hr.access_event where org_id = o1 and kind = 'view' and entity = 'statutory' and entity_id = eb_id::text;
+  if n <> 1 then raise exception 'FAIL 10b: view not logged (%)', n; end if;
+  begin insert into hr.document (org_id, employee_id, kind, title, storage_key) values (o1, eb_id, 'other', 'Wrong folder', 'hr/elsewhere/file');
+    raise exception 'FAIL 10c: storage key outside the person folder accepted';
+  exception when check_violation then null; end;
 
   -- the stored bytes hold no plaintext
   reset role;
@@ -218,13 +224,13 @@ begin
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
 
   -- own documents: may add (unverified), may not mark verified, may not add for others
-  insert into hr.document (org_id, employee_id, kind, title, storage_key) values (o1, eb_id, 'education', 'MSc', 'hr/' || o1 || '/test-1') returning id into doc;
+  insert into hr.document (org_id, employee_id, kind, title, storage_key) values (o1, eb_id, 'education', 'MSc', 'hr/' || o1 || '/' || eb_id || '/test-1') returning id into doc;
   begin
-    insert into hr.document (org_id, employee_id, kind, title, storage_key, verified_by, verified_at) values (o1, eb_id, 'education', 'Self verified', 'hr/' || o1 || '/test-2', ub, now());
+    insert into hr.document (org_id, employee_id, kind, title, storage_key, verified_by, verified_at) values (o1, eb_id, 'education', 'Self verified', 'hr/' || o1 || '/' || eb_id || '/test-2', ub, now());
     raise exception 'FAIL 53: self-verified document';
   exception when insufficient_privilege or others then if sqlerrm like 'FAIL%' then raise; end if; end;
   begin
-    insert into hr.document (org_id, employee_id, kind, title, storage_key) values (o1, ea, 'other', 'For someone else', 'hr/' || o1 || '/test-3');
+    insert into hr.document (org_id, employee_id, kind, title, storage_key) values (o1, ea, 'other', 'For someone else', 'hr/' || o1 || '/' || ea || '/test-3');
     raise exception 'FAIL 54: document added for another person';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   update hr.document set verified_by = ub where id = doc;
@@ -236,8 +242,8 @@ begin
   if n <> 2 then raise exception 'FAIL 56: employee sees % letters', n; end if;
 
   -- changing PAN or bank goes to HR
-  rq := hr.request_private_change('{"pan":"ZZZZZ9999Z","bank_account":"555566667777","ifsc":"ICIC0000002","bank_name":"ICICI"}');
-  begin perform hr.request_private_change('{"pan":"ZZZZZ9999Y"}'); raise exception 'FAIL 57: second pending request accepted';
+  rq := hr.request_private_change(o1, '{"pan":"ZZZZZ9999Z","bank_account":"555566667777","ifsc":"ICIC0000002","bank_name":"ICICI"}');
+  begin perform hr.request_private_change(o1, '{"pan":"ZZZZZ9999Y"}'); raise exception 'FAIL 57: second pending request accepted';
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
   select * into r from hr.reveal_statutory(eb_id);
   if r.o_pan <> 'ABCDE1234F' then raise exception 'FAIL 58: PAN changed before approval'; end if;

@@ -39,12 +39,16 @@ export default async function Employees({ searchParams }: { searchParams: Promis
   if (status === "current") query = query.neq("status", "left");
   else if (status !== "all") query = query.eq("status", status);
 
-  const [{ data: rows, count }, depts, desigs, locs, views] = await Promise.all([
+  const [{ data: rows, count }, depts, desigs, locs, views, waiting] = await Promise.all([
     query.order("full_name").range((page - 1) * PAGE, page * PAGE - 1),
     db.from("department").select("id, name").eq("org_id", org.id).order("name"),
     db.from("designation").select("id, name").eq("org_id", org.id),
     db.from("location").select("id, name").eq("org_id", org.id).order("name"),
     db.from("saved_view").select("id, name, query").eq("org_id", org.id).order("name"),
+    // PAN and bank changes that employees asked for, waiting for HR
+    canEdit
+      ? db.from("private_change_request").select("id, employee_id, created_at, employee:employee!inner(full_name, code)").eq("org_id", org.id).eq("status", "pending").order("id").limit(20)
+      : Promise.resolve({ data: null }),
   ]);
   const deptName = new Map((depts.data ?? []).map((d) => [d.id, d.name]));
   const desigName = new Map((desigs.data ?? []).map((d) => [d.id, d.name]));
@@ -62,6 +66,17 @@ export default async function Employees({ searchParams }: { searchParams: Promis
         {canEdit && <Link href="/employees/import" className={btnGhost}>Import from Excel</Link>}
         {canEdit && <Link href="/employees/new" className={btnPrimary}>Add employee</Link>}
       </PageHeader>
+
+      {!!waiting.data?.length && (
+        <div className="mb-3 rounded-lg border border-cx-line bg-cx-card px-5 py-3 text-[13.5px]">
+          <p className="font-medium text-cx-text">{waiting.data.length} PAN or bank change{waiting.data.length === 1 ? "" : "s"} waiting for you</p>
+          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            {waiting.data.map((w) => (
+              <li key={w.id}><Link href={`/employees/${w.employee_id}?tab=statutory`} className={linkCls}>{w.employee?.full_name}{w.employee?.code ? ` (${w.employee.code})` : ""}</Link></li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {!!views.data?.length && (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-[13px]">

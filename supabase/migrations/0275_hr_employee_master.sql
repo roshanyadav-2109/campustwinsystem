@@ -341,6 +341,13 @@ create table if not exists hr.document (
   foreign key (org_id, employee_id) references hr.employee (org_id, id) on delete cascade
 );
 create index if not exists document_employee on hr.document (employee_id);
+do $docchk$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'document_key_prefix' and conrelid = 'hr.document'::regclass) then
+    alter table hr.document add constraint document_key_prefix
+      check (storage_key like 'hr/' || org_id::text || '/' || employee_id::text || '/%' and storage_key !~ '\.\.');
+  end if;
+end $docchk$;
 
 -- ============================================================ letters
 create table if not exists hr.letter_template (
@@ -522,15 +529,36 @@ language sql immutable set search_path = '' as $$
   select extensions.pgp_sym_encrypt(p_text, p_key)
 $$;
 
--- Written to the access log. Anyone who can see the record may note that they opened it.
+-- Every opening or change of personal data goes to the organisation's access log
+-- (hr.log_event / hr.log_view); if that is not there, to hr.private_access_log.
+create or replace function hr._pii_log(p_org uuid, p_employee bigint, p_what text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_label text;
+begin
+  select e.full_name || ' (' || e.code || ')' into v_label from hr.employee e where e.id = p_employee;
+  if to_regprocedure('hr.log_event(uuid,text,text,text,text,text,jsonb,jsonb)') is not null then
+    if p_what = 'reveal_pan_bank' then
+      execute 'select hr.log_event($1, ''reveal'', ''revealed'', ''pan_bank'', $2, $3, null, null)' using p_org, p_employee::text, v_label;
+    elsif p_what = 'statutory_change' then
+      execute 'select hr.log_event($1, ''change'', ''changed'', ''statutory'', $2, $3, null, null)' using p_org, p_employee::text, v_label;
+    elsif p_what = 'import' then
+      execute 'select hr.log_event($1, ''change'', ''imported'', ''employee'', null, ''Excel or CSV import'', null, null)' using p_org;
+    elsif to_regprocedure('hr.log_view(uuid,text,text,text)') is not null then
+      execute 'select hr.log_view($1, $2, $3, $4)' using p_org, left(p_what, 60), p_employee::text, v_label;
+    end if;
+  else
+    insert into hr.private_access_log (org_id, user_id, employee_id, what) values (p_org, auth.uid(), p_employee, left(p_what, 40));
+  end if;
+end $$;
+
+-- Anyone who can see the record may note that they opened it.
 create or replace function hr.note_private_view(p_org uuid, p_employee bigint, p_what text)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null or not (hr.can_see_record(p_org, p_employee) or hr.can_read_private(p_org, p_employee)) then
     raise exception 'You cannot open this record';
   end if;
-  insert into hr.private_access_log (org_id, user_id, employee_id, what)
-  values (p_org, auth.uid(), p_employee, left(p_what, 40));
+  perform hr._pii_log(p_org, p_employee, p_what);
 end $$;
 
 -- ============================================================ personal details (HR or the person)
@@ -634,7 +662,7 @@ begin
       update hr.employee_private set ifsc_masked = case when v = '' then null else left(v, 4) || 'XXXXXXX' end where employee_id = p_employee;
     end if;
   end if;
-  insert into hr.private_access_log (org_id, user_id, employee_id, what) values (e.org_id, auth.uid(), e.id, 'statutory_change');
+  perform hr._pii_log(e.org_id, e.id, 'statutory_change');
 end $$;
 
 -- PAN and bank details in full, for the people allowed; each opening is logged.
@@ -646,7 +674,7 @@ begin
   select * into e from hr.employee where id = p_employee;
   if not found or not hr.can_reveal(e.org_id, e.id) then raise exception 'You cannot see these details'; end if;
   select * into s from hr.employee_secret where employee_id = p_employee;
-  insert into hr.private_access_log (org_id, user_id, employee_id, what) values (e.org_id, auth.uid(), e.id, 'reveal_pan_bank');
+  perform hr._pii_log(e.org_id, e.id, 'reveal_pan_bank');
   if s.employee_id is null then return query select null::text, null::text, null::text; return; end if;
   v_key := hr._org_key(e.org_id);
   return query select
@@ -656,12 +684,12 @@ begin
 end $$;
 
 -- The person asks to change their PAN or bank details; HR decides.
-create or replace function hr.request_private_change(p_data jsonb)
+drop function if exists hr.request_private_change(jsonb);
+create or replace function hr.request_private_change(p_org uuid, p_data jsonb)
 returns bigint language plpgsql security definer set search_path = '' as $$
-declare v_org uuid; v_emp bigint; v_key text; v_id bigint; v_pan text; v_acc text; v_ifsc text;
+declare v_org uuid := p_org; v_emp bigint; v_key text; v_id bigint; v_pan text; v_acc text; v_ifsc text;
 begin
-  select e.org_id, e.id into v_org, v_emp from hr.employee e
-   where e.user_id = auth.uid() and e.status <> 'left' and hr.subscribed(e.org_id) limit 1;
+  v_emp := hr.my_employee(p_org);
   if v_emp is null then raise exception 'You are not an employee here'; end if;
   perform hr._check_statutory(p_data);
   v_pan := upper(nullif(btrim(coalesce(p_data->>'pan', '')), ''));
@@ -711,7 +739,7 @@ begin
       account_holder = coalesce(r.account_holder, account_holder),
       updated_at = now(), updated_by = auth.uid()
     where employee_id = r.employee_id;
-    insert into hr.private_access_log (org_id, user_id, employee_id, what) values (r.org_id, auth.uid(), r.employee_id, 'statutory_change');
+    perform hr._pii_log(r.org_id, r.employee_id, 'statutory_change');
   end if;
   update hr.private_change_request set status = case when p_approve then 'approved' else 'rejected' end,
          decided_by = auth.uid(), decided_at = now(), note = nullif(btrim(p_note), '') where id = p_request;
@@ -1034,7 +1062,7 @@ begin
          status = case when imported + v_in + failed + (v_total - v_in) >= total_rows then 'done' else status end,
          finished_at = case when imported + v_in + failed + (v_total - v_in) >= total_rows then now() else finished_at end
    where id = p_job;
-  insert into hr.private_access_log (org_id, user_id, what) values (j.org_id, auth.uid(), 'import');
+  perform hr._pii_log(j.org_id, null, 'import');
   return jsonb_build_object('imported', v_in, 'failed', v_total - v_in, 'errors', v_errs);
 end $$;
 
@@ -1049,11 +1077,11 @@ revoke insert, update, delete on hr.employee_private, hr.private_change_request,
 grant usage, select on all sequences in schema hr to authenticated, service_role;
 
 revoke all on function hr._has_role(uuid, text), hr._d(text), hr._mask(text, int), hr._org_key(uuid), hr._enc(text, text),
-  hr._check_statutory(jsonb), hr._fmt_date(date), hr._import_parse(uuid, jsonb, text[]) from public, anon, authenticated;
+  hr._check_statutory(jsonb), hr._fmt_date(date), hr._pii_log(uuid, bigint, text), hr._import_parse(uuid, jsonb, text[]) from public, anon, authenticated;
 grant execute on function
   hr.can_edit_records(uuid), hr.can_read_private(uuid, bigint), hr.can_reveal(uuid, bigint), hr.can_see_record(uuid, bigint),
   hr.note_private_view(uuid, bigint, text), hr.save_personal(bigint, jsonb), hr.save_statutory(bigint, jsonb),
-  hr.reveal_statutory(bigint), hr.request_private_change(jsonb), hr.decide_private_change(bigint, boolean, text),
+  hr.reveal_statutory(bigint), hr.request_private_change(uuid, jsonb), hr.decide_private_change(bigint, boolean, text),
   hr.add_service_event(bigint, text, date, text, text, text, text, date, text, bigint, bigint, bigint),
   hr.seed_letter_templates(uuid), hr.issue_letter(bigint, bigint, jsonb, date),
   hr.import_check(uuid, jsonb, text[]), hr.import_start(uuid, text, int), hr.import_chunk(bigint, jsonb)

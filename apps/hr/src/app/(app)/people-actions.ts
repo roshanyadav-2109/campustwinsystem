@@ -144,13 +144,13 @@ export async function revealStatutory(employeeId: number): Promise<Revealed> {
 
 // The person asks to change their own PAN or bank details; HR approves.
 export async function requestStatutoryChange(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const { db } = await getCtx();
+  const { db, org } = await getCtx();
   const data: Record<string, string> = {};
   for (const k of ["pan", "bank_account", "ifsc", "bank_name", "account_holder"]) {
     const v = str(f, k);
     if (v) data[k] = v;
   }
-  const { error } = await db.rpc("request_private_change", { p_data: data });
+  const { error } = await db.rpc("request_private_change", { p_org: org.id, p_data: data });
   return error ? { error: friendly(error.message) } : done("Sent to HR for approval.");
 }
 
@@ -267,7 +267,10 @@ export async function finishUpload(input: {
   if (!DOC_KINDS.some(([k]) => k === kind)) return { error: "Choose what kind of document it is." };
   if (expiresOn && !isDay(expiresOn)) return { error: "Check the expiry date." };
   const head = await headObject(key);
-  if (!head || head.size <= 0 || head.size > DOC_MAX_BYTES) return { error: "The file did not arrive. Please try again." };
+  if (!head || head.size <= 0 || head.size > DOC_MAX_BYTES) {
+    await deleteObject(key);
+    return { error: "The file did not arrive. Please try again." };
+  }
   const { error } = await db.from("document").insert({
     org_id: org.id, employee_id: employeeId, kind, title: title.slice(0, 200) || null, storage_key: key,
     content_type: input.contentType.slice(0, 100), size_bytes: head.size, expires_on: expiresOn || null,

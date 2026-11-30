@@ -3561,6 +3561,10 @@ export type Database = {
       _mask: { Args: { p: string; p_keep: number }; Returns: string }
       _operator: { Args: never; Returns: undefined }
       _org_key: { Args: { p_org: string }; Returns: string }
+      _pii_log: {
+        Args: { p_employee: number; p_org: string; p_what: string }
+        Returns: undefined
+      }
       _raise_invoice: {
         Args: { p_month: string; p_org: string }
         Returns: number
@@ -3988,7 +3992,10 @@ export type Database = {
         Args: { p_day: string; p_days: number; p_org: string; p_reason: string }
         Returns: number
       }
-      request_private_change: { Args: { p_data: Json }; Returns: number }
+      request_private_change: {
+        Args: { p_data: Json; p_org: string }
+        Returns: number
+      }
       request_regularisation: {
         Args: {
           p_day: string
