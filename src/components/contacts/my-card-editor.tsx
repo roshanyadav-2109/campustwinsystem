@@ -14,7 +14,7 @@ export function MyCardEditor({ card }: { card: { work_email: string | null; work
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
     <div className="space-y-3">
-      <p className="text-[13px] text-ink-700">Shown to students, parents and staff next to your role. Add only work details; leave a field empty to hide it.</p>
+      <p className="text-[13px] text-ink-700">Shown to everyone at your institution next to your role. Add only work details; leave a field empty to hide it.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Work email" htmlFor="card-email"><Input id="card-email" type="email" value={f.email} onChange={set("email")} /></Field>
         <Field label="Work phone" htmlFor="card-phone"><Input id="card-phone" inputMode="tel" value={f.phone} onChange={set("phone")} /></Field>

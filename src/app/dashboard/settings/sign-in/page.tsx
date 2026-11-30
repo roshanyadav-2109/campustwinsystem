@@ -1,5 +1,6 @@
 import { guardTab } from "@/lib/access";
 import { PageHeader } from "@/components/ui/page-header";
+import { getSession } from "@/lib/session";
 import { getSignInSettings } from "./actions";
 import { SignInSettingsCard } from "./sign-in-settings";
 
@@ -8,10 +9,11 @@ import { SignInSettingsCard } from "./sign-in-settings";
 export default async function SignInSettingsPage() {
   const denied = await guardTab("/dashboard/settings/sign-in");
   if (denied) return denied;
-  const s = await getSignInSettings();
+  const [s, session] = await Promise.all([getSignInSettings(), getSession()]);
+  const who = session?.school.higherEd ? "students and staff" : "students, parents and staff";
   return (
     <div className="space-y-5">
-      <PageHeader title="Sign-in" description="Choose how students, parents and staff sign in. Everyone signs in with the email the institution has on record for them." />
+      <PageHeader title="Sign-in" description={`Choose how ${who} sign in. Everyone signs in with the email the institution has on record for them.`} />
       {s ? <SignInSettingsCard settings={s} /> : <p className="text-[14px] text-ink-500">Sign-in settings are not available.</p>}
     </div>
   );
