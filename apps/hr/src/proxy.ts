@@ -5,10 +5,10 @@ import { DEVICE_COOKIE, DEVICE_OK_COOKIE, KEY_RE, NAME_PATH, newDeviceKey, devic
 
 // Next 16 `proxy` (formerly middleware): refreshes the session cookie on every
 // request and sends signed-out visitors to the sign-in page.
-const PUBLIC = ["/login", "/auth", "/signup", "/brand", "/api/razorpay", "/api/payouts", "/careers", "/set-password", "/iclock", "/api/punch", "/cal"];
+const PUBLIC = ["/login", "/auth", "/signup", "/brand", "/api/razorpay", "/api/payouts", "/careers", "/j", "/set-password", "/iclock", "/api/punch", "/cal", "/api/v1"];
 // Signed-in people who have not finished the second step may only open these (the steps themselves, and sign-out under /auth).
 // "/" and "/signup" only show pages on GET; anything that changes something needs the second step done.
-const BEFORE_SECOND_STEP = ["/login", "/auth", "/brand", "/careers", "/set-password", "/verify-2step", "/setup-2step", "/api/razorpay", "/api/payouts"];
+const BEFORE_SECOND_STEP = ["/login", "/auth", "/brand", "/careers", "/j", "/set-password", "/verify-2step", "/setup-2step", "/api/razorpay", "/api/payouts"];
 // Exact paths that are public too: the product page for signed-out visitors, and robots.txt for crawlers.
 const PUBLIC_EXACT = ["/", "/robots.txt"];
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
