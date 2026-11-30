@@ -20,13 +20,48 @@ async function call(fn: string, args: Record<string, unknown>, ok: string, go?: 
   return error ? fail(error) : done(ok, go);
 }
 
+const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+const addDays = (d: string, n: number) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 export async function createRun(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org } = await getCtx();
-  const m = str(f, "month");
-  if (!isMonth(m)) return { error: "Choose the month." };
-  const { data, error } = await loose(db).rpc("create_run", { p_org: org.id, p_month: m + "-01", p_location_ids: null, p_note: str(f, "note") || null });
+  const freq = str(f, "frequency") || "monthly";
+  if (freq === "monthly") {
+    const m = str(f, "month");
+    if (!isMonth(m)) return { error: "Choose the month." };
+    const { data, error } = await loose(db).rpc("create_run", { p_org: org.id, p_month: m + "-01", p_location_ids: null, p_note: str(f, "note") || null });
+    return error ? fail(error) : done("Run started.", `/payroll/${data}`);
+  }
+  const start = str(f, "start");
+  if (!["weekly", "fortnightly", "semi_monthly"].includes(freq)) return { error: "Choose how often people are paid." };
+  if (!isDate(start)) return { error: "Choose the first day of the pay period." };
+  let end: string;
+  if (freq === "weekly") end = addDays(start, 6);
+  else if (freq === "fortnightly") end = addDays(start, 13);
+  else {
+    const day = Number(start.slice(8, 10));
+    if (day === 1) end = start.slice(0, 8) + "15";
+    else if (day === 16) { const x = new Date(start + "T00:00:00Z"); end = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).toISOString().slice(0, 10); }
+    else return { error: "A semi-monthly period starts on the 1st or the 16th." };
+  }
+  const { data, error } = await loose(db).rpc("create_period_run", { p_org: org.id, p_frequency: freq, p_start: start, p_end: end, p_location_ids: null, p_note: str(f, "note") || null });
   return error ? fail(error) : done("Run started.", `/payroll/${data}`);
 }
+// Exchange rate (rupees for one unit) of a run, for people paid in another currency.
+export async function setRunFx(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const rate = numOrNull(str(f, "rate"));
+  if (rate === null || rate <= 0) return { error: "Enter the rate: rupees for one unit of the currency." };
+  return call("set_run_fx", { p_run: intOrNull(str(f, "run")), p_currency: str(f, "currency"), p_rate: rate, p_note: str(f, "note") || null }, "Rate saved. Calculate the run again.");
+}
+// Per person: pay frequency, pay currency, fixed rate, and the ESI disability flag.
+export async function savePayOption(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const fx = str(f, "fx");
+  return call("set_pay_option", {
+    p_employee: intOrNull(str(f, "employee")), p_currency: str(f, "currency").toUpperCase() || "INR", p_frequency: str(f, "frequency") || null,
+    p_fx_override: fx === "" ? null : numOrNull(fx), p_esi_disability: f.get("esi_disability") === "on",
+  }, "Saved.");
+}
+export const saveStructureFrequency = async (_: ActionResult, f: FormData) =>
+  call("set_structure_frequency", { p_structure: intOrNull(str(f, "structure")), p_frequency: str(f, "frequency") }, "Saved.");
 export async function calculateRun(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db } = await getCtx();
   const { data, error } = await loose(db).rpc("calculate_run", { p_run: intOrNull(str(f, "run")), p_from_id: intOrNull(str(f, "from")), p_to_id: intOrNull(str(f, "to")) });

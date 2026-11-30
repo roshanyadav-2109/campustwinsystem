@@ -32,3 +32,12 @@ export async function requirePayManage(): Promise<Ctx> {
   if (!canManagePay(c)) redirect("/home");
   return c;
 }
+
+export const FREQ: Record<string, string> = { monthly: "Monthly", semi_monthly: "Semi-monthly", fortnightly: "Fortnightly", weekly: "Weekly" };
+const dm = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const dmy = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+// "March 2026" for a monthly run, "30 Jul to 5 Aug 2026" for a pay period.
+export const periodLabel = (r: { month: string; frequency?: string | null; period_start?: string | null; period_end?: string | null }) =>
+  !r.frequency || r.frequency === "monthly" || !r.period_start || !r.period_end ? monthLabel(r.month) : `${dm(r.period_start)} to ${dmy(r.period_end)}`;
+// An amount in a foreign currency, for example "USD 1,384.61".
+export const money = (cur: string, n: number | string | null | undefined) => (n === null || n === undefined || n === "" ? "" : `${cur} ${Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);

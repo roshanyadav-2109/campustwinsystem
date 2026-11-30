@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { loose } from "@/lib/loose";
-import { requirePayManage, inr } from "@/lib/payroll";
+import { requirePayManage, inr, FREQ } from "@/lib/payroll";
 import { fmtDate } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnGhost, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { saveSetting, decideWageRule, saveComponent, saveStructure, addScale, saveMatrix, addDa, seedDefaults } from "../actions";
+import { saveSetting, decideWageRule, saveComponent, saveStructure, addScale, saveMatrix, addDa, seedDefaults, saveStructureFrequency } from "../actions";
 
 export const metadata = { title: "Payroll setup" };
 export const dynamic = "force-dynamic";
 
 type Comp = { id: number; code: string; name: string; kind: string; role: string | null; taxable: boolean; pf_wage: boolean; esi_wage: boolean; code_wage: boolean; prorate: boolean; active: boolean };
-type Struct = { id: number; name: string; description: string | null };
+type Struct = { id: number; name: string; description: string | null; pay_frequency: string };
 type Line = { structure_id: number; component_id: number; calc: string; percent_of: string | null; value: number };
 type Scale = { id: number; name: string };
 type Da = { id: number; scale_id: number; effective_from: string; percent: number; note: string | null };
@@ -31,7 +31,7 @@ export default async function Setup() {
   const [s, c, st, ln, sc, da, mx] = await Promise.all([
     db.from("payroll_setting").select("*").eq("org_id", ctx.org.id).maybeSingle(),
     db.from("pay_component").select("*").eq("org_id", ctx.org.id).order("sort").order("code"),
-    db.from("pay_structure").select("id, name, description").eq("org_id", ctx.org.id).order("name"),
+    db.from("pay_structure").select("id, name, description, pay_frequency").eq("org_id", ctx.org.id).order("name"),
     db.from("structure_line").select("structure_id, component_id, calc, percent_of, value").eq("org_id", ctx.org.id).order("sort"),
     db.from("pay_scale").select("id, name").eq("org_id", ctx.org.id).order("name"),
     db.from("da_rate").select("id, scale_id, effective_from, percent, note").eq("org_id", ctx.org.id).order("effective_from", { ascending: false }),
@@ -145,6 +145,14 @@ export default async function Setup() {
               <div key={x.id} className="px-5 py-3">
                 <p className="font-medium text-cx-text">{x.name}</p>
                 {x.description && <p className="text-[12.5px] text-cx-muted">{x.description}</p>}
+                <ActionForm action={saveStructureFrequency} className="mt-1 flex items-center gap-2">
+                  <input type="hidden" name="structure" value={x.id} />
+                  <label htmlFor={`sf-${x.id}`} className="text-[12.5px] text-cx-muted">Paid</label>
+                  <select id={`sf-${x.id}`} name="frequency" defaultValue={x.pay_frequency} className={inputCls}>
+                    {Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                  <Submit className={btnGhost} pending="Saving">Save</Submit>
+                </ActionForm>
                 <p className="mt-1 text-[13px] text-cx-text-2">
                   {lines.filter((l) => l.structure_id === x.id).map((l) => `${cname.get(l.component_id) ?? "?"}: ${l.calc === "percent" ? `${l.value}% of ${BASE[l.percent_of ?? ""] ?? ""}` : l.calc === "fixed" ? inr(l.value) : CALC[l.calc]}`).join("; ") || "No fixed lines"}
                 </p>

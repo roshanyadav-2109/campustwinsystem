@@ -3,9 +3,11 @@ import { loose } from "@/lib/loose";
 import { requirePayView, canManagePay } from "@/lib/payroll";
 import { PageHeader, Section, Empty, inputBase, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { saveIds } from "../actions";
+import { saveIds, savePayOption } from "../actions";
+import { FREQ } from "@/lib/payroll";
 
 export const metadata = { title: "Statutory details" };
+type O = { employee_id: number; currency: string; frequency: string | null; effective_frequency: string; fx_override: number | null; esi_disability: boolean };
 export const dynamic = "force-dynamic";
 
 type P = {
@@ -21,6 +23,8 @@ export default async function People() {
   const ctx = await requirePayView();
   const { data } = await loose(ctx.db).rpc("payroll_people", { p_org: ctx.org.id });
   const rows = (data ?? []) as P[];
+  const { data: opt } = canManagePay(ctx) ? await loose(ctx.db).rpc("pay_options_list", { p_org: ctx.org.id }) : { data: [] };
+  const options = new Map(((opt ?? []) as O[]).map((o) => [o.employee_id, o]));
   const manage = canManagePay(ctx);
   return (
     <div className="space-y-4">
@@ -57,6 +61,25 @@ export default async function People() {
                     <p className="text-[13px] text-cx-text-2">UAN {p.uan ?? "none"}, ESI {p.esi_ip ?? "none"}, applies: {[p.pf_applicable && "PF", p.esi_applicable && "ESI", p.pt_applicable && "PT", p.gratuity_applicable && "Gratuity"].filter(Boolean).join(", ") || "none"}</p>
                   )}
                 </ActionForm>
+                {manage && (() => {
+                  const o = options.get(p.employee_id);
+                  return (
+                    <ActionForm action={savePayOption} className="mt-2 flex flex-wrap items-end gap-3 border-t border-cx-line pt-2">
+                      <input type="hidden" name="employee" value={p.employee_id} />
+                      <div className="w-52 text-[12.5px] text-cx-muted">Pay options{o ? `: paid ${FREQ[o.effective_frequency]?.toLowerCase() ?? o.effective_frequency}` : ""}</div>
+                      <label className="text-[12.5px] text-cx-muted">Pay frequency
+                        <select name="frequency" defaultValue={o?.frequency ?? ""} aria-label={`Pay frequency of ${p.full_name}`} className={`${inputBase} ml-1 w-44`}>
+                          <option value="">Follow the salary structure</option>
+                          {Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                        </select>
+                      </label>
+                      <input name="currency" defaultValue={o?.currency ?? "INR"} maxLength={3} aria-label={`Pay currency of ${p.full_name}`} className={`${inputBase} w-20 uppercase`} />
+                      <input name="fx" defaultValue={o?.fx_override ?? ""} inputMode="decimal" placeholder="Fixed rate (optional)" aria-label={`Fixed rate for ${p.full_name}`} className={`${inputBase} w-40`} />
+                      <label className="flex items-center gap-1 text-[12.5px]"><input type="checkbox" name="esi_disability" defaultChecked={o?.esi_disability ?? false} />Person with disability (ESI limit Rs 25,000)</label>
+                      <Submit className={btnGhost} pending="Saving">Save options</Submit>
+                    </ActionForm>
+                  );
+                })()}
               </li>
             ))}
           </ul>

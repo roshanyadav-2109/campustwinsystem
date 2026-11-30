@@ -1,18 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loose } from "@/lib/loose";
-import { requirePayOrOwner, canManagePay, inr, monthLabel, RUN_STATUS } from "@/lib/payroll";
+import { requirePayOrOwner, canManagePay, inr, monthLabel, periodLabel, money, FREQ, RUN_STATUS } from "@/lib/payroll";
 import { PageHeader, Section, Table, td, Empty, Kpi, kpiStrip, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { CalculateChunked } from "@/components/payroll/calculate-chunked";
 import { PayoutRunner } from "@/components/payroll/payout-runner";
-import { calculateRun, submitRun, approveRun, sendBackRun, markPaid, reverseRun, deleteRun } from "../actions";
+import { setRunFx, calculateRun, submitRun, approveRun, sendBackRun, markPaid, reverseRun, deleteRun } from "../actions";
 
 export const metadata = { title: "Payroll run" };
 export const dynamic = "force-dynamic";
 
 type Run = {
-  id: number; month: string; status: string; employee_count: number; total_gross: number; total_deduction: number; total_net: number;
+  id: number; month: string; frequency: string; period_start: string; period_end: string; status: string; employee_count: number; total_gross: number; total_deduction: number; total_net: number;
   employer_cost_amount: number; prepared_by: string | null; calculated_by: string | null; submitted_by: string | null; approved_by: string | null; note: string | null;
 };
 type Check = { severity: string; kind: string; employee_id: number; employee: string; message: string };
@@ -23,6 +23,8 @@ type BankCheck = { rows: number; total: number; neft: number; rtgs: number; inte
 const BANK_FORMATS: [string, string][] = [["generic", "Generic CSV"], ["hdfc", "HDFC"], ["icici", "ICICI"], ["sbi", "SBI"], ["axis", "Axis"], ["kotak", "Kotak"]];
 type PayRow = { id: number; code: string; name: string; amount: number; mode: string; status: string; reason: string | null; attempt: number; utr: string | null };
 type PayoutState = { connected: boolean; provider?: string; mode?: string; counts: Record<string, number>; rows: PayRow[]; not_started: number; can_pay: boolean };
+type Fx = { currency: string; rate: number | null; note: string | null; people: number };
+type Outside = { code: string; name: string; currency: string; fx_rate: number; net_fx: number; net_inr: number };
 type Later = { id: number; month: string; status: string };
 type Total = { dimension: string; name: string; employees: number | null; gross: number | null; deduction: number | null; net: number | null; employer_cost: number | null };
 
@@ -46,7 +48,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const mine = [r.prepared_by, r.calculated_by, r.submitted_by].includes(ctx.userId);
 
   const wantHeld = final && (manage || ctx.roles.includes("accounts"));
-  const [checks, slips, diffs, totals, heldRes, bankRes, laterRes, payoutRes] = await Promise.all([
+  const [checks, slips, diffs, totals, heldRes, bankRes, laterRes, payoutRes, fxRes, outRes] = await Promise.all([
     detail && r.status !== "reversed" ? db.rpc("run_checks", { p_run: r.id }) : Promise.resolve({ data: [] }),
     detail && (manage || final) ? db.rpc("payroll_register", { p_run: r.id }) : Promise.resolve({ data: [] }),
     manage && !final && r.status !== "reversed" ? db.rpc("run_compare", { p_run: r.id }) : Promise.resolve({ data: [] }),
@@ -55,7 +57,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     final && (manage || ctx.roles.includes("accounts")) ? db.rpc("bank_check", { p_run: r.id, p_format: "generic" }) : Promise.resolve({ data: null }),
     final && isHead ? db.from("payroll_run").select("id, month, status").eq("org_id", ctx.org.id).gt("month", r.month).in("status", ["approved", "paid"]).order("month", { ascending: false }) : Promise.resolve({ data: [] }),
     final && (manage || ctx.roles.includes("accounts")) ? db.rpc("payout_status", { p_run: r.id }) : Promise.resolve({ data: null }),
+    detail && manage && r.status !== "reversed" ? db.rpc("run_fx_get", { p_run: r.id }) : Promise.resolve({ data: [] }),
+    detail && (manage || (final && ctx.roles.includes("accounts"))) && r.status !== "reversed" ? db.rpc("run_outside", { p_run: r.id }) : Promise.resolve({ data: [] }),
   ]);
+  const fxRows = (fxRes.data ?? []) as Fx[];
+  const outside = (outRes.data ?? []) as Outside[];
   const payout = (payoutRes.data ?? null) as PayoutState | null;
   const held = (heldRes.data ?? null) as Held | null;
   const later = (laterRes.data ?? []) as Later[];
@@ -68,7 +74,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
 
   return (
     <div className="space-y-4">
-      <PageHeader title={`Payroll, ${monthLabel(r.month)}`} sub={RUN_STATUS[r.status] ?? r.status}>
+      <PageHeader title={`Payroll, ${periodLabel(r)}`} sub={`${FREQ[r.frequency] ?? r.frequency}, ${RUN_STATUS[r.status] ?? r.status}`}>
         <Link href="/payroll" className={btnGhost}>All runs</Link>
         {detail && final && <a href={`/api/payroll/file?kind=register&run=${r.id}`} className={btnGhost}>Download register</a>}
       </PageHeader>
@@ -80,6 +86,41 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         <Kpi label="Net pay" value={inr(r.total_net)} />
         <Kpi label="Cost to employer" value={inr(r.employer_cost_amount)} />
       </div>
+
+      {manage && fxRows.length > 0 && (
+        <Section title="Exchange rates" desc="People paid in another currency need the rate for this run: rupees for one unit. Statutory deductions and the accounts journal are in rupees. A fixed rate on a person overrides it.">
+          <div className="space-y-3">
+            {fxRows.map((x) => (
+              <ActionForm key={x.currency} action={setRunFx} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="run" value={r.id} />
+                <input type="hidden" name="currency" value={x.currency} />
+                <div className="w-28 text-[13px] text-cx-text">{x.currency}<span className="block text-[12px] text-cx-faint">{x.people} {x.people === 1 ? "person" : "people"}</span></div>
+                <div><label htmlFor={`fx-${x.currency}`} className={labelCls}>Rupees for 1 {x.currency}</label>
+                  <input id={`fx-${x.currency}`} name="rate" inputMode="decimal" required defaultValue={x.rate ?? ""} disabled={r.status !== "draft" && r.status !== "calculated"} className={inputCls} /></div>
+                <div><label htmlFor={`fxn-${x.currency}`} className={labelCls}>Source (optional)</label>
+                  <input id={`fxn-${x.currency}`} name="note" maxLength={200} defaultValue={x.note ?? ""} disabled={r.status !== "draft" && r.status !== "calculated"} className={inputCls} /></div>
+                {(r.status === "draft" || r.status === "calculated") && <Submit className={btnGhost} pending="Saving">Save rate</Submit>}
+                {x.rate === null && <p className="text-[12.5px] text-cx-bad">No rate yet: the run cannot be calculated.</p>}
+              </ActionForm>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {outside.length > 0 && (
+        <Section title="Paid outside the system" desc="These people are paid in another currency. They are left out of the bank file and salary payouts: pay them yourself." flush>
+          <Table head={[{ label: "Code" }, { label: "Name" }, { label: "Rate", right: true }, { label: "Net pay", right: true }, { label: "In rupees", right: true }]}>
+            {outside.map((o) => (
+              <tr key={o.code}>
+                <td className={td}>{o.code}</td><td className={td}>{o.name}</td>
+                <td className={`${td} text-right tabular-nums`}>{inr(o.fx_rate)}</td>
+                <td className={`${td} text-right tabular-nums`}>{money(o.currency, o.net_fx)}</td>
+                <td className={`${td} text-right tabular-nums`}>{inr(o.net_inr)}</td>
+              </tr>
+            ))}
+          </Table>
+        </Section>
+      )}
 
       {manage && (
         <Section title="Steps" desc="Calculate, check, submit. A different HR Head approves; whoever prepared, calculated or submitted cannot.">

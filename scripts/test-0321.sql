@@ -53,7 +53,8 @@ declare
   o uuid; ka bigint; l jsonb; e record;
   eA bigint; eB bigint; eC bigint; eD bigint; eE bigint; eF bigint; eG bigint; eH bigint; eI bigint; eJ bigint; eK bigint; eK2 bigint;
   d date; i integer; want numeric[]; r jsonb; c jsonb; t1 numeric; ann numeric;
-  s_std bigint; e1 bigint; e2 bigint; e3 bigint; w1 bigint; w2 bigint; w3 bigint; p record; n integer; tot numeric; bj jsonb;
+  s_std bigint; eL bigint; e4 bigint; e5 bigint; w4 bigint; w5 bigint; pid bigint;
+  e1 bigint; e2 bigint; e3 bigint; w1 bigint; w2 bigint; w3 bigint; p record; n integer; tot numeric; bj jsonb;
 begin
   select id into ua from auth.users order by created_at limit 1 offset 0;
   select id into uhr from auth.users order by created_at limit 1 offset 1;
@@ -163,6 +164,15 @@ begin
   l := pg_temp.wk(o, eK2, '2026-10-15', '2026-10-28', jsonb_build_array(pg_temp.l('BASIC', 14000, false, false, false)), true, 19, 14);
   perform pg_temp.chk('A4b K2 p2 pt', pg_temp.f(l, 'pt'), 200);
 
+  -- ============================================================ A4c. semi-monthly: 1st-15th and 16th-end of October; basic 13,000 each half (ceiling 25,000 from 17 Sep 2026)
+  insert into hr.employee (org_id, code, full_name, date_of_joining, gender, pf_applicable, esi_applicable, pt_applicable, location_id) values (o, 'L', 'L semi-monthly', '2024-01-01', 'male', true, false, true, ka) returning id into eL;
+  l := pg_temp.wk(o, eL, '2026-10-01', '2026-10-15', jsonb_build_array(pg_temp.l('BASIC', 13000, true, false, false)), false, 12, 15);
+  perform pg_temp.chk('A4c p1 pf_ee', pg_temp.f(l, 'pf_ee'), 1560);   -- 12% of 13,000
+  perform pg_temp.chk('A4c p1 pf_wage', pg_temp.f(l, 'pf_wage'), 13000); perform pg_temp.chk('A4c p1 pt', pg_temp.f(l, 'pt'), 0);
+  l := pg_temp.wk(o, eL, '2026-10-16', '2026-10-31', jsonb_build_array(pg_temp.l('BASIC', 13000, true, false, false)), true, 11, 15);
+  perform pg_temp.chk('A4c p2 pf_ee', pg_temp.f(l, 'pf_ee'), 1440);   -- 12% of the 25,000 ceiling = 3,000, less 1,560 taken
+  perform pg_temp.chk('A4c p2 pf_wage', pg_temp.f(l, 'pf_wage'), 12000); perform pg_temp.chk('A4c p2 pt', pg_temp.f(l, 'pt'), 200);   -- month total 26,000
+
   -- ============================================================ A5. TDS per period: annual projection divided by the periods left
   -- July 2026, weekly taxable 40,000 (new regime): 40 periods from the first one to 31 March 2027 (273 days after 1 July / 7 = 39, plus this one)
   c := hr._stat_calc(o, '2026-07-01', eI, jsonb_build_array(pg_temp.l('BASIC', 40000, false, false, true)), jsonb_build_object('run_id', 0, 'period_start', '2026-06-25', 'period_end', '2026-07-01', 'last', false, 'periods_left', 40, 'step', 7));
@@ -189,14 +199,18 @@ begin
   insert into hr.employee (org_id, code, full_name, date_of_joining, gender, pf_applicable, esi_applicable, pt_applicable) values (o, 'W1', 'Weekly INR', '2024-01-01', 'male', true, false, false) returning id into e1;
   insert into hr.employee (org_id, code, full_name, date_of_joining, gender, pf_applicable, esi_applicable, pt_applicable) values (o, 'W2', 'Weekly USD', '2024-01-01', 'male', false, false, false) returning id into e2;
   insert into hr.employee (org_id, code, full_name, date_of_joining, gender, pf_applicable, esi_applicable, pt_applicable) values (o, 'W3', 'Monthly person', '2024-01-01', 'male', false, false, false) returning id into e3;
+  insert into hr.employee (org_id, code, full_name, date_of_joining, gender, pf_applicable, esi_applicable, pt_applicable) values (o, 'W4', 'Weekly revised mid-week', '2024-01-01', 'male', false, false, false) returning id into e4;
+  insert into hr.employee (org_id, code, full_name, date_of_joining, gender, pf_applicable, esi_applicable, pt_applicable) values (o, 'W5', 'Weekly revised later', '2024-01-01', 'male', false, false, false) returning id into e5;
   insert into hr.attendance (org_id, employee_id, day, status)
-  select o, x.id, g::date, 'present' from hr.employee x, generate_series('2026-07-25'::date, '2026-08-31'::date, interval '1 day') g
-   where x.org_id = o and x.code in ('W1', 'W2', 'W3') and extract(dow from g) <> 0;
+  select o, x.id, g::date, 'present' from hr.employee x, generate_series('2026-07-25'::date, '2026-10-31'::date, interval '1 day') g
+   where x.org_id = o and x.code in ('W1', 'W2', 'W3', 'W4', 'W5') and extract(dow from g) <> 0;
   perform set_config('request.jwt.claims', json_build_object('sub', upay, 'role', 'authenticated')::text, true);
   set local role authenticated;
   perform hr.assign_pay(e1, '2025-01-01', s_std, 60000);
   perform hr.assign_pay(e2, '2025-01-01', s_std, 6000);     -- 6,000 US dollars a month
   perform hr.assign_pay(e3, '2025-01-01', s_std, 60000);
+  perform hr.assign_pay(e5, '2025-01-01', s_std, 60000);
+  perform hr.set_pay_option(e5, 'INR', 'weekly');
   perform hr.set_pay_option(e1, 'INR', 'weekly');
   perform hr.set_pay_option(e2, 'USD', 'weekly', null, true);
   if (hr.pay_option_get(e2) ->> 'esi_disability')::boolean is not true then raise exception 'FAIL B0: flag not saved'; end if;
@@ -239,7 +253,7 @@ begin
   perform pg_temp.chk('B5 USD net usd', p.net_fx, p.gross_fx - (select coalesce(sum(amount_fx), 0) from hr.payslip_line where payslip_id = p.id and kind = 'deduction'));
   -- the monthly person is not in a weekly run
   if exists (select 1 from hr.payslip where run_id = w1 and employee_id = e3) then raise exception 'FAIL B6: a monthly person is in the weekly run'; end if;
-  perform pg_temp.chk('B6 run count', (select employee_count from hr.payroll_run where id = w1), 2);
+  perform pg_temp.chk('B6 run count', (select employee_count from hr.payroll_run where id = w1), 3);
 
   -- submit, approve (another person), bank file leaves the USD person out
   perform set_config('request.jwt.claims', json_build_object('sub', upay, 'role', 'authenticated')::text, true);
@@ -300,6 +314,58 @@ begin
   reset role;
   perform pg_temp.chk('B11 month PF after reversal', (select pf_ee from hr.stat_ledger where employee_id = e1 and month = '2026-08-01'), 1662);
   perform pg_temp.chk('B11 month rows', (select count(*) from hr.stat_ledger_run where run_id = w3), 0);
+
+  -- ============================================================ C. weekly and semi-monthly runs honour revisions, arrears and manual loss of pay
+  -- C1 arrears: W5's pay was raised to 66,000 from 1 Aug after weeks 1 and 2 were approved
+  update hr.payroll_setting set arrears_months = 3 where org_id = o;
+  perform set_config('request.jwt.claims', json_build_object('sub', upay, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform hr.assign_pay(e5, '2026-08-01', s_std, 66000, null, null, null, null, '[]'::jsonb, 'Revision');
+  -- C2 mid-week revision: W4 earns 60,000 until 8 Oct and 90,000 from 9 Oct (1 day old, 6 days new in the week 8-14 Oct)
+  perform hr.assign_pay(e4, '2025-01-01', s_std, 60000);
+  perform hr.assign_pay(e4, '2026-10-09', s_std, 90000, null, null, null, null, '[]'::jsonb, 'Revision');
+  perform hr.set_pay_option(e4, 'INR', 'weekly');
+  w4 := hr.create_period_run(o, 'weekly', '2026-10-08', '2026-10-14');
+  perform hr.set_run_fx(w4, 'USD', 85, null);
+  perform hr.calculate_run(w4);
+  reset role;
+  -- C2: monthly figures weighted over the 7 days: basic 42,857, HRA 17,143, conveyance 1,600, special 24,114; x 12 / 52
+  select id into pid from hr.payslip where run_id = w4 and employee_id = e4;
+  perform pg_temp.chk('C2 basic', (select amount from hr.payslip_line where payslip_id = pid and code = 'BASIC'), 9890);
+  perform pg_temp.chk('C2 hra', (select amount from hr.payslip_line where payslip_id = pid and code = 'HRA'), 3956);
+  perform pg_temp.chk('C2 special', (select amount from hr.payslip_line where payslip_id = pid and code = 'SPECIAL'), 5565);
+  perform pg_temp.chk('C2 gross', (select gross_pay from hr.payslip where id = pid), 19780);
+  -- C1: arrears of week 2 (all new: basic 692, HRA 277, special 415) and week 1 (2 old days, 5 new: basic 495, HRA 198, special 296)
+  select id into pid from hr.payslip where run_id = w4 and employee_id = e5;
+  perform pg_temp.chk('C1 arrears basic', (select coalesce(sum(amount), 0) from hr.payslip_line where payslip_id = pid and code = 'BASIC' and arrears_month is not null), 1187);
+  perform pg_temp.chk('C1 arrears hra', (select coalesce(sum(amount), 0) from hr.payslip_line where payslip_id = pid and code = 'HRA' and arrears_month is not null), 475);
+  perform pg_temp.chk('C1 arrears special', (select coalesce(sum(amount), 0) from hr.payslip_line where payslip_id = pid and code = 'SPECIAL' and arrears_month is not null), 711);
+  perform pg_temp.chk('C1 arrears conv', (select coalesce(sum(amount), 0) from hr.payslip_line where payslip_id = pid and code = 'CONV' and arrears_month is not null), 0);
+  perform pg_temp.chk('C1 arrears periods', (select count(distinct arrears_month) from hr.payslip_line where payslip_id = pid and arrears_month is not null), 2);
+  perform pg_temp.chk('C1 arrears week 2 key', (select count(*) from hr.payslip_line where payslip_id = pid and arrears_month = '2026-08-06'), 3);
+  -- C3 semi-monthly with a manual loss-of-pay override: 3.1 days for October is 1.5 days in 15 of 31 days
+  perform set_config('request.jwt.claims', json_build_object('sub', upay, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform hr.set_lop(e3, '2026-10-01', 3.1, 'Unpaid leave outside the system');
+  perform hr.set_pay_option(e3, 'INR', 'semi_monthly');
+  w5 := hr.create_period_run(o, 'semi_monthly', '2026-10-01', '2026-10-15');
+  perform hr.calculate_run(w5);
+  reset role;
+  select * into p from hr.payslip where run_id = w5 and employee_id = e3;
+  perform pg_temp.chk('C3 lop', p.lop_days, 1.5);
+  perform pg_temp.chk('C3 paid days', p.paid_days, 13.5);
+  perform pg_temp.chk('C3 basic', (select amount from hr.payslip_line where payslip_id = p.id and code = 'BASIC'), 13500);   -- 30,000 x half x 13.5 / 15
+  perform pg_temp.chk('C3 hra', (select amount from hr.payslip_line where payslip_id = p.id and code = 'HRA'), 5400);
+  perform pg_temp.chk('C3 conv', (select amount from hr.payslip_line where payslip_id = p.id and code = 'CONV'), 720);
+  perform pg_temp.chk('C3 special', (select amount from hr.payslip_line where payslip_id = p.id and code = 'SPECIAL'), 7380);
+  perform pg_temp.chk('C3 gross', p.gross_pay, 27000);
+  perform pg_temp.chk('C3 only this person', (select employee_count from hr.payroll_run where id = w5), 1);
+  -- the screens' helper functions
+  perform set_config('request.jwt.claims', json_build_object('sub', upay, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform pg_temp.chk('C4 outside list', (select count(*) from hr.run_outside(w4)), 1);
+  perform pg_temp.chk('C4 options list', (select count(*) from hr.pay_options_list(o) where currency = 'USD' and esi_disability), 1);
+  reset role;
 
   raise notice 'test-0321 OK';
 end $$;

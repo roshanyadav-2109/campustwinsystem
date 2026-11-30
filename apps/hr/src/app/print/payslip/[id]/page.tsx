@@ -2,13 +2,13 @@ import { notFound } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
-import { inr, monthLabel } from "@/lib/payroll";
+import { inr, monthLabel, periodLabel, money, FREQ } from "@/lib/payroll";
 import { PrintButton } from "@/components/people/print-button";
 
 export const metadata = { title: "Payslip" };
 export const dynamic = "force-dynamic";
 
-type Line = { code: string; label: string; kind: string; amount: number; arrears: string | null };
+type Line = { code: string; label: string; kind: string; amount: number; amount_fx: number | null; arrears: string | null };
 
 // A payslip laid out to print or save as PDF with the browser. The database
 // function decides who may open it (payroll, HR Head, Accounts once approved, the
@@ -29,6 +29,9 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
   const perq = lines.filter((l) => l.kind === "perquisite");
   const notes = (p.notes ?? []) as string[];
   const label = (l: Line) => l.label;
+  const fx = p.currency && p.currency !== "INR" ? String(p.currency) : null;   // pay in another currency: both amounts are shown
+  const amt = (l: Line) => (fx && l.amount_fx !== null ? `${money(fx, l.amount_fx)} (Rs ${inr(l.amount)})` : inr(l.amount));
+  const weekly = p.frequency && p.frequency !== "monthly";
 
   return (
     <div className="min-h-dvh bg-white text-black">
@@ -42,7 +45,7 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
             ) : null}
             <p className="text-[20px] font-semibold">{p.org}</p>
           </div>
-          <p className="text-[14px]">Payslip for {monthLabel(p.month)}</p>
+          <p className="text-[14px]">Payslip for {weekly ? `${periodLabel({ month: p.month, frequency: p.frequency, period_start: p.period_start, period_end: p.period_end })} (${FREQ[p.frequency] ?? p.frequency})` : monthLabel(p.month)}</p>
         </header>
         {p.run_status !== "approved" && p.run_status !== "paid" && <p className="mb-3 border border-black px-2 py-1 text-[12px]">Draft: this run is not approved yet.</p>}
         <dl className="mb-5 grid grid-cols-2 gap-x-6 gap-y-1">
@@ -54,22 +57,23 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
           <div className="flex gap-2"><dt className="w-28 text-gray-600">PAN</dt><dd>{s.pan ?? ""}</dd></div>
           <div className="flex gap-2"><dt className="w-28 text-gray-600">UAN</dt><dd>{s.uan ?? ""}</dd></div>
           <div className="flex gap-2"><dt className="w-28 text-gray-600">Bank account</dt><dd>{s.account ?? ""} {s.bank ?? ""}</dd></div>
-          <div className="flex gap-2"><dt className="w-28 text-gray-600">Days in month</dt><dd>{p.days_in_month}</dd></div>
+          <div className="flex gap-2"><dt className="w-28 text-gray-600">{weekly ? "Days in period" : "Days in month"}</dt><dd>{p.days_in_month}</dd></div>
           <div className="flex gap-2"><dt className="w-28 text-gray-600">Paid days</dt><dd>{p.paid_days}{Number(p.lop_days) > 0 ? ` (loss of pay ${p.lop_days})` : ""}</dd></div>
         </dl>
         <div className="grid grid-cols-2 gap-6">
           <table className="w-full border-collapse">
             <thead><tr className="border-y border-black text-left"><th className="py-1">Earnings</th><th className="py-1 text-right">Amount</th></tr></thead>
-            <tbody>{earn.map((l, i) => <tr key={i}><td className="py-0.5">{label(l)}</td><td className="py-0.5 text-right tabular-nums">{inr(l.amount)}</td></tr>)}</tbody>
-            <tfoot><tr className="border-t border-black font-semibold"><td className="py-1">Gross pay</td><td className="py-1 text-right tabular-nums">{inr(p.gross)}</td></tr></tfoot>
+            <tbody>{earn.map((l, i) => <tr key={i}><td className="py-0.5">{label(l)}</td><td className="py-0.5 text-right tabular-nums">{amt(l)}</td></tr>)}</tbody>
+            <tfoot><tr className="border-t border-black font-semibold"><td className="py-1">Gross pay</td><td className="py-1 text-right tabular-nums">{fx && p.gross_fx !== null ? `${money(fx, p.gross_fx)} (Rs ${inr(p.gross)})` : inr(p.gross)}</td></tr></tfoot>
           </table>
           <table className="w-full border-collapse">
             <thead><tr className="border-y border-black text-left"><th className="py-1">Deductions</th><th className="py-1 text-right">Amount</th></tr></thead>
-            <tbody>{ded.length ? ded.map((l, i) => <tr key={i}><td className="py-0.5">{label(l)}</td><td className="py-0.5 text-right tabular-nums">{inr(l.amount)}</td></tr>) : <tr><td className="py-0.5">None</td><td /></tr>}</tbody>
-            <tfoot><tr className="border-t border-black font-semibold"><td className="py-1">Total deductions</td><td className="py-1 text-right tabular-nums">{inr(p.deduction)}</td></tr></tfoot>
+            <tbody>{ded.length ? ded.map((l, i) => <tr key={i}><td className="py-0.5">{label(l)}</td><td className="py-0.5 text-right tabular-nums">{amt(l)}</td></tr>) : <tr><td className="py-0.5">None</td><td /></tr>}</tbody>
+            <tfoot><tr className="border-t border-black font-semibold"><td className="py-1">Total deductions</td><td className="py-1 text-right tabular-nums">{fx && p.deduction_fx !== null ? `${money(fx, p.deduction_fx)} (Rs ${inr(p.deduction)})` : inr(p.deduction)}</td></tr></tfoot>
           </table>
         </div>
-        <p className="mt-5 border-y border-black py-2 text-[16px] font-semibold">Net pay: Rs {inr(p.net)}</p>
+        <p className="mt-5 border-y border-black py-2 text-[16px] font-semibold">Net pay: {fx && p.net_fx !== null ? `${money(fx, p.net_fx)} (Rs ${inr(p.net)})` : `Rs ${inr(p.net)}`}</p>
+        {fx && <p className="mt-1 text-[12px] text-gray-700">Paid in {fx}. Rupee amounts use the rate of Rs {inr(p.fx_rate)} for 1 {fx}; provident fund, tax and other deductions are worked in rupees. This pay is made outside the bank file.</p>}
         {perq.length > 0 && (
           <table className="mt-3 w-full border-collapse text-[12.5px]">
             <thead><tr className="border-b border-black text-left"><th className="py-1">Taxable benefits (not paid in cash, not in the pay above)</th><th className="py-1 text-right">Amount</th></tr></thead>
