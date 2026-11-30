@@ -100,7 +100,8 @@ begin
   end if;
   select * into lr from hr.stat_ledger l where l.org_id = p_org and l.employee_id = p_employee and l.month < m1 order by l.month desc limit 1;
   if found then pf_m := lr.pf_ee + lr.vpf; pt_m := lr.pt;
-  elsif coalesce(e.pf_applicable, false) then pf_m := round(least(pfw, 15000) * 0.12); end if;
+  elsif coalesce(e.pf_applicable, false) then pf_m := round(case when coalesce((select x.pf_wage_mode from hr.employee_stat x where x.org_id = p_org and x.employee_id = p_employee), 'ceiling') = 'actual' then pfw
+                                           else hr._capped('pf_wage_ceiling', pfw, m1) end * coalesce(hr.rate('pf_employee_pct', m1), 12) / 100); end if;
   perq := coalesce(hr._loan_perq_future(p_org, p_employee, (m1 + interval '1 month')::date, fy_end), 0);
   tproj := coalesce(d.prev_income, 0) + y.taxable + tax_reg * m_left + perq;
   ann_pf := y.pf + ob_pf + pf_m * m_left; ann_pt := y.pt + ob_pt + pt_m * m_left;
