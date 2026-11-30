@@ -414,6 +414,25 @@ begin
   end if;
 end $$;
 
+-- Results of a whole batch in one call: [{id, ok, provider, ref, error}].
+create or replace function hr.outbox_done_many(p_org uuid, p_results jsonb) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  if auth.uid() is null or not hr._can_deliver(p_org) then raise exception 'You cannot update these messages'; end if;
+  if p_results is null or jsonb_typeof(p_results) <> 'array' then return 0; end if;
+  update hr.outbox o set
+    status = case when (x ->> 'ok')::boolean then 'sent' when o.attempts >= 3 then 'failed' else 'queued' end,
+    provider = left(x ->> 'provider', 40),
+    provider_ref = case when (x ->> 'ok')::boolean then left(x ->> 'ref', 120) end,
+    sent_at = case when (x ->> 'ok')::boolean then now() end,
+    last_error = case when (x ->> 'ok')::boolean then null else left(coalesce(x ->> 'error', 'Not sent'), 300) end
+  from jsonb_array_elements(p_results) x
+  where o.id = (x ->> 'id')::bigint and o.org_id = p_org and o.status = 'sending';
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
 -- Counts and the latest messages, with addresses masked.
 create or replace function hr.outbox_summary(p_org uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -777,7 +796,7 @@ begin
   if v_to < v_from then raise exception 'The first month is after the last month'; end if;
   if (extract(year from v_to) * 12 + extract(month from v_to)) - (extract(year from v_from) * 12 + extract(month from v_from)) > 35 then raise exception 'Choose at most 36 months'; end if;
   v_note := 'Approved and paid runs only; reversed runs are left out. Employer cost is the employer''s statutory share on top of gross pay.'
-    || case when v_full or v_by = 'none' then '' else ' Groups are added up over all the months chosen. Groups of fewer than three people are folded into the smallest larger group so no one''s pay can be worked out.' end;
+    || case when v_full then '' else ' Any group of fewer than three people in a month is folded into the smallest larger group that month, and a month with fewer than three people is left out altogether, so no one''s pay can be worked out.' end;
   with s as (
     select p.month, p.employee_id,
            case v_by when 'department' then coalesce(p.snapshot ->> 'department', 'No department')
@@ -788,24 +807,29 @@ begin
            p.gross_pay as gp, p.total_deduction as td, p.net_pay as np, p.employer_cost_amount as ec
     from hr.payslip p join hr.payroll_run r on r.id = p.run_id
     where p.org_id = p_org and r.status in ('approved', 'paid') and p.month between v_from and v_to),
-  tot as (select count(distinct employee_id) as c, coalesce(sum(gp), 0) as gp, coalesce(sum(td), 0) as td, coalesce(sum(np), 0) as np, coalesce(sum(ec), 0) as ec from s),
   monthly as (select month, g, count(distinct employee_id) as c, sum(gp) as gp, sum(td) as td, sum(np) as np, sum(ec) as ec from s group by month, g),
-  grp as (select g, count(distinct employee_id) as c, sum(gp) as gp, sum(td) as td, sum(np) as np, sum(ec) as ec from s group by g),
-  vis as (select * from grp where c >= 3),
-  rem as (select coalesce(sum(c), 0) as c, coalesce(sum(gp), 0) as gp, coalesce(sum(td), 0) as td, coalesce(sum(np), 0) as np, coalesce(sum(ec), 0) as ec from grp where c < 3),
-  small as (select g from vis order by c, g limit 1),
+  -- everyone who may see every group
+  fullrows as (select month, g, c, gp, td, np, ec from monthly where v_full),
+  -- the owner and accounts: cells under three people are folded inside their own month, never across months
+  mvis as (select * from monthly where not v_full and c >= 3),
+  mrem as (select month, sum(c) as c, sum(gp) as gp, sum(td) as td, sum(np) as np, sum(ec) as ec from monthly where not v_full and c < 3 group by month),
+  msmall as (select distinct on (month) month, g from mvis order by month, c, g),
+  nfrows as (
+    select v.month, case when m.g is not null and coalesce(r.c, 0) between 1 and 2 then v.g || ' and smaller groups' else v.g end as g,
+           v.c + case when m.g is not null and coalesce(r.c, 0) between 1 and 2 then r.c else 0 end as c,
+           v.gp + case when m.g is not null and coalesce(r.c, 0) between 1 and 2 then r.gp else 0 end as gp,
+           v.td + case when m.g is not null and coalesce(r.c, 0) between 1 and 2 then r.td else 0 end as td,
+           v.np + case when m.g is not null and coalesce(r.c, 0) between 1 and 2 then r.np else 0 end as np,
+           v.ec + case when m.g is not null and coalesce(r.c, 0) between 1 and 2 then r.ec else 0 end as ec
+    from mvis v left join mrem r on r.month = v.month left join msmall m on m.month = v.month and m.g = v.g
+    union all
+    select r.month, 'Other (smaller groups)', r.c, r.gp, r.td, r.np, r.ec from mrem r where r.c >= 3),
+  shown as (select * from fullrows union all select * from nfrows),
+  months as (select distinct month from shown),
+  tot as (select (select count(distinct s.employee_id) from s where s.month in (select month from months)) as c,
+                 coalesce(sum(gp), 0) as gp, coalesce(sum(td), 0) as td, coalesce(sum(np), 0) as np, coalesce(sum(ec), 0) as ec from shown),
   o as (
-    select to_char(month, 'Mon YYYY') as period, g, c, gp, td, np, ec, 0 as o1, month::text as o2, g as o3
-      from monthly where v_full or v_by = 'none'
-    union all
-    select 'All months chosen', case when x.f then vis.g || ' and smaller groups' else vis.g end,
-           vis.c + case when x.f then rem.c else 0 end, vis.gp + case when x.f then rem.gp else 0 end, vis.td + case when x.f then rem.td else 0 end,
-           vis.np + case when x.f then rem.np else 0 end, vis.ec + case when x.f then rem.ec else 0 end, 0, '', vis.g
-      from vis cross join rem cross join lateral (select vis.g = (select g from small) and rem.c between 1 and 2 as f) x
-      where not (v_full or v_by = 'none')
-    union all
-    select 'All months chosen', 'Other (smaller groups)', rem.c, rem.gp, rem.td, rem.np, rem.ec, 0, '', 'zzz'
-      from rem where not (v_full or v_by = 'none') and rem.c >= 3
+    select to_char(month, 'Mon YYYY') as period, g, c, gp, td, np, ec, 0 as o1, month::text as o2, g as o3 from shown
     union all
     select 'Total', 'All employees', tot.c, tot.gp, tot.td, tot.np, tot.ec, 1, '', '' from tot where tot.c > 0)
   select coalesce(jsonb_agg(jsonb_build_array(period, g, c, gp, td, np, ec) order by o1, o2, o3), '[]'::jsonb) into v_rows from o;
@@ -871,13 +895,15 @@ begin
     v_n := v_cap;
   end if;
   if coalesce(p_export, false) then
+    -- the same access-log entry hr.log_export writes (kind export), with the report's name and filters; written here
+    -- so a refused or failed build can never leave a download unlogged
     perform hr.log_event(p_org, 'export', 'exported', left('report:' || p_key, 60), null, v_title, null, jsonb_build_object('rows', v_n, 'filters', a));
     select string_agg(hr._rcsv(c ->> 'label'), ',' order by o) into v_head from jsonb_array_elements(r -> 'columns') with ordinality t(c, o);
     select string_agg(line, E'\r\n' order by ro) into v_body from (
       select ro, (select string_agg(case jsonb_typeof(cell) when 'number' then cell::text when 'null' then '' else hr._rcsv(cell #>> '{}') end, ',' order by co)
                   from jsonb_array_elements(w) with ordinality cc(cell, co)) as line
       from jsonb_array_elements(r -> 'rows') with ordinality rr(w, ro)) q;
-    r := r || jsonb_build_object('csv', v_head || coalesce(E'\r\n' || v_body, '') || case when v_more then E'\r\n"Stopped at 20000 rows. Narrow the filters to see the rest."' else '' end);
+    r := (r - 'rows') || jsonb_build_object('csv', v_head || coalesce(E'\r\n' || v_body, '') || case when v_more then E'\r\n"Stopped at 20000 rows. Narrow the filters to see the rest."' else '' end);
   elsif p_key in ('payroll_cost', 'statutory', 'birthdays', 'expiring_docs') then
     perform hr.log_view(p_org, 'report', p_key, v_title);
   end if;
@@ -930,13 +956,13 @@ begin
              and p.proname in ('_cols', '_rcsv', '_hr_users', '_approver_users', 'notification_kinds', '_notify_many', 'zz_notify_request', 'zz_notify_payroll',
                'zz_notify_interview', 'notify_scan', 'my_bell', 'my_notifications', 'mark_notification_read', 'mark_all_notifications_read',
                'my_notification_prefs', 'save_notification_prefs', '_can_deliver', 'notify_get', 'notify_save', 'outbox_claim', 'outbox_done',
-               'outbox_summary', 'who_to_contact', '_rpt_allowed', '_rpt_defs', 'report_list', '_rpt_args', '_rpt_emp', '_rpt_headcount',
+               'outbox_done_many', 'outbox_summary', 'who_to_contact', '_rpt_allowed', '_rpt_defs', 'report_list', '_rpt_args', '_rpt_emp', '_rpt_headcount',
                '_rpt_joiners_leavers', '_rpt_attrition', '_rpt_probation_due', '_rpt_leave_usage', '_rpt_attendance', '_rpt_attendance_trend',
                '_rpt_birthdays', '_rpt_expiring_docs', '_rpt_faculty_qualifications', '_rpt_payroll_cost', '_rpt_statutory', 'report', 'home_dashboard')
   loop
     execute format('revoke all on function %s from public, anon', f.sig);
     if f.proname in ('my_bell', 'my_notifications', 'mark_notification_read', 'mark_all_notifications_read', 'my_notification_prefs', 'save_notification_prefs',
-                     'notify_get', 'notify_save', 'outbox_claim', 'outbox_done', 'outbox_summary', 'who_to_contact', 'report_list', 'report', 'home_dashboard') then
+                     'notify_get', 'notify_save', 'outbox_claim', 'outbox_done', 'outbox_done_many', 'outbox_summary', 'who_to_contact', 'report_list', 'report', 'home_dashboard') then
       execute format('grant execute on function %s to authenticated', f.sig);
     else
       execute format('revoke all on function %s from authenticated', f.sig);

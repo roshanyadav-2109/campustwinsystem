@@ -37,14 +37,15 @@ export default async function Notifications() {
           <ul className="divide-y divide-cx-line">
             {rows.map((r) => (
               <li key={r.id}>
-                <Link href={`/notifications/go/${r.id}`} className="flex items-start gap-3 px-5 py-3 hover:bg-cx-raised">
+                {/* a plain link: opening a notice marks it read, so it must never be prefetched */}
+                <a href={`/notifications/go/${r.id}`} className="flex items-start gap-3 px-5 py-3 hover:bg-cx-raised">
                   <span aria-hidden className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${r.read_at ? "bg-transparent" : "bg-cx-text"}`} />
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[14px] ${r.read_at ? "text-cx-text-2" : "font-medium text-cx-text"}`}>{r.title}</span>
                     {r.body && <span className="block text-[13px] text-cx-muted">{r.body}</span>}
                   </span>
                   <span className="shrink-0 text-[12.5px] text-cx-faint">{when(r.created_at)}</span>
-                </Link>
+                </a>
               </li>
             ))}
           </ul>

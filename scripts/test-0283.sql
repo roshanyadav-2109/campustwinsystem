@@ -29,7 +29,7 @@ declare
   o1 uuid; o2 uuid; t date := hr.today();
   dp bigint; dm bigint; dad bigint; loc bigint;
   e1 bigint; e2 bigint; e3 bigint; e4 bigint; e5 bigint; e6 bigint; e7 bigint; e8 bigint; e9 bigint;
-  lt bigint; yr int; run bigint; lr1 bigint; lr2 bigint; lr3 bigint; lr4 bigint;
+  lt bigint; yr int; run bigint; run2 bigint; run3 bigint; lr1 bigint; lr2 bigint; lr3 bigint; lr4 bigint;
   j jsonb; j2 jsonb; n int; n0 int; txt text; k int; ms numeric; w1 timestamptz;
   nid bigint; mon date; rq bigint; opn bigint; apc bigint; app bigint; iv bigint; ob bigint;
 begin
@@ -246,6 +246,11 @@ begin
      or (pg_temp.row_of(j, 'Total') ->> 5)::numeric <> (select total_net from hr.payroll_run where id = run)
      or (pg_temp.row_of(j, 'Total') ->> 6)::numeric <> (select employer_cost_amount from hr.payroll_run where id = run) then
     raise exception 'FAIL D3: the report total does not match the payroll run %', pg_temp.row_of(j, 'Total'); end if;
+  -- and against the run's own totals function (the register's source)
+  j2 := hr.report(o1, 'payroll_cost', format('{"from_month":"%s","to_month":"%s","group_by":"none"}', to_char(date_trunc('month', t - interval '1 month'), 'YYYY-MM'), to_char(date_trunc('month', t - interval '1 month'), 'YYYY-MM'))::jsonb, false);
+  if (pg_temp.row_of(j2, 'Total') ->> 3)::numeric is distinct from (select gross from hr.run_totals(run) where dimension = 'total')
+     or (pg_temp.row_of(j2, 'Total') ->> 5)::numeric is distinct from (select net from hr.run_totals(run) where dimension = 'total') then
+    raise exception 'FAIL D3: the report disagrees with hr.run_totals'; end if;
   j := hr.report(o1, 'payroll_cost', '{"group_by":"department"}', false);
   if (pg_temp.row_of(j, 'Total') ->> 2)::int <> 6 then raise exception 'FAIL D3: people in total'; end if;
   if (select count(*) from jsonb_array_elements(j -> 'rows') r where r ->> 1 = 'Admin') <> 1 then raise exception 'FAIL D4: payroll should see the Admin group'; end if;
@@ -259,7 +264,7 @@ begin
   j := hr.report(o1, 'payroll_cost', '{"group_by":"department"}', false);
   if exists (select 1 from jsonb_array_elements(j -> 'rows') r where r ->> 1 = 'Admin') then raise exception 'FAIL D6: the owner sees the two-person Admin group'; end if;
   if (select count(*) from jsonb_array_elements(j -> 'rows') r where r ->> 1 = 'Physics and smaller groups') <> 1
-     or (pg_temp.row_of(j, 'All months chosen') ->> 2)::int <> 6 then raise exception 'FAIL D6: the small group was not folded %', j -> 'rows'; end if;
+     or (select (r ->> 2)::int from jsonb_array_elements(j -> 'rows') r where r ->> 1 = 'Physics and smaller groups') <> 6 then raise exception 'FAIL D6: the small group was not folded %', j -> 'rows'; end if;
   if (pg_temp.row_of(j, 'Total') ->> 3)::numeric <> 260000 then raise exception 'FAIL D6: owner total'; end if;
   -- a filter that would narrow the cost to a few people is ignored for the owner
   j2 := hr.report(o1, 'payroll_cost', format('{"group_by":"department","department":"%s"}', dad)::jsonb, false);
@@ -273,6 +278,44 @@ begin
   if exists (select 1 from jsonb_array_elements(j -> 'rows') r where r ->> 1 = 'Admin') then raise exception 'FAIL D8: accounts sees the two-person group'; end if;
   reset role;
 
+  -- two more approved months: one with only two people, one with three Physics people and one in Admin
+  perform set_config('hr.payroll_calc', 'on', true);
+  insert into hr.payroll_run (org_id, month, status) values (o1, date_trunc('month', t - interval '2 months')::date, 'draft') returning id into run2;
+  insert into hr.payslip (org_id, run_id, employee_id, month, snapshot, days_in_month, employed_days, basis_days, paid_days, gross_pay, total_deduction, net_pay, employer_cost_amount)
+  select o1, run2, x.e, date_trunc('month', t - interval '2 months')::date, jsonb_build_object('department', 'Physics', 'location', 'Main', 'category', 'teaching', 'employment_type', 'permanent'), 30, 30, 30, 30, x.g, 5000, x.g - 5000, 2000
+  from (values (e1, 50000), (e2, 60000)) x(e, g);
+  insert into hr.payroll_run (org_id, month, status) values (o1, date_trunc('month', t - interval '3 months')::date, 'draft') returning id into run3;
+  insert into hr.payslip (org_id, run_id, employee_id, month, snapshot, days_in_month, employed_days, basis_days, paid_days, gross_pay, total_deduction, net_pay, employer_cost_amount)
+  select o1, run3, x.e, date_trunc('month', t - interval '3 months')::date, jsonb_build_object('department', x.d, 'location', 'Main', 'category', 'teaching', 'employment_type', 'permanent'), 30, 30, 30, 30, x.g, 5000, x.g - 5000, 2000
+  from (values (e1, 'Physics', 50000), (e2, 'Physics', 60000), (e7, 'Physics', 40000), (e3, 'Admin', 30000)) x(e, d, g);
+  perform set_config('hr.payroll_calc', 'off', true);
+  update hr.payroll_run set status = 'approved' where id in (run2, run3);
+
+  perform set_config('request.jwt.claims', json_build_object('sub', uc, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  j := hr.report(o1, 'payroll_cost', '{"group_by":"none"}', false);
+  if (pg_temp.row_of(j, 'Total') ->> 3)::numeric <> 260000 + 110000 + 180000 then raise exception 'FAIL D9: payroll total over three months %', pg_temp.row_of(j, 'Total'); end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', uo, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  j := hr.report(o1, 'payroll_cost', '{"group_by":"none"}', false);
+  -- the two-person month is left out and so is its amount in the total: 260000 + 180000
+  if (pg_temp.row_of(j, 'Total') ->> 3)::numeric <> 440000 or jsonb_array_length(j -> 'rows') <> 3 then raise exception 'FAIL D9: owner total with a two-person month %', j -> 'rows'; end if;
+  -- a range that includes the two-person month gives nothing to subtract
+  j2 := hr.report(o1, 'payroll_cost', format('{"group_by":"none","from_month":"%s","to_month":"%s"}', to_char(date_trunc('month', t - interval '3 months'), 'YYYY-MM'), to_char(date_trunc('month', t - interval '2 months'), 'YYYY-MM'))::jsonb, false);
+  if (pg_temp.row_of(j2, 'Total') ->> 3)::numeric <> 180000 then raise exception 'FAIL D9: a range with the two-person month leaks it %', j2 -> 'rows'; end if;
+  -- by department: the one Admin person in the third month is folded inside that month
+  j := hr.report(o1, 'payroll_cost', format('{"group_by":"department","from_month":"%s","to_month":"%s"}', to_char(date_trunc('month', t - interval '3 months'), 'YYYY-MM'), to_char(date_trunc('month', t - interval '3 months'), 'YYYY-MM'))::jsonb, false);
+  if exists (select 1 from jsonb_array_elements(j -> 'rows') r where r ->> 1 = 'Admin')
+     or (select (r ->> 2)::int from jsonb_array_elements(j -> 'rows') r where r ->> 1 = 'Physics and smaller groups') <> 4
+     or (pg_temp.row_of(j, 'Total') ->> 3)::numeric <> 180000 then raise exception 'FAIL D9: a one-person group is visible or the fold is wrong %', j -> 'rows'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', ue, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  j := hr.report(o1, 'payroll_cost', '{"group_by":"none"}', false);
+  if (pg_temp.row_of(j, 'Total') ->> 3)::numeric <> 440000 then raise exception 'FAIL D9: accounts total'; end if;
+  reset role;
+
   -- ============================================================ E. downloads are logged and formula-safe
   select count(*) into n0 from hr.access_event where org_id = o1 and kind = 'export';
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
@@ -280,6 +323,7 @@ begin
   j := hr.report(o1, 'headcount', '{"group_by":"department"}', true);
   reset role;
   if (select count(*) from hr.access_event where org_id = o1 and kind = 'export' and entity = 'report:headcount') <> 1 then raise exception 'FAIL E1: the download is not in the access log'; end if;
+  if j ? 'rows' then raise exception 'FAIL E1: the download carries the rows twice'; end if;
   if (j ->> 'csv') not like '"Group","Headcount","Share of total %"' || E'\r\n' || '%' then raise exception 'FAIL E1: csv header %', left(j ->> 'csv', 80); end if;
   perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   set local role authenticated;
@@ -381,7 +425,7 @@ begin
   set local role authenticated;
   select count(*), min(id) into n, nid from hr.outbox_claim(o1, 10);
   if n <> 1 then raise exception 'FAIL I8: claim returned % messages', n; end if;
-  perform hr.outbox_done(nid, true, 'log', null, null);
+  if hr.outbox_done_many(o1, format('[{"id":%s,"ok":true,"provider":"log","ref":"x"}]', nid)::jsonb) <> 1 then raise exception 'FAIL I8: batch result not recorded'; end if;
   j := hr.outbox_summary(o1);
   if (j -> 'counts' ->> 'sent')::int <> 1 then raise exception 'FAIL I8: summary %', j; end if;
   if (j -> 'recent' -> 0 ->> 'address') like '%exec@example.org%' then raise exception 'FAIL I8: the address is not masked'; end if;
@@ -392,6 +436,24 @@ begin
   insert into hr.leave_request (org_id, employee_id, leave_type_id, from_date, to_date, reason) values (o1, e4, lt, mon + 21, mon + 21, 'Fourth') returning id into lr4;
   alter table hr.notification_hidden rename to notification;
   if lr4 is null then raise exception 'FAIL J1: the request was lost'; end if;
+
+  -- ============================================================ L. a few hundred people
+  reset role;
+  insert into hr.employee (org_id, code, full_name, department_id, location_id, staff_category, employment_type, date_of_joining)
+  select o1, 'B' || g, 'Bulk Person ' || g, dp, loc, 'teaching', 'permanent', '2022-01-01' from generate_series(1, 300) g;
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  w1 := clock_timestamp();
+  j := hr.report(o1, 'attendance_trend', '{"months":6}', false);
+  ms := extract(milliseconds from clock_timestamp() - w1);
+  if jsonb_array_length(j -> 'rows') <> 6 then raise exception 'FAIL L1: trend rows'; end if;
+  if ms > 6000 then raise exception 'FAIL L1: the 6-month trend took % ms for 310 people', round(ms); end if;
+  raise notice 'TIMING trend %', round(ms);
+  w1 := clock_timestamp();
+  j := hr.report(o1, 'attendance', '{}', false);
+  ms := extract(milliseconds from clock_timestamp() - w1);
+  if ms > 4000 then raise exception 'FAIL L1: the monthly attendance report took % ms for 310 people', round(ms); end if;
+  reset role;
 
   -- ============================================================ K. who to contact
   perform set_config('request.jwt.claims', json_build_object('sub', ud, 'role', 'authenticated')::text, true);

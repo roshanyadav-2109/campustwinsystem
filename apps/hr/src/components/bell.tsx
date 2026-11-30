@@ -26,14 +26,15 @@ export async function Bell({ ctx }: { ctx: Ctx }) {
           <ul className="max-h-[360px] divide-y divide-cx-line overflow-y-auto">
             {items.map((n) => (
               <li key={n.id}>
-                <Link href={`/notifications/go/${n.id}`} prefetch={false} className="flex items-start gap-2 px-3 py-2 hover:bg-cx-raised">
+                {/* a plain link: opening a notice marks it read, so it must never be prefetched */}
+                <a href={`/notifications/go/${n.id}`} className="flex items-start gap-2 px-3 py-2 hover:bg-cx-raised">
                   <span aria-hidden className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.read ? "bg-transparent" : "bg-cx-text"}`} />
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-[13px] ${n.read ? "text-cx-text-2" : "font-medium text-cx-text"}`}>{n.title}</span>
                     {n.body && <span className="block truncate text-[12px] text-cx-muted">{n.body}</span>}
                     <span className="block text-[11.5px] text-cx-faint">{when(n.at)}</span>
                   </span>
-                </Link>
+                </a>
               </li>
             ))}
           </ul>

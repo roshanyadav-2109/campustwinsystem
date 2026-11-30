@@ -8,6 +8,10 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // A browser looking ahead must never mark anything read.
+  if (request.headers.get("next-router-prefetch") || /prefetch/i.test(request.headers.get("purpose") ?? "") || /prefetch/i.test(request.headers.get("sec-purpose") ?? "")) {
+    return new NextResponse(null, { status: 204 });
+  }
   const ctx = await getCtx();
   let to = "/notifications";
   if (/^\d{1,15}$/.test(id)) {

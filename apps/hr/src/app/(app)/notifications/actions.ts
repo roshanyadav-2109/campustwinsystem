@@ -46,14 +46,18 @@ export async function sendQueued(): Promise<ActionResult> {
   const { data, error } = await db.rpc("outbox_claim", { p_org: ctx.org.id, p_limit: 50 });
   if (error) return { error: error.message };
   const rows = (data ?? []) as { id: number; channel: "email" | "whatsapp"; address: string; subject: string; body: string; provider: string }[];
-  let sent = 0;
-  let failed = 0;
-  for (const m of rows) {
+  // All results go back in one call (a Worker request has a small limit on outside calls).
+  const results = await Promise.all(rows.map(async (m) => {
     const p = providerFor(m.provider);
     const r = p ? await p.send({ id: m.id, channel: m.channel, address: m.address, subject: m.subject, body: m.body }).catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : "Not sent" }))
       : { ok: false as const, error: "No provider is connected" };
-    await db.rpc("outbox_done", { p_id: m.id, p_ok: r.ok, p_provider: m.provider, p_ref: r.ok ? r.ref ?? null : null, p_error: r.ok ? null : r.error });
-    if (r.ok) sent++; else failed++;
+    return { id: m.id, ok: r.ok, provider: m.provider, ref: r.ok ? r.ref ?? null : null, error: r.ok ? null : r.error };
+  }));
+  if (results.length) {
+    const { error: e2 } = await db.rpc("outbox_done_many", { p_org: ctx.org.id, p_results: results });
+    if (e2) return { error: e2.message };
   }
+  const sent = results.filter((r) => r.ok).length;
+  const failed = results.length - sent;
   return done(rows.length ? `${sent} handled${failed ? `, ${failed} not sent` : ""}` : "Nothing is waiting");
 }
