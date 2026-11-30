@@ -34,8 +34,13 @@ export function ActionForm({ action, children, className, reset }: { action: Act
 export function Submit({ children, className, pending: pendingLabel }: { children: React.ReactNode; className: string; pending?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={className}>
-      {pending ? (pendingLabel ?? "Saving") : children}
+    <button type="submit" disabled={pending} aria-busy={pending} className={`${className}${pending ? " cursor-wait opacity-70" : ""}`}>
+      {pending ? (
+        <span className="inline-flex items-center gap-2">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 animate-spin" fill="none" stroke="currentColor" strokeWidth="3"><circle cx="12" cy="12" r="9" opacity="0.25" /><path d="M21 12a9 9 0 0 0-9-9" strokeLinecap="round" /></svg>
+          {pendingLabel ?? "Saving"}…
+        </span>
+      ) : children}
     </button>
   );
 }

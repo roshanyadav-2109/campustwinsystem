@@ -9,6 +9,13 @@ export default async function NoAccess() {
   const db = await createClient();
   const { data } = await db.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? null;
+  // Only a clean, empty answer means "no organisation". If the person does belong to one (an earlier lookup failed
+  // and was wrongly shown as no access), or the lookup fails now, do not tell them they have no access.
+  if (data?.claims) {
+    const { data: mine, error } = await loose(db).rpc("my_org_list");
+    if (error) throw new Error("Organisation lookup failed");
+    if (Array.isArray(mine) && mine.length) redirect("/home");
+  }
   // a person who has left an organisation keeps their payslips there
   const { data: former } = data?.claims ? await loose(db).rpc("former_orgs") : { data: null };
   if (Array.isArray(former) && former.length) redirect("/former");

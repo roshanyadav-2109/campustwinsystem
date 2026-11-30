@@ -43,7 +43,8 @@ function RemoveButton({ table, id }: { table: string; id: number }) {
 
 // ------------------------------------------------------------ statutory
 export async function StatutoryTab({ e, canEdit, isSelf, orgId }: TabProps) {
-  const { db } = await getCtx();
+  const { db, roles } = await getCtx();
+  const taxForm = isSelf || roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r));
   // Opening this page is itself recorded.
   await db.rpc("note_private_view", { p_org: orgId, p_employee: e.id, p_what: "statutory" });
   const [priv, reqs, reveal] = await Promise.all([
@@ -57,6 +58,12 @@ export async function StatutoryTab({ e, canEdit, isSelf, orgId }: TabProps) {
   return (
     <div className="space-y-4">
       <Section title="Statutory and bank details" desc="PAN and bank details are stored encrypted and shown masked. Aadhaar is never kept in full.">
+        {taxForm && (
+          <p className="mb-3 text-[13px] text-cx-text-2">
+            Yearly tax certificate (Form 130): <a href={`/print/form130/${encodeURIComponent(e.code)}`} className={linkCls}>open for {e.code}</a>
+            {" "}or <a href={`/print/form130a/${encodeURIComponent(e.code)}`} className={linkCls}>with challan details (Part A)</a>. Opening it is logged.
+          </p>
+        )}
         <Dl items={[
           ["UAN", p?.uan], ["ESI number", p?.esi_ip],
           ["Aadhaar", p?.aadhaar_last4 ? `XXXX XXXX ${p.aadhaar_last4}${p.aadhaar_verified ? " (verified)" : ""}` : ""],

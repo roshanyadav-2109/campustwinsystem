@@ -139,6 +139,16 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         </Section>
       )}
 
+      {!manage && ctx.roles.includes("accounts") && r.status === "approved" && (
+        <Section title="Payment" desc="Once the salaries are paid from the bank, record the bank reference here. Accounts cannot approve a run.">
+          <ActionForm action={markPaid} className="flex items-end gap-2">
+            <input type="hidden" name="run" value={r.id} />
+            <div><label htmlFor="ref" className={labelCls}>Bank reference</label><input id="ref" name="ref" maxLength={100} className={inputCls} /></div>
+            <Submit className={btnPrimary} pending="Saving">Mark paid</Submit>
+          </ActionForm>
+        </Section>
+      )}
+
       {final && (
         <Section title="Bank file" desc="Salary transfer file for your bank. Held salaries, people without bank details and rows that fail a check are left out and listed below.">
           {bank && (
@@ -190,7 +200,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       )}
 
       {chk.length > 0 && (
-        <Section title="Checks" desc="Fix the red ones before submitting; the rest are worth a look." flush>
+        <Section title={final ? "Checks at approval" : "Checks"} desc={r.status === "draft" || r.status === "calculated" ? "Fix the red ones before submitting; the rest are worth a look." : r.status === "submitted" ? "Look through these before approving." : "As they stood when the run was approved."} flush>
           <Table head={[{ label: "" }, { label: "Person" }, { label: "What" }]}>
             {chk.map((c, i) => (
               <tr key={i}>

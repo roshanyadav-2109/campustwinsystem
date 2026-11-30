@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
@@ -34,6 +35,24 @@ export type Ctx = {
   onboardingDone: boolean;
 };
 
+export class LookupFailed extends Error {
+  constructor() { super("The organisation lookup failed. Please try again."); this.name = "LookupFailed"; }
+}
+
+// Runs a context lookup; on a database or network error tries once more, then gives up with LookupFailed.
+// A clean answer (even an empty one) is returned as is.
+async function lookup<T = any>(call: () => Promise<{ data: T; error: { message: string } | null }>): Promise<T> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await call();
+      if (!r.error) return r.data;
+    } catch {
+      /* network failure: tried again below */
+    }
+  }
+  throw new LookupFailed();
+}
+
 // Everything a page needs to know about who is signed in and which
 // organisation they are working in. Cached for the request. Two database calls
 // (the organisations, then the whole context of the chosen one) keep it light.
@@ -45,14 +64,20 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   // second step done? (the proxy checks too; this covers every page, action, API and print route that reads the context)
   await requireStrong(claims?.claims);
 
-  const { data: list } = await loose(db).rpc("my_org_list");
-  const orgs: Org[] = ((list ?? []) as { id: string; name: string }[]).map((r) => ({ id: r.id, name: r.name }));
+  // A failed lookup (network, timeout, database error) is not "no organisation": retry once, then throw so the
+  // error page offers "try again". Only a clean, empty answer means the person has no organisation.
+  const cookieOrg = (await cookies()).get(ORG_COOKIE)?.value;
+  const [listRes, firstGuess] = await Promise.all([
+    lookup(() => loose(db).rpc("my_org_list")),
+    // the context of the remembered organisation is asked at the same time (the common case); the database
+    // answers null for an organisation the person does not belong to
+    cookieOrg && /^[0-9a-f-]{36}$/i.test(cookieOrg) ? lookup(() => loose(db).rpc("my_context", { p_org: cookieOrg })) : Promise.resolve(null),
+  ]);
+  const orgs: Org[] = ((listRes ?? []) as { id: string; name: string }[]).map((r) => ({ id: r.id, name: r.name }));
   if (!orgs.length) redirect("/no-access");
 
-  const chosen = (await cookies()).get(ORG_COOKIE)?.value;
-  const org = orgs.find((o) => o.id === chosen) ?? orgs[0];
-
-  const { data: c } = await loose(db).rpc("my_context", { p_org: org.id });
+  const org = orgs.find((o) => o.id === cookieOrg) ?? orgs[0];
+  const c = org.id === cookieOrg && firstGuess ? firstGuess : await lookup(() => loose(db).rpc("my_context", { p_org: org.id }));
   if (!c) redirect("/no-access");
   const roles: string[] = c.roles ?? [];
   const billing: BillingState = {

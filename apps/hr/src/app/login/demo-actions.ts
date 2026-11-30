@@ -1,4 +1,6 @@
 "use server";
+import { cookies } from "next/headers";
+import { ORG_COOKIE } from "@/lib/context";
 import { createClient } from "@/lib/supabase";
 import { serviceClient } from "@/lib/service";
 import { demoEmail } from "@/lib/demo";
@@ -20,5 +22,9 @@ export async function demoSignIn(_: ActionResult, form: FormData): Promise<Actio
   const db = await createClient();
   const { error } = await db.auth.signInWithPassword({ email, password });
   if (error) return { error: "The demo could not sign you in. Please try again later." };
+  // remember the demo organisation, so the first page never has to guess which one to open
+  const { data: site } = await serviceClient("hr").from("demo_site" as never).select("org_id").maybeSingle();
+  const orgId = (site as { org_id?: string } | null)?.org_id;
+  if (orgId) (await cookies()).set(ORG_COOKIE, orgId, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 24 * 365 });
   return { go: "/home" };
 }

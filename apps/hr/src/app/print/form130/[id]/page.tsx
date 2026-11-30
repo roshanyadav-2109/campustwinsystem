@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
+import { resolveEmployee } from "@/lib/employee-ref";
 import { PrintButton } from "@/components/people/print-button";
 
 export const metadata = { title: "Form 130" };
@@ -15,11 +16,12 @@ const cell = "border border-gray-300 p-1.5";
 export default async function Form130({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ fy?: string }> }) {
   const { id } = await params;
   const { fy } = await searchParams;
-  if (!/^\d+$/.test(id)) notFound();
   const now = new Date();
   const start = fy && /^\d{4}-04-01$/.test(fy) ? fy : `${now.getUTCMonth() >= 3 ? now.getUTCFullYear() : now.getUTCFullYear() - 1}-04-01`;
   const ctx = await getCtx();
-  const { data: d, error } = await loose(ctx.db).rpc("form130_data", { p_org: ctx.org.id, p_employee: Number(id), p_fy: start });
+  const emp = await resolveEmployee(ctx, id);
+  if (!emp) notFound();
+  const { data: d, error } = await loose(ctx.db).rpc("form130_data", { p_org: ctx.org.id, p_employee: emp, p_fy: start });
   if (error || !d) notFound();
   const sm = d.summary;
   const yr = Number(start.slice(0, 4));

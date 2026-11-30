@@ -71,7 +71,19 @@ export default async function Statutory() {
           </div>
           <button name="kind" value="form138" className={dl}>Form 138 data</button>
         </form>
-        <p className="mt-3 text-[12.5px] text-cx-muted">Form 130 (yearly tax certificate) opens at /print/form130/(employee number). PF and ESI files need the UAN and ESI number on the employee record.</p>
+        <form method="get" action="/print/form130" className="mt-4 flex flex-wrap items-end gap-3">
+          <div>
+            <label htmlFor="emp" className={labelCls}>Employee code</label>
+            <input id="emp" name="employee" required placeholder="for example E010" maxLength={40} className={inputCls} />
+          </div>
+          <div>
+            <label htmlFor="fy130" className={labelCls}>Year starting</label>
+            <input id="fy130" name="fy" type="date" defaultValue={fy} className={inputCls} />
+          </div>
+          <button className={dl}>Open Form 130</button>
+          <button name="part" value="a" className={dl}>Form 130 with challan details (Part A)</button>
+        </form>
+        <p className="mt-3 text-[12.5px] text-cx-muted">Form 130 is the yearly tax certificate for one person; you can also open it from the Statutory tab of the employee record. PF and ESI files need the UAN and ESI number on the employee record.</p>
       </Section>
 
       <Section title="Organisation details" desc="Printed on Form 130 and the Form 138 data file.">
