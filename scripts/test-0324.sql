@@ -29,6 +29,8 @@ begin
   from pg_class c
   where c.relnamespace = 'fin'::regnamespace and c.relkind in ('r', 'p') and not c.relispartition
     and c.relname not in ('audit_event', 'billing_event')
+    -- global reference tables (no organisation, read-only for every signed-in user, changed only by migrations): tax package E
+    and c.relname not in ('state_ref', 'gst_rate_ref', 'tax_param', 'tds_section_ref', 'tds_flag_ref', 'tds_flag_meaning', 'tds_rate_ref')
     and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and not g.tgisinternal and g.tgname in ('audit_change', 'audit_batch'));
   if missing is not null then raise exception 'FAIL 1: no audit trigger on fin table(s): %', missing; end if;
   -- the trail itself and billing history are append-only
