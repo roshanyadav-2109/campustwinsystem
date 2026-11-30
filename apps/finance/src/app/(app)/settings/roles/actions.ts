@@ -24,8 +24,9 @@ export async function grantRole(_: ActionResult, f: FormData): Promise<ActionRes
   if (ctx.email?.toLowerCase().endsWith("@fin-demo.example.test")) return { error: "This is a demo login, so this change is switched off." };
   if (!EMAIL.test(email)) return { error: "Enter the person's email address." };
   if (!ROLES.includes(role)) return { error: "Choose a role." };
-  if (!(ctx.isOwner || (ctx.isHead && role !== "finance_head"))) {
-    return { error: role === "finance_head" ? "Only the account owner can make a Finance Head." : "Only the account owner or a Finance Head can give roles." };
+  const ownerOnly = role === "finance_head" || role === "approver";
+  if (!(ctx.isOwner || (ctx.isHead && !ownerOnly))) {
+    return { error: ownerOnly ? "Only the account owner can make a Finance Head or an Approver." : "Only the account owner or a Finance Head can give roles." };
   }
   // Make sure the login exists first (the person signs in with Google or Microsoft using this email, or you make a
   // set-password link below), so the answer is the same whether or not the email was known before.

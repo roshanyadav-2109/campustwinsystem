@@ -1,6 +1,9 @@
 import { Tabs } from "@/components/tabs";
+import { getCtx } from "@/lib/context";
 
-export default function TdsLayout({ children }: { children: React.ReactNode }) {
+export default async function TdsLayout({ children }: { children: React.ReactNode }) {
+  const ctx = await getCtx();
+  const head = ctx.hasAny(["owner", "finance_head"]);
   return (
     <div>
       <Tabs items={[
@@ -11,7 +14,7 @@ export default function TdsLayout({ children }: { children: React.ReactNode }) {
         { href: "/tds/certificates", label: "Statements for payees" },
         { href: "/tds/receivable", label: "TDS others deducted from us" },
         { href: "/tds/party", label: "PAN of vendors" },
-        { href: "/tds/settings", label: "TDS settings" },
+        ...(head ? [{ href: "/tds/settings", label: "TDS settings" }] : []),
       ]} />
       {children}
     </div>

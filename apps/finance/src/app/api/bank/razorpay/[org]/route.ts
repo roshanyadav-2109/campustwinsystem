@@ -10,6 +10,7 @@ const STATUS: Record<string, string> = { "payment_link.paid": "paid", "payment_l
 export async function POST(request: Request, { params }: { params: Promise<{ org: string }> }) {
   const { org } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(org)) return new Response("Not found", { status: 404 });
+  if (Number(request.headers.get("content-length") ?? "0") > 100_000) return new Response("Too large", { status: 413 });
   const raw = await request.text();
   if (raw.length > 100_000) return new Response("Too large", { status: 413 });
   const db = finService();
@@ -17,12 +18,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   const secret = c?.secrets?.webhook_secret as string | undefined;
   if (!c || !c.enabled || !secret) return new Response("Not found", { status: 404 });
   if (!(await verifySignature(raw, request.headers.get("x-razorpay-signature"), secret))) return new Response("Bad signature", { status: 401 });
-  let body: { event?: string; payload?: { payment_link?: { entity?: { id?: string; status?: string; amount_paid?: number } }; payment?: { entity?: { id?: string } } } };
+  let body: { event?: string; created_at?: number; payload?: { payment_link?: { entity?: { id?: string; status?: string; amount_paid?: number } }; payment?: { entity?: { id?: string } } } };
   try { body = JSON.parse(raw); } catch { return new Response("Bad request", { status: 400 }); }
   const status = STATUS[body.event ?? ""];
   const link = body.payload?.payment_link?.entity;
   if (!status || !link?.id) return new Response("ok", { status: 200 });   // other events are acknowledged and ignored
-  const eventId = request.headers.get("x-razorpay-event-id") || `${body.event}:${link.id}:${link.amount_paid ?? 0}`;
+  // the de-duplication key comes from the signed body (event, link, amount, time), never from a header the sender could vary
+  const eventId = `${body.event}:${link.id}:${link.amount_paid ?? 0}:${link.status ?? ""}:${body.created_at ?? 0}`;
   const { error } = await db.rpc("gateway_svc_event", {
     p_org: org, p_event_id: eventId, p_event: body.event, p_rzp_id: link.id, p_status: status, p_paid_paise: Number(link.amount_paid ?? 0), p_payment_id: body.payload?.payment?.entity?.id ?? null,
   });

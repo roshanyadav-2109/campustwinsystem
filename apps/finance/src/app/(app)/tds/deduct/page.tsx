@@ -1,3 +1,4 @@
+import { sectionLabel } from "@/lib/tds-label";
 import { requireBooks } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { todayIST } from "@/lib/format";
@@ -21,7 +22,7 @@ export default async function Page() {
         <Section>
           <ActionForm action={deductOnPayment} className="grid gap-4 sm:grid-cols-2">
             <div><label htmlFor="party_id" className={labelCls}>Paid to</label><select id="party_id" name="party_id" required defaultValue="" className={inputCls}><option value="" disabled>Choose</option>{(parties ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-            <div><label htmlFor="section" className={labelCls}>Nature of payment</label><select id="section" name="section" required defaultValue="" className={inputCls}><option value="" disabled>Choose</option>{((sections ?? []) as TdsSection[]).map((s) => <option key={s.section_code} value={s.section_code}>{s.old_section ? `${s.old_section} · ` : ""}{s.name.slice(0, 80)} ({s.rate}%)</option>)}</select></div>
+            <div><label htmlFor="section" className={labelCls}>Nature of payment</label><select id="section" name="section" required defaultValue="" className={inputCls}><option value="" disabled>Choose</option>{((sections ?? []) as TdsSection[]).map((s) => <option key={s.section_code} value={s.section_code}>{sectionLabel(s)}</option>)}</select></div>
             <div><label htmlFor="date" className={labelCls}>Date of payment</label><input id="date" name="date" type="date" required defaultValue={todayIST()} className={inputCls} /></div>
             <div><label htmlFor="gross" className={labelCls}>Amount paid, before tax (₹)</label><input id="gross" name="gross" inputMode="decimal" required className={`${inputCls} tabular-nums`} /></div>
             <div className="sm:col-span-2"><label htmlFor="note" className={labelCls}>Note</label><input id="note" name="note" maxLength={200} className={inputCls} /></div>
@@ -31,7 +32,7 @@ export default async function Page() {
             <p className="mb-2 text-[13px] font-medium text-cx-text-2">Check what would be deducted</p>
             <ActionForm action={tdsPreview} className="grid gap-3 sm:grid-cols-5">
               <select name="party_id" aria-label="Paid to" required defaultValue="" className={inputCls}><option value="" disabled>Paid to</option>{(parties ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-              <select name="section" aria-label="Nature of payment" required defaultValue="" className={inputCls}><option value="" disabled>Nature</option>{((sections ?? []) as TdsSection[]).map((s) => <option key={s.section_code} value={s.section_code}>{s.old_section ?? s.section_code}</option>)}</select>
+              <select name="section" aria-label="Nature of payment" required defaultValue="" className={inputCls}><option value="" disabled>Nature</option>{((sections ?? []) as TdsSection[]).map((s) => <option key={s.section_code} value={s.section_code}>{sectionLabel(s)}</option>)}</select>
               <input name="date" type="date" aria-label="Date" defaultValue={todayIST()} className={inputCls} />
               <input name="base" aria-label="Amount" placeholder="Amount" inputMode="decimal" className={`${inputCls} tabular-nums`} />
               <Submit className={btnGhost}>Check</Submit>

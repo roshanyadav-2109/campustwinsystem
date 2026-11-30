@@ -5,6 +5,7 @@ import { navC } from "@/lib/nav-c";
 import { navD } from "@/lib/nav-d";
 import { navE } from "@/lib/nav-e";
 import { navF } from "@/lib/nav-f";
+import { isCashierOnly } from "@/lib/roles";
 
 // The sidebar. Package A owns this file; every other package puts its own lines in src/lib/nav-<pkg>.ts (an array of
 // NavEntry, empty until the package adds lines). A line shows when `show` says so for the signed-in person.
@@ -35,8 +36,16 @@ const tailNav: NavEntry[] = [
   { href: "/console", icon: "pulse", label: "Eternity console", group: "Organisation", show: (c) => c.billing.platformOwner },
 ];
 
+// A cashier with no other role sees only the counter: fees, their own receipts, payment links and their devices.
+const CASHIER_MENU = new Set(["/fees", "/fees/collect", "/fees/payers", "/fees/receipts", "/bank/links", "/devices"]);
+const cashierLines: NavEntry[] = [
+  { href: "/fees/receipts", icon: "admissions", label: "My receipts", group: "Fees", show: (c) => c.setUp && isCashierOnly(c) },
+];
+
 export const NAV: NavEntry[] = (() => {
   const seen = new Set<string>();
-  return [...coreNav, ...navB, ...navC, ...navD, ...navE, ...navF, ...tailNav].filter((e) => !seen.has(e.href) && !!seen.add(e.href));
+  return [...coreNav, ...navB, ...navC, ...cashierLines, ...navD, ...navE, ...navF, ...tailNav]
+    .filter((e) => !seen.has(e.href) && !!seen.add(e.href))
+    .map((e) => ({ ...e, show: (c: Ctx) => (isCashierOnly(c) ? CASHIER_MENU.has(e.href) && e.show(c) : e.show(c)) }));
 })();
 

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireBooks } from "@/lib/context";
 import { taxProfile, einvoice } from "@/lib/tax";
 import { amt } from "@/lib/format";
@@ -9,6 +10,7 @@ export const metadata = { title: "GST settings" };
 
 export default async function Page() {
   const ctx = await requireBooks();
+  if (!ctx.hasAny(["owner", "finance_head"])) redirect("/gst");   // tax settings are for the owner and Finance Heads
   const [p, ein] = await Promise.all([taxProfile(ctx), einvoice(ctx)]);
   const admin = ctx.isAdmin;
   return (

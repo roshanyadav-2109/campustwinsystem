@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { isCashierOnly } from "@/lib/roles";
+import { loose } from "@/lib/loose";
 import { getCtx } from "@/lib/context";
 import { balances, openDocs } from "@/lib/data";
 import { todayIST, fyOf, inr, amt, fmtDate, KIND_LABEL, KIND_PATH } from "@/lib/format";
@@ -7,7 +10,10 @@ import { PageHeader, Section, Kpi, kpiStrip, Empty, Table, td, btnPrimary, btnGh
 export const metadata = { title: "Home" };
 
 export default async function Home() {
-  const { db, org, setUp, isAdmin, canWrite } = await getCtx();
+  const ctx = await getCtx();
+  const { db, org, setUp, isAdmin, canWrite } = ctx;
+  // a cashier's home is the fee counter: the books (and so the cash totals) are not theirs to read
+  if (setUp && isCashierOnly(ctx)) redirect("/fees");
   if (!setUp) {
     return (
       <div>
@@ -33,6 +39,10 @@ export default async function Home() {
     db.from("voucher").select("id, kind, number, date, total, amount, status, party:party!voucher_org_id_party_id_fkey(name)").eq("org_id", org.id).neq("status", "draft").order("posted_at", { ascending: false, nullsFirst: false }).limit(8),
     db.from("voucher").select("kind").eq("org_id", org.id).eq("status", "draft").limit(500),
   ]);
+  // H4: fee entries from CampusTwin that could not be posted overnight (the nightly job carries on with the others)
+  const { data: syncErr } = ctx.hasAny(["owner", "finance_head"])
+    ? await loose(db).from("fee_sync_error").select("paid_on, message, tries").eq("org_id", org.id).is("resolved_at", null).order("last_at", { ascending: false }).limit(5)
+    : { data: null };
   const cash = tb.filter((r) => r.account_type === "bank" || r.account_type === "cash");
   const cashTotal = cash.reduce((s, r) => s + r.closing, 0);
   const income = -tb.filter((r) => r.root_type === "income").reduce((s, r) => s + r.closing, 0);
@@ -53,6 +63,13 @@ export default async function Home() {
         {canWrite && <Link href="/receipts/new" className={btnGhost}>Record a receipt</Link>}
       </PageHeader>
 
+      {syncErr?.length ? (
+        <p role="alert" className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text">
+          Some fee collections from CampusTwin could not be posted to the books and are waiting:{" "}
+          {(syncErr as { paid_on: string; message: string }[]).map((e) => `${e.paid_on === "1900-01-01" ? "all days" : fmtDate(e.paid_on)} (${e.message})`).join("; ")}.
+          Fix the cause (for example an inactive fee account); the next nightly run tries again.
+        </p>
+      ) : null}
       <div className={kpiStrip}>
         <Kpi label="Cash and bank" value={inr(cashTotal)} />
         <Kpi label="Owed to you" value={inr(owedToUs)} sub={overdue.length ? `${overdue.length} overdue` : `${receivable.length} open invoices`} />

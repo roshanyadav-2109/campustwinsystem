@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { KIND_NAME } from "@/lib/access";
@@ -31,7 +32,7 @@ export default async function Approvals() {
           <Table head={[{ label: "Request" }, { label: "Amount", right: true }, { label: "Asked" }, { label: "Decision" }]}>
             {waiting.map((r) => (
               <tr key={r.id} className="align-top">
-                <td className={td}><span className="text-cx-text">{KIND_NAME[r.kind] ?? r.kind}</span><span className="block text-[12.5px] text-cx-muted">{r.summary ?? r.ref}</span><span className="block text-[12px] text-cx-faint">{r.ref}</span></td>
+                <td className={td}><span className="text-cx-text">{KIND_NAME[r.kind] ?? r.kind}</span><span className="block text-[12.5px] text-cx-muted">{r.summary ?? r.ref}</span><span className="block text-[12px] text-cx-faint">{r.ref.startsWith("voucher:") ? <Link href={`/v/${r.ref.slice(8)}`} className="underline">Open the voucher to check it</Link> : r.ref}</span></td>
                 <td className={`${td} text-right tabular-nums`}>{r.amount !== null ? amt(r.amount) : ""}</td>
                 <td className={td}>{fmtDate(r.created_at.slice(0, 10))}{r.maker_id === ctx.userId && <span className="block text-[12px] text-cx-muted">By you</span>}</td>
                 <td className={td}>

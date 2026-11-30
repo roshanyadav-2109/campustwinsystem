@@ -1,4 +1,5 @@
 "use client";
+import { sectionLabel } from "@/lib/tds-label";
 import { useMemo, useState } from "react";
 import { ActionForm, type ActionResult } from "@/components/action-form";
 import { inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
@@ -163,7 +164,7 @@ export function TaxDocForm({ kind, action, preview, initial, parties, accounts, 
                 <label htmlFor="tds_section" className={labelCls}>Nature of payment</label>
                 <select id="tds_section" name="tds_section" value={section} onChange={(e) => setSection(e.target.value)} required className={inputCls}>
                   <option value="" disabled>Choose</option>
-                  {sections.map((s) => <option key={s.section_code} value={s.section_code}>{s.old_section ? `${s.old_section} · ` : ""}{s.name.slice(0, 80)} ({s.rate}%)</option>)}
+                  {sections.map((s) => <option key={s.section_code} value={s.section_code}>{sectionLabel(s)}</option>)}
                 </select>
               </div>
               <div className="text-[13px] text-cx-text-2">

@@ -9,7 +9,7 @@ import { VoucherForm } from "@/components/voucher-form";
 import { ContraDraft, NoteDraft } from "@/components/ledger-pages";
 import { dimensions } from "@/lib/ledger";
 import { loose } from "@/lib/loose";
-import { saveDraft, postVoucher, cancelVoucher, deleteDraft } from "../../actions";
+import { saveDraft, postVoucher, cancelVoucher, deleteDraft, withdrawRequest } from "../../actions";
 
 export const metadata = { title: "Document" };
 
@@ -41,6 +41,45 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
   const paidAgainst = (against.data ?? []).filter((a) => (a.doc as unknown as { status: string })?.status === "posted");
   const paid = paidAgainst.reduce((s, a) => s + Number(a.amount), 0);
 
+  // U1/U2: a draft that is waiting for a checker is read-only; once approved it is posted by the approval itself (or, when that
+  // could not run, the maker presses Post)
+  const { data: openReq } = v.status === "draft"
+    ? await loose(db).from("approval").select("id, status, amount, reason").eq("org_id", org.id).eq("ref", `voucher:${id}`).in("status", ["pending", "approved"]).order("id", { ascending: false }).limit(1).maybeSingle()
+    : { data: null };
+
+  if (v.status === "draft" && canWrite && openReq?.status === "pending") {
+    return (
+      <div>
+        <PageHeader title={title} sub={<Status tone="warn">Waiting for approval</Status>}>
+          <ActionForm action={withdrawRequest}><input type="hidden" name="id" value={String(openReq.id)} /><input type="hidden" name="voucher" value={v.id} /><Submit className={btnGhost} pending="Withdrawing">Withdraw the request</Submit></ActionForm>
+        </PageHeader>
+        <p role="status" className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text">
+          Sent for approval (request #{openReq.id}). A second person has to approve it; it is then posted automatically. You cannot change it while it waits.
+          Withdraw the request to edit it.
+        </p>
+        <Section title="What was sent">
+          <dl className="grid max-w-[520px] grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[14px]">
+            <dt className="text-cx-muted">Amount</dt><dd className="tabular-nums text-cx-text">{inr(v.amount ?? openReq.amount)}</dd>
+            <dt className="text-cx-muted">Date</dt><dd className="text-cx-text">{fmtDate(v.date)}</dd>
+            {party && <><dt className="text-cx-muted">{kind === "payment" ? "Paid to" : "Party"}</dt><dd className="text-cx-text">{party.name}</dd></>}
+            {v.narration && <><dt className="text-cx-muted">Narration</dt><dd className="text-cx-text">{v.narration}</dd></>}
+          </dl>
+          {kind === "journal" && (
+            <Table head={[{ label: "Account" }, { label: "Debit", right: true }, { label: "Credit", right: true }]}>
+              {(lines.data ?? []).map((l) => (
+                <tr key={l.line_no}>
+                  <td className={td}>{(l.account as unknown as { code: string; name: string })?.code} {(l.account as unknown as { name: string })?.name}</td>
+                  <td className={`${td} text-right tabular-nums`}>{Number(l.debit) ? amt(l.debit) : ""}</td>
+                  <td className={`${td} text-right tabular-nums`}>{Number(l.credit) ? amt(l.credit) : ""}</td>
+                </tr>
+              ))}
+            </Table>
+          )}
+        </Section>
+      </div>
+    );
+  }
+
   if (v.status === "draft" && canWrite) {
     const isContra = (v.kind as string) === "contra", isNote = isNoteKind;
     const choices = isContra || isNote ? null : await formChoices(db, org.id, kind);
@@ -64,6 +103,11 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
           <ActionForm action={deleteDraft}><input type="hidden" name="id" value={v.id} /><input type="hidden" name="back" value={KIND_PATH[kind]} /><Submit className={btnDanger} pending="Deleting">Delete draft</Submit></ActionForm>
         </PageHeader>
         {problem && <p role="alert" className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-bad">{problem}</p>}
+        {openReq?.status === "approved" && (
+          <p role="status" className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text">
+            Approved. {openReq.reason ? `${String(openReq.reason).replace(/^Approved\.\s*/, "")} ` : ""}Press Post to put it in the books. If you change anything first, it has to be approved again.
+          </p>
+        )}
         <Section title="Edit draft" desc="Posting checks it, gives it a number and writes it to the books.">
           {isContra && <ContraDraft v={v as never} />}
           {isNote && <NoteDraft v={v as never} items={(items.data ?? []).map((i) => ({ ...i, cost_centre_id: tag.get(i.line_no)?.cost_centre_id ?? null })) as never} />}

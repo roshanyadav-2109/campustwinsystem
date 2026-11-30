@@ -28,7 +28,7 @@ async function postAfterSave(db: Db, vid: number, path: string): Promise<ActionR
     revalidatePath("/", "layout");
     return { error: why, go: `/v/${vid}?problem=${encodeURIComponent(why)}` };
   }
-  if (isPending(data)) return done("Saved. Waiting for approval.", `/v/${vid}`);
+  if (isPending(data)) return done("Sent for approval. It posts by itself once a second person approves it.", `/v/${vid}`);
   return done(`Posted as ${data}.`, path);
 }
 
@@ -158,7 +158,7 @@ export async function saveAccountExtras(_: ActionResult, f: FormData): Promise<A
 async function postOpeningNow(db: Db, org: string, fy: string): Promise<ActionResult> {
   const { data, error } = await loose(db).rpc("post_opening", { p_org: org, p_fy: fy });
   if (error) return { error: `Saved, but not posted: ${friendly(error.message)}` };
-  if (isPending(data)) return done("Saved. Waiting for approval.");
+  if (isPending(data)) return done("Sent for approval. It posts by itself once a second person approves it.");
   return done(`Opening balances posted as ${data}.`);
 }
 export async function saveOpening(_: ActionResult, f: FormData): Promise<ActionResult> {

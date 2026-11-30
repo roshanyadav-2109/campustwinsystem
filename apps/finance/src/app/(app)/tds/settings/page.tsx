@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireBooks } from "@/lib/context";
 import { taxProfile, DEDUCTOR_TYPES } from "@/lib/tax";
 import { STATES } from "@/lib/format";
@@ -9,6 +10,7 @@ export const metadata = { title: "TDS settings" };
 
 export default async function Page() {
   const ctx = await requireBooks();
+  if (!ctx.hasAny(["owner", "finance_head"])) redirect("/tds");   // tax settings are for the owner and Finance Heads
   const p = await taxProfile(ctx);
   const admin = ctx.isAdmin;
   const v = (k: string) => (p?.[k] != null ? String(p[k]) : "");

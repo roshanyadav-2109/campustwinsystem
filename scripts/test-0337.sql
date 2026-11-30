@@ -47,9 +47,10 @@ begin
   if (select status from fin.voucher where id = v2) <> 'draft' then raise exception 'waiting payment must stay a draft'; end if;
   perform set_config('request.jwt.claims', c2, true);
   perform fin.approval_decide(substr(r, 9)::bigint, true);
+  -- 0339: the decision itself posts it, as the maker's posting
+  if (select status from fin.voucher where id = v2) <> 'posted' then raise exception 'payment not posted by the approval'; end if;
+  if (select posted_by from fin.voucher where id = v2) is distinct from u then raise exception 'posted_by must be the maker'; end if;
   perform set_config('request.jwt.claims', c1, true);
-  r := fin.post_voucher(v2);
-  if r not like 'PAY/%' then raise exception 'payment after approval: %', r; end if;
   -- journals are free until the owner switches the rule on
   insert into fin.voucher (org_id, kind, date) values (o, 'journal', '2025-07-03') returning id into v;
   insert into fin.journal_line (org_id, voucher_id, line_no, account_id, debit) values (o, v, 1, bank, 90000);

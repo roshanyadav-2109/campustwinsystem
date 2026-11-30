@@ -161,78 +161,80 @@ begin
 
   -- ------------------------------------------------------------ 4. approvals
   perform set_config('request.jwt.claims', json_build_object('sub', u_acc, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  /* 0339: approval_request is closed to signed-in users, so this section runs as the database (the checks inside the functions still use the claims) */
   if fin.approval_request(o1, 'payment', 'V-1', 40000, 'Pay vendor') is not null then raise exception 'FAIL 4: small payment needs approval'; end if;
   id1 := fin.approval_request(o1, 'payment', 'V-2', 60000, 'Pay vendor big');
   if id1 is null then raise exception 'FAIL 4: big payment needs approval'; end if;
   if fin.approval_request(o1, 'payment', 'V-2', 60000, 'Pay vendor big') is distinct from id1 then raise exception 'FAIL 4: second ask must return the same request'; end if;
   begin perform fin.approval_decide(id1, true); raise exception 'FAIL 4: accountant approved';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  reset role;
+  
   -- a maker who is also an approver cannot approve their own
   perform set_config('request.jwt.claims', json_build_object('sub', up, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  /* 0339: approval_request is closed to signed-in users, so this section runs as the database (the checks inside the functions still use the claims) */
   id2 := fin.approval_request(o1, 'refund', 'R-1', 500, 'Refund');
   if id2 is null then raise exception 'FAIL 4: refund always needs approval'; end if;
   begin perform fin.approval_decide(id2, true); raise exception 'FAIL 4: maker approved own request';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  reset role;
+  
   begin update fin.approval set status = 'approved', checker_id = maker_id where id = id2; raise exception 'FAIL 4: database let a maker be the checker';
   exception when check_violation then null; when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   perform set_config('request.jwt.claims', json_build_object('sub', up2, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  /* 0339: approval_request is closed to signed-in users, so this section runs as the database (the checks inside the functions still use the claims) */
   begin perform fin.approval_decide(id2, false); raise exception 'FAIL 4: rejection without reason';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   perform fin.approval_decide(id2, false, 'Not a valid refund');
   perform fin.approval_decide(id1, true);
   begin perform fin.approval_decide(id1, true); raise exception 'FAIL 4: decided twice'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  reset role;
+  
   perform set_config('request.jwt.claims', json_build_object('sub', u_acc, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  /* 0339: approval_request is closed to signed-in users, so this section runs as the database (the checks inside the functions still use the claims) */
   if fin.approval_request(o1, 'payment', 'V-2', 60000, 'Pay vendor big') is not null then raise exception 'FAIL 4: approved request is not a go-ahead'; end if;
   if (select status from fin.approval where id = id1) <> 'used' then raise exception 'FAIL 4: approval not used up'; end if;
   if fin.approval_request(o1, 'payment', 'V-2', 60000, 'Pay vendor big') is null then raise exception 'FAIL 4: a used approval cannot be reused'; end if;
   -- amount grown after approval needs a new approval
   id1 := fin.approval_request(o1, 'payment', 'V-3', 60000, 'Pay vendor');
-  reset role;
+  
   perform set_config('request.jwt.claims', json_build_object('sub', up, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  /* 0339: approval_request is closed to signed-in users, so this section runs as the database (the checks inside the functions still use the claims) */
   perform fin.approval_decide(id1, true);
-  reset role;
+  
   perform set_config('request.jwt.claims', json_build_object('sub', u_acc, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  /* 0339: approval_request is closed to signed-in users, so this section runs as the database (the checks inside the functions still use the claims) */
   if fin.approval_request(o1, 'payment', 'V-3', 90000, 'Pay vendor bigger') is null then raise exception 'FAIL 4: grown amount must need a new approval'; end if;
   -- year close and period unlock need a finance head, not an approver
   id2 := fin.approval_request(o1, 'year_close', 'FY2025-26', null, 'Close year');
-  reset role;
+  
   perform set_config('request.jwt.claims', json_build_object('sub', up, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  /* 0339: approval_request is closed to signed-in users, so this section runs as the database (the checks inside the functions still use the claims) */
   begin perform fin.approval_decide(id2, true); raise exception 'FAIL 4: approver closed the year'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  reset role;
+  
   perform set_config('request.jwt.claims', json_build_object('sub', uo, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  /* 0339: approval_request is closed to signed-in users, so this section runs as the database (the checks inside the functions still use the claims) */
   perform fin.approval_decide(id2, true);
-  reset role;
+  
   -- policy: owner sets it; accountant cannot; threshold change takes effect
   perform set_config('request.jwt.claims', json_build_object('sub', u_acc, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  /* 0339: approval_request is closed to signed-in users, so this section runs as the database (the checks inside the functions still use the claims) */
   begin perform fin.approval_policy_set(o1, 'payment', true, 1000, 'approver'); raise exception 'FAIL 4: accountant set policy';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  reset role;
+  
   perform set_config('request.jwt.claims', json_build_object('sub', uo, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  /* 0339: approval_request is closed to signed-in users, so this section runs as the database (the checks inside the functions still use the claims) */
   perform fin.approval_policy_set(o1, 'payment', true, 1000, 'finance_head');
   perform fin.approval_policy_set(o1, 'journal', true, null, 'approver');
   if not fin.approval_needed(o1, 'payment', 1500) or fin.approval_needed(o1, 'payment', 900) then raise exception 'FAIL 4: threshold'; end if;
   if not fin.approval_needed(o1, 'journal', 1) then raise exception 'FAIL 4: journal switched on'; end if;
   perform fin.approval_policy_set(o1, 'refund', false, null, 'approver');
   if fin.approval_needed(o1, 'refund', 1) then raise exception 'FAIL 4: owner switched refunds off'; end if;
-  reset role;
+  
   perform set_config('request.jwt.claims', json_build_object('sub', ux, 'role', 'authenticated')::text, true);
-  set local role authenticated;
+  /* 0339: approval_request is closed to signed-in users, so this section runs as the database (the checks inside the functions still use the claims) */
   begin perform fin.approval_request(o1, 'refund', 'R-9', 1); raise exception 'FAIL 4: outsider asked'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  set local role authenticated;
   select count(*) into n from fin.approval; if n <> 0 then raise exception 'FAIL 4: outsider reads approvals'; end if;
   reset role;
+  
   select count(*) into n from fin.audit_event where entity = 'approval_policy' and action in ('added', 'changed'); if n < 3 then raise exception 'FAIL 4: policy changes not logged'; end if;
   select count(*) into n from fin.audit_event where kind = 'approval' and action = 'approved'; if n < 2 then raise exception 'FAIL 4: approvals not in the trail'; end if;
 end $$;

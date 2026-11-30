@@ -14,6 +14,9 @@ export async function personAccess(_: AccessResult, f: FormData): Promise<Access
   const target = String(f.get("user_id") ?? "");
   const action = String(f.get("action") ?? "");
   if (!/^[0-9a-f-]{36}$/.test(target) || !["set_password_link", "reset_2step"].includes(action)) return { error: "Not found." };
+  // a password link would let whoever makes it sign in as that person, so only the account owner makes one
+  const { isOwner } = await getCtx();
+  if (action === "set_password_link" && !isOwner) return { error: "Only the account owner can make a password link." };
   const { data: reason, error } = await db.rpc("person_access" as never, { p_org: org.id, p_target: target, p_action: action } as never);
   if (error) return { error: "That could not be done. Try again." };
   if (reason) return { error: String(reason) };

@@ -1,12 +1,15 @@
 import { Tabs } from "@/components/tabs";
+import { getCtx } from "@/lib/context";
 
-export default function GstLayout({ children }: { children: React.ReactNode }) {
+export default async function GstLayout({ children }: { children: React.ReactNode }) {
+  const ctx = await getCtx();
+  const head = ctx.hasAny(["owner", "finance_head"]);
   return (
     <div>
       <Tabs items={[
         { href: "/gst", label: "Returns", exact: true },
         { href: "/gst/items", label: "Items (HSN and SAC)" },
-        { href: "/gst/settings", label: "GST settings" },
+        ...(head ? [{ href: "/gst/settings", label: "GST settings" }] : []),
       ]} />
       {children}
     </div>

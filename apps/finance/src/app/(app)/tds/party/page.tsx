@@ -1,3 +1,4 @@
+import { sectionLabel } from "@/lib/tds-label";
 import { requireBooks } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import type { TdsSection } from "@/lib/tax";
@@ -37,7 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
             <div><label htmlFor="pan" className={labelCls}>PAN</label><input id="pan" name="pan" defaultValue={cur?.pan ?? ""} maxLength={10} pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" className={`${inputCls} uppercase`} /></div>
             <div><label htmlFor="pan_status" className={labelCls}>If no PAN</label><select id="pan_status" name="pan_status" defaultValue={cur?.pan_status ?? ""} className={inputCls}><option value="">Not stated</option><option value="applied">Applied for</option><option value="invalid">Not valid</option><option value="not_available">Not available</option></select></div>
             <div><label htmlFor="gst_registration" className={labelCls}>GST status</label><select id="gst_registration" name="gst_registration" defaultValue={cur?.gst_registration ?? ""} className={inputCls}><option value="">Not stated</option><option value="registered">Registered</option><option value="unregistered">Not registered</option><option value="composition">Composition</option><option value="sez">SEZ</option><option value="overseas">Overseas</option></select></div>
-            <div><label htmlFor="tds_section" className={labelCls}>Usual nature of payment</label><select id="tds_section" name="tds_section" defaultValue={cur?.tds_section ?? ""} className={inputCls}><option value="">None</option>{((sections ?? []) as TdsSection[]).map((s) => <option key={s.section_code} value={s.section_code}>{s.old_section ?? s.section_code} · {s.name.slice(0, 50)}</option>)}</select></div>
+            <div><label htmlFor="tds_section" className={labelCls}>Usual nature of payment</label><select id="tds_section" name="tds_section" defaultValue={cur?.tds_section ?? ""} className={inputCls}><option value="">None</option>{((sections ?? []) as TdsSection[]).map((s) => <option key={s.section_code} value={s.section_code}>{sectionLabel(s)}</option>)}</select></div>
             <div><label htmlFor="no_deduction_until" className={labelCls}>No-deduction declaration valid to</label><input id="no_deduction_until" name="no_deduction_until" type="date" defaultValue={cur?.no_deduction_until ?? ""} className={inputCls} /></div>
             <div />
             <div><label htmlFor="lower_cert_no" className={labelCls}>Lower-deduction certificate number</label><input id="lower_cert_no" name="lower_cert_no" defaultValue={cur?.lower_cert_no ?? ""} maxLength={15} className={inputCls} /></div>

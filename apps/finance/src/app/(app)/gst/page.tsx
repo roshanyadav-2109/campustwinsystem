@@ -40,10 +40,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           <button className={btnGhost}>Show</button>
         </form>
       </PageHeader>
-      {!prof && <p className="mb-3 rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13px] text-cx-text-2">Tax is not set up yet. Open GST settings to set it up.</p>}
+      {!prof && !rows.length && !sumTax(out) && !sumTax(inn) && <p className="mb-3 rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13px] text-cx-text-2">Tax is not set up yet. Open GST settings to set it up.</p>}
       <div className={kpiStrip}>
         <Kpi label="Output tax in the ledger" value={`₹${amt(sumTax(out))}`} sub={periodLabel(period)} />
-        <Kpi label="Input credit in the ledger" value={`₹${amt(sumTax(inn))}`} sub="after credit that is not claimed" />
+        <Kpi label="Input credit in the ledger" value={`₹${amt(-sumTax(inn))}`} sub="GST paid on purchases, after credit that is not claimed" />
         <Kpi label="Tax in GSTR-1 below" value={`₹${amt(rows.filter((r) => !r.section.startsWith("Nil")).reduce((s, r) => s + Number(r.igst) + Number(r.cgst) + Number(r.sgst), 0))}`} sub="should equal output tax, less reverse charge" />
       </div>
       <Section title="GSTR-1 sections" desc="Outward supplies of the month. Exempt fees appear only in the last row, never in taxable value."

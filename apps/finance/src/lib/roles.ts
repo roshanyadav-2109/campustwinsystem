@@ -17,3 +17,6 @@ export const SIGNUP_STATES = [
   "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
   "Uttar Pradesh", "Uttarakhand", "West Bengal",
 ];
+
+// A cashier who holds no other role: sees the fee counter only (their own receipts), not the books.
+export const isCashierOnly = (c: { hasAny: (r: string[]) => boolean }) => c.hasAny(["cashier"]) && !c.hasAny(["owner", "finance_head", "accountant", "approver", "auditor"]);

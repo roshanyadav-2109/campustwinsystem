@@ -21,6 +21,8 @@ async function rpc(need: BankNeed, fn: string, args: Record<string, unknown>, ok
   if (need !== "view" && ctx.readOnly) return { error: READ_ONLY };
   const { data, error } = await loose(ctx.db).rpc(fn, args);
   if (error) return { error: friendly(error.message) };
+  // a change that needs a second person answers "pending:<id>" (fin.approval_request); it is made after the approval, by repeating it
+  if (typeof data === "string" && data.startsWith("pending:")) return done(`Sent for approval (request #${data.slice(8)}). After a second person approves it, save it again.`);
   return done(typeof ok === "function" ? ok(data) : ok, go);
 }
 
@@ -227,7 +229,8 @@ export async function syncLink(_: ActionResult, f: FormData): Promise<ActionResu
   const r = await fetchPaymentLink(c, row.rzp_id);
   if (!r.ok) return { error: r.error };
   const pay = Array.isArray(r.body.payments) ? r.body.payments.find((p: { status?: string }) => p.status === "captured") ?? r.body.payments[0] : null;
-  const { error } = await l.rpc("pay_link_sync", { p_id: row.id, p_status: r.body.status, p_paid_paise: Number(r.body.amount_paid ?? 0), p_payment_id: pay?.payment_id ?? null });
+  // what Razorpay answered is recorded by the service-only function: a signed-in browser cannot say a link is paid (0339d)
+  const { error } = await finService().rpc("pay_link_svc_sync", { p_org: ctx.org.id, p_id: row.id, p_status: r.body.status, p_paid_paise: Number(r.body.amount_paid ?? 0), p_payment_id: pay?.payment_id ?? null } as never);
   return error ? { error: friendly(error.message) } : done(`Status: ${r.body.status}.`);
 }
 export async function cancelLink(_: ActionResult, f: FormData): Promise<ActionResult> {

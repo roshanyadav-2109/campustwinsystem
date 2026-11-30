@@ -1,9 +1,9 @@
 "use server";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { createClient as createJs } from "@supabase/supabase-js";
 import { getCtx, ORG_COOKIE } from "@/lib/context";
 import { friendly } from "@/lib/format";
+import { loose } from "@/lib/loose";
 import type { ActionResult } from "@/components/action-form";
 
 // Every action runs with the signed-in person's own session, so row security and
@@ -59,48 +59,19 @@ export async function saveSettings(_: ActionResult, f: FormData): Promise<Action
   if (gstin && !/^[0-9]{2}[A-Z0-9]{13}$/.test(gstin)) return { error: "A GSTIN has 15 characters, starting with the state code." };
   if (gstin && gstin.slice(0, 2) !== state) return { error: "The GSTIN does not match the state chosen." };
   if (lock && !isDay(lock)) return { error: "Check the lock date." };
+  // the lock date is not part of this update: the database refuses direct changes to it (fin.books_lock_set decides)
   const { error } = await db.from("settings").update({
-    legal_name: str(f, "legal_name") || null, gstin: gstin || null, state_code: state, books_locked_until: lock || null,
+    legal_name: str(f, "legal_name") || null, gstin: gstin || null, state_code: state,
     updated_at: new Date().toISOString(),
   }).eq("org_id", org.id);
-  return error ? { error: friendly(error.message) } : done("Settings saved.");
-}
-
-// A login for this email: the existing one, or a new one they can use with Google.
-async function loginForEmail(email: string): Promise<string | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  const admin = createJs(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-  for (let page = 1; page < 50; page++) {
-    const { data } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-    const hit = data?.users.find((u) => (u.email ?? "").toLowerCase() === email);
-    if (hit) return hit.id;
-    if (!data || data.users.length < 1000) break;
+  if (error) return { error: friendly(error.message) };
+  const { data: cur } = await db.from("settings").select("books_locked_until").eq("org_id", org.id).single();
+  if ((cur?.books_locked_until ?? "") !== lock) {
+    const { data, error: e2 } = await loose(db).rpc("books_lock_set", { p_org: org.id, p_date: lock || null, p_reason: str(f, "lock_reason") || null });
+    if (e2) return { error: "Settings saved, but the lock date was not changed: " + friendly(e2.message) };
+    if (typeof data === "string" && data.startsWith("pending:")) return done(`Settings saved. Opening closed books needs a second person: request #${data.slice(8)} is waiting. Repeat the change after it is approved.`);
   }
-  const { data: created } = await admin.auth.admin.createUser({ email, email_confirm: true });
-  return created?.user?.id ?? null;
-}
-
-export async function addTeamMember(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const { db, org, isAdmin } = await getCtx();
-  if (!isAdmin) return { error: "Only a finance admin can change who has access." };
-  const email = str(f, "email").toLowerCase();
-  const role = str(f, "role");
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Enter a valid email." };
-  if (!["admin", "accountant", "viewer"].includes(role)) return { error: "Choose a role." };
-  const userId = await loginForEmail(email);
-  if (!userId) return { error: "Could not set up a login for this email." };
-  const { error } = await db.from("team").upsert({ org_id: org.id, user_id: userId, role }, { onConflict: "org_id,user_id" });
-  return error ? { error: friendly(error.message) } : done(`${email} can now sign in with Google.`);
-}
-
-export async function removeTeamMember(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const { db, org, isAdmin, userId } = await getCtx();
-  if (!isAdmin) return { error: "Only a finance admin can change who has access." };
-  const who = str(f, "user_id");
-  if (who === userId) return { error: "You cannot remove yourself." };
-  const { error } = await db.from("team").delete().eq("org_id", org.id).eq("user_id", who);
-  return error ? { error: friendly(error.message) } : done("Access removed.");
+  return done("Settings saved.");
 }
 
 // ------------------------------------------------------------ parties and accounts
@@ -266,7 +237,7 @@ export async function saveDraft(_: ActionResult, f: FormData): Promise<ActionRes
       revalidatePath("/", "layout");
       return { error: why, go: `/v/${vid}?problem=${encodeURIComponent(why)}` };
     }
-    if (typeof num === "string" && num.startsWith("pending:")) return done("Saved. It waits for a second person to approve it.", `/v/${vid}`);
+    if (typeof num === "string" && num.startsWith("pending:")) return done(`Sent for approval (request #${num.slice(8)}). It posts by itself once a second person approves it.`, `/v/${vid}`);
     return done(`Posted as ${num}.`, `/v/${vid}`);
   }
   return done("Draft saved.", `/v/${vid}`);
@@ -279,7 +250,7 @@ export async function postVoucher(_: ActionResult, f: FormData): Promise<ActionR
   if (!id) return { error: "Not found." };
   const { data, error } = await db.rpc("post_voucher", { p_voucher: id });
   if (error) return { error: friendly(error.message) };
-  if (typeof data === "string" && data.startsWith("pending:")) return done("It waits for a second person to approve it. After that, post it again.");
+  if (typeof data === "string" && data.startsWith("pending:")) return done(`Sent for approval (request #${data.slice(8)}). It posts by itself once a second person approves it.`);
   return done(`Posted as ${data}.`);
 }
 
@@ -288,8 +259,21 @@ export async function cancelVoucher(_: ActionResult, f: FormData): Promise<Actio
   if (!canWrite) return { error: "You have view-only access." };
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Not found." };
-  const { error } = await db.rpc("cancel_voucher", { p_voucher: id });
-  return error ? { error: friendly(error.message) } : done("Cancelled. Reversing entries were added to the ledger.");
+  const { data, error } = await loose(db).rpc("cancel_voucher", { p_voucher: id });
+  if (error) return { error: friendly(error.message) };
+  if (typeof data === "string" && data.startsWith("pending:")) return done(`Sent for approval (request #${data.slice(8)}). After a second person approves it, press Cancel again.`);
+  return done("Cancelled. Reversing entries were added to the ledger.");
+}
+
+// The maker takes back a request that is waiting (fin.approval_cancel), so the draft can be edited again.
+export async function withdrawRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db, canWrite } = await getCtx();
+  if (!canWrite) return { error: "You have view-only access." };
+  const id = intOrNull(str(f, "id")), voucher = intOrNull(str(f, "voucher"));
+  if (!id) return { error: "Not found." };
+  const { error } = await loose(db).rpc("approval_cancel", { p_id: id });
+  if (error) return { error: friendly(error.message) };
+  return done("Request withdrawn. You can edit the draft again.", voucher ? `/v/${voucher}` : undefined);
 }
 
 export async function deleteDraft(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -300,4 +284,14 @@ export async function deleteDraft(_: ActionResult, f: FormData): Promise<ActionR
   if (!id) return { error: "Not found." };
   const { error } = await db.from("voucher").delete().eq("org_id", org.id).eq("id", id).eq("status", "draft");
   return error ? { error: friendly(error.message) } : done("Draft deleted.", back.startsWith("/") ? back : "/home");
+}
+
+// M6: the account owner lets the Eternity team change the books for a few days (or takes that back with 0 days).
+export async function supportAccess(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db, org, isOwner } = await getCtx();
+  if (!isOwner) return { error: "Only the account owner can do this." };
+  const days = Number(str(f, "days"));
+  if (!Number.isInteger(days) || days < 0 || days > 14) return { error: "Choose 0 to 14 days." };
+  const { error } = await loose(db).rpc("support_access_set", { p_org: org.id, p_days: days, p_reason: str(f, "reason") || null });
+  return error ? { error: friendly(error.message) } : done(days === 0 ? "Support access taken back." : `Support access given for ${days} day${days === 1 ? "" : "s"}.`);
 }

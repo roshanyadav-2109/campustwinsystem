@@ -10,7 +10,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const all = (f: FormData, k: string) => f.getAll(k).map((v) => String(v).trim());
 const num = (s: string) => { const n = Number(s.replace(/,/g, "")); return Number.isFinite(n) ? n : NaN; };
 const done = (ok: string, go?: string): ActionResult => { revalidatePath("/", "layout"); return { ok, go }; };
-const PENDING = "It waits for a second person to approve it. After that, post it again.";
+const PENDING = "Sent for approval. It posts by itself once a second person approves it.";
 
 export async function saveTaxDoc(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, canWrite } = await getCtx();
@@ -58,11 +58,12 @@ export async function tdsPreview(_: ActionResult, f: FormData): Promise<ActionRe
 export async function saveTaxProfile(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
   if (!isAdmin) return { error: "Only a finance head can change tax settings." };
-  const { error } = await loose(db).rpc("tax_profile_save", {
+  const { data, error } = await loose(db).rpc("tax_profile_save", {
     p_org: org.id, p_gst_type: str(f, "gst_type") || "regular", p_itc_default: str(f, "itc_default") || "ineligible",
     p_highest: str(f, "highest_turnover") ? num(str(f, "highest_turnover")) : null, p_prev: str(f, "prev_fy_turnover") ? num(str(f, "prev_fy_turnover")) : null,
   });
   if (error) return { error: friendly(error.message) };
+  if (typeof data === "string" && data.startsWith("pending:")) return done(`Sent for approval (request #${data.slice(8)}). After a second person approves it, save it again.`);
   return done("Saved.");
 }
 
@@ -85,8 +86,10 @@ export async function saveTdsProfile(_: ActionResult, f: FormData): Promise<Acti
     "r_name", "r_designation", "r_pan", "r_addr1", "r_addr2", "r_addr3", "r_district", "r_state", "r_pin", "r_email", "r_phone", "ain"];
   const p: Record<string, string> = {};
   for (const k of keys) p[k] = str(f, k);
-  const { error } = await loose(db).rpc("tds_profile_save", { p_org: org.id, p_p: p });
-  return error ? { error: friendly(error.message) } : done("Saved.");
+  const { data, error } = await loose(db).rpc("tds_profile_save", { p_org: org.id, p_p: p });
+  if (error) return { error: friendly(error.message) };
+  if (typeof data === "string" && data.startsWith("pending:")) return done(`Sent for approval (request #${data.slice(8)}). After a second person approves it, save it again.`);
+  return done("Saved.");
 }
 
 export async function saveTaxItem(_: ActionResult, f: FormData): Promise<ActionResult> {
