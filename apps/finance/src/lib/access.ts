@@ -8,6 +8,8 @@ export const APPROVAL_KINDS: { kind: string; label: string; hint: string; head?:
   { kind: "receipt_cancel", label: "Cancelling a receipt", hint: "A cashier asks; a checker decides." },
   { kind: "journal", label: "Journal entries", hint: "Off by default. Switch on with an amount." },
   { kind: "voucher_cancel", label: "Cancelling a posted voucher", hint: "Off by default." },
+  { kind: "budget_override", label: "Spending over budget", hint: "Only when a budget is set to ask for approval." },
+  { kind: "fee_transfer", label: "Moving a payer to another class or structure", hint: "Cancels and re-bills instalments." },
   { kind: "master_edit", label: "Changes to bank, TDS and GST details", hint: "Off by default." },
   { kind: "period_unlock", label: "Unlocking a closed period", hint: "A Finance Head decides.", head: true },
   { kind: "year_close", label: "Closing the year", hint: "A Finance Head decides.", head: true },

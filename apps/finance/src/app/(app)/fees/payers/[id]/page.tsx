@@ -2,10 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { feeCtx, MODE_LABEL } from "@/lib/fees";
 import { loose } from "@/lib/loose";
-import { amt, fmtDate, inr } from "@/lib/format";
+import { amt, fmtDate, inr, todayIST } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls, Kpi, kpiStrip } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { assignConcession, endConcession, addCharge, waive, refund, cancelReceipt, applyAdvance } from "../../actions";
+import { PayerLastSections } from "./last-sections";
 
 export const metadata = { title: "Payer" };
 
@@ -19,7 +20,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
   const id = Number(raw), l = loose(db);
   const { data: p } = await l.from("payer").select("*").eq("org_id", org.id).eq("id", id).maybeSingle();
   if (!p) notFound();
-  const [lines, stmt, recs, pcs, rules, heads, cash] = await Promise.all([
+  const [lines, stmt, recs, pcs, rules, heads, cash, structs, trs, sumr, billedR] = await Promise.all([
     l.from("fee_demand_line").select("id, due_date, balance, paid, refunded, demand:fee_demand!fee_demand_line_org_id_demand_id_fkey(id, label, kind, status), head:fee_head!fee_demand_line_org_id_head_id_fkey(name, kind)").eq("payer_id", id).order("due_date").limit(400),
     caps.all ? l.rpc("fee_payer_statement", { p_org: org.id, p_payer: id }) : Promise.resolve({ data: [] }),
     l.from("fee_receipt").select("id, number, receipt_date, amount, mode, status, advance").eq("payer_id", id).order("id", { ascending: false }).limit(30),
@@ -27,6 +28,10 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
     caps.setup ? l.from("concession_rule").select("id, name").eq("org_id", org.id).eq("active", true).order("name") : Promise.resolve({ data: [] }),
     caps.setup ? l.from("fee_head").select("id, name, kind").eq("org_id", org.id).eq("active", true).order("name") : Promise.resolve({ data: [] }),
     db.from("account").select("id, code, name").eq("org_id", org.id).eq("is_group", false).eq("active", true).in("account_type", ["bank", "cash"]).order("code"),
+    caps.setup ? l.from("fee_structure").select("id, name, fy, class_key").eq("org_id", org.id).eq("active", true).order("fy", { ascending: false }).order("name").limit(200) : Promise.resolve({ data: [] }),
+    caps.all ? l.from("fee_transfer").select("id, effective, from_class, to_class, prorate, fraction, cancelled_amount, billed_amount, credit_not_paid, reason").eq("payer_id", id).order("id", { ascending: false }).limit(20) : Promise.resolve({ data: [] }),
+    p.status === "left" && caps.all ? l.rpc("payer_left_summary", { p_org: org.id, p_payer: id }) : Promise.resolve({ data: null }),
+    l.from("fee_demand").select("id").eq("payer_id", id).neq("status", "cancelled").limit(1),
   ]);
   const all = (lines.data ?? []) as Line[];
   const open = all.filter((x) => Number(x.balance) > 0 && x.demand.status === "open");
@@ -39,7 +44,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
 
   return (
     <div>
-      <PageHeader title={p.name} sub={`Admission no ${p.admission_no}${p.class_key ? `, class ${p.class_key}${p.section ? " " + p.section : ""}` : ""}${p.guardian_name ? `, guardian ${p.guardian_name}` : ""}${p.phone ? `, ${p.phone}` : ""}`}>
+      <PageHeader title={p.name} sub={`${p.status === "left" ? "Left. " : ""}Admission no ${p.admission_no}${p.class_key ? `, class ${p.class_key}${p.section ? " " + p.section : ""}` : ""}${p.guardian_name ? `, guardian ${p.guardian_name}` : ""}${p.phone ? `, ${p.phone}` : ""}`}>
         <Link href="/fees/payers" className={btnGhost}>All payers</Link>
         {caps.all && <Link href={`/print/fee-statement/${id}`} className={btnGhost}>Print statement</Link>}
         {caps.collect && <Link href={`/fees/collect?payer=${id}`} className={btnPrimary}>Collect</Link>}
@@ -134,6 +139,11 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
             </Section>
           )}
         </div>
+      )}
+
+      {caps.setup && (
+        <PayerLastSections p={p} structures={(structs.data ?? []) as { id: number; name: string; fy: string; class_key: string }[]} accts={accts} summary={(sumr.data ?? null) as { due: number; advance: number; deposits: number } | null}
+          transfers={(trs.data ?? []) as never[]} today={todayIST()} billed={((billedR.data ?? []) as unknown[]).length > 0} />
       )}
 
       {caps.all && (

@@ -62,3 +62,9 @@ export async function copyBudget(_: ActionResult, f: FormData): Promise<ActionRe
   if (!id) return { error: "Unknown budget." };
   return rpc("budget_copy", { p_budget: id }, "New version made.", "/budgets");
 }
+
+export async function setBudgetStop(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const id = idOf(str(f, "id")), mode = str(f, "mode");
+  if (!id || !["off", "block", "approval"].includes(mode)) return { error: "Choose what happens when an expense would pass the budget." };
+  return rpc("budget_set_stop", { p_budget: id, p_mode: mode }, "Saved.", `/budgets/${id}`);
+}

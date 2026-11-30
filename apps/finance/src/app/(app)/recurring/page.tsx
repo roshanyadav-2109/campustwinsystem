@@ -24,7 +24,7 @@ export default async function Recurring({ searchParams }: { searchParams: Promis
   const total = (r: Rec) => (r.doc.items ?? []).reduce((s, i) => s + Number(i.qty) * Number(i.rate) * (1 + Number(i.tax_rate) / 100), 0);
   return (
     <div>
-      <PageHeader title="Recurring invoices and bills" sub="Rent, licence fees, subscriptions and anything else that repeats">
+      <PageHeader title="Recurring invoices and bills" sub="Rent, licence fees, subscriptions and anything else that repeats. Drafts are also made automatically every night; a person always posts them.">
         {canWrite && due > 0 && <ActionForm action={runRecurring}><Submit className={btnPrimary} pending="Making drafts">Make {due} due draft{due === 1 ? "" : "s"} now</Submit></ActionForm>}
       </PageHeader>
       {canWrite && (doc || list.length === 0) && (

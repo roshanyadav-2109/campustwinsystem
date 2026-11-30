@@ -6,10 +6,10 @@ import { todayIST, amt } from "@/lib/format";
 import { dimensions } from "@/lib/ledger";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { setBudgetLine, removeBudgetLine, approveBudget } from "../actions";
+import { setBudgetLine, removeBudgetLine, approveBudget, setBudgetStop } from "../actions";
 
 export const metadata = { title: "Budget" };
-type B = { id: number; fy: string; version: number; name: string; status: string };
+type B = { id: number; fy: string; version: number; name: string; status: string; hard_stop: string };
 type L = { account_id: number; cost_centre_id: number | null; fund_id: number | null; amount: string };
 type Acc = { id: number; code: string; name: string; root_type: string };
 type V = { code: string | null; name: string; root_type: string; budget: string; actual: string; variance: string; pct: string | null };
@@ -20,7 +20,7 @@ export default async function BudgetPage({ params, searchParams }: { params: Pro
   const sp = await searchParams;
   const { db, org, canWrite, isHead, isOwner } = await requireBooks();
   const l = loose(db);
-  const { data: b } = await l.from("budget").select("id, fy, version, name, status").eq("org_id", org.id).eq("id", Number(id)).maybeSingle();
+  const { data: b } = await l.from("budget").select("id, fy, version, name, status, hard_stop").eq("org_id", org.id).eq("id", Number(id)).maybeSingle();
   if (!b) notFound();
   const budget = b as B;
   const start = `${budget.fy.slice(0, 4)}-04-01`, end = `${Number(budget.fy.slice(0, 4)) + 1}-03-31`;
@@ -55,6 +55,23 @@ export default async function BudgetPage({ params, searchParams }: { params: Pro
         {draft && (isHead || isOwner) && <ActionForm action={approveBudget}><input type="hidden" name="id" value={budget.id} /><Submit className={btnPrimary} pending="Approving">Approve this budget</Submit></ActionForm>}
         <Link href="/budgets" className={btnGhost}>All budgets</Link>
       </PageHeader>
+      {budget.status !== "archived" && (
+        <Section title="When an expense would pass this budget" desc="Checked when a purchase bill or journal is posted, for every account that has a line here (the cost centre's own lines when it has some): what has been spent this year plus the new entry, against the budget up to the end of that month. Fee entries and automatic tax journals are never held. Only the Finance Head can change this.">
+          {(isHead || isOwner) ? (
+            <ActionForm action={setBudgetStop} className="flex flex-wrap items-end gap-3">
+              <input type="hidden" name="id" value={budget.id} />
+              <div><label htmlFor="stop-mode" className={labelCls}>Rule</label>
+                <select id="stop-mode" name="mode" defaultValue={budget.hard_stop} className={inputCls}>
+                  <option value="off">Warn only (the posting screen shows a warning)</option>
+                  <option value="approval">Ask a second person to approve the overspend</option>
+                  <option value="block">Refuse the posting</option>
+                </select></div>
+              <Submit className={btnGhost} pending="Saving">Save</Submit>
+              {budget.status === "draft" && <p className="text-[12.5px] text-cx-muted">It takes effect when this budget is approved.</p>}
+            </ActionForm>
+          ) : <p className="text-[13.5px] text-cx-text-2">{budget.hard_stop === "block" ? "Postings that pass the budget are refused." : budget.hard_stop === "approval" ? "Postings that pass the budget wait for a second person to approve." : "Warning only."}</p>}
+        </Section>
+      )}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Section flush title="Lines (yearly totals)">
           {rows.length ? (

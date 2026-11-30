@@ -7,9 +7,10 @@ export default async function FeesLayout({ children }: { children: React.ReactNo
   if (fs) {
     if (caps.collect) tabs.push(["/fees/collect", "Collect"], ["/fees/receipts", "Receipts"]);
     tabs.push(["/fees/payers", "Payers"]);
-    if (caps.all) tabs.push(["/fees/defaulters", "Defaulters"]);
+    if (caps.all) tabs.push(["/fees/defaulters", "Defaulters"], ["/fees/reminders", "Reminders"]);
     if (caps.setup) tabs.push(["/fees/cheques", "Cheques"]);
     if (caps.all || caps.collect) tabs.push(["/fees/adjustments", "Refunds and waivers"]);
+    if (caps.all) tabs.push(["/fees/concession-approvals", "Concession approvals"]);
     if (caps.collect) tabs.push(["/fees/day-close", "Day close"]);
     if (caps.setup) tabs.push(["/fees/structures", "Fee structures"], ["/fees/rules", "Concessions and fines"], ["/fees/demands", "Demand runs"]);
     if (caps.all) tabs.push(["/fees/reports", "Reports"]);
