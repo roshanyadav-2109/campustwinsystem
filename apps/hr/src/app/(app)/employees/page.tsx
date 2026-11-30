@@ -1,22 +1,31 @@
 import Link from "next/link";
 import { requireApprover } from "@/lib/context";
+import { isEditor } from "@/lib/editor";
 import { employmentLabel, STATUS_LABEL, fmtDate } from "@/lib/format";
-import { PageHeader, Section, Empty, Table, td, inputBase, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
+import { STAFF_CATEGORIES, label } from "@/lib/people";
+import { PageHeader, Section, Empty, Table, td, inputBase, btnPrimary, btnGhost, btnQuiet, linkCls, Status } from "@/components/ui";
+import { ActionForm, Submit } from "@/components/action-form";
+import { saveView, deleteView } from "../people-actions";
 
 export const metadata = { title: "Employees" };
 
 const PAGE = 50;
 
-export default async function Employees({ searchParams }: { searchParams: Promise<{ q?: string; dept?: string; status?: string; page?: string }> }) {
-  const { db, org, isAdmin } = await requireApprover();
+type SP = { q?: string; dept?: string; loc?: string; cat?: string; status?: string; page?: string };
+
+export default async function Employees({ searchParams }: { searchParams: Promise<SP> }) {
+  const { db, org } = await requireApprover();
+  const canEdit = await isEditor();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().slice(0, 80);
   const dept = sp.dept && /^\d+$/.test(sp.dept) ? Number(sp.dept) : null;
+  const loc = sp.loc && /^\d+$/.test(sp.loc) ? Number(sp.loc) : null;
+  const cat = STAFF_CATEGORIES.some(([k]) => k === sp.cat) ? sp.cat! : null;
   const status = ["active", "on_notice", "left", "all"].includes(sp.status ?? "") ? sp.status! : "current";
   const page = Math.max(1, Number(sp.page) || 1);
 
   let query = db.from("employee")
-    .select("id, code, full_name, email, department_id, designation_id, employment_type, date_of_joining, status, user_id", { count: "exact" })
+    .select("id, code, full_name, email, department_id, designation_id, location_id, staff_category, employment_type, date_of_joining, status, user_id", { count: "exact" })
     .eq("org_id", org.id);
   if (q) {
     // Characters with meaning in the filter syntax are dropped, so a search can
@@ -25,24 +34,49 @@ export default async function Employees({ searchParams }: { searchParams: Promis
     query = query.or(`full_name.ilike.%${safe}%,code.ilike.%${safe}%,email.ilike.%${safe}%`);
   }
   if (dept) query = query.eq("department_id", dept);
+  if (loc) query = query.eq("location_id", loc);
+  if (cat) query = query.eq("staff_category", cat);
   if (status === "current") query = query.neq("status", "left");
   else if (status !== "all") query = query.eq("status", status);
 
-  const [{ data: rows, count }, depts, desigs] = await Promise.all([
+  const [{ data: rows, count }, depts, desigs, locs, views] = await Promise.all([
     query.order("full_name").range((page - 1) * PAGE, page * PAGE - 1),
     db.from("department").select("id, name").eq("org_id", org.id).order("name"),
     db.from("designation").select("id, name").eq("org_id", org.id),
+    db.from("location").select("id, name").eq("org_id", org.id).order("name"),
+    db.from("saved_view").select("id, name, query").eq("org_id", org.id).order("name"),
   ]);
   const deptName = new Map((depts.data ?? []).map((d) => [d.id, d.name]));
   const desigName = new Map((desigs.data ?? []).map((d) => [d.id, d.name]));
+  const locName = new Map((locs.data ?? []).map((d) => [d.id, d.name]));
   const total = count ?? 0;
-  const link = (p: number) => `/employees?${new URLSearchParams({ ...(q && { q }), ...(dept && { dept: String(dept) }), ...(status !== "current" && { status }), page: String(p) })}`;
+  const filters = new URLSearchParams({
+    ...(q && { q }), ...(dept && { dept: String(dept) }), ...(loc && { loc: String(loc) }), ...(cat && { cat }), ...(status !== "current" && { status }),
+  });
+  const link = (p: number) => `/employees?${new URLSearchParams([...filters, ["page", String(p)]])}`;
+  const filtered = !!(q || dept || loc || cat);
 
   return (
     <div>
       <PageHeader title="Employees" sub={`${total} ${status === "current" ? "current " : ""}employee${total === 1 ? "" : "s"}`}>
-        {isAdmin && <Link href="/employees/new" className={btnPrimary}>Add employee</Link>}
+        {canEdit && <Link href="/employees/import" className={btnGhost}>Import from Excel</Link>}
+        {canEdit && <Link href="/employees/new" className={btnPrimary}>Add employee</Link>}
       </PageHeader>
+
+      {!!views.data?.length && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-[13px]">
+          <span className="text-cx-muted">Saved views</span>
+          {views.data.map((v) => (
+            <span key={v.id} className="inline-flex items-center gap-2 rounded-full border border-cx-line-strong bg-cx-card px-3 py-1">
+              <Link href={`/employees?${v.query}`} className={linkCls}>{v.name}</Link>
+              <ActionForm action={deleteView} className="inline">
+                <input type="hidden" name="id" value={v.id} />
+                <button className={btnQuiet} aria-label={`Remove view ${v.name}`}>Remove</button>
+              </ActionForm>
+            </span>
+          ))}
+        </div>
+      )}
 
       <form className="mb-3 flex flex-wrap items-center gap-2">
         <label htmlFor="q" className="sr-only">Search</label>
@@ -51,6 +85,20 @@ export default async function Employees({ searchParams }: { searchParams: Promis
         <select id="dept" name="dept" defaultValue={dept ?? ""} className={`${inputBase} w-auto`}>
           <option value="">All departments</option>
           {(depts.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
+        {!!locs.data?.length && (
+          <>
+            <label htmlFor="loc" className="sr-only">Location</label>
+            <select id="loc" name="loc" defaultValue={loc ?? ""} className={`${inputBase} w-auto`}>
+              <option value="">All locations</option>
+              {locs.data.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </>
+        )}
+        <label htmlFor="cat" className="sr-only">Staff category</label>
+        <select id="cat" name="cat" defaultValue={cat ?? ""} className={`${inputBase} w-auto`}>
+          <option value="">All staff</option>
+          {STAFF_CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
         <label htmlFor="status" className="sr-only">Status</label>
         <select id="status" name="status" defaultValue={status} className={`${inputBase} w-auto`}>
@@ -61,11 +109,21 @@ export default async function Employees({ searchParams }: { searchParams: Promis
           <option value="all">Everyone</option>
         </select>
         <button className={btnGhost}>Show</button>
+        {(filtered || status !== "current") && <Link href="/employees" className={btnQuiet}>Clear</Link>}
       </form>
+
+      {(filtered || status !== "current") && (
+        <ActionForm action={saveView} reset className="mb-3 flex flex-wrap items-center gap-2">
+          <input type="hidden" name="query" value={filters.toString()} />
+          <label htmlFor="view-name" className="sr-only">Name for this view</label>
+          <input id="view-name" name="name" maxLength={60} placeholder="Save these filters as a view" className={`${inputBase} w-64`} />
+          <Submit className={btnGhost}>Save view</Submit>
+        </ActionForm>
+      )}
 
       <Section flush>
         {rows?.length ? (
-          <Table head={[{ label: "Employee" }, { label: "Department" }, { label: "Type" }, { label: "Joined" }, { label: "Status" }]}>
+          <Table head={[{ label: "Employee" }, { label: "Department" }, { label: "Location" }, { label: "Category" }, { label: "Type" }, { label: "Joined" }, { label: "Status" }]}>
             {rows.map((e) => (
               <tr key={e.id}>
                 <td className={td}>
@@ -73,13 +131,15 @@ export default async function Employees({ searchParams }: { searchParams: Promis
                   <div className="text-[12.5px] text-cx-muted">{e.code}{e.designation_id ? `, ${desigName.get(e.designation_id)}` : ""}{e.email && !e.user_id ? ", no login yet" : ""}</div>
                 </td>
                 <td className={td}>{e.department_id ? deptName.get(e.department_id) : ""}</td>
+                <td className={td}>{e.location_id ? locName.get(e.location_id) : ""}</td>
+                <td className={td}>{label(STAFF_CATEGORIES, e.staff_category)}</td>
                 <td className={td}>{employmentLabel(e.employment_type)}</td>
                 <td className={td}>{fmtDate(e.date_of_joining)}</td>
                 <td className={td}><Status tone={e.status === "active" ? "ok" : e.status === "on_notice" ? "warn" : "off"}>{STATUS_LABEL[e.status]}</Status></td>
               </tr>
             ))}
           </Table>
-        ) : <Empty>{q || dept ? "No employees match." : "No employees yet."}</Empty>}
+        ) : <Empty>{filtered ? "No employees match." : "No employees yet."}</Empty>}
         {total > PAGE && (
           <div className="flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
             <span>{(page - 1) * PAGE + 1} to {Math.min(page * PAGE, total)} of {total}</span>

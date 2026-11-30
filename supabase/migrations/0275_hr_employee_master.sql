@@ -850,7 +850,9 @@ end $$;
 -- checked on its own; a good row is saved whole (employee, private details,
 -- encrypted PAN and bank) or not at all, and a bad row is reported by its
 -- spreadsheet row number and column. No row values are kept in the job record.
-create or replace function hr._import_parse(p_org uuid, p_rows jsonb)
+drop function if exists hr._import_parse(uuid, jsonb);
+drop function if exists hr.import_check(uuid, jsonb);
+create or replace function hr._import_parse(p_org uuid, p_rows jsonb, p_codes text[] default null)
 returns table (
   rn int, code text, full_name text, email text, phone text, gender text, date_of_birth date, date_of_joining date,
   department text, designation text, location_id bigint, staff_category text, post_type text, employment_type text,
@@ -919,7 +921,8 @@ select c.rn, c.code, c.full_name, c.email, c.phone, c.gender, c.dob, c.doj, c.de
     case when c.manager_code is not null and c.manager_code = c.code then 'An employee cannot report to themselves' end,
     case when c.manager_code is not null and c.manager_code is distinct from c.code
           and not exists (select 1 from hr.employee e where e.org_id = p_org and e.code = c.manager_code)
-          and not exists (select 1 from r r2 where r2.code = c.manager_code) then 'Reporting manager "' || left(c.manager_code, 30) || '" was not found' end,
+          and not exists (select 1 from r r2 where r2.code = c.manager_code)
+          and not (c.manager_code = any (coalesce(p_codes, '{}'::text[]))) then 'Reporting manager "' || left(c.manager_code, 30) || '" was not found' end,
     case when c.blood_group is not null and c.blood_group not in ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-') then 'Blood group is not valid' end,
     case when c.marital_status is not null and c.marital_status not in ('single', 'married', 'widowed', 'divorced', 'separated') then 'Marital status is not valid' end,
     case when c.uan is not null and c.uan !~ '^\d{12}$' then 'UAN must be 12 digits' end,
@@ -934,8 +937,9 @@ select c.rn, c.code, c.full_name, c.email, c.phone, c.gender, c.dob, c.doj, c.de
 from c
 $$;
 
--- Check rows without saving anything. Returns {rows, ok, errors:[{row, message}]}.
-create or replace function hr.import_check(p_org uuid, p_rows jsonb)
+-- Check rows without saving anything. p_codes: every employee number in the whole
+-- file, so a manager in another chunk is known. Returns {rows, ok, errors:[{row, message}]}.
+create or replace function hr.import_check(p_org uuid, p_rows jsonb, p_codes text[] default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v jsonb;
 begin
@@ -945,7 +949,7 @@ begin
     'rows', count(*),
     'ok', count(*) filter (where err is null),
     'errors', coalesce(jsonb_agg(jsonb_build_object('row', rn, 'message', err) order by rn) filter (where err is not null), '[]'::jsonb))
-  into v from hr._import_parse(p_org, p_rows);
+  into v from hr._import_parse(p_org, p_rows, p_codes);
   return v;
 end $$;
 
@@ -1045,14 +1049,14 @@ revoke insert, update, delete on hr.employee_private, hr.private_change_request,
 grant usage, select on all sequences in schema hr to authenticated, service_role;
 
 revoke all on function hr._has_role(uuid, text), hr._d(text), hr._mask(text, int), hr._org_key(uuid), hr._enc(text, text),
-  hr._check_statutory(jsonb), hr._fmt_date(date), hr._import_parse(uuid, jsonb) from public, anon, authenticated;
+  hr._check_statutory(jsonb), hr._fmt_date(date), hr._import_parse(uuid, jsonb, text[]) from public, anon, authenticated;
 grant execute on function
   hr.can_edit_records(uuid), hr.can_read_private(uuid, bigint), hr.can_reveal(uuid, bigint), hr.can_see_record(uuid, bigint),
   hr.note_private_view(uuid, bigint, text), hr.save_personal(bigint, jsonb), hr.save_statutory(bigint, jsonb),
   hr.reveal_statutory(bigint), hr.request_private_change(jsonb), hr.decide_private_change(bigint, boolean, text),
   hr.add_service_event(bigint, text, date, text, text, text, text, date, text, bigint, bigint, bigint),
   hr.seed_letter_templates(uuid), hr.issue_letter(bigint, bigint, jsonb, date),
-  hr.import_check(uuid, jsonb), hr.import_start(uuid, text, int), hr.import_chunk(bigint, jsonb)
+  hr.import_check(uuid, jsonb, text[]), hr.import_start(uuid, text, int), hr.import_chunk(bigint, jsonb)
   to authenticated, service_role;
 
 commit;

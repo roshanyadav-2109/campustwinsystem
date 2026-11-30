@@ -135,6 +135,20 @@ begin
     jsonb_build_object('_row', 7, 'code', 'I6', 'full_name', 'Bad date', 'date_of_joining', '2025-02-30'),
     jsonb_build_object('_row', 8, 'code', 'I2', 'full_name', 'Repeated number'),
     jsonb_build_object('_row', 9, 'code', 'I7', 'full_name', 'Nowhere', 'location', 'Moon base'),
+    jsonb_build_object('_row', 10, 'code', 'I8', 'full_name', 'Lost manager', 'manager_code', 'ZZ9')), array['I1', 'I2', 'ELSEWHERE']);
+  -- a manager that sits in another chunk of the same file is known
+  v := hr.import_check(o1, jsonb_build_array(jsonb_build_object('_row', 2, 'code', 'I9', 'full_name', 'Nine', 'manager_code', 'ELSEWHERE')), array['ELSEWHERE', 'I9']);
+  if (v->>'ok')::int <> 1 then raise exception 'FAIL 23b: manager in another chunk not known %', v; end if;
+  v := hr.import_check(o1, jsonb_build_array(
+    jsonb_build_object('_row', 2, 'code', 'I1', 'full_name', 'Import One', 'department', 'Commerce', 'designation', 'Clerk', 'date_of_joining', '2024-04-01',
+                       'staff_category', 'non-teaching', 'employment_type', 'Part time', 'pan', 'FGHIJ5678K', 'bank_account', '99887766', 'ifsc', 'HDFC0000001', 'location', 'main campus', 'manager_code', 'T1'),
+    jsonb_build_object('_row', 3, 'code', 'I2', 'full_name', 'Import Two', 'manager_code', 'I1', 'email', 'import2@example.com'),
+    jsonb_build_object('_row', 4, 'code', 'T1', 'full_name', 'Duplicate of existing'),
+    jsonb_build_object('_row', 5, 'code', 'I4', 'full_name', 'Bad PAN', 'pan', '123'),
+    jsonb_build_object('_row', 6, 'code', 'I5', 'full_name', 'Full Aadhaar', 'aadhaar_last4', '123456789012'),
+    jsonb_build_object('_row', 7, 'code', 'I6', 'full_name', 'Bad date', 'date_of_joining', '2025-02-30'),
+    jsonb_build_object('_row', 8, 'code', 'I2', 'full_name', 'Repeated number'),
+    jsonb_build_object('_row', 9, 'code', 'I7', 'full_name', 'Nowhere', 'location', 'Moon base'),
     jsonb_build_object('_row', 10, 'code', 'I8', 'full_name', 'Lost manager', 'manager_code', 'ZZ9')));
   if (v->>'rows')::int <> 9 or (v->>'ok')::int <> 1 then raise exception 'FAIL 24: check summary %', v; end if;
   -- I2 appears twice, so it is reported on both rows; I1 alone is fine

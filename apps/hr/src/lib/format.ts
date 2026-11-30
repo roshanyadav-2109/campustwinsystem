@@ -38,6 +38,8 @@ export const EMPLOYMENT_TYPES = [
   ["intern", "Intern"],
   ["part_time", "Part time"],
   ["daily_wage", "Daily wage"],
+  ["guest", "Guest faculty"],
+  ["visiting", "Visiting faculty"],
 ] as const;
 export const employmentLabel = (v: string) => EMPLOYMENT_TYPES.find(([k]) => k === v)?.[1] ?? v;
 
@@ -58,6 +60,7 @@ export function friendly(message: string | undefined | null): string {
   if (/designation_org_id_name_key/.test(message)) return "A designation with this name already exists.";
   if (/holiday_org_id_day_key/.test(message)) return "There is already a holiday on this date.";
   if (/leave_type_org_id_code_key/.test(message)) return "A leave type with this code already exists.";
+  if (/employee_location_fk/.test(message)) return "Choose a location from the list.";
   if (/row-level security|permission denied/.test(message)) return "You do not have permission to do this.";
   if (/violates check constraint|violates foreign key/.test(message)) return "Some details are not valid. Please check and try again.";
   return message.length < 160 ? message : "Something went wrong. Please try again.";
