@@ -6,6 +6,7 @@ import type { IconName } from "@/components/icons";
 export type NavEntry = { href: string; icon: IconName; label: string; exact?: boolean; show: (c: Ctx) => boolean };
 
 const approver = (c: Ctx) => c.isAdmin || c.isManager;
+const hrEditor = (c: Ctx) => c.roles.includes("hr_head") || c.roles.includes("hr_exec");
 
 export const NAV: NavEntry[] = [
   { href: "/home", icon: "home", label: "Home", exact: true, show: () => true },
@@ -24,6 +25,13 @@ export const NAV: NavEntry[] = [
   { href: "/attendance/shifts", icon: "attendance", label: "Shifts and punches", show: (c) => c.isAdmin },
   // Phase 4
   { href: "/statutory", icon: "settings", label: "Statutory", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
+  // Phase 6
+  { href: "/recruitment", icon: "admissions", label: "Recruitment", show: (c) => hrEditor(c) || c.isManager },
+  { href: "/interviews", icon: "classes", label: "My interviews", show: (c) => !!c.employeeId },
+  { href: "/onboarding", icon: "new", label: "Onboarding", show: (c) => hrEditor(c) || !!c.employeeId },
+  { href: "/appraisal", icon: "pulse", label: "Appraisal", show: (c) => hrEditor(c) || !!c.employeeId },
+  { href: "/promotion", icon: "students", label: "Promotion files", show: (c) => hrEditor(c) || !!c.employeeId },
+  { href: "/training", icon: "library", label: "Training", show: (c) => hrEditor(c) || !!c.employeeId },
   // Phase 0
   { href: "/settings", icon: "access", label: "Settings", show: (c) => c.isAdmin },
   { href: "/console", icon: "pulse", label: "Eternity console", show: (c) => c.billing.platformOwner },

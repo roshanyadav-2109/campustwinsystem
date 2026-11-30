@@ -73,3 +73,16 @@ export async function deleteObject(key: string | null | undefined): Promise<void
     /* best-effort cleanup */
   }
 }
+
+// Writes a file from the server (the careers form, where there is no signed-in person to hand a
+// upload link to). The caller has already checked size and type.
+export async function putObject(key: string, body: ArrayBuffer, contentType: string): Promise<boolean> {
+  try {
+    const r = await client().fetch(`${ENDPOINT}/${key}`, {
+      method: "PUT", body, headers: { "Content-Type": contentType, "X-Amz-Content-Sha256": "UNSIGNED-PAYLOAD" },
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Next 16 `proxy` (formerly middleware): refreshes the session cookie on every
 // request and sends signed-out visitors to the sign-in page.
-const PUBLIC = ["/login", "/auth", "/signup", "/brand", "/api/razorpay"];
+const PUBLIC = ["/login", "/auth", "/signup", "/brand", "/api/razorpay", "/careers"];
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
 function cookieDomain(host: string | null): string | undefined {
