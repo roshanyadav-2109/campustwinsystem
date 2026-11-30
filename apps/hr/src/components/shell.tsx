@@ -5,6 +5,8 @@ import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
 import { NAV } from "@/lib/nav";
+import { Bell } from "@/components/bell";
+import { HelpLink } from "@/components/help-link";
 
 const PREVIEW = process.env.NEXT_PUBLIC_HR_PREVIEW === "1";
 
@@ -39,6 +41,8 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           ) : (
             <span className="hidden truncate text-[13px] text-white/60 sm:inline">Eternity HR</span>
           )}
+          <Bell ctx={ctx} />
+          <HelpLink />
           <details className="relative">
             <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10">
               <span className="max-w-[180px] truncate">{ctx.email ?? "Account"}</span>

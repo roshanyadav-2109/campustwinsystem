@@ -52,6 +52,10 @@ export const NAV: NavEntry[] = [
   { href: "/reports", icon: "overview", label: "Reports", show: (c) => hrEditor(c) || c.canSeePay || c.isOwner },
   { href: "/notifications", icon: "announcements", label: "Notifications", show: () => true },
   { href: "/help", icon: "info", label: "Help", show: () => true },
+  // Phase 7
+  { href: "/reports", icon: "overview", label: "Reports", show: (c) => hrEditor(c) || c.canSeePay || c.isOwner },
+  { href: "/notifications", icon: "announcements", label: "Notifications", show: () => true },
+  { href: "/help", icon: "info", label: "Help", show: () => true },
   // Phase 0
   { href: "/settings", icon: "access", label: "Settings", show: (c) => c.isAdmin },
   { href: "/console", icon: "pulse", label: "Eternity console", show: (c) => c.billing.platformOwner },
