@@ -1,4 +1,5 @@
 import { guardTab } from "@/lib/access";
+import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
@@ -9,6 +10,15 @@ import { SupportAccess, type SupportInfo } from "@/components/settings/support-a
 export default async function SupportAccessPage() {
   const denied = await guardTab("/dashboard/settings/support");
   if (denied) return denied;
+  // CampusTwin Support working here (0273) never manages its own access
+  if ((await getSession())?.support) {
+    return (
+      <div>
+        <PageHeader title="Support access" />
+        <EmptyState art="no-access" title="Only the institution manages support access" hint="The Head or the ERP coordinator gives, extends or withdraws CampusTwin Support access. Ask them if you need more time." />
+      </div>
+    );
+  }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("support_access_info" as never);
   if (error || !data) {
