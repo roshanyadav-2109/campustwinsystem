@@ -4,6 +4,7 @@ import { NavLink } from "@/components/nav-link";
 import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
+import { NAV, GROUP_ORDER } from "@/lib/nav";
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -14,34 +15,27 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+const ROLE_NAME: Record<string, string> = { owner: "Account owner", finance_head: "Finance Head", accountant: "Accountant", cashier: "Cashier", approver: "Approver", auditor: "Auditor", viewer: "Viewer" };
+function roleLabel(ctx: Ctx) {
+  const names = ["owner", "finance_head", "accountant", "cashier", "approver", "auditor", "viewer"].filter((r) => ctx.roles.includes(r) && !(r === "viewer" && ctx.roles.length > 1)).map((r) => ROLE_NAME[r]);
+  return names.length ? names.join(", ") : ctx.role === "admin" ? "Finance admin" : ctx.role === "accountant" ? "Accountant" : "Viewer";
+}
+
 // Black product bar, this product's own short sidebar, and the work area.
 export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
+  const visible = NAV.filter((e) => e.show(ctx));
   const nav = (
     <>
       <div className="flex gap-1 lg:block"><NavLink href="/home" icon="home" label="Home" exact /></div>
-      {ctx.setUp && (
-        <>
-          <Group label="Money in">
-            <NavLink href="/sales" icon="exams" label="Invoices" />
-            <NavLink href="/receipts" icon="admissions" label="Receipts" />
+      {GROUP_ORDER.map((g) => {
+        const items = visible.filter((e) => e.group === g);
+        if (!items.length) return null;
+        return (
+          <Group key={g} label={g}>
+            {items.map((e) => <NavLink key={e.href} href={e.href} icon={e.icon} label={e.label} exact={e.exact} />)}
           </Group>
-          <Group label="Money out">
-            <NavLink href="/purchases" icon="fees" label="Bills" />
-            <NavLink href="/payments" icon="sign-out" label="Payments" />
-          </Group>
-          <Group label="Books">
-            <NavLink href="/journal" icon="classes" label="Journal entries" />
-            <NavLink href="/parties" icon="team" label="Customers and vendors" />
-            <NavLink href="/accounts" icon="library" label="Chart of accounts" />
-            <NavLink href="/reports" icon="overview" label="Reports" />
-          </Group>
-          {ctx.isAdmin && (
-            <Group label="Organisation">
-              <NavLink href="/settings" icon="settings" label="Settings" />
-            </Group>
-          )}
-        </>
-      )}
+        );
+      })}
     </>
   );
 
@@ -70,7 +64,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
               <Icon name="chevron-down" size={14} />
             </summary>
             <div className="absolute right-0 mt-1 w-52 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
-              <p className="px-3 py-2 text-[12px] text-cx-muted">Your role: {ctx.role === "admin" ? "Finance admin" : ctx.role === "accountant" ? "Accountant" : "Viewer"}</p>
+              <p className="px-3 py-2 text-[12px] text-cx-muted">Your role: {roleLabel(ctx)}</p>
               <form action="/auth/signout" method="post">
                 <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">
                   <Icon name="sign-out" size={16} /> Sign out

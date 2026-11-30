@@ -1,0 +1,44 @@
+import type { Ctx } from "@/lib/context";
+import type { IconName } from "@/components/icons";
+import { navB } from "@/lib/nav-b";
+import { navC } from "@/lib/nav-c";
+import { navD } from "@/lib/nav-d";
+import { navE } from "@/lib/nav-e";
+import { navF } from "@/lib/nav-f";
+
+// The sidebar. Package A owns this file; every other package puts its own lines in src/lib/nav-<pkg>.ts (an array of
+// NavEntry, empty until the package adds lines). A line shows when `show` says so for the signed-in person.
+// `group` decides the heading; order inside a group is the order here (A's lines first, then B, C, D, E, F).
+// The same href listed twice shows once (the first wins), so a package can take over a line A listed.
+export type NavGroup = "Money in" | "Money out" | "Books" | "Fees" | "Banking" | "Tax" | "Assets and budgets" | "Reports" | "Organisation";
+export type NavEntry = { href: string; icon: IconName; label: string; group: NavGroup; exact?: boolean; show: (c: Ctx) => boolean };
+
+export const GROUP_ORDER: NavGroup[] = ["Money in", "Money out", "Books", "Fees", "Banking", "Tax", "Assets and budgets", "Reports", "Organisation"];
+
+const books = (c: Ctx) => c.setUp && c.hasAny(["finance_head", "accountant", "approver", "auditor", "viewer"]);
+
+const coreNav: NavEntry[] = [
+  { href: "/sales", icon: "exams", label: "Invoices", group: "Money in", show: books },
+  { href: "/receipts", icon: "admissions", label: "Receipts", group: "Money in", show: books },
+  { href: "/purchases", icon: "fees", label: "Bills", group: "Money out", show: books },
+  { href: "/payments", icon: "sign-out", label: "Payments", group: "Money out", show: books },
+  { href: "/journal", icon: "classes", label: "Journal entries", group: "Books", show: books },
+  { href: "/parties", icon: "team", label: "Customers and vendors", group: "Books", show: books },
+  { href: "/accounts", icon: "library", label: "Chart of accounts", group: "Books", show: books },
+  { href: "/reports", icon: "overview", label: "Reports", group: "Reports", show: books },
+];
+
+// Package A's own lines (approvals, audit trail, settings) come last in their group.
+const tailNav: NavEntry[] = [
+  { href: "/approvals", icon: "admins", label: "Approvals", group: "Organisation", show: (c) => c.setUp && c.hasAny(["approver", "finance_head", "accountant", "owner"]) },
+  { href: "/audit", icon: "access", label: "Audit trail", group: "Organisation", show: (c) => c.hasAny(["owner", "finance_head", "auditor"]) },
+  { href: "/devices", icon: "pulse", label: "My devices", group: "Organisation", show: () => true },
+  { href: "/settings", icon: "settings", label: "Settings", group: "Organisation", show: (c) => c.hasAny(["owner", "finance_head"]) },
+  { href: "/console", icon: "pulse", label: "Eternity console", group: "Organisation", show: (c) => c.billing.platformOwner },
+];
+
+export const NAV: NavEntry[] = (() => {
+  const seen = new Set<string>();
+  return [...coreNav, ...navB, ...navC, ...navD, ...navE, ...navF, ...tailNav].filter((e) => !seen.has(e.href) && !!seen.add(e.href));
+})();
+
