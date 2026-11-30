@@ -32,6 +32,9 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/question-papers", icon: ReportIcon, labelKey: "nav.questionPapers", roles: ["subject_teacher", "class_teacher", "principal", "office"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff", "confidential", "moderator"] },
   { href: "/dashboard/invigilation", icon: ReportIcon, labelKey: "nav.invigilation", roles: ["subject_teacher", "class_teacher"], group: "academics", editions: ["college", "university"], types: ["exam_centre", "exams_head", "exams_deputy", "exams_staff"] },
   { href: "/dashboard/transcripts", icon: ReportIcon, labelKey: "nav.transcripts", roles: ["office", "principal"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff"] },
+  // accreditation (0270): the IQAC, the head, a Registrar where the head ticked it; teachers write their courses' outcomes
+  { href: "/dashboard/accreditation", icon: ReportIcon, labelKey: "nav.accreditation", roles: ["principal"], group: "academics", editions: ["college", "university"], types: ["accreditation"] },
+  { href: "/dashboard/outcomes", icon: ReportIcon, labelKey: "nav.courseOutcomes", roles: ["subject_teacher", "class_teacher"], group: "academics", editions: ["college", "university"] },
   { href: "/dashboard/returns", icon: ReportIcon, labelKey: "nav.returns", roles: ["office", "principal"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy"] },
   { href: "/dashboard/results", icon: ReportIcon, labelKey: "nav.results", roles: ["class_teacher", "principal", "office", "student", "guardian"], group: "academics", editions: ["college", "university"] , types: ["dean", "dept_head", "programme_coord", "exams_head", "exams_deputy", "exams_staff"] },
   // Exam timetable and admit cards (hall tickets in colleges: registered courses only)

@@ -80,5 +80,5 @@ export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTri
   // a teacher who also holds a position: the position's pages under their own heading
   const duties = (role === "subject_teacher" || role === "class_teacher") && types.some((t) => t !== "faculty");
   // exam duties (invigilation, scripts, papers) sit with the other position pages, not with teaching
-  return { hide, duties, dutyPages: duties ? EXAM_OPS : undefined, rename };
+  return { hide, duties, dutyPages: duties ? [...EXAM_OPS, "/dashboard/accreditation"] : undefined, rename };
 }

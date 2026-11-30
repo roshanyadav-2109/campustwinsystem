@@ -81,6 +81,8 @@ export const SPECS = [
   newStaff(MER, m("librarian"), "Ms. Lakshmi Iyer", "support", [{ title: "Librarian" }]),
   newStaff(MER, m("transport"), "Mr. Girish Hegde", "transport", [{ title: "Transport Manager" }]),
   newStaff(MER, m("erp"), "Ms. Anjali Rao", "support", [{ title: "ERP Coordinator" }]),
+  // the IQAC coordinator (0270): NAAC / NBA / NIRF data and outcome-based education
+  newStaff(MER, m("iqac"), "Dr. Kavya Menon", "support", [{ title: "IQAC Coordinator" }]),
   { kind: "student", school: MER, email: m("student"), studentId: 3108 },
   { kind: "guardian", school: MER, email: m("parent"), guardianId: 2873 },
 ];

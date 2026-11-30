@@ -7,6 +7,7 @@ import { DashHeader, AnnouncementsPanel, EventsPanel } from "@/components/dashbo
 import { TransportHeadPanel } from "@/components/dashboards/transport-head-panel";
 import { DepartmentPanel } from "@/components/dashboards/department-panel";
 import { isScopedLead } from "@/lib/roles";
+import { AccreditationPanel } from "@/components/accreditation/accreditation-panel";
 import {
   AffairsPanel, CoePanel, FinancePanel, HeadPanel, LibrarianPanel, MenteesPanel, PanelSkeleton, RegistrarPanel, TodayStrip, WardenPanel,
 } from "@/components/dashboards/higher-ed/panels";
@@ -32,6 +33,7 @@ export async function HigherEdDashboard({ session }: { session: Session }) {
       {has("hostel") && <Part><WardenPanel /></Part>}
       {has("transport_head") && <Part><TransportHeadPanel /></Part>}
       {has("librarian") && <Part><LibrarianPanel /></Part>}
+      {has("accreditation") && <Part><AccreditationPanel /></Part>}
     </>
   );
 

@@ -1,0 +1,32 @@
+import { guardTab } from "@/lib/access";
+import { getSession } from "@/lib/session";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty";
+import { createClient } from "@/lib/supabase/server";
+import { AccreditationTabs, type Summary } from "@/components/accreditation/accreditation-tabs";
+
+// Accreditation (0270): NAAC by criterion, NBA outcomes and attainment, the NIRF data sheet, and course outcomes.
+// The IQAC, the head (and a Registrar where the head ticked it) work here; governing, deputy heads and deans read.
+export default async function AccreditationPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const denied = await guardTab("/dashboard/accreditation");
+  if (denied) return denied;
+  const session = await getSession();
+  if (!session) return null;
+  if (!session.school.higherEd) return <EmptyState art="no-results" title="Accreditation is for colleges and universities" hint="Schools don't need NAAC, NBA or NIRF reports." />;
+  const supabase = await createClient();
+  const [{ data: summary }, { data: progs }, { data: courses }, sp] = await Promise.all([
+    supabase.rpc("accreditation_summary" as never),
+    supabase.from("programme" as never).select("id, code, name").order("code"),
+    supabase.from("course" as never).select("id, code, name").order("code").limit(1000),
+    searchParams,
+  ]);
+  if (!summary) return <EmptyState art="no-results" title="You don't have access to this page" hint="Accreditation is run by the IQAC coordinator. Ask the head of the institution to give you the IQAC title (see Who to contact)." />;
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Accreditation" description="NAAC, NBA and NIRF data from what CampusTwin already holds, what is still missing, and outcome-based education (PO, CO and attainment)." />
+      <AccreditationTabs summary={summary as unknown as Summary} initial={sp.tab} isHead={session.isHead}
+        programmes={((progs ?? []) as unknown as { id: number; code: string; name: string }[]).map((p) => ({ id: p.id, label: `${p.code} ${p.name}` }))}
+        courses={((courses ?? []) as unknown as { id: number; code: string; name: string }[]).map((c) => ({ id: c.id, label: `${c.code} ${c.name}` }))} />
+    </div>
+  );
+}

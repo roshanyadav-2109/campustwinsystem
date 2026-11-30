@@ -87,6 +87,7 @@ const MERIDIAN: DemoAccount[] = [
   { email: M("dean"), label: "Dean", group: "Academic" },
   { email: M("hod"), label: "Head of Department", group: "Academic" },
   { email: M("progcoord"), label: "Programme Coordinator", group: "Academic" },
+  { email: M("iqac"), label: "IQAC Coordinator", group: "Academic", note: "NAAC, NBA, NIRF and course outcomes" },
   { email: M("professor"), label: "Professor (faculty)", group: "Academic" },
   { email: M("classadvisor"), label: "Class Advisor", group: "Academic" },
   { email: M("mentor"), label: "Mentor", group: "Academic", note: "Has mentees" },

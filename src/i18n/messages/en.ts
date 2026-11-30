@@ -35,6 +35,8 @@ const en = {
   nav: {
     transcripts: "Transcripts",
     returns: "Govt returns (AISHE/NAAC)",
+    accreditation: "Accreditation (NAAC/NBA/NIRF)",
+    courseOutcomes: "Course outcomes",
     invigilation: "My invigilation duties",
     examCell: "Exam cell",
     seating: "Seating and invigilation",
