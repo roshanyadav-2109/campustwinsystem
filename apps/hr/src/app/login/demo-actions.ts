@@ -1,0 +1,20 @@
+"use server";
+import { createClient } from "@/lib/supabase";
+import { serviceClient } from "@/lib/service";
+import { demoEmail } from "@/lib/demo";
+import type { ActionResult } from "@/components/action-form";
+
+// Sign in as one of the demo logins without typing a password. The password is a
+// deployment secret and never reaches the browser; the browser sends only the role key.
+export async function demoSignIn(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const password = process.env.HR_DEMO_PASSWORD;
+  const email = demoEmail(String(form.get("role") ?? ""));
+  if (!password || !email) return { error: "The demo is not available here." };
+  // the account must be one of the demo organisation's logins
+  const { data: ok } = await serviceClient("hr").rpc("demo_login_ok" as never, { p_email: email } as never);
+  if (ok !== true) return { error: "The demo is not available right now. Please try again later." };
+  const db = await createClient();
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  if (error) return { error: "The demo could not sign you in. Please try again later." };
+  return { go: "/home" };
+}
