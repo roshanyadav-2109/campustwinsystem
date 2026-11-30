@@ -24,7 +24,9 @@ export default async function TeamCalendar({ searchParams }: { searchParams: Pro
   for (const r of leave.data ?? []) cell.set(`${r.employee_id}|${r.day}`, { code: r.leave_code, status: r.status, fraction: Number(r.fraction) });
   const holiday = new Map((hol.data ?? []).map((h) => [h.day, h.name]));
   // Only people the caller approves for, or themselves, are in the leave rows; list them all, so gaps are visible.
-  const shown = isAdmin || isManager ? (people.data ?? []) : (people.data ?? []).filter((p) => (leave.data ?? []).some((r) => r.employee_id === p.id));
+  const withLeave = new Set((leave.data ?? []).map((r) => r.employee_id));
+  const shown = (people.data ?? []).filter((p) => withLeave.has(p.id));
+  const quiet = (isAdmin || isManager ? (people.data ?? []).length : withLeave.size) - shown.length;
   const awayList = away.data ?? [];
 
   return (
@@ -81,9 +83,9 @@ export default async function TeamCalendar({ searchParams }: { searchParams: Pro
               </tbody>
             </table>
           </div>
-        ) : <Empty>No team members to show.</Empty>}
+        ) : <Empty>Nobody on your team has leave this month.</Empty>}
       </Section>
-      <p className="mt-3 text-[12.5px] text-cx-muted">Dark = approved leave, outlined = waiting for approval. Shaded columns are Sundays and holidays.</p>
+      <p className="mt-3 text-[12.5px] text-cx-muted">{quiet > 0 ? `${quiet} other ${quiet === 1 ? "person has" : "people have"} no leave this month. ` : ""}Dark = approved leave, outlined = waiting for approval. Shaded columns are Sundays and holidays.</p>
     </div>
   );
 }

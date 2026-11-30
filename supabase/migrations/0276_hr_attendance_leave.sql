@@ -1243,6 +1243,18 @@ end $g$;
 grant execute on function hr.check_in(uuid), hr.check_out(uuid), hr.decide_leave(bigint, boolean, text),
   hr.cancel_leave(bigint), hr.allocate_year(uuid, int) to authenticated, service_role;
 
+-- Read-only accounts (trial or plan ended) cannot change anything here either.
+do $w$
+declare t text;
+begin
+  if to_regprocedure('hr.attach_write_guard(regclass)') is not null then
+    foreach t in array array['holiday_calendar', 'employee_work', 'shift', 'shift_assignment', 'roster_entry', 'device_import', 'punch',
+                             'qr_point', 'regularisation', 'leave_day', 'comp_off', 'approver_delegate', 'approval_setting'] loop
+      perform hr.attach_write_guard(format('hr.%I', t)::regclass);
+    end loop;
+  end if;
+end $w$;
+
 -- New links to employees, calendars and shifts are checked when the change is saved.
 do $fix$
 declare c record;
@@ -1258,3 +1270,5 @@ begin
 end $fix$;
 
 commit;
+
+notify pgrst, 'reload schema';

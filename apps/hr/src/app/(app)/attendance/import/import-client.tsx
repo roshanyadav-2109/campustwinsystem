@@ -44,7 +44,7 @@ function parseStamp(dateStr: string, timeStr: string, order: Order): string | nu
   if (!dm) return null;
   const [a, b, c] = [Number(dm[1]), Number(dm[2]), Number(dm[3])];
   let y: number, mo: number, d: number;
-  if (order === "ymd") { y = a; mo = b; d = c; } else if (order === "mdy") { mo = a; d = b; y = c; } else { d = a; mo = b; y = c; }
+  if (order === "ymd" || dm[1].length === 4) { y = a; mo = b; d = c; } else if (order === "mdy") { mo = a; d = b; y = c; } else { d = a; mo = b; y = c; }
   if (y < 100) y += 2000;
   const tm = /(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?/.exec(timeStr);
   if (!tm) return null;

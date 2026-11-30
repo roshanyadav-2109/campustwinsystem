@@ -60,8 +60,8 @@ export default async function Holidays({ searchParams }: { searchParams: Promise
             <ActionForm action={addCalendarHolidays} reset className="space-y-3">
               <div>
                 <label htmlFor="hc" className={labelCls}>Calendar</label>
-                <select id="hc" name="calendar_id" required className={inputCls} defaultValue={calendars[0]?.id ?? ""}>
-                  {calendars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                <select id="hc" name="calendar_id" required className={inputCls} defaultValue={calendars[0]?.id ?? "default"}>
+                  {calendars.length ? calendars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>) : <option value="default">Default calendar</option>}
                 </select>
               </div>
               <div>

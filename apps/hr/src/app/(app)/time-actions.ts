@@ -136,7 +136,7 @@ export async function saveShift(_: ActionResult, f: FormData): Promise<ActionRes
   const wantDefault = f.get("is_default") === "on";
   const row = {
     org_id: org.id, name, start_time: start, end_time: end, grace_minutes: grace,
-    half_day_minutes: Math.round(half * 60), full_day_minutes: Math.round(full * 60), week_offs, active: f.get("active") !== "0",
+    half_day_minutes: Math.round(half * 60), full_day_minutes: Math.round(full * 60), week_offs, active: id ? f.get("active") === "1" : true,
     is_default: wantDefault,
   };
   if (wantDefault) {
@@ -326,7 +326,8 @@ export async function addCalendar(_: ActionResult, f: FormData): Promise<ActionR
   if (!isAdmin) return { error: "Only HR admins can change holidays." };
   const name = str(f, "name");
   if (!name || name.length > 80) return { error: "Add a name for the calendar." };
-  const { error } = await db.from("holiday_calendar").insert({ org_id: org.id, name, location_id: intOrNull(str(f, "location_id")) });
+  const { count } = await db.from("holiday_calendar").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("is_default", true);
+  const { error } = await db.from("holiday_calendar").insert({ org_id: org.id, name, location_id: intOrNull(str(f, "location_id")), is_default: !count });
   return error ? fail(error) : done("Calendar added.");
 }
 
@@ -342,7 +343,12 @@ export async function removeCalendar(_: ActionResult, f: FormData): Promise<Acti
 export async function addCalendarHolidays(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
   if (!isAdmin) return { error: "Only HR admins can change holidays." };
-  const calendar = intOrNull(str(f, "calendar_id"));
+  let calendar = intOrNull(str(f, "calendar_id"));
+  if (!calendar && str(f, "calendar_id") === "default") {
+    // A new organisation has no calendar yet: make the default one.
+    const found = await db.from("holiday_calendar").select("id").eq("org_id", org.id).eq("is_default", true).maybeSingle();
+    calendar = found.data?.id ?? (await db.from("holiday_calendar").insert({ org_id: org.id, name: "Default", is_default: true }).select("id").single()).data?.id ?? null;
+  }
   if (!calendar) return { error: "Choose a calendar." };
   // One holiday per line: "2026-08-15 Independence Day". A line that does not fit stops the save.
   const lines = str(f, "lines").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);

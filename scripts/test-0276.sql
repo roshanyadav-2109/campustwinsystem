@@ -4,6 +4,8 @@
 -- payroll reads. Acts as real logins inside one transaction.
 -- Run through scripts/dry-run.py with the migration (it rolls back), or after
 -- the migration is applied. Any failure raises 'FAIL ...'. Ends with a notice.
+begin;
+
 create or replace function pg_temp.denied(p_sql text) returns boolean language plpgsql as $$
 begin
   execute p_sql;
@@ -471,6 +473,21 @@ begin
   end;
   reset role;
 
+  -- a read-only organisation (plan ended) cannot change attendance, shifts or requests
+  update core.subscription set status = 'paused' where org_id = o1 and product_code = 'hr';
+  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  if pg_temp.denied(format($f$select hr.request_regularisation(%L, %L, null, null, 'present', 'read-only check')$f$, o1, y - 4)) is not true then
+    raise exception 'FAIL 24: a fix was filed in a read-only organisation';
+  end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  if pg_temp.denied(format('insert into hr.shift (org_id, name) values (%L, %L)', o1, 'Late shift')) is not true then raise exception 'FAIL 24: shift added in a read-only organisation'; end if;
+  if pg_temp.denied(format('select hr.run_accrual(%L)', o1)) is not true then raise exception 'FAIL 24: accrual ran in a read-only organisation'; end if;
+  reset role;
+  update core.subscription set status = 'active' where org_id = o1 and product_code = 'hr';
+
   -- with no shift, week-offs come from the organisation's settings (here Saturday), else Sunday
   insert into hr.employee (org_id, code, full_name, date_of_joining) values (o2, 'S1', 'Settings Person', '2024-01-01') returning id into n;
   select plan into txt from hr.day_plan(o2, '2026-03-07', '2026-03-07', n);   -- a Saturday
@@ -496,3 +513,5 @@ begin
 
   raise notice 'HR_0276_TEST_PASSED';
 end $$;
+
+rollback;
