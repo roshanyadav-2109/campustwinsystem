@@ -10,6 +10,7 @@ import { EmployeeFields } from "@/components/employee-fields";
 import { Avatar } from "@/components/people/avatar";
 import { PhotoUpload } from "@/components/people/photo-upload";
 import { LoginAccess } from "@/components/people/login-access";
+import { DeviceAdmin } from "./device-admin";
 import { adjustLeave } from "../actions";
 import { saveEmployee, savePersonal } from "../people-actions";
 import { StatutoryTab, FamilyTab, QualificationsTab, ServiceTab, DocumentsTab, LettersTab } from "./record-tabs";
@@ -65,7 +66,7 @@ export async function EmployeeRecord({ employeeId, tab: wanted, self, added }: {
           {(canEdit || isSelf) && <PhotoUpload employeeId={e.id} has={!!e.photo_key} />}
         </div>
       )}
-      {(ctx.isHrHead || ctx.isOwner) && !isSelf && !self && e.user_id && <LoginAccess employeeId={e.id} />}
+      {(ctx.isHrHead || ctx.isOwner) && !isSelf && !self && e.user_id && <><LoginAccess employeeId={e.id} /><DeviceAdmin ctx={ctx} employeeId={e.id} /></>}
       {added && <p role="status" className="mb-3 text-[13.5px] text-cx-ok">Employee added.{e.user_id ? " Their login is linked, so they can open HR now." : e.email ? " They can open HR once they sign in with this email." : ""}</p>}
 
       {tabs.length > 1 && (

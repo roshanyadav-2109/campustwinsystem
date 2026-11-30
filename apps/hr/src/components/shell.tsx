@@ -49,6 +49,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
               <Icon name="chevron-down" size={14} />
             </summary>
             <div className="absolute right-0 mt-1 w-48 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+              <Link href="/devices" className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">My devices</Link>
               <form action="/auth/signout" method="post">
                 <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">
                   <Icon name="sign-out" size={16} /> Sign out

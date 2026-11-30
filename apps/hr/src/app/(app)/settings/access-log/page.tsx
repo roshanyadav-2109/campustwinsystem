@@ -15,7 +15,7 @@ const PAGE = 50;
 type Ev = {
   id: number; at: string; actor_name: string | null; kind: string; action: string | null; entity: string | null;
   entity_id: string | null; label: string | null; diff: Record<string, [string, string]> | null; detail: Record<string, unknown> | null;
-  ip: string | null; ua: string | null;
+  ip: string | null; ua: string | null; device: string | null;
 };
 
 const when = (ts: string) => new Date(ts).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
@@ -38,7 +38,7 @@ export default async function AccessLog({ searchParams }: { searchParams: Promis
   const before = /^\d+$/.test(sp.before ?? "") ? Number(sp.before) : null;
 
   let query = loose(ctx.db).from("access_event")
-    .select("id, at, actor_name, kind, action, entity, entity_id, label, diff, detail, ip, ua")
+    .select("id, at, actor_name, kind, action, entity, entity_id, label, diff, detail, ip, ua, device")
     .eq("org_id", ctx.org.id).order("id", { ascending: false }).limit(PAGE + 1);
   if (kind) query = query.eq("kind", kind);
   if (q) query = query.or(`label.ilike.%${q.replace(/[%,()]/g, " ")}%,actor_name.ilike.%${q.replace(/[%,()]/g, " ")}%`);
@@ -63,7 +63,7 @@ export default async function AccessLog({ searchParams }: { searchParams: Promis
           {shown.map((e) => (
             <tr key={e.id}>
               <td className={`${td} whitespace-nowrap`}>{when(e.at)}</td>
-              <td className={td}>{e.actor_name ?? "System"}<span className="block text-[12px] text-cx-faint">{[e.ua, e.ip].filter(Boolean).join(" · ")}</span></td>
+              <td className={td}>{e.actor_name ?? "System"}<span className="block text-[12px] text-cx-faint">{[e.device ? `Computer: ${e.device}` : null, e.ua, e.ip ? `IP ${e.ip}` : null].filter(Boolean).join(" · ")}</span></td>
               <td className={td}><span className="text-cx-text">{what(e)}</span><span className="block text-[12px] text-cx-faint">{KIND_LABEL[e.kind]}</span></td>
               <td className={`${td} text-[12.5px]`}>
                 {e.diff ? Object.entries(e.diff).slice(0, 6).map(([k, [from, to]]) => (
