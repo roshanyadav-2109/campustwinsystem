@@ -55,7 +55,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   // Twin is staff-only until asking is switched on; students and parents get it then.
   { href: "/dashboard/twin", icon: AnnounceIcon, labelKey: "nav.twin", roles: ALL.filter((r) => r !== "student" && r !== "guardian"), group: "campus" },
   // TALK: the college or university community forum (schools have none; no parents)
-  { href: "/dashboard/talk", icon: AnnounceIcon, labelKey: "nav.talk", roles: ["student", "subject_teacher", "class_teacher", "principal", "office", "support"], group: "campus", editions: ["college", "university"], types: ["student_affairs"] },
+  { href: "/dashboard/talk", icon: AnnounceIcon, labelKey: "nav.talk", roles: ["student", "subject_teacher", "class_teacher", "principal"], group: "campus", editions: ["college", "university"], types: ["student_affairs", "head", "deputy_head", "dean", "dept_head", "programme_coord", "faculty", "advisor"] },
   { href: "/dashboard/announcements", icon: AnnounceIcon, labelKey: "nav.announcements", roles: [...ALL, "support", "transport"], group: "campus" },
   { href: "/dashboard/forms", icon: HomeworkIcon, labelKey: "nav.forms", roles: [...ALL, "support"], group: "campus" },
   { href: "/dashboard/calendar", icon: CalendarIcon, labelKey: "nav.calendar", roles: [...ALL, "support", "transport"], group: "campus" },
