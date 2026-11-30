@@ -139,7 +139,7 @@ async function MainContent({ name, standing, att, session, today }: { name: stri
     ? ["/dashboard/courses", "/dashboard/schedule", "/dashboard/lectures", "/dashboard/homework", "/dashboard/tests", "/dashboard/results", "/dashboard/exam-timetable", "/dashboard/library"]
     : ["/dashboard/homework", "/dashboard/schedule", "/dashboard/attendance", "/dashboard/tests", "/dashboard/report-cards", "/dashboard/results", "/dashboard/exam-timetable", "/dashboard/library"];
   // college words for the same pages (as in the side menu)
-  const HE_LABEL: Record<string, string> = { "/dashboard/homework": "nav.assignments", "/dashboard/lectures": "nav.myAttendance" };
+  const HE_LABEL: Record<string, string> = { "/dashboard/homework": "nav.assignments", "/dashboard/lectures": "nav.attendanceTopics" };
   const picked = TOP.map((h) => allLinks.find((l) => l.href === h)).filter((l): l is (typeof allLinks)[number] => !!l);
   const links = (picked.length >= 4 ? picked : allLinks).slice(0, 8);
   // A distinct, lively colour per quick link.

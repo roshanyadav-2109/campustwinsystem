@@ -8,19 +8,32 @@ import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { LectureMarker, AttendanceShortage, MyAttendance, type AttRow } from "@/components/courses/lectures";
 import { PartsTable, MyCorrections, CorrectionsInbox, PartsSetup, SubjectRules, type PartRow, type Absence, type Correction } from "@/components/courses/attendance-parts";
 import { isExamsDept } from "@/lib/roles";
+import { LessonsView } from "@/components/lessons/lessons-view";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+// A college student's "Attendance and topics": one menu item, attendance first, topics a click away.
+function StudentTabs({ tab }: { tab: "attendance" | "topics" }) {
+  const cls = (on: boolean) => `rounded-sm border px-3 py-1.5 text-[13px] font-medium ${on ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`;
+  return (<nav aria-label="Attendance and topics" className="flex gap-1.5">
+    <Link href="/dashboard/lectures" aria-current={tab === "attendance" ? "page" : undefined} className={cls(tab === "attendance")}>Attendance</Link>
+    <Link href="/dashboard/lectures?tab=topics" aria-current={tab === "topics" ? "page" : undefined} className={cls(tab === "topics")}>Topics and materials</Link>
+  </nav>);
+}
 
 // Lecture attendance and the 75% rule (colleges and universities).
 export default async function LecturesPage({ searchParams }: { searchParams: SP }) {
   const denied = await guardTab("/dashboard/lectures");
   if (denied) return denied;
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
+  if (session?.role === "student" && one(sp.tab) === "topics")
+    return (<div className="space-y-4"><PageHeader title="Attendance and topics" description="What each lecture covered, the material shared, and how much of the syllabus is done." />
+      <StudentTabs tab="topics" /><LessonsView sp={sp} embedded /></div>);
   const supabase = await createClient();
   const { data: semData } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on").eq("is_current", true).maybeSingle();
   const sem = semData as unknown as { id: number; kind: string; starts_on: string; ends_on: string } | null;
-  if (!session || !year || !sem) return (<div><PageHeader title="Lectures" /><EmptyState art="nothing-yet" title="No current semester" hint="The office marks the current semester in Settings → Programmes and courses." /></div>);
+  if (!session || !year || !sem) return (<div className="space-y-4"><PageHeader title={session?.role === "student" ? "Attendance and topics" : "Lectures"} />{session?.role === "student" && <StudentTabs tab="attendance" />}<EmptyState art="nothing-yet" title="No current semester" hint="The office marks the current semester in Settings → Programmes and courses." /></div>);
   const { data: sch } = await supabase.from("school").select("attendance_minimum, attendance_lock_mode, attendance_edit_days" as "id").eq("id", session.schoolId).maybeSingle();
   const rules = sch as unknown as { attendance_minimum: number; attendance_lock_mode: string; attendance_edit_days: number } | null;
   const minimum = Number(rules?.attendance_minimum ?? 75);
@@ -46,7 +59,8 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     const names = Object.fromEntries(rows.map((r) => [r.subject_id, r.subject]));
     const abs = ((absData ?? []) as unknown as (Omit<Absence, "subject"> & { subject: { name: string } | null })[]).map((a) => ({ ...a, subject: a.subject?.name ?? null }));
     const sent = ((corrData ?? []) as unknown as (Omit<Correction, "subject"> & { subject: { name: string } | null })[]).map((c) => ({ ...c, subject: c.subject?.name ?? null }));
-    return (<div className="space-y-4"><PageHeader title="My attendance" description={`This semester, per course. At least ${minimum}% is needed to sit the exam unless a course says otherwise.`} />
+    return (<div className="space-y-4"><PageHeader title="Attendance and topics" description={`Attendance this semester, per course. At least ${minimum}% is needed to sit the exam unless a course says otherwise.`} />
+      <StudentTabs tab="attendance" />
       <MyAttendance rows={rows} minimum={minimum} waiting={waiting} />
       <PartsTable rows={(partsData ?? []) as unknown as PartRow[]} names={names} minimum={minimum} />
       <MyCorrections studentId={session.studentId} absences={abs} sent={sent} /></div>);

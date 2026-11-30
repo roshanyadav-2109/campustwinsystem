@@ -70,10 +70,10 @@ export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTri
   if (role === "student" || role === "guardian") hide.push("/dashboard/progress");
   if (role === "guardian") hide.push("/dashboard/courses");
   if (role === "student") {
-    // per-course attendance (what exam eligibility counts) is "My attendance"; the day register is a school idea
-    hide.push("/dashboard/attendance");
-    rename["/dashboard/lectures"] = "nav.myAttendance";
-    rename["/dashboard/lessons"] = "nav.topicsMaterials";
+    // per-course attendance (what exam eligibility counts) and the topics covered share one page, "Attendance and topics"
+    // (attendance first, topics a tab away); the day register is a school idea
+    hide.push("/dashboard/attendance", "/dashboard/lessons");
+    rename["/dashboard/lectures"] = "nav.attendanceTopics";
   }
   if (role === "student" || role === "subject_teacher" || role === "class_teacher" || role === "principal") rename["/dashboard/homework"] = "nav.assignments";
 

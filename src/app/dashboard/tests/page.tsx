@@ -33,7 +33,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const lastOf = new Map(((lastAtt ?? []) as unknown as { test_id: number; attempt_id: number }[]).map((x) => [x.test_id, x.attempt_id]));
     return (
       <div className="space-y-4">
-        <PageHeader title="Tests" description="Tests and quizzes from your teachers. The time starts when you open a test; answers are saved as you choose them." />
+        <PageHeader title="Tests" description={`Tests and quizzes from your ${session.school.higherEd ? "faculty" : "teachers"}. The time starts when you open a test; answers are saved as you choose them.`} />
         <Card><CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No tests yet.</p> : (
           <table className="w-full text-[13px]"><tbody>{rows.map((t) => {
             const open = now >= new Date(t.opens_at).getTime() && now <= new Date(t.closes_at).getTime();

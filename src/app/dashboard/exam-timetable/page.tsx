@@ -83,7 +83,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Exam timetable" description={`Date sheets and admit cards for ${year.name}. Each paper creates its marks column in every section of the class.`} />
+      <PageHeader title="Exam timetable" description={session.school.higherEd ? `Exam timetables and hall tickets for ${year.name}. Each paper creates its marks column in every class section of the programme.` : `Date sheets and admit cards for ${year.name}. Each paper creates its marks column in every section of the class.`} />
       <div className="flex flex-wrap gap-1.5" role="navigation" aria-label="Choose an exam">
         {sessions.map((s) => (
           <Link key={s.id} href={`${PATH}?exam=${s.id}`}

@@ -39,7 +39,7 @@ export default async function FileSettingsPage({ searchParams }: { searchParams:
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Files and storage" description="Teachers attach files to homework and students hand in files. Choose where the files are kept, which kinds are allowed and how big they may be." />
+      <PageHeader title="Files and storage" description={`${session.school.higherEd ? "Faculty attach files to assignments" : "Teachers attach files to homework"} and students hand in files. Choose where the files are kept, which kinds are allowed and how big they may be.`} />
       {policy ? <FileSettings policy={policy} drive={drive} onedrive={onedrive} canStorage={roles.storage} canRules={roles.homework} ownerNote={ownerNote} note={note} /> : <p className="text-[14px] text-ink-500">File settings are not available.</p>}
       {roles.storage && <DriveInviteCard invites={keep.invites} connected={{ google: drive.connected, microsoft: onedrive.connected }} />}
       {keep.retention && <RetentionSettings retention={keep.retention} holds={keep.holds} due={keep.due} canEdit={roles.storage} />}

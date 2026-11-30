@@ -74,6 +74,7 @@ const en = {
     assignments: "Assignments",
     myAttendance: "My attendance",
     topicsMaterials: "Topics and materials",
+    attendanceTopics: "Attendance and topics",
     admissions: "Admissions",
     hr: "Staff leave",
     dashboard: "Dashboard",

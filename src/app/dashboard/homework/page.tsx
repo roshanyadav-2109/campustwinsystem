@@ -80,7 +80,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
 
     const section = await getStudentSection(studentId, year.id);
     if (!section) {
-      return (<div><PageHeader title={TITLE} />{switcher}<EmptyState title="No class this year" hint="Homework appears here once the student is placed in a class." /></div>);
+      return (<div><PageHeader title={TITLE} />{switcher}<EmptyState title="No class this year" hint={session.school.higherEd ? "Assignments appear here once the student is placed in a class section." : "Homework appears here once the student is placed in a class."} /></div>);
     }
 
     const list = await listHomework({ yearId: year.id, sectionIds: [section.id] });
@@ -130,11 +130,11 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
 
     return (
       <div>
-        <PageHeader title={TITLE} description={section.label ? `Class ${section.label}` : undefined} />
+        <PageHeader title={TITLE} description={section.label ? `${session.school.higherEd ? "Class section" : "Class"} ${section.label}` : undefined} />
         {switcher}
         {driveNote && <p className={`mb-4 text-[13px] font-medium ${driveNote.ok ? "text-up" : "text-down"}`} role="status">{driveNote.text}</p>}
         {!items.length ? (
-          <EmptyState title="No homework yet" hint="Homework set by your teachers will appear here." />
+          <EmptyState title={session.school.higherEd ? "No assignments yet" : "No homework yet"} hint={session.school.higherEd ? "Assignments set by your faculty will appear here." : "Homework set by your teachers will appear here."} />
         ) : (
           <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
             <section aria-labelledby="hw-todo">
@@ -168,7 +168,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     return (
       <div>
         <PageHeader title={TITLE} />
-        <EmptyState art="no-sections" title="No classes to show" hint={isAdmin ? "Classes and sections have not been set up for this year." : "You have not been allotted a class or subject this year. Ask the office to add your allotment."} />
+        <EmptyState art="no-sections" title={session.school.higherEd ? "No class sections to show" : "No classes to show"} hint={isAdmin ? (session.school.higherEd ? "Programmes and class sections have not been set up for this year." : "Classes and sections have not been set up for this year.") : "You have not been allotted a class or subject this year. Ask the office to add your allotment."} />
       </div>
     );
   }
@@ -334,15 +334,15 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     </Card>
   ) : (
     <Card>
-      <EmptyState title="No homework yet"
-        hint={isAdmin ? "Homework set by teachers will appear here." : "Use the form to set homework for one of your classes."} />
+      <EmptyState title={session.school.higherEd ? "No assignments yet" : "No homework yet"}
+        hint={session.school.higherEd ? (isAdmin ? "Assignments set by faculty will appear here." : "Use the form to set an assignment for one of your class sections.") : isAdmin ? "Homework set by teachers will appear here." : "Use the form to set homework for one of your classes."} />
     </Card>
   );
 
   if (isAdmin) {
     return (
       <div>
-        <PageHeader title={TITLE} description="Homework set across the school this year, with how many students have submitted." />
+        <PageHeader title={TITLE} description={session.school.higherEd ? "Assignments set across the institution this semester, with how many students have submitted." : "Homework set across the school this year, with how many students have submitted."} />
         {filters}
         {feed}
       </div>
@@ -356,7 +356,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
 
   return (
     <div>
-      <PageHeader title={TITLE} description="Set homework for your classes and check what students hand in." />
+      <PageHeader title={TITLE} description={session.school.higherEd ? "Set assignments for your class sections and check what students hand in." : "Set homework for your classes and check what students hand in."} />
       {filters}
       <div className="grid gap-5 lg:grid-cols-[1fr_360px] lg:items-start">
         {feed}
