@@ -22,13 +22,14 @@ export const NAV: NavEntry[] = [
   { href: "/letters", icon: "exams", label: "Letters", show: (c) => c.roles.includes("hr_head") || c.roles.includes("hr_exec") },
   // Phase 2
   { href: "/leave/team", icon: "team", label: "Team calendar", show: (c) => !!c.employeeId || approver(c) },
+  { href: "/leave/calendar", icon: "briefcase", label: "Calendar sync", show: (c) => !!c.employeeId || approver(c) },
   { href: "/attendance/shifts", icon: "attendance", label: "Shifts and punches", show: (c) => c.isAdmin },
   // Phase 3
   { href: "/payroll", icon: "classes", label: "Payroll", show: (c) => c.canSeePay || c.isOwner },
   { href: "/payslips", icon: "exams", label: "My payslips", show: (c) => !!c.employeeId },
   // Phase 4
-  { href: "/statutory", icon: "settings", label: "Statutory", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
   { href: "/payroll/accounting", icon: "fees", label: "Accounting link", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
+  { href: "/statutory", icon: "settings", label: "Statutory", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
   // Phase 5
   { href: "/claims", icon: "fees", label: "Claims", show: (c) => !!c.employeeId || approver(c) || c.canSeePay },
   { href: "/loans", icon: "briefcase", label: "Loans and advances", show: (c) => !!c.employeeId || c.canSeePay },
