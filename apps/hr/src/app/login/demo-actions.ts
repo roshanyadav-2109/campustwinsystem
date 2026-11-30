@@ -13,6 +13,10 @@ export async function demoSignIn(_: ActionResult, form: FormData): Promise<Actio
   // the account must be one of the demo organisation's logins
   const { data: ok } = await serviceClient("hr").rpc("demo_login_ok" as never, { p_email: email } as never);
   if (ok !== true) return { error: "The demo is not available right now. Please try again later." };
+  // Demo logins skip the second step. The mark is written here, on the server, and only for a login the database
+  // confirmed above; the browser never says who is a demo login.
+  const { data: flagged } = await serviceClient("hr").rpc("demo_flag" as never, { p_email: email } as never);
+  if (flagged !== true) return { error: "The demo is not available right now. Please try again later." };
   const db = await createClient();
   const { error } = await db.auth.signInWithPassword({ email, password });
   if (error) return { error: "The demo could not sign you in. Please try again later." };

@@ -30,6 +30,7 @@ export default async function SystemStatus() {
     ["Service key for the server", !!process.env.SUPABASE_SERVICE_ROLE_KEY, "Needed for sign-up, careers pages and the product page"],
     ["Online payments", razorpayOn(), "Off is normal until a payment account is opened; invoices are then marked paid by hand"],
     ["Google sign-in", process.env.HR_GOOGLE_SIGNIN === "1", "Optional"],
+    ["Microsoft sign-in", process.env.HR_MICROSOFT_SIGNIN === "1" && !!process.env.MS_CLIENT_ID, "Optional"],
   ];
 
   return (
@@ -40,7 +41,7 @@ export default async function SystemStatus() {
           <tr><td className={td}>Database</td><td className={td}><Status tone={h?.database ? "ok" : "bad"}>{h?.database ? "Reachable" : `Not reachable${error ? `: ${error.message}` : ""}`}</Status></td>
             <td className={td}>{h ? `${h.organisations} organisations, ${h.employees} employee records` : ""}</td></tr>
           {env.map(([name, on, note]) => (
-            <tr key={name}><td className={td}>{name}</td><td className={td}><Status tone={on ? "ok" : name === "Google sign-in" || name === "Online payments" ? "off" : "bad"}>{on ? "Configured" : "Not set"}</Status></td><td className={td}>{note}</td></tr>
+            <tr key={name}><td className={td}>{name}</td><td className={td}><Status tone={on ? "ok" : name === "Google sign-in" || name === "Microsoft sign-in" || name === "Online payments" ? "off" : "bad"}>{on ? "Configured" : "Not set"}</Status></td><td className={td}>{note}</td></tr>
           ))}
           <tr><td className={td}>Files waiting to be removed</td><td className={td}><Status tone={(h?.files_waiting_to_be_removed ?? 0) > 200 ? "warn" : "ok"}>{h?.files_waiting_to_be_removed ?? 0}</Status></td>
             <td className={td}>Removed from storage by the clean-up; a large number that keeps growing means the clean-up is stuck</td></tr>

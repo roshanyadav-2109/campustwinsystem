@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { loose } from "@/lib/loose";
+import { requireStrong } from "@/lib/strong";
 import { fmtDate } from "@/lib/format";
 import { inr, monthLabel } from "@/lib/payroll";
 import { btnGhost } from "@/components/ui";
@@ -15,7 +16,9 @@ type Slip = { payslip_id: number; month: string; gross: number; net: number; sta
 // A person who has left keeps their payslips and the settlement statement, read only. This page does not use
 // the organisation shell: after the last day the person is no longer an employee there.
 export default async function Former() {
-  const db = loose(await createClient());
+  const raw = await createClient();
+  await requireStrong((await raw.auth.getClaims()).data?.claims);
+  const db = loose(raw);
   const { data: orgs } = await db.rpc("former_orgs");
   const list = (orgs ?? []) as Org[];
   if (!list.length) redirect("/no-access");

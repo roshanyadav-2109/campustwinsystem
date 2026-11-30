@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase";
 import { GOOGLE_ON } from "@/lib/service";
 import { ORG_KINDS } from "@/lib/states";
 import { StateSelect } from "@/components/setup-forms";
-import { inputCls, labelCls, btnPrimary, linkCls } from "@/components/ui";
+import { inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { startSignup, createWhenSignedIn } from "./actions";
 
@@ -39,7 +39,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
                 <div>
                   <label htmlFor="email" className={labelCls}>Your work email</label>
                   <input id="email" name="email" type="email" autoComplete="email" required maxLength={200} className={inputCls} />
-                  <p className="mt-1 text-[12px] text-cx-faint">You will confirm it by signing in with Google using this email.</p>
+                  <p className="mt-1 text-[12px] text-cx-faint">Google and Microsoft confirm this email when you sign in with them.</p>
                 </div>
               )}
               <div>
@@ -59,10 +59,22 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
                   <StateSelect id="state" name="state" required />
                 </div>
               </div>
-              {!signedIn && !GOOGLE_ON() ? (
-                <p className="text-[13px] text-cx-muted">Sign-up is not open on this site yet.</p>
+              {signedIn ? (
+                <Submit className={`${btnPrimary} w-full`} pending="Creating">Create organisation</Submit>
               ) : (
-                <Submit className={`${btnPrimary} w-full`} pending={signedIn ? "Creating" : "Continuing"}>{signedIn ? "Create organisation" : "Continue with Google"}</Submit>
+                <div className="space-y-3">
+                  {GOOGLE_ON() && <button name="method" value="google" className={`${btnGhost} w-full`}>Continue with Google (recommended)</button>}
+                  {process.env.HR_MICROSOFT_SIGNIN === "1" && <button name="method" value="microsoft" className={`${btnGhost} w-full`}>Continue with Microsoft (recommended)</button>}
+                  <details className="rounded-md border border-cx-line p-3">
+                    <summary className="cursor-pointer text-[13px] font-medium text-cx-text-2">Or use an email and password</summary>
+                    <div className="mt-3 space-y-3">
+                      <div><label htmlFor="password" className={labelCls}>Password</label><input id="password" name="password" type="password" autoComplete="new-password" minLength={10} className={inputCls} /></div>
+                      <div><label htmlFor="again" className={labelCls}>Type it again</label><input id="again" name="again" type="password" autoComplete="new-password" minLength={10} className={inputCls} /></div>
+                      <p className="text-[12px] text-cx-faint">At least 10 characters. You will then set up a second step: a passkey (recommended) or an authenticator app.</p>
+                      <button name="method" value="password" className={`${btnPrimary} w-full`}>Create with a password</button>
+                    </div>
+                  </details>
+                </div>
               )}
             </ActionForm>
           </div>

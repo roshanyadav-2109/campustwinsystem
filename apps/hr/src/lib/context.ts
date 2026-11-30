@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { loose } from "@/lib/loose";
+import { requireStrong } from "@/lib/strong";
 
 export const ORG_COOKIE = "hr_org";
 
@@ -41,6 +42,8 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   const { data: claims } = await db.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (!userId) redirect("/login");
+  // second step done? (the proxy checks too; this covers every page, action, API and print route that reads the context)
+  await requireStrong(claims?.claims);
 
   const { data: list } = await loose(db).rpc("my_org_list");
   const orgs: Org[] = ((list ?? []) as { id: string; name: string }[]).map((r) => ({ id: r.id, name: r.name }));

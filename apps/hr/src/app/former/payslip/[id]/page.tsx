@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase";
+import { requireStrong } from "@/lib/strong";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
 import { inr, monthLabel } from "@/lib/payroll";
@@ -15,6 +16,7 @@ type Line = { code: string; label: string; kind: string; amount: number };
 export default async function FormerPayslip({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
+  await requireStrong((await (await createClient()).auth.getClaims()).data?.claims);
   const { data: p } = await loose(await createClient()).rpc("former_payslip_get", { p_payslip: Number(id) });
   if (!p) notFound();
   const s = p.snapshot as Record<string, string | null>;

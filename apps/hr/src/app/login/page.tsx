@@ -8,6 +8,12 @@ export const metadata = { title: "Sign in" };
 
 const ERRORS: Record<string, string> = {
   google_off: "Google sign-in is not available here yet. Use your email and password.",
+  microsoft_off: "Microsoft sign-in is not available here yet. Use Google, or your email and password.",
+  microsoft_failed: "Microsoft sign-in did not complete. Please try again.",
+  microsoft_cancelled: "Microsoft sign-in was cancelled.",
+  microsoft_expired: "That Microsoft sign-in took too long. Please try again.",
+  microsoft_unverified: "Microsoft could not confirm that email address. Use a work or school account, or Google.",
+  microsoft_not_registered: "This Microsoft account is not linked to any organisation yet. Ask your HR team to add your email, or start a free trial for your own organisation.",
   google_failed: "Google sign-in did not complete. Please try again.",
   google_not_registered: "This Google account is not linked to any organisation yet. Ask your HR team to add your email, or start a free trial for your own organisation.",
 };
@@ -15,6 +21,15 @@ const ERRORS: Record<string, string> = {
 // Google sign-in goes through the shared sign-in service, which signs people in
 // to the live platform; it is shown only when this app runs on the live platform.
 const GOOGLE = process.env.HR_GOOGLE_SIGNIN === "1";
+const MICROSOFT = process.env.HR_MICROSOFT_SIGNIN === "1";
+
+function MicrosoftMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 23 23" aria-hidden>
+      <path fill="#f35325" d="M1 1h10v10H1z" /><path fill="#81bc06" d="M12 1h10v10H12z" /><path fill="#05a6f0" d="M1 12h10v10H1z" /><path fill="#ffba08" d="M12 12h10v10H12z" />
+    </svg>
+  );
+}
 
 function GoogleMark() {
   return (
@@ -60,12 +75,20 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <p className="mb-6 mt-1 text-[14px] text-cx-muted">Attendance, leave and people for your organisation.</p>
           {problem && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">{problem}</p>}
           <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
-            {GOOGLE && (
+            {(GOOGLE || MICROSOFT) && (
               <>
-                <a href={`/auth/google/start?next=${encodeURIComponent(next)}`} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
-                  <GoogleMark /> Continue with Google
-                </a>
-                <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or<span className="h-px flex-1 bg-cx-line" /></div>
+                {GOOGLE && (
+                  <a href={`/auth/google/start?next=${encodeURIComponent(next)}`} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
+                    <GoogleMark /> Continue with Google
+                  </a>
+                )}
+                {MICROSOFT && (
+                  <a href={`/auth/microsoft/start?next=${encodeURIComponent(next)}`} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
+                    <MicrosoftMark /> Continue with Microsoft
+                  </a>
+                )}
+                <p className="text-[12px] leading-5 text-cx-faint">Recommended: Google and Microsoft accounts have their own 2-step verification.</p>
+                <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or use a password<span className="h-px flex-1 bg-cx-line" /></div>
               </>
             )}
             <LoginForm next={next} />
