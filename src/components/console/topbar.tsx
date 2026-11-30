@@ -32,6 +32,12 @@ export function TopBar({ owner, support = null }: { owner: string | null; suppor
             {!support && <Link href="/console/owners" className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-cx-text-2 transition-colors hover:bg-cx-raised hover:text-cx-text">
               <Icon name="team" size={16} className="text-cx-muted" />Team and access
             </Link>}
+            <a href="/devices" className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-cx-text-2 transition-colors hover:bg-cx-raised hover:text-cx-text">
+              <Icon name="access" size={16} className="text-cx-muted" />My devices
+            </a>
+            <a href="/fingerprint" className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-cx-text-2 transition-colors hover:bg-cx-raised hover:text-cx-text">
+              <Icon name="access" size={16} className="text-cx-muted" />Fingerprint sign-in
+            </a>
             <a href="/auth/signout" className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-cx-text-2 transition-colors hover:bg-cx-raised hover:text-cx-text">
               <Icon name="sign-out" size={16} className="text-cx-muted" />Sign out
             </a>

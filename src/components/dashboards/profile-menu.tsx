@@ -41,7 +41,11 @@ export function SignOutModal({
       <div className="relative z-10 flex max-h-[85vh] w-[92vw] flex-col items-center justify-center overflow-y-auto rounded-sm bg-surface p-6 text-center shadow-[var(--shadow-pop)] sm:h-[70vh] sm:w-[70vw] sm:p-8">
         <LogoutHuman />
         <p className="mt-6 t-h3 text-ink-900">{promptLabel}</p>
-        <div className="mt-7 flex flex-wrap justify-center gap-3">
+        <div className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[13px]">
+          <a href="/devices" className="text-ink-700 underline hover:text-ink-900">My devices</a>
+          <a href="/fingerprint" className="text-ink-700 underline hover:text-ink-900">Set up fingerprint sign-in</a>
+        </div>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
           <button
             type="button"
             disabled={leaving}

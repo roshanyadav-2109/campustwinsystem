@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/safe-next";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 import { talkHostLabel, talkLabelOf } from "@/lib/talk-host";
-import { SECOND_STEP_COOKIE, secondStepPending } from "@/lib/auth/two-step";
+import { DEVICE_OK_COOKIE, SECOND_STEP_COOKIE, decodeClaims, deviceOk, isDemo, secondStepPending } from "@/lib/auth/two-step";
 
 // Next 16 renamed `middleware` -> `proxy`. Runs before render: refreshes the
 // Supabase session cookie and gates unauthenticated users to /login.
@@ -105,6 +105,19 @@ async function route(request: NextRequest, signedIn: boolean, response: NextResp
   // Email + password sessions owe a second step (passkey or authenticator code) before anything but the pages that
   // collect it (src/lib/auth/two-step.ts). Google / Microsoft and demo sessions never do.
   const owes = user && token ? await secondStepPending(token, request.cookies.get(SECOND_STEP_COOKIE)?.value) : false;
+  // A session whose device is not registered yet (named devices, 0298) stops at /device/check on the app's own pages:
+  // it registers this browser and, for a new one, asks for its name. Page loads only, never fetches or actions.
+  if (user && token && !owes && request.method === "GET" && /^\/(dashboard|console|fingerprint|devices)(\/|$)/.test(path)
+      && !request.headers.get("rsc") && (request.headers.get("accept") ?? "").includes("text/html")) {
+    const c = decodeClaims(token);
+    if (c && !isDemo(c) && !(await deviceOk(request.cookies.get(DEVICE_OK_COOKIE)?.value, c.session_id))) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/device/check";
+      url.search = "";
+      url.searchParams.set("next", path + request.nextUrl.search);
+      return NextResponse.redirect(url);
+    }
+  }
   // TALK's own site (talk<short>.campustwin.org): only TALK's pages, at clean paths
   const host = request.headers.get("host");
   if (owes && !STEP_PATHS.some((p) => path === p || path.startsWith(p + "/"))) {

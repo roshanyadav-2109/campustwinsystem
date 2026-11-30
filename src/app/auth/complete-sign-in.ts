@@ -136,6 +136,17 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
   return done(safeNext(saved.next));
 }
 
+/** Who may sign in with this email, decided exactly as Google / Microsoft do, but with no session opened: the platform
+ *  owner or a support officer ("console"), a person on an institution's records (their one login), or an HR / Eternity /
+ *  alumni login. Null = nobody (no record, or the record is gone). Used by "Sign in with fingerprint". */
+export async function entitledLogin(email: string, hostSlug: string | null, name?: string): Promise<{ userId: string | null; console: boolean; school: boolean } | null> {
+  if ((await isOwnerEmail(email)) || (await isSupportOfficerEmail(email))) return { userId: null, console: true, school: false };
+  const resolved = await resolveLogin(createAdminClient(), email, hostSlug, name);
+  if (resolved) return { userId: resolved.userId, console: false, school: true };
+  const other = (await hrEmployeeLogin(email, name)) ?? (await eternityLogin(email)) ?? (await alumniLogin(email, name));
+  return other ? { userId: other, console: false, school: false } : null;
+}
+
 // Eternity HR: the login for an employee whose email is on an HR employee record
 // in an organisation that has HR. Reuses the login the record is already linked
 // to; otherwise links an existing login with that email, or creates one. Linking

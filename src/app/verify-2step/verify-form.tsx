@@ -15,12 +15,12 @@ export function VerifyForm({ next, passkeys, totp }: { next: string; passkeys: b
   async function passkey() {
     setBusy("passkey"); setError(null);
     try {
-      if (!browserSupportsWebAuthn()) { setError("This browser can't use passkeys. Use another way."); return; }
+      if (!browserSupportsWebAuthn()) { setError("This browser can't use fingerprint. Use another way."); return; }
       const o = await passkeyAuthOptions();
       if (!o.ok) { setError(o.error); return; }
       let resp;
       try { resp = await startAuthentication({ optionsJSON: o.options }); }
-      catch { setError("The passkey wasn't used. Try again, or use another way."); return; }
+      catch { setError("The fingerprint wasn't used. Try again, or use another way."); return; }
       const v = await passkeyAuthVerify(resp);
       if (!v.ok) { setError(v.error); return; }
       go(next);
@@ -45,7 +45,7 @@ export function VerifyForm({ next, passkeys, totp }: { next: string; passkeys: b
       {error && <p role="alert" className="rounded-md border border-cx-bad/25 bg-cx-bad/[0.06] px-3 py-2 text-[13px] text-cx-bad">{error}</p>}
       {passkeys && (
         <div>
-          <button type="button" className={primaryCls} disabled={busy !== null} onClick={passkey}>{busy === "passkey" ? "Waiting for your device…" : "Use your passkey"}</button>
+          <button type="button" className={primaryCls} disabled={busy !== null} onClick={passkey}>{busy === "passkey" ? "Waiting for your device…" : "Use your fingerprint or face"}</button>
           <p className="mt-1.5 text-[12.5px] text-cx-muted">Your phone or laptop asks for its screen lock or fingerprint.</p>
         </div>
       )}
@@ -63,7 +63,7 @@ export function VerifyForm({ next, passkeys, totp }: { next: string; passkeys: b
           <form onSubmit={useCode} className="space-y-2">
             <label className="block text-[13px] font-medium text-cx-text" htmlFor="bk">Backup code</label>
             <input id="bk" autoComplete="off" placeholder="XXXXX-XXXXX" value={backupCode} onChange={(e) => setBackupCode(e.target.value)} className={inputCls} />
-            <p className="text-[12.5px] leading-5 text-cx-muted">A backup code works once and removes your old passkey or authenticator. You then set up a new one straight away.</p>
+            <p className="text-[12.5px] leading-5 text-cx-muted">A backup code works once and removes your old fingerprint or authenticator. You then set up a new one straight away.</p>
             <button type="submit" className={plainCls} disabled={busy !== null || backupCode.replace(/[^A-Za-z0-9]/g, "").length < 10}>{busy === "backup" ? "Checking…" : "Use this code"}</button>
           </form>
         )}

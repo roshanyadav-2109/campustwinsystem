@@ -114,3 +114,31 @@ export function passwordProblem(pw: string, email?: string): string | null {
   if (email && (low === email.toLowerCase() || (local.length >= 5 && low.includes(local)))) return "The password should not contain your email.";
   return null;
 }
+
+// ---------------------------------------------------------------- named devices (0298)
+export const DEVICE_COOKIE = "ct_dev";      // this browser's random key (long-lived); the database sees only its SHA-256
+export const DEVICE_OK_COOKIE = "ct_dvs";   // "this session's device is registered (and named, or may skip)": sealed, bound to the session
+
+/** Has this session's device been registered and named (or skipped)? `proof` is the value of DEVICE_OK_COOKIE. */
+export async function deviceOk(proof: string | undefined, sessionId: string | undefined): Promise<boolean> {
+  if (!proof || !sessionId) return false;
+  const o = await openValue<{ s?: string }>(proof);
+  return !!o && o.s === sessionId;
+}
+// 10 minutes: the page load after that re-checks the device, and that the session still exists (a device signed out
+// from another place has its session deleted; its access token alone would work for up to an hour more)
+export const DEVICE_RECHECK_SECONDS = 600;
+export const deviceProof = (sessionId: string) => sealValue({ s: sessionId }, DEVICE_RECHECK_SECONDS);
+
+/** Lowercase hex SHA-256 of the device cookie: what the database stores and the x-campustwin-device header carries. */
+const hashes = new Map<string, string>();
+export async function deviceHash(key: string): Promise<string> {
+  let h = hashes.get(key);
+  if (!h) {
+    const d = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(key)));
+    h = [...d].map((x) => x.toString(16).padStart(2, "0")).join("");
+    if (hashes.size >= 200) hashes.clear();
+    hashes.set(key, h);
+  }
+  return h;
+}

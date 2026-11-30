@@ -106,6 +106,41 @@ export async function resetSecondStep(kind: Kind, id: number, via: Via = "school
   if (!uid) return { ok: false, error: "This person has not signed in yet, so there is nothing to reset." };
   const { data, error } = await coreClient().rpc("mfa_reset", { p_user: uid as unknown as string });
   if (error) return { ok: false, error: "The reset didn't go through. Try again." };
-  await note(t, who.actor, "2-step reset", `2-step reset for ${t.name}: passkeys, authenticator and backup codes removed`);
+  await note(t, who.actor, "2-step reset", `2-step reset for ${t.name}: fingerprints, authenticator and backup codes removed`);
   return { ok: true, removed: Number(data ?? 0), name: t.name };
+}
+
+// ---------------------------------------------------------------- devices of a position login (0298)
+// The head / ERP coordinator / office (as for the other help) see each device that has signed in to a person's login
+// and may sign one out. Every sign-out is written to the access log.
+export type PersonDevice = { id: string; name: string | null; browser: string | null; os: string | null; ip: string | null; city: string | null; region: string | null; first_seen: string; last_seen: string; signed_in: number };
+
+async function loginOf(t: Target): Promise<string | null> {
+  const { data } = await createAdminClient().rpc("auth_user_for_email" as never, { p_email: t.email } as never);
+  return (data as unknown as string | null) ?? null;
+}
+export async function devicesOfPerson(kind: Kind, id: number, via: Via = "school"): Promise<{ ok: true; devices: PersonDevice[] } | Fail> {
+  const t = await load(kind, id);
+  if (!t) return { ok: false, error: "Person not found." };
+  const who = await authorise(t, via);
+  if (who.error) return { ok: false, error: who.error };
+  const uid = t.email ? await loginOf(t) : null;
+  if (!uid) return { ok: true, devices: [] };
+  const { data } = await coreClient().rpc("device_list", { p_user: uid, p_this: "" });
+  return { ok: true, devices: (data ?? []) as PersonDevice[] };
+}
+export async function signOutPersonDevice(kind: Kind, id: number, deviceId: string, via: Via = "school"): Promise<{ ok: true; name: string } | Fail> {
+  const t = await load(kind, id);
+  if (!t) return { ok: false, error: "Person not found." };
+  const who = await authorise(t, via);
+  if (who.error) return { ok: false, error: who.error };
+  const uid = t.email ? await loginOf(t) : null;
+  if (!uid) return { ok: false, error: "This person has no login yet." };
+  const { data: list } = await coreClient().rpc("device_list", { p_user: uid, p_this: "" });
+  const dev = ((list ?? []) as PersonDevice[]).find((d) => d.id === deviceId);
+  if (!dev) return { ok: false, error: "That device isn't on this login." };
+  const { error } = await coreClient().rpc("device_revoke", { p_user: uid, p_device: deviceId });
+  if (error) return { ok: false, error: "The device couldn't be signed out. Try again." };
+  await note(t, who.actor, "device signed out", `Device ${dev.name ?? dev.browser ?? "unnamed"} signed out of ${t.name}'s login`);
+  return { ok: true, name: dev.name ?? dev.browser ?? "The device" };
 }

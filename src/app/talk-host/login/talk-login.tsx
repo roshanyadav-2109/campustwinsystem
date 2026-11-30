@@ -5,6 +5,7 @@ import { safeNext } from "@/lib/safe-next";
 import type { DemoAccount } from "@/lib/demo";
 import { talkDemoSignIn } from "@/app/login/actions";
 import { passwordSignIn } from "@/app/two-step/actions";
+import { fingerprintSignIn } from "@/components/auth/fingerprint-sign-in";
 
 const ERRORS: Record<string, string> = {
   not_registered: "This account isn't on the records of any institution of this forum. Try the account your institution has on record for you.",
@@ -54,6 +55,13 @@ export function TalkLogin({ name, description, university, demos = [] }: { name:
     if (!r.ok) { setError(r.error); setBusy(null); return; }
     window.location.assign(r.to); // eslint-disable-line @next/next/no-location-assign-relative-destination
   };
+  const fingerprint = async () => {
+    if (busy) return;
+    setError(null); setBusy("fingerprint");
+    const r = await fingerprintSignIn(next === "/dashboard" ? "/" : next);
+    if (!r.ok) { setError(r.error); setBusy(null); return; }
+    window.location.assign(r.to); // eslint-disable-line @next/next/no-location-assign-relative-destination
+  };
   const demo = async (email: string) => {
     setError(null); setBusy(email);
     const r = await talkDemoSignIn(email);
@@ -75,6 +83,10 @@ export function TalkLogin({ name, description, university, demos = [] }: { name:
         <button type="button" disabled={busy !== null} onClick={() => go("microsoft")}
           className="flex h-10 w-full items-center justify-center rounded-sm border border-hair bg-white text-[14px] font-medium text-ink-900 hover:bg-panel disabled:opacity-60">
           {error ? "Use a Microsoft account" : "Sign in with Microsoft"}{busy === "microsoft" ? "…" : ""}
+        </button>
+        <button type="button" disabled={busy !== null} onClick={fingerprint}
+          className="flex h-10 w-full items-center justify-center rounded-sm border border-hair bg-white text-[14px] font-medium text-ink-900 hover:bg-panel disabled:opacity-60">
+          Sign in with fingerprint{busy === "fingerprint" ? "…" : ""}
         </button>
       </div>
       <form onSubmit={submitPassword} className="mt-5 space-y-2">

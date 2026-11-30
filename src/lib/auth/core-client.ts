@@ -17,8 +17,8 @@ export async function lockedFor(key: string): Promise<number> {
   const { data } = await coreClient().rpc("auth_throttle_check", { p_key: key });
   return Number(data ?? 0);
 }
-export async function failedTry(key: string): Promise<number> {
-  const { data } = await coreClient().rpc("auth_throttle_fail", { p_key: key, p_free: 5 });
+export async function failedTry(key: string, free = 5): Promise<number> {
+  const { data } = await coreClient().rpc("auth_throttle_fail", { p_key: key, p_free: free });
   return Number(data ?? 0);
 }
 export async function clearTries(key: string): Promise<void> { await coreClient().rpc("auth_throttle_clear", { p_key: key }); }

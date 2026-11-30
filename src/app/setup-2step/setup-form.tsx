@@ -7,10 +7,10 @@ import { inputCls, plainCls, primaryCls } from "@/components/auth/shell";
 
 function deviceName(): string {
   const ua = navigator.userAgent;
-  return /iPhone|iPad/.test(ua) ? "iPhone or iPad" : /Android/.test(ua) ? "Android phone" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows PC" : "Passkey";
+  return /iPhone|iPad/.test(ua) ? "iPhone or iPad" : /Android/.test(ua) ? "Android phone" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows PC" : "This device";
 }
 
-export function SetupForm({ next }: { next: string }) {
+export function SetupForm({ next, fingerprint = true }: { next: string; fingerprint?: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [app, setApp] = useState<{ factorId: string; qr: string; secret: string } | null>(null);
@@ -23,12 +23,12 @@ export function SetupForm({ next }: { next: string }) {
   async function passkey() {
     setBusy("passkey"); setError(null);
     try {
-      if (!browserSupportsWebAuthn()) { setError("This browser can't make a passkey. Use an authenticator app instead."); return; }
+      if (!browserSupportsWebAuthn()) { setError("This browser can't set up a fingerprint. Use an authenticator app instead."); return; }
       const o = await passkeyRegisterOptions();
       if (!o.ok) { setError(o.error); return; }
       let resp;
       try { resp = await startRegistration({ optionsJSON: o.options }); }
-      catch { setError("The passkey wasn't created. Try again, or use an authenticator app."); return; }
+      catch { setError("The fingerprint wasn't set up. Try again, or use an authenticator app."); return; }
       const v = await passkeyRegisterVerify(resp, deviceName());
       if (!v.ok) { setError(v.error); return; }
       finish(v.codes);
@@ -71,13 +71,13 @@ export function SetupForm({ next }: { next: string }) {
       {error && <p role="alert" className="rounded-md border border-cx-bad/25 bg-cx-bad/[0.06] px-3 py-2 text-[13px] text-cx-bad">{error}</p>}
       {!app ? (
         <>
+          {fingerprint && <div>
+            <button type="button" className={primaryCls} disabled={busy !== null} onClick={passkey}>{busy === "passkey" ? "Waiting for your device…" : "Use your fingerprint or face (recommended)"}</button>
+            <p className="mt-1.5 text-[12.5px] leading-5 text-cx-muted">One touch with your phone or laptop&apos;s fingerprint, face or screen lock. It is kept safe by your Google, Microsoft or Apple account, so a new phone is no problem. You can also use it to sign in without a password.</p>
+          </div>}
           <div>
-            <button type="button" className={primaryCls} disabled={busy !== null} onClick={passkey}>{busy === "passkey" ? "Waiting for your device…" : "Use a passkey (recommended)"}</button>
-            <p className="mt-1.5 text-[12.5px] leading-5 text-cx-muted">One tap with your phone or laptop&apos;s screen lock or fingerprint. It is kept safe by your Google, Microsoft or Apple account, so a new phone is no problem.</p>
-          </div>
-          <div>
-            <button type="button" className={plainCls} disabled={busy !== null} onClick={startApp}>{busy === "app" ? "One moment…" : "Use an authenticator app instead"}</button>
-            <p className="mt-1.5 text-[12.5px] leading-5 text-cx-muted">Google Authenticator, Microsoft Authenticator or similar.</p>
+            <button type="button" className={fingerprint ? plainCls : primaryCls} disabled={busy !== null} onClick={startApp}>{busy === "app" ? "One moment…" : fingerprint ? "Use an authenticator app instead" : "Set up an authenticator app"}</button>
+            <p className="mt-1.5 text-[12.5px] leading-5 text-cx-muted">Google Authenticator, Microsoft Authenticator or similar. The same QR code can be scanned on more than one phone, so scan it on each phone that should have the code.</p>
           </div>
         </>
       ) : (

@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import { currentPerson } from "@/lib/auth/second-step";
-import { methodsOf } from "@/lib/auth/passkey";
+import { currentPerson, usableMethods } from "@/lib/auth/second-step";
 import { safeNext } from "@/lib/safe-next";
 import { AuthShell } from "@/components/auth/shell";
 import { VerifyForm } from "./verify-form";
@@ -12,7 +11,7 @@ export default async function Verify2Step({ searchParams }: { searchParams: Prom
   const p = await currentPerson();
   if (!p) redirect(`/login?next=${encodeURIComponent(to)}`);
   if (!p.password || p.done) redirect(to);
-  const m = await methodsOf(p.id);
+  const m = await usableMethods(p.id);
   if (m.totp + m.passkeys === 0) redirect(`/setup-2step?next=${encodeURIComponent(to)}`);
   return (
     <AuthShell title="Confirm it's you" email={p.email}>

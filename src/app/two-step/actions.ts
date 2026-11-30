@@ -6,7 +6,8 @@ import { safeNext } from "@/lib/safe-next";
 import { logSignInAttempt } from "@/lib/access-log";
 import { clearTries, failedTry, lockedFor, waitText } from "@/lib/auth/core-client";
 import { authenticationOptions, clearProof, markDone, methodsOf, registrationOptions, verifyAuthentication, verifyRegistration } from "@/lib/auth/passkey";
-import { currentPerson, secondStepPage, type Person } from "@/lib/auth/second-step";
+import { currentPerson, secondStepPage, usableMethods, type Person } from "@/lib/auth/second-step";
+import { OFFICE_LOGIN_TEXT } from "@/lib/auth/fingerprint-scope";
 
 // Everything the password sign-in, /setup-2step and /verify-2step screens do. Each action finds the person from the
 // signed session itself (never from what the browser says) and checks where they stand.
@@ -44,7 +45,7 @@ async function enrolling(): Promise<Person | null> {
   const p = await currentPerson();
   if (!p || !p.password) return null;
   if (p.done) return p;
-  const m = await methodsOf(p.id);
+  const m = await usableMethods(p.id);
   return m.totp + m.passkeys === 0 ? p : null;
 }
 // First second step ever: show the backup codes once.
@@ -60,38 +61,42 @@ async function firstCodes(p: Person): Promise<string[] | null> {
 export async function passkeyRegisterOptions() {
   const p = await enrolling();
   if (!p) return fail(NO);
+  if (!(await usableMethods(p.id)).fingerprint) return fail(OFFICE_LOGIN_TEXT);
   try { return { ok: true as const, options: await registrationOptions({ id: p.id, email: p.email }) }; }
-  catch (e) { return fail(e instanceof Error ? e.message : "Passkeys aren't available here."); }
+  catch (e) { return fail(e instanceof Error ? e.message : "Fingerprint isn't available here."); }
 }
 export async function passkeyRegisterVerify(response: RegistrationResponseJSON, name: string): Promise<{ ok: true; codes: string[] | null } | Fail> {
   const p = await enrolling();
   if (!p) return fail(NO);
-  if (!(await verifyRegistration(p, response, name))) return fail("The passkey couldn't be saved. Try again.");
+  if (!(await usableMethods(p.id)).fingerprint) return fail(OFFICE_LOGIN_TEXT);
+  if (!(await verifyRegistration(p, response, name))) return fail("The fingerprint couldn't be saved. Try again.");
   if (!(await markDone(p))) return fail("Sign in again to continue.");
-  await logOk(p, "passkey_set_up");
+  await logOk(p, "fingerprint_set_up");
   return { ok: true, codes: await firstCodes(p) };
 }
 export async function passkeyAuthOptions() {
   const p = await currentPerson();
   if (!p?.password) return fail(NO);
+  if (!(await usableMethods(p.id)).fingerprint) return fail(OFFICE_LOGIN_TEXT);
   const wait = await lockedFor(`pk:${p.id}`);
   if (wait > 0) return fail(`Too many tries. Try again in ${waitText(wait)}.`);
   try {
     const options = await authenticationOptions({ id: p.id });
-    return options ? { ok: true as const, options } : fail("No passkey is set up for this account.");
-  } catch (e) { return fail(e instanceof Error ? e.message : "Passkeys aren't available here."); }
+    return options ? { ok: true as const, options } : fail("No fingerprint is set up for this account.");
+  } catch (e) { return fail(e instanceof Error ? e.message : "Fingerprint isn't available here."); }
 }
 export async function passkeyAuthVerify(response: AuthenticationResponseJSON): Promise<{ ok: true } | Fail> {
   const p = await currentPerson();
   if (!p?.password) return fail(NO);
+  if (!(await usableMethods(p.id)).fingerprint) return fail(OFFICE_LOGIN_TEXT);
   const wait = await lockedFor(`pk:${p.id}`);
   if (wait > 0) return fail(`Too many tries. Try again in ${waitText(wait)}.`);
   if (!(await verifyAuthentication(p, response))) {
     await failedTry(`pk:${p.id}`);
-    return fail("That passkey didn't work. Try again, or use another way.");
+    return fail("That fingerprint didn't work. Try again, or use another way.");
   }
   await clearTries(`pk:${p.id}`);
-  await logOk(p, "passkey");
+  await logOk(p, "fingerprint");
   return { ok: true };
 }
 

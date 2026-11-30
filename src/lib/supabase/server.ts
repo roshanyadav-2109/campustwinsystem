@@ -7,7 +7,7 @@ import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 import type { Database } from "@/lib/database.types";
 import { institutionHeaders } from "@/lib/host-slug";
 import { rawFetch } from "@/lib/supabase/raw-fetch";
-import { SECOND_STEP_COOKIE, secondStepPending } from "@/lib/auth/two-step";
+import { DEVICE_COOKIE, SECOND_STEP_COOKIE, deviceHash, secondStepPending } from "@/lib/auth/two-step";
 
 // Server Supabase clients (RSC, Server Actions, Route Handlers). cookies() is async in Next 16.
 //
@@ -68,9 +68,11 @@ export async function owesSecondStep(): Promise<boolean> { return (await request
  *  to sign in or out, and getVerifiedClaims() for who is signed in. */
 export const createClient = cache(async () => {
   const { token, host } = await requestAuth();
+  // the named device (0298): the database puts its name on this person's access-log rows
+  const dev = token ? (await cookies()).get(DEVICE_COOKIE)?.value : undefined;
   return createDataClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
     accessToken: async () => token,
-    global: { headers: institutionHeaders(host), fetch: rawFetch },
+    global: { headers: { ...institutionHeaders(host), ...(dev ? { "x-campustwin-device": await deviceHash(dev) } : {}) }, fetch: rawFetch },
   });
 });
 

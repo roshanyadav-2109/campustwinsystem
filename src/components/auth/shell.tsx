@@ -1,13 +1,13 @@
 /* eslint-disable @next/next/no-img-element -- static brand wordmark from /public */
 // The plain frame of the 2-step and set-password screens.
-export function AuthShell({ title, children, email }: { title: string; children: React.ReactNode; email?: string }) {
+export function AuthShell({ title, children, email, wide = false }: { title: string; children: React.ReactNode; email?: string; wide?: boolean }) {
   return (
     <div className="flex min-h-dvh flex-col bg-cx-bg">
       <header className="px-6 py-6 sm:px-10">
         <img src="/brand/campustwin-wordmark.webp" alt="CampusTwin" className="h-6 w-auto" />
       </header>
       <main className="flex flex-1 justify-center px-6 pb-16 pt-[8vh]">
-        <div className="w-full max-w-[420px]">
+        <div className={`w-full ${wide ? "max-w-[680px]" : "max-w-[420px]"}`}>
           <h1 className="text-[28px] font-semibold leading-9 text-cx-text">{title}</h1>
           {email && <p className="mt-1 text-[13px] text-cx-muted">{email}</p>}
           {children}

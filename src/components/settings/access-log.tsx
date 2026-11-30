@@ -16,7 +16,7 @@ type Row = {
   id: number; at: string; school_id: number; campus: string; actor_id: string | null; actor_name: string | null; actor_role: string | null;
   kind: string; action: string | null; entity: string | null; entity_id: string | null; label: string | null;
   diff: Record<string, [string | null, string | null]> | null; detail: Record<string, unknown> | null;
-  email: string | null; ip: string | null; ua: string | null; country: string | null; ok: boolean; masked: boolean;
+  email: string | null; ip: string | null; ua: string | null; country: string | null; ok: boolean; masked: boolean; device?: string | null;
 };
 type Person = { id: string; name: string | null; role: string | null };
 type Insights = {
@@ -98,9 +98,9 @@ export function AccessLog({ me }: { me: AccessMe }) {
     setBusy(false);
     const all = (data ?? []) as unknown as Row[];
     const esc = (v: unknown) => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-    const head = ["When (India time)", "Campus", "Person", "Role", "Action", "Record", "Details", "Changes", "Email tried", "IP", "Device", "Country"];
+    const head = ["When (India time)", "Campus", "Person", "Role", "Action", "Record", "Details", "Changes", "Email tried", "IP", "Browser", "Country", "Device name"];
     const lines = all.map((r) => [istLong(r.at), r.campus, r.actor_name, ROLE[r.actor_role ?? ""] ?? r.actor_role, KIND[r.kind]?.label ?? r.kind, r.entity, r.label,
-      r.diff ? Object.entries(r.diff).map(([k, [a, b]]) => `${k}: ${a ?? "—"} → ${b ?? "—"}`).join("; ") : "", r.email, r.ip, r.ua, r.country].map(esc).join(","));
+      r.diff ? Object.entries(r.diff).map(([k, [a, b]]) => `${k}: ${a ?? "—"} → ${b ?? "—"}`).join("; ") : "", r.email, r.ip, r.ua, r.country, r.device].map(esc).join(","));
     const name = `access-log-${new Date().toISOString().slice(0, 10)}.csv`;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["﻿" + [head.join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" }));
@@ -243,7 +243,7 @@ function Table({ rows, central, onOpen, onPerson }: { rows: Row[]; central: bool
                 {r.diff && <div className="text-[12px] text-ink-500">{Object.keys(r.diff).slice(0, 4).join(", ")}{Object.keys(r.diff).length > 4 ? "…" : ""}</div>}
                 {r.detail?.after_publish === true && <div className="text-[12px] font-medium text-down">After results were published</div>}
               </td>
-              <td className="py-2 pr-3 text-[12px] text-ink-500">{[r.ua, r.ip, r.country].filter(Boolean).join(" · ")}</td>
+              <td className="py-2 pr-3 text-[12px] text-ink-500">{[r.device, r.ua, r.ip, r.country].filter(Boolean).join(" · ")}</td>
               <td className="py-2"><Button size="sm" variant="ghost" onClick={() => onOpen(r)}>Details</Button></td>
             </tr>
           ))}
@@ -266,7 +266,7 @@ function Timeline({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => void }) {
               <li key={`${r.id}-${r.at}`} className="flex flex-wrap items-center gap-2 text-[13px]">
                 <span className="tabular text-ink-500">{istShort(r.at).split(", ")[1]}</span><Pill kind={r.kind} />
                 <span className="text-ink-900">{[r.entity, r.label].filter(Boolean).join(": ")}</span>
-                <span className="text-[12px] text-ink-500">{[r.ua, r.ip].filter(Boolean).join(" · ")}</span>
+                <span className="text-[12px] text-ink-500">{[r.device, r.ua, r.ip].filter(Boolean).join(" · ")}</span>
                 <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => onOpen(r)}>Details</button>
               </li>
             ))}
@@ -299,7 +299,8 @@ function Drawer({ row, canReveal, onClose }: { row: Row; canReveal: boolean; onC
           <dt className="text-ink-500">Who</dt><dd>{row.actor_name ?? "Unknown"} {row.actor_role ? `(${ROLE[row.actor_role] ?? row.actor_role})` : ""}</dd>
           {row.email && (<><dt className="text-ink-500">Email tried</dt><dd>{row.email}</dd></>)}
           <dt className="text-ink-500">Campus</dt><dd>{row.campus}</dd>
-          <dt className="text-ink-500">Device</dt><dd>{row.ua ?? "Not known"}</dd>
+          {row.device && (<><dt className="text-ink-500">Device name</dt><dd>{row.device}</dd></>)}
+          <dt className="text-ink-500">Browser</dt><dd>{row.ua ?? "Not known"}</dd>
           <dt className="text-ink-500">IP address</dt><dd className="tabular">{row.ip ?? "Not known"}{row.country ? ` (${row.country})` : ""}</dd>
           {typeof row.detail?.reason === "string" && (<><dt className="text-ink-500">Reason</dt><dd>{String(row.detail.reason).replace(/_/g, " ")}</dd></>)}
           {typeof row.detail?.rows === "number" && (<><dt className="text-ink-500">Rows</dt><dd className="tabular">{String(row.detail.rows)}</dd></>)}

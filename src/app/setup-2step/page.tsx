@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import { currentPerson } from "@/lib/auth/second-step";
-import { methodsOf } from "@/lib/auth/passkey";
+import { currentPerson, usableMethods } from "@/lib/auth/second-step";
 import { safeNext } from "@/lib/safe-next";
 import { AuthShell } from "@/components/auth/shell";
 import { SetupForm } from "./setup-form";
@@ -13,13 +12,14 @@ export default async function Setup2Step({ searchParams }: { searchParams: Promi
   if (!p) redirect(`/login?next=${encodeURIComponent(to)}`);
   if (!p.password) redirect(to);
   if (!p.done) {
-    const m = await methodsOf(p.id);
+    const m = await usableMethods(p.id);
     if (m.totp + m.passkeys > 0) redirect(`/verify-2step?next=${encodeURIComponent(to)}`);
   }
+  const fingerprint = (await usableMethods(p.id)).fingerprint;
   return (
     <AuthShell title="Set up your second step" email={p.email}>
       <p className="mt-2 text-[14px] leading-6 text-cx-text-2">Your password is the first step. Add a second one so nobody can sign in as you with the password alone.</p>
-      <SetupForm next={to} />
+      <SetupForm next={to} fingerprint={fingerprint} />
     </AuthShell>
   );
 }

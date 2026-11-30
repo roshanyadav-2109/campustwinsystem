@@ -8,6 +8,7 @@ import type { Brand } from "@/lib/brand-server";
 import { DEMO_GROUPS, type DemoAccount } from "@/lib/demo";
 import { demoSignIn } from "@/app/login/actions";
 import { passwordSignIn } from "@/app/two-step/actions";
+import { fingerprintSignIn, FingerprintMark } from "@/components/auth/fingerprint-sign-in";
 import { safeNext } from "@/lib/safe-next";
 
 function GoogleMark({ size = 18 }: { size?: number }) {
@@ -95,6 +96,13 @@ export function LoginView({ brand, owner = false, demos = [], methods = ["google
     if (!r.ok) { setPwError(r.error); setBusy(null); return; }
     window.location.assign(r.to); // eslint-disable-line @next/next/no-location-assign-relative-destination
   }
+  async function fingerprint() {
+    if (busy) return;
+    setBusy("fingerprint"); setError(false); setErrorCode(null); setPwError(null);
+    const r = await fingerprintSignIn(params.get("next"));
+    if (!r.ok) { setPwError(r.error); setBusy(null); return; }
+    window.location.assign(r.to); // eslint-disable-line @next/next/no-location-assign-relative-destination
+  }
   function provider(p: "google" | "microsoft") {
     setBusy(p); setErrorCode(null); setError(false);
     const next = params.get("next");
@@ -172,6 +180,16 @@ export function LoginView({ brand, owner = false, demos = [], methods = ["google
             </button>
           )}
 
+          <button
+            onClick={fingerprint}
+            disabled={busy !== null}
+            className={`relative ${withGoogle || withMicrosoft ? "mt-2" : "mt-6"} flex h-10 w-full items-center justify-center rounded-md border border-cx-line-strong bg-white text-[14px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-60`}
+          >
+            <span className="absolute left-3 text-cx-text"><FingerprintMark /></span>
+            Sign in with fingerprint
+            {busy === "fingerprint" && <span className="absolute right-3"><Spinner /></span>}
+          </button>
+
           <div className="my-6 flex items-center gap-4 text-[13px] text-cx-muted">
             <span className="h-px flex-1 bg-cx-line" />
             or use your email and password
@@ -188,7 +206,7 @@ export function LoginView({ brand, owner = false, demos = [], methods = ["google
               Sign in
               {busy === "password" && <span className="absolute right-3"><Spinner /></span>}
             </button>
-            <p className="text-[12.5px] leading-5 text-cx-muted">After your password you confirm with a passkey or an authenticator app. New here? Your {owner ? "CampusTwin contact" : office} gives you a link to set your password.</p>
+            <p className="text-[12.5px] leading-5 text-cx-muted">After your password you confirm with your fingerprint or an authenticator app. New here? Your {owner ? "CampusTwin contact" : office} gives you a link to set your password.</p>
           </form>
 
           {!owner && demos.length > 0 && (
