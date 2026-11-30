@@ -13,6 +13,7 @@ import { IdCardForStudent } from "@/components/students/id-cards";
 import { untyped } from "@/lib/data/schedule";
 import { StudentPhoto } from "@/components/students/student-photo";
 import { AskTransfer } from "@/components/students/ask-transfer";
+import { SignInHelp } from "@/components/sign-in-help";
 
 // One student, everything in one place: admission, address, family,
 // medical and, for the office and principal, identity and category.
@@ -42,6 +43,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   const s = await getStudentRecord(studentId, year?.id ?? null, admin);
   if (!s) notFound();
   const p = s.profile ?? EMPTY_PROFILE;
+  const canHelp = !!session && session.staffRole !== "management" && (session.isHead || session.erpCoordinator || session.staffRole === "office");
   const canEdit = (admin && session?.staffRole !== "management") || !!session?.isClassTeacher;
   const address = [p.address_line, p.city, p.state, p.pincode].filter(Boolean).join(", ");
   let certs: CertRow[] = [];
@@ -93,7 +95,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
             {s.guardians.length === 0 ? <p className="text-[14px] text-ink-500">No parent or guardian linked yet.</p> : (
               <ul className="space-y-2">{s.guardians.map((g, i) => (
                 <li key={i} className="text-[14px] text-ink-900"><span className="font-medium">{g.name}</span>{g.relation ? ` (${g.relation})` : ""}
-                  <span className="block text-[13px] text-ink-500">{[g.phone, g.email].filter(Boolean).join(" · ") || "No contact recorded"}</span></li>
+                  <span className="block text-[13px] text-ink-500">{[g.phone, g.email].filter(Boolean).join(" · ") || "No contact recorded"}</span>
+                  {canHelp && g.email && <span className="mt-1 block"><SignInHelp kind="guardian" id={g.id} name={g.name} compact /></span>}</li>
               ))}</ul>
             )}
             {s.siblings.length > 0 && (
@@ -110,6 +113,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           <CardHeader title="Address and contact" />
           <CardBody className="pt-1">
             <Facts rows={[["Address", address || null], ["Student phone", s.phone], ["Student email", s.email]]} />
+            {canHelp && s.email && <div className="mt-3"><SignInHelp kind="student" id={s.id} name={s.fullName} /></div>}
           </CardBody>
         </Card>
         <Card>

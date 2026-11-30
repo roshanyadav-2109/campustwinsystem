@@ -84,9 +84,13 @@ async function ManageTeachersPageBody() {
     id: a.id, staffId: a.staff_id, sectionId: a.section_id, subjectId: a.subject_id, isClassTeacher: a.is_class_teacher,
   }));
 
+  // sign-in help (set-password link, reset 2-step): the head, the office and the ERP coordinator
+  const me = await getSession();
+  const helpAllowed = !!me && me.staffRole !== "management" && (me.isHead || me.erpCoordinator || me.staffRole === "office");
+
   return (
     <div className="space-y-6">
-      <StaffList staff={staff} transportTick={!(await getSession())?.school.higherEd && (await getSetupRoles()).allotments} coordinatorTick={!(await getSession())?.school.higherEd && !(await getSession())?.erpCoordinator} canGrantManagement={(await getSession())?.staffRole === "management" || (["office", "principal"].includes((await getSession())?.staffRole ?? "") && !staff.some((x) => x.role === "management" && !x.leftOn))} />
+      <StaffList staff={staff} signInHelp={helpAllowed} transportTick={!(await getSession())?.school.higherEd && (await getSetupRoles()).allotments} coordinatorTick={!(await getSession())?.school.higherEd && !(await getSession())?.erpCoordinator} canGrantManagement={(await getSession())?.staffRole === "management" || (["office", "principal"].includes((await getSession())?.staffRole ?? "") && !staff.some((x) => x.role === "management" && !x.leftOn))} />
       <StaffImport />
       <Assignments
         yearName={year.name}

@@ -7,6 +7,7 @@ import { SchoolEmblem } from "@/components/brand";
 import type { Brand } from "@/lib/brand-server";
 import { DEMO_GROUPS, type DemoAccount } from "@/lib/demo";
 import { demoSignIn } from "@/app/login/actions";
+import { passwordSignIn } from "@/app/two-step/actions";
 import { safeNext } from "@/lib/safe-next";
 
 function GoogleMark({ size = 18 }: { size?: number }) {
@@ -82,6 +83,17 @@ export function LoginView({ brand, owner = false, demos = [], methods = ["google
     if (!r.ok) { setError(true); setBusy(null); return; }
     // one full page load: push + refresh built the dashboard twice (about 30 ms of Worker CPU each on the free plan)
     window.location.assign(safeNext(params.get("next"))); // eslint-disable-line @next/next/no-location-assign-relative-destination
+  }
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [pwError, setPwError] = useState<string | null>(null);
+  async function submitPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy("password"); setPwError(null); setError(false); setErrorCode(null);
+    const r = await passwordSignIn(email, password, params.get("next"));
+    if (!r.ok) { setPwError(r.error); setBusy(null); return; }
+    window.location.assign(r.to); // eslint-disable-line @next/next/no-location-assign-relative-destination
   }
   function provider(p: "google" | "microsoft") {
     setBusy(p); setErrorCode(null); setError(false);
@@ -159,6 +171,25 @@ export function LoginView({ brand, owner = false, demos = [], methods = ["google
               {busy === "microsoft" && <span className="absolute right-3"><Spinner /></span>}
             </button>
           )}
+
+          <div className="my-6 flex items-center gap-4 text-[13px] text-cx-muted">
+            <span className="h-px flex-1 bg-cx-line" />
+            or use your email and password
+            <span className="h-px flex-1 bg-cx-line" />
+          </div>
+          <form onSubmit={submitPassword} className="space-y-2">
+            <input type="email" required autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)}
+              className="h-10 w-full rounded-md border border-cx-line-strong bg-white px-3 text-[14px] text-cx-text placeholder:text-cx-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cx-line-strong" />
+            <input type="password" required autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)}
+              className="h-10 w-full rounded-md border border-cx-line-strong bg-white px-3 text-[14px] text-cx-text placeholder:text-cx-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cx-line-strong" />
+            {pwError && <p role="alert" className="text-[13px] text-cx-bad">{pwError}</p>}
+            <button type="submit" disabled={busy !== null || !email || !password}
+              className="relative flex h-10 w-full items-center justify-center rounded-md bg-cx-text text-[14px] font-medium text-white transition-colors hover:bg-black disabled:opacity-60">
+              Sign in
+              {busy === "password" && <span className="absolute right-3"><Spinner /></span>}
+            </button>
+            <p className="text-[12.5px] leading-5 text-cx-muted">After your password you confirm with a passkey or an authenticator app. New here? Your {owner ? "CampusTwin contact" : office} gives you a link to set your password.</p>
+          </form>
 
           {!owner && demos.length > 0 && (
             <>

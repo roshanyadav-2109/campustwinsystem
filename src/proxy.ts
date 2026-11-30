@@ -4,13 +4,17 @@ import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/safe-next";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 import { talkHostLabel, talkLabelOf } from "@/lib/talk-host";
+import { SECOND_STEP_COOKIE, secondStepPending } from "@/lib/auth/two-step";
 
 // Next 16 renamed `middleware` -> `proxy`. Runs before render: refreshes the
 // Supabase session cookie and gates unauthenticated users to /login.
 // Access tokens already verified in this Worker copy, with their expiry (seconds).
 const VERIFIED = new Map<string, number>();
 
-const PUBLIC_PATHS = ["/login", "/auth", "/apply", "/verify", "/api/notifications/dispatch", "/api/cron/files/purge", "/api/drive/invite", "/api/drive/connect/callback", "/api/onedrive/invite", "/api/onedrive/connect/callback", "/api/payments/webhook", "/api/payments/razorpay", "/api/payments/return", "/api/payments/back", "/pay", "/policies"];
+const PUBLIC_PATHS = ["/login", "/auth", "/apply", "/verify", "/set-password", "/api/notifications/dispatch", "/api/cron/files/purge", "/api/drive/invite", "/api/drive/connect/callback", "/api/onedrive/invite", "/api/onedrive/connect/callback", "/api/payments/webhook", "/api/payments/razorpay", "/api/payments/return", "/api/payments/back", "/pay", "/policies"];
+
+// The pages where a password session passes (or sets up) its second step, and signing out.
+const STEP_PATHS = ["/setup-2step", "/verify-2step", "/two-step", "/auth/signout"];
 
 // The session cookie as @supabase/ssr writes it (one cookie or numbered chunks, "base64-" + base64url JSON),
 // read without building a client. Any surprise returns null and the full path below runs instead.
@@ -41,7 +45,7 @@ export async function proxy(request: NextRequest) {
   // already verified, needs no refresh and no Supabase client.
   const quick = cookieSession(request);
   if (quick && quick.expiresAt > Date.now() / 1000 + 120 && (VERIFIED.get(quick.token) ?? 0) > Date.now() / 1000 + 5) {
-    return await route(request, true, NextResponse.next({ request }));
+    return await route(request, true, NextResponse.next({ request }), quick.token);
   }
 
   let response = NextResponse.next({ request });
@@ -91,15 +95,30 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return await route(request, !!user, response);
+  return await route(request, !!user, response, token);
 }
 
 // Where a request goes once it is known whether someone is signed in.
-async function route(request: NextRequest, signedIn: boolean, response: NextResponse) {
+async function route(request: NextRequest, signedIn: boolean, response: NextResponse, token: string | null) {
   const user = signedIn;
   const path = request.nextUrl.pathname;
+  // Email + password sessions owe a second step (passkey or authenticator code) before anything but the pages that
+  // collect it (src/lib/auth/two-step.ts). Google / Microsoft and demo sessions never do.
+  const owes = user && token ? await secondStepPending(token, request.cookies.get(SECOND_STEP_COOKIE)?.value) : false;
   // TALK's own site (talk<short>.campustwin.org): only TALK's pages, at clean paths
   const host = request.headers.get("host");
+  if (owes && !STEP_PATHS.some((p) => path === p || path.startsWith(p + "/"))) {
+    const isPublicPath = path === "/" || PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + "/"));
+    if (path.startsWith("/api/") && !isPublicPath) return NextResponse.json({ error: "Second step required" }, { status: 401 });
+    if (!isPublicPath || path === "/login") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/verify-2step";
+      url.search = "";
+      if (path !== "/login") url.searchParams.set("next", path + request.nextUrl.search);
+      else if (request.nextUrl.searchParams.get("next")) url.searchParams.set("next", request.nextUrl.searchParams.get("next")!);
+      return NextResponse.redirect(url);
+    }
+  }
   if (talkLabelOf(host) && (await talkHostLabel(host))) return talkRoute(request, user, response);
   if (path === "/talk-host" || path.startsWith("/talk-host/")) return NextResponse.redirect(new URL("/dashboard", request.url));
   // "/" is public: the root page shows a university landing on a university host,
@@ -129,7 +148,7 @@ async function route(request: NextRequest, signedIn: boolean, response: NextResp
 // page asks to sign in first, so no post is ever shown to someone signed out.
 function talkRoute(request: NextRequest, user: boolean, response: NextResponse) {
   const path = request.nextUrl.pathname;
-  if (path.startsWith("/auth/") || path.startsWith("/api/") || path.startsWith("/_next/") || /\.[a-z0-9]{2,5}$/i.test(path)) return response;
+  if (path.startsWith("/auth/") || path === "/setup-2step" || path === "/verify-2step" || path.startsWith("/set-password/") || path.startsWith("/api/") || path.startsWith("/_next/") || /\.[a-z0-9]{2,5}$/i.test(path)) return response;
   const target = path === "/" ? "/talk-host"
     : /^\/t\/\d{1,12}$/.test(path) ? "/talk-host" + path
     : path === "/settings" ? "/talk-host/settings"

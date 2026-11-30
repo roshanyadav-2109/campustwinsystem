@@ -8,6 +8,9 @@ import { talkRedirect } from "@/lib/talk-host";
 import type { NavRole } from "@/lib/nav";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  // a password sign-in that has not passed its second step goes there first (also enforced in the proxy and the database)
+  const { owesSecondStep } = await import("@/lib/supabase/server");
+  if (await owesSecondStep()) redirect("/verify-2step");
   const session = await getSession();
   // Signed in but with no school record behind the login (or a Google email
   // the office has since changed): sign them out properly, with a reason.

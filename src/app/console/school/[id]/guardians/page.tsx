@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { loadSchool, guardianRelations, humanize } from "@/lib/console/tenant";
 import { ConsoleTable, SearchForm, Pager, Avatar, Kpi, ZoneHeader, kpiStrip, type Col } from "@/components/console/table";
 import { Section } from "@/components/console/ui";
+import { SignInHelp } from "@/components/sign-in-help";
 import { MeterList } from "@/components/console/meter-list";
 
 const SIZE = 25;
@@ -42,6 +43,7 @@ export default async function GuardiansZone({ params, searchParams }: { params: 
     { key: "relation", label: "Relation", render: (r) => (r.relation ? humanize(r.relation.toLowerCase()) : <span className="text-cx-muted">Not recorded</span>) },
     { key: "phone", label: "Phone", render: (r) => r.phone ? <span className="tabular-nums">{r.phone}</span> : <span className="text-cx-muted">Not recorded</span> },
     ...(anyEmail ? [{ key: "email", label: "Email for sign-in", render: (r: Row) => r.email ?? <span className="text-cx-muted">Not recorded</span> }] : []),
+    { key: "signin", label: "Sign-in", render: (r) => <SignInHelp kind="guardian" id={r.id} name={r.full_name} via="console" /> },
   ];
 
   return (

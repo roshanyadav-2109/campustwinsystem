@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { safeNext } from "@/lib/safe-next";
 import type { DemoAccount } from "@/lib/demo";
 import { talkDemoSignIn } from "@/app/login/actions";
+import { passwordSignIn } from "@/app/two-step/actions";
 
 const ERRORS: Record<string, string> = {
   not_registered: "This account isn't on the records of any institution of this forum. Try the account your institution has on record for you.",
@@ -43,6 +44,16 @@ export function TalkLogin({ name, description, university, demos = [] }: { name:
     // a route handler (Google / Microsoft sign-in), not a page: a full navigation
     window.location.assign(`/auth/${provider}/start?${q.toString()}`); // eslint-disable-line @next/next/no-location-assign-relative-destination
   };
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const submitPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setError(null); setBusy("password");
+    const r = await passwordSignIn(email, password, next === "/dashboard" ? "/" : next);
+    if (!r.ok) { setError(r.error); setBusy(null); return; }
+    window.location.assign(r.to); // eslint-disable-line @next/next/no-location-assign-relative-destination
+  };
   const demo = async (email: string) => {
     setError(null); setBusy(email);
     const r = await talkDemoSignIn(email);
@@ -66,6 +77,12 @@ export function TalkLogin({ name, description, university, demos = [] }: { name:
           {error ? "Use a Microsoft account" : "Sign in with Microsoft"}{busy === "microsoft" ? "…" : ""}
         </button>
       </div>
+      <form onSubmit={submitPassword} className="mt-5 space-y-2">
+        <div className="mb-2 flex items-center gap-3 text-[12px] text-ink-500"><span className="h-px flex-1 bg-hair" />or use your email and password<span className="h-px flex-1 bg-hair" /></div>
+        <input type="email" required autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-10 w-full rounded-sm border border-hair bg-white px-3 text-[14px]" />
+        <input type="password" required autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-10 w-full rounded-sm border border-hair bg-white px-3 text-[14px]" />
+        <button type="submit" disabled={busy !== null || !email || !password} className="flex h-10 w-full items-center justify-center rounded-sm bg-ink-900 text-[14px] font-medium text-white disabled:opacity-60">Sign in{busy === "password" ? "…" : ""}</button>
+      </form>
       {demos.length > 0 && (
         <div className="mt-5">
           <div className="mb-2 flex items-center gap-3 text-[12px] text-ink-500"><span className="h-px flex-1 bg-hair" />or try a demo role<span className="h-px flex-1 bg-hair" /></div>

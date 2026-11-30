@@ -23,7 +23,7 @@ export type StudentRecord = {
   id: number; fullName: string; admissionNo: string; dob: string | null; gender: string | null; photoUrl: string | null;
   email: string | null; phone: string | null; status: string; leftOn: string | null; exitRemark: string | null;
   classLabel: string | null; rollNo: number | null;
-  guardians: { name: string; relation: string | null; phone: string | null; email: string | null }[];
+  guardians: { id: number; name: string; relation: string | null; phone: string | null; email: string | null }[];
   siblings: { id: number; name: string; classLabel: string | null }[];
   profile: StudentProfile | null;
   identity: StudentIdentity | null;
@@ -80,7 +80,7 @@ export async function getStudentRecord(studentId: number, yearId: number | null,
     id: s.id, fullName: s.full_name, admissionNo: s.admission_no, dob: s.dob, gender: s.gender as string | null, photoUrl: (s as { photo_path?: string | null }).photo_path ?? null,
     email: s.email, phone: s.phone, status: s.status, leftOn: s.left_on, exitRemark: s.exit_remark,
     classLabel: sec?.section ? `${sec.section.class?.name ?? ""}-${sec.section.name}` : null, rollNo: sec?.roll_no ?? null,
-    guardians: links.filter((l) => l.guardian).map((l) => ({ name: l.guardian!.full_name, relation: l.guardian!.relation, phone: l.guardian!.phone, email: l.guardian!.email })),
+    guardians: links.filter((l) => l.guardian).map((l) => ({ id: l.guardian_id, name: l.guardian!.full_name, relation: l.guardian!.relation, phone: l.guardian!.phone, email: l.guardian!.email })),
     siblings,
     profile: (prof as StudentProfile | null) ?? null,
     identity: withIdentity ? ((ident.data as StudentIdentity | null) ?? null) : null,

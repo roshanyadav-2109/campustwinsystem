@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { loadSchool, currentYear, sectionClassMaps, studentBreakdown, humanize } from "@/lib/console/tenant";
 import { ConsoleTable, SearchForm, Pager, Avatar, Pill, ZoneHeader, type Col, SessionTag } from "@/components/console/table";
 import { Section, btnGhost } from "@/components/console/ui";
+import { SignInHelp } from "@/components/sign-in-help";
 import { MeterList } from "@/components/console/meter-list";
 
 const SIZE = 50;
@@ -45,6 +46,7 @@ export default async function StudentsZone({ params, searchParams }: { params: P
     ) },
     { key: "class", label: "Class", render: (r) => { const sec = classOf.get(r.id); return sec ? maps.sectionLabel.get(sec) ?? "" : <span className="text-cx-muted">Not enrolled</span>; } },
     { key: "status", label: "Status", render: (r) => <Pill tone={r.status === "active" ? "green" : "slate"}>{humanize(r.status)}</Pill> },
+    { key: "signin", label: "Sign-in", render: (r) => <SignInHelp kind="student" id={r.id} name={r.full_name} via="console" /> },
   ];
 
   return (
@@ -61,7 +63,8 @@ export default async function StudentsZone({ params, searchParams }: { params: P
       </div>
 
       <Section
-        title={q ? `Students matching ${q}` : "All students"}
+        title={q ? `Students matching ${q}` : "All students"}
+
         flush
         right={<a href={`${base}/export`} className={btnGhost}>Export CSV</a>}
       >

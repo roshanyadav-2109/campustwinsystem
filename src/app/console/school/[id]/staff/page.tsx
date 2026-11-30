@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { loadSchool, staffRoles, humanize } from "@/lib/console/tenant";
 import { ConsoleTable, SearchForm, Pager, Avatar, ZoneHeader, type Col } from "@/components/console/table";
 import { Section, btnGhost } from "@/components/console/ui";
+import { SignInHelp } from "@/components/sign-in-help";
 import { MeterList } from "@/components/console/meter-list";
 
 const SIZE = 50;
@@ -32,6 +33,7 @@ export default async function StaffZone({ params, searchParams }: { params: Prom
     ) },
     { key: "role", label: "Role", render: (r) => humanize(r.role) },
     { key: "email", label: "Email", render: (r) => r.email ?? <span className="text-cx-muted">Not recorded</span> },
+    { key: "signin", label: "Sign-in", render: (r) => <SignInHelp kind="staff" id={r.id} name={r.full_name} via="console" /> },
   ];
 
   return (
@@ -45,7 +47,8 @@ export default async function StaffZone({ params, searchParams }: { params: Prom
       </div>
 
       <Section
-        title={q ? `Staff matching ${q}` : "All staff"}
+        title={q ? `Staff matching ${q}` : "All staff"}
+
         flush
         right={<a href={`${base}/export`} className={btnGhost}>Export CSV</a>}
       >

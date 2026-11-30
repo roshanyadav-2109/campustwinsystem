@@ -1,0 +1,111 @@
+"use server";
+import { headers } from "next/headers";
+import { getSession } from "@/lib/session";
+import { getOwnerEmail, isOwnerEmail, isSupportOfficerEmail } from "@/lib/owner";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { coreClient } from "@/lib/auth/core-client";
+import { findRecords, resolveLogin } from "@/lib/auth/resolve-login";
+
+// Sign-in help for a person on the institution's records (no email is ever sent):
+//   * a one-time "set your password" link for a NEW person who has no password yet (24 hours, single use), and
+//   * "reset 2-step" for someone who lost their device: removes their passkeys, authenticator and backup codes, and
+//     signs their other devices out, so they set up again at their next password sign-in.
+// Who: the institution's head, office or ERP coordinator (for their own people), and the platform owner in the
+// console (for anyone). The head's own and the office / ERP coordinator's accounts can be helped by the head only,
+// so nobody can reach up. Every use is written to the institution's access log.
+
+export type Kind = "staff" | "student" | "guardian";
+type Via = "school" | "console";
+type Fail = { ok: false; error: string };
+type Target = { kind: Kind; id: number; name: string; email: string; schoolId: number; privileged: boolean };
+
+const TABLE = { staff: "staff", student: "student", guardian: "guardian" } as const;
+
+async function load(kind: Kind, id: number): Promise<Target | null> {
+  if (!Number.isInteger(id) || id <= 0 || !(kind in TABLE)) return null;
+  const admin = createAdminClient();
+  const cols = kind === "staff" ? "id, full_name, email, school_id, role, erp_coordinator" : "id, full_name, email, school_id";
+  const { data } = await admin.from(TABLE[kind]).select(cols as never).eq("id", id).maybeSingle();
+  const r = data as unknown as { id: number; full_name: string; email: string | null; school_id: number; role?: string; erp_coordinator?: boolean } | null;
+  if (!r) return null;
+  return { kind, id: r.id, name: r.full_name, email: (r.email ?? "").trim().toLowerCase(), schoolId: Number(r.school_id),
+    privileged: kind === "staff" && (["principal", "office", "management"].includes(r.role ?? "") || !!r.erp_coordinator) };
+}
+
+// Who is acting, and may they act on this person?
+async function authorise(t: Target, via: Via): Promise<{ actor: string | null; error?: string }> {
+  if (via === "console") {
+    if (!(await getOwnerEmail())) return { actor: null, error: "Not allowed." };
+    return { actor: null };
+  }
+  const s = await getSession();
+  if (!s) return { actor: null, error: "Sign in again." };
+  const may = s.isHead || s.erpCoordinator || s.baseStaffRole === "office" || s.staffRole === "office";
+  if (!may) return { actor: null, error: "Only the head, office or ERP coordinator can do this." };
+  const here = t.schoolId === s.schoolId || (s.isUniversityAdmin && s.campuses.some((c) => c.id === t.schoolId));
+  if (!here) return { actor: null, error: "This person is not at your institution." };
+  if (t.privileged && !s.isHead) return { actor: null, error: "Only the head can help the head, the office or the ERP coordinator." };
+  return { actor: s.userId };
+}
+
+// The person's login must belong to this institution alone (or its university): an office must not be able to take
+// over a login that also opens another institution, nor an owner's or support officer's.
+async function ownLoginOnly(t: Target, via: Via): Promise<string | null> {
+  if (!t.email) return "This person has no email on record. Add one first.";
+  if (/(^|[.@])kv\.demo$/i.test(t.email)) return "Demo accounts have no sign-in help.";
+  if (via === "console") return null;
+  if ((await isOwnerEmail(t.email)) || (await isSupportOfficerEmail(t.email))) return "This account signs in with Google or Microsoft.";
+  const admin = createAdminClient();
+  const recs = await findRecords(admin, t.email);
+  const ids = [...new Set(recs.map((r) => r.schoolId))];
+  if (ids.length > 1 || (ids.length === 1 && ids[0] !== t.schoolId)) {
+    const { data } = await admin.from("school").select("id, university_id").in("id", [...ids, t.schoolId]);
+    const uni = new Set(((data ?? []) as { university_id: number | null }[]).map((r) => r.university_id));
+    if (uni.size !== 1 || uni.has(null)) return "This email is also on another institution's records. Ask them to sign in with Google or Microsoft.";
+  }
+  return null;
+}
+
+async function note(t: Target, actor: string | null, action: string, label: string) {
+  const h = await headers();
+  await createAdminClient().rpc("access_log_security" as never, {
+    p_school: t.schoolId, p_actor: actor, p_target: t.name, p_action: action, p_label: label,
+    p_ip: h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null, p_ua: h.get("user-agent"), p_country: h.get("cf-ipcountry"),
+  } as never);
+}
+
+export async function makePasswordLink(kind: Kind, id: number, via: Via = "school"): Promise<{ ok: true; url: string; name: string } | Fail> {
+  const t = await load(kind, id);
+  if (!t) return { ok: false, error: "Person not found." };
+  const who = await authorise(t, via);
+  if (who.error) return { ok: false, error: who.error };
+  const problem = await ownLoginOnly(t, via);
+  if (problem) return { ok: false, error: problem };
+  const admin = createAdminClient();
+  const { data: school } = await admin.from("school").select("slug").eq("id", t.schoolId).maybeSingle();
+  const login = await resolveLogin(admin, t.email, (school as { slug: string } | null)?.slug ?? null);
+  if (!login) return { ok: false, error: "No login could be made for this email." };
+  const { data, error } = await coreClient().rpc("password_set_issue", { p_user: login.userId, p_by: who.actor, p_school: t.schoolId });
+  if (error || !data) return { ok: false, error: /already has a password/.test(error?.message ?? "") ? "This person already has a password. If they lost their device, reset their 2-step instead." : "The link couldn't be made. Try again." };
+  const h = await headers();
+  const host = h.get("host") ?? "campustwin.org";
+  const url = `${/^localhost/.test(host) ? "http" : "https"}://${host}/set-password/${data as string}`;
+  await note(t, who.actor, "password link made", `Set-your-password link made for ${t.name} (valid 24 hours)`);
+  return { ok: true, url, name: t.name };
+}
+
+export async function resetSecondStep(kind: Kind, id: number, via: Via = "school"): Promise<{ ok: true; removed: number; name: string } | Fail> {
+  const t = await load(kind, id);
+  if (!t) return { ok: false, error: "Person not found." };
+  const who = await authorise(t, via);
+  if (who.error) return { ok: false, error: who.error };
+  const problem = await ownLoginOnly(t, via);
+  if (problem) return { ok: false, error: problem };
+  const admin = createAdminClient();
+  const { data: uid } = await admin.rpc("auth_user_for_email" as never, { p_email: t.email } as never);
+  if (!uid) return { ok: false, error: "This person has not signed in yet, so there is nothing to reset." };
+  const { data, error } = await coreClient().rpc("mfa_reset", { p_user: uid as unknown as string });
+  if (error) return { ok: false, error: "The reset didn't go through. Try again." };
+  await note(t, who.actor, "2-step reset", `2-step reset for ${t.name}: passkeys, authenticator and backup codes removed`);
+  return { ok: true, removed: Number(data ?? 0), name: t.name };
+}

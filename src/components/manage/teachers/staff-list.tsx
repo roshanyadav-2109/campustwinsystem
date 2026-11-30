@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { SignInHelp } from "@/components/sign-in-help";
 import { Field, Input, Select } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/empty";
 import { PlusIcon } from "@/components/icons";
@@ -50,7 +51,7 @@ type Note = { ok: boolean; text: string } | null;
 // is not that head. The database refuses the change anyway; this hides the option.
 // transportTick: schools pick a transport in-charge here (colleges use a position).
 // coordinatorTick: schools pick an ERP coordinator here (office, principal, head; not a coordinator).
-export function StaffList({ staff, canGrantManagement = true, transportTick = false, coordinatorTick = false }: { staff: StaffRow[]; canGrantManagement?: boolean; transportTick?: boolean; coordinatorTick?: boolean }) {
+export function StaffList({ staff, canGrantManagement = true, transportTick = false, coordinatorTick = false, signInHelp = false }: { staff: StaffRow[]; canGrantManagement?: boolean; transportTick?: boolean; coordinatorTick?: boolean; signInHelp?: boolean }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
@@ -172,6 +173,7 @@ export function StaffList({ staff, canGrantManagement = true, transportTick = fa
                             </Button>
                           </div>
                         )}
+                        {signInHelp && <div className="mb-4"><SignInHelp kind="staff" id={s.id} name={s.fullName} /></div>}
                         <StaffForm
                           canGrantManagement={canGrantManagement}
                           initial={s}

@@ -6,7 +6,7 @@ import { slugFromHost } from "@/lib/host-slug";
 // The access log (migration 0250), written from the server. Never throws and
 // never blocks what the person is doing: a failed log write is only reported.
 
-type Attempt = { ok: boolean; email?: string | null; userId?: string | null; reason?: string | null; provider?: "google" | "microsoft"; origin?: string | null; kind?: "sign_out" };
+type Attempt = { ok: boolean; email?: string | null; userId?: string | null; reason?: string | null; provider?: "google" | "microsoft" | "password"; origin?: string | null; kind?: "sign_out" };
 
 /** A sign-in that worked or failed (or a sign-out), with the browser's IP, country and user agent. */
 export async function logSignInAttempt(request: { headers: { get(name: string): string | null } }, a: Attempt): Promise<void> {
@@ -18,7 +18,7 @@ export async function logSignInAttempt(request: { headers: { get(name: string): 
     await createAdminClient().rpc("access_log_sign_in" as never, {
       p_slug: slug && slug !== "console" ? slug : null, p_user: a.userId ?? null, p_email: a.email ?? null, p_ok: a.ok,
       p_reason: a.reason ?? null, p_ip: ip, p_ua: request.headers.get("user-agent"), p_country: request.headers.get("cf-ipcountry"),
-      p_provider: a.provider === "microsoft" ? "Microsoft" : "Google", p_kind: a.kind ?? null,
+      p_provider: a.provider === "microsoft" ? "Microsoft" : a.provider === "password" ? "Password" : "Google", p_kind: a.kind ?? null,
     } as never);
   } catch (e) { console.error("[access-log] sign-in", String(e).slice(0, 120)); }
 }

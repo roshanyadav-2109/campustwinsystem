@@ -4,6 +4,7 @@ import { createAuthClient } from "@/lib/supabase/server";
 import { demoAccountsFor, talkDemoAccountsFor } from "@/lib/demo";
 import { slugFromHost } from "@/lib/host-slug";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { markDemoLogin } from "@/lib/auth/demo-mark";
 
 // Demo role sign-in, done on the server: the browser only names the demo role;
 // the password stays a deployment secret (DEMO_PASSWORD), never in the page or
@@ -17,6 +18,8 @@ async function signInDemo(email: string, allowedSchools: number[]): Promise<{ ok
   const { data: users } = await admin.rpc("demo_login_school" as never, { p_email: email } as never);
   const school = Number((users as unknown as number | null) ?? 0);
   if (!school || !allowedSchools.includes(school)) return { ok: false };
+  // demo logins skip the 2-step check (marked here, on the server, after the checks above)
+  await markDemoLogin(email);
   const supabase = await createAuthClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   return error ? { ok: false } : { ok: true };

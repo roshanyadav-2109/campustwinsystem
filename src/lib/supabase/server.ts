@@ -7,6 +7,7 @@ import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 import type { Database } from "@/lib/database.types";
 import { institutionHeaders } from "@/lib/host-slug";
 import { rawFetch } from "@/lib/supabase/raw-fetch";
+import { SECOND_STEP_COOKIE, secondStepPending } from "@/lib/auth/two-step";
 
 // Server Supabase clients (RSC, Server Actions, Route Handlers). cookies() is async in Next 16.
 //
@@ -51,8 +52,16 @@ const requestAuth = cache(async () => {
   const auth = await createAuthClient();
   const { data } = await auth.auth.getSession();
   const host = (await headers()).get("host");
-  return { auth, token: data.session?.access_token ?? null, host };
+  const raw = data.session?.access_token ?? null;
+  // A password session that still owes its second step reads nothing: no token goes to the data client, so every
+  // server action, route and page runs as nobody (the proxy redirects first; this is the second lock, and the
+  // database the third, 0291). See src/lib/auth/two-step.ts.
+  const pending = raw ? await secondStepPending(raw, (await cookies()).get(SECOND_STEP_COOKIE)?.value) : false;
+  return { auth, token: pending ? null : raw, host, pending };
 });
+
+/** Signed in with a password but the second step is not done yet. */
+export async function owesSecondStep(): Promise<boolean> { return (await requestAuth()).pending; }
 
 /** The signed-in person's data client: queries run as them (row security applies), with the
  *  institution header. One client per request. It has no `auth` namespace: use createAuthClient()
