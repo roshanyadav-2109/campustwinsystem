@@ -11,7 +11,8 @@ const when = (ts: string) => new Date(ts).toLocaleString("en-IN", { day: "numeri
 // Opening a notice marks it read and goes to the page it is about.
 export async function Bell({ ctx }: { ctx: Ctx }) {
   const { data } = await loose(ctx.db).rpc("my_bell", { p_org: ctx.org.id });
-  const unread = Number(data?.unread ?? 0);
+  const chat = Number(data?.chat ?? 0);
+  const unread = Number(data?.unread ?? 0) + chat;
   const items = (data?.items ?? []) as Item[];
   return (
     <details className="relative">
@@ -39,6 +40,7 @@ export async function Bell({ ctx }: { ctx: Ctx }) {
             ))}
           </ul>
         ) : <p className="px-3 py-4 text-[13px] text-cx-muted">Nothing new.</p>}
+        {chat > 0 && <Link href="/chat" className="block border-t border-cx-line px-3 py-2 text-[13px] font-medium text-cx-text hover:bg-cx-raised">{chat >= 100 ? "99+" : chat} unread chat message{chat === 1 ? "" : "s"}</Link>}
         <Link href="/notifications" className="block border-t border-cx-line px-3 py-2 text-[13px] font-medium text-cx-link hover:bg-cx-raised">See all and choose what you hear about</Link>
       </div>
     </details>

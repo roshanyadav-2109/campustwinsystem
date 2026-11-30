@@ -10,6 +10,7 @@ const hrEditor = (c: Ctx) => c.roles.includes("hr_head") || c.roles.includes("hr
 
 export const NAV: NavEntry[] = [
   { href: "/home", icon: "home", label: "Home", exact: true, show: () => true },
+  { href: "/chat", icon: "guardians", label: "Chat", show: () => true },
   { href: "/attendance", icon: "attendance", label: "Attendance", show: (c) => !!c.employeeId },
   { href: "/leave", icon: "briefcase", label: "My leave", exact: true, show: (c) => !!c.employeeId },
   { href: "/approvals", icon: "admins", label: "Approvals", show: (c) => approver(c) || c.canDecide },

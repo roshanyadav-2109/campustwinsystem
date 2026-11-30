@@ -158,3 +158,8 @@ export async function putObject(key: string, body: ArrayBuffer, contentType: str
     return false;
   }
 }
+
+// Chat attachments: hr/<org>/chat/<conversation>/<random>.<ext>. The database accepts only a key of exactly this shape.
+export const chatKey = (org: string, conv: number, contentType: string) =>
+  `hr/${org}/chat/${conv}/${crypto.randomUUID()}.${EXT[contentType] ?? "bin"}`;
+export const chatKeyBelongs = (key: string, org: string, conv: number) => isSafeKey(key) && key.startsWith(`hr/${org}/chat/${conv}/`);

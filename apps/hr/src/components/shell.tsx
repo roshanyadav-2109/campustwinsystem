@@ -6,6 +6,7 @@ import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
 import { NAV } from "@/lib/nav";
 import { Bell } from "@/components/bell";
+import { ChatNavLink } from "@/components/chat-nav";
 import { HelpLink } from "@/components/help-link";
 
 const PREVIEW = process.env.NEXT_PUBLIC_HR_PREVIEW === "1";
@@ -14,7 +15,7 @@ const PREVIEW = process.env.NEXT_PUBLIC_HR_PREVIEW === "1";
 export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
   const nav = (
     <>
-      {NAV.filter((n) => n.show(ctx)).map((n) => <NavLink key={n.href} href={n.href} icon={n.icon} label={n.label} exact={n.exact} />)}
+      {NAV.filter((n) => n.show(ctx)).map((n) => n.href === "/chat" ? <ChatNavLink key={n.href} href={n.href} icon={n.icon} label={n.label} /> : <NavLink key={n.href} href={n.href} icon={n.icon} label={n.label} exact={n.exact} />)}
     </>
   );
 
