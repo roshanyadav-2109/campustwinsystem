@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createClient, createCoreReader } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase";
 import { isPending } from "@/lib/auth/gate";
 import { loose } from "@/lib/loose";
 
@@ -43,33 +43,29 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   // A password session that has not passed its second step sees nothing (the database also answers "nobody").
   if (await isPending(claims?.claims as never)) redirect("/verify-2step");
 
-  const { data: orgIds } = await db.rpc("my_orgs");
-  const ids = (orgIds ?? []) as unknown as string[];
-  if (!ids.length) redirect("/no-access");
-
-  const { data: rows } = await createCoreReader().from("organisation").select("id, name").in("id", ids).order("name");
-  const orgs: Org[] = (rows ?? []).map((r) => ({ id: r.id, name: r.name }));
-  if (!orgs.length) redirect("/no-access");
-
-  const chosen = (await cookies()).get(ORG_COOKIE)?.value;
-  const org = orgs.find((o) => o.id === chosen) ?? orgs[0];
-
-  const [{ data: role }, { count }, { data: roleList }, { data: bill }] = await Promise.all([
-    db.rpc("role", { p_org: org.id }),
-    db.from("settings").select("org_id", { count: "exact", head: true }).eq("org_id", org.id),
-    loose(db).rpc("my_roles", { p_org: org.id }),
-    loose(db).rpc("billing_brief", { p_org: org.id }),
+  // The organisations (with their brand names) and the chosen one's whole context, in two calls.
+  const cookieOrg = (await cookies()).get(ORG_COOKIE)?.value;
+  const [{ data: list }, guess] = await Promise.all([
+    loose(db).rpc("my_org_list"),
+    cookieOrg && /^[0-9a-f-]{36}$/i.test(cookieOrg) ? loose(db).rpc("my_context", { p_org: cookieOrg }) : Promise.resolve({ data: null }),
   ]);
-  const r = (role as Role | null) ?? "viewer";
-  const roles = ((roleList ?? []) as string[]);
+  const orgs: Org[] = ((list ?? []) as { id: string; name: string }[]).map((r) => ({ id: r.id, name: r.name }));
+  if (!orgs.length) redirect("/no-access");
+  const org = orgs.find((o) => o.id === cookieOrg) ?? orgs[0];
+  const c = org.id === cookieOrg && guess.data ? guess.data : (await loose(db).rpc("my_context", { p_org: org.id })).data;
+  if (!c) redirect("/no-access");
+
+  const r = ((c.role as Role | null) ?? "viewer");
+  const roles = ((c.roles ?? []) as string[]);
+  const bill = c.billing ?? {};
   const billing: BillingState = {
-    status: bill?.status ?? null, writable: bill?.writable !== false, planName: bill?.plan_name ?? null,
-    trialDaysLeft: bill?.trial_days_left ?? null, platformOwner: !!bill?.platform_owner,
+    status: bill.status ?? null, writable: bill.writable !== false, planName: bill.plan_name ?? null,
+    trialDaysLeft: bill.trial_days_left ?? null, platformOwner: !!bill.platform_owner,
   };
   return {
     db, userId, email: (claims?.claims?.email as string | undefined) ?? null, org, orgs,
-    role: r, canWrite: r === "admin" || r === "accountant", isAdmin: r === "admin", setUp: (count ?? 0) > 0,
-    roles, hasAny: (list) => list.some((x) => roles.includes(x)),
+    role: r, canWrite: (r === "admin" || r === "accountant") && billing.writable, isAdmin: r === "admin", setUp: !!c.set_up,
+    roles, hasAny: (list2) => list2.some((x) => roles.includes(x)),
     isOwner: roles.includes("owner"), isHead: roles.includes("finance_head"), isApprover: roles.includes("approver"),
     isAuditor: roles.includes("auditor"), isCashier: roles.includes("cashier"),
     billing, readOnly: !billing.writable,
