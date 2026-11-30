@@ -2,7 +2,9 @@ import Link from "next/link";
 import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { amt, fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, linkCls } from "@/components/ui";
+import { PageHeader, Section, Table, td, Empty, linkCls, btnPrimary } from "@/components/ui";
+import { ActionForm, Submit } from "@/components/action-form";
+import { postRun } from "../actions";
 
 export const metadata = { title: "Demand runs" };
 
@@ -12,6 +14,11 @@ export default async function Demands({ searchParams }: { searchParams: Promise<
   const l = loose(db);
   const batchId = /^\d+$/.test(sp.batch ?? "") ? Number(sp.batch) : null;
   const { data: runs } = await l.from("fee_batch").select("id, kind, label, run_on, payers, total, created_at").eq("org_id", org.id).order("id", { ascending: false }).limit(50);
+  let waiting = 0;
+  if (batchId) {
+    const { count } = await l.from("fee_demand").select("id", { count: "exact", head: true }).eq("batch_id", batchId).is("voucher_id", null).gt("net", 0);
+    waiting = count ?? 0;
+  }
   let sample: { id: number; label: string; gross: number; concession: number; net: number; due_date: string; payer: { name: string; admission_no: string } }[] = [];
   if (batchId) {
     const { data } = await l.from("fee_demand").select("id, label, gross, concession, net, due_date, payer:payer!fee_demand_org_id_payer_id_fkey(name, admission_no)").eq("batch_id", batchId).order("id").limit(100);
@@ -32,6 +39,12 @@ export default async function Demands({ searchParams }: { searchParams: Promise<
       </Section>
       {batchId && (
         <div className="mt-4">
+          {waiting > 0 && (
+            <div className="mb-3 flex items-center gap-3 rounded-md border border-cx-line bg-cx-card px-4 py-3 text-[13.5px]">
+              <span>{waiting} demands in this run are not in the books yet.</span>
+              <ActionForm action={postRun}><input type="hidden" name="batch" value={batchId} /><Submit className={btnPrimary} pending="Posting">Post to the books</Submit></ActionForm>
+            </div>
+          )}
           <Section title={`Run ${batchId}, first ${sample.length} demands`} flush>
             {sample.length ? (
               <Table head={[{ label: "Payer" }, { label: "Demand" }, { label: "Due" }, { label: "Gross", right: true }, { label: "Concession", right: true }, { label: "To pay", right: true }]}>

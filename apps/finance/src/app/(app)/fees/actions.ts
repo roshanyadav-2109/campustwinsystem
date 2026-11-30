@@ -146,10 +146,32 @@ export async function runDemands(_: ActionResult, f: FormData): Promise<ActionRe
   const date = str(f, "date");
   if (date && !isDay(date)) return { error: "Enter a valid demand date." };
   const ctx = await feeCtx("setup");
-  const { data, error } = await loose(ctx.db).rpc("generate_demands", { p_org: ctx.org.id, p_structure: sid, p_instalment: no, p_date: date || null });
+  const l = loose(ctx.db);
+  const { data, error } = await l.rpc("generate_demands", { p_org: ctx.org.id, p_structure: sid, p_instalment: no, p_date: date || null, p_post: false });
   if (error) return { error: friendly(error.message) };
+  const bad = await postAll(ctx.org.id, data);
   revalidatePath("/", "layout");
+  if (bad) return { error: bad + " The demands are saved; open the run and post it to the books.", go: `/fees/demands?batch=${data}` };
   return { ok: "Demands raised.", go: `/fees/demands?batch=${data}` };
+}
+
+// A run reaches the books a few hundred payers at a time, so every database call stays short.
+async function postAll(org: string, batch: number): Promise<string | null> {
+  const ctx = await feeCtx("setup");
+  for (let i = 0; i < 60; i++) {
+    const { data, error } = await loose(ctx.db).rpc("fee_post_pending", { p_org: org, p_batch: batch, p_chunks: 5 });
+    if (error) return friendly(error.message);
+    if (!data) return null;
+  }
+  return "Posting is taking long.";
+}
+
+export async function postRun(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const id = intOrNull(str(f, "batch"));
+  const ctx = await feeCtx("setup");
+  const bad = await postAll(ctx.org.id, id!);
+  if (bad) return { error: bad };
+  return done("Posted to the books.");
 }
 
 export async function runFines(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -158,9 +180,11 @@ export async function runFines(_: ActionResult, f: FormData): Promise<ActionResu
   const asOf = str(f, "as_of");
   if (asOf && !isDay(asOf)) return { error: "Enter a valid date." };
   const ctx = await feeCtx("setup");
-  const { data, error } = await loose(ctx.db).rpc("assess_fines", { p_org: ctx.org.id, p_rule: rule, p_as_of: asOf || null });
+  const { data, error } = await loose(ctx.db).rpc("assess_fines", { p_org: ctx.org.id, p_rule: rule, p_as_of: asOf || null, p_post: false });
   if (error) return { error: friendly(error.message) };
+  const bad = await postAll(ctx.org.id, data);
   revalidatePath("/", "layout");
+  if (bad) return { error: bad + " The fines are saved; open the run and post it to the books.", go: `/fees/demands?batch=${data}` };
   return { ok: "Fines assessed.", go: `/fees/demands?batch=${data}` };
 }
 
@@ -226,7 +250,7 @@ export async function waive(_: ActionResult, f: FormData): Promise<ActionResult>
 export async function refund(_: ActionResult, f: FormData): Promise<ActionResult> {
   const amount = num(str(f, "amount"));
   if (!(amount > 0)) return { error: "Enter the amount." };
-  const ctx = await feeCtx("collect");
+  const ctx = await feeCtx("setup");
   const { data, error } = await loose(ctx.db).rpc("fee_refund", {
     p_org: ctx.org.id, p_payer: intOrNull(str(f, "payer_id")), p_line: intOrNull(str(f, "line_id")), p_amount: amount,
     p_account: intOrNull(str(f, "account_id")), p_reason: str(f, "reason"),

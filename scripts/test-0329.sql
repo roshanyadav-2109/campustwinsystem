@@ -75,10 +75,17 @@ begin
 
   -- bulk demands: instalment 1 (taxable heads refused elsewhere), timed
   t0 := clock_timestamp();
-  b := fin.generate_demands(o, st, 1::smallint, '2026-04-01');
+  b := fin.generate_demands(o, st, 1::smallint, '2026-04-01', null, false);
   secs := extract(epoch from clock_timestamp() - t0);
   raise notice 'generate_demands for 2000 payers took % s', secs;
   if secs > 3 then raise exception 'billing run took % s', secs; end if;
+  -- the books are filled in short calls, as the screen does
+  loop
+    t0 := clock_timestamp();
+    cnt := fin.fee_post_pending(o, b, 5);
+    if extract(epoch from clock_timestamp() - t0) > 3 then raise exception 'one posting call took % s', extract(epoch from clock_timestamp() - t0); end if;
+    exit when cnt = 0;
+  end loop;
   select count(*) into cnt from fin.fee_demand where batch_id = b;
   if cnt <> 2000 then raise exception 'demands %', cnt; end if;
   -- idempotent: running again bills nobody new
@@ -217,6 +224,14 @@ begin
   select difference into x from fin.fee_receivable_check(o);
   if x <> 0 then raise exception 'receivable differs after deposit return by %', x; end if;
 
+  -- the generic voucher path cannot cancel fee entries behind the fee books' back
+  begin perform fin.cancel_voucher((select voucher_id from fin.fee_receipt where id = rc2)); raise exception 'fee receipt cancelled through generic path';
+  exception when others then if sqlerrm not like '%fee books%' then raise; end if; end;
+  begin perform fin.cancel_voucher((select voucher_id from fin.fee_demand where payer_id = p2 and instalment_no = 1)); raise exception 'fee demand cancelled through generic path';
+  exception when others then if sqlerrm not like '%fee books%' then raise; end if; end;
+  -- a used concession rule cannot be loosened
+  begin update fin.concession_rule set pct = 90 where id = rule10; raise exception 'rule loosened';
+  exception when others then if sqlerrm not like '%already given%' then raise; end if; end;
   -- reports
   select count(*) into cnt from fin.fee_defaulters(o, '2026-05-01', 1, null, 5000);
   if cnt < 1990 then raise exception 'defaulters %', cnt; end if;

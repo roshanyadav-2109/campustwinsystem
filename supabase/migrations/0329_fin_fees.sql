@@ -365,7 +365,7 @@ create table if not exists fin.fee_day_close (
 -- One journal voucher through the normal post path. p_lines: [{account_id, party_id, debit, credit, memo}]
 create or replace function fin._fee_journal(p_org uuid, p_date date, p_narr text, p_lines jsonb)
 returns bigint language plpgsql security definer set search_path = '' as $$
-declare v_id bigint;
+declare v_id bigint; v_res text;
 begin
   insert into fin.voucher (org_id, kind, date, narration) values (p_org, 'journal', p_date, left(p_narr, 500)) returning id into v_id;
   insert into fin.journal_line (org_id, voucher_id, line_no, account_id, party_id, debit, credit, memo)
@@ -373,8 +373,12 @@ begin
   from jsonb_to_recordset(p_lines) as x(account_id bigint, party_id bigint, debit numeric, credit numeric, memo text)
   where coalesce(x.debit, 0) > 0 or coalesce(x.credit, 0) > 0;
   perform set_config('fin.cashier_post', '1', true);
-  perform fin.post_voucher(v_id);
+  v_res := fin.post_voucher(v_id);
   perform set_config('fin.cashier_post', '', true);
+  -- fee entries are system postings of work that was already approved where it needed to be; they cannot wait
+  if v_res like 'pending:%' or not exists (select 1 from fin.voucher where id = v_id and status = 'posted') then
+    raise exception 'Journal approval is switched on for these books, so fee entries cannot be posted. Switch the journal rule off in approval settings.';
+  end if;
   return v_id;
 end $$;
 
@@ -390,15 +394,19 @@ language sql security definer set search_path = '' as $$
 $$;
 
 -- Post every unposted demand of a batch: Dr receivable per payer, Cr income per account, Dr concession.
-create or replace function fin._fee_post_batch(p_batch bigint) returns void
+drop function if exists fin._fee_post_batch(bigint);
+-- p_max: post at most this many chunks of 100 demands (null: all). Returns demands still waiting.
+create or replace function fin._fee_post_batch(p_batch bigint, p_max integer default null) returns integer
 language plpgsql security definer set search_path = '' as $$
-declare b fin.fee_batch; s fin.settings; fs fin.fee_settings; ids bigint[]; v_id bigint; lines jsonb; v_date date;
+declare v_n integer := 0; b fin.fee_batch; s fin.settings; fs fin.fee_settings; ids bigint[]; v_id bigint; lines jsonb; v_date date;
 begin
   select * into b from fin.fee_batch where id = p_batch;
   select * into s from fin.settings where org_id = b.org_id;
   select * into fs from fin.fee_settings where org_id = b.org_id;
   if s.receivable_account is null then raise exception 'Choose the receivable account in settings'; end if;
   loop
+    exit when p_max is not null and v_n >= p_max;
+    v_n := v_n + 1;
     select array_agg(id), min(demand_date) into ids, v_date from (
       select id, demand_date from fin.fee_demand where batch_id = p_batch and voucher_id is null and net > 0 order by id limit 100) c;
     exit when ids is null;
@@ -417,6 +425,17 @@ begin
   -- demands with nothing payable need no ledger entry
   update fin.fee_batch set payers = (select count(distinct payer_id) from fin.fee_demand where batch_id = p_batch),
          total = (select coalesce(sum(net), 0) from fin.fee_demand where batch_id = p_batch) where id = p_batch;
+  return (select count(*)::integer from fin.fee_demand where batch_id = p_batch and voucher_id is null and net > 0);
+end $$;
+
+-- Post a run to the books a few hundred payers at a time (the screen calls this until nothing waits).
+create or replace function fin.fee_post_pending(p_org uuid, p_batch bigint, p_chunks integer default 5) returns integer
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not fin._fee_setup(p_org) then raise exception 'You cannot post fee runs'; end if;
+  if not exists (select 1 from fin.fee_batch where id = p_batch and org_id = p_org) then raise exception 'Run not found'; end if;
+  perform set_config('fin.quiet', 'on', true);
+  return fin._fee_post_batch(p_batch, greatest(1, least(coalesce(p_chunks, 5), 20)));
 end $$;
 
 -- Spread an amount over a payer's open lines, oldest due first. Returns what was allocated.
@@ -632,9 +651,9 @@ begin
 
   update fin.fee_demand d set gross = x.g, concession = x.c,
          status = case when x.g - x.c <= 0 then 'paid' else 'open' end
-    from (select demand_id, sum(gross) g, sum(concession) c from fin.fee_demand_line where org_id = p_org
-           and demand_id in (select id from fin.fee_demand where batch_id = b_id) group by demand_id) x
-   where d.id = x.demand_id;
+    from (select l.demand_id, sum(l.gross) g, sum(l.concession) c from fin.fee_demand_line l
+            join fin.fee_demand d2 on d2.id = l.demand_id where d2.batch_id = b_id group by l.demand_id) x
+   where d.id = x.demand_id and d.batch_id = b_id;
 
   update fin.fee_batch set payers = (select count(*) from fin.fee_demand where batch_id = b_id),
          total = (select coalesce(sum(net), 0) from fin.fee_demand where batch_id = b_id) where id = b_id;
@@ -735,6 +754,7 @@ begin
   perform set_config('fin.cashier_post', '1', true);
   v_no := fin.post_voucher(v_id);
   perform set_config('fin.cashier_post', '', true);
+  if v_no is null or v_no like 'pending:%' then raise exception 'The receipt could not be posted'; end if;
   insert into fin.fee_receipt (org_id, payer_id, voucher_id, number, receipt_date, amount, mode, reference, account_id, counter, narration)
   values (p_org, p_payer, v_id, v_no, v_date, p_amount, p_mode, coalesce(p_reference, p_cheque_no), v_acc, left(p_counter, 40), left(p_narration, 300))
   returning id into r_id;
@@ -786,7 +806,9 @@ begin
   select * into r from fin.fee_receipt where id = c.receipt_id for update;
   perform fin._fee_lock_payer(r.org_id, r.payer_id);
   if r.adv_refunded > 0 then raise exception 'Part of this receipt was refunded as advance; cancel that first'; end if;
+  perform set_config('fin.fee_cancel', '1', true);
   perform fin.cancel_voucher(r.voucher_id);
+  perform set_config('fin.fee_cancel', '', true);
   perform fin._fee_unalloc(r.id);
   update fin.fee_receipt set status = 'bounced', allocated = 0 where id = r.id;
   update fin.fee_cheque set status = 'bounced', bounced_on = fin.today(), bounce_reason = left(p_reason, 200), bounce_charge = coalesce(p_charge, 0) where id = p_cheque;
@@ -838,7 +860,7 @@ create or replace function fin.fee_refund(p_org uuid, p_payer bigint, p_line big
 language plpgsql security definer set search_path = '' as $$
 declare p fin.payer; s fin.settings; v_have numeric; v_id bigint; v_ap bigint; h fin.fee_head;
 begin
-  if not fin._fee_collect(p_org) then raise exception 'You cannot refund'; end if;
+  if not fin._fee_setup(p_org) then raise exception 'You cannot refund'; end if;
   if p_amount is null or p_amount <= 0 then raise exception 'Enter the amount'; end if;
   if char_length(btrim(coalesce(p_reason, ''))) < 3 then raise exception 'Say why it is refunded'; end if;
   if p_account is null or not exists (select 1 from fin.account where id = p_account and org_id = p_org and account_type in ('bank', 'cash') and active) then
@@ -898,7 +920,9 @@ begin
             jsonb_build_object('receipt_id', p_receipt));
   if v_ap is not null then return v_ap; end if;
   perform set_config('fin.cashier_post', '1', true);
+  perform set_config('fin.fee_cancel', '1', true);
   perform fin.cancel_voucher(r.voucher_id);
+  perform set_config('fin.fee_cancel', '', true);
   perform set_config('fin.cashier_post', '', true);
   perform fin._fee_unalloc(r.id);
   update fin.fee_receipt set status = 'cancelled', allocated = 0, cancel_reason = btrim(p_reason) where id = r.id;
@@ -943,6 +967,37 @@ begin
   update fin.fee_day_close set status = 'reopened', reopened_by = auth.uid(), reopen_reason = left(p_reason, 200) where id = p_close;
 end $$;
 
+-- ------------------------------------------------------------ guards
+-- A fee receipt or fee journal is cancelled only by the fee functions (which also undo the fee books); cancelling it from
+-- the generic voucher screens would leave the fee books and the ledger apart.
+create index if not exists fee_demand_voucher on fin.fee_demand (voucher_id) where voucher_id is not null;
+create index if not exists fee_adj_voucher on fin.fee_adjustment (voucher_id) where voucher_id is not null;
+create or replace function fin._fee_voucher_guard() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(current_setting('fin.fee_cancel', true), '') = '1' then return new; end if;
+  if exists (select 1 from fin.fee_receipt where voucher_id = new.id) or exists (select 1 from fin.fee_demand where voucher_id = new.id)
+     or exists (select 1 from fin.fee_adjustment where voucher_id = new.id) then
+    raise exception 'This entry belongs to the fee books; cancel the receipt from Fees (it needs approval) instead';
+  end if;
+  return new;
+end $$;
+drop trigger if exists fee_voucher_guard on fin.voucher;
+create trigger fee_voucher_guard before update on fin.voucher for each row
+  when (old.status = 'posted' and new.status = 'cancelled') execute function fin._fee_voucher_guard();
+
+-- A concession rule used by anyone cannot be loosened afterwards.
+create or replace function fin._concession_rule_freeze() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from fin.payer_concession where rule_id = old.id)
+     and (new.pct is distinct from old.pct or new.flat is distinct from old.flat or new.head_id is distinct from old.head_id
+          or new.approval_needed is distinct from old.approval_needed) then
+    raise exception 'This concession is already given to payers; add a new rule instead of changing it';
+  end if;
+  return new;
+end $$;
+drop trigger if exists concession_rule_freeze on fin.concession_rule;
+create trigger concession_rule_freeze before update on fin.concession_rule for each row execute function fin._concession_rule_freeze();
+
 -- ------------------------------------------------------------ row security
 do $$
 declare t text;
@@ -964,6 +1019,10 @@ begin
     execute format('create policy %1$s_write on fin.%1$s for all to authenticated using (fin._fee_setup(org_id)) with check (fin._fee_setup(org_id))', t);
   end loop;
 end $$;
+-- concession rules decide who gets money off: finance heads only
+drop policy if exists concession_rule_write on fin.concession_rule;
+create policy concession_rule_write on fin.concession_rule for all to authenticated
+  using (fin.has_role(org_id, 'finance_head')) with check (fin.has_role(org_id, 'finance_head'));
 drop policy if exists payer_write on fin.payer;
 create policy payer_write on fin.payer for update to authenticated using (fin._fee_setup(org_id)) with check (fin._fee_setup(org_id));
 
@@ -1000,21 +1059,20 @@ grant all on fin.fee_settings, fin.fee_head, fin.fee_structure, fin.fee_structur
 grant usage, select on all sequences in schema fin to authenticated, service_role;
 
 revoke all on function fin._fee_all(uuid), fin._fee_read(uuid), fin._fee_setup(uuid), fin._fee_collect(uuid), fin._fee_approve(uuid),
-  fin._fee_journal(uuid, date, text, jsonb), fin._demand_refresh(bigint[]), fin._fee_post_batch(bigint), fin._fee_alloc(bigint, numeric, bigint[]),
-  fin._fee_unalloc(bigint), fin._fee_lock_payer(uuid, bigint) from public, anon, authenticated;
+  fin._fee_journal(uuid, date, text, jsonb), fin._demand_refresh(bigint[]), fin._fee_post_batch(bigint, integer), fin._fee_alloc(bigint, numeric, bigint[]),
+  fin._fee_unalloc(bigint), fin._fee_lock_payer(uuid, bigint), fin._fee_voucher_guard(), fin._concession_rule_freeze() from public, anon, authenticated;
 -- row policies call these as the signed-in user
 grant execute on function fin._fee_all(uuid), fin._fee_read(uuid), fin._fee_setup(uuid), fin._fee_approve(uuid) to authenticated, service_role;
-grant execute on function fin._fee_collect(uuid) to authenticated, service_role;
 revoke all on function fin.fee_caps(uuid), fin.fee_setup(uuid), fin.add_payers(uuid, jsonb), fin.assign_concession(uuid, bigint, bigint, text),
   fin.end_concession(bigint), fin.generate_demands(uuid, bigint, smallint, date, bigint[], boolean),
-  fin.assess_fines(uuid, bigint, date, boolean), fin.add_charge(uuid, bigint, bigint, numeric, text, date),
+  fin.assess_fines(uuid, bigint, date, boolean), fin.add_charge(uuid, bigint, bigint, numeric, text, date), fin.fee_post_pending(uuid, bigint, integer),
   fin.collect_fee(uuid, bigint, numeric, text, date, text, bigint, text, text, date, text, bigint[], text), fin.apply_advance(uuid, bigint),
   fin.cheque_move(bigint, text, date), fin.cheque_bounce(bigint, text, numeric, bigint),
   fin.fee_waive(uuid, bigint, numeric, text), fin.fee_refund(uuid, bigint, bigint, numeric, bigint, text), fin.fee_cancel_receipt(uuid, bigint, text),
   fin.day_close(uuid, date, numeric, text), fin.day_reopen(bigint, text) from public, anon;
 grant execute on function fin.fee_caps(uuid), fin.fee_setup(uuid), fin.add_payers(uuid, jsonb), fin.assign_concession(uuid, bigint, bigint, text),
   fin.end_concession(bigint), fin.generate_demands(uuid, bigint, smallint, date, bigint[], boolean),
-  fin.assess_fines(uuid, bigint, date, boolean), fin.add_charge(uuid, bigint, bigint, numeric, text, date),
+  fin.assess_fines(uuid, bigint, date, boolean), fin.add_charge(uuid, bigint, bigint, numeric, text, date), fin.fee_post_pending(uuid, bigint, integer),
   fin.collect_fee(uuid, bigint, numeric, text, date, text, bigint, text, text, date, text, bigint[], text), fin.apply_advance(uuid, bigint),
   fin.cheque_move(bigint, text, date), fin.cheque_bounce(bigint, text, numeric, bigint),
   fin.fee_waive(uuid, bigint, numeric, text), fin.fee_refund(uuid, bigint, bigint, numeric, bigint, text), fin.fee_cancel_receipt(uuid, bigint, text),

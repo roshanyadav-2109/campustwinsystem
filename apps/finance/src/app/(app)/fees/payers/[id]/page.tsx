@@ -106,7 +106,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
               </ActionForm>
             </Section>
           )}
-          {caps.collect && (adv > 0 || deposits.length > 0) && (
+          {caps.setup && (adv > 0 || deposits.length > 0) && (
             <Section title="Refund" desc="Refunds wait for a second person to approve; then do the same again to complete it.">
               <ActionForm action={refund} reset className="grid gap-2">
                 <input type="hidden" name="payer_id" value={id} />
