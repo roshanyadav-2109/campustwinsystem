@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { requireBooks } from "@/lib/context";
+import { loose } from "@/lib/loose";
+import { todayIST, fyOf, fmtDate } from "@/lib/format";
+import { PageHeader, Section, Empty, Table, td, linkCls } from "@/components/ui";
+import { TallyUpload, CsvUpload } from "./import-client";
+
+export const metadata = { title: "Import" };
+type B = { id: number; kind: string; file_name: string | null; status: string; created_at: string; counts: Record<string, number> };
+const KIND: Record<string, string> = { tally: "Tally XML", csv_chart: "Chart of accounts", csv_parties: "Customers and vendors", csv_opening: "Opening balances" };
+
+export default async function ImportPage() {
+  const { db, org, canWrite } = await requireBooks();
+  const { data } = await loose(db).from("import_batch").select("id, kind, file_name, status, created_at, counts").eq("org_id", org.id).order("id", { ascending: false }).limit(25);
+  const list = (data ?? []) as B[];
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Import" sub="Bring in books from Tally, or lists from a spreadsheet. Everything is checked first; you confirm before anything is posted." />
+      {canWrite ? (
+        <div className="grid items-start gap-4 lg:grid-cols-2"><TallyUpload /><CsvUpload defaultFy={fyOf(todayIST()).label} /></div>
+      ) : <p className="text-[13.5px] text-cx-muted">You have view-only access; imports need an accountant or the finance head.</p>}
+      <Section flush title="Earlier imports">
+        {list.length ? (
+          <Table head={[{ label: "When" }, { label: "Kind" }, { label: "File" }, { label: "Status" }]}>
+            {list.map((b) => <tr key={b.id}><td className={td}><Link href={`/import/${b.id}`} className={linkCls}>{fmtDate(b.created_at.slice(0, 10))}</Link></td><td className={td}>{KIND[b.kind] ?? b.kind}</td><td className={td}>{b.file_name}</td><td className={td}>{b.status === "staged" ? "Waiting for your confirmation" : b.status === "committed" ? "Imported" : "Cancelled"}</td></tr>)}
+          </Table>
+        ) : <Empty>Nothing imported yet.</Empty>}
+      </Section>
+    </div>
+  );
+}

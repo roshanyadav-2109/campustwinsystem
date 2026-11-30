@@ -1,5 +1,12 @@
 import type { NavEntry } from "@/lib/nav";
 
-// Package F's sidebar lines (this file belongs to package F). Example:
-//   { href: "/xyz", icon: "fees", label: "Xyz", group: "Books", show: (c) => c.canWrite }
-export const navF: NavEntry[] = [];
+// Package F: fixed assets, budgets, trust groups, import and export. The screens check roles again; the sidebar only hides what a person cannot open.
+const view = (c: { setUp: boolean; hasAny: (r: string[]) => boolean }) => c.setUp && c.hasAny(["owner", "finance_head", "accountant", "approver", "auditor", "viewer"]);
+const write = (c: { setUp: boolean; hasAny: (r: string[]) => boolean }) => c.setUp && c.hasAny(["owner", "finance_head", "accountant"]);
+export const navF: NavEntry[] = [
+  { href: "/assets", icon: "library", label: "Fixed assets", group: "Assets and budgets", show: view },
+  { href: "/budgets", icon: "overview", label: "Budgets", group: "Assets and budgets", show: view },
+  { href: "/groups", icon: "institution", label: "Trust groups", group: "Assets and budgets", show: view },
+  { href: "/import", icon: "arrow-down", label: "Import", group: "Organisation", show: write },
+  { href: "/export", icon: "arrow-up", label: "Export", group: "Organisation", show: (c) => c.setUp && c.hasAny(["owner", "finance_head", "accountant", "auditor"]) },
+];
