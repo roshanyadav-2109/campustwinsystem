@@ -24,11 +24,11 @@ export type MyDetails = {
   schoolYear: string | null;
   parents: ParentDetails[];
   photoUrl: string | null;
-  /** APAAR ID (in colleges also the ABC ID). Only the office records it. */
+  /** APAAR ID (in colleges also the ABC ID). The student types it here; the office can also record or correct it. */
   apaarId: string | null;
   higherEd: boolean;
 };
-export type SaveInput = { phone: string; parents: { id: number; phone: string; email: string }[] };
+export type SaveInput = { phone: string; apaarId: string; parents: { id: number; phone: string; email: string }[] };
 export type Result = { ok: true } | { ok: false; error: string };
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -130,6 +130,8 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
 
   const phone = tidy(input.phone);
   if (phone && !PHONE_OK.test(phone)) return { ok: false, error: "Your phone number does not look right." };
+  const apaar = (input.apaarId ?? "").replace(/[\s-]/g, "");
+  if (apaar && !/^[0-9]{12}$/.test(apaar)) return { ok: false, error: "The APAAR ID should be 12 digits. You can find it in DigiLocker or on your APAAR card." };
 
   // Only parents actually linked to this student.
   const { data: links } = await admin.from("guardian_student").select("guardian_id").eq("student_id", session.studentId);
@@ -153,6 +155,17 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
 
   const { error } = await admin.from("student").update({ phone: phone || null }).eq("id", session.studentId);
   if (error) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
+  // APAAR: the student's own entry (the office can also record or correct it). Leaving the box empty keeps what is there.
+  if (apaar) {
+    const { data: cur } = await admin.from("student_identity" as never).select("apaar_id").eq("student_id", session.studentId).maybeSingle();
+    if ((cur as { apaar_id: string | null } | null)?.apaar_id !== apaar) {
+      const { data: taken } = await admin.from("student_identity" as never).select("student_id").eq("school_id", session.schoolId).eq("apaar_id", apaar).neq("student_id", session.studentId).limit(1);
+      if ((taken as unknown[] | null)?.length) return { ok: false, error: "This APAAR ID is already on another student's record. Check the number, or ask the office (see Who to contact)." };
+      const { error: aErr } = await admin.from("student_identity" as never)
+        .upsert({ student_id: session.studentId, school_id: session.schoolId, apaar_id: apaar } as never, { onConflict: "student_id" });
+      if (aErr) return { ok: false, error: "Your APAAR ID could not be saved. Try again; if it keeps failing, ask your office (see Who to contact)." };
+    }
+  }
   for (const p of input.parents) {
     const { error: gErr } = await admin.from("guardian")
       .update({ phone: tidy(p.phone) || null, email: tidy(p.email).toLowerCase() || null }).eq("id", p.id);
