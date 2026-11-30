@@ -153,7 +153,7 @@ export async function addTeamMember(_: ActionResult, f: FormData): Promise<Actio
   const userId = await loginForEmail(email);
   if (!userId) return { error: "Could not set up a login for this email." };
   const { error } = await db.from("team").upsert({ org_id: org.id, user_id: userId, role }, { onConflict: "org_id,user_id" });
-  return error ? { error: friendly(error.message) } : done(`${email} can now sign in with Google.`);
+  return error ? { error: friendly(error.message) } : done(`${email} can now sign in with Google or Microsoft, or with a set-password link you make in Settings.`);
 }
 
 export async function removeTeamMember(_: ActionResult, f: FormData): Promise<ActionResult> {

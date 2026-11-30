@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/context";
+import { coreService } from "@/lib/auth/service";
+import { PersonAccess } from "@/components/person-access";
 import { fmtDate, inr } from "@/lib/format";
 import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -10,7 +12,7 @@ import { updateAlumnus } from "../../../actions";
 export const metadata = { title: "Alumnus" };
 
 export default async function AlumnusRecord({ params }: { params: Promise<{ id: string }> }) {
-  const { db, org } = await requireStaff();
+  const { db, org, isAdmin, userId } = await requireStaff();
   const { id: raw } = await params;
   if (!/^\d+$/.test(raw)) notFound();
   const id = Number(raw);
@@ -18,6 +20,8 @@ export default async function AlumnusRecord({ params }: { params: Promise<{ id: 
   if (!m) notFound();
   const { data: gifts } = await db.from("donation").select("id, amount, donated_on, receipt_number, status").eq("member_id", id).order("donated_on", { ascending: false });
 
+  const { data: st } = m.user_id && isAdmin && m.user_id !== userId ? await coreService().rpc("app_person_state", { p_users: [m.user_id] }) : { data: null };
+  const login = ((st ?? []) as { has_password: boolean; totp: number; passkeys: number; via_provider: boolean }[])[0];
   return (
     <div>
       <PageHeader title={m.full_name} sub={<Status tone={m.status === "verified" ? "ok" : m.status === "pending" ? "warn" : "off"}>{m.status === "verified" ? (m.user_id ? "Verified, has signed in" : "Verified, not signed in yet") : m.status === "pending" ? "Waiting for review" : "Declined"}</Status>} />
@@ -45,6 +49,11 @@ export default async function AlumnusRecord({ params }: { params: Promise<{ id: 
           </ActionForm>
           <p className="mt-3 text-[12.5px] text-cx-muted">Added {fmtDate(m.created_at)} {m.source === "self" ? "through the join link" : m.source === "import" ? "by import" : "by the alumni office"}.</p>
         </Section>
+        {login && m.user_id && (
+          <Section title="Sign-in help" desc="For the alumni office admin">
+            <PersonAccess userId={m.user_id} hasPassword={login.has_password} steps={login.totp + login.passkeys} viaProvider={login.via_provider} />
+          </Section>
+        )}
         <Section title="Giving" right={<Link href={`/office/donations?member=${m.id}`} className={linkCls}>Record a donation</Link>} flush>
           {gifts?.length ? (
             <ul className="divide-y divide-cx-line">

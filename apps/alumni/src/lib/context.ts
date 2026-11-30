@@ -3,6 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient, createCoreReader } from "@/lib/supabase";
+import { isPending } from "@/lib/auth/gate";
 
 export const ORG_COOKIE = "alum_org";
 
@@ -27,6 +28,8 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   const { data: claims } = await db.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (!userId) redirect("/login");
+  // A password session that has not passed its second step sees nothing (the database also answers "nobody").
+  if (await isPending(claims?.claims as never)) redirect("/verify-2step");
 
   const { data: orgIds } = await db.rpc("my_orgs");
   const ids = (orgIds ?? []) as unknown as string[];

@@ -5,12 +5,27 @@ export const metadata = { title: "Sign in" };
 const ERRORS: Record<string, string> = {
   google_off: "Google sign-in is not available here yet. Use your email and password.",
   google_failed: "Google sign-in did not complete. Please try again.",
+  microsoft_off: "Microsoft sign-in is not available here yet. Use your email and password.",
+  microsoft_failed: "Microsoft sign-in did not complete. Please try again.",
+  microsoft_cancelled: "Microsoft sign-in was cancelled.",
+  microsoft_expired: "That Microsoft sign-in took too long. Please try again.",
+  microsoft_unverified: "Microsoft could not confirm that email address belongs to you. Use the work or school account on that address, or another way to sign in.",
+  microsoft_not_registered: "This Microsoft account is not linked to any organisation yet. Ask your administrator to add your email.",
   google_not_registered: "This Google account is not linked to any organisation yet. Ask your help desk admin to add your email.",
 };
 
 // Google sign-in goes through the shared sign-in service, which signs people in
 // to the live platform; it is shown only when this app runs on the live platform.
 const GOOGLE = process.env.GOOGLE_SIGNIN === "1";
+const MICROSOFT = process.env.MICROSOFT_SIGNIN === "1";
+
+function MicrosoftMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 23 23" aria-hidden>
+      <path fill="#F25022" d="M1 1h10v10H1z" /><path fill="#7FBA00" d="M12 1h10v10H12z" /><path fill="#00A4EF" d="M1 12h10v10H1z" /><path fill="#FFB900" d="M12 12h10v10H12z" />
+    </svg>
+  );
+}
 
 function GoogleMark() {
   return (
@@ -23,10 +38,11 @@ function GoogleMark() {
   );
 }
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
+export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; set?: string }> }) {
   const sp = await searchParams;
   const next = sp.next ?? "/home";
-  const problem = sp.error ? ERRORS[sp.error] ?? ERRORS.google_failed : null;
+  const problem = sp.error ? ERRORS[sp.error] ?? (sp.error.startsWith("microsoft") ? ERRORS.microsoft_failed : ERRORS.google_failed) : null;
+  const justSet = sp.set === "1";
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-12 items-center bg-cx-bar px-4 text-white">
@@ -37,16 +53,20 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <div className="w-full max-w-[380px]">
           <h1 className="text-[24px] font-semibold leading-8 text-cx-text">Sign in</h1>
           <p className="mb-6 mt-1 text-[14px] text-cx-muted">Answer requests, complaints and grievances on time.</p>
+          {justSet && <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-text">Password saved. Sign in with your email and password.</p>}
           {problem && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">{problem}</p>}
           <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
             {GOOGLE && (
-              <>
-                <a href={`/auth/google/start?next=${encodeURIComponent(next)}`} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
-                  <GoogleMark /> Continue with Google
-                </a>
-                <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or<span className="h-px flex-1 bg-cx-line" /></div>
-              </>
+              <a href={`/auth/google/start?next=${encodeURIComponent(next)}`} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
+                <GoogleMark /> Continue with Google
+              </a>
             )}
+            {MICROSOFT && (
+              <a href={`/auth/microsoft/start?next=${encodeURIComponent(next)}`} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
+                <MicrosoftMark /> Continue with Microsoft
+              </a>
+            )}
+            {(GOOGLE || MICROSOFT) && <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or use a password<span className="h-px flex-1 bg-cx-line" /></div>}
             <LoginForm next={next} />
           </div>
           <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">Signed in to another Eternity product on this browser? You are signed in here too.</p>
