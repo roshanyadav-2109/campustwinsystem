@@ -46,7 +46,7 @@ create or replace function fin._link_view(p_org uuid) returns boolean
 language plpgsql stable security definer set search_path = '' as $$
 begin return coalesce(fin.has_role(p_org, 'accountant') or fin.has_role(p_org, 'cashier') or fin.has_role(p_org, 'approver') or fin.has_role(p_org, 'auditor'), false); end $$;
 
-create or replace function fin._safe_date(p text) returns date
+create or replace function fin._bank_date(p text) returns date
 language plpgsql immutable set search_path = '' as $$
 begin
   if p is null or p !~ '^\d{4}-\d{2}-\d{2}$' then return null; end if;
@@ -343,7 +343,7 @@ begin
   delete from pg_temp._bsl_in where true;
   insert into pg_temp._bsl_in (ord, d, vd, t, r, dr, cr, bal, ok)
   select x.ord::int,
-         fin._safe_date(x.j ->> 'd'), fin._safe_date(x.j ->> 'v'),
+         fin._bank_date(x.j ->> 'd'), fin._bank_date(x.j ->> 'v'),
          left(btrim(coalesce(x.j ->> 't', '')), 400), nullif(left(btrim(coalesce(x.j ->> 'r', '')), 80), ''),
          case when coalesce(x.j ->> 'dr', '0') ~ '^\d{1,13}(\.\d{1,2})?$' then coalesce(x.j ->> 'dr', '0')::numeric end,
          case when coalesce(x.j ->> 'cr', '0') ~ '^\d{1,13}(\.\d{1,2})?$' then coalesce(x.j ->> 'cr', '0')::numeric end,
@@ -1240,7 +1240,7 @@ grant usage, select on all sequences in schema fin to authenticated, service_rol
 
 -- helpers: the policies call these as the signed-in person
 grant execute on function fin._bank_manage(uuid), fin._bank_view(uuid), fin._bank_secret_admin(uuid) to authenticated, service_role;
-revoke execute on function fin._link_create(uuid), fin._link_view(uuid), fin._safe_date(text), fin._bank_book(uuid, bigint), fin._bank_norm(text), fin._bank_key(uuid),
+revoke execute on function fin._link_create(uuid), fin._link_view(uuid), fin._bank_date(text), fin._bank_book(uuid, bigint), fin._bank_norm(text), fin._bank_key(uuid),
   fin._bank_rule_hits(bigint), fin._bank_line_voucher(bigint, bigint, bigint, text), fin._pf_name(text, integer), fin._pf_csv(text), fin._pf_mode(numeric, text, text),
   fin._pf_issue(text, text, text, numeric), fin._pf_own(text), fin._pf_head(text), fin._pf_line(text, text, text, text, text, text, numeric, text, text, date),
   fin._pf_core(bigint, text, boolean), fin._gw_secret(uuid, text), fin._pay_link_apply(fin.pay_link, text, bigint, text) from public, anon, authenticated;
