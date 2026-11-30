@@ -17,6 +17,7 @@ export function TimeTabs({ items, current }: { items: { href: string; label: str
 export const ATTENDANCE_TABS = [
   { href: "/attendance/shifts", label: "Shifts and rosters" },
   { href: "/attendance/import", label: "Import punches" },
+  { href: "/attendance/machines", label: "Machines" },
   { href: "/attendance/qr", label: "Gate codes" },
   { href: "/register/month", label: "Monthly summary" },
 ];
