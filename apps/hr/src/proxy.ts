@@ -4,6 +4,8 @@ import { NextResponse, type NextRequest } from "next/server";
 // Next 16 `proxy` (formerly middleware): refreshes the session cookie on every
 // request and sends signed-out visitors to the sign-in page.
 const PUBLIC = ["/login", "/auth", "/signup", "/brand", "/api/razorpay", "/careers"];
+// Exact paths that are public too: the product page for signed-out visitors, and robots.txt for crawlers.
+const PUBLIC_EXACT = ["/", "/robots.txt"];
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
 function cookieDomain(host: string | null): string | undefined {
@@ -30,7 +32,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = !!data?.claims;
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC.some((p) => path === p || path.startsWith(p + "/"));
+  const isPublic = PUBLIC_EXACT.includes(path) || PUBLIC.some((p) => path === p || path.startsWith(p + "/"));
 
   if (!signedIn && !isPublic) {
     const url = request.nextUrl.clone();

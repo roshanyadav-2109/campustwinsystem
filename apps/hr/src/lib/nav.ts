@@ -45,6 +45,9 @@ export const NAV: NavEntry[] = [
   { href: "/training", icon: "library", label: "Training", show: (c) => hrEditor(c) || !!c.employeeId },
   // Leftovers
   { href: "/documents/expiring", icon: "exams", label: "Expiring documents", show: hrEditor },
+  // Phase 8
+  { href: "/opening", icon: "classes", label: "Opening balances", show: (c) => c.roles.includes("payroll") || c.roles.includes("hr_head") || c.roles.includes("hr_exec") },
+  { href: "/archive", icon: "exams", label: "Earlier payslips", show: (c) => c.canSeePay },
   // Phase 0
   { href: "/settings", icon: "access", label: "Settings", show: (c) => c.isAdmin },
   { href: "/console", icon: "pulse", label: "Eternity console", show: (c) => c.billing.platformOwner },

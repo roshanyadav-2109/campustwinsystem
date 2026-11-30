@@ -7,6 +7,8 @@ const body = Reddit_Sans({ subsets: ["latin"], variable: "--font-body", weight: 
 export const metadata: Metadata = {
   title: { default: "Eternity HR", template: "%s · Eternity HR" },
   description: "People, attendance and leave for your organisation.",
+  // Everything is hidden from search engines unless a page says otherwise: only the product page and the public careers pages opt in.
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
