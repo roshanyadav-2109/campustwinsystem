@@ -9,7 +9,7 @@ import { loose } from "@/lib/loose";
 export type OpeningErrors = { row: number; message: string }[];
 type SheetRow = { _row: number; code: string; leave?: Record<string, string> } & Record<string, unknown>;
 
-const NUM_KEYS = ["ytd_gross", "ytd_pf", "ytd_esi", "ytd_pt", "ytd_tds", "prev_employer_income", "prev_employer_tds"] as const;
+const NUM_KEYS = ["ytd_gross", "ytd_pf", "ytd_esi", "ytd_pt", "ytd_tds", "prev_employer_income", "prev_employer_tds", "esi_apr_sep", "esi_oct_mar", "gross_oct_mar"] as const;
 const MONTH = /^\d{4}-\d{2}-01$/;
 
 function clean(rows: unknown): SheetRow[] | null {

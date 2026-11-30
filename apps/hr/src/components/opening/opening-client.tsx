@@ -21,6 +21,9 @@ const FIXED: [string, string[]][] = [
   ["ytd_tds", ["Tax deducted so far this year", "Year to date TDS", "YTD TDS", "ytd_tds"]],
   ["prev_employer_income", ["Income from previous employer", "Previous employer income", "prev_employer_income"]],
   ["prev_employer_tds", ["Tax deducted by previous employer", "Previous employer TDS", "prev_employer_tds"]],
+  ["esi_apr_sep", ["ESI wage Apr-Sep", "ESI wage April to September", "esi_apr_sep"]],
+  ["esi_oct_mar", ["ESI wage Oct-Mar", "ESI wage October to March", "esi_oct_mar"]],
+  ["gross_oct_mar", ["Gross Oct-Mar", "Salary Oct-Mar", "Gross October to March", "gross_oct_mar"]],
 ];
 const HEADERS = new Map<string, string>();
 for (const [key, names] of FIXED) { HEADERS.set(norm(key), key); for (const n of names) HEADERS.set(norm(n), key); }
@@ -81,9 +84,9 @@ export function OpeningClient({ leaveTypes, mayPay, mayLeave }: { leaveTypes: Le
 
   function template() {
     const heads = ["Employee number",
-      ...(mayPay ? ["Salary so far this year", "PF so far this year", "ESI so far this year", "Professional Tax so far this year", "Tax deducted so far this year", "Income from previous employer", "Tax deducted by previous employer"] : []),
+      ...(mayPay ? ["Salary so far this year", "PF so far this year", "ESI so far this year", "Professional Tax so far this year", "Tax deducted so far this year", "Income from previous employer", "Tax deducted by previous employer", "ESI wage Apr-Sep", "ESI wage Oct-Mar", "Gross Oct-Mar"] : []),
       ...(mayLeave ? leaveTypes.map((t) => "Leave " + t.code) : [])];
-    const sample = ["E-001", ...(mayPay ? ["480000", "28800", "0", "1750", "12000", "0", "0"] : []), ...(mayLeave ? leaveTypes.map(() => "6") : [])];
+    const sample = ["E-001", ...(mayPay ? ["480000", "28800", "0", "1750", "12000", "0", "0", "", "", ""] : []), ...(mayLeave ? leaveTypes.map(() => "6") : [])];
     download("opening-balances-template.csv", heads.map(csvCell).join(",") + "\n" + sample.map(csvCell).join(",") + "\n");
   }
 
@@ -194,7 +197,7 @@ export function OpeningClient({ leaveTypes, mayPay, mayLeave }: { leaveTypes: Le
         <p className="text-[14px] font-medium text-cx-text">2. Get the template and fill it</p>
         <p className="mt-1 text-[13px] text-cx-muted">
           One row per employee, matched by Employee number.{" "}
-          {mayPay && "Salary so far is the taxable salary paid from April up to the month before. Put income and tax from an earlier employer in this tax year in the last two columns. Tax already deducted is taken off what is still to be deducted. PF, ESI and Professional Tax so far are kept for your records. "}
+          {mayPay && "Salary so far is the taxable salary paid from April up to the month before. Put income and tax from an earlier employer in this tax year in the last two columns. Tax already deducted is taken off what is still to be deducted. PF, ESI and Professional Tax so far are kept for your records. The last three columns are optional: the ESI wage paid in April to September and in October to March (so ESI carries on to the end of the contribution period), and the gross salary of October up to the month before you start (for half-yearly Professional Tax, as in Tamil Nadu). "}
           {mayLeave && leaveTypes.length > 0 && "Leave columns hold the balance on the day you import: the days still available now. For monthly-accrual leave types, the figure replaces what has accrued so far."}
         </p>
         <button type="button" onClick={template} className={`${btnGhost} mt-3`}>Download template (CSV)</button>
