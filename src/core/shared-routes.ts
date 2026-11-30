@@ -100,7 +100,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/id-card", icon: StudentsIcon, labelKey: "nav.idCard", roles: ["student"], group: "students" },
   { href: "/dashboard/id-card", icon: StudentsIcon, labelKey: "nav.idCard", roles: ["guardian"], group: "students", editions: ["school"] },
   // Office editing of student records, opened from Students.
-  { href: "/dashboard/students/manage", labelKey: "nav.studentRecords", roles: ["office"], group: "students", menu: false },
+  { href: "/dashboard/students/manage", labelKey: "nav.studentRecords", roles: ["office"], group: "students", menu: false, types: ["erp_coordinator"] },
 
   // Settings: one entry in the menu; its sections are listed inside Settings.
   { href: "/dashboard/settings", icon: ManageIcon, labelKey: "nav.settings", roles: ["office", "principal"], group: "settings", types: ["erp_coordinator", "exams_head", "exams_deputy", "exams_staff", "transport_head", "finance_head"] },

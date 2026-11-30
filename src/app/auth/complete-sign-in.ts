@@ -85,7 +85,8 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
   };
 
   // Platform owner or CampusTwin support officer (company console): no school record required.
-  if ((await isOwnerEmail(o.email)) || (await isSupportOfficerEmail(o.email))) {
+  const isOwner = await isOwnerEmail(o.email);
+  if (isOwner || (await isSupportOfficerEmail(o.email))) {
     const admin = createAdminClient();
     // Self-signup is disabled on this project, so signInWithIdToken would 422 for
     // a brand-new owner. Provision the auth user via admin first (ignore "already
@@ -94,7 +95,11 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
     const { error } = await signIn();
     if (error) return fail("failed", `ownersignin ${error.status ?? ""} ${(error.message ?? "").slice(0, 80)}`);
     const nx = safeNext(saved.next);
-    return done(nx === "/" ? "/console" : nx);
+    // A support officer who signed in on an institution's own website goes on working there (0273: the website
+    // itself checks the institution's grant); otherwise the company console.
+    let fromInstitution = false;
+    try { const sl = slugFromHost(saved.origin ? new URL(saved.origin).hostname : null); fromInstitution = !!sl && sl !== "console"; } catch { fromInstitution = false; }
+    return done(nx === "/" ? (!isOwner && fromInstitution ? "/dashboard" : "/console") : nx);
   }
 
   const admin = createAdminClient();

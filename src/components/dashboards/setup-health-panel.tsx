@@ -39,13 +39,14 @@ export async function SetupHealthPanel() {
 export function ErpLinks() {
   const links: [string, string, string][] = [
     ["/dashboard/settings/access", "Logins and invites", "Give and remove access for staff, students and parents"],
-    ["/dashboard/settings/teachers", "Staff and allotments", "Add staff, set roles, assign classes and class teachers"],
+    ["/dashboard/settings/teachers", "Staff and allotments", "Add or import staff, set roles, assign classes and class teachers"],
+    ["/dashboard/students/manage", "Student records", "Add students and parents, or import them from Excel"],
     ["/dashboard/settings/classes", "Classes and subjects", "Classes, sections and the subjects each class studies"],
     ["/dashboard/calendar", "Calendar", "The year's holidays and events"],
     ["/dashboard/settings/access-log", "Access log", "Who signed in and what changed"],
   ];
   return (
-    <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
       {links.map(([href, title, sub]) => (
         <Link key={href} href={href} className="rounded-sm border border-hair bg-surface p-4 transition-colors hover:border-[#B4D6FA] hover:bg-[#F5F9FE]">
           <div className="text-[14px] font-semibold text-ink-900">{title}</div>

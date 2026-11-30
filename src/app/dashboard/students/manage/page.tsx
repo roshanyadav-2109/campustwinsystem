@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { getCurrentYear, getSession } from "@/lib/session";
 import { getStaffScope } from "@/lib/data/scope";
+import { getReference } from "@/lib/data/reference";
 import { numParam, strParam } from "@/lib/utils";
 import { StudentAdmin } from "@/components/manage/students/student-admin";
 import { listStudents } from "./data";
@@ -27,7 +28,11 @@ async function ManageStudentsPageBody({ searchParams }: { searchParams: SP }) {
     return <EmptyState art="nothing-yet" title="No school year is set up yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes; then students can be managed here." />;
   }
 
-  const sections: SectionRef[] = scope.sections.map((s) => ({
+  // the ERP coordinator (and CampusTwin Support working as one, 0273) adds students to any section
+  const secList = !scope.isAdmin && session?.erpCoordinator
+    ? (await getReference()).sections.map((s) => ({ id: s.id, name: s.name, class_name: s.class?.name ?? "", class_level: s.class?.level ?? 0 }))
+    : scope.sections;
+  const sections: SectionRef[] = secList.map((s) => ({
     id: s.id, label: `${s.class_name}-${s.name}`, className: s.class_name, sectionName: s.name, classLevel: s.class_level,
   }));
   const sectionId = numParam(sp.section);
@@ -51,12 +56,15 @@ async function ManageStudentsPageBody({ searchParams }: { searchParams: SP }) {
         yearName={year.name}
       />
       <div className="grid items-start gap-5 xl:grid-cols-2">
-        <DetailsUpload />
-        <IdCardsForSection sections={sections.map((x) => ({ id: x.id, label: x.label }))} />
-        <CertificateBulkUpload />
-        <CertificateRegisterUpload />
-        <UdiseExport sections={sections.map((x) => ({ id: x.id, label: x.label }))} />
-        <PhotoBulkUpload />
+        {/* identity numbers, certificates, ID cards and UDISE stay with the office */}
+        {session?.isAdminScope && <>
+          <DetailsUpload />
+          <IdCardsForSection sections={sections.map((x) => ({ id: x.id, label: x.label }))} />
+          <CertificateBulkUpload />
+          <CertificateRegisterUpload />
+          <UdiseExport sections={sections.map((x) => ({ id: x.id, label: x.label }))} />
+          <PhotoBulkUpload />
+        </>}
         {session?.school.higherEd && session.isAdminScope && <IncomingTransfers fee={((await (await createClient()).from("school").select("transfer_fee" as "id").eq("id", session.schoolId).maybeSingle()).data as unknown as { transfer_fee: number | null } | null)?.transfer_fee ?? null} />}
       </div>
     </div>

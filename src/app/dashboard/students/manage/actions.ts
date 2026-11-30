@@ -17,7 +17,7 @@ export type ImportResult = { ok: true; added: number; updated: number } | { ok: 
 
 type Supa = Awaited<ReturnType<typeof createClient>>;
 
-const NOT_ALLOWED = "Only the school office can do this.";
+const NOT_ALLOWED = "Only the office or the ERP coordinator can do this.";
 const TRY_AGAIN = "Something went wrong while saving. Please try again.";
 
 function refresh() {
@@ -26,10 +26,11 @@ function refresh() {
 }
 
 // `withPrincipal`: the principal may also edit a student's details (from the
-// Students page); adding, removing and bulk upload stay with the office.
+// Students page); adding, removing and bulk upload stay with the office and the
+// ERP coordinator (0263 setup tables; CampusTwin Support working as one, 0273).
 async function officeContext(withPrincipal = false) {
   const [session, year] = await Promise.all([getSession(), getCurrentYear()]);
-  const allowed = session?.staffRole === "office" || (withPrincipal && session?.staffRole === "principal");
+  const allowed = session?.staffRole === "office" || !!session?.erpCoordinator || (withPrincipal && session?.staffRole === "principal");
   if (!allowed) return { error: NOT_ALLOWED } as const;
   if (!year) return { error: "There is no current school year set up yet." } as const;
   return { yearId: year.id } as const;

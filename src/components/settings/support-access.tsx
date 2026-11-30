@@ -58,7 +58,7 @@ export function SupportAccess({ info }: { info: SupportInfo }) {
                   </select>
                   <label className="flex items-center gap-1.5 text-[13px] text-ink-700">
                     <input type="checkbox" checked={!!write[o.id]} onChange={(e) => setWrite({ ...write, [o.id]: e.target.checked })} />
-                    Allow changes (default: look only)
+                    Allow changes: setup, roles and data import (default: look only)
                   </label>
                   <Button disabled={pending} onClick={() => run(() => grantSupport(o.id, hours[o.id] ?? 24, !!write[o.id]))}>Allow access</Button>
                 </div>
@@ -67,7 +67,7 @@ export function SupportAccess({ info }: { info: SupportInfo }) {
           ))}
           {!info.can_grant && info.officers.length > 0 && <p className="text-[13px] text-ink-500">Only the head of the institution can let support in.</p>}
           {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
-          <p className="text-[12.5px] text-ink-500">Even with access, support never sees medical records, salaries, identity documents or payment keys. Every page they open and every change they make is in Settings → Access log, marked “CampusTwin Support”.</p>
+          <p className="text-[12.5px] text-ink-500">With changes allowed, support can work on this website as your ERP coordinator: setup, classes and courses, roles and positions (never the Head or Founder), allotments, files and storage, and adding or importing students, parents and staff from Excel. Even with access, support never sees medical records, salaries, identity documents, marks, fees or payment keys, and can&apos;t grant support access. Access ends by itself at the time you choose, or when you withdraw it. Every page they open and every change they make is in Settings → Access log, marked “CampusTwin Support”.</p>
         </CardBody>
       </Card>
 

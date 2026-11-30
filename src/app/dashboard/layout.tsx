@@ -11,7 +11,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getSession();
   // Signed in but with no school record behind the login (or a Google email
   // the office has since changed): sign them out properly, with a reason.
-  if (!session) redirect("/auth/signout?error=google_not_registered");
+  if (!session) {
+    // CampusTwin Support with no "can make changes" grant here (or one that has ended): say so, don't sign them out
+    // of the company console (0273).
+    const { SupportNoAccess, isSupportLogin } = await import("@/components/access/support-no-access");
+    if (await isSupportLogin()) return <SupportNoAccess />;
+    redirect("/auth/signout?error=google_not_registered");
+  }
   // Sessions are shared across *.campustwin.org, so the address and the account
   // must agree: someone opening an institution they do not belong to is told so
   // (with links to their own) instead of seeing their data under its name. A
@@ -40,6 +46,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     supabase.rpc("my_institutions" as never),
     supabase.rpc("my_unread_notifications" as never),
     menuTrim(session, supabase as never),
+    // CampusTwin Support on the institution's website: in its access log (once per 10 minutes, 0250)
+    session.support ? supabase.rpc("log_access" as never, { p_kind: "view", p_entity: "support_session", p_label: "CampusTwin Support opened the institution's website" } as never) : null,
   ]);
   const institutions = ((inst ?? []) as { slug: string; name: string; role: string; school_id: number }[])
     .map((i) => ({ name: i.name, slug: i.slug, role: i.slug === session.school.slug ? String(session.role) : i.role, current: i.slug === session.school.slug }))
@@ -50,7 +58,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ["exams_staff", "Exam section"], ["confidential", "Confidential section"], ["revaluation", "Revaluation"], ["finance_head", "Finance"], ["student_affairs", "Dean of Students"],
     ["hostel", "Warden"], ["librarian", "Librarian"], ["transport_head", "Transport"], ["erp_coordinator", "ERP Coordinator"], ["accreditation", "IQAC"], ["medical_officer", "School nurse"],
     ["dean", "Dean"], ["dept_head", "Head of Department"]];
-  const roleLabel = session.navRole === "support" || session.navRole === "management"
+  const roleLabel = session.support ? "CampusTwin Support"
+    : session.navRole === "support" || session.navRole === "management"
     ? (POSITION_LABEL.find(([k]) => session.accessTypes.includes(k))?.[1] ?? (session.navRole === "management" ? "Management" : "Staff"))
     // transport staff who run transport are the in-charge, not a bus conductor
     : session.navRole === "transport" && session.transportHead ? (session.school.higherEd ? "Transport Manager" : "Transport in-charge")
@@ -60,6 +69,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     : null;
   return (
     <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} trim={trim} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")} switchView={session.switchView}>
+      {session.support && (
+        <div className="mb-4 rounded-sm border border-[#F2C94C] bg-[#FFF8E1] px-4 py-2.5 text-[13px] text-ink-900">
+          <b>CampusTwin Support access</b> until {new Date(session.support.expiresAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} (IST), granted by {session.support.grantedBy}. You can do setup, roles and data import; every change is in the institution&apos;s access log.
+        </div>
+      )}
       {children}
     </AppShell>
   );

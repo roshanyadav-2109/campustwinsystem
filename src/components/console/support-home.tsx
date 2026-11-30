@@ -4,6 +4,7 @@ import { ZoneHeader } from "@/components/console/table";
 import { Section } from "@/components/console/ui";
 import { RequestAccessForm } from "@/components/console/support-forms";
 
+const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 const IST = 5.5 * 3600_000;
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const when = (iso: string) => { const d = new Date(new Date(iso).getTime() + IST); const h = d.getUTCHours();
@@ -33,6 +34,8 @@ export async function SupportHome({ email, name }: { email: string; name: string
                     <span className="flex items-center gap-3">
                       <span className="text-[12.5px] text-emerald-700">Allowed until {when(r.expires_at)} · {r.can_write ? "can make changes" : "read-only"}</span>
                       <Link href={`/console/school/${r.school_id}`} className="rounded-md bg-cx-text px-3 py-1.5 text-[13px] font-medium text-white hover:bg-black">Open</Link>
+                      {/* "can make changes": setup, roles and data import on the institution's own website (0273) */}
+                      {r.can_write && <a href={`https://${r.slug}.${BASE}/dashboard`} className="rounded-md border border-cx-line px-3 py-1.5 text-[13px] font-medium text-cx-text hover:bg-cx-hover">Open institution</a>}
                     </span>
                   ) : <span className="text-[12.5px] text-cx-muted">{r.requested_at ? `Asked ${when(r.requested_at)}, waiting` : "No access"}</span>}
                 </div>
@@ -42,7 +45,7 @@ export async function SupportHome({ email, name }: { email: string; name: string
           </ul>
         )}
       </Section>
-      <p className="mt-3 text-[12.5px] text-cx-muted">Medical records, salaries, identity documents and payment keys are never shown to support, even with access. Every page you open is recorded in the institution&apos;s access log.</p>
+      <p className="mt-3 text-[12.5px] text-cx-muted">With &quot;can make changes&quot;, Open institution lets you work on the institution&apos;s own website as its ERP coordinator: setup, roles and positions (not Head or Founder), allotments, and adding or importing students, parents and staff. Medical records, salaries, identity documents, marks, fees and payment keys are never shown to support, even with access. Every page you open and every change you make is recorded in the institution&apos;s access log.</p>
     </div>
   );
 }

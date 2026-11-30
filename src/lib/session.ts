@@ -56,6 +56,8 @@ export type Session = {
   campuses: CampusLite[];
   /** Staff who are also a parent here (0271): the other view they can switch to, else null. */
   switchView: "staff" | "guardian" | null;
+  /** CampusTwin Support working here under the institution's "can make changes" grant (0273); else absent. */
+  support?: { officer: string; expiresAt: string; grantedBy: string };
 };
 
 export type UniversityBrand = {
@@ -128,7 +130,8 @@ export const getSession = cache(async (): Promise<Session | null> => {
     // memberships (0078), for the staff/parent view switch (0271)
     supabase.from("person_membership" as never).select("role, school_id").eq("user_id", user.id),
   ]);
-  if (!profileRow) return null;
+  // No record of their own: CampusTwin Support working here under the institution's grant (0273), else nobody.
+  if (!profileRow) return supportSession(supabase, userId);
   let data = profileRow;
 
   // One person may belong to several institutions (0078). On an institution's
@@ -322,6 +325,40 @@ export const getSession = cache(async (): Promise<Session | null> => {
       : data.role === "guardian" && heldHere("staff") ? "staff" : null,
   };
 });
+
+// CampusTwin Support (0273): a company support officer with no record here, working on the institution's own
+// website while it has granted "can make changes" access. The database decides (my_support_access reads the
+// signed-in email and the website's institution); they work as the ERP coordinator, with no staff record.
+async function supportSession(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<Session | null> {
+  const { data: acc } = await supabase.rpc("my_support_access" as never);
+  const a = acc as { school_id: number; officer: string; expires_at: string; granted_by: string } | null;
+  if (!a?.school_id) return null;
+  const { data: row } = await supabase.from("school")
+    .select("slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name, talk_host")
+    .eq("id", a.school_id).maybeSingle();
+  const sc = row as unknown as {
+    slug: string; name: string; short_name: string | null; place: string | null; monogram: string | null; logo_url: string | null;
+    login_image_url: string | null; login_video_id: string | null; primary_color: string | null; modules: SchoolModules | null; status: string | null;
+    institution_type: string | null; university_id: number | null; talk_name: string | null; talk_host: string | null;
+  } | null;
+  if (!sc) return null;
+  const edition = editionOf({ institution_type: sc.institution_type, university_id: sc.university_id });
+  return {
+    userId, role: "staff", fullName: `CampusTwin Support: ${a.officer}`, locale: "en", schoolId: a.school_id,
+    staffId: null, guardianId: null, studentId: null, staffRole: "support", baseStaffRole: "support",
+    accessTypes: ["erp_coordinator"], isHead: false, deputyOnly: false, effectiveRole: "support",
+    isAdminScope: false, seesAll: false, transportHead: false, teaches: false, medicalOfficer: false, erpCoordinator: true,
+    isClassTeacher: false, navRole: "support",
+    school: {
+      slug: sc.slug, name: sc.name, shortName: sc.short_name, place: sc.place, monogram: sc.monogram, logoUrl: realLogo(sc.logo_url),
+      loginImageUrl: sc.login_image_url, loginVideoId: sc.login_video_id, primaryColor: sc.primary_color ?? "#0F6CBD",
+      modules: sc.modules ?? {}, status: sc.status ?? "active", edition, higherEd: isHigherEd(edition),
+      talkName: sc.talk_name, talkHost: sc.talk_host,
+    },
+    isUniversityAdmin: false, university: null, activeCampusId: null, campuses: [], switchView: null,
+    support: { officer: a.officer, expiresAt: a.expires_at, grantedBy: a.granted_by },
+  };
+}
 
 // A student's identity card: gender, roll no, class-section label (e.g. "VIII-A")
 // and the section's class teacher. Cached per request. Null if not enrolled.

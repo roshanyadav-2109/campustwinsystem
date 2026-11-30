@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { unstable_cache, revalidateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getVerifiedClaims } from "@/lib/supabase/server";
+import { createClient, getVerifiedClaims } from "@/lib/supabase/server";
 import { isolateCache } from "@/lib/isolate-cache";
 
 // The school's reference lists — school years, classes and sections, subjects,
@@ -38,7 +38,11 @@ export const effectiveSchoolId = cache(async (): Promise<number | null> => {
   if (!uid) return null;
   const admin = createAdminClient();
   const { data: p } = await admin.from("profile").select("school_id, active_campus_id").eq("id", uid).maybeSingle();
-  if (!p) return null;
+  if (!p) {
+    // CampusTwin Support working on an institution's website under its grant (0273): that institution
+    const { data: acc } = await (await createClient()).rpc("my_support_access" as never);
+    return (acc as { school_id?: number } | null)?.school_id ?? null;
+  }
   return (p as { school_id: number; active_campus_id: number | null }).active_campus_id ?? (p as { school_id: number }).school_id;
 });
 
