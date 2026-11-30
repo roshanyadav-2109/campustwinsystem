@@ -16,6 +16,8 @@ type Run = {
 type Check = { severity: string; kind: string; employee_id: number; employee: string; message: string };
 type Slip = { payslip_id: number; code: string; full_name: string; department: string | null; paid_days: number; lop_days: number; gross: number; deduction: number; net: number; held: boolean };
 type Diff = { employee_id: number; code: string; full_name: string; prev_net: number | null; net: number | null; diff: number; change: string };
+type Held = { waiting: number; total: number; made_recently: number; without_bank: number };
+type Later = { id: number; month: string; status: string };
 type Total = { dimension: string; name: string; employees: number | null; gross: number | null; deduction: number | null; net: number | null; employer_cost: number | null };
 
 export default async function RunPage({ params }: { params: Promise<{ id: string }> }) {
@@ -32,12 +34,17 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const final = r.status === "approved" || r.status === "paid";
   const mine = [r.prepared_by, r.calculated_by, r.submitted_by].includes(ctx.userId);
 
-  const [checks, slips, diffs, totals] = await Promise.all([
+  const wantHeld = final && (manage || ctx.roles.includes("accounts"));
+  const [checks, slips, diffs, totals, heldRes, laterRes] = await Promise.all([
     detail && r.status !== "reversed" ? db.rpc("run_checks", { p_run: r.id }) : Promise.resolve({ data: [] }),
     detail && (manage || final) ? db.rpc("payroll_register", { p_run: r.id }) : Promise.resolve({ data: [] }),
     manage && !final && r.status !== "reversed" ? db.rpc("run_compare", { p_run: r.id }) : Promise.resolve({ data: [] }),
     final || manage ? db.rpc("run_totals", { p_run: r.id }) : Promise.resolve({ data: [] }),
+    wantHeld ? db.rpc("held_payout_status", { p_org: ctx.org.id }) : Promise.resolve({ data: null }),
+    final && isHead ? db.from("payroll_run").select("id, month, status").eq("org_id", ctx.org.id).gt("month", r.month).in("status", ["approved", "paid"]).order("month", { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
+  const held = (heldRes.data ?? null) as Held | null;
+  const later = (laterRes.data ?? []) as Later[];
   const chk = (checks.data ?? []) as Check[];
   const rows = (slips.data ?? []) as Slip[];
   const dif = (diffs.data ?? []) as Diff[];
@@ -103,6 +110,13 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                 <Submit className={btnDanger} pending="Deleting">Delete run</Submit>
               </ActionForm>
             )}
+            {final && isHead && later.length > 0 && (
+              <p className="max-w-[460px] text-[13px] text-cx-text-2">
+                To reverse this run, first reverse the later {later.length === 1 ? "month" : "months"}, latest first:{" "}
+                {later.map((x, i) => <span key={x.id}>{i > 0 && ", "}<Link href={`/payroll/${x.id}`} className="font-medium text-cx-link hover:underline">{monthLabel(x.month)}</Link></span>)}.
+                The system refuses to reverse a month while a later one stands (a run for another place only is the exception).
+              </p>
+            )}
             {final && isHead && (
               <ActionForm action={reverseRun} className="flex items-end gap-2">
                 <input type="hidden" name="run" value={r.id} />
@@ -122,6 +136,20 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
             ))}
           </div>
           <p className="mt-2 text-[12.5px] text-cx-muted">Column layouts follow common bulk-transfer formats; check against the template your bank gives you.</p>
+        </Section>
+      )}
+
+      {wantHeld && held && (held.waiting > 0 || held.made_recently > 0 || held.without_bank > 0) && (
+        <Section title="Salaries released from hold" desc="Salary held when a run was approved is paid in a separate bank file once it is released. Each person goes into one file only.">
+          <p className="text-[13.5px] text-cx-text-2">
+            {held.waiting > 0 ? `${held.waiting} ${held.waiting === 1 ? "person is" : "people are"} waiting to be paid, Rs ${inr(held.total)} in all.` : "Nobody is waiting for a supplementary file."}
+            {held.without_bank > 0 ? ` ${held.without_bank} more ${held.without_bank === 1 ? "has" : "have"} no bank details saved and cannot go in the file.` : ""}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {held.waiting > 0 && <a href="/api/payroll/file?kind=held" className={btnPrimary}>Download supplementary bank file</a>}
+            {held.made_recently > 0 && <a href="/api/payroll/file?kind=held&again=1" className={btnGhost}>Download the last file again</a>}
+          </div>
+          <p className="mt-2 text-[12.5px] text-cx-muted">Making the file records it, so the same people are not paid twice. Check it against your bank&apos;s template before you upload it.</p>
         </Section>
       )}
 

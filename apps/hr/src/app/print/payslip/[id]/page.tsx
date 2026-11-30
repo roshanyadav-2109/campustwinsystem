@@ -26,6 +26,7 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
   const lines = (p.lines ?? []) as Line[];
   const earn = lines.filter((l) => l.kind === "earning");
   const ded = lines.filter((l) => l.kind === "deduction");
+  const perq = lines.filter((l) => l.kind === "perquisite");
   const notes = (p.notes ?? []) as string[];
   const label = (l: Line) => l.label;
 
@@ -69,6 +70,12 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
           </table>
         </div>
         <p className="mt-5 border-y border-black py-2 text-[16px] font-semibold">Net pay: Rs {inr(p.net)}</p>
+        {perq.length > 0 && (
+          <table className="mt-3 w-full border-collapse text-[12.5px]">
+            <thead><tr className="border-b border-black text-left"><th className="py-1">Taxable benefits (not paid in cash, not in the pay above)</th><th className="py-1 text-right">Amount</th></tr></thead>
+            <tbody>{perq.map((l, i) => <tr key={i}><td className="py-0.5">{label(l)}</td><td className="py-0.5 text-right tabular-nums">{inr(l.amount)}</td></tr>)}</tbody>
+          </table>
+        )}
         {notes.length > 0 && <ul className="mt-3 list-disc pl-5 text-[12px] text-gray-700">{notes.map((n, i) => <li key={i}>{String(n)}</li>)}</ul>}
         {p.note && <p className="mt-3 text-[12px] text-gray-700">{p.note}</p>}
         <footer className="mt-8 text-[11px] text-gray-500">Computer-generated payslip. Powered by Eternity.</footer>

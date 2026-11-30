@@ -1,6 +1,8 @@
 // Eternity HR demo: seven demo logins (one per role) and a fictional school organisation
 // with enough data for every dashboard (owner asked for this, 30 Nov 2026).
 //   Account owner, HR Head, HR Executive, Payroll officer, Accounts, Manager, Employee (teacher)
+// The rebuild (hr.demo_rebuild, with 0289) also leaves two expense claims (one approved and paid in a run, one waiting), a salary advance and a
+// concessional loan with instalments, a resignation in notice with half the clearance done, and three issued letters.
 // Idempotent: run again any time. It makes missing logins, then rebuilds the demo
 // organisation (the database also does this by itself every night, just after midnight in India).
 // Undo with scripts/demo-hr-remove.mjs.

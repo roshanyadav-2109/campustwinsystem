@@ -23,8 +23,11 @@ const ROLE: Record<string, string> = { basic: "Basic", da: "DA", retaining: "Ret
 export default async function Setup() {
   const ctx = await requirePayManage();
   const db = loose(ctx.db);
-  const wr = await db.from("wage_rule_change").select("id, percent, requested_at, requested_by").eq("org_id", ctx.org.id).eq("status", "pending").order("id");
-  const pendingWage = (wr.data ?? []) as { id: number; percent: number; requested_at: string; requested_by: string }[];
+  const wr = await db.from("wage_rule_change").select("id, percent, requested_at, requested_by, status, decided_at").eq("org_id", ctx.org.id).order("id", { ascending: false }).limit(6);
+  const wageRows = (wr.data ?? []) as { id: number; percent: number; requested_at: string; requested_by: string; status: string; decided_at: string | null }[];
+  const pendingWage = wageRows.filter((w) => w.status === "pending");
+  const decidedWage = wageRows.filter((w) => w.status !== "pending").slice(0, 3);
+  const canDecideWage = ctx.isHrHead || ctx.isOwner;
   const [s, c, st, ln, sc, da, mx] = await Promise.all([
     db.from("payroll_setting").select("*").eq("org_id", ctx.org.id).maybeSingle(),
     db.from("pay_component").select("*").eq("org_id", ctx.org.id).order("sort").order("code"),
@@ -57,16 +60,25 @@ export default async function Setup() {
         </Section>
       )}
 
-      {pendingWage.length > 0 && (
-        <Section title="Wage rule change waiting" desc="The share of pay that counts as wages changes only when a second person approves it.">
-          {pendingWage.map((w) => (
-            <ActionForm key={w.id} action={decideWageRule} className="flex flex-wrap items-center gap-3 text-[13.5px]">
-              <input type="hidden" name="id" value={w.id} />
-              <span>Change to {Number(w.percent)} percent, asked {fmtDate(w.requested_at.slice(0, 10))}</span>
-              <button name="approve" value="yes" className={btnPrimary}>Approve</button>
-              <button name="approve" value="no" className={btnGhost}>Turn down</button>
-            </ActionForm>
-          ))}
+      {(pendingWage.length > 0 || decidedWage.length > 0) && (
+        <Section title={pendingWage.length > 0 ? "Wage rule change waiting" : "Wage rule changes"} desc="The share of pay that counts as wages changes only when a second person approves it.">
+          {pendingWage.map((w) => {
+            const mine = w.requested_by === ctx.userId;
+            return (
+              <ActionForm key={w.id} action={decideWageRule} className="flex flex-wrap items-center gap-3 text-[13.5px]">
+                <input type="hidden" name="id" value={w.id} />
+                <span>Change to {Number(w.percent)} percent, asked {fmtDate(w.requested_at.slice(0, 10))}{mine ? " by you" : ""}. Now {set.wage_floor_percent} percent.</span>
+                {mine ? <span className="text-cx-muted">Waiting for the HR Head or the account owner (not the person who asked) to approve.</span>
+                  : canDecideWage ? (<><button name="approve" value="yes" className={btnPrimary}>Approve</button><button name="approve" value="no" className={btnGhost}>Turn down</button></>)
+                  : <span className="text-cx-muted">Waiting for the HR Head or the account owner to approve.</span>}
+              </ActionForm>
+            );
+          })}
+          {decidedWage.length > 0 && (
+            <ul className={`${pendingWage.length ? "mt-3 " : ""}space-y-1 text-[13px] text-cx-text-2`}>
+              {decidedWage.map((w) => <li key={w.id}>{Number(w.percent)} percent, asked {fmtDate(w.requested_at.slice(0, 10))}: {w.status === "approved" ? "approved" : "turned down"}{w.decided_at ? ` on ${fmtDate(w.decided_at.slice(0, 10))}` : ""}</li>)}
+            </ul>
+          )}
         </Section>
       )}
       <Section title="Settings">
