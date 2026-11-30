@@ -65,3 +65,14 @@ export function fr(message: string | undefined | null): string {
   if (/comp_off_one_per_day/.test(message)) return "You already asked for comp-off for this day.";
   return friendly(message);
 }
+
+// The leave year a day falls in, named by the calendar year it starts in (the same rule
+// as hr.leave_year in the database). startMonth 1 = calendar year, 4 = financial year.
+export function leaveYearOf(day: string, startMonth: number): number {
+  const y = Number(day.slice(0, 4)), m = Number(day.slice(5, 7));
+  return m >= startMonth ? y : y - 1;
+}
+// The month the organisation's leave year starts in, from its settings row.
+export function leaveStartMonth(s: { leave_year?: string | null; fy_start_month?: number | null } | null | undefined): number {
+  return s?.leave_year === "financial" ? s.fy_start_month ?? 4 : s?.leave_year === "academic" ? 6 : 1;
+}

@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
-import { startImport, importChunk, finishImport } from "../../time-actions";
+import { startImport, importChunk, finishImportStep } from "../../time-actions";
+import { MAX_ROWS, parseCsv, tableToRows, readStamp, type Order } from "@/lib/punch-file";
 
 // Punch file import. The file is read in the browser, never uploaded: the person
 // maps the columns, sees a preview, and the rows go to the database in chunks.
@@ -9,52 +10,7 @@ import { startImport, importChunk, finishImport } from "../../time-actions";
 const inputBase = "w-full rounded-md border border-cx-line-strong bg-cx-card px-2.5 py-1.5 text-[13.5px] text-cx-text outline-none focus:border-cx-text focus:ring-1 focus:ring-cx-text";
 const label = "mb-1 block text-[12.5px] font-medium text-cx-text-2";
 const btn = "inline-flex h-8 shrink-0 items-center justify-center rounded-md bg-cx-text px-3 text-[13px] font-medium text-white hover:bg-black disabled:opacity-50";
-const CHUNK = 500;
-const MAX_ROWS = 200000;
-
-function parseCsv(text: string): string[][] {
-  const first = text.slice(0, 2000);
-  const delim = (first.match(/\t/g)?.length ?? 0) > (first.match(/,/g)?.length ?? 0) ? "\t" : (first.match(/;/g)?.length ?? 0) > (first.match(/,/g)?.length ?? 0) ? ";" : ",";
-  const rows: string[][] = [];
-  let row: string[] = [], cell = "", quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-      else if (c === '"') quoted = false;
-      else cell += c;
-    } else if (c === '"') quoted = true;
-    else if (c === delim) { row.push(cell.trim()); cell = ""; }
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++;
-      row.push(cell.trim()); cell = "";
-      if (row.some((x) => x !== "")) rows.push(row);
-      row = [];
-      if (rows.length > MAX_ROWS) break;
-    } else cell += c;
-  }
-  row.push(cell.trim());
-  if (row.some((x) => x !== "")) rows.push(row);
-  return rows;
-}
-
-type Order = "dmy" | "mdy" | "ymd";
-function parseStamp(dateStr: string, timeStr: string, order: Order): string | null {
-  const dm = /^(\d{1,4})[/.\-](\d{1,2})[/.\-](\d{1,4})/.exec(dateStr.trim());
-  if (!dm) return null;
-  const [a, b, c] = [Number(dm[1]), Number(dm[2]), Number(dm[3])];
-  let y: number, mo: number, d: number;
-  if (order === "ymd" || dm[1].length === 4) { y = a; mo = b; d = c; } else if (order === "mdy") { mo = a; d = b; y = c; } else { d = a; mo = b; y = c; }
-  if (y < 100) y += 2000;
-  const tm = /(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?/.exec(timeStr);
-  if (!tm) return null;
-  let h = Number(tm[1]);
-  const mi = Number(tm[2]), se = Number(tm[3] ?? 0);
-  if (tm[4]) { const pm = tm[4].toLowerCase() === "pm"; if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; }
-  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || se > 59) return null;
-  const p = (n: number, l = 2) => String(n).padStart(l, "0");
-  return `${p(y, 4)}-${p(mo)}-${p(d)}T${p(h)}:${p(mi)}:${p(se)}+05:30`;
-}
+const CHUNK = 1000;
 
 export function ImportClient() {
   const [file, setFile] = useState("");
@@ -79,11 +35,7 @@ export function ImportClient() {
     let bad = 0;
     for (const r of body) {
       const code = (r[codeCol] ?? "").trim();
-      const at = timeCol >= 0 ? parseStamp(r[stampCol] ?? "", r[timeCol] ?? "", order) : (() => {
-        const v = (r[stampCol] ?? "").trim();
-        const m = /^(\S+)[\sT]+(.+)$/.exec(v);
-        return m ? parseStamp(m[1], m[2], order) : null;
-      })();
+      const at = readStamp(r, stampCol, timeCol, order);
       if (code && at) out.push({ code, at }); else bad++;
     }
     return { out, bad };
@@ -92,10 +44,18 @@ export function ImportClient() {
   async function onFile(f: File | undefined) {
     setResult(null); setNote(""); setRows([]);
     if (!f) return;
-    if (/\.xlsx?$/i.test(f.name)) { setNote("This is an Excel file. In Excel choose Save as, then CSV, and pick the CSV file here."); return; }
+    if (/\.xls$/i.test(f.name)) { setNote("This is an older Excel file (.xls). In Excel choose Save as and pick Excel Workbook (.xlsx) or CSV, then pick that file here."); return; }
     if (f.size > 40 * 1024 * 1024) { setNote("This file is over 40 MB. Export a shorter period."); return; }
-    const text = await f.text();
-    const r = parseCsv(text);
+    let r: string[][];
+    try {
+      if (/\.xlsx$/i.test(f.name)) {
+        const { default: readXlsxFile } = await import("read-excel-file");
+        r = tableToRows((await readXlsxFile(f)) as unknown[][]);
+      } else r = parseCsv(await f.text());
+    } catch {
+      setNote("This file could not be read. Check that it is an Excel workbook (.xlsx) or a CSV file.");
+      return;
+    }
     if (r.length < 1) { setNote("The file is empty."); return; }
     setFile(f.name); setRows(r);
     const h = r[0].some((x) => /[a-z]{3,}/i.test(x) && !/\d{1,2}:\d{2}/.test(x));
@@ -123,10 +83,17 @@ export function ImportClient() {
         matched += r.matched ?? 0; added += r.added ?? 0; total += r.rows ?? 0;
         (r.unknown ?? []).forEach((u) => unknown.size < 50 && unknown.add(u));
       }
-      setProgress("Working out each day");
-      const f = await finishImport(s.id);
-      if (f.error) throw new Error(f.error);
-      setResult({ rows: total, matched, added, days: f.days ?? 0, unknown: [...unknown], skipped: parsed.bad });
+      // The days are worked out a few at a time, so a month for a large staff never hits the database time limit.
+      let days = 0, guard = 0;
+      for (;;) {
+        const f = await finishImportStep(s.id);
+        if (f.error) throw new Error(f.error);
+        days += f.rows ?? 0;
+        setProgress(`Working out each day: ${f.daysDone ?? 0} of ${f.daysTotal ?? 0} days`);
+        if (f.done) break;
+        if (++guard > 400) throw new Error("This file is taking too long. Import a shorter period.");
+      }
+      setResult({ rows: total, matched, added, days, unknown: [...unknown], skipped: parsed.bad });
       setProgress("");
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Something went wrong.");
@@ -144,9 +111,9 @@ export function ImportClient() {
   return (
     <div className="space-y-4">
       <div>
-        <label htmlFor="pf" className={label}>Punch file from the machine software (CSV or text)</label>
-        <input id="pf" type="file" accept=".csv,.txt,.dat,.xls,.xlsx,text/csv,text/plain" onChange={(e) => onFile(e.target.files?.[0])} className="block text-[13.5px] text-cx-text-2" />
-        <p className="mt-1 text-[12.5px] text-cx-muted">The file stays on this computer. Only the employee code and punch time are sent.</p>
+        <label htmlFor="pf" className={label}>Punch file from the machine software (Excel, CSV or text)</label>
+        <input id="pf" type="file" accept=".xlsx,.csv,.txt,.dat,.xls" onChange={(e) => onFile(e.target.files?.[0])} className="block text-[13.5px] text-cx-text-2" />
+        <p className="mt-1 text-[12.5px] text-cx-muted">The file stays on this computer. Only the employee code and punch time are sent. Excel workbooks (.xlsx) are read from their first sheet.</p>
       </div>
       {note && <p role="alert" className="text-[13.5px] text-cx-bad">{note}</p>}
 
@@ -170,7 +137,7 @@ export function ImportClient() {
               <thead><tr className="border-b border-cx-line text-left text-cx-muted"><th className="px-3 py-2 font-medium">Code</th><th className="px-3 py-2 font-medium">Read as (India time)</th><th className="px-3 py-2 font-medium">In the file</th></tr></thead>
               <tbody className="divide-y divide-cx-line">
                 {body.slice(0, 8).map((r, i) => {
-                  const ok = timeCol >= 0 ? parseStamp(r[stampCol] ?? "", r[timeCol] ?? "", order) : (() => { const m = /^(\S+)[\sT]+(.+)$/.exec((r[stampCol] ?? "").trim()); return m ? parseStamp(m[1], m[2], order) : null; })();
+                  const ok = readStamp(r, stampCol, timeCol, order);
                   return (
                     <tr key={i}>
                       <td className="px-3 py-1.5 text-cx-text">{r[codeCol]}</td>

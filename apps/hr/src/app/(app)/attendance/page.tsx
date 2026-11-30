@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
+import { loose } from "@/lib/loose";
 import { todayIST, fmtDate, fmtTime } from "@/lib/format";
 import { DAY_STATUS_LABEL, daysBetween, dow, fmtMinutes, fmtN, monthEnd, monthLabel, monthStart, shiftMonth, fmtClock, num } from "@/lib/time";
 import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, btnPrimary, btnGhost, btnQuiet, inputCls, labelCls, Status } from "@/components/ui";
@@ -21,7 +22,7 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
   const m2 = monthEnd(m1);
   const days = daysBetween(m1, m2);
 
-  const [att, plan, summary, fixes, inbox] = await Promise.all([
+  const [att, plan, summary, fixes, inbox, nowRow] = await Promise.all([
     db.from("attendance").select("day, check_in, check_out, status, source, late_minutes, early_exit_minutes, worked_minutes")
       .eq("employee_id", employeeId).gte("day", m1).lte("day", m2),
     db.rpc("employee_plan", { p_org: org.id, p_employee: employeeId, p_from: m1, p_to: m2 }),
@@ -29,13 +30,16 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
     db.from("regularisation").select("id, day, in_time, out_time, new_status, reason, status, decision_note")
       .eq("employee_id", employeeId).order("created_at", { ascending: false }).limit(15),
     db.rpc("approval_inbox", { p_org: org.id }),
+    // Today's row by shift day: a night shift keeps showing the shift that began last evening until it is over.
+    loose(db).rpc("my_today", { p_org: org.id }),
   ]);
   const byDay = new Map((att.data ?? []).map((a) => [a.day, a]));
   const planBy = new Map((plan.data ?? []).map((p) => [p.day, p]));
   const mine = (summary.data ?? []).find((s) => s.employee_id === employeeId);
-  const todayRow = byDay.get(today);
+  const nr = nowRow.data?.[0] as { day: string; check_in: string | null; check_out: string | null } | undefined;
+  const todayRow = nr ? { check_in: nr.check_in, check_out: nr.check_out } : undefined;
   const waiting = (inbox.data ?? []).length;
-  const shiftToday = planBy.get(today);
+  const shiftToday = planBy.get(nr?.day ?? today);
 
   // Calendar cells, weeks starting on Monday.
   const lead = (dow(m1) + 6) % 7;

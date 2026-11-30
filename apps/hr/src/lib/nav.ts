@@ -12,7 +12,7 @@ export const NAV: NavEntry[] = [
   { href: "/home", icon: "home", label: "Home", exact: true, show: () => true },
   { href: "/attendance", icon: "attendance", label: "Attendance", show: (c) => !!c.employeeId },
   { href: "/leave", icon: "briefcase", label: "My leave", exact: true, show: (c) => !!c.employeeId },
-  { href: "/approvals", icon: "admins", label: "Approvals", show: approver },
+  { href: "/approvals", icon: "admins", label: "Approvals", show: (c) => approver(c) || c.canDecide },
   { href: "/employees", icon: "team", label: "Employees", show: approver },
   { href: "/profile", icon: "staff", label: "My profile", show: (c) => !!c.employeeId },
   { href: "/register", icon: "classes", label: "Attendance register", show: approver },
@@ -48,6 +48,10 @@ export const NAV: NavEntry[] = [
   // Phase 8
   { href: "/opening", icon: "classes", label: "Opening balances", show: (c) => c.roles.includes("payroll") || c.roles.includes("hr_head") || c.roles.includes("hr_exec") },
   { href: "/archive", icon: "exams", label: "Earlier payslips", show: (c) => c.canSeePay },
+  // Phase 7
+  { href: "/reports", icon: "overview", label: "Reports", show: (c) => hrEditor(c) || c.canSeePay || c.isOwner },
+  { href: "/notifications", icon: "announcements", label: "Notifications", show: () => true },
+  { href: "/help", icon: "info", label: "Help", show: () => true },
   // Phase 0
   { href: "/settings", icon: "access", label: "Settings", show: (c) => c.isAdmin },
   { href: "/console", icon: "pulse", label: "Eternity console", show: (c) => c.billing.platformOwner },

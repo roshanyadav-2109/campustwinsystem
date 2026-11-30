@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getCtx } from "@/lib/context";
+import { loose } from "@/lib/loose";
 import { fr } from "@/lib/time";
 import type { ActionResult } from "@/components/action-form";
 
@@ -242,12 +243,14 @@ export async function importChunk(importId: number, rows: { code: string; at: st
   return { rows: j.rows, matched: j.matched, added: j.new, unknown: j.unmatched_codes };
 }
 
-export async function finishImport(importId: number): Promise<{ days?: number; error?: string }> {
+// One step of finishing a file: works out the next few days. The screen calls this until done.
+export async function finishImportStep(importId: number): Promise<{ done?: boolean; rows?: number; daysDone?: number; daysTotal?: number; error?: string }> {
   const { db, org } = await getCtx();
-  const { data, error } = await db.rpc("finish_import", { p_org: org.id, p_import: importId });
+  const { data, error } = await loose(db).rpc("finish_import_step", { p_org: org.id, p_import: importId });
   if (error) return { error: fr(error.message) };
-  revalidatePath("/", "layout");
-  return { days: data as number };
+  const j = data as { done: boolean; rows: number; days_done: number; days_total: number };
+  if (j.done) revalidatePath("/", "layout");
+  return { done: j.done, rows: j.rows, daysDone: j.days_done, daysTotal: j.days_total };
 }
 
 // ------------------------------------------------------------ leave rules
@@ -275,6 +278,8 @@ export async function saveLeaveType(_: ActionResult, f: FormData): Promise<Actio
   if (!["", "female", "male"].includes(gender) || !["all", "vacation", "non_vacation"].includes(applies)) return { error: "Check who the leave applies to." };
   if (startMonth < 1 || startMonth > 12) return { error: "Choose the month the leave year starts." };
   if (cap !== null && (cap < 0 || cap > 366)) return { error: "The carry-forward limit must be 0 to 366 days." };
+  const expiry = intOrNull(str(f, "comp_off_expiry_days"));
+  if (expiry !== null && (expiry < 1 || expiry > 730)) return { error: "Comp-off lasts 1 to 730 days, or leave it empty for no expiry." };
   const employment = f.getAll("only_employment").map(String).filter(Boolean);
   const row = {
     code, name, annual_quota: quota, is_paid: paid, allow_negative: f.get("allow_negative") === "on" || !paid,
@@ -283,10 +288,12 @@ export async function saveLeaveType(_: ActionResult, f: FormData): Promise<Actio
     half_day_allowed: f.get("half_day_allowed") === "on", sandwich_rule: f.get("sandwich_rule") === "on",
     only_gender: gender || null, only_employment: employment.length ? employment : null, applies_to: applies,
     is_comp_off: f.get("is_comp_off") === "on", cycle_start_month: startMonth,
+    comp_off_expiry_days: f.get("is_comp_off") === "on" ? expiry : null, prorate_joiners: f.get("prorate_joiners") === "on",
   };
+  const lt = loose(db).from("leave_type");
   const { error } = id
-    ? await db.from("leave_type").update(row).eq("org_id", org.id).eq("id", id)
-    : await db.from("leave_type").insert({ org_id: org.id, ...row });
+    ? await lt.update(row).eq("org_id", org.id).eq("id", id)
+    : await lt.insert({ org_id: org.id, ...row });
   return error ? fail(error) : done(id ? "Leave type saved." : "Leave type added.");
 }
 
@@ -296,6 +303,14 @@ export async function runAccrual(): Promise<ActionResult> {
   const { data, error } = await db.rpc("run_accrual", { p_org: org.id });
   if (error) return fail(error);
   return done(data ? `Credited ${data} entr${data === 1 ? "y" : "ies"}.` : "Everyone is up to date.");
+}
+
+export async function expireCompOff(): Promise<ActionResult> {
+  const { db, org, isAdmin } = await getCtx();
+  if (!isAdmin) return { error: "Only HR admins can expire comp-off." };
+  const { data, error } = await loose(db).rpc("expire_comp_off", { p_org: org.id });
+  if (error) return fail(error);
+  return done(data ? `Took ${data} expired comp-off credit${data === 1 ? "" : "s"} off the balances.` : "No comp-off has expired.");
 }
 
 export async function closeLeaveYear(_: ActionResult, f: FormData): Promise<ActionResult> {

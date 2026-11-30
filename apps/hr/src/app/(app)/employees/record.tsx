@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { isEditor } from "@/lib/editor";
-import { todayIST, fmtDate, fmtDays, employmentLabel, STATUS_LABEL, LEAVE_STATUS_LABEL } from "@/lib/format";
+import { fmtDate, fmtDays, employmentLabel, STATUS_LABEL, LEAVE_STATUS_LABEL } from "@/lib/format";
 import { STAFF_CATEGORIES, POST_TYPES, MARITAL, BLOOD_GROUPS, label } from "@/lib/people";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -93,17 +93,16 @@ export async function EmployeeRecord({ employeeId, tab: wanted, self, added }: {
 // ------------------------------------------------------------ overview
 async function Overview({ e, canEdit, orgId }: TabProps) {
   const { db } = await getCtx();
-  const year = Number(todayIST().slice(0, 4));
   const [depts, desigs, locs, mgr, types, balances, requests] = await Promise.all([
     e.department_id ? db.from("department").select("name").eq("id", e.department_id).maybeSingle() : Promise.resolve({ data: null }),
     e.designation_id ? db.from("designation").select("name").eq("id", e.designation_id).maybeSingle() : Promise.resolve({ data: null }),
     e.location_id ? db.from("location").select("name").eq("id", e.location_id).maybeSingle() : Promise.resolve({ data: null }),
     e.manager_id ? db.from("employee").select("full_name").eq("id", e.manager_id).maybeSingle() : Promise.resolve({ data: null }),
     db.from("leave_type").select("id, name, is_paid").eq("org_id", orgId).order("name"),
-    db.from("leave_balance").select("leave_type_id, balance").eq("employee_id", e.id).eq("year", year),
+    db.rpc("leave_balances", { p_org: orgId, p_employee: e.id }),
     db.from("leave_request").select("id, leave_type_id, from_date, to_date, days, status").eq("employee_id", e.id).order("from_date", { ascending: false }).limit(10),
   ]);
-  const bal = new Map((balances.data ?? []).map((b) => [b.leave_type_id, Number(b.balance ?? 0)]));
+  const bal = new Map((balances.data ?? []).map((b) => [b.leave_type_id, Number(b.remaining ?? 0)]));
   const typeName = new Map((types.data ?? []).map((t) => [t.id, t.name]));
 
   return (
@@ -133,7 +132,7 @@ async function Overview({ e, canEdit, orgId }: TabProps) {
         </Section>
       </div>
 
-      <Section title={`Leave balance, ${year}`} flush>
+      <Section title="Leave balance" flush>
         {types.data?.length ? (
           <ul className="divide-y divide-cx-line">
             {types.data.filter((t) => t.is_paid).map((t) => (
@@ -149,7 +148,6 @@ async function Overview({ e, canEdit, orgId }: TabProps) {
             <p className="mb-2 text-[13px] font-medium text-cx-text">Adjust balance</p>
             <ActionForm action={adjustLeave} reset className="space-y-2.5">
               <input type="hidden" name="employee_id" value={e.id} />
-              <input type="hidden" name="year" value={year} />
               <label htmlFor="adj-type" className="sr-only">Leave type</label>
               <select id="adj-type" name="leave_type_id" className={inputCls} defaultValue="">
                 <option value="" disabled>Leave type</option>

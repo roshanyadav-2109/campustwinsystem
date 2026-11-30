@@ -19,6 +19,8 @@ export type Ctx = {
   isAdmin: boolean;
   employeeId: number | null;
   isManager: boolean;
+  /** A named leave approver, or someone an approver has handed over to: they get the Approvals link even without the manager role. */
+  canDecide: boolean;
   // Phase 0: roles (owner, hr_head, hr_exec, payroll, accounts, approver, employee), branding, plan.
   roles: string[];
   isOwner: boolean;
@@ -67,6 +69,7 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     isAdmin: !!c.is_admin,
     employeeId: (c.employee_id as number | null) ?? null,
     isManager: roles.includes("approver"),
+    canDecide: !!c.can_decide,
     roles,
     isOwner: roles.includes("owner"),
     isHrHead: roles.includes("hr_head"),

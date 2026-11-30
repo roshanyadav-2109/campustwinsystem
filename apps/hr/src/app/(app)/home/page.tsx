@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { getCtx } from "@/lib/context";
 import { todayIST, fmtShort, fmtTime, fmtDays } from "@/lib/format";
+import { loose } from "@/lib/loose";
+import { leaveStartMonth, leaveYearOf } from "@/lib/time";
 import { PageHeader, Section, Kpi, kpiStrip, Empty, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { HrDashboard } from "@/components/hr-dashboard";
 import { checkIn, checkOut } from "../actions";
 
 export const metadata = { title: "Home" };
@@ -10,13 +13,13 @@ export const metadata = { title: "Home" };
 export default async function Home() {
   const { db, org, employeeId, isAdmin, isManager } = await getCtx();
   const today = todayIST();
-  const year = Number(today.slice(0, 4));
 
-  const [me, att, types, balances, pending, staff, presentToday, onLeave] = await Promise.all([
+  const [me, att, balances, pending, staff, presentToday, onLeave] = await Promise.all([
     employeeId ? db.from("employee").select("full_name").eq("id", employeeId).single() : Promise.resolve({ data: null }),
-    employeeId ? db.from("attendance").select("check_in, check_out, status").eq("employee_id", employeeId).eq("day", today).maybeSingle() : Promise.resolve({ data: null }),
-    db.from("leave_type").select("id, name, is_paid").eq("org_id", org.id).eq("active", true).order("name"),
-    employeeId ? db.from("leave_balance").select("leave_type_id, balance").eq("employee_id", employeeId).eq("year", year) : Promise.resolve({ data: [] }),
+    // The shift day (a night shift stays on yesterday until it is over), not the calendar day.
+    employeeId ? loose(db).rpc("my_today", { p_org: org.id }).then((r) => ({ data: (r.data?.[0] ?? null) as { check_in: string | null; check_out: string | null; status: string | null } | null })) : Promise.resolve({ data: null }),
+    // Each type's balance in the leave year it is in now (the organisation's leave year, not the calendar year).
+    employeeId ? db.rpc("leave_balances", { p_org: org.id, p_employee: employeeId }) : Promise.resolve({ data: [] }),
     isAdmin || isManager ? db.from("leave_request").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("status", "pending") : Promise.resolve({ count: 0 }),
     isAdmin || isManager ? db.from("employee").select("id", { count: "exact", head: true }).eq("org_id", org.id).neq("status", "left") : Promise.resolve({ count: 0 }),
     isAdmin || isManager ? db.from("attendance").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("day", today).in("status", ["present", "half_day"]) : Promise.resolve({ count: 0 }),
@@ -26,13 +29,14 @@ export default async function Home() {
   // First name, skipping titles such as Dr. or Mrs.
   const name = me.data?.full_name?.split(/\s+/).find((w) => !/^(dr|mr|mrs|ms|miss|prof|shri|smt|sri)\.?$/i.test(w));
   const a = att.data;
-  const bal = new Map((balances.data ?? []).map((b) => [b.leave_type_id, Number(b.balance ?? 0)]));
-  const paidTypes = (types.data ?? []).filter((t) => t.is_paid);
+  const paidTypes = (balances.data ?? []).filter((b) => b.is_paid);
   const approver = isAdmin || isManager;
 
   return (
     <div>
       <PageHeader title={name ? `Hello, ${name}` : "Home"} sub={fmtShort(today)} />
+
+      <HrDashboard />
 
       {approver && (
         <div className={kpiStrip}>
@@ -63,13 +67,13 @@ export default async function Home() {
         )}
 
         {employeeId && (
-          <Section title={`My leave balance, ${year}`} right={<Link href="/leave" className={linkCls}>Apply for leave</Link>} flush>
+          <Section title="My leave balance" right={<Link href="/leave" className={linkCls}>Apply for leave</Link>} flush>
             {paidTypes.length ? (
               <ul className="divide-y divide-cx-line">
                 {paidTypes.map((t) => (
-                  <li key={t.id} className="flex items-center justify-between px-5 py-2.5 text-[14px]">
+                  <li key={t.leave_type_id} className="flex items-center justify-between px-5 py-2.5 text-[14px]">
                     <span className="text-cx-text">{t.name}</span>
-                    <span className="tabular-nums text-cx-text-2">{fmtDays(bal.get(t.id) ?? 0)}</span>
+                    <span className="tabular-nums text-cx-text-2">{fmtDays(Number(t.remaining ?? 0))}</span>
                   </li>
                 ))}
               </ul>
@@ -85,7 +89,9 @@ export default async function Home() {
 
 async function SetupChecklist() {
   const { db, org } = await getCtx();
-  const year = Number(todayIST().slice(0, 4));
+  const settings = await db.from("settings").select("leave_year, fy_start_month").eq("org_id", org.id).maybeSingle();
+  // The leave year now, by the organisation's setting (a financial year is named by the year it started in).
+  const year = leaveYearOf(todayIST(), leaveStartMonth(settings.data));
   const [d, t, e, al] = await Promise.all([
     db.from("department").select("id", { count: "exact", head: true }).eq("org_id", org.id),
     db.from("leave_type").select("id", { count: "exact", head: true }).eq("org_id", org.id),

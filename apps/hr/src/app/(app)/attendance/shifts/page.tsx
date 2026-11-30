@@ -63,7 +63,7 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
                     <span className="font-medium text-cx-text">{s.name}</span>
                     <div className="text-[12.5px] text-cx-muted">{s.is_default && "Default. "}{!s.active && "Off"}</div>
                   </td>
-                  <td className={`${td} tabular-nums`}>{fmtClock(s.start_time)} to {fmtClock(s.end_time)}<div className="text-[12.5px] text-cx-muted">{s.grace_minutes} min grace</div></td>
+                  <td className={`${td} tabular-nums`}>{fmtClock(s.start_time)} to {fmtClock(s.end_time)}<div className="text-[12.5px] text-cx-muted">{s.grace_minutes} min grace{s.end_time <= s.start_time ? ", overnight (ends the next morning)" : ""}</div></td>
                   <td className={`${td} text-right tabular-nums`}>{fmtN(s.full_day_minutes / 60)} h / {fmtN(s.half_day_minutes / 60)} h</td>
                   <td className={td}>{(s.week_offs ?? []).map((d: number) => WEEKDAYS[d].slice(0, 3)).join(", ") || "None"}</td>
                   <td className={`${td} text-right`}><a href={`/attendance/shifts?shift=${s.id}`} className="text-cx-link hover:underline">Edit</a></td>
@@ -81,6 +81,7 @@ export default async function Shifts({ searchParams }: { searchParams: Promise<S
               <div><label htmlFor="sh-start" className={labelCls}>Starts</label><input id="sh-start" name="start_time" type="time" required defaultValue={editing?.start_time?.slice(0, 5) ?? "09:00"} className={inputCls} /></div>
               <div><label htmlFor="sh-end" className={labelCls}>Ends</label><input id="sh-end" name="end_time" type="time" required defaultValue={editing?.end_time?.slice(0, 5) ?? "18:00"} className={inputCls} /></div>
             </div>
+            <p className="-mt-1 text-[12.5px] text-cx-muted">A night shift ends the next morning (for example 22:00 to 06:00): enter an end time earlier than the start. Punches after midnight count to the day the shift started.</p>
             <div className="grid grid-cols-3 gap-3">
               <div><label htmlFor="sh-grace" className={labelCls}>Grace (min)</label><input id="sh-grace" name="grace_minutes" type="number" min={0} max={120} defaultValue={editing?.grace_minutes ?? 10} className={inputCls} /></div>
               <div><label htmlFor="sh-full" className={labelCls}>Full day (h)</label><input id="sh-full" name="full_hours" type="number" min={1} max={24} step="0.5" defaultValue={editing ? editing.full_day_minutes / 60 : 8} className={inputCls} /></div>

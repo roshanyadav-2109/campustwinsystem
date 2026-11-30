@@ -19,7 +19,7 @@ export default async function ImportPunches() {
       <div className="mb-4">
         <Section title="Choose the file">
           <p className="mb-4 max-w-[70ch] text-[13.5px] text-cx-text-2">
-            Export the punch log from the machine software as CSV or text, one row for each punch, with the employee code and the date and time.
+            Export the punch log from the machine software as Excel (.xlsx), CSV or text, one row for each punch, with the employee code and the date and time. A month for a large staff is worked out a few days at a time, so it can take a minute.
             Pick the file, check how the columns are read, and import. People are matched by the code on their machine (set under Shifts and rosters), or by their employee number.
             Importing the same file twice is safe.
           </p>

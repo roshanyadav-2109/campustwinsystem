@@ -2,8 +2,8 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getCtx, ORG_COOKIE } from "@/lib/context";
-import { friendly } from "@/lib/format";
-import { fr } from "@/lib/time";
+import { friendly, todayIST } from "@/lib/format";
+import { fr, leaveYearOf } from "@/lib/time";
 import type { ActionResult } from "@/components/action-form";
 
 // Every action runs with the signed-in person's own database session, so row
@@ -107,10 +107,13 @@ export async function adjustLeave(_: ActionResult, f: FormData): Promise<ActionR
   if (!isAdmin) return { error: "Only HR admins can adjust leave." };
   const employee = intOrNull(str(f, "employee_id"));
   const type = intOrNull(str(f, "leave_type_id"));
-  const year = intOrNull(str(f, "year"));
   const days = Number(str(f, "days"));
   const note = str(f, "note");
-  if (!employee || !type || !year) return { error: "Choose the leave type and year." };
+  if (!employee || !type) return { error: "Choose the leave type." };
+  // The adjustment goes into the leave year the type is in now (each type has its own year).
+  const { data: lt } = await db.from("leave_type").select("cycle_start_month").eq("org_id", org.id).eq("id", type).maybeSingle();
+  if (!lt) return { error: "Leave type not found." };
+  const year = leaveYearOf(todayIST(), lt.cycle_start_month);
   if (!Number.isFinite(days) || days === 0 || Math.abs(days) > 366 || Math.round(days * 2) !== days * 2) return { error: "Enter days in steps of 0.5, for example 2 or -1.5." };
   if (!note) return { error: "Add a note saying why." };
   const { error } = await db.from("leave_ledger").insert({ org_id: org.id, employee_id: employee, leave_type_id: type, year, days, kind: "adjustment", note });
