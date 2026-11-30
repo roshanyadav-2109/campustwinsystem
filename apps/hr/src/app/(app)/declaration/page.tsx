@@ -42,6 +42,7 @@ export default async function Declaration({ searchParams }: { searchParams: Prom
   return (
     <div className="max-w-[1000px] space-y-5">
       <PageHeader title="Tax declaration" sub={`Financial year ${fyLabel(fy)}: your choice of regime and the savings that lower the tax deducted from your salary`}>
+        <Link href={`/declaration/compare?fy=${fy}${emp ? `&e=${emp}` : ""}`} className={btnGhost}>Compare tax regimes</Link>
         {payroll && <Link href={`/declaration/verify?fy=${fy}`} className={btnGhost}>Check proofs</Link>}
       </PageHeader>
       <form method="get" className="flex flex-wrap items-center gap-2">
