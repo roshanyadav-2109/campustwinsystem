@@ -10,7 +10,7 @@ export default async function BankLayout({ children }: { children: React.ReactNo
     if (ctx.manage) tabs.push(["/bank/import", "Import statement"]);
     tabs.push(["/bank/match", "Match"]);
     if (ctx.manage) tabs.push(["/bank/rules", "Rules"]);
-    tabs.push(["/bank/reconcile", "Reconciliation"], ["/bank/payments", "Payment files"]);
+    tabs.push(["/bank/reconcile", "Reconciliation"], ["/bank/payments", "Payment files"], ["/bank/cheques", "Cheques"]);
     if (ctx.manage) tabs.push(["/bank/vendors", "Vendor bank details"]);
   }
   tabs.push(["/bank/links", "Payment links"]);

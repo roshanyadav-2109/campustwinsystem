@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireBooks } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { dimensions } from "@/lib/ledger";
-import { loadReport, parseParams, REPORTS, PAGE_ROWS, DAY_KINDS as KINDS, type Report } from "@/lib/reports";
+import { loadReport, parseParams, REPORTS, AS_ON_KEYS, PAGE_ROWS, DAY_KINDS as KINDS, type Report } from "@/lib/reports";
 import { todayIST, fyOf, amt, fmtDate } from "@/lib/format";
 import { PageHeader, Section, Empty, inputBase, btnGhost, linkCls, Status } from "@/components/ui";
 import { PrintButton } from "@/components/print-button";
@@ -16,7 +16,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
   const { key, p } = parseParams(sp);
   const today = todayIST();
   const needsAccount = key === "ledger" || key === "cash" || key === "bank";
-  const asOn = key === "bs";
+  const asOn = AS_ON_KEYS.includes(key);
   const l = loose(db);
 
   const [dims, accts, parties] = await Promise.all([

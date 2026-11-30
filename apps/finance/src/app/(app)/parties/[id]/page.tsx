@@ -28,6 +28,7 @@ export default async function PartyPage({ params }: { params: Promise<{ id: stri
   return (
     <div>
       <PageHeader title={p.name} sub={run === 0 ? "Settled" : run > 0 ? `Owes you ${inr(run)}` : `You owe ${inr(-run)}`}>
+        <Link href={`/statements/${id}`} className={btnGhost}>Statement</Link>
         {canWrite && (p.kind !== "vendor") && <Link href={`/invoices/new?party=${id}`} className={btnPrimary}>New invoice</Link>}
         {canWrite && (p.kind !== "customer") && <Link href={`/bills/new?party=${id}`} className={btnGhost}>New bill</Link>}
       </PageHeader>

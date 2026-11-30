@@ -9,6 +9,7 @@ export default async function GstLayout({ children }: { children: React.ReactNod
       <Tabs items={[
         { href: "/gst", label: "Returns", exact: true },
         { href: "/gst/items", label: "Items (HSN and SAC)" },
+        { href: "/gst/reconcile", label: "GSTR-2B reconciliation" },
         ...(head ? [{ href: "/gst/settings", label: "GST settings" }] : []),
       ]} />
       {children}

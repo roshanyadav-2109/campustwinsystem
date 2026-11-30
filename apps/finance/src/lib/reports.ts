@@ -14,7 +14,10 @@ export const REPORTS = [
   ["tb", "Trial balance"], ["pl", "Profit and loss"], ["bs", "Balance sheet"], ["rp", "Receipts and payments"],
   ["cash", "Cash book"], ["bank", "Bank book"], ["day", "Day book"], ["ledger", "Account ledger"],
   ["cc", "Cost centres"], ["fund", "Funds"], ["gst", "GST summary"],
+  ["cf", "Cash flow"], ["ratio", "Ratios"], ["ar", "Receivables ageing"], ["ap", "Payables ageing"],
 ] as const;
+// Reports that show a position on one date rather than a period.
+export const AS_ON_KEYS: string[] = ["bs", "ar", "ap"];
 export type ReportKey = (typeof REPORTS)[number][0];
 export const isReportKey = (s: string | undefined): s is ReportKey => REPORTS.some((r) => r[0] === s);
 
@@ -193,6 +196,47 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
     const d = await call("rpt_fund_summary", { p_org: org, p_from: p.from, p_to: p.to });
     const rows: Row[] = d.map((r) => ({ cells: [String(r.code), String(r.name), String(r.kind ?? ""), n(r.opening), n(r.income) || null, n(r.expense) || null, n(r.closing)] }));
     return { title: "Fund statement", sub: period(p), rows, head: [{ label: "Code" }, { label: "Fund" }, { label: "Kind" }, { label: "Opening", ...M }, { label: "Income", ...M }, { label: "Expense", ...M }, { label: "Closing", ...M }] };
+  }
+
+  if (key === "cf") {
+    const d = await call("rpt_cash_flow", { p_org: org, p_from: p.from, p_to: p.to });
+    const rows: Row[] = [];
+    const secs: [string, string][] = [["Operating", "Cash from operations"], ["Investing", "Cash from investing"], ["Financing", "Cash from financing"], ["Summary", "Summary"]];
+    for (const [sec, title] of secs) {
+      const list = d.filter((r) => r.section === sec);
+      if (!list.length) continue;
+      rows.push({ kind: "section", cells: [title, null] });
+      for (const r of list) rows.push({ cells: [String(r.label), n(r.amount)] });
+      if (sec !== "Summary") rows.push({ kind: "total", cells: [`Net ${title.toLowerCase()}`, r2(list.reduce((s, r) => s + n(r.amount), 0))] });
+    }
+    const diff = d.find((r) => n(r.sort) === 53);
+    return { title: "Cash flow statement", sub: period(p), rows, head: [{ label: "" }, { label: "Amount", ...M }],
+      note: diff && n(diff.amount) !== 0 ? `The statement differs from the books by ${amt(Math.abs(n(diff.amount)))}.` : "Indirect method. The statement agrees with the movement in cash and bank." };
+  }
+
+  if (key === "ratio") {
+    const d = await call("rpt_ratios", { p_org: org, p_from: p.from, p_to: p.to });
+    const unit: Record<string, string> = { times: "x", percent: "%", days: " days", months: " months" };
+    const rows: Row[] = d.map((r) => ({ cells: [String(r.label), String(r.unit) === "rupees" ? amt(n(r.value)) : `${n(r.value)}${unit[String(r.unit)] ?? ""}`, r.note ? String(r.note) : null] }));
+    return { title: "Ratio analysis", sub: period(p), rows, head: [{ label: "Ratio" }, { label: "Value", right: true }, { label: "What it shows" }] };
+  }
+
+  if (key === "ar" || key === "ap") {
+    const d = await call("rpt_ageing", { p_org: org, p_kind: key === "ar" ? "receivable" : "payable", p_as_on: p.to });
+    const B = ["Not yet due", "1 to 30 days", "31 to 60 days", "61 to 90 days", "Over 90 days"];
+    const bucket = (days: number) => (days <= 0 ? 0 : days <= 30 ? 1 : days <= 60 ? 2 : days <= 90 ? 3 : 4);
+    const by = new Map<string, { id: number | null; name: string; b: number[] }>();
+    for (const r of d) {
+      const k = String(r.party_id ?? "none");
+      const e = by.get(k) ?? { id: r.party_id == null ? null : n(r.party_id), name: String(r.party), b: [0, 0, 0, 0, 0] };
+      e.b[bucket(n(r.days_over))] += n(r.balance); by.set(k, e);
+    }
+    const rows: Row[] = [...by.values()].map((e) => ({ cells: [e.name, ...e.b.map((x) => x || null), r2(e.b.reduce((a, c) => a + c, 0))], href: e.id ? `/statements/${e.id}` : undefined }));
+    const tot = [0, 1, 2, 3, 4].map((i) => r2([...by.values()].reduce((s, e) => s + e.b[i], 0)));
+    rows.push({ kind: "total", cells: ["Total", ...tot, r2(tot.reduce((a, c) => a + c, 0))] });
+    return { title: key === "ar" ? "Receivables ageing" : "Payables ageing", sub: `As on ${fmtDate(p.to)}, by days past the due date`, rows,
+      note: "Open amounts on posted invoices and bills, after payments and receipts up to this date. Click a name for the statement.",
+      head: [{ label: key === "ar" ? "Customer" : "Vendor" }, ...B.map((label) => ({ label, ...M })), { label: "Total", ...M }] };
   }
 
   // gst

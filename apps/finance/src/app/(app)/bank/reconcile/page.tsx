@@ -2,6 +2,7 @@ import Link from "next/link";
 import { bankCtx } from "@/lib/bank/ctx";
 import { loose } from "@/lib/loose";
 import { amt, fmtDate, todayIST } from "@/lib/format";
+import { PrintButton } from "@/components/print-button";
 import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
 
 export const metadata = { title: "Bank reconciliation" };
@@ -31,6 +32,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
     <div>
       <PageHeader title="Bank reconciliation statement" sub={`${pick.label}, as on ${fmtDate(date)}`}>
         <form className="flex items-center gap-2"><input type="hidden" name="acct" value={pick.id} /><label className="sr-only" htmlFor="d">As on</label><input id="d" name="date" type="date" defaultValue={date} className={inputBase} /><button className={btnGhost}>Show</button></form>
+        <Link href={`/api/bank/brs?acct=${pick.id}&date=${date}`} prefetch={false} className={btnGhost}>Download CSV</Link>
+        <PrintButton />
       </PageHeader>
       {list.length > 1 && <p className="mb-3 text-[13px]">{list.map((a) => <Link key={a.id} href={`/bank/reconcile?acct=${a.id}&date=${date}`} className={`mr-3 ${a.id === pick.id ? "font-medium underline" : linkCls}`}>{a.label}</Link>)}</p>}
       {error || !b ? <Empty>{error?.message ?? "Nothing to show."}</Empty> : (
