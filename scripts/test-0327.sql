@@ -14,6 +14,9 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'aal', 'aal2', 'session_id', gen_random_uuid(),
     'amr', jsonb_build_array(jsonb_build_object('method', 'totp')))::text, true);
   perform fin.setup(o, '29', null);
+  perform fin.approval_policy_set(o, 'opening_balance', false, null, 'finance_head');
+  perform fin.approval_policy_set(o, 'year_close', false, null, 'finance_head');
+  perform fin.approval_policy_set(o, 'period_unlock', false, null, 'finance_head');
   select id into cash from fin.account where org_id = o and code = '1110';
   select id into bank from fin.account where org_id = o and code = '1121';
   select id into recv from fin.account where org_id = o and code = '1130';
