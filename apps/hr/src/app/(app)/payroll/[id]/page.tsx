@@ -18,6 +18,8 @@ type Check = { severity: string; kind: string; employee_id: number; employee: st
 type Slip = { payslip_id: number; code: string; full_name: string; department: string | null; paid_days: number; lop_days: number; gross: number; deduction: number; net: number; held: boolean };
 type Diff = { employee_id: number; code: string; full_name: string; prev_net: number | null; net: number | null; diff: number; change: string };
 type Held = { waiting: number; total: number; made_recently: number; without_bank: number };
+type BankCheck = { rows: number; total: number; neft: number; rtgs: number; internal: number; skipped: { code: string; name: string; reason: string }[]; warnings: string[] };
+const BANK_FORMATS: [string, string][] = [["generic", "Generic CSV"], ["hdfc", "HDFC"], ["icici", "ICICI"], ["sbi", "SBI"], ["axis", "Axis"], ["kotak", "Kotak"]];
 type Later = { id: number; month: string; status: string };
 type Total = { dimension: string; name: string; employees: number | null; gross: number | null; deduction: number | null; net: number | null; employer_cost: number | null };
 
@@ -41,16 +43,18 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const mine = [r.prepared_by, r.calculated_by, r.submitted_by].includes(ctx.userId);
 
   const wantHeld = final && (manage || ctx.roles.includes("accounts"));
-  const [checks, slips, diffs, totals, heldRes, laterRes] = await Promise.all([
+  const [checks, slips, diffs, totals, heldRes, bankRes, laterRes] = await Promise.all([
     detail && r.status !== "reversed" ? db.rpc("run_checks", { p_run: r.id }) : Promise.resolve({ data: [] }),
     detail && (manage || final) ? db.rpc("payroll_register", { p_run: r.id }) : Promise.resolve({ data: [] }),
     manage && !final && r.status !== "reversed" ? db.rpc("run_compare", { p_run: r.id }) : Promise.resolve({ data: [] }),
     final || manage ? db.rpc("run_totals", { p_run: r.id }) : Promise.resolve({ data: [] }),
     wantHeld ? db.rpc("held_payout_status", { p_org: ctx.org.id }) : Promise.resolve({ data: null }),
+    final && (manage || ctx.roles.includes("accounts")) ? db.rpc("bank_check", { p_run: r.id, p_format: "generic" }) : Promise.resolve({ data: null }),
     final && isHead ? db.from("payroll_run").select("id, month, status").eq("org_id", ctx.org.id).gt("month", r.month).in("status", ["approved", "paid"]).order("month", { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
   const held = (heldRes.data ?? null) as Held | null;
   const later = (laterRes.data ?? []) as Later[];
+  const bank = (bankRes.data ?? null) as BankCheck | null;
   const chk = (checks.data ?? []) as Check[];
   const rows = (slips.data ?? []) as Slip[];
   const dif = (diffs.data ?? []) as Diff[];
@@ -136,13 +140,37 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       )}
 
       {final && (
-        <Section title="Bank file" desc="Salary transfer file for your bank. Held salaries and people without bank details are left out and listed.">
+        <Section title="Bank file" desc="Salary transfer file for your bank. Held salaries, people without bank details and rows that fail a check are left out and listed below.">
+          {bank && (
+            <div className="mb-3 space-y-2 text-[13px] text-cx-text-2">
+              <p>
+                <span className="font-medium text-cx-text">Pre-export check:</span> {bank.rows} {bank.rows === 1 ? "payment" : "payments"} ready, {inr(bank.total)} in all
+                ({bank.neft} by NEFT, {bank.rtgs} by RTGS from {inr(200000)}{bank.internal > 0 ? `, ${bank.internal} within the bank` : ""}).
+                Checked: IFSC format, account length (9 to 18), amount above zero, name cleaned to plain characters (35 at most).
+              </p>
+              {bank.skipped.length > 0 && (
+                <div>
+                  <p className="font-medium text-cx-text">Left out of the file ({bank.skipped.length})</p>
+                  <ul className="mt-1 list-disc pl-5">
+                    {bank.skipped.slice(0, 50).map((x) => <li key={x.code}>{x.code} {x.name}: {x.reason}</li>)}
+                    {bank.skipped.length > 50 && <li>and {bank.skipped.length - 50} more</li>}
+                  </ul>
+                </div>
+              )}
+              {bank.warnings.map((w) => <p key={w}>Note: {w}.</p>)}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
-            {[["generic", "Generic CSV"], ["hdfc", "HDFC"], ["icici", "ICICI"], ["sbi", "SBI"], ["axis", "Axis"]].map(([k, l]) => (
+            {BANK_FORMATS.map(([k, l]) => (
               <a key={k} href={`/api/payroll/file?kind=bank&run=${r.id}&format=${k}`} className={btnGhost}>{l}</a>
             ))}
           </div>
-          <p className="mt-2 text-[12.5px] text-cx-muted">Column layouts follow common bulk-transfer formats; check against the template your bank gives you.</p>
+          <p className="mt-2 text-[12.5px] text-cx-muted">
+            Unverified layouts: HDFC, ICICI, SBI, Axis and Kotak give their upload format only to their own corporate customers, so these columns are
+            our best-documented guess and no bank has confirmed them. Check with your bank&apos;s sample file before first use, and upload a small test file
+            first. The generic CSV is our own plain layout (employee code, name, account, IFSC, bank, amount, narration, mode). Files hold no formulas;
+            the debit account and the payment date are chosen in your bank&apos;s screen. Pay by IMPS is not made here.
+          </p>
         </Section>
       )}
 
@@ -154,6 +182,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {held.waiting > 0 && <a href="/api/payroll/file?kind=held" className={btnPrimary}>Download supplementary bank file</a>}
+            {held.waiting > 0 && BANK_FORMATS.slice(1).map(([k, l]) => <a key={k} href={`/api/payroll/file?kind=held&format=${k}`} className={btnGhost}>{l}</a>)}
             {held.made_recently > 0 && <a href="/api/payroll/file?kind=held&again=1" className={btnGhost}>Download the last file again</a>}
           </div>
           <p className="mt-2 text-[12.5px] text-cx-muted">Making the file records it, so the same people are not paid twice. Check it against your bank&apos;s template before you upload it.</p>
