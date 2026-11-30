@@ -67,11 +67,11 @@ begin
   -- internal helpers (names with a leading underscore) and trigger functions may be run by signed-in people only when listed here (row-security policies and helpers need them)
   if exists (select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'hr' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
               and (p.proname like '\_%' or p.prorettype = 'trigger'::regtype)
-              and p.proname <> all (array['_flow_admin', '_goal_rating_visible', '_is_manager_of', '_is_me', '_is_self', '_panel_app', '_pay_manage', '_pay_view'])) then
+              and p.proname <> all (array['_flow_admin', '_goal_rating_visible', '_is_manager_of', '_is_me', '_is_self', '_panel_app', '_pay_manage', '_pay_view', '_chat_can_read'])) then
     raise exception 'FAIL A2: an internal or trigger SECURITY DEFINER function is open to signed-in people: %',
       (select string_agg(p.proname, ', ') from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'hr' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
          and (p.proname like '\_%' or p.prorettype = 'trigger'::regtype)
-         and p.proname <> all (array['_flow_admin', '_goal_rating_visible', '_is_manager_of', '_is_me', '_is_self', '_panel_app', '_pay_manage', '_pay_view']));
+         and p.proname <> all (array['_flow_admin', '_goal_rating_visible', '_is_manager_of', '_is_me', '_is_self', '_panel_app', '_pay_manage', '_pay_view', '_chat_can_read']));
   end if;
 
   insert into core.organisation (name, kind) values ('Sample — HR round 2 fixes', 'business') returning id into o;
