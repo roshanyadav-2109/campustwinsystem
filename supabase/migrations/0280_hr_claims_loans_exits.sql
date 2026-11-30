@@ -846,8 +846,10 @@ end $$;
 -- When a run's status changes, loans whose every instalment is recovered close, and reopen if a run is reversed.
 create or replace function hr._loans_refresh() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare v_quiet text;
 begin
   if new.status is not distinct from old.status then return null; end if;
+  v_quiet := coalesce(current_setting('hr.quiet', true), 'off');
   perform set_config('hr.quiet', 'on', true);
   update hr.loan l set status = 'closed', closed_on = hr.today()
    where l.org_id = new.org_id and l.status = 'active'
@@ -858,7 +860,7 @@ begin
    where l.org_id = new.org_id and l.status = 'closed' and l.foreclosed_on is null
      and l.employee_id in (select p.employee_id from hr.payslip p where p.run_id = new.id)
      and exists (select 1 from hr._loan_inst(l.id) x where x.state not in ('recovered', 'cancelled'));
-  perform set_config('hr.quiet', 'off', true);
+  perform set_config('hr.quiet', v_quiet, true);
   return null;
 end $$;
 drop trigger if exists loans_refresh on hr.payroll_run;
@@ -1127,7 +1129,7 @@ end $$;
 -- The last day has come: the person leaves, the service book gets its entry, payroll stops after the day.
 create or replace function hr._finish_separation(p_sep bigint) returns void
 language plpgsql security definer set search_path = '' as $$
-declare s hr.separation; e hr.employee;
+declare s hr.separation; e hr.employee; v_roles text[];
 begin
   select * into s from hr.separation where id = p_sep for update;
   select * into e from hr.employee where id = s.employee_id for update;
@@ -1135,7 +1137,18 @@ begin
   insert into hr.service_event (org_id, employee_id, kind, effective_on, title, note)
   values (s.org_id, e.id, 'left', s.last_working_day, 'Left service: ' || replace(s.kind, '_', ' '), left(s.reason, 1000));
   update hr.separation set status = 'completed', completed_at = now(), completed_by = auth.uid() where id = s.id;
-  perform hr.log_event(s.org_id, 'change', 'completed', 'separation', s.id::text, e.code || ' ' || e.full_name);
+  -- a person who has left keeps no role: HR Head, payroll, accounts and the like are taken away (each removal is logged)
+  if e.user_id is not null then
+    -- the only HR Head keeps that role, so the organisation is never left without one (the owner then names a successor)
+    with gone as (delete from hr.role_grant g where g.org_id = s.org_id and g.user_id = e.user_id
+                    and (g.role <> 'hr_head' or exists (select 1 from hr.role_grant h where h.org_id = s.org_id and h.role = 'hr_head' and h.user_id <> e.user_id)
+                         or exists (select 1 from hr.team t where t.org_id = s.org_id and t.user_id <> e.user_id))
+                  returning g.role)
+    select coalesce(array_agg(role), '{}') into v_roles from gone;
+  end if;
+  perform hr.log_event(s.org_id, 'change', 'completed', 'separation', s.id::text, e.code || ' ' || e.full_name, null,
+                       jsonb_build_object('roles_removed', to_jsonb(coalesce(v_roles, '{}'::text[])),
+                                          'roles_kept', (select coalesce(jsonb_agg(g.role), '[]'::jsonb) from hr.role_grant g where g.org_id = s.org_id and g.user_id = e.user_id)));
 end $$;
 
 create or replace function hr.complete_separation(p_sep bigint) returns jsonb
@@ -1148,10 +1161,10 @@ begin
   if hr._is_self(s.org_id, s.employee_id) then raise exception 'You cannot complete your own separation'; end if;
   if s.status <> 'accepted' then raise exception 'This separation is %', s.status; end if;
   if s.last_working_day > hr.today() then raise exception 'The last working day (%) has not come yet', to_char(s.last_working_day, 'DD Mon YYYY'); end if;
-  perform hr._finish_separation(s.id);
   select coalesce(array_agg(g.role), '{}') into v_roles from hr.role_grant g join hr.employee e on e.user_id = g.user_id
    where g.org_id = s.org_id and e.id = s.employee_id;
-  return jsonb_build_object('roles_still_held', to_jsonb(v_roles));
+  perform hr._finish_separation(s.id);
+  return jsonb_build_object('roles_removed', to_jsonb(v_roles));
 end $$;
 
 -- Nightly: anyone whose last working day has passed leaves. (service role only)
@@ -1596,6 +1609,15 @@ begin
   if auth.uid() is not distinct from f.prepared_by or auth.uid() is not distinct from f.calculated_by or auth.uid() is not distinct from f.submitted_by then
     raise exception 'A different person must approve this settlement: you prepared, calculated or submitted it'; end if;
   select * into s from hr.separation where id = f.separation_id;
+  -- what the settlement took must still be free: a payroll run may have taken a claim or an instalment since it was calculated
+  for x in select ln.ref_id as claim_id from hr.full_final_line ln where ln.ff_id = f.id and ln.source = 'claim' loop
+    if exists (select 1 from hr.claim cl join hr.one_time_pay o on o.id = any (cl.otp_ids) where cl.id = x.claim_id and o.run_id is not null) then
+      raise exception 'Claim % has been taken by a payroll run since the settlement was calculated. Send it back and calculate again', x.claim_id; end if;
+  end loop;
+  for x in select ln.ref_id as loan_id, ln.amount from hr.full_final_line ln where ln.ff_id = f.id and ln.source = 'loan' loop
+    if (hr._loan_due(x.loan_id, s.last_working_day) ->> 'total')::numeric is distinct from x.amount then
+      raise exception 'Loan % has changed since the settlement was calculated (a payroll run took an instalment, or it was rescheduled). Send it back and calculate again', x.loan_id; end if;
+  end loop;
   perform set_config('hr.flow_ok', 'on', true);
   -- leave
   for x in select ln.ref_id as type_id, ln.qty from hr.full_final_line ln where ln.ff_id = f.id and ln.source = 'encashment' loop

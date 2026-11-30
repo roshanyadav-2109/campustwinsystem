@@ -51,7 +51,7 @@ grant execute on function pg_temp.items(bigint) to public;
 do $$
 declare
   uown uuid; uhr1 uuid; uhr2 uuid; upay uuid; uacc uuid; uemp uuid; uexec uuid; uoth uuid;
-  o1 uuid; o2 uuid; today date := hr.today();
+  o1 uuid; o2 uuid; o3 uuid; p1 bigint; p2 bigint; e07 bigint; e08 bigint; sep_g bigint; sep_h bigint; today date := hr.today();
   v_m0 date := date_trunc('month', hr.today() - interval '1 month')::date;
   v_lwd date; v_doj date; v_fy date;
   e01 bigint; m01 bigint; e02 bigint; e03 bigint; e04 bigint; e05 bigint; e06 bigint;
@@ -97,6 +97,12 @@ begin
     (o1, 'E05', 'Esha Five', '2022-01-01', 'permanent', 'active') returning id into e05;
   insert into hr.employee (org_id, code, full_name, date_of_joining, employment_type, status) values
     (o1, 'E06', 'Farid Six', '2022-01-01', 'permanent', 'active') returning id into e06;
+  -- a fixed-term person with exactly 2 years 3 months of service, and a person who holds a role and will leave
+  insert into hr.employee (org_id, code, full_name, date_of_joining, employment_type, status) values
+    (o1, 'E07', 'Gauri Seven', ((v_lwd + 1)::timestamp - interval '2 years 3 months')::date, 'contract', 'active') returning id into e07;
+  insert into hr.employee_stat (org_id, employee_id, fixed_term, fixed_term_end) values (o1, e07, true, v_lwd);
+  insert into hr.employee (org_id, code, full_name, date_of_joining, employment_type, status, user_id) values
+    (o1, 'E08', 'Hari Eight', '2022-01-01', 'permanent', 'active', uexec) returning id into e08;
   update hr.employee set manager_id = m01 where id = e01;
 
   insert into hr.leave_type (org_id, code, name, annual_quota, is_paid, encashable) values (o1, 'EL', 'Earned leave', 30, true, true) returning id into lt_el;
@@ -407,6 +413,8 @@ begin
   sep_c := hr.start_separation(e03, 'resignation', v_lwd - 5, v_lwd, 'Better offer', 'waive', 'Mutual agreement');
   sep_e := hr.start_separation(e05, 'termination', today - 3, today - 1, 'Misconduct');
   sep_f := hr.start_separation(e06, 'resignation', today, today + 40, 'Studies', 'recover');
+  sep_g := hr.start_separation(e07, 'contract_end', v_lwd - 10, v_lwd, 'Contract ended');
+  sep_h := hr.start_separation(e08, 'termination', today - 3, today - 1, 'Role ended');
   perform pg_temp.sup();
   select notice_shortfall, notice_action into v, t from hr.separation where id = sep_c;
   if v <> 24 or t <> 'waive' then raise exception 'FAIL D23: waived shortfall % %', v, t; end if;
@@ -522,6 +530,17 @@ begin
   if pg_temp.denied(format('select hr.submit_ff(%s)', ff_c)) is not true then raise exception 'FAIL G3: submitted with a clearance item pending'; end if;
   perform pg_temp.sup();
 
+  -- fixed-term, 2 years 3 months: the Act counts 2 years (3 months is not more than six), so 26,000 x 15/26 x 2 = 30,000
+  perform pg_temp.as_user(uhr1);
+  for it in select (x ->> 'id')::bigint as id from jsonb_array_elements(pg_temp.items(sep_g)) x loop perform hr.clear_item(it.id, 'cleared'); end loop;
+  perform hr.complete_separation(sep_g);
+  perform pg_temp.as_user(upay);
+  k := hr.calculate_ff(sep_g, 26000, null);
+  perform pg_temp.sup();
+  if pg_temp.ffl(k, 'GRATUITY') <> 30000 then raise exception 'FAIL G4: fixed-term gratuity %', pg_temp.ffl(k, 'GRATUITY'); end if;
+  select qty into v from hr.full_final_line where ff_id = k and code = 'GRATUITY';
+  if v <> 2 then raise exception 'FAIL G5: years counted %', v; end if;
+
   -- ============================================================ H. statutory options and the tax declaration guards
   perform pg_temp.as_user(upay);
   perform hr.save_stat_options(o1, e04, '{"pf_wage_mode":"actual","vpf_pct":5,"eps_member":false,"esi_applicable":false}'::jsonb);
@@ -555,10 +574,71 @@ begin
   end loop;
   perform pg_temp.sup();
 
-  -- ============================================================ J. the nightly job completes a separation whose last day has passed
+  -- ============================================================ K. a real payroll run takes the reimbursement and the instalment
+  insert into core.organisation (name, kind) values ('Sample — HR claims three', 'business') returning id into o3;
+  insert into core.subscription (org_id, product_code, status) values (o3, 'hr', 'active');
+  insert into core.membership (org_id, user_id, role) values (o3, uown, 'owner');
+  insert into hr.role_grant (org_id, user_id, role) values (o3, uhr1, 'hr_head'), (o3, upay, 'payroll');
+  insert into hr.employee (org_id, code, full_name, date_of_joining, employment_type, status) values (o3, 'P01', 'Pia One', '2020-01-01', 'permanent', 'active') returning id into p1;
+  insert into hr.employee (org_id, code, full_name, date_of_joining, employment_type, status) values (o3, 'P02', 'Qadir Two', '2020-01-01', 'permanent', 'active') returning id into p2;
+  insert into hr.attendance (org_id, employee_id, day, status)
+  select o3, x.id, gd.dd::date, 'present' from hr.employee x, generate_series(v_m0::timestamp, (v_m0 + interval '1 month - 1 day')::timestamp, interval '1 day') as gd(dd)
+  where x.org_id = o3 and extract(dow from gd.dd) <> 0;
+  perform pg_temp.as_user(upay);
+  perform hr.seed_pay_defaults(o3);
+  select id into c_basic from hr.pay_component where org_id = o3 and code = 'BASIC';
+  select id into c_hra from hr.pay_component where org_id = o3 and code = 'HRA';
+  s_fix := hr.save_structure(o3, null, 'Fixed 24k plus 6k', null,
+    jsonb_build_array(jsonb_build_object('component_id', c_basic, 'calc', 'fixed', 'value', 24000), jsonb_build_object('component_id', c_hra, 'calc', 'fixed', 'value', 6000)));
+  perform hr.assign_pay(p1, '2020-01-01', s_fix); perform hr.assign_pay(p2, '2020-01-01', s_fix);
+  perform pg_temp.sup();
+  -- an approved claim of 40,000 (made directly: the claim flow is tested above) and an advance of 5,000 in five instalments of 1,000
+  insert into hr.claim_type (org_id, code, name, needs_receipt) values (o3, 'TRAVEL', 'Travel', false) returning id into k;
+  insert into hr.claim (org_id, employee_id, purpose, status, total) values (o3, p1, 'Large reimbursement', 'approved', 40000) returning id into cx;
+  insert into hr.claim_line (org_id, claim_id, type_id, spent_on, description, amount) values (o3, cx, k, v_m0, 'Equipment', 40000);
+  perform pg_temp.as_user(upay);
+  perform hr.queue_claims(o3, array[cx]::bigint[], v_m0);
+  l5 := hr.request_loan(o3, p1, 'advance', 5000, 5, null);
+  perform hr.sanction_loan(l5, 0, 5, 'reducing', v_m0, today);
+  rid := hr.create_run(o3, v_m0);
+  perform hr.calculate_run(rid);
+  perform pg_temp.sup();
+  select s.id, s.gross_pay, s.total_deduction into slip, v, k from hr.payslip s where s.run_id = rid and s.employee_id = p1;
+  if v <> 70000 then raise exception 'FAIL K1: gross %', v; end if;
+  select coalesce(sum(amount), 0) into v from hr.payslip_line where payslip_id = slip and code = 'REIMB' and kind = 'earning';
+  if v <> 40000 then raise exception 'FAIL K2: reimbursement line %', v; end if;
+  select coalesce(sum(amount), 0) into v from hr.payslip_line where payslip_id = slip and code = 'ADVANCE' and kind = 'deduction';
+  if v <> 1000 then raise exception 'FAIL K3: advance deduction %', v; end if;
+  select s.net_pay - (s.gross_pay - s.total_deduction) into v from hr.payslip s where s.id = slip;
+  if v <> 0 then raise exception 'FAIL K4: net pay is not gross less deductions'; end if;
+  select count(*) into n from hr.payslip_line l join hr.payslip s on s.id = l.payslip_id where s.run_id = rid and s.employee_id = p2 and l.code in ('REIMB', 'ADVANCE');
+  if n <> 0 then raise exception 'FAIL K5: the other person was charged or paid'; end if;
+  -- Note for the report: the reimbursement counts in the labour-code 50 percent test of the statutory function (0278)
+  raise notice 'K note: PF employee share % with the reimbursement, % without', (select coalesce(sum(l.amount), 0) from hr.payslip_line l where l.payslip_id = slip and l.code = 'PF_EE'),
+    (select coalesce(sum(l.amount), 0) from hr.payslip_line l join hr.payslip s on s.id = l.payslip_id where s.run_id = rid and s.employee_id = p2 and l.code = 'PF_EE');
+  perform pg_temp.as_user(upay);
+  perform hr.submit_run(rid);
+  perform pg_temp.as_user(uhr1);
+  perform hr.approve_run(rid);
+  perform pg_temp.as_user(upay);
+  select (x ->> 'pay_state') into t from jsonb_array_elements(hr.claims_list(o3, 'all')) x where (x ->> 'id')::bigint = cx;
+  if t is distinct from 'approved' then raise exception 'FAIL K6: pay state after the run was approved is %', t; end if;
+  j := hr.loan_get(l5);
+  if (j ->> 'recovered_principal')::numeric <> 1000 or (j ->> 'outstanding_principal')::numeric <> 4000 or j -> 'schedule' -> 0 ->> 'state' <> 'recovered' then
+    raise exception 'FAIL K7: loan after the run: recovered %, outstanding %', j ->> 'recovered_principal', j ->> 'outstanding_principal'; end if;
+  perform hr.mark_paid(rid, 'NEFT 9');
+  select (x ->> 'pay_state') into t from jsonb_array_elements(hr.claims_list(o3, 'all')) x where (x ->> 'id')::bigint = cx;
+  if t is distinct from 'paid' then raise exception 'FAIL K8: pay state after the run was paid is %', t; end if;
+  perform pg_temp.sup();
+
+  -- ============================================================ J. the nightly job completes separations whose last day has passed, and a leaver keeps no role
+  select count(*) into n from hr.role_grant where org_id = o1 and user_id = uexec;
+  if n <> 1 then raise exception 'FAIL J0: the HR executive has % roles before leaving', n; end if;
   select hr.run_due_separations() into n;
   select status into t from hr.employee where id = e05;
-  if n <> 1 or t <> 'left' then raise exception 'FAIL J1: nightly completion did % and the employee is %', n, t; end if;
+  if n <> 2 or t <> 'left' then raise exception 'FAIL J1: nightly completion did % and the employee is %', n, t; end if;
+  select count(*) into n from hr.role_grant where org_id = o1 and user_id = uexec;
+  if n <> 0 then raise exception 'FAIL J2: a person who left still holds % role(s)', n; end if;
 
   raise notice 'OK 0280: claims (limits, receipts, two approvals, payroll pick-up and paid state), loans (12%% schedule to the rupee, cap, perquisite, reschedule, foreclosure, close and reopen), exits, settlements A (119,069), B (TDS 219,800) and C, former-employee access, statutory options, tax guards';
 end $$;
