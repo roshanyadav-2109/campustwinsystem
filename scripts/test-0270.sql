@@ -88,6 +88,9 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ru, 'role', 'authenticated')::text, true); set local role authenticated;
   if app.does_accreditation() or 'accreditation' = any(public.my_access_types()) then raise exception 'FAIL registrar does accreditation untick'; end if;
   reset role;
+  -- since 0272 the ERP coordinator flips this switch; with none (the case tested here) the head does
+  update public.staff_position sp set ends_on = current_date - 1 from public.position_title t
+   where t.id = sp.title_id and sp.school_id = 11 and t.access_type = 'erp_coordinator' and (sp.ends_on is null or sp.ends_on >= current_date);
   perform set_config('request.jwt.claims', json_build_object('sub', hu, 'role', 'authenticated')::text, true); set local role authenticated;
   if not app.does_accreditation() then raise exception 'FAIL head cannot do accreditation'; end if;
   perform public.set_accreditation_settings(true, 60);

@@ -13,6 +13,9 @@ begin
   select id into v_dir from public.position_title where school_id = 11 and name = 'Controller of Examinations';
   select id into v_dept from public.department where school_id = 11 order by id limit 1;
   select id into v_unit from public.academic_unit where school_id = 11 limit 1;
+  -- since 0272 the ERP coordinator gives positions; this test covers the office/head rules used when there is none
+  update public.staff_position sp set ends_on = current_date - 1 from public.position_title t
+   where t.id = sp.title_id and sp.school_id = 11 and t.access_type = 'erp_coordinator' and (sp.ends_on is null or sp.ends_on >= current_date);
 
   -- a teacher cannot assign positions
   perform set_config('request.jwt.claims', json_build_object('sub', te, 'role', 'authenticated')::text, true); set local role authenticated;

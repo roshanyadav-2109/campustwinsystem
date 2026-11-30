@@ -1,6 +1,6 @@
 -- Self-test for 0249 on Greenfield (8, a school) and Meridian (11, a college). Rolled back.
 --  * Management reads everything here but writes nothing ordinary; never gets office powers;
---  * owner settings (sign-in, payments, plan) move to Management once one exists; principal/office before that;
+--  * owner settings (sign-in, plan; payments stay with the finance person since 0272) move to Management once one exists; principal/office before that;
 --  * the principal no longer reads fee payments or identity documents at a school; gets defaulter counts;
 --  * discipline log: principal and class teacher record; a subject teacher sees nothing;
 --  * the overview and office day work; standalone colleges have governing titles.
@@ -42,9 +42,9 @@ begin
   if not ok then raise exception 'FAIL principal changed sign-in with Management present'; end if;
   reset role;
 
-  -- the office: no payment keys any more, but still fee rows
+  -- the office: since 0272 payment settings stay with the finance person (the office at a school), not Management
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  if (public.my_owner_settings() ->> 'payments')::boolean then raise exception 'FAIL office still owns payments'; end if;
+  if not (public.my_owner_settings() ->> 'payments')::boolean then raise exception 'FAIL office lost payments to Management'; end if;
   if public.office_today() is null then raise exception 'FAIL office day'; end if;
   reset role;
 
@@ -56,6 +56,7 @@ begin
   perform public.sign_in_settings_set(array['google', 'microsoft'], null);
   perform public.set_management_title('Chairman');
   if public.my_owner_settings() ->> 'title' <> 'Chairman' then raise exception 'FAIL title'; end if;
+  if (public.my_owner_settings() ->> 'payments')::boolean then raise exception 'FAIL Management owns payments with an office'; end if;
   r := public.management_overview();
   if r ->> 'students' is null or r -> 'fees' is null then raise exception 'FAIL overview: %', r; end if;
   ok := false; begin update public.student set full_name = full_name where id = v_stu; get diagnostics n = row_count; ok := n = 0; exception when others then ok := true; end;

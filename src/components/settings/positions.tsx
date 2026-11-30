@@ -17,7 +17,12 @@ export const TYPE_LABEL: Record<string, string> = {
   exams_staff: "Exam section staff", confidential: "Exam confidential section", evaluator: "Evaluator", moderator: "Moderator / scrutiniser",
   exam_centre: "Exam-centre staff", revaluation: "Revaluation", dean: "Dean", dept_head: "Department head", programme_coord: "Programme coordinator",
   faculty: "Faculty", advisor: "Advisor / mentor", office_staff: "Office staff", service: "Service (hostel, library...)", transport_head: "Transport in-charge",
+  librarian: "Librarian", erp_coordinator: "ERP coordinator (CampusTwin setup)", accreditation: "Accreditation / IQAC",
 };
+// who may give which kind of position (0272): Head and Founder/Management stay with the head; the ERP
+// coordinator title with the head (or the office, with none); everything else the ERP coordinator.
+export type Grant = { head: boolean; erp: boolean; others: boolean };
+const grantable = (type: string | undefined, g: Grant) => (type === "governing" || type === "head" ? g.head : type === "erp_coordinator" ? g.erp : g.others);
 const LEVEL_LABEL: Record<string, string> = { university: "Whole university", campus: "This campus / college", faculty: "A faculty or school", department: "A department", programme: "A programme" };
 const KIND_LABEL: Record<string, string> = { faculty: "Faculty", school: "School", institute: "Institute", centre: "Centre" };
 const today = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -92,9 +97,9 @@ function Units({ units, departments, canEdit }: { units: UnitRow[]; departments:
   );
 }
 
-export function PositionsAdmin({ titles, units, departments, programmes, staff, positions, log, canEdit, canGrantGoverning = true }: {
+export function PositionsAdmin({ titles, units, departments, programmes, staff, positions, log, canEdit, grant, canTitles }: {
   titles: TitleRow[]; units: UnitRow[]; departments: { id: number; code: string; name: string; unit_id: number | null }[]; programmes: { id: number; code: string; name: string }[];
-  staff: { id: number; name: string }[]; positions: PositionRow[]; log: { at: string; action: string; detail: string; staff: { full_name: string } | null; by: { full_name: string } | null }[]; canEdit: boolean; canGrantGoverning?: boolean;
+  staff: { id: number; name: string }[]; positions: PositionRow[]; log: { at: string; action: string; detail: string; staff: { full_name: string } | null; by: { full_name: string } | null }[]; canEdit: boolean; grant: Grant; canTitles: boolean;
 }) {
   const [who, setWho] = useState(0);
   const [titleId, setTitleId] = useState(0);
@@ -121,7 +126,7 @@ export function PositionsAdmin({ titles, units, departments, programmes, staff, 
           {canEdit && titles.length > 0 && (
             <div className="flex flex-wrap items-end gap-2 border-b border-hair px-4 py-3">
               <Select className="h-9 text-[13px]" aria-label="Person" value={who} onChange={(e) => setWho(Number(e.target.value))}><option value={0}>Person…</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
-              <Select className="h-9 text-[13px]" aria-label="Title" value={titleId} onChange={(e) => { setTitleId(Number(e.target.value)); setPlace(0); }}><option value={0}>Title…</option>{titles.filter((t) => t.active && (canGrantGoverning || t.access_type !== "governing")).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
+              <Select className="h-9 text-[13px]" aria-label="Title" value={titleId} onChange={(e) => { setTitleId(Number(e.target.value)); setPlace(0); }}><option value={0}>Title…</option>{titles.filter((t) => t.active && grantable(t.access_type, grant)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
               {places.length > 0 || (title && ["faculty", "department", "programme"].includes(title.scope_level)) ? (
                 <Select className="h-9 text-[13px]" aria-label="Where" value={place} onChange={(e) => setPlace(Number(e.target.value))}><option value={0}>{LEVEL_LABEL[title?.scope_level ?? ""]}…</option>{places.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
               ) : null}
@@ -144,7 +149,7 @@ export function PositionsAdmin({ titles, units, departments, programmes, staff, 
                     <td className="px-4 py-1.5">{p.acting ? "Acting " : ""}{t?.name}{placeOf(p) ? `, ${placeOf(p)}` : ""}</td>
                     <td className="px-4 py-1.5 text-ink-500">{t ? TYPE_LABEL[t.access_type] : ""}</td>
                     <td className="px-4 py-1.5 tabular">{day(p.starts_on)}{p.ends_on ? ` to ${day(p.ends_on)}` : ""}</td>
-                    <td className="px-4 py-1.5 text-right">{canEdit && !ended && <EndButton id={p.id} label={`${staffName.get(p.staff_id)}, ${t?.name}`} />}</td>
+                    <td className="px-4 py-1.5 text-right">{canEdit && !ended && grantable(t?.access_type, grant) && <EndButton id={p.id} label={`${staffName.get(p.staff_id)}, ${t?.name}`} />}</td>
                   </tr>
                 );
               })}</tbody>
@@ -157,19 +162,19 @@ export function PositionsAdmin({ titles, units, departments, programmes, staff, 
       <Card>
         <CardHeader title={`Titles (${titles.length})`} action={<Msg m={top.msg} />} />
         <CardBody className="space-y-2 p-0">
-          {titles.length === 0 && canEdit && (
+          {titles.length === 0 && canTitles && (
             <div className="flex items-center gap-3 px-4 pt-3"><p className="text-[13px] text-ink-700">Start from the usual titles for your institution and rename any of them.</p>
               <Button size="sm" disabled={top.pending} onClick={() => top.run(() => addUsualTitles())}>Add the usual titles</Button></div>
           )}
           <p className="px-4 pt-3 text-[12px] text-ink-500">The name is yours. The type decides what the person will be able to do, and where it applies limits it to the whole university, this campus, a faculty, a department or a programme.</p>
           <table className="w-full text-[13px]">
             <thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Title</th><th className="px-2 py-2 font-medium">Type</th><th className="px-2 py-2 font-medium">Applies to</th><th className="px-2 py-2 text-center font-medium">In use</th><th /></tr></thead>
-            <tbody>{titles.map((t) => <TitleEditor key={`${t.id}-${t.name}-${t.access_type}-${t.scope_level}-${t.active}`} t={t} canEdit={canEdit} />)}{canEdit && <TitleEditor key="new" t={null} canEdit />}</tbody>
+            <tbody>{titles.map((t) => <TitleEditor key={`${t.id}-${t.name}-${t.access_type}-${t.scope_level}-${t.active}`} t={t} canEdit={canTitles} />)}{canTitles && <TitleEditor key="new" t={null} canEdit />}</tbody>
           </table>
         </CardBody>
       </Card>
 
-      <Units units={units} departments={departments} canEdit={canEdit} />
+      <Units units={units} departments={departments} canEdit={canTitles} />
 
       {log.length > 0 && (
         <Card>

@@ -126,7 +126,7 @@ function ProgrammeOutcomes({ programmes, canEdit }: { programmes: Opt[]; canEdit
   );
 }
 
-function Settings({ s, isHead }: { s: Summary; isHead: boolean }) {
+function Settings({ s, canSwitch, switchNote }: { s: Summary; canSwitch: boolean; switchNote: string | null }) {
   const [reg, setReg] = useState(s.registrar_does);
   const [target, setTarget] = useState(String(s.obe_target_percent));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -135,8 +135,8 @@ function Settings({ s, isHead }: { s: Summary; isHead: boolean }) {
     <Card>
       <CardHeader title="Accreditation settings" />
       <CardBody className="space-y-3 text-[13px]">
-        <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={reg} disabled={!isHead} onChange={(e) => setReg(e.target.checked)} />
-          <span><span className="font-medium">Registrar handles accreditation</span><br /><span className="text-ink-500">Some colleges run NAAC and IQAC work from the Registrar&apos;s office. With this on, every Registrar gets this page without a separate IQAC title. {isHead ? "" : "Only the head of the institution changes this."}</span></span></label>
+        <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={reg} disabled={!canSwitch} onChange={(e) => setReg(e.target.checked)} />
+          <span><span className="font-medium">Registrar handles accreditation</span><br /><span className="text-ink-500">Some colleges run NAAC and IQAC work from the Registrar&apos;s office. With this on, every Registrar gets this page without a separate IQAC title.{switchNote ? ` ${switchNote}` : ""}</span></span></label>
         <label className="block w-48">CO target (% marks)<Input className="mt-1" type="number" min={1} max={100} value={target} onChange={(e) => setTarget(e.target.value)} /></label>
         {msg && <p role={msg.ok ? "status" : "alert"} className={`font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
         <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await saveAccreditationSettings(reg, Number(target)); setMsg(r.ok ? { ok: true, text: r.message ?? "Saved." } : { ok: false, text: r.error }); })}>Save</Button>
@@ -145,7 +145,7 @@ function Settings({ s, isHead }: { s: Summary; isHead: boolean }) {
   );
 }
 
-export function AccreditationTabs({ summary, programmes, courses, isHead, initial }: { summary: Summary; programmes: Opt[]; courses: Opt[]; isHead: boolean; initial?: string }) {
+export function AccreditationTabs({ summary, programmes, courses, canSwitch, switchNote, initial }: { summary: Summary; programmes: Opt[]; courses: Opt[]; canSwitch: boolean; switchNote: string | null; initial?: string }) {
   const [tab, setTab] = useState<Tab>((["naac", "nba", "nirf", "outcomes", "settings"].includes(initial ?? "") ? initial : "naac") as Tab);
   const tabs: [Tab, string][] = [...TABS.map(([k, l]) => [k, l] as [Tab, string]), ...(summary.can_edit ? [["settings", "Settings"] as [Tab, string]] : [])];
   return (
@@ -158,7 +158,7 @@ export function AccreditationTabs({ summary, programmes, courses, isHead, initia
       {tab === "nba" && <ProgrammeOutcomes programmes={programmes} canEdit={summary.can_edit} />}
       {tab === "nirf" && <RowsTable rows={nirfRows(summary)} file="NIRF data sheet.csv" title="NIRF data sheet" />}
       {tab === "outcomes" && <CourseOutcomes courses={courses} />}
-      {tab === "settings" && summary.can_edit && <Settings s={summary} isHead={isHead} />}
+      {tab === "settings" && summary.can_edit && <Settings s={summary} canSwitch={canSwitch} switchNote={switchNote} />}
     </div>
   );
 }

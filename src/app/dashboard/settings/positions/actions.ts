@@ -1,19 +1,22 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getSession } from "@/lib/session";
-import { managesPeople } from "@/lib/roles";
+import { getSetupRoles, erpHandles } from "@/lib/setup-roles";
 
 type R = { ok: true; message?: string } | { ok: false; error: string };
 const PATH = "/dashboard/settings/positions";
 const clean = (e: { message: string }, f: string) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
-async function admin() { return managesPeople(await getSession()); }
+// titles and faculties: the ERP coordinator (0272); with none, the office or the head
+async function titlesDenied(): Promise<string | null> {
+  const r = await getSetupRoles();
+  return r.titles ? null : r.erp_here ? erpHandles(r, "titles and faculties") : "Only the office or the head can change titles.";
+}
 const ACCESS_TYPES = ["governing", "head", "deputy_head", "registrar", "finance_head", "student_affairs", "exams_head", "exams_deputy", "exams_staff",
-  "confidential", "evaluator", "moderator", "exam_centre", "revaluation", "dean", "dept_head", "programme_coord", "faculty", "advisor", "office_staff", "service", "transport_head"];
+  "confidential", "evaluator", "moderator", "exam_centre", "revaluation", "dean", "dept_head", "programme_coord", "faculty", "advisor", "office_staff", "service", "transport_head", "librarian", "erp_coordinator", "accreditation"];
 const LEVELS = ["university", "campus", "faculty", "department", "programme"];
 
 export async function addUsualTitles(): Promise<R> {
-  if (!(await admin())) return { ok: false, error: "Only the office or the head can change titles." };
+  const denied = await titlesDenied(); if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("add_usual_titles" as never);
   if (error) return { ok: false, error: clean(error, "Could not add them.") };
@@ -22,7 +25,7 @@ export async function addUsualTitles(): Promise<R> {
 }
 
 export async function saveTitle(input: { id?: number | null; name: string; accessType: string; scopeLevel: string; active: boolean }): Promise<R> {
-  if (!(await admin())) return { ok: false, error: "Only the office or the head can change titles." };
+  const denied = await titlesDenied(); if (denied) return { ok: false, error: denied };
   const name = input.name.trim();
   if (name.length < 2 || name.length > 80) return { ok: false, error: "Give the title a name." };
   if (!ACCESS_TYPES.includes(input.accessType) || !LEVELS.includes(input.scopeLevel)) return { ok: false, error: "Choose the type and where it applies." };
@@ -37,7 +40,7 @@ export async function saveTitle(input: { id?: number | null; name: string; acces
 }
 
 export async function saveUnit(input: { id?: number | null; code: string; name: string; kind: string; parentId?: number | null }): Promise<R> {
-  if (!(await admin())) return { ok: false, error: "Only the office or the head can change this." };
+  const denied = await titlesDenied(); if (denied) return { ok: false, error: denied };
   const code = input.code.trim().toUpperCase(), name = input.name.trim();
   if (!/^[A-Z0-9-]{1,12}$/.test(code) || name.length < 2) return { ok: false, error: "Give a short code and a name." };
   if (!["faculty", "school", "institute", "centre"].includes(input.kind)) return { ok: false, error: "Choose the kind." };
@@ -50,7 +53,7 @@ export async function saveUnit(input: { id?: number | null; code: string; name: 
 }
 
 export async function setUnitParent(unitId: number, parentId: number | null): Promise<R> {
-  if (!(await admin())) return { ok: false, error: "Only the office or the head can change this." };
+  const denied = await titlesDenied(); if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { error } = await supabase.from("academic_unit" as never).update({ parent_id: parentId } as never).eq("id", unitId);
   if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
@@ -68,7 +71,7 @@ export async function transferPosition(id: number, toStaff: number, on: string):
 }
 
 export async function setDepartmentUnit(departmentId: number, unitId: number | null): Promise<R> {
-  if (!(await admin())) return { ok: false, error: "Only the office or the head can change this." };
+  const denied = await titlesDenied(); if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { error } = await supabase.from("department" as never).update({ unit_id: unitId } as never).eq("id", departmentId);
   if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
@@ -102,4 +105,13 @@ export async function positionHistory(staffId: number) {
   const { data } = await supabase.from("staff_position" as never).select("id, starts_on, ends_on, acting, title:title_id(name), unit:unit_id(name), department:department_id(name), programme:programme_id(name)")
     .eq("staff_id", staffId).order("starts_on", { ascending: false }).limit(200);
   return (data ?? []) as unknown as { id: number; starts_on: string; ends_on: string | null; acting: boolean; title: { name: string } | null; unit: { name: string } | null; department: { name: string } | null; programme: { name: string } | null }[];
+}
+
+// "Registrar handles accreditation": the ERP coordinator's switch (0272); with none, the head's.
+export async function setRegistrarAccreditation(on: boolean): Promise<R> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_registrar_accreditation" as never, { p_on: on } as never);
+  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  revalidatePath(PATH); revalidatePath("/dashboard/accreditation");
+  return { ok: true, message: on ? "Registrars now handle accreditation." : "Accreditation is back with the IQAC title only." };
 }

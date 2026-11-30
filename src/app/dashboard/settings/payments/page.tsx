@@ -19,7 +19,7 @@ export default async function PaymentSettingsPage() {
   if (denied) return denied;
   const session = await getSession();
   const supabase = await createClient();
-  // gateway keys belong to the head of the institution once there is one (0249); until then the office / finance head
+  // payment settings belong to the finance person (0272): the finance head; with none, the office. Not the head, not the ERP coordinator.
   const owner = await getOwnerSettings();
   const [gwRes, ordRes, attRes] = await Promise.all([
     supabase.from("payment_gateway" as never).select("id, provider, label, mode, active, config, secret_id, updated_at").order("id"),
@@ -41,8 +41,8 @@ export default async function PaymentSettingsPage() {
     <div className="space-y-5">
       <PageHeader title="Online payment" description={`${session?.school.higherEd ? "Students" : "Parents"} pay fees online into your own merchant account. Add your gateway and its keys; the receipt, the bill and Finance update by themselves.`} />
       {owner.payments && <PaymentGateways gateways={gateways} webhookBase={site} />}
-      {!owner.payments && isFinance(session) && <p className="text-[13px] text-ink-500">Gateway keys are managed by the {owner.title.toLowerCase()}.</p>}
-      {isFinance(session) && <GatewayApplication profile={(prof ?? null) as unknown as PaymentProfile | null} site={site} school={{ name: session?.school.name ?? "", higherEd: !!session?.school.higherEd }} />}
+      {!owner.payments && <p className="text-[13px] text-ink-500">{owner.finance_here ? `Your finance head${owner.finance_names ? `, ${owner.finance_names},` : ""} handles payment settings. See Who to contact.` : "The office handles payment settings."}</p>}
+      {owner.payments && <GatewayApplication profile={(prof ?? null) as unknown as PaymentProfile | null} site={site} school={{ name: session?.school.name ?? "", higherEd: !!session?.school.higherEd }} />}
       {attention.length > 0 && (
         <Card>
           <CardHeader title="Needs your attention" action={<span className="text-[12px] text-down">{attention.length}</span>} />

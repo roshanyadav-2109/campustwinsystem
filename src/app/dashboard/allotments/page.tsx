@@ -4,6 +4,7 @@ import { getT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { AllotmentsTable, type AllotRow } from "@/components/allotments/allotments-table";
 import { guardTab } from "@/lib/access";
+import { getSetupRoles, erpHandles } from "@/lib/setup-roles";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -14,7 +15,7 @@ export default async function AllotmentsPage({ searchParams }: { searchParams: S
   const initialTeacher = typeof sp.teacher === "string" ? sp.teacher : "";
   const supabase = await createClient();
   const { t } = await getT();
-  const year = await getCurrentYear();
+  const [year, roles] = await Promise.all([getCurrentYear(), getSetupRoles()]);
 
   const { data } = await supabase
     .from("teacher_allotment")
@@ -37,6 +38,7 @@ export default async function AllotmentsPage({ searchParams }: { searchParams: S
   return (
     <div>
       <PageHeader title={t("nav.allotments")} />
+      {roles.erp_here && !roles.allotments && <p className="mb-3 rounded-sm border border-hair bg-panel px-3 py-2 text-[13px] text-ink-700">{erpHandles(roles, "teacher allotments and class teachers")}</p>}
       <AllotmentsTable rows={rows} initialTeacher={initialTeacher} />
     </div>
   );

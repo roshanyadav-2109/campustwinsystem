@@ -74,20 +74,20 @@ export async function saveBatches(sectionId: number, batches: { label: string; s
 }
 export async function addPartAllotment(input: { staffId: number; sectionId: number; subjectId: number; component: string; batch: string }): Promise<R> {
   const s = await getSession();
-  if (!s?.isAdminScope) return { ok: false, error: "Only the office can assign teachers." };
+  if (!s?.isAdminScope && !s?.erpCoordinator) return { ok: false, error: "Only the office or the ERP coordinator can assign teachers." };
   const year = await getCurrentYear();
   if (!year) return { ok: false, error: "No current year." };
   if (!["theory", "practical", "tutorial"].includes(input.component)) return { ok: false, error: "Choose the part." };
   const supabase = await createClient();
   const { error } = await supabase.from("teacher_allotment").insert({ staff_id: input.staffId, section_id: input.sectionId, subject_id: input.subjectId, academic_year_id: year.id,
     is_class_teacher: false, component: input.component, batch: input.batch.trim() || null } as never);
-  if (error) return { ok: false, error: error.message.includes("duplicate") ? "This teacher already has this part (and batch) here." : "Could not assign." };
+  if (error) return { ok: false, error: error.message.includes("duplicate") ? "This teacher already has this part (and batch) here." : "Could not assign. Where there is an ERP coordinator, they allot teachers (see Who to contact)." };
   revalidatePath(PATH);
   return { ok: true, message: "Assigned." };
 }
 export async function removePartAllotment(id: number): Promise<R> {
   const s = await getSession();
-  if (!s?.isAdminScope) return { ok: false, error: "Only the office can change this." };
+  if (!s?.isAdminScope && !s?.erpCoordinator) return { ok: false, error: "Only the office or the ERP coordinator can change this." };
   const supabase = await createClient();
   const { error } = await supabase.from("teacher_allotment").delete().eq("id", id).not("component", "is", null);
   if (error) return { ok: false, error: "Could not remove." };

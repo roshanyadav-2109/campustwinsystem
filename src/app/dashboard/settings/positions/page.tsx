@@ -1,6 +1,6 @@
 import { guardTab } from "@/lib/access";
-import { getSession } from "@/lib/session";
-import { managesPeople } from "@/lib/roles";
+import { getSetupRoles, erpHandles } from "@/lib/setup-roles";
+import { RegistrarSwitch } from "@/components/settings/registrar-switch";
 import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { PositionsAdmin, type TitleRow, type UnitRow, type PositionRow } from "@/components/settings/positions";
@@ -11,9 +11,8 @@ import { PositionHistory } from "@/components/settings/position-history";
 export default async function PositionsPage() {
   const denied = await guardTab("/dashboard/settings/positions");
   if (denied) return denied;
-  const session = await getSession();
   const supabase = await createClient();
-  const [t, u, d, g, s, p, l, oc, mg] = await Promise.all([
+  const [t, u, d, g, s, p, l, oc, roles] = await Promise.all([
     supabase.from("position_title" as never).select("id, name, access_type, scope_level, active, sort").order("sort").order("name"),
     supabase.from("academic_unit" as never).select("id, code, name, kind, parent_id").order("name"),
     supabase.from("department" as never).select("id, code, name, unit_id").order("name"),
@@ -22,31 +21,31 @@ export default async function PositionsPage() {
     supabase.from("staff_position" as never).select("id, staff_id, title_id, unit_id, department_id, programme_id, starts_on, ends_on, acting").order("starts_on", { ascending: false }).limit(1000),
     supabase.from("position_log" as never).select("at, action, detail, staff:staff_id(full_name), by:by_staff(full_name)").order("at", { ascending: false }).limit(30),
     supabase.rpc("org_chart" as never),
-    supabase.from("staff").select("id", { count: "exact", head: true }).eq("role", "management" as never).is("left_on" as never, null),
+    getSetupRoles(),
   ]);
-  // once the institution has a head (Management role or a live governing position), only that head may
-  // give governing positions; the database refuses others anyway, so the titles are simply hidden
+  // who gives which position is the database's rule (0272): the ERP coordinator gives everything except
+  // Head and Founder/Management; those stay with the head. The screen only hides what this person can't give.
   const titleRows = (t.data ?? []) as unknown as TitleRow[];
-  const governingIds = new Set(titleRows.filter((x) => x.access_type === "governing").map((x) => x.id));
-  const today = new Date().toISOString().slice(0, 10);
-  const hasHead = (mg.count ?? 0) > 0 || ((p.data ?? []) as unknown as PositionRow[]).some((x) => governingIds.has(x.title_id) && (!x.ends_on || x.ends_on >= today));
-  const canGrantGoverning = session?.staffRole === "management" || !hasHead;
+  const grant = { head: roles.head_titles, erp: roles.erp_title, others: roles.others };
   const chart = (oc.data ?? { units: [], departments: [], programmes: [], positions: [] }) as unknown as Chart;
   return (
     <div className="space-y-4">
       <PageHeader title="Roles and positions" description="Name your own titles (Vice Chancellor, Dean, Director, Head of Department...), say what kind of role each is and where it applies, and who holds which. One person can hold several positions." />
-      <OrgChart chart={chart} staff={(s.data ?? []).map((x) => ({ id: x.id, name: x.full_name }))} canEdit={managesPeople(session)} />
+      {roles.erp_here && !roles.is_erp && <p className="rounded-sm border border-hair bg-panel px-3 py-2 text-[13px] text-ink-700">{erpHandles(roles, `giving and ending positions${roles.head_titles ? " (you still give the Head and Founder/Management positions)" : ""}, titles and faculties`)}</p>}
+      <OrgChart chart={chart} staff={(s.data ?? []).map((x) => ({ id: x.id, name: x.full_name }))} canEdit={roles.others} />
       <PositionHistory staff={(s.data ?? []).map((x) => ({ id: x.id, name: x.full_name }))} />
       <PositionsAdmin
         titles={titleRows}
-        canGrantGoverning={canGrantGoverning}
+        grant={grant}
+        canTitles={roles.titles}
         units={(u.data ?? []) as unknown as UnitRow[]}
         departments={(d.data ?? []) as unknown as { id: number; code: string; name: string; unit_id: number | null }[]}
         programmes={(g.data ?? []) as unknown as { id: number; code: string; name: string }[]}
         staff={(s.data ?? []).map((x) => ({ id: x.id, name: x.full_name }))}
         positions={(p.data ?? []) as unknown as PositionRow[]}
         log={(l.data ?? []) as unknown as { at: string; action: string; detail: string; staff: { full_name: string } | null; by: { full_name: string } | null }[]}
-        canEdit={managesPeople(session)} />
+        canEdit={roles.positions} />
+      <RegistrarSwitch on={roles.registrar_does} canEdit={roles.registrar_switch} note={roles.registrar_switch ? null : roles.erp_here ? erpHandles(roles, "this switch") : "Only the head of the institution changes this."} />
     </div>
   );
 }

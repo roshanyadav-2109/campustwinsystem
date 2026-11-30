@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
 import type { StaffRole } from "@/lib/session";
+import { getSetupRoles, erpHandles } from "@/lib/setup-roles";
 import { tenantPrefixForSchool, staffPhotoKey, presignPut, publicUrl, urlUnderPrefix, deleteObject } from "@/lib/r2";
 
 // Office-only changes to the staff list and to who teaches what. The database's
@@ -16,6 +17,14 @@ async function officeOnly(): Promise<string | null> {
   const session = await getSession();
   if (session?.staffRole !== "office" && !session?.erpCoordinator) return "Only the office or the ERP coordinator can make this change.";
   return null;
+}
+
+// who teaches what and class teachers: the ERP coordinator (0272); with none, the office
+async function allotmentsOnly(): Promise<string | null> {
+  const denied = await officeOnly();
+  if (denied) return denied;
+  const r = await getSetupRoles();
+  return r.allotments ? null : r.erp_here ? erpHandles(r, "teacher allotments and class teachers") : "Only the office or the ERP coordinator can make this change.";
 }
 
 function refresh() {
@@ -101,7 +110,7 @@ export async function updateStaff(id: number, input: StaffInput): Promise<Action
 // Assignments (teacher_allotment) for the current academic year
 // ---------------------------------------------------------------------------
 export async function addAssignment(input: { staffId: number; sectionId: number; subjectId: number }): Promise<ActionResult> {
-  const denied = await officeOnly();
+  const denied = await allotmentsOnly();
   if (denied) return { ok: false, error: denied };
   if (!input.staffId) return { ok: false, error: "Please choose a teacher." };
   if (!input.sectionId) return { ok: false, error: "Please choose a section." };
@@ -130,7 +139,7 @@ export async function addAssignment(input: { staffId: number; sectionId: number;
 }
 
 export async function removeAssignment(id: number): Promise<ActionResult> {
-  const denied = await officeOnly();
+  const denied = await allotmentsOnly();
   if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { data: row } = await supabase
@@ -166,7 +175,7 @@ async function clearClassTeacher(supabase: Awaited<ReturnType<typeof createClien
 }
 
 export async function setClassTeacher(input: { sectionId: number; staffId: number }): Promise<ActionResult> {
-  const denied = await officeOnly();
+  const denied = await allotmentsOnly();
   if (denied) return { ok: false, error: denied };
   if (!input.staffId) return { ok: false, error: "Please choose a teacher." };
   const year = await getCurrentYear();
@@ -217,7 +226,7 @@ export async function setClassTeacher(input: { sectionId: number; staffId: numbe
 }
 
 export async function removeClassTeacher(sectionId: number): Promise<ActionResult> {
-  const denied = await officeOnly();
+  const denied = await allotmentsOnly();
   if (denied) return { ok: false, error: denied };
   const year = await getCurrentYear();
   if (!year) return { ok: false, error: "No current school year is set." };

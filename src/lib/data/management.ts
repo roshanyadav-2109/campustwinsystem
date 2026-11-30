@@ -33,9 +33,9 @@ export async function getManagementOverview(): Promise<ManagementOverview | null
   return value;
 }
 
-export async function getOwnerSettings(): Promise<{ settings: boolean; payments: boolean; management_here: boolean; title: string }> {
+export async function getOwnerSettings(): Promise<{ settings: boolean; payments: boolean; management_here: boolean; title: string; finance_here?: boolean; finance_names?: string | null }> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("my_owner_settings" as never);
-  return (data as unknown as { settings: boolean; payments: boolean; management_here: boolean; title: string } | null)
+  return (data as unknown as { settings: boolean; payments: boolean; management_here: boolean; title: string; finance_here?: boolean; finance_names?: string | null } | null)
     ?? { settings: false, payments: false, management_here: false, title: "Management" };
 }

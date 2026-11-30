@@ -1,3 +1,4 @@
+import { getSetupRoles } from "@/lib/setup-roles";
 import { AccessBeacon } from "@/components/access-beacon";
 import { guardTab } from "@/lib/access";
 import { PageHeader } from "@/components/ui/page-header";
@@ -85,7 +86,7 @@ async function ManageTeachersPageBody() {
 
   return (
     <div className="space-y-6">
-      <StaffList staff={staff} transportTick={!(await getSession())?.school.higherEd} coordinatorTick={!(await getSession())?.school.higherEd && !(await getSession())?.erpCoordinator} canGrantManagement={(await getSession())?.staffRole === "management" || (["office", "principal"].includes((await getSession())?.staffRole ?? "") && !staff.some((x) => x.role === "management" && !x.leftOn))} />
+      <StaffList staff={staff} transportTick={!(await getSession())?.school.higherEd && (await getSetupRoles()).allotments} coordinatorTick={!(await getSession())?.school.higherEd && !(await getSession())?.erpCoordinator} canGrantManagement={(await getSession())?.staffRole === "management" || (["office", "principal"].includes((await getSession())?.staffRole ?? "") && !staff.some((x) => x.role === "management" && !x.leftOn))} />
       <StaffImport />
       <Assignments
         yearName={year.name}
