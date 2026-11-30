@@ -24,6 +24,9 @@ export type MyDetails = {
   schoolYear: string | null;
   parents: ParentDetails[];
   photoUrl: string | null;
+  /** APAAR ID (in colleges also the ABC ID). Only the office records it. */
+  apaarId: string | null;
+  higherEd: boolean;
 };
 export type SaveInput = { phone: string; parents: { id: number; phone: string; email: string }[] };
 export type Result = { ok: true } | { ok: false; error: string };
@@ -37,13 +40,14 @@ export async function loadMyDetails(): Promise<MyDetails | null> {
   if (session?.role !== "student" || !session.studentId) return null;
   const admin = createAdminClient();
   const year = await getCurrentYear();
-  const [{ data: s }, { data: enr }, { data: links }] = await Promise.all([
+  const [{ data: s }, { data: enr }, { data: links }, { data: idn }] = await Promise.all([
     admin.from("student").select("full_name, admission_no, dob, gender, email, phone, photo_path").eq("id", session.studentId).single(),
     year
       ? admin.from("student_enrollment").select("roll_no, section_id, section:section_id(name, class:class_id(name))")
           .eq("student_id", session.studentId).eq("academic_year_id", year.id).maybeSingle()
       : Promise.resolve({ data: null }),
     admin.from("guardian_student").select("is_primary, guardian:guardian_id(id, full_name, relation, phone, email)").eq("student_id", session.studentId),
+    admin.from("student_identity" as never).select("apaar_id").eq("student_id", session.studentId).maybeSingle(),
   ]);
   if (!s) return null;
 
@@ -73,6 +77,8 @@ export async function loadMyDetails(): Promise<MyDetails | null> {
     schoolYear: year?.name ?? null,
     parents,
     photoUrl: (s as { photo_path?: string | null }).photo_path ?? null,
+    apaarId: (idn as { apaar_id: string | null } | null)?.apaar_id ?? null,
+    higherEd: session.school.higherEd,
   };
 }
 

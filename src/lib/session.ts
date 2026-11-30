@@ -54,6 +54,8 @@ export type Session = {
   university: UniversityBrand | null;
   activeCampusId: number | null;
   campuses: CampusLite[];
+  /** Staff who are also a parent here (0271): the other view they can switch to, else null. */
+  switchView: "staff" | "guardian" | null;
 };
 
 export type UniversityBrand = {
@@ -116,13 +118,15 @@ export const getSession = cache(async (): Promise<Session | null> => {
   // The profile and the current year do not depend on each other, and the year
   // is wanted by nearly every page anyway (getCurrentYear caches it per request),
   // so fetch them together rather than one after the other.
-  const [{ data: profileRow }, year] = await Promise.all([
+  const [{ data: profileRow }, year, { data: myRoles }] = await Promise.all([
     supabase
       .from("profile")
       .select(`id, role, full_name, locale, school_id, staff_id, guardian_id, student_id, university_id, active_campus_id, ${PROFILE_JOINS}`)
       .eq("id", user.id)
       .single(),
     getCurrentYear(),
+    // memberships (0078), for the staff/parent view switch (0271)
+    supabase.from("person_membership" as never).select("role, school_id").eq("user_id", user.id),
   ]);
   if (!profileRow) return null;
   let data = profileRow;
@@ -284,6 +288,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
       .map((c) => ({ id: c.campus_id, name: c.campus_name, slug: c.slug, status: c.status, students: Number(c.students), staff: Number(c.staff) }));
   }
 
+  const heldHere = (r: string) => ((myRoles ?? []) as unknown as { role: string; school_id: number }[]).some((m) => m.role === r && m.school_id === data.school_id);
   return {
     userId: data.id,
     role: data.role,
@@ -312,6 +317,9 @@ export const getSession = cache(async (): Promise<Session | null> => {
     university,
     activeCampusId,
     campuses,
+    switchView: data.university_id ? null
+      : data.role === "staff" && heldHere("guardian") ? "guardian"
+      : data.role === "guardian" && heldHere("staff") ? "staff" : null,
   };
 });
 

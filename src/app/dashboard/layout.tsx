@@ -42,7 +42,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     menuTrim(session, supabase as never),
   ]);
   const institutions = ((inst ?? []) as { slug: string; name: string; role: string; school_id: number }[])
-    .map((i) => ({ name: i.name, slug: i.slug, role: i.role, current: i.slug === session.school.slug }));
+    .map((i) => ({ name: i.name, slug: i.slug, role: i.slug === session.school.slug ? String(session.role) : i.role, current: i.slug === session.school.slug }))
+    // staff and parent at the same institution: one entry (the view switch handles the rest)
+    .filter((i, n, all) => all.findIndex((j) => j.slug === i.slug) === n);
   // staff whose job is a position (exam cell, library, hostel...) are named by it, not by a base role
   const POSITION_LABEL: [string, string][] = [["governing", "Management"], ["exams_head", "Controller of Examinations"], ["exams_deputy", "Deputy Controller of Examinations"],
     ["exams_staff", "Exam section"], ["confidential", "Confidential section"], ["revaluation", "Revaluation"], ["finance_head", "Finance"], ["student_affairs", "Dean of Students"],
@@ -57,7 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ? { name: session.university.name, activeCampusName: session.school.name }
     : null;
   return (
-    <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} trim={trim} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")}>
+    <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} trim={trim} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")} switchView={session.switchView}>
       {children}
     </AppShell>
   );

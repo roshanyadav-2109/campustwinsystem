@@ -60,6 +60,7 @@ export function MyDetailsForm({ details }: { details: MyDetails }) {
             <Locked label="Roll no" value={details.rollNo != null ? String(details.rollNo) : "—"} />
             <Locked label="Class teacher" value={details.classTeacher ?? "—"} />
             <Locked label="School year" value={details.schoolYear ?? "—"} />
+            <Locked label={details.higherEd ? "APAAR / ABC ID" : "APAAR ID"} value={details.apaarId ? details.apaarId.replace(/(\d{4})(?=\d)/g, "$1 ") : "Not recorded yet. Ask the office to add it."} />
             <Locked label="My email (I sign in with this)" value={details.email ?? "Not given"} />
             <Field label="My phone number" htmlFor="me-phone">
               <Input id="me-phone" type="tel" inputMode="tel" value={phone} maxLength={20} onChange={(e) => setPhone(e.target.value)} />

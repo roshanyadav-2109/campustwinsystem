@@ -9,6 +9,7 @@ import { TransportCard } from "@/components/transport/transport-card";
 import { transportOn } from "@/lib/transport-on";
 import { GuardianHome, type ChildHome } from "@/components/dashboards/guardian-home";
 import { getLatestReceipts } from "@/lib/data/fees";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 // Parent view (0252): today for each child, one read for all of them. A parent
 // with several children switches between them on the page.
@@ -20,6 +21,9 @@ export async function GuardianDashboard({ session }: { session: Session }) {
   if (!kids.length) {
     return (<div><DashHeader name={session.fullName} emoji="🙏" /><EmptyState title={t("common.noData")} /></div>);
   }
+  // APAAR IDs: only the office reads identity records, so read them here for this parent's own children (guardian_home is theirs only)
+  const { data: idn } = await createAdminClient().from("student_identity" as never).select("student_id, apaar_id").in("student_id", kids.map((k) => k.id));
+  const apaar = Object.fromEntries(((idn ?? []) as { student_id: number; apaar_id: string | null }[]).map((r) => [r.student_id, r.apaar_id]));
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
   return (
@@ -32,7 +36,7 @@ export async function GuardianDashboard({ session }: { session: Session }) {
         { href: session.school.higherEd ? "/dashboard/results" : "/dashboard/report-cards", label: t("dashboard.ctaReportCard"), icon: ReportIcon },
       ]} />
 
-      <GuardianHome kids={kids} today={today} feesOn={!!session.school.modules?.fees} healthOn={!session.school.higherEd}
+      <GuardianHome kids={kids} today={today} feesOn={!!session.school.modules?.fees} healthOn={!session.school.higherEd} apaar={apaar} apaarLabel={session.school.higherEd ? "APAAR / ABC ID" : "APAAR ID"}
         receipts={session.school.modules?.fees ? await getLatestReceipts(kids.map((k) => k.id)).catch(() => ({})) : {}} />
 
       <BusStrip childIds={kids.map((k) => k.id)} showNames={kids.length > 1} />

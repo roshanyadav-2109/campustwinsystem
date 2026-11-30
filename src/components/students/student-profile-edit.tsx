@@ -105,7 +105,7 @@ export function EditProfileButton({ studentId, profile }: { studentId: number; p
 }
 
 // Edit identity and category details (office and principal only).
-export function EditIdentityButton({ studentId, identity }: { studentId: number; identity: StudentIdentity }) {
+export function EditIdentityButton({ studentId, identity, higherEd = false }: { studentId: number; identity: StudentIdentity; higherEd?: boolean }) {
   const uid = useId();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState(identity);
@@ -123,7 +123,7 @@ export function EditIdentityButton({ studentId, identity }: { studentId: number;
       {open && (
         <Dialog title="Identity and category" onClose={() => setOpen(false)}>
           <div className="grid gap-3 text-left sm:grid-cols-2">
-            <Field label="APAAR ID" htmlFor={`${uid}-ap`} hint="12 digits"><Input id={`${uid}-ap`} inputMode="numeric" maxLength={14} value={f.apaar_id ?? ""} onChange={(e) => setF({ ...f, apaar_id: e.target.value })} /></Field>
+            <Field label={higherEd ? "APAAR / ABC ID" : "APAAR ID"} htmlFor={`${uid}-ap`} hint={higherEd ? "12 digits. The ABC (Academic Bank of Credits) ID is the same number." : "12 digits"}><Input id={`${uid}-ap`} inputMode="numeric" maxLength={14} value={f.apaar_id ?? ""} onChange={(e) => setF({ ...f, apaar_id: e.target.value })} /></Field>
             <Field label="PEN (UDISE+)" htmlFor={`${uid}-pen`} hint="11 digits"><Input id={`${uid}-pen`} inputMode="numeric" maxLength={13} value={f.pen ?? ""} onChange={(e) => setF({ ...f, pen: e.target.value })} /></Field>
             <Field label="Aadhaar" htmlFor={`${uid}-ad`} hint={f.aadhaar_last4 ? `Saved: ending ${f.aadhaar_last4}. Only the last 4 digits are kept.` : "Only the last 4 digits are kept."}>
               <Input id={`${uid}-ad`} inputMode="numeric" maxLength={14} placeholder={f.aadhaar_last4 ? `•••• •••• ${f.aadhaar_last4}` : ""} value={aadhaar} onChange={(e) => setAadhaar(e.target.value)} />

@@ -130,10 +130,10 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           const idn = s.identity ?? EMPTY_IDENTITY;
           return (
             <Card>
-              <CardHeader title="Identity and category" action={<EditIdentityButton studentId={s.id} identity={idn} />} />
+              <CardHeader title="Identity and category" action={<EditIdentityButton studentId={s.id} identity={idn} higherEd={!!session?.school.higherEd} />} />
               <CardBody className="pt-1">
                 <Facts rows={[
-                  ["APAAR ID", idn.apaar_id], ["PEN (UDISE+)", idn.pen],
+                  [session?.school.higherEd ? "APAAR / ABC ID" : "APAAR ID", idn.apaar_id], ["PEN (UDISE+)", idn.pen],
                   ["Aadhaar", idn.aadhaar_last4 ? `•••• •••• ${idn.aadhaar_last4}` : null], ["Category", idn.category ? CATEGORY[idn.category] : null],
                   ["Religion", idn.religion], ["Below poverty line", idn.bpl ? "Yes" : "No"],
                   ["Special needs", idn.special_needs ? (idn.special_needs_note || "Yes") : "No"],

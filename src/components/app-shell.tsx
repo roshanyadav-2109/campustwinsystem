@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { SearchBox } from "@/components/search-box";
 import { NavProgress } from "@/components/nav-progress";
 import { cn } from "@/lib/utils";
+import { switchView as switchViewAction } from "@/app/dashboard/switch-view-action";
 import { navFor, type NavRole } from "@/lib/nav";
 import { NAV_GROUPS } from "@/core/routes";
 import type { MenuTrim } from "@/lib/nav";
@@ -49,6 +50,7 @@ export function AppShell({
   unread = 0,
   talkName = null,
   talkHref = null,
+  switchView = null,
   children,
 }: {
   name: string;
@@ -69,6 +71,8 @@ export function AppShell({
   talkName?: string | null;
   /** TALK's own address, where the menu item goes (null: /dashboard/talk). */
   talkHref?: string | null;
+  /** Staff who are also a parent here: the other view (0271). */
+  switchView?: "staff" | "guardian" | null;
   children: React.ReactNode;
 }) {
   const bName = brand?.name || SCHOOL.name;
@@ -197,6 +201,14 @@ export function AppShell({
             ))}
           </ul>
         </details>
+      )}
+      {switchView && (
+        <form action={switchViewAction.bind(null, switchView)} className="mb-2">
+          <button type="submit" className="w-full rounded-md border border-hair px-3 py-2 text-left text-[13px] text-[#0F6CBD] hover:bg-panel">
+            {switchView === "guardian" ? "Switch to parent view" : "Switch to staff view"}
+            <span className="block text-[11px] text-ink-500">{switchView === "guardian" ? "See your own children" : "Back to your work"}</span>
+          </button>
+        </form>
       )}
       <button
         onClick={() => { setOpen(false); setMenuOpen(true); }}

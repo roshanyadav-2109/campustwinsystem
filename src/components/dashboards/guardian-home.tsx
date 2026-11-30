@@ -20,7 +20,7 @@ const day = (iso: string) => { const [, m, d] = iso.split("-").map(Number); retu
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const KEY = "ct-guardian-child";
 
-export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts = {} }: { kids: ChildHome[]; today: string; feesOn: boolean; healthOn?: boolean; receipts?: Record<number, ReceiptData> }) {
+export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts = {}, apaar = {}, apaarLabel = "APAAR ID" }: { kids: ChildHome[]; today: string; feesOn: boolean; healthOn?: boolean; receipts?: Record<number, ReceiptData>; apaar?: Record<number, string | null>; apaarLabel?: string }) {
   const [id, setId] = useState(kids[0]?.id);
   useEffect(() => {
     try {
@@ -54,6 +54,7 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
           <div className="min-w-0 flex-1">
             <div className="truncate text-[16px] font-semibold text-ink-900">{c.name}</div>
             <div className="text-[13px] text-ink-700">{c.section ? `Class ${c.section}` : "—"}{c.roll != null ? ` · Roll ${c.roll}` : ""}</div>
+            <div className="text-[12px] text-ink-500">{apaarLabel}: {apaar[c.id] ? apaar[c.id]!.replace(/(\d{4})(?=\d)/g, "$1 ") : "not recorded yet (ask the office)"}</div>
           </div>
           <Link href={`/dashboard/progress?child=${c.id}`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Progress</Link>
           {healthOn && <Link href={`/dashboard/health?child=${c.id}`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Health</Link>}
