@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { actor, done, intOrNull, isDay, numOrNull, str } from "@/lib/act";
 import { friendly } from "@/lib/format";
-import { deleteObject, discardIssued, headObject, issuedTo, presignPut, sealKey, storageReady } from "@/lib/r2";
+import { deleteOrQueue, noteUpload } from "@/lib/r2-queue";
+import { discardIssued, headObject, issuedTo, presignPut, sealKey, storageReady } from "@/lib/r2";
 import { EVIDENCE_MAX, EVIDENCE_TYPES, promoKey, promoKeyBelongs } from "@/lib/recruit";
 import type { ActionResult } from "@/components/action-form";
 
@@ -103,6 +104,7 @@ export async function prepareEvidence(caseId: number, contentType: string, size:
   const { data } = await ldb.from("promotion_case").select("id, status").eq("id", caseId).maybeSingle();   // row security: only the person, HR or a committee member
   if (!data || !["draft", "submitted", "committee"].includes(data.status)) return { error: "You cannot add files to this file." };
   const key = await sealKey(promoKey(org.id, caseId, contentType), userId);
+  await noteUpload(ldb, org.id, key);
   return { key, url: await presignPut(key, contentType, size) };
 }
 
@@ -126,12 +128,12 @@ export async function finishEvidence(input: { caseId: number; key: string; secti
 }
 
 export async function removeEvidence(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const { ldb } = await actor();
+  const { ldb, org } = await actor();
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Not found." };
   const { data, error } = await ldb.rpc("remove_promotion_evidence", { p_id: id });
   if (error) return { error: friendly(error.message) };
-  if (typeof data === "string") await deleteObject(data);
+  if (typeof data === "string") await deleteOrQueue(ldb, org.id, data);
   return done("Removed.");
 }
 

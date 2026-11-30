@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { friendly } from "@/lib/format";
-import { deleteObject, storageReady } from "@/lib/r2";
+import { storageReady } from "@/lib/r2";
+import { sweepOrg } from "@/lib/r2-queue";
 import type { ActionResult } from "@/components/action-form";
 
 // Candidate-facing offer link, and the confirmed erase. (Kept apart from actions.ts.)
@@ -43,14 +44,7 @@ export async function eraseApplicantConfirmed(_: ActionResult, f: FormData): Pro
   if (confirm.toUpperCase() !== "ERASE") return { error: "Type ERASE to confirm." };
   const { error } = await db.rpc("erase_applicant_confirmed", { p_applicant: id, p_confirm: confirm });
   if (error) return { error: friendly(error.message) };
-  if (storageReady()) {
-    const { data } = await db.rpc("pending_purge", { p_org: ctx.org.id, p_limit: 25 });
-    const keys = (data as string[] | null) ?? [];
-    if (keys.length) {
-      await Promise.all(keys.map((k) => deleteObject(k)));
-      await db.rpc("ack_purge", { p_org: ctx.org.id, p_keys: keys });
-    }
-  }
+  if (storageReady()) await sweepOrg(ctx.db, ctx.org.id);
   revalidatePath("/", "layout");
   return { go: "/recruitment" };
 }

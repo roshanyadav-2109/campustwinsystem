@@ -1,7 +1,8 @@
 "use server";
 import { actor, done, intOrNull, isDay, str } from "@/lib/act";
 import { friendly } from "@/lib/format";
-import { deleteObject, discardIssued, headObject, issuedTo, presignPut, sealKey, storageReady } from "@/lib/r2";
+import { deleteOrQueue, noteUpload } from "@/lib/r2-queue";
+import { discardIssued, headObject, issuedTo, presignPut, sealKey, storageReady } from "@/lib/r2";
 import { RECEIPT_MAX, RECEIPT_TYPES, challanKey, challanKeyBelongs } from "@/lib/challan";
 import type { ActionResult } from "@/components/action-form";
 
@@ -85,6 +86,7 @@ export async function prepareReceipt(challanId: number, contentType: string, siz
   const { data } = await ldb.rpc("challan_get", { p_challan: challanId });   // the database decides who may see it
   if (!data || data.void_at) return { error: "You cannot add a receipt to this challan." };
   const key = await sealKey(challanKey(org.id, challanId, contentType), userId);
+  await noteUpload(ldb, org.id, key);
   return { key, url: await presignPut(key, contentType, size) };
 }
 
@@ -95,14 +97,14 @@ export async function finishReceipt(input: { challanId: number; key: string; con
   if (!head || head.size <= 0 || head.size > RECEIPT_MAX) return { error: "The file did not arrive. Please try again." + (await discardIssued(input.key, userId)) };
   const { data: old, error } = await ldb.rpc("set_challan_receipt", { p_challan: input.challanId, p_key: input.key, p_type: input.contentType, p_name: input.name.slice(0, 200) });
   if (error) return { error: friendly(error.message) + (await discardIssued(input.key, userId)) };
-  if (typeof old === "string" && old !== input.key) await deleteObject(old);
+  if (typeof old === "string" && old !== input.key) await deleteOrQueue(ldb, org.id, old);
   return done("Receipt saved.");
 }
 
 export async function removeReceipt(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const { ldb } = await actor();
+  const { ldb, org } = await actor();
   const { data, error } = await ldb.rpc("clear_challan_receipt", { p_challan: intOrNull(str(f, "id")) });
   if (error) return { error: friendly(error.message) };
-  if (typeof data === "string") await deleteObject(data);
+  if (typeof data === "string") await deleteOrQueue(ldb, org.id, data);
   return done("Receipt removed.");
 }

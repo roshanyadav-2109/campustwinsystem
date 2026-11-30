@@ -3,7 +3,7 @@ import { loose } from "@/lib/loose";
 import { fmtDate, todayIST } from "@/lib/format";
 import { Section, Table, td, Empty, Status, inputBase, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { extendTrial, setPlan, suspendOrg, reactivateOrg, raiseInvoice, raiseAll } from "./actions";
+import { extendTrial, setPlan, suspendOrg, reactivateOrg, raiseInvoice, raiseAll, sweepFiles } from "./actions";
 
 export const metadata = { title: "Customers" };
 
@@ -15,10 +15,17 @@ export default async function Customers() {
   const ctx = await requireOperator();
   const { data } = await loose(ctx.db).rpc("console_orgs");
   const rows = (data ?? []) as Row[];
+  const { data: fs } = await loose(ctx.db).rpc("console_purge_status");
+  const files = (fs ?? { due: 0, waiting: 0, stuck: 0, unfinished_uploads: 0 }) as { due: number; waiting: number; stuck: number; unfinished_uploads: number };
   const month = todayIST().slice(0, 7);
   const trials = rows.filter((r) => r.status === "trial").length;
 
   return (
+    <>
+    <Section title="Stored files waiting to be cleared" desc={`${files.waiting} waiting (${files.due} due now, ${files.unfinished_uploads} unfinished uploads), ${files.stuck} failed 8 times.`}
+      right={<ActionForm action={sweepFiles}><Submit className={btnGhost} pending="Clearing">Clear now</Submit></ActionForm>}>
+      <p className="px-4 py-3 text-[13px] text-cx-muted">Customers' administrators trigger this automatically; this clears a batch of 40 across all customers.</p>
+    </Section>
     <Section title={`${rows.length} customers`} desc={`${trials} on a trial. Prices and plans are provisional until set in core.plan.`} flush
       right={<ActionForm action={raiseAll} className="flex items-center gap-2">
         <label htmlFor="ra-month" className="sr-only">Month</label>
@@ -72,5 +79,6 @@ export default async function Customers() {
         </Table>
       ) : <Empty>No HR customers yet.</Empty>}
     </Section>
+    </>
   );
 }

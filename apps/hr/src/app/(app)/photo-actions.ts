@@ -3,7 +3,8 @@ import { revalidatePath } from "next/cache";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { friendly } from "@/lib/format";
-import { deleteObject, discardIssued, headObject, issuedTo, keyBelongsTo, presignPut, sealKey, storageReady } from "@/lib/r2";
+import { deleteOrQueue, noteUpload } from "@/lib/r2-queue";
+import { discardIssued, headObject, issuedTo, keyBelongsTo, presignPut, sealKey, storageReady } from "@/lib/r2";
 import type { ActionResult } from "@/components/action-form";
 
 // Employee photo. A simple upload (no cropping): the browser sends the picture straight to private
@@ -27,6 +28,7 @@ export async function preparePhoto(employeeId: number, contentType: string, size
   if (!ext) return { error: "Use a JPEG, PNG or WebP picture." };
   if (!Number.isFinite(size) || size <= 0 || size > MAX_BYTES) return { error: "The picture can be up to 2 MB." };
   const key = await sealKey(`hr/${ctx.org.id}/${employeeId}/photo-${crypto.randomUUID()}.${ext}`, ctx.userId);
+  await noteUpload(ctx.db, ctx.org.id, key);
   return { key, url: await presignPut(key, contentType, size) };
 }
 
@@ -42,7 +44,7 @@ export async function finishPhoto(employeeId: number, key: string): Promise<Acti
   }
   const { data: old, error } = await loose(ctx.db).rpc("set_photo", { p_employee: employeeId, p_key: key });
   if (error) return { error: friendly(error.message) + (await discardIssued(key, ctx.userId)) };
-  if (typeof old === "string" && old) await deleteObject(old);
+  if (typeof old === "string" && old) await deleteOrQueue(ctx.db, ctx.org.id, old);
   revalidatePath("/", "layout");
   return { ok: "Photo saved." };
 }
@@ -54,7 +56,7 @@ export async function removePhoto(_: ActionResult, f: FormData): Promise<ActionR
   if (!allowed) return { error: "You cannot change this photo." };
   const { data: old, error } = await loose(ctx.db).rpc("set_photo", { p_employee: employeeId, p_key: null });
   if (error) return { error: friendly(error.message) };
-  if (typeof old === "string" && old) await deleteObject(old);
+  if (typeof old === "string" && old) await deleteOrQueue(ctx.db, ctx.org.id, old);
   revalidatePath("/", "layout");
   return { ok: "Photo removed." };
 }

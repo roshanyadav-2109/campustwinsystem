@@ -1,7 +1,8 @@
 "use server";
 import { actor, done, intOrNull, isDay, numOrNull, str } from "@/lib/act";
 import { friendly } from "@/lib/format";
-import { deleteObject, discardIssued, headObject, issuedTo, keyBelongsTo } from "@/lib/r2";
+import { deleteOrQueue, noteUpload } from "@/lib/r2-queue";
+import { discardIssued, headObject, issuedTo, keyBelongsTo } from "@/lib/r2";
 import { DOC_MAX_BYTES, DOC_TYPES } from "@/lib/people";
 import { TRAINING_KINDS } from "@/lib/recruit";
 import type { ActionResult } from "@/components/action-form";
@@ -52,8 +53,8 @@ export async function removeTraining(_: ActionResult, f: FormData): Promise<Acti
   if (error) return { error: friendly(error.message) };
   if (!count) return { error: "You cannot remove this record." };
   if (t?.certificate_key) {
-    const r = await deleteObject(t.certificate_key);
-    if (!r.ok) return { ok: "Removed. The stored certificate could not be deleted; tell your administrator." };
+    const r = await deleteOrQueue(ldb, org.id, t.certificate_key);
+    if (!r) return { ok: "Removed. The stored certificate will be cleared automatically shortly." };
   }
   return done("Removed.");
 }

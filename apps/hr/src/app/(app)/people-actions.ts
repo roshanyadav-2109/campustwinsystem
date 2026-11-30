@@ -3,7 +3,8 @@ import { revalidatePath } from "next/cache";
 import { getCtx } from "@/lib/context";
 import { friendly } from "@/lib/format";
 import { DOC_KINDS, DOC_MAX_BYTES, DOC_TYPES, IMPORT_COLUMNS } from "@/lib/people";
-import { deleteObject, discardIssued, documentKey, headObject, issuedTo, keyBelongsTo, presignPut, sealKey, storageReady } from "@/lib/r2";
+import { deleteOrQueue, noteUpload } from "@/lib/r2-queue";
+import { discardIssued, documentKey, headObject, issuedTo, keyBelongsTo, presignPut, sealKey, storageReady } from "@/lib/r2";
 import type { ActionResult } from "@/components/action-form";
 
 // Employee master actions. Like the others they run in the signed-in person's
@@ -249,12 +250,13 @@ export async function addServiceEvent(_: ActionResult, f: FormData): Promise<Act
 export type Prepared = { error: string } | { url: string; key: string };
 
 export async function prepareUpload(employeeId: number, contentType: string, size: number): Promise<Prepared> {
-  const { org, canEdit, employeeId: mine, userId } = await editor();
+  const { db: ctx_db, org, canEdit, employeeId: mine, userId } = await editor();
   if (!storageReady()) return { error: "File storage is not set up yet." };
   if (!canEdit && mine !== employeeId) return { error: "You cannot add files here." };
   if (!DOC_TYPES.includes(contentType)) return { error: "Upload a PDF, Word file or image (JPEG, PNG, WebP)." };
   if (!Number.isFinite(size) || size <= 0 || size > DOC_MAX_BYTES) return { error: "A file can be up to 10 MB." };
   const key = await sealKey(documentKey(org.id, employeeId, contentType), userId);
+  await noteUpload(ctx_db, org.id, key);
   return { key, url: await presignPut(key, contentType, size) };
 }
 
@@ -290,8 +292,8 @@ export async function removeDocument(_: ActionResult, f: FormData): Promise<Acti
   const { error, count } = await db.from("document").delete({ count: "exact" }).eq("org_id", org.id).eq("id", id);
   if (error) return { error: friendly(error.message) };
   if (!count) return { error: "You cannot remove this file." };
-  const gone = await deleteObject(doc.storage_key);
-  if (!gone.ok) return { ok: "Removed. The stored file could not be deleted; tell your administrator." };
+  const gone = await deleteOrQueue(db, org.id, doc.storage_key);
+  if (!gone) return { ok: "Removed. The stored file will be cleared automatically shortly." };
   return done("Removed.");
 }
 

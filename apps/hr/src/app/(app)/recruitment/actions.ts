@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { actor, done, intOrNull, isDay, numOrNull, str } from "@/lib/act";
 import { friendly } from "@/lib/format";
-import { deleteObject, discardIssued, headObject, issuedTo, presignPut, sealKey, storageReady } from "@/lib/r2";
+import { deleteOrQueue, noteUpload, sweepOrg } from "@/lib/r2-queue";
+import { discardIssued, headObject, issuedTo, presignPut, sealKey, storageReady } from "@/lib/r2";
 import { RESUME_MAX, RESUME_TYPES, resumeKey } from "@/lib/recruit";
 import type { ActionResult } from "@/components/action-form";
 
@@ -102,13 +103,14 @@ export async function moveApplication(_: ActionResult, f: FormData): Promise<Act
 
 // ------------------------------------------------------------ resume (HR adds one by hand)
 export async function prepareResume(applicationId: number, contentType: string, size: number): Promise<{ error: string } | { url: string; key: string }> {
-  const { org, isHr, userId } = await actor();
+  const { ldb, org, isHr, userId } = await actor();
   if (!isHr) return { error: "Only HR can add a resume." };
   if (!storageReady()) return { error: "File storage is not set up yet." };
   if (!RESUME_TYPES.includes(contentType)) return { error: "Upload a PDF or Word file." };
   if (!Number.isFinite(size) || size <= 0 || size > RESUME_MAX) return { error: "A resume can be up to 3 MB." };
   const key = await sealKey(resumeKey(org.id, contentType), userId);
   void applicationId;
+  await noteUpload(ldb, org.id, key);
   return { key, url: await presignPut(key, contentType, size) };
 }
 
@@ -125,7 +127,7 @@ export async function finishResume(input: { applicationId: number; key: string; 
   if (error) {
     return { error: friendly(error.message) + (await discardIssued(input.key, userId)) };
   }
-  if (typeof old === "string" && old !== input.key) await deleteObject(old);
+  if (typeof old === "string" && old !== input.key) await deleteOrQueue(ldb, org.id, old);
   return done("Resume added.");
 }
 
@@ -253,11 +255,6 @@ export async function eraseApplicant(_: ActionResult, f: FormData): Promise<Acti
 // Deletes, from private storage, the files of rows the database has already removed.
 export async function drainFiles(): Promise<number> {
   const { ldb, org, isHr } = await actor();
-  if (!isHr || !storageReady()) return 0;
-  const { data } = await ldb.rpc("pending_purge", { p_org: org.id, p_limit: 25 });
-  const keys = (data as string[] | null) ?? [];
-  if (!keys.length) return 0;
-  await Promise.all(keys.map((k) => deleteObject(k)));
-  await ldb.rpc("ack_purge", { p_org: org.id, p_keys: keys });
-  return keys.length;
+  if (!isHr) return 0;
+  return sweepOrg(ldb, org.id);
 }

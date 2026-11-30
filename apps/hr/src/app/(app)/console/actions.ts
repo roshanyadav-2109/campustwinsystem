@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { friendly } from "@/lib/format";
+import { sweepAll } from "@/lib/r2-queue";
 import type { ActionResult } from "@/components/action-form";
 
 // Eternity's own team only. The database refuses anyone else; the check here
@@ -62,4 +63,16 @@ export async function voidInvoice(_: ActionResult, f: FormData): Promise<ActionR
   const id = Number(str(f, "invoice"));
   if (!Number.isInteger(id)) return { error: "Invoice not found." };
   return call("console_void_invoice", { p_invoice: id, p_note: str(f, "note") || null }, "Invoice voided.");
+}
+
+// Clears a batch of queued stored files (failed deletes and unfinished uploads older than a day) across all customers.
+export async function sweepFiles(): Promise<ActionResult> {
+  const ctx = await getCtx();
+  if (!ctx.billing.platformOwner) return { error: "Only the Eternity team can do this." };
+  try {
+    const r = await sweepAll(ctx.db, 40);
+    return done(`${r.removed} file(s) removed${r.failed ? `, ${r.failed} could not be removed and will be retried` : ""}.`);
+  } catch (e) {
+    return { error: friendly(e instanceof Error ? e.message : "Could not clear files.") };
+  }
 }

@@ -1,7 +1,8 @@
 "use server";
 import { actor, done, intOrNull, isDay, numOrNull, str } from "@/lib/act";
 import { friendly } from "@/lib/format";
-import { claimKey, claimKeyBelongs, deleteObject, headObject, keyBelongsTo, presignPut, storageReady } from "@/lib/r2";
+import { deleteOrQueue, noteUpload } from "@/lib/r2-queue";
+import { claimKey, claimKeyBelongs, headObject, keyBelongsTo, presignPut, storageReady } from "@/lib/r2";
 import { DOC_MAX_BYTES, DOC_TYPES } from "@/lib/people";
 import type { ActionResult } from "@/components/action-form";
 
@@ -10,12 +11,13 @@ import type { ActionResult } from "@/components/action-form";
 // Receipts have their own branch (hr/<org>/claims/<employee>/): a receipt that is replaced or removed from a
 // claim is deleted from storage once the claim is saved.
 export async function prepareReceipt(contentType: string, size: number): Promise<{ error: string } | { url: string; key: string }> {
-  const { org, employeeId } = await actor();
+  const { ldb, org, employeeId } = await actor();
   if (!storageReady()) return { error: "File storage is not set up yet." };
   if (!employeeId) return { error: "You do not have an employee record here." };
   if (!DOC_TYPES.includes(contentType)) return { error: "Upload a PDF, Word file or image (JPEG, PNG, WebP)." };
   if (!Number.isFinite(size) || size <= 0 || size > DOC_MAX_BYTES) return { error: "A file can be up to 10 MB." };
   const key = claimKey(org.id, employeeId, contentType);
+  await noteUpload(ldb, org.id, key);
   return { key, url: await presignPut(key, contentType, size) };
 }
 
@@ -48,7 +50,7 @@ export async function saveClaim(input: { claimId: number | null; purpose: string
   });
   if (error) return { error: friendly(error.message) };
   // a receipt that was replaced or removed is cleared from storage (a failure here is retried the next time the claim is saved)
-  for (const k of before.filter((b) => !keys.includes(b))) await deleteObject(k);
+  for (const k of before.filter((b) => !keys.includes(b))) await deleteOrQueue(ldb, org.id, k);
   if (input.submit) {
     const sub = await ldb.rpc("submit_claim", { p_claim: id });
     if (sub.error) return { error: "Saved as a draft, but it cannot be submitted yet: " + friendly(sub.error.message), go: `/claims/${id}` };
