@@ -100,6 +100,7 @@ export async function grantRole(_: ActionResult, f: FormData): Promise<ActionRes
   const ctx = await getCtx();
   const email = str(f, "email").toLowerCase();
   const role = str(f, "role");
+  if ((ctx.email ?? "").toLowerCase().endsWith("@hr-demo.example.test")) return { error: "This is a demo login, so this change is switched off." };
   if (!EMAIL.test(email)) return { error: "Enter the person's email address." };
   if (!ROLES.includes(role)) return { error: "Choose a role." };
   if (!(ctx.isOwner || (ctx.isHrHead && role !== "hr_head"))) {

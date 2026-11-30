@@ -103,7 +103,7 @@ export async function prepareEvidence(caseId: number, contentType: string, size:
   const { data } = await ldb.from("promotion_case").select("id, status").eq("id", caseId).maybeSingle();   // row security: only the person, HR or a committee member
   if (!data || !["draft", "submitted", "committee"].includes(data.status)) return { error: "You cannot add files to this file." };
   const key = await sealKey(promoKey(org.id, caseId, contentType), userId);
-  return { key, url: await presignPut(key) };
+  return { key, url: await presignPut(key, contentType, size) };
 }
 
 export async function finishEvidence(input: { caseId: number; key: string; section: string; title: string; contentType: string }): Promise<ActionResult> {

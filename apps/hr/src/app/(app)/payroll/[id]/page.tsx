@@ -4,6 +4,7 @@ import { loose } from "@/lib/loose";
 import { requirePayOrOwner, canManagePay, inr, monthLabel, RUN_STATUS } from "@/lib/payroll";
 import { PageHeader, Section, Table, td, Empty, Kpi, kpiStrip, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { CalculateChunked } from "@/components/payroll/calculate-chunked";
 import { calculateRun, submitRun, approveRun, sendBackRun, markPaid, reverseRun, deleteRun } from "../actions";
 
 export const metadata = { title: "Payroll run" };
@@ -31,6 +32,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   const manage = canManagePay(ctx);
   const detail = ctx.canSeePay;
   const isHead = ctx.roles.includes("hr_head");
+  // a big organisation is calculated in ranges with a progress label (each call is short)
+  const { count: headcount } = manage && (r.status === "draft" || r.status === "calculated")
+    ? await ctx.db.from("employee").select("id", { count: "exact", head: true }).eq("org_id", ctx.org.id)
+    : { count: 0 };
+  const big = (headcount ?? 0) > 600;
   const final = r.status === "approved" || r.status === "paid";
   const mine = [r.prepared_by, r.calculated_by, r.submitted_by].includes(ctx.userId);
 
@@ -70,10 +76,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         <Section title="Steps" desc="Calculate, check, submit. A different HR Head approves; whoever prepared, calculated or submitted cannot.">
           <div className="flex flex-wrap items-start gap-4">
             {(r.status === "draft" || r.status === "calculated") && (
+              big ? <CalculateChunked run={r.id} label={r.status === "draft" ? "Calculate" : "Calculate again"} /> : (
               <ActionForm action={calculateRun}>
                 <input type="hidden" name="run" value={r.id} />
                 <Submit className={btnPrimary} pending="Calculating">{r.status === "draft" ? "Calculate" : "Calculate again"}</Submit>
-              </ActionForm>
+              </ActionForm>)
             )}
             {r.status === "calculated" && (
               <ActionForm action={submitRun}>

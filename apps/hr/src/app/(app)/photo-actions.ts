@@ -27,7 +27,7 @@ export async function preparePhoto(employeeId: number, contentType: string, size
   if (!ext) return { error: "Use a JPEG, PNG or WebP picture." };
   if (!Number.isFinite(size) || size <= 0 || size > MAX_BYTES) return { error: "The picture can be up to 2 MB." };
   const key = await sealKey(`hr/${ctx.org.id}/${employeeId}/photo-${crypto.randomUUID()}.${ext}`, ctx.userId);
-  return { key, url: await presignPut(key) };
+  return { key, url: await presignPut(key, contentType, size) };
 }
 
 export async function finishPhoto(employeeId: number, key: string): Promise<ActionResult> {

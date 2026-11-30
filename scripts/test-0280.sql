@@ -260,7 +260,9 @@ begin
   -- loan 100,000 at 12% over 12 months on E04
   perform pg_temp.as_user(upay);
   l2 := hr.request_loan(o1, e04, 'loan', 100000, 12, 'Housing');
+  perform pg_temp.as_user(uhr1);
   perform hr.sanction_loan(l2, 12, 12, 'reducing', v_m0, today);
+  perform pg_temp.as_user(upay);
   perform pg_temp.sup();
   select emi, (select count(*) from hr.loan_installment where loan_id = l2) into v, n from hr.loan where id = l2;
   if v <> 8885 or n <> 12 then raise exception 'FAIL C4: loan emi % rows %', v, n; end if;
@@ -284,7 +286,9 @@ begin
   perform hr.reject_loan(l3, 'Too large');
   -- perquisite: a loan above 20,000 below the benchmark 9%
   l4 := hr.request_loan(o1, e04, 'loan', 50000, 5, 'Vehicle');
+  perform pg_temp.as_user(uhr1);
   j := hr.sanction_loan(l4, 0, 5, 'reducing', v_m0, today);
+  perform pg_temp.as_user(upay);
   if (j ->> 'perquisite')::boolean is not true or (j -> 'schedule' -> 0 ->> 'perquisite')::numeric <> 375 then
     raise exception 'FAIL C10: perquisite flag % first month % (expected true and 375)', j ->> 'perquisite', j -> 'schedule' -> 0 ->> 'perquisite'; end if;
   -- reschedule what is left over 10 months starting this month
@@ -295,7 +299,7 @@ begin
   select count(*) into n from hr.one_time_pay where note like 'Loan #' || l4 || ' %';
   if n <> 10 then raise exception 'FAIL C12: % deduction rows after the reschedule (old ones must go)', n; end if;
   -- foreclosure: this month's instalment (5,000) is due, nine more are principal only (45,000)
-  perform pg_temp.as_user(upay);
+  perform pg_temp.as_user(uhr2);
   j := hr.foreclose_loan(l4, today, 'Cash receipt 12');
   perform pg_temp.sup();
   if (j ->> 'total')::numeric <> 50000 then raise exception 'FAIL C13: foreclosure amount %', j ->> 'total'; end if;
@@ -305,7 +309,9 @@ begin
   -- instalments stop at zero balance: a 12,000 advance in 6 instalments, all taken by an approved run
   perform pg_temp.as_user(upay);
   l5 := hr.request_loan(o1, e04, 'advance', 12000, 6, null);
+  perform pg_temp.as_user(uhr1);
   perform hr.sanction_loan(l5, 0, 6, 'reducing', v_m0, today);
+  perform pg_temp.as_user(upay);
   perform pg_temp.sup();
   select min(emi), max(emi) into v, k from hr.loan_installment where loan_id = l5;
   if v <> 2000 or k <> 2000 then raise exception 'FAIL C15: advance instalments % to %', v, k; end if;
@@ -448,6 +454,7 @@ begin
   if pg_temp.ffl(ff_a, 'TDS') <> 0 then raise exception 'FAIL E8: tax on a small settlement'; end if;
   -- maker and checker
   perform pg_temp.as_user(upay);
+  perform hr.ff_no_salary_due(ff_a, 'No salary due for the last month in this test');
   perform hr.submit_ff(ff_a);
   if pg_temp.denied(format('select hr.approve_ff(%s)', ff_a)) is not true then raise exception 'FAIL E9: payroll approved the settlement it prepared'; end if;
   if pg_temp.denied(format('select hr.calculate_ff(%s, 24000)', sep_a)) is not true then raise exception 'FAIL E10: a submitted settlement was recalculated'; end if;
@@ -504,6 +511,7 @@ begin
   select net into v from hr.full_final where id = ff_b;
   if v <> 1280200 then raise exception 'FAIL F3: net %', v; end if;
   perform pg_temp.as_user(uhr1);
+  perform hr.ff_no_salary_due(ff_b, 'No salary due for the last month in this test');
   perform hr.submit_ff(ff_b);
   if pg_temp.denied(format('select hr.approve_ff(%s)', ff_b)) is not true then raise exception 'FAIL F4: the submitter approved'; end if;
   perform pg_temp.as_user(upay);
@@ -601,7 +609,9 @@ begin
   perform pg_temp.as_user(upay);
   perform hr.queue_claims(o3, array[cx]::bigint[], v_m0);
   l5 := hr.request_loan(o3, p1, 'advance', 5000, 5, null);
+  perform pg_temp.as_user(uhr1);
   perform hr.sanction_loan(l5, 0, 5, 'reducing', v_m0, today);
+  perform pg_temp.as_user(upay);
   rid := hr.create_run(o3, v_m0);
   perform hr.calculate_run(rid);
   perform pg_temp.sup();

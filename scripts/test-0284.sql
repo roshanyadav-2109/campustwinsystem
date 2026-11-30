@@ -4,6 +4,12 @@
 -- Any failure raises 'FAIL ...'. Ends with a notice.
 begin;
 
+create or replace function pg_temp.dec(u uuid, jb bigint) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
+  perform hr.opening_decide(jb, true);
+end $$;
+grant execute on function pg_temp.dec(uuid, bigint) to public;
 create or replace function pg_temp.denied(p_sql text) returns boolean language plpgsql as $$
 begin
   execute p_sql;
@@ -16,7 +22,7 @@ grant execute on function pg_temp.denied(text) to public;
 
 do $$
 declare
-  ua uuid; ub uuid; uc uuid;
+  ua uuid; ub uuid; uc uuid; ud uuid;
   o1 uuid; o2 uuid; o3 uuid; sub1 text;
   e1 bigint; e2 bigint; e3 bigint; e4 bigint; e5 bigint; x2 bigint;
   cl bigint; el bigint; job bigint; j jsonb; n int; v numeric; w numeric;
@@ -27,20 +33,21 @@ begin
   select id into ua from auth.users order by created_at limit 1;
   select id into ub from auth.users where id <> ua order by created_at limit 1;
   select id into uc from auth.users where id not in (ua, ub) order by created_at limit 1;
-  if uc is null then raise exception 'SETUP: need three logins on this project'; end if;
+  select id into ud from auth.users where id not in (ua, ub, uc) order by created_at limit 1;
+  if ud is null then raise exception 'SETUP: need four logins on this project'; end if;
 
   insert into core.organisation (name, kind) values ('Sample — HR launch one', 'business') returning id into o1;
   insert into core.organisation (name, kind) values ('Sample — HR launch two', 'business') returning id into o2;
   insert into core.organisation (name, kind) values ('Sample — HR launch campus', 'school') returning id into o3;
   insert into core.subscription (org_id, product_code, status) values (o1, 'hr', 'active'), (o2, 'hr', 'active'), (o3, 'hr', 'active');
   insert into core.membership (org_id, user_id, role) values (o1, ua, 'owner'), (o2, uc, 'owner');
-  insert into hr.role_grant (org_id, user_id, role) values (o1, ua, 'hr_head'), (o1, ub, 'hr_exec'), (o1, uc, 'payroll');
+  insert into hr.role_grant (org_id, user_id, role) values (o1, ua, 'hr_head'), (o1, ub, 'hr_exec'), (o1, uc, 'payroll'), (o1, ud, 'hr_head');
   sub1 := 'sample-launch-' || substr(md5(random()::text), 1, 8);
   insert into hr.settings (org_id, brand_name, sub_address) values (o1, 'Sample Launch One', sub1), (o2, 'Sample Launch Two', null);
 
   insert into hr.leave_type (org_id, code, name, annual_quota, cycle_start_month, accrual) values (o1, 'CL', 'Casual leave', 12, 1, 'yearly') returning id into cl;
   insert into hr.leave_type (org_id, code, name, annual_quota, cycle_start_month, accrual) values (o1, 'EL', 'Earned leave', 12, 4, 'monthly') returning id into el;
-  insert into hr.employee (org_id, code, full_name, user_id, date_of_joining) values (o1, 'E1', 'Head Person', ua, '2020-06-01') returning id into e1;
+  insert into hr.employee (org_id, code, full_name, user_id, date_of_joining) values (o1, 'E1', 'Head Person', null, '2020-06-01') returning id into e1;
   insert into hr.employee (org_id, code, full_name, date_of_joining) values (o1, 'E2', 'Second Person', '2020-06-01') returning id into e2;
   insert into hr.employee (org_id, code, full_name, date_of_joining) values (o1, 'E3', 'Third Person', '2020-06-01') returning id into e3;
   insert into hr.employee (org_id, code, full_name, date_of_joining) values (o1, 'E4', 'Paid Already', '2020-06-01') returning id into e4;
@@ -70,7 +77,9 @@ begin
   if j::text not like '%no figures%' then raise exception 'FAIL: empty row %', j; end if;
   if jsonb_array_length(j -> 'errors') <> 7 then raise exception 'FAIL: expected 7 error rows %', j; end if;
   -- a check writes nothing
+  reset role;
   if exists (select 1 from hr.opening_balance where org_id = o1) then raise exception 'FAIL: check wrote rows'; end if;
+  set local role authenticated;
   if not hr.pay_access(o1, e1) then raise exception 'FAIL: head cannot see pay'; end if;
   if (select count(*) from hr.opening_leave_types(o1)) <> 2 then raise exception 'FAIL: leave types listed'; end if;
 
@@ -81,13 +90,22 @@ begin
     jsonb_build_object('_row', 3, 'code', 'NOPE', 'ytd_gross', '1000')));
   if (j ->> 'imported')::int <> 1 or (j ->> 'failed')::int <> 1 then raise exception 'FAIL: chunk counts %', j; end if;
   if (select status from hr.import_job where id = job) <> 'done' then raise exception 'FAIL: job not done'; end if;
+  -- 0294 (H3): nothing reaches the declaration or the leave ledger until a second HR Head approves; the importer cannot approve
+  reset role;
+  if exists (select 1 from hr.opening_balance where org_id = o1) or exists (select 1 from hr.tax_declaration where org_id = o1 and employee_id = e1 and prev_income > 0) then raise exception 'FAIL: figures applied before approval'; end if;
+  set local role authenticated;
+  if not pg_temp.denied(format('select hr.opening_decide(%s, true)', job)) then raise exception 'FAIL: the importer approved the file'; end if;
+  perform pg_temp.dec(ud, job);
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
 
   -- income and TDS land in the two columns payroll reads; nothing goes into the statutory ledger
   reset role;   -- 0282 (A9): the declaration table is read through logged functions only, so the test looks as the system
   if not exists (select 1 from hr.tax_declaration d where d.org_id = o1 and d.employee_id = e1 and d.fy_start = fy
                   and d.prev_income = 630000 and d.prev_tds = 15000) then raise exception 'FAIL: tax declaration not fed'; end if;
   set local role authenticated;
+  reset role;
   if not exists (select 1 from hr.opening_balance b where b.org_id = o1 and b.employee_id = e1 and b.ytd_gross = 480000 and b.ytd_pt = 1750 and b.prev_employer_income = 150000) then raise exception 'FAIL: opening row'; end if;
+  set local role authenticated;
   reset role;
   if exists (select 1 from hr.stat_ledger where org_id = o1) then raise exception 'FAIL: statutory ledger touched'; end if;
   set local role authenticated;
@@ -109,10 +127,14 @@ begin
   j := hr.opening_chunk(job, asof, jsonb_build_array(
     jsonb_build_object('_row', 2, 'code', 'E1', 'ytd_gross', '500000', 'ytd_tds', '10000', 'leave', jsonb_build_object('CL', '7'))));
   if (j ->> 'imported')::int <> 1 then raise exception 'FAIL: reimport %', j; end if;
+  perform pg_temp.dec(ud, job);
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   reset role;   -- 0282 (A9): the declaration table is read through logged functions only, so the test looks as the system
   if not exists (select 1 from hr.tax_declaration d where d.org_id = o1 and d.employee_id = e1 and d.fy_start = fy and d.prev_income = 500000 and d.prev_tds = 10000) then raise exception 'FAIL: reimport did not replace'; end if;
   set local role authenticated;
+  reset role;
   if (select count(*) from hr.opening_balance where org_id = o1 and employee_id = e1) <> 1 then raise exception 'FAIL: duplicate opening rows'; end if;
+  set local role authenticated;
   select remaining into v from hr.leave_balances(o1, e1) where code = 'CL';
   if v <> 7 then raise exception 'FAIL: leave reimport balance %', v; end if;
   select remaining into w from hr.leave_balances(o1, e1) where code = 'EL';
@@ -122,6 +144,8 @@ begin
   select count(*) into n from hr.leave_ledger where employee_id = e1;
   job := hr.opening_start(o1, 'same.csv', 1);
   perform hr.opening_chunk(job, asof, jsonb_build_array(jsonb_build_object('_row', 2, 'code', 'E1', 'leave', jsonb_build_object('CL', '7', 'EL', '3'))));
+  perform pg_temp.dec(ud, job);
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
   if (select count(*) from hr.leave_ledger where employee_id = e1) <> n then raise exception 'FAIL: same figures wrote ledger rows'; end if;
 
   -- the first month must be this tax year or next month
@@ -152,14 +176,14 @@ begin
     jsonb_build_object('_row', 2, 'code', 'E2', 'ytd_gross', '1000'),
     jsonb_build_object('_row', 3, 'code', 'E3', 'leave', jsonb_build_object('CL', '2'))));
   if j::text not like '%Only HR can import leave balances%' or (j ->> 'ok')::int <> 1 then raise exception 'FAIL: payroll leave import %', j; end if;
-  if (select count(*) from hr.opening_balance where org_id = o1) <> 1 then raise exception 'FAIL: payroll cannot read the opening rows'; end if;
+  if jsonb_array_length(hr.opening_list(o1) -> 'saved') <> 1 then raise exception 'FAIL: payroll cannot read the opening rows'; end if;
   reset role;
   -- an outsider and another organisation's owner cannot import into this one
   perform set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid(), 'role', 'authenticated')::text, true);
   set local role authenticated;
   if not pg_temp.denied(format('select hr.opening_check(%L, %L, ''[]''::jsonb)', o1, asof)) then raise exception 'FAIL: outsider checked'; end if;
   if not pg_temp.denied(format('select hr.opening_start(%L, ''x'', 1)', o1)) then raise exception 'FAIL: outsider started'; end if;
-  if (select count(*) from hr.opening_balance) <> 0 then raise exception 'FAIL: outsider reads opening rows'; end if;
+  if not pg_temp.denied('select count(*) from hr.opening_balance') or jsonb_array_length(hr.opening_list(o1) -> 'saved') <> 0 then raise exception 'FAIL: outsider reads opening rows'; end if;
   reset role;
 
   -- ============================================================ D. the CampusTwin copy (service role only)
@@ -233,7 +257,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
   set local role authenticated;     -- no role in this organisation
   select count(*) into n from hr.legacy_payslips(o3);
-  if n <> 0 or (select count(*) from hr.legacy_payslip) <> 0 then raise exception 'FAIL: outsider sees the archive'; end if;
+  if n <> 0 or has_table_privilege('authenticated', 'hr.legacy_payslip', 'select') then raise exception 'FAIL: outsider sees the archive'; end if;
   reset role;
 
   -- ============================================================ E. plans and status

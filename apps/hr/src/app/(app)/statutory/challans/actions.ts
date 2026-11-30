@@ -85,7 +85,7 @@ export async function prepareReceipt(challanId: number, contentType: string, siz
   const { data } = await ldb.rpc("challan_get", { p_challan: challanId });   // the database decides who may see it
   if (!data || data.void_at) return { error: "You cannot add a receipt to this challan." };
   const key = await sealKey(challanKey(org.id, challanId, contentType), userId);
-  return { key, url: await presignPut(key) };
+  return { key, url: await presignPut(key, contentType, size) };
 }
 
 export async function finishReceipt(input: { challanId: number; key: string; contentType: string; name: string }): Promise<ActionResult> {

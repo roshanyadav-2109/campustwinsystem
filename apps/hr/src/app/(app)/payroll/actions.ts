@@ -32,6 +32,19 @@ export async function calculateRun(_: ActionResult, f: FormData): Promise<Action
   const { data, error } = await loose(db).rpc("calculate_run", { p_run: intOrNull(str(f, "run")), p_from_id: intOrNull(str(f, "from")), p_to_id: intOrNull(str(f, "to")) });
   return error ? fail(error) : done(`Calculated ${data?.employees ?? 0} payslips.`);
 }
+// A big run is calculated in id ranges (each call stays well inside the database time limit); the page loops over the ranges and shows progress.
+export async function calculateRunRange(run: number, from: number | null, to: number | null): Promise<{ error?: string; employees?: number }> {
+  const { db } = await getCtx();
+  if (!Number.isInteger(run) || (from !== null && !Number.isInteger(from)) || (to !== null && !Number.isInteger(to))) return { error: "Check the run." };
+  const { data, error } = await loose(db).rpc("calculate_run", { p_run: run, p_from_id: from, p_to_id: to });
+  if (error) return { error: fr(error.message) };
+  return { employees: Number((data as { employees?: number } | null)?.employees ?? 0) };
+}
+export async function runRanges(run: number): Promise<[number | null, number | null][]> {
+  const { db } = await getCtx();
+  const { data } = await loose(db).rpc("run_ranges", { p_run: run, p_size: 250 });
+  return Array.isArray(data) ? (data as [number | null, number | null][]) : [];
+}
 export const submitRun = async (_: ActionResult, f: FormData) => call("submit_run", { p_run: intOrNull(str(f, "run")) }, "Submitted for approval.");
 export const approveRun = async (_: ActionResult, f: FormData) => call("approve_run", { p_run: intOrNull(str(f, "run")) }, "Run approved. Payslips are now visible to employees.");
 export const sendBackRun = async (_: ActionResult, f: FormData) => call("send_back_run", { p_run: intOrNull(str(f, "run")), p_note: str(f, "note") || null }, "Sent back.");

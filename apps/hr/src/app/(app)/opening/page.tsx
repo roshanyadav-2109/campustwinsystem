@@ -4,7 +4,8 @@ import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
 import { inr } from "@/lib/payroll";
-import { PageHeader, Section, Table, td, Empty, btnGhost } from "@/components/ui";
+import { PageHeader, Section, Table, td, Empty, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
+import { decideOpening } from "./actions";
 import { OpeningClient } from "@/components/opening/opening-client";
 
 export const metadata = { title: "Opening balances" };
@@ -22,12 +23,16 @@ export default async function OpeningBalances() {
 
   let rows: Row[] = [];
   let names = new Map<number, string>();
-  if (mayPay) {
-    const { data } = await lv.from("opening_balance").select("id, employee_id, as_of, ytd_gross, ytd_tds, prev_employer_income, prev_employer_tds")
-      .eq("org_id", ctx.org.id).order("id", { ascending: false }).limit(50);
-    rows = (data ?? []) as Row[];
+  type Pending = { id: number; file: string; rows: number; mine: boolean; at: string };
+  let pending: Pending[] = [];
+  let isHead = false;
+  const { data: list } = await lv.rpc("opening_list", { p_org: ctx.org.id });
+  if (list) {
+    const l = list as { pending: Pending[]; saved: Row[]; head: boolean };
+    rows = l.saved ?? [];
+    pending = l.pending ?? [];
+    isHead = !!l.head;
     if (rows.length) {
-      await lv.rpc("log_view", { p_org: ctx.org.id, p_entity: "opening balances", p_entity_id: null, p_label: "Opening balances" });
       const { data: emps } = await ctx.db.from("employee").select("id, code, full_name").in("id", rows.map((r) => r.employee_id));
       names = new Map((emps ?? []).map((e) => [e.id, `${e.code} ${e.full_name}`]));
     }
@@ -40,6 +45,25 @@ export default async function OpeningBalances() {
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <OpeningClient leaveTypes={(types ?? []) as { code: string; name: string }[]} mayPay={mayPay} mayLeave={mayLeave} />
+        <div className="space-y-4">
+        {pending.length > 0 && (
+          <Section title="Waiting for approval" desc="Nothing counts until a second HR Head applies the file">
+            <div className="space-y-2 px-1">
+              {pending.map((p) => (
+                <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
+                  <div><span className="text-cx-text">{p.file.replace(/^Opening balances:\s*/, "")}</span> <span className="text-cx-muted">{p.rows} people, {fmtDate(p.at)}</span></div>
+                  {isHead && !p.mine ? (
+                    <form action={decideOpening} className="flex gap-2">
+                      <input type="hidden" name="job" value={p.id} />
+                      <button name="decision" value="apply" className={btnPrimary}>Apply</button>
+                      <button name="decision" value="reject" className={btnDanger}>Throw away</button>
+                    </form>
+                  ) : <span className="text-cx-muted">{p.mine ? "You imported this: another HR Head must approve it" : "Waiting for the HR Head"}</span>}
+                </div>
+              ))}
+            </div>
+          </Section>
+        )}
         <Section title="Saved for pay and tax" desc="The latest 50" flush>
           {rows.length ? (
             <Table head={[{ label: "Employee" }, { label: "Salary so far", right: true }, { label: "Tax so far", right: true }]}>
@@ -53,6 +77,7 @@ export default async function OpeningBalances() {
             </Table>
           ) : <Empty>{mayPay ? "Nothing saved yet." : "Pay and tax figures are visible to payroll and the HR Head."}</Empty>}
         </Section>
+        </div>
       </div>
     </div>
   );

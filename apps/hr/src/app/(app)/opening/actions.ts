@@ -57,3 +57,14 @@ export async function openingChunk(job: number, asOf: string, rows: unknown): Pr
   revalidatePath("/opening");
   return data as { imported: number; failed: number; errors: OpeningErrors };
 }
+
+// A second HR Head applies (or throws away) a file another person imported. Nothing counts until then.
+export async function decideOpening(formData: FormData): Promise<void> {
+  const { db } = await getCtx();
+  const job = Number(formData.get("job"));
+  const apply = formData.get("decision") === "apply";
+  if (!Number.isInteger(job)) return;
+  const { error } = await loose(db).rpc("opening_decide", { p_job: job, p_apply: apply });
+  if (error) throw new Error(friendly(error.message));
+  revalidatePath("/opening");
+}

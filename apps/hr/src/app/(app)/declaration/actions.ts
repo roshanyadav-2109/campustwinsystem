@@ -20,7 +20,7 @@ export async function prepareProof(employeeId: number, contentType: string, size
   if (!DOC_TYPES.includes(contentType)) return { error: "Upload a PDF, Word file or image (JPEG, PNG, WebP)." };
   if (!Number.isFinite(size) || size <= 0 || size > DOC_MAX_BYTES) return { error: "A file can be up to 10 MB." };
   const key = documentKey(a.org.id, employeeId, contentType);
-  return { key, url: await presignPut(key) };
+  return { key, url: await presignPut(key, contentType, size) };
 }
 
 type Item = { code: string; amount: number; description: string; proof_key: string | null };

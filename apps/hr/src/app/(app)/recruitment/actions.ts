@@ -109,7 +109,7 @@ export async function prepareResume(applicationId: number, contentType: string, 
   if (!Number.isFinite(size) || size <= 0 || size > RESUME_MAX) return { error: "A resume can be up to 3 MB." };
   const key = await sealKey(resumeKey(org.id, contentType), userId);
   void applicationId;
-  return { key, url: await presignPut(key) };
+  return { key, url: await presignPut(key, contentType, size) };
 }
 
 export async function finishResume(input: { applicationId: number; key: string; contentType: string }): Promise<ActionResult> {

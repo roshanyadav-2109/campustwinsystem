@@ -51,6 +51,11 @@ function objectUrl(key: string): URL {
 // hr/<organisation>/<employee>/<random>.<ext>: one listable, deletable branch per person.
 export const documentKey = (org: string, employee: number, contentType: string) =>
   `hr/${org}/${employee}/${crypto.randomUUID()}.${EXT[contentType] ?? "bin"}`;
+// Expense receipts live in their own branch, apart from HR documents, so they can be listed and cleared on their own.
+export const claimKey = (org: string, employee: number, contentType: string) =>
+  `hr/${org}/claims/${employee}/${crypto.randomUUID()}.${EXT[contentType] ?? "bin"}`;
+export const claimKeyBelongs = (key: string, org: string, employee: number) =>
+  isSafeKey(key) && key.startsWith(`hr/${org}/claims/${employee}/`);
 export const keyBelongsTo = (key: string, org: string, employee: number) =>
   isSafeKey(key) && key.startsWith(`hr/${org}/${employee}/`);
 
@@ -95,10 +100,15 @@ export async function discardIssued(key: string | null | undefined, userId: stri
   return r.ok ? "" : " The uploaded file could not be cleared; tell your administrator.";
 }
 
-export async function presignPut(key: string, expiresSec = 300): Promise<string> {
+// The link is good for one PUT of this content type (the browser sends the same Content-Type) and, when
+// HR_R2_BIND_SIZE=1, of exactly this many bytes. The size is also checked after the upload (headObject).
+export async function presignPut(key: string, contentType?: string, size?: number, expiresSec = 300): Promise<string> {
   const u = objectUrl(key);
   u.searchParams.set("X-Amz-Expires", String(expiresSec));
-  return (await client().sign(u.toString(), { method: "PUT", aws: { signQuery: true } })).url;
+  const headers: Record<string, string> = {};
+  if (contentType) headers["Content-Type"] = contentType;
+  if (size && process.env.HR_R2_BIND_SIZE === "1") headers["Content-Length"] = String(Math.trunc(size));
+  return (await client().sign(u.toString(), { method: "PUT", headers, aws: { signQuery: true } })).url;
 }
 
 export async function presignGetNamed(key: string, filename: string, expiresSec = 120): Promise<string> {

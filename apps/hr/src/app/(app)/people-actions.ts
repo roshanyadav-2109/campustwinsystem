@@ -255,7 +255,7 @@ export async function prepareUpload(employeeId: number, contentType: string, siz
   if (!DOC_TYPES.includes(contentType)) return { error: "Upload a PDF, Word file or image (JPEG, PNG, WebP)." };
   if (!Number.isFinite(size) || size <= 0 || size > DOC_MAX_BYTES) return { error: "A file can be up to 10 MB." };
   const key = await sealKey(documentKey(org.id, employeeId, contentType), userId);
-  return { key, url: await presignPut(key) };
+  return { key, url: await presignPut(key, contentType, size) };
 }
 
 export async function finishUpload(input: {

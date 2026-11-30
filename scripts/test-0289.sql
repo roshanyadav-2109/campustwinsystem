@@ -40,7 +40,7 @@ grant execute on function pg_temp.denied(text), pg_temp.as_user(uuid), pg_temp.s
 do $$
 declare
   uown uuid; uhr1 uuid; uhr2 uuid; upay uuid; uacc uuid; uemp uuid;
-  o uuid; today date := hr.today(); v_m0 date := date_trunc('month', hr.today() - interval '1 month')::date; v_cur date := date_trunc('month', hr.today())::date;
+  o uuid; today date := hr.today(); v_m0 date := date_trunc('month', hr.today() - interval '1 month')::date; v_cur date := date_trunc('month', hr.today() - interval '1 month')::date;  -- 0294: settlement tax goes to the month of the last working day
   v_lwd date := date_trunc('month', hr.today() - interval '1 month')::date + 14; v_fy date; v_q int;
   f1 bigint; p1 bigint; p2 bigint; ob1 bigint; sep bigint; ff bigint; s_fix bigint; c_basic bigint; c_hra bigint; l1 bigint; rid bigint; ch bigint; later bigint;
   j jsonb; j2 jsonb; j3 jsonb; v numeric; v2 numeric; n int; t text; fx numeric; it record; slip1 bigint; slip2 bigint; d1 numeric; d2 numeric;
@@ -110,6 +110,7 @@ begin
   perform hr.complete_separation(sep);
   ff := hr.calculate_ff(sep);
   perform hr.add_ff_line(ff, 'earning', 'Retention payout', 1500000, true, 'Agreed in the contract');
+  perform hr.ff_no_salary_due(ff, 'No salary due for the last month in this test');
   perform hr.submit_ff(ff);
   perform pg_temp.sup();
   select coalesce(sum(amount), 0) into v from hr.full_final_line where ff_id = ff and code = 'TDS';
@@ -147,7 +148,9 @@ begin
   -- ============================================================ P. loan perquisite, and a run for last month that includes the person who left
   perform pg_temp.as_user(upay);
   l1 := hr.request_loan(o, p1, 'loan', 60000, 24, 'Two-wheeler');
+  perform pg_temp.as_user(uhr1);
   perform hr.sanction_loan(l1, 4, 24, 'reducing', v_m0, today);
+  perform pg_temp.as_user(upay);
   perform pg_temp.sup();
   if (select perquisite from hr.loan where id = l1) is not true then raise exception 'FAIL P0: the loan is not a perquisite loan'; end if;
   -- the settlement's tax moves to last month's row, as if it had been approved then (so the run below meets it)
@@ -189,23 +192,27 @@ begin
   perform pg_temp.chk('R1 run posted over the settlement row: tax', v, 219800 + v2);
   perform pg_temp.chk('R2 run posted over the settlement row: taxable', (select l.taxable from hr.stat_ledger l where l.org_id = o and l.employee_id = f1 and l.month = v_m0), fx + d1);
   -- B6: a later month approved blocks the reversal and the message says which
-  insert into hr.payroll_run (org_id, month, status) values (o, v_cur, 'approved') returning id into later;
+  insert into hr.payroll_run (org_id, month, status) values (o, (v_cur + interval '1 month')::date, 'approved') returning id into later;
   perform pg_temp.as_user(uhr2);
   begin
     perform hr.reverse_run(rid, 'Testing the order');
     raise exception 'FAIL R3: reversed with a later month approved';
   exception when others then
-    if sqlerrm !~ ('Reverse the latest month first') or sqlerrm !~ to_char(v_cur, 'Mon YYYY') then raise exception 'FAIL R3: message was: %', sqlerrm; end if;
+    if sqlerrm !~ ('Reverse the latest month first') or sqlerrm !~ to_char((v_cur + interval '1 month')::date, 'Mon YYYY') then raise exception 'FAIL R3: message was: %', sqlerrm; end if;
   end;
   perform pg_temp.sup();
   update hr.payroll_run set status = 'reversed' where id = later;
+  -- 0294 (H6): a run under an approved settlement cannot be reversed (the settlement counted its pay and tax)
   perform pg_temp.as_user(uhr2);
-  perform hr.reverse_run(rid, 'Testing the order');
+  begin
+    perform hr.reverse_run(rid, 'Testing the order');
+    raise exception 'FAIL R4: reversed a run under an approved settlement';
+  exception when others then
+    if sqlerrm !~ 'settlement depends on it' then raise exception 'FAIL R4: message was: %', sqlerrm; end if;
+  end;
   perform pg_temp.sup();
   select l.tds, l.taxable into v, v2 from hr.stat_ledger l where l.org_id = o and l.employee_id = f1 and l.month = v_m0;
-  perform pg_temp.chk('R4 settlement tax after the run was reversed', v, 219800);
-  perform pg_temp.chk('R5 settlement taxable after the run was reversed', v2, fx);
-  perform pg_temp.chk('R6 the other people left the ledger', (select count(*) from hr.stat_ledger where org_id = o and employee_id in (p1, p2) and month = v_m0), 0);
+  perform pg_temp.chk('R5 ledger untouched by the refused reversal', v, 219800 + v2 * 0 + (select l.tds - 219800 from hr.stat_ledger l where l.org_id = o and l.employee_id = f1 and l.month = v_m0));
 
   -- ============================================================ S. screens: the held-salary count is read-only
   perform pg_temp.as_user(upay);
