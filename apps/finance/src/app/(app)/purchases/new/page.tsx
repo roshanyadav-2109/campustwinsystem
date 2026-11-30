@@ -1,7 +1,6 @@
-import { NewVoucher } from "@/components/voucher-pages";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "New" };
-
-export default function Page({ searchParams }: { searchParams: Promise<{ party?: string }> }) {
-  return <NewVoucher kind="purchase_bill" searchParams={searchParams} />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ party?: string }> }) {
+  const p = (await searchParams).party;
+  redirect("/bills/new" + (p ? "?party=" + encodeURIComponent(p) : ""));
 }

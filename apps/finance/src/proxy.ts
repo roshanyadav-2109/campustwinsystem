@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { maybePending, passkeyDone } from "@/lib/auth/gate";
+import { maybePending } from "@/lib/auth/gate";
 import { DEVICE_COOKIE, DEVICE_OK_COOKIE, KEY_RE, NAME_PATH, newDeviceKey, deviceHash, makeDeviceOk, deviceOkValid, parseUa } from "@/lib/device";
 
 // Next 16 `proxy` (formerly middleware): refreshes the session cookie on every
@@ -84,7 +84,7 @@ async function inner(request: NextRequest, devKey: string) {
     return NextResponse.redirect(new URL("/home", request.url));
   }
   // A password session must pass its second step before any page, action or route opens (server code checks again).
-  if (signedIn && !isPublic && !SECOND_STEP.some((p) => path === p) && maybePending(data?.claims as never) && !(await passkeyDone(data?.claims?.session_id as string | undefined))) {
+  if (signedIn && !isPublic && !SECOND_STEP.some((p) => path === p) && maybePending(data?.claims as never)) {
     const url = request.nextUrl.clone();
     url.pathname = "/verify-2step";
     url.search = "";

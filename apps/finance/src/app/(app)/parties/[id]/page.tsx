@@ -28,8 +28,8 @@ export default async function PartyPage({ params }: { params: Promise<{ id: stri
   return (
     <div>
       <PageHeader title={p.name} sub={run === 0 ? "Settled" : run > 0 ? `Owes you ${inr(run)}` : `You owe ${inr(-run)}`}>
-        {canWrite && (p.kind !== "vendor") && <Link href={`/sales/new?party=${id}`} className={btnPrimary}>New invoice</Link>}
-        {canWrite && (p.kind !== "customer") && <Link href={`/purchases/new?party=${id}`} className={btnGhost}>New bill</Link>}
+        {canWrite && (p.kind !== "vendor") && <Link href={`/invoices/new?party=${id}`} className={btnPrimary}>New invoice</Link>}
+        {canWrite && (p.kind !== "customer") && <Link href={`/bills/new?party=${id}`} className={btnGhost}>New bill</Link>}
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Section title="Statement" desc="Every entry with this customer or vendor" flush>

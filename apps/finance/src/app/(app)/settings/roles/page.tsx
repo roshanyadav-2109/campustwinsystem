@@ -33,7 +33,7 @@ export default async function Roles() {
                 <tr key={r.user_id + r.role}>
                   <td className={td}>
                     <span className="text-cx-text">{r.name}</span><span className="block text-[12.5px] text-cx-muted">{r.email}</span>
-                    {r.user_id !== ctx.userId && s && r.role !== "owner" && <PersonAccess userId={r.user_id} hasPassword={s.has_password} steps={s.totp + s.passkeys} viaProvider={s.via_provider} />}
+                    {r.user_id !== ctx.userId && s && r.role !== "owner" && <PersonAccess userId={r.user_id} hasPassword={s.has_password} steps={s.totp} viaProvider={s.via_provider} />}
                   </td>
                   <td className={td}>{roleLabel(r.role)}</td>
                   <td className={td}>{fmtDate(r.granted_at.slice(0, 10))}</td>

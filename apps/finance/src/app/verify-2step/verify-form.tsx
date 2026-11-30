@@ -1,10 +1,9 @@
 "use client";
 import { useState } from "react";
-import { startAuthentication } from "@simplewebauthn/browser";
-import { passkeyAuthOptions, passkeyAuthVerify, totpVerify, backupUse } from "@/lib/auth/actions";
-import { inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { totpVerify, backupUse } from "@/lib/auth/actions";
+import { inputCls, labelCls, btnPrimary } from "@/components/ui";
 
-export function VerifyForm({ next, passkeys, totp }: { next: string; passkeys: number; totp: number }) {
+export function VerifyForm({ next, totp }: { next: string; totp: number }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"main" | "backup">("main");
@@ -13,15 +12,6 @@ export function VerifyForm({ next, passkeys, totp }: { next: string; passkeys: n
     const r = await p;
     if (r.error) { setBusy(false); setError(r.error); return; }
     if (r.go) window.location.assign(r.go);
-  }
-  async function usePasskey() {
-    setBusy(true); setError(null);
-    const o = await passkeyAuthOptions();
-    if (o.error || !o.options) { setBusy(false); return setError(o.error ?? "Could not start."); }
-    let resp;
-    try { resp = await startAuthentication({ optionsJSON: o.options as Parameters<typeof startAuthentication>[0]["optionsJSON"] }); }
-    catch { setBusy(false); return setError("The passkey was not used. Try again, or use another way."); }
-    await go(passkeyAuthVerify(resp, next));
   }
   async function onCode(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,17 +22,13 @@ export function VerifyForm({ next, passkeys, totp }: { next: string; passkeys: n
 
   return (
     <div className="space-y-4">
-      {passkeys > 0 && mode === "main" && (
-        <button type="button" onClick={usePasskey} disabled={busy} className={`${btnPrimary} w-full`}>{busy ? "Waiting" : "Use your passkey"}</button>
-      )}
       {(totp > 0 || mode === "backup") && (
         <form onSubmit={onCode} className="space-y-3">
-          {passkeys > 0 && mode === "main" && <p className="text-center text-[12px] text-cx-faint">or</p>}
           <div>
             <label htmlFor="code" className={labelCls}>{mode === "backup" ? "Backup code" : "Code from your authenticator app"}</label>
             <input id="code" name="code" autoComplete="one-time-code" inputMode={mode === "backup" ? "text" : "numeric"} required className={inputCls} />
           </div>
-          <button type="submit" disabled={busy} className={`${mode === "backup" || passkeys === 0 ? btnPrimary : btnGhost} w-full`}>{busy ? "Checking" : mode === "backup" ? "Use backup code" : "Continue"}</button>
+          <button type="submit" disabled={busy} className={`${btnPrimary} w-full`}>{busy ? "Checking" : mode === "backup" ? "Use backup code" : "Continue"}</button>
         </form>
       )}
       {error && <p role="alert" className="text-[13px] text-cx-bad">{error}</p>}

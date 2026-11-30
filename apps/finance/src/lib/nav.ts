@@ -18,9 +18,7 @@ export const GROUP_ORDER: NavGroup[] = ["Money in", "Money out", "Books", "Fees"
 const books = (c: Ctx) => c.setUp && c.hasAny(["finance_head", "accountant", "approver", "auditor", "viewer"]);
 
 const coreNav: NavEntry[] = [
-  { href: "/sales", icon: "exams", label: "Invoices", group: "Money in", show: books },
   { href: "/receipts", icon: "admissions", label: "Receipts", group: "Money in", show: books },
-  { href: "/purchases", icon: "fees", label: "Bills", group: "Money out", show: books },
   { href: "/payments", icon: "sign-out", label: "Payments", group: "Money out", show: books },
   { href: "/journal", icon: "classes", label: "Journal entries", group: "Books", show: books },
   { href: "/parties", icon: "team", label: "Customers and vendors", group: "Books", show: books },

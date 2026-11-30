@@ -36,7 +36,7 @@ export const KIND_LABEL: Record<string, string> = {
   contra: "Contra", credit_note: "Credit note", debit_note: "Debit note", opening: "Opening balances", closing: "Year close",
 };
 export const KIND_PATH: Record<string, string> = {
-  sales_invoice: "/sales", purchase_bill: "/purchases", receipt: "/receipts", payment: "/payments", journal: "/journal",
+  sales_invoice: "/invoices", purchase_bill: "/bills", receipt: "/receipts", payment: "/payments", journal: "/journal",
   contra: "/contra", credit_note: "/notes", debit_note: "/notes", opening: "/opening", closing: "/year-close",
 };
 export const ROOT_LABEL: Record<string, string> = {

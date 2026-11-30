@@ -49,7 +49,7 @@ export default async function Home() {
   return (
     <div>
       <PageHeader title="Home" sub={`Financial year ${fy.label}`}>
-        {canWrite && <Link href="/sales/new" className={btnPrimary}>New invoice</Link>}
+        {canWrite && <Link href="/invoices/new" className={btnPrimary}>New invoice</Link>}
         {canWrite && <Link href="/receipts/new" className={btnGhost}>Record a receipt</Link>}
       </PageHeader>
 
@@ -91,7 +91,7 @@ export default async function Home() {
           {overdue.length > 0 && (
             <div className="border-t border-cx-line px-5 py-3">
               <Status tone="warn">{overdue.length} invoice{overdue.length === 1 ? " is" : "s are"} past due</Status>
-              <div className="mt-1"><Link href="/sales?show=overdue" className={linkCls}>See overdue invoices</Link></div>
+              <div className="mt-1"><Link href="/invoices" className={linkCls}>See overdue invoices</Link></div>
             </div>
           )}
         </Section>

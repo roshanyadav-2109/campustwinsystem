@@ -1,12 +1,9 @@
 "use server";
 import { headers } from "next/headers";
-import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse } from "@simplewebauthn/server";
-import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import { createClient } from "@/lib/supabase";
 import { adminAuth, coreService } from "@/lib/auth/service";
 import { isPending, safeNext, type Claims } from "@/lib/auth/gate";
 import { passwordProblem } from "@/lib/auth/password";
-import { RP_NAME, rp, saveChallenge, takeChallenge } from "@/lib/auth/webauthn";
 
 // Every step of password sign-in and the second step. Each action works out who is signed in itself (never from
 // what the browser sends), counts wrong tries in core.auth_throttle, and returns plain data (no redirects).
@@ -36,14 +33,14 @@ async function me() {
 }
 async function methods(userId: string) {
   const { data } = await coreService().rpc("second_step_methods", { p_user: userId });
-  const m = (data ?? {}) as { totp?: number; passkeys?: number; codes?: number };
-  return { totp: Number(m.totp ?? 0), passkeys: Number(m.passkeys ?? 0), codes: Number(m.codes ?? 0) };
+  const m = (data ?? {}) as { totp?: number; codes?: number };
+  return { totp: Number(m.totp ?? 0), codes: Number(m.codes ?? 0) };
 }
 // Adding a second step is allowed when nothing is set up yet, or once this session has passed one.
 async function mayEnrol(w: Who) {
   const m = await methods(w.userId);
   const pending = await isPending(w.claims);
-  return { m, ok: !pending || m.totp + m.passkeys === 0 };
+  return { m, ok: !pending || m.totp === 0 };
 }
 // Backup codes are issued with the first second step (the database needs a session that passed one).
 async function issueCodes(w: Who, m: { codes: number }): Promise<string[]> {
@@ -69,83 +66,6 @@ export async function signInPassword(_: Result | null, form: FormData): Promise<
   }
   await clear(keys[0]);
   return { go: `/verify-2step?next=${encodeURIComponent(next)}` };
-}
-
-// ---------------------------------------------------------------- passkey: register
-export async function passkeyRegisterOptions(): Promise<Result> {
-  const w = await me(); if (!w) return err("Sign in again.");
-  if (!(await mayEnrol(w)).ok) return err("Use one of your existing second steps first.");
-  const { id } = await rp();
-  const { data: have } = await coreService().from("passkey").select("credential_id, transports").eq("user_id", w.userId);
-  const options = await generateRegistrationOptions({
-    rpName: RP_NAME, rpID: id, userName: w.email ?? w.userId, userDisplayName: w.email ?? "Eternity user",
-    userID: new TextEncoder().encode(w.userId), attestationType: "none",
-    excludeCredentials: (have ?? []).map((k) => ({ id: k.credential_id as string, transports: (k.transports ?? undefined) as string[] | undefined })),
-    authenticatorSelection: { residentKey: "preferred", userVerification: "preferred" },
-  });
-  await saveChallenge("reg", w.userId, options.challenge);
-  return { options };
-}
-
-export async function passkeyRegisterVerify(response: RegistrationResponseJSON): Promise<Result> {
-  const w = await me(); if (!w) return err("Sign in again.");
-  const { m, ok } = await mayEnrol(w); if (!ok) return err("Use one of your existing second steps first.");
-  const challenge = await takeChallenge("reg", w.userId);
-  if (!challenge) return err("That took too long. Start again.");
-  const { id, origin } = await rp();
-  let info;
-  try { info = await verifyRegistrationResponse({ response, expectedChallenge: challenge, expectedOrigin: origin, expectedRPID: id, requireUserVerification: false }); }
-  catch { return err("The passkey could not be checked. Try again."); }
-  if (!info.verified || !info.registrationInfo) return err("The passkey could not be checked. Try again.");
-  const c = info.registrationInfo.credential;
-  const svc = coreService();
-  const { error } = await svc.from("passkey").insert({
-    user_id: w.userId, credential_id: c.id, public_key: Buffer.from(c.publicKey).toString("base64url"), counter: c.counter,
-    transports: c.transports ?? [], device_type: info.registrationInfo.credentialDeviceType, backed_up: info.registrationInfo.credentialBackedUp,
-    name: "Passkey " + new Date().toISOString().slice(0, 10),
-  });
-  if (error) return err("This passkey is already saved. Try another one.");
-  await svc.rpc("second_step_mark", { p_session: w.claims?.session_id, p_user: w.userId, p_method: "passkey" });
-  return { codes: await issueCodes(w, m) };
-}
-
-// ---------------------------------------------------------------- passkey: use
-export async function passkeyAuthOptions(): Promise<Result> {
-  const w = await me(); if (!w) return err("Sign in again.");
-  const s = await lockedFor(`pk:${w.userId}`); if (s > 0) return tooMany(s);
-  const { data: have } = await coreService().from("passkey").select("credential_id, transports").eq("user_id", w.userId);
-  if (!have?.length) return err("No passkey is saved for this login.");
-  const { id } = await rp();
-  const options = await generateAuthenticationOptions({
-    rpID: id, userVerification: "preferred",
-    allowCredentials: have.map((k) => ({ id: k.credential_id as string, transports: (k.transports ?? undefined) as never })),
-  });
-  await saveChallenge("auth", w.userId, options.challenge);
-  return { options };
-}
-
-export async function passkeyAuthVerify(response: AuthenticationResponseJSON, next: string): Promise<Result> {
-  const w = await me(); if (!w) return err("Sign in again.");
-  const key = `pk:${w.userId}`;
-  const s = await lockedFor(key); if (s > 0) return tooMany(s);
-  const challenge = await takeChallenge("auth", w.userId);
-  if (!challenge) return err("That took too long. Try again.");
-  const svc = coreService();
-  const { data: k } = await svc.from("passkey").select("id, credential_id, public_key, counter, transports").eq("user_id", w.userId).eq("credential_id", response.id).maybeSingle();
-  if (!k) { await fail(key); return err("That passkey is not saved for this login."); }
-  const { id, origin } = await rp();
-  try {
-    const v = await verifyAuthenticationResponse({
-      response, expectedChallenge: challenge, expectedOrigin: origin, expectedRPID: id, requireUserVerification: false,
-      credential: { id: k.credential_id as string, publicKey: new Uint8Array(Buffer.from(k.public_key as string, "base64url")), counter: Number(k.counter), transports: (k.transports ?? undefined) as never },
-    });
-    if (!v.verified) throw new Error("not verified");
-    await svc.from("passkey").update({ counter: v.authenticationInfo.newCounter, last_used_at: new Date().toISOString() }).eq("id", k.id);
-  } catch { await fail(key); return err("The passkey did not check out. Try again."); }
-  const { data: marked } = await svc.rpc("second_step_mark", { p_session: w.claims?.session_id, p_user: w.userId, p_method: "passkey" });
-  if (!marked) return err("Sign in again.");
-  await clear(key);
-  return { go: safeNext(next) };
 }
 
 // ---------------------------------------------------------------- authenticator app
@@ -186,7 +106,7 @@ export async function totpVerify(code: string, next: string): Promise<Result> {
 }
 
 // ---------------------------------------------------------------- backup code: lost device
-// A good code removes the person's authenticators and passkeys (core.mfa_reset), so they set up again at once.
+// A good code removes the person's authenticators (core.mfa_reset), so they set up again at once.
 export async function backupUse(code: string): Promise<Result> {
   const w = await me(); if (!w) return err("Sign in again.");
   if (code.length > 40) return err("That code did not work.");

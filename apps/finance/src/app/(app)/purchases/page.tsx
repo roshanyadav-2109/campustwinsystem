@@ -1,7 +1,7 @@
-import { VoucherList } from "@/components/voucher-pages";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Bills" };
-
-export default function Page({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; page?: string; show?: string }> }) {
-  return <VoucherList kind="purchase_bill" searchParams={searchParams} />;
+// Replaced by bills (with GST and TDS); old links and bookmarks land there.
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const q = new URLSearchParams(Object.entries(await searchParams).flatMap(([k, v]) => (v ? [[k, v]] : [])));
+  redirect("/bills" + (q.size ? "?" + q : ""));
 }
