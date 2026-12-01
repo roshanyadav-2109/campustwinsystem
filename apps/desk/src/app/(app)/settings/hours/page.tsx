@@ -1,0 +1,64 @@
+import { requireAdmin } from "@/lib/context";
+import { loose } from "@/lib/loose";
+import { DAYS, weeklyText, type Weekly } from "@/lib/sla";
+import { Section, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
+import { ActionForm, Submit } from "@/components/action-form";
+import { SlaTabs } from "@/components/sla-tabs";
+import { saveHours, deleteHours } from "../sla/actions";
+
+export const metadata = { title: "Working hours" };
+export const dynamic = "force-dynamic";
+
+type Hours = { id: number; name: string; weekly: Weekly; timezone: string };
+const DEFAULT: Weekly = { mon: [["09:00", "17:00"]], tue: [["09:00", "17:00"]], wed: [["09:00", "17:00"]], thu: [["09:00", "17:00"]], fri: [["09:00", "17:00"]], sat: [["09:00", "13:00"]] };
+
+export default async function Hours() {
+  const { db, org } = await requireAdmin();
+  const { data } = await loose(db).from("business_hours").select("id, name, weekly, timezone").eq("org_id", org.id).order("name");
+  const list = (data ?? []) as Hours[];
+  return (
+    <div>
+      <SlaTabs />
+      <p className="mb-4 max-w-3xl text-[13.5px] text-cx-text-2">Working hours decide when a policy&apos;s clock runs. Outside these hours, and on holidays, the clock stands still. One calendar can serve every policy, or give a team its own.</p>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {list.map((h) => (
+          <Section key={h.id} title={h.name} desc={weeklyText(h.weekly)}>
+            <HoursForm h={h} />
+            <div className="mt-2"><ActionForm action={deleteHours}><input type="hidden" name="id" value={h.id} /><Submit className={btnQuiet}>Remove calendar</Submit></ActionForm></div>
+          </Section>
+        ))}
+        <Section title="New calendar"><HoursForm /></Section>
+      </div>
+    </div>
+  );
+}
+
+function HoursForm({ h }: { h?: Hours }) {
+  const w = h?.weekly ?? DEFAULT, k = h?.id ?? "new";
+  return (
+    <ActionForm action={saveHours} reset={!h} className="space-y-3">
+      {h && <input type="hidden" name="id" value={h.id} />}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div><label className={labelCls} htmlFor={`hn${k}`}>Name</label><input id={`hn${k}`} name="name" required maxLength={80} defaultValue={h?.name ?? ""} placeholder="Office hours" className={inputCls} /></div>
+        <div><label className={labelCls} htmlFor={`tz${k}`}>Time zone</label><input id={`tz${k}`} name="timezone" defaultValue={h?.timezone ?? "Asia/Kolkata"} className={inputCls} /></div>
+      </div>
+      <table className="w-full text-[13.5px]">
+        <thead><tr className="text-left text-[12.5px] text-cx-muted"><th className="py-1 font-medium">Day</th><th className="py-1 font-medium">Open</th><th className="py-1 font-medium">From</th><th className="py-1 font-medium">To</th></tr></thead>
+        <tbody>
+          {DAYS.map(([d, label]) => {
+            const win = w[d]?.[0];
+            return (
+              <tr key={d}>
+                <td className="py-1 text-cx-text">{label}</td>
+                <td className="py-1"><label className="sr-only" htmlFor={`on${d}${k}`}>{label} is a working day</label><input id={`on${d}${k}`} type="checkbox" name={`on_${d}`} value="1" defaultChecked={!!win} className="h-4 w-4 accent-cx-text" /></td>
+                <td className="py-1 pr-2"><label className="sr-only" htmlFor={`f${d}${k}`}>{label} from</label><input id={`f${d}${k}`} type="time" name={`from_${d}`} defaultValue={win?.[0] ?? "09:00"} className={inputCls} /></td>
+                <td className="py-1"><label className="sr-only" htmlFor={`t${d}${k}`}>{label} to</label><input id={`t${d}${k}`} type="time" name={`to_${d}`} defaultValue={win?.[1] ?? "17:00"} className={inputCls} /></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <Submit className={h ? btnGhost : btnPrimary}>{h ? "Save hours" : "Add calendar"}</Submit>
+    </ActionForm>
+  );
+}

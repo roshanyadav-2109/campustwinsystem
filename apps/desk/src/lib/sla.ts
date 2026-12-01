@@ -1,0 +1,55 @@
+// Service levels: wording and small helpers shared by the SLA settings pages, notifications and reports (package C).
+export const DAYS = [["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"], ["fri", "Friday"], ["sat", "Saturday"], ["sun", "Sunday"]] as const;
+export type Weekly = Partial<Record<(typeof DAYS)[number][0], [string, string][]>>;
+
+export const PAUSE_STATUSES: [string, string][] = [["waiting", "Waiting for requester"], ["on_hold", "On hold"]];
+export const PRIORITY_LABEL: Record<string, string> = { low: "Low", normal: "Normal", high: "High", urgent: "Urgent" };
+
+export const NOTIFICATION_TEXT: Record<string, string> = {
+  respond_breached: "No first reply in time",
+  resolve_breached: "Not resolved in time",
+  escalated: "Escalated to you",
+  low_csat: "Low satisfaction rating",
+  assigned: "Assigned to you",
+  new_in_queue: "New request in your team's queue",
+  requester_replied: "The requester replied",
+  watched_reply: "A request you follow has a reply",
+  mentioned: "You were mentioned",
+  stage_overdue: "A case stage is overdue",
+};
+export const notificationText = (kind: string) => NOTIFICATION_TEXT[kind] ?? kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+// Minutes as people say them: "45 min", "6 h", "3 days". (Working time when the policy has a calendar.)
+export function minutesText(m: number | null | undefined): string {
+  if (m === null || m === undefined) return "";
+  if (m < 90) return `${m} min`;
+  if (m < 60 * 48) return `${Math.round((m / 60) * 10) / 10} h`;
+  return `${Math.round((m / 1440) * 10) / 10} days`;
+}
+
+export function weeklyText(w: Weekly | null | undefined): string {
+  if (!w) return "";
+  const on = DAYS.filter(([k]) => (w[k] ?? []).length > 0);
+  if (!on.length) return "No working days";
+  return on.map(([k, label]) => `${label.slice(0, 3)} ${(w[k] ?? []).map(([a, b]) => `${a}-${b}`).join(", ")}`).join(" · ");
+}
+
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const validTime = (s: string) => HM.test(s);
+
+// One "YYYY-MM-DD,Name" per line (a spreadsheet's CSV pasted in). Returns rows and the lines that could not be read.
+export function parseHolidays(text: string): { rows: { day: string; name: string }[]; bad: string[] } {
+  const rows: { day: string; name: string }[] = [], bad: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = /^(\d{4}-\d{2}-\d{2})\s*[,;\t]\s*(.{1,120})$/.exec(line) ?? /^(\d{2})[/-](\d{2})[/-](\d{4})\s*[,;\t]\s*(.{1,120})$/.exec(line);
+    if (!m) { if (!/^date\b/i.test(line)) bad.push(line); continue; }
+    const day = m.length === 3 ? m[1] : `${m[3]}-${m[2]}-${m[1]}`;
+    const name = (m.length === 3 ? m[2] : m[4]).replace(/^"|"$/g, "").trim();
+    const d = new Date(day + "T00:00:00Z");
+    if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== day || !name) { bad.push(line); continue; }
+    rows.push({ day, name });
+  }
+  return { rows, bad };
+}

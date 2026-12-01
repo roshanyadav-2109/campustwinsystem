@@ -1,0 +1,67 @@
+import { requireAdmin } from "@/lib/context";
+import { loose } from "@/lib/loose";
+import { fmtDate } from "@/lib/format";
+import { Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
+import { ActionForm, Submit } from "@/components/action-form";
+import { SlaTabs } from "@/components/sla-tabs";
+import { addHoliday, importHolidays, deleteHoliday } from "../sla/actions";
+
+export const metadata = { title: "Holidays" };
+export const dynamic = "force-dynamic";
+
+type Holiday = { id: number; day: string; name: string; business_hours_id: number | null };
+
+export default async function Holidays() {
+  const { db, org } = await requireAdmin();
+  const l = loose(db);
+  const [h, c] = await Promise.all([
+    l.from("holiday").select("id, day, name, business_hours_id").eq("org_id", org.id).order("day").limit(500),
+    l.from("business_hours").select("id, name").eq("org_id", org.id).order("name"),
+  ]);
+  const list = (h.data ?? []) as Holiday[];
+  const cals = (c.data ?? []) as { id: number; name: string }[];
+  const calName = (id: number | null) => (id === null ? "Every calendar" : cals.find((x) => x.id === id)?.name ?? "");
+  const CalPick = ({ id }: { id: string }) => (
+    <div><label className={labelCls} htmlFor={id}>Applies to</label>
+      <select id={id} name="business_hours_id" className={inputCls}><option value="">Every calendar</option>{cals.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+  );
+  return (
+    <div>
+      <SlaTabs />
+      <p className="mb-4 max-w-3xl text-[13.5px] text-cx-text-2">On a holiday the clock stands still for every policy that counts working hours. Policies that count round the clock are not affected.</p>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <Section title="Holidays" flush>
+          {list.length ? (
+            <Table head={[{ label: "Date" }, { label: "Holiday" }, { label: "Applies to" }, { label: "" }]}>
+              {list.map((r) => (
+                <tr key={r.id}>
+                  <td className={`${td} whitespace-nowrap`}>{fmtDate(r.day + "T12:00:00+05:30")}</td>
+                  <td className={td}>{r.name}</td>
+                  <td className={td}>{calName(r.business_hours_id)}</td>
+                  <td className={`${td} text-right`}><ActionForm action={deleteHoliday}><input type="hidden" name="id" value={r.id} /><Submit className={btnQuiet}>Remove</Submit></ActionForm></td>
+                </tr>
+              ))}
+            </Table>
+          ) : <Empty>No holidays listed.</Empty>}
+        </Section>
+        <div className="space-y-4">
+          <Section title="Add a holiday">
+            <ActionForm action={addHoliday} reset className="space-y-3">
+              <div><label className={labelCls} htmlFor="hd">Date</label><input id="hd" name="day" type="date" required className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="hname">Name</label><input id="hname" name="name" required maxLength={120} className={inputCls} /></div>
+              <CalPick id="hcal" />
+              <Submit className={btnPrimary}>Add</Submit>
+            </ActionForm>
+          </Section>
+          <Section title="Paste a list" desc="One per line: 2026-01-26, Republic Day (or 26/01/2026, Republic Day)">
+            <ActionForm action={importHolidays} reset className="space-y-3">
+              <textarea name="list" rows={6} required className={inputCls} aria-label="Holiday list" />
+              <CalPick id="hcal2" />
+              <Submit className={btnGhost}>Import</Submit>
+            </ActionForm>
+          </Section>
+        </div>
+      </div>
+    </div>
+  );
+}
