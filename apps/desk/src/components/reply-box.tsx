@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { ActionForm, Submit, type ActionResult } from "@/components/action-form";
 import { AttachmentPicker } from "@/components/attachment-picker";
 import { inputCls, btnPrimary, btnGhost } from "@/components/ui";
+import { ArticlePicker } from "@/components/article-picker";
 
 type Presign = Parameters<typeof AttachmentPicker>[0]["presign"];
 type Action = (prev: ActionResult, form: FormData) => Promise<ActionResult>;
@@ -36,6 +37,7 @@ export function ReplyBox({ action, ticketId, firstName, canned, agents, presign,
         )}
       </div>
       <label htmlFor="body" className="sr-only">Message</label>
+      <ArticlePicker target="body" />
       <textarea ref={area} id="body" name="body" rows={6} maxLength={8000} required className={`${inputCls} ${mode === "note" ? "border-dashed bg-cx-warn/[0.05]" : ""}`} />
       {mode === "note" && agents.length > 0 && (
         <details className="text-[13px] text-cx-text-2"><summary className="cursor-pointer">Mention a colleague</summary>

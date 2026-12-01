@@ -20,7 +20,7 @@ export default async function Help({ params, searchParams }: { params: Promise<{
   const pi = info as { org_id: string; name: string; colour: string; form_open: boolean; types: TypeSpec[] } | null;
   if (!pi) notFound();
   const q = (sp.q ?? "").trim().replace(/[%_,()\\"*:]/g, " ").trim().slice(0, 60);
-  let aq = db.from("article").select("id, title, body").eq("org_id", pi.org_id).eq("published", true).order("updated_at", { ascending: false }).limit(20);
+  let aq = db.from("article").select("id, title, body").eq("org_id", pi.org_id).eq("published", true).eq("audience", "public").order("updated_at", { ascending: false }).limit(20);
   for (const w of q.split(/\s+/).filter((x) => x.length > 1).slice(0, 6)) aq = aq.or(`title.ilike.%${w}%,body.ilike.%${w}%`);
   const { data: articles } = await aq;
   const open = Number(sp.a) || null;

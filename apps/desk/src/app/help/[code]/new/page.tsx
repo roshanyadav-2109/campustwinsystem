@@ -5,6 +5,7 @@ import { storageReady } from "@/lib/r2";
 import { inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit, Toaster } from "@/components/action-form";
 import { FormRender } from "@/components/form-render";
+import { ArticleSuggest } from "@/components/article-suggest";
 import { AttachmentPicker } from "@/components/attachment-picker";
 import type { TypeSpec } from "@/lib/forms";
 import { submitTicket, presignPortal } from "../actions";
@@ -58,6 +59,7 @@ export default async function NewRequest({ params, searchParams }: { params: Pro
               </div>
             )}
             <div><label htmlFor="subject" className={labelCls}>Subject</label><input id="subject" name="subject" required maxLength={200} className={inputCls} /></div>
+            <ArticleSuggest code={code} watch="subject" />
             {ty && <FormRender fields={ty.fields} />}
             <div><label htmlFor="description" className={labelCls}>Details</label><textarea id="description" name="description" required rows={5} maxLength={8000} className={inputCls} /></div>
             {storageReady() && <AttachmentPicker presign={presignPortal.bind(null, code, ty?.id ?? null)} media={!!ty?.allow_media} />}
