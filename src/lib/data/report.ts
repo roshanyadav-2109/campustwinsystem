@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { acad } from "@/lib/acad-db";
 import { exam } from "@/lib/exam-db";
+import { untyped } from "@/lib/comms-db";
 
 export type ReportMark = { subject_name: string; assessment_name: string; percent: number; delta: number | null; prev_percent: number | null; band: string | null };
 export type StudentReport = {
@@ -50,7 +51,7 @@ export async function getStudentReport(studentId: number, start: string, end: st
     acad(supabase).from("attendance_record")
       .select("status").eq("student_id", studentId).is("period", null)
       .gte("on_date", start).lte("on_date", end),
-    supabase.from("announcement")
+    untyped(supabase).schema("comms").from("announcement")
       .select("title, published_at").gte("published_at", start).lte("published_at", `${end}T23:59:59`)
       .order("published_at", { ascending: false }),
   ]);
@@ -327,7 +328,7 @@ export async function getClassReportCards(
     ? sectionAttendance(supabase, sectionId, yearId, period.start, period.end)
     : Promise.resolve(null);
   const noticesP = period.kind === "range"
-    ? supabase.from("announcement").select("title, published_at")
+    ? untyped(supabase).schema("comms").from("announcement").select("title, published_at")
         .gte("published_at", period.start).lte("published_at", `${period.end}T23:59:59`)
         .order("published_at", { ascending: false })
     : Promise.resolve({ data: [] as Array<{ title: string; published_at: string }> });
