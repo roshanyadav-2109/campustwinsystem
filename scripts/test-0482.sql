@@ -1,4 +1,4 @@
--- Self-test for 0482 (convocation) on Westbridge North (14) and Meridian (11). Rolled back.
+-- Self-test for 0482/0487 (convocation) on Westbridge North (14) and Meridian (11). Rolled back.
 --  * the roll = degree audit Eligible AND every clearance row clear; re-building adds and drops;
 --  * rank within the programme by CGPA; medals only for first-attempt passes (setting on); divisions from CGPA;
 --  * the student chooses in person / in absentia for their own row only, until the closing date;
@@ -103,6 +103,11 @@ begin
   ok := false; begin perform public.set_convocation_attendance(e1, 'in_person'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a choice after the closing date'; end if;
   reset role;
+  -- the next year is open by convocation time, as at most institutions: graduation writes a promotion row into it
+  if not exists (select 1 from public.academic_year y where y.school_id = 14 and y.start_date > (select start_date from public.academic_year where id = v_year)) then
+    insert into public.academic_year (school_id, name, start_date, end_date, is_current)
+    select 14, 'QA next year', end_date + 1, end_date + 365, false from public.academic_year where id = v_year;
+  end if;
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.mark_convocation_graduated(v_conv); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL graduated a draft roll'; end if;
@@ -119,8 +124,8 @@ begin
   select * into r from public.student where id = s[1];
   if r.status <> 'alumni' or r.left_on <> current_date + 20 or r.exit_remark not like 'Graduated: Bachelor of Convocation Tests%' then raise exception 'FAIL student 1 after graduation: %', row_to_json(r); end if;
   if (select status from public.student where id = s[4]) <> 'active' then raise exception 'FAIL a student not on the roll was graduated'; end if;
-  if exists (select 1 from public.academic_year y where y.school_id = 14 and y.start_date > (select start_date from public.academic_year where id = v_year))
-     and not exists (select 1 from public.promotion where student_id = s[1] and outcome = 'graduated') then raise exception 'FAIL no promotion row'; end if;
+  select * into r from public.promotion where student_id = s[1] and outcome = 'graduated';
+  if r.id is null or r.from_year_id <> v_year or r.decided_by <> v_o or r.from_section_id <> v_sec then raise exception 'FAIL promotion row: %', row_to_json(r); end if;
 
   -- another campus: nothing
   perform set_config('request.jwt.claims', json_build_object('sub', mu, 'role', 'authenticated')::text, true); set local role authenticated;

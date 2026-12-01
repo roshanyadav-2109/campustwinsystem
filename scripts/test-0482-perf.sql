@@ -6,6 +6,8 @@
 -- marking a department for everyone, building the convocation roll. Rolled back; fails when a call takes over 6 s.
 -- Run: python scripts/dry-run.py supabase/migrations/0486_graduation_review.sql scripts/test-0482-perf.sql
 begin;
+-- refuses to run unless asked: put  select set_config('ctb.allow_bulk', 'on', false);  in front (see the warning above)
+do $$ begin if current_setting('ctb.allow_bulk', true) is distinct from 'on' then raise exception 'Bulk timing script: switched off by default (LIVE disk)'; end if; end $$;
 do $$ declare ou uuid := gen_random_uuid(); v_o bigint; v_prog bigint; v_cls bigint; v_sec bigint; v_year bigint; v_s1 bigint; v_batch bigint;
   t0 timestamptz; ms numeric; n int; e int; cs bigint[];
 begin

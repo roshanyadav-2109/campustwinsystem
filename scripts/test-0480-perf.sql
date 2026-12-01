@@ -5,6 +5,8 @@
 -- as the office, under the 8 s statement limit. Rolled back. Fails when the audit takes over 6 s (measured about 4.4 s on Micro compute; a real batch is one class, usually under 500).
 -- Run: python scripts/dry-run.py supabase/migrations/0480_degree_audit.sql scripts/test-0480-perf.sql
 begin;
+-- refuses to run unless asked: put  select set_config('ctb.allow_bulk', 'on', false);  in front (see the warning above)
+do $$ begin if current_setting('ctb.allow_bulk', true) is distinct from 'on' then raise exception 'Bulk timing script: switched off by default (LIVE disk)'; end if; end $$;
 do $$ declare ou uuid := gen_random_uuid(); v_o bigint; v_prog bigint; v_cls bigint; v_sec bigint; v_year bigint; v_s1 bigint; v_batch bigint;
   t0 timestamptz; ms numeric; n int; e int; cs bigint[];
 begin
