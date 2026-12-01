@@ -133,7 +133,8 @@ begin
   -- ===== viewer of hostel A: reads, never writes
   perform pg_temp.act(vA); set local role authenticated;
   select count(*) into n from public.ops_hostel_rooms(hA); if n <> 2 then raise exception 'FAIL viewer sees % rooms', n; end if;
-  select count(*) into n from public.hostel_complaint where hostel_id = hA; if n <> 2 then raise exception 'FAIL viewer reads % complaints', n; end if;
+  -- 0423 (owner, L8): a view-only member reads complaints but not discipline notes
+  select count(*) into n from public.hostel_complaint where hostel_id = hA; if n <> 1 then raise exception 'FAIL viewer reads % complaints', n; end if;
   begin perform public.ops_hostel_complaint_step(c1, 'reopen', null, null); raise exception 'FAIL viewer changed a complaint';
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
   begin perform public.ops_hostel_mark_roll(hA, null, app.opsb_today(), '{}'); raise exception 'FAIL viewer took the roll';

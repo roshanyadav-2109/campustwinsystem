@@ -36,6 +36,8 @@ begin
   insert into public.ops_unit (school_id, kind, name) values (14, 'facility_zone', 'QA Zone B') returning id into v_zb;
   insert into public.ops_unit_staff (school_id, unit_id, staff_id, unit_role, starts_on) values (14, v_za, v_head, 'head', current_date - 1), (14, v_zb, v_bstaff, 'staff', current_date - 1);
   insert into public.inventory_item (school_id, name, unit, min_stock, stock) values (14, 'QA Tube light', 'pcs', 1, 5) returning id into v_item;
+  -- 0420: zone A draws from the store the item is in
+  insert into public.ops_unit_store (school_id, unit_id, store_unit_id) select 14, v_za, i.store_unit_id from public.inventory_item i where i.id = v_item on conflict do nothing;
 
   -- ---------- zone A head: facilities, SLA, assets, schedules
   perform set_config('request.jwt.claims', json_build_object('sub', hu, 'role', 'authenticated')::text, true); set local role authenticated;

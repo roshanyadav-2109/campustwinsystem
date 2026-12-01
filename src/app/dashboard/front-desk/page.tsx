@@ -64,6 +64,12 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
   } else if (view === "health") {
     const { data } = await supabase.from("health_visit" as never).select(healthSel).gte("visited_at", new Date(Date.now() - 30 * 86400000).toISOString()).order("visited_at", { ascending: false }).limit(500);
     body = <HealthDesk visits={(data ?? []) as unknown as HealthRow[]} />;
+  } else if (session?.navRole === "management") {
+    // management sees who came and went, not phone or ID details (owner, 1 Dec 2026; Ops 0426 opsg_visitors_brief_all)
+    const { data } = await supabase.rpc("opsg_visitors_brief_all" as never, { p_from: startOfTodayIST() } as never);
+    const rows = (data ?? []) as unknown as VisitorRow[];
+    const t0 = new Date(startOfTodayIST()).getTime();
+    body = <VisitorsDesk today={rows.filter((v) => new Date(v.in_at).getTime() >= t0)} stillIn={rows.filter((v) => new Date(v.in_at).getTime() < t0)} />;
   } else {
     const [today, open] = await Promise.all([
       supabase.from("visitor" as never).select("id, name, phone, purpose, meeting, badge_no, in_at, out_at").gte("in_at", startOfTodayIST()).order("in_at", { ascending: false }).limit(500),

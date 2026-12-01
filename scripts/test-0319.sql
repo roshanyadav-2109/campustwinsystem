@@ -83,17 +83,28 @@ begin
   begin update public.gate_pass set status = 'approved' where id = v_pass_b; exception when others then null; end;
   -- a pass at A, approved by A's staff (the extended rules)
   insert into public.gate_pass (student_id, reason, pickup_name, pickup_relation, leave_at, ops_unit_id) values (v_stu, 'Wedding', 'QA Uncle', 'Uncle', now() + interval '30 minutes', g_a) returning id into v_pass;
+  -- 0422 (D-H1): A's staff raised it, so they cannot approve it; the front desk head does (decided_by comes from the session)
+  begin update public.gate_pass set status = 'approved' where id = v_pass; raise exception 'FAIL gate staff approved their own pass';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  reset role;
+  perform pg_temp.act_as(u_fdh, 'qa-opsd-fh@example.com', v_slug); set local role authenticated;
   update public.gate_pass set status = 'approved', decided_by = s_ga where id = v_pass;
-  if (select status from public.gate_pass where id = v_pass) <> 'approved' then raise exception 'FAIL gate staff could not approve'; end if;
+  reset role;
+  if (select decided_by from public.gate_pass where id = v_pass) <> s_fdh then raise exception 'FAIL decided_by not from the session'; end if;
+  perform pg_temp.act_as(u_ga, 'qa-opsd-ga@example.com', v_slug); set local role authenticated;
+  if (select status from public.gate_pass where id = v_pass) <> 'approved' then raise exception 'FAIL head could not approve'; end if;
   begin update public.gate_pass set ops_unit_id = g_b where id = v_pass; raise exception 'FAIL pass moved to a gate A does not work at';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   -- scans: card in (attendance), card out (pass -> left), stranger out (flagged), staff code, visitor badge, nonsense
   j := public.ops_gate_scan(g_a, 'https://x.campustwin.org/verify/' || v_tok, 'in');
   if not (j ->> 'ok')::boolean then raise exception 'FAIL card in %', j; end if;
+  -- 0422 (D-H2): a typed admission number never uses the pass; the card does
   j := public.ops_gate_scan(g_a, 'QA-G-1', 'out');
+  if coalesce((j ->> 'need_reason')::boolean, false) is not true then raise exception 'FAIL typed number accepted %', j; end if;
+  j := public.ops_gate_scan(g_a, 'https://x.campustwin.org/verify/' || v_tok, 'out');
   if not (j ->> 'ok')::boolean or (select status from public.gate_pass where id = v_pass) <> 'left' then raise exception 'FAIL pass out %', j; end if;
-  j := public.ops_gate_scan(g_a, 'QA-G-2', 'out');      -- pupil two's pass is at desk B and not approved
-  if (j ->> 'ok')::boolean or not (j ->> 'flagged')::boolean then raise exception 'FAIL no-pass not flagged %', j; end if;
+  j := public.ops_gate_scan(g_a, 'QA-G-2', 'out', true, 'No card');      -- pupil two: typed with a reason, a flagged hand entry (0422)
+  if not coalesce((j ->> 'flagged')::boolean, false) then raise exception 'FAIL no-pass not flagged %', j; end if;
   if (public.ops_gate_scan(g_a, 'QAG-T', 'in') ->> 'ok')::boolean is not true then raise exception 'FAIL staff code'; end if;
   if (public.ops_gate_scan(g_a, 'nothing-here', 'in') ->> 'ok')::boolean then raise exception 'FAIL nonsense accepted'; end if;
   begin perform public.ops_gate_scan(g_b, 'QA-G-1', 'in'); raise exception 'FAIL A scanned at B';
@@ -162,14 +173,24 @@ begin
   if not exists (select 1 from public.ops_inv_targets() where id = v_mess) or not exists (select 1 from public.ops_inv_targets() where id = st_b) then raise exception 'FAIL store targets'; end if;
   if (select sum(qty) from public.ops_inv_consumption(st_a, current_date - 1, current_date) where to_unit = 'QA Mess') <> 15 then raise exception 'FAIL consumption'; end if;
   if not exists (select 1 from public.ops_inv_reorder(st_a) where item_id = it_a) then raise exception 'FAIL reorder list'; end if;
-  -- counting: a surplus is fine for staff, a shortfall needs the head
-  j := public.ops_inv_count(st_a, jsonb_build_array(jsonb_build_object('item_id', it_a, 'counted', '16')));
-  if (select stock from public.inventory_item where id = it_a) <> 16 then raise exception 'FAIL count surplus'; end if;
+  -- counting: any difference needs the head (0425, D-M5)
+  begin perform public.ops_inv_count(st_a, jsonb_build_array(jsonb_build_object('item_id', it_a, 'counted', '16'))); raise exception 'FAIL staff posted a surplus';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   begin perform public.ops_inv_count(st_a, jsonb_build_array(jsonb_build_object('item_id', it_a, 'counted', '10'))); raise exception 'FAIL staff posted a shortfall';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  -- transfer to B makes the item there? (A is not staff of B: refused only for B's own items, transfer itself is A's action)
+  -- a transfer needs a role at the receiving store (0425, D-L6): A's staff are refused, the office does it
+  begin perform public.ops_inv_transfer(it_a, st_b, 6); raise exception 'FAIL transfer into a store A does not work at';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  reset role;
+  perform pg_temp.act_as(u_sah, 'qa-opsd-sh@example.com', v_slug); set local role authenticated;
+  j := public.ops_inv_count(st_a, jsonb_build_array(jsonb_build_object('item_id', it_a, 'counted', '16')));
+  reset role;
+  if (select stock from public.inventory_item where id = it_a) <> 16 then raise exception 'FAIL head count surplus'; end if;
+  perform pg_temp.act_as(u_office, 'qa-opsd-go@example.com', v_slug); set local role authenticated;
   perform public.ops_inv_transfer(it_a, st_b, 6);
+  reset role;
   if (select stock from public.inventory_item where id = it_a) <> 10 then raise exception 'FAIL transfer out'; end if;
+  perform pg_temp.act_as(u_sa, 'qa-opsd-sa@example.com', v_slug); set local role authenticated;
   -- purchase request: raise, cannot approve own as staff
   insert into public.inventory_purchase_request (store_unit_id, item_id, item_name, qty, unit, est_cost) values (st_a, it_a, 'Rice', 50, 'kg', 2500) returning id into v_pr;
   begin perform public.ops_inv_pr_decide(v_pr, 'approved'); raise exception 'FAIL staff approved';
@@ -195,8 +216,10 @@ begin
     'public.inventory_purchase_request'::regclass, 'public.inventory_count'::regclass, 'public.gate_pass'::regclass,
     'public.inventory_item'::regclass, 'public.inventory_move'::regclass);
   if n <> 7 then raise exception 'FAIL audit triggers %', n; end if;
-  if exists (select 1 from pg_trigger where tgname = 'trg_log_change' and tgrelid = 'public.visitor'::regclass) then raise exception 'FAIL visitor change log (retention would copy ID details)'; end if;
-  if has_function_privilege('anon', 'public.ops_gate_scan(bigint, text, text, boolean)', 'execute')
+  -- 0425 (D-M8): the visitor change log is back; the retention job runs with audit.quiet so ID details are not copied
+  if not exists (select 1 from pg_trigger where tgname = 'trg_log_change' and tgrelid = 'public.visitor'::regclass) then raise exception 'FAIL visitor change log missing'; end if;
+  if exists (select 1 from cron.job where jobname = 'visitor-retention' and position('audit.quiet' in command) = 0) then raise exception 'FAIL visitor retention not quiet'; end if;
+  if has_function_privilege('anon', 'public.ops_gate_scan(bigint, text, text, boolean, text)', 'execute')
      or has_function_privilege('authenticated', 'app._opsd_unit_of(bigint, bigint, text)', 'execute') then raise exception 'FAIL grants too wide'; end if;
   perform pg_temp.act_as(u_ga, 'qa-opsd-ga@example.com', v_slug); set local role authenticated;
   if exists (select 1 from public.ops_fd_passes(null, 'recent') where unit_id <> g_a) or not exists (select 1 from public.ops_fd_passes(g_a, 'recent') where id = v_pass) then raise exception 'FAIL pass list scope'; end if;
