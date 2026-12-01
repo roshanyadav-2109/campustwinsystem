@@ -1,0 +1,42 @@
+-- Timing for 0480: the degree audit of one batch of 5,000 students with 40 results each (200,000 results),
+-- as the office, under the 8 s statement limit. Rolled back. Fails when the audit takes over 6 s (measured about 4.4 s on Micro compute; a real batch is one class, usually under 500).
+-- Run: python scripts/dry-run.py supabase/migrations/0480_degree_audit.sql scripts/test-0480-perf.sql
+begin;
+do $$ declare ou uuid := gen_random_uuid(); v_o bigint; v_prog bigint; v_cls bigint; v_sec bigint; v_year bigint; v_s1 bigint; v_batch bigint;
+  t0 timestamptz; ms numeric; n int; e int; cs bigint[];
+begin
+  perform set_config('audit.quiet', 'on', true);
+  select id into v_year from public.academic_year where school_id = 14 and is_current;
+  select id into v_s1 from public.semester where academic_year_id = v_year and kind = 'odd';
+  insert into public.programme (school_id, code, name, years, semesters) values (14, 'QPERF', 'QA Perf', 4, 8) returning id into v_prog;
+  with ins as (insert into public.course (school_id, code, name, kind, credits)
+               select 14, 'QP' || g, 'QA perf course ' || g, case when g % 5 = 0 then 'elective' else 'core' end, 4 from generate_series(1, 40) g returning id)
+  select array_agg(id) into cs from ins;
+  insert into public.programme_course (school_id, programme_id, course_id, semester_no) select 14, v_prog, c, 1 + (k - 1) % 8 from unnest(cs) with ordinality u(c, k);
+  insert into public.class (school_id, name, level, stage, programme_id, year_no) values (14, 'QA Perf Year 4', 96, 'senior', v_prog, 4) returning id into v_cls;
+  insert into public.section (school_id, class_id, name) values (14, v_cls, 'P') returning id into v_sec;
+  insert into public.student (school_id, admission_no, full_name, status) select 14, 'QP-' || g, 'QA Perf ' || g, 'active' from generate_series(1, 5000) g;
+  insert into public.student_enrollment (school_id, student_id, academic_year_id, section_id, status)
+  select 14, id, v_year, v_sec, 'active' from public.student where school_id = 14 and admission_no like 'QP-%';
+  insert into public.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed, counts)
+  select 14, v_s1, st.id, c, 1, 4, case when (st.id + c) % 37 = 0 then 'F' else 'A' end, case when (st.id + c) % 37 = 0 then 0 else 8 end, (st.id + c) % 37 <> 0, true
+  from public.student st cross join unnest(cs) c where st.school_id = 14 and st.admission_no like 'QP-%';
+  insert into public.graduation_rule (school_id, programme_id, total_credits, min_cgpa) values (14, v_prog, 160, 5);
+  insert into public.graduation_rule_category (school_id, programme_id, name, match, kinds, min_credits) values (14, v_prog, 'Core', 'kinds', '{core}', 128), (14, v_prog, 'Elective', 'kinds', '{elective}', 32);
+  insert into public.graduation_rule_extra (school_id, programme_id, label) values (14, v_prog, 'Project');
+  insert into public.graduation_batch (school_id, programme_id, class_id, academic_year_id, name) values (14, v_prog, v_cls, v_year, 'QA perf') returning id into v_batch;
+  analyze public.course_result; analyze public.student_enrollment; analyze public.student;
+
+  insert into auth.users (id, email, aud, role) values (ou, 'qa-grad-perf@example.com', 'authenticated', 'authenticated');
+  insert into public.staff (school_id, full_name, email, role) values (14, 'QA Perf Office', 'qa-grad-perf@example.com', 'office') returning id into v_o;
+  insert into public.profile (id, role, full_name, school_id, staff_id) values (ou, 'staff', 'QA Perf Office', 14, v_o);
+  perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
+  t0 := clock_timestamp();
+  select count(*), count(*) filter (where eligible) into n, e from public.degree_audit(v_batch);
+  ms := extract(epoch from clock_timestamp() - t0) * 1000;
+  reset role;
+  if n <> 5000 then raise exception 'FAIL % students audited', n; end if;
+  if ms > 6000 then raise exception 'FAIL degree audit of 5,000 took % ms', round(ms); end if;
+  raise exception 'TIMING degree audit 5,000 students: % ms (% rows, % eligible)', round(ms), n, e;
+end $$;
+rollback;
