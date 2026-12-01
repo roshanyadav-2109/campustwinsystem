@@ -13,7 +13,7 @@ const HEADERS = ["Full name", "Role", "Employee code", "Email", "Phone"];
 type Checked = { line: number; row: StaffImportRow; errors: string[] };
 
 // The words people actually write in a sheet, turned into a role.
-function roleOf(raw: string): StaffRole | null {
+export function roleOf(raw: string): StaffRole | null {
   const s = raw.trim().toLowerCase();
   if (!s || /^(subject )?teacher|^tgt|^pgt|^prt|faculty|lecturer/.test(s)) return "subject_teacher";
   if (/class ?teacher/.test(s)) return "class_teacher";

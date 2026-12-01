@@ -50,6 +50,11 @@ function errorText(code: string, office: string, owner: boolean): string | null 
     case "cancelled": return `${who} sign-in was cancelled.`;
     case "unverified": return `Microsoft didn't confirm this account's email. Ask your IT team, or sign in another way.`;
     case "off": return `${who} sign-in isn't set up yet.`;
+    case "parent_used": return "That parent code has already been used. Ask the school office for a new one.";
+    case "parent_expired": return "That parent code has expired. Ask the school office for a new one.";
+    case "parent_revoked": return "That parent code was cancelled by the school. Ask the office for a new one.";
+    case "parent_throttled": return "Too many wrong parent codes from this connection. Try again in an hour.";
+    case "parent_invalid": return "That parent code didn't work. Check it, or ask the school office for a new one.";
     default: return null;
   }
 }

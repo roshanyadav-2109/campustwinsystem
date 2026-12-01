@@ -7,6 +7,7 @@ import { isOwnerEmail, isSupportOfficerEmail } from "@/lib/owner";
 import { resolveLogin } from "@/lib/auth/resolve-login";
 import { slugFromHost } from "@/lib/host-slug";
 import { logSignInAttempt } from "@/lib/access-log";
+import { cleanParentCode, redeemForProvider } from "@/lib/auth/parent-code";
 
 // The last part of "Continue with Google" and "Continue with Microsoft", shared so
 // both match a person to their CampusTwin records in exactly the same way:
@@ -18,7 +19,7 @@ import { logSignInAttempt } from "@/lib/access-log";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
-export type SavedSignIn = { state: string; nonce: string; next: string; origin?: string; files?: boolean };
+export type SavedSignIn = { state: string; nonce: string; next: string; origin?: string; files?: boolean; parent?: string };
 export type SignedIn = { userId: string; kind: "staff" | "guardian" | "student"; schoolId: number };
 
 // Where to send the person back to: the site they started from (saved in the start cookie). Only the base domain and
@@ -106,6 +107,14 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
   // The provider has proven this email. A password login someone made earlier for it (HR, Finance, Desk, Alumni sign-up) is
   // proven now and loses its password, authenticator, passkeys and backup codes, before any record is linked to a login.
   try { await admin.rpc("prove_login_email" as never, { p_email: o.email } as never); } catch { /* never blocks the sign-in */ }
+  // A parent sign-up code (0511) carried from /parent-join: the email is proven now, so the code links this login as the
+  // child's parent (a guardian record with this email); the usual matching below then finds it.
+  const parentCode = cleanParentCode(saved.parent);
+  if (parentCode) {
+    const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+    const pc = await redeemForProvider(parentCode, o.email, o.name, ip);
+    if (!pc.ok) return fail(`parent_${pc.reason === "throttled" || pc.reason === "used" || pc.reason === "revoked" || pc.reason === "expired" ? pc.reason : "invalid"}`);
+  }
   // The institution whose website they started from decides where they open.
   let startSlug: string | null = null;
   try { startSlug = slugFromHost(saved.origin ? new URL(saved.origin).hostname : null); } catch { startSlug = null; }

@@ -11,7 +11,7 @@ import { DEVICE_OK_COOKIE, SECOND_STEP_COOKIE, decodeClaims, deviceOk, isDemo, s
 // Access tokens already verified in this Worker copy, with their expiry (seconds).
 const VERIFIED = new Map<string, number>();
 
-const PUBLIC_PATHS = ["/login", "/auth", "/apply", "/verify", "/set-password", "/api/notifications/dispatch", "/api/cron/files/purge", "/api/drive/invite", "/api/drive/connect/callback", "/api/onedrive/invite", "/api/onedrive/connect/callback", "/api/payments/webhook", "/api/integrations/meritto", "/api/payments/razorpay", "/api/payments/return", "/api/payments/back", "/pay", "/policies"];
+const PUBLIC_PATHS = ["/login", "/auth", "/apply", "/verify", "/set-password", "/api/notifications/dispatch", "/api/cron/files/purge", "/api/drive/invite", "/api/drive/connect/callback", "/api/onedrive/invite", "/api/onedrive/connect/callback", "/api/payments/webhook", "/api/integrations/meritto", "/api/payments/razorpay", "/api/payments/return", "/api/payments/back", "/pay", "/policies", "/parent-join", "/api/v1"];
 
 // The pages where a password session passes (or sets up) its second step, and signing out.
 const STEP_PATHS = ["/setup-2step", "/verify-2step", "/two-step", "/auth/signout"];

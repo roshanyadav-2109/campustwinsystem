@@ -576,6 +576,9 @@ const en = {
     payments: "Online payment",
     reportCards: "Report cards",
     admin: "Plan, activity and health",
+    dataImport: "Data import",
+    parentCodes: "Parent sign-up codes",
+    developer: "API and webhooks",
   },
   todo: {
     title: "Today's work",

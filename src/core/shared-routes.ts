@@ -127,6 +127,10 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/settings/admin", labelKey: "settings.admin", roles: ["office", "principal"], group: "settings", menu: false },
   { href: "/dashboard/settings/access-log", labelKey: "settings.accessLog", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
   { href: "/dashboard/settings/support", labelKey: "settings.support", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
+  // data import, parent sign-up codes, open API and webhooks (CT-E 0510-0513)
+  { href: "/dashboard/settings/import", labelKey: "settings.dataImport", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator", "finance_head", "librarian", "transport_head", "exams_head", "exams_deputy"] },
+  { href: "/dashboard/settings/parent-codes", labelKey: "settings.parentCodes", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
+  { href: "/dashboard/settings/developer", labelKey: "settings.developer", roles: ["principal"], group: "settings", menu: false, types: ["erp_coordinator", "head"] },
 
   // Opened from elsewhere, not listed in the menu.
   { href: "/dashboard/notifications", labelKey: "nav.notifications", roles: [...ALL, "support"], group: "home", menu: false },
