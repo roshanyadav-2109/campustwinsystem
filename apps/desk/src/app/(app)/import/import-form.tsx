@@ -4,7 +4,8 @@ import { parseCsv, headerKey, IMPORT_FIELDS, IMPORT_SAMPLE, csvLine } from "@/li
 import { btnGhost, btnPrimary, inputCls, labelCls } from "@/components/ui";
 
 type Summary = { counts: Record<string, number>; problems: { row_no: number; status: string; error: string | null }[] };
-const CHUNK = 500;
+const MAX_ROWS = 200;       // rows per request
+const MAX_BYTES = 200_000;   // and bytes per request: the server reads each part within a tiny CPU budget
 
 async function call(body: unknown): Promise<{ ok: boolean; data: Record<string, unknown> }> {
   const r = await fetch("/api/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -59,8 +60,16 @@ export function ImportForm() {
     if (!file) return;
     setBusy("Checking"); setMsg(null); setSum(null);
     let b: number | null = null;
-    for (let i = 0; i < file.rows.length; i += CHUNK) {
-      const r = await call({ action: "stage", source, file_name: file.name, batch: b, rows: file.rows.slice(i, i + CHUNK) });
+    const parts: Record<string, unknown>[][] = [];
+    let cur: Record<string, unknown>[] = [], bytes = 0;
+    for (const row of file.rows) {
+      const n = JSON.stringify(row).length;
+      if (cur.length && (cur.length >= MAX_ROWS || bytes + n > MAX_BYTES)) { parts.push(cur); cur = []; bytes = 0; }
+      cur.push(row); bytes += n;
+    }
+    if (cur.length) parts.push(cur);
+    for (const rows of parts) {
+      const r = await call({ action: "stage", source, file_name: file.name, batch: b, rows });
       if (!r.ok) { setBusy(null); return setMsg({ tone: "bad", text: String(r.data.error ?? "Could not check the file.") }); }
       b = Number(r.data.batch);
     }
@@ -74,7 +83,7 @@ export function ImportForm() {
     if (!batch) return;
     setBusy("Importing"); setMsg(null);
     let done = 0;
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 400; i++) {
       const r = await call({ action: "commit", batch });
       if (!r.ok) { setBusy(null); return setMsg({ tone: "bad", text: `${String(r.data.error ?? "Stopped.")} ${done} imported so far; you can run it again to continue.` }); }
       done += Number(r.data.done ?? 0);
@@ -136,7 +145,7 @@ export function ImportForm() {
             {ready > 0 && <button type="button" onClick={() => void run()} disabled={!!busy} className={btnPrimary}>{busy ?? `Import ${ready} ticket${ready === 1 ? "" : "s"}`}</button>}
             <button type="button" onClick={() => void cancel()} disabled={!!busy} className={btnGhost}>{ready > 0 ? "Cancel" : "Close"}</button>
           </div>
-          <p className="mt-2 text-[12px] text-cx-muted">Imported tickets do not send emails or webhooks, and keep their original dates and status. They cannot be undone from here.</p>
+          <p className="mt-2 text-[12px] text-cx-muted">Imported tickets send no emails or webhooks and keep their original dates and status. Open ones count their response time from the original date, so they may show as overdue at once. An import cannot be undone from here.</p>
         </div>
       )}
       {msg && <p role="status" className={`text-[13px] ${msg.tone === "bad" ? "text-cx-bad" : "text-cx-text-2"}`}>{msg.text}</p>}

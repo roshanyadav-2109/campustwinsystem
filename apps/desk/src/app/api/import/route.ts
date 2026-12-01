@@ -9,7 +9,7 @@ import { friendly } from "@/lib/format";
 //   POST {action:"summary", batch}                                   -> {counts, problems:[...]}
 //   POST {action:"commit", batch}                                    -> {done, remaining}
 //   POST {action:"cancel", batch}                                    -> {ok:true}
-const MAX_BODY = 1_500_000;
+const MAX_BODY = 300_000;
 const head = { "Cache-Control": "no-store" };
 const fail = (status: number, message: string) => NextResponse.json({ error: message }, { status, headers: head });
 
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   const batch = Number.isInteger(b.batch) ? (b.batch as number) : null;
 
   if (b.action === "stage") {
-    if (!Array.isArray(b.rows) || b.rows.length === 0 || b.rows.length > 600) return fail(400, "Send between 1 and 600 rows at a time.");
+    if (!Array.isArray(b.rows) || b.rows.length === 0 || b.rows.length > 200) return fail(400, "Send between 1 and 200 rows at a time.");
     const { data, error } = await l.rpc("import_stage", { p_org: ctx.org.id, p_source: String(b.source ?? "import"), p_file: String(b.file_name ?? "").slice(0, 200), p_rows: b.rows, p_batch: batch });
     return error ? fail(422, friendly(error.message)) : NextResponse.json({ batch: data }, { headers: head });
   }

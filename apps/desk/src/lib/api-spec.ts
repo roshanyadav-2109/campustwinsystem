@@ -1,7 +1,7 @@
 // One description of the Eternity Desk open API, used by the guide page and by /api/v1/openapi.json.
 
 export const SCOPES: { code: string; label: string; note?: string }[] = [
-  { code: "tickets:read", label: "Read tickets, their public conversation and the request types", note: "Never internal notes. Confidential cases show only their id, reference, type, status and dates." },
+  { code: "tickets:read", label: "Read tickets, their public conversation and the request types", note: "Never internal notes. A confidential case shows only its id, reference, type and a confidential flag." },
   { code: "requesters:read", label: "See who a ticket is from (name and email)", note: "Never for anonymous tickets, never for confidential cases." },
   { code: "tickets:write", label: "Create tickets", note: "Create only: a key cannot change a status, assign, reply as an agent, close or delete. Confidential types cannot be created through a key." },
   { code: "articles:read", label: "Read published knowledge base articles (public and requester articles)", note: "Articles for agents only are never available." },
@@ -34,7 +34,7 @@ export const ENDPOINTS: Endpoint[] = [
   { method: "GET", path: "/whoami", scope: "any", summary: "Check the key: its name, accesses, rate limit and organisation.", example: '{"key":{"id":3,"name":"Website","scopes":["tickets:read"],"expires_at":null,"rate_limit":300},"organisation":"Demo College"}' },
   { method: "GET", path: "/ticket-types", scope: "tickets:read", summary: "The request types people can raise (public, not confidential). Use the id as type_id when creating a ticket.", params: PAGE,
     example: '{"data":[{"id":4,"name":"Fee query","kind":"request"}],"next_cursor":null}' },
-  { method: "GET", path: "/tickets", scope: "tickets:read", summary: "Tickets, oldest id first. Walk it with the cursor; use updated_since to follow changes.",
+  { method: "GET", path: "/tickets", scope: "tickets:read", summary: "Tickets, oldest id first. Walk it with the cursor; use updated_since to follow changes (a status or updated_since filter leaves confidential cases out).",
     params: [...PAGE, { name: "status", in: "query", desc: "open, in_progress, waiting, resolved or closed." }, { name: "type_id", in: "query", desc: "One request type." },
       { name: "updated_since", in: "query", desc: "ISO 8601 time." }, { name: "source_product", in: "query", desc: "Tickets that came from one product or system." }, { name: "source_ref", in: "query", desc: "Your own reference (with source_product)." }],
     example: '{"data":[{"id":120,"ref":"MIT-26-0048213","subject":"Fee receipt missing","kind":"request","type_id":4,"status":"open","priority":"normal","source":"web","created_at":"2026-12-01T05:10:00+00:00","updated_at":"2026-12-01T05:10:00+00:00","confidential":false}],"next_cursor":"120"}' },
