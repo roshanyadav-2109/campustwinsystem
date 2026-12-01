@@ -1,4 +1,4 @@
--- Self-test for 0411 (Placement E: training and mock tests). Rolled back by the dry run:
+-- Self-test for 0411 (Placement E: training and mock tests), with 0413's test_answer contract (late answers return finished). Rolled back by the dry run:
 --   python scripts/dry-run.py supabase/migrations/0411_plc_training_tests.sql scripts/test-0411.sql
 -- Covers: office-only writes, answer key never readable by a student (table and paper), shuffle stable per attempt, server timer
 -- (late answers refused, auto-finish), scoring with negative marking / multi / numeric, attempts limit, audience, leaderboard opt-in,
@@ -57,7 +57,7 @@ begin
   r := plc.test_submit(o1, at1);
   if (r ->> 'score')::numeric <> 2.75 or (r ->> 'correct')::int <> 2 or (r ->> 'wrong')::int <> 1 or (r ->> 'skipped')::int <> 1 or not (r ->> 'passed')::boolean then raise exception 'FAIL 2: score %', r; end if;
   if (r ->> 'key_shown')::boolean or r -> 'questions' <> 'null'::jsonb then raise exception 'FAIL 2: key shown before close %', r; end if;
-  begin perform plc.test_answer(o1, at1, jsonb_build_object(q2::text, jsonb_build_array(1, 3))); raise exception 'FAIL 2: answer after submit'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  r := plc.test_answer(o1, at1, jsonb_build_object(q2::text, jsonb_build_array(1, 3))); if not coalesce((r ->> 'finished')::boolean, false) then raise exception 'FAIL 2: answer after submit %', r; end if;
   begin perform plc.test_start(o1, t1); raise exception 'FAIL 2: second attempt beyond limit'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   perform plc.test_board_opt(o1, at1, true);
   reset role;
@@ -75,7 +75,7 @@ begin
   reset role;
   update plc.test_attempt set deadline_at = now() - interval '5 minutes' where id = at2;
   perform set_config('request.jwt.claims', json_build_object('sub', us2, 'role', 'authenticated')::text, true); set local role authenticated;
-  begin perform plc.test_answer(o1, at2, jsonb_build_object(q1::text, jsonb_build_array(1))); raise exception 'FAIL 4: late answer saved'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  r := plc.test_answer(o1, at2, jsonb_build_object(q1::text, jsonb_build_array(1))); if not coalesce((r ->> 'finished')::boolean, false) then raise exception 'FAIL 4: late answer saved %', r; end if;
   reset role;
   perform plc._test_finish_due();
   if (select status from plc.test_attempt where id = at2) <> 'timed_out' or (select score from plc.test_attempt where id = at2) <> 1 then
