@@ -1,0 +1,18 @@
+From: Ravi <ravi@outlook.com>
+To: support@mail.campustwin.org
+Subject: Fee query
+Message-ID: <m3@outlook.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="B1"
+
+--B1
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>Dear sir,</p><p>See the <b>attached</b> receipt.</p><script>alert(1)</script></body></html>
+--B1
+Content-Type: application/pdf; name="receipt.pdf"
+Content-Disposition: attachment; filename="../receipt.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSVFT0YK
+--B1--
