@@ -1,3 +1,4 @@
+import { CalendarFeed } from "@/components/calendar-feed";
 import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -58,6 +59,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
         <Link href={`?m=${next}`} className={btnGhost}>Next</Link>
         <a href={`/api/ics?org=${c.org.id}&office=1`} className={btnGhost}>Calendar file</a>
       </PageHeader>
+      <CalendarFeed office />
       {(cl.venue.length > 0 || cl.students.length > 0) && (
         <Section title="Clashes this month">
           <ul className="space-y-1 text-[13.5px]">

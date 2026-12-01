@@ -63,7 +63,7 @@ export async function revealContact(_: Prev, f: FormData): Promise<ActionResult>
   const { db, org } = await getCtx();
   const { data, error } = await loose(db).rpc("reveal_student_contact", { p_org: org.id, p_student: Number(f.get("id")) });
   if (error || !data) return { error: error ? friendly(error.message) : "Not allowed." };
-  return { ok: `Email: ${data.email ?? "none"} · Phone: ${data.phone ?? "none"}` };
+  return { ok: `Email: ${data.email ?? "none"} · Phone: ${data.phone ?? "none"} · Date of birth: ${data.dob ?? "none"}` };
 }
 
 export async function reviewDocument(_: Prev, f: FormData): Promise<ActionResult> {

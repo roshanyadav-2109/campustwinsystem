@@ -62,7 +62,7 @@ export const FIELD_GROUPS: { title: string; desc: string; fields: Field[] }[] = 
   { title: "Opting out and reneging", desc: "", fields: [
     { key: "opt_out_allowed", kind: "bool", label: "Students may ask to opt out of placements" },
     { key: "opt_out_deadline", kind: "date", label: "Last date to ask to opt out" },
-    { key: "opt_out_excluded_from_denominator", kind: "bool", label: "Opted-out students are left out of the placement % (shown on the policy; the report setting decides)" },
+    { key: "opt_out_excluded_from_denominator", kind: "bool", label: "Opted-out students are left out of the placement % (the active policy decides; the report setting applies only when no policy sets it)" },
     { key: "block_after_reneging", kind: "bool", label: "A student who accepted and did not join may not apply again" },
     { key: "reneging_note", kind: "text", label: "Note on reneging shown to students" },
     { key: "note", kind: "text", label: "Other notes shown to students" },

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { fmtDate, fmtWhen } from "@/lib/format";
+import { fmtWhen } from "@/lib/format";
 import { fileUrl } from "@/lib/files";
 import { DOC_KIND_LABEL, DOC_STATUS_TONE, FIELD_LABEL, STATUS_LABEL, STATUS_TONE, VERIFIED_LABEL, show, type StudentRow } from "@/lib/student";
 import { APPROVAL_LABEL, APPROVAL_TONE } from "@/lib/resume";
@@ -27,7 +27,9 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
   if (!ctx.isStaff && !ctx.isFaculty) redirect("/home");
   const db = loose(ctx.db);
   const [{ data: s }, { data: terms }, { data: docs }, { data: reqs }, { data: log }, { data: built }, { data: files }, { data: prof }] = await Promise.all([
-    db.from("student").select("*").eq("org_id", ctx.org.id).eq("id", sid).maybeSingle(),
+    // email, phone, date of birth and gender are not readable from the table (review M4): the edit form reads them through
+    // plc.student_private (logged), the record view through "Show email and phone (logged)"
+    db.from("student").select("id, roll_number, full_name, campus, department, programme, branch, batch_year, tenth_pct, twelfth_pct, diploma_pct, ug_pct, cgpa, active_backlogs, history_backlogs, gap_months, status, status_reason, verified_via, verified_at, user_id, linked_at, created_at").eq("org_id", ctx.org.id).eq("id", sid).maybeSingle(),
     db.from("academic_term").select("term, label, sgpa, credits, backlogs").eq("student_id", sid).order("term"),
     db.from("credential").select("id, kind, title, issuer, status, reason, by_office, created_at").eq("student_id", sid).order("created_at", { ascending: false }),
     db.from("change_request").select("id, field, old_value, new_value, reason, credential_id, status, decision_note, created_at").eq("student_id", sid).order("created_at", { ascending: false }).limit(30),
@@ -37,14 +39,15 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
     db.from("student_profile").select("headline, skills, linkedin, github, portfolio").eq("student_id", sid).maybeSingle(),
   ]);
   if (!s) notFound();
-  const st = s as StudentRow;
-  await db.rpc("log_access", { p_org: ctx.org.id, p_kind: "view", p_ref: `student:${sid}`, p_label: st.full_name });
+  const editing = ctx.isStaff && !ctx.readOnly && sp.edit === "1";
+  const priv = editing ? ((await db.rpc("student_private", { p_org: ctx.org.id, p_student: sid })).data as Partial<StudentRow> | null) : null;
+  const st = { email: null, phone: null, dob: null, gender: null, ...(s as object), ...(priv ?? {}) } as StudentRow;
+  await db.rpc("log_access_app", { p_org: ctx.org.id, p_kind: "view", p_ref: `student:${sid}`, p_label: st.full_name });
   const staff = ctx.isStaff && !ctx.readOnly;
   const can = !ctx.readOnly;   // faculty and office in scope may check documents and requests (the database checks scope)
   const tmap = new Map(((terms ?? []) as Term[]).map((t) => [t.term, t]));
   const maxTerm = Math.max(8, ...((terms ?? []) as Term[]).map((t) => t.term));
   const pending = ((reqs ?? []) as Req[]).filter((r) => r.status === "pending");
-  const editing = staff && sp.edit === "1";
 
   return (
     <div>
@@ -60,11 +63,11 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           ) : (
             <Section title="Verified record" desc={st.verified_via ? `Verified by ${VERIFIED_LABEL[st.verified_via] ?? st.verified_via}${st.verified_at ? `, ${fmtWhen(st.verified_at)}` : ""}` : "Not verified yet"}>
               <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-[13.5px] sm:grid-cols-3">
-                {(["campus", "department", "programme", "branch", "batch_year", "dob", "gender", "tenth_pct", "twelfth_pct", "diploma_pct", "ug_pct", "cgpa", "active_backlogs", "history_backlogs", "gap_months"] as const).map((k) => (
-                  <div key={k}><dt className="text-[12px] text-cx-muted">{FIELD_LABEL[k]}</dt><dd className="text-cx-text">{k === "dob" ? fmtDate(st.dob) : show(st[k])}</dd></div>
+                {(["campus", "department", "programme", "branch", "batch_year", "tenth_pct", "twelfth_pct", "diploma_pct", "ug_pct", "cgpa", "active_backlogs", "history_backlogs", "gap_months"] as const).map((k) => (
+                  <div key={k}><dt className="text-[12px] text-cx-muted">{FIELD_LABEL[k]}</dt><dd className="text-cx-text">{show(st[k])}</dd></div>
                 ))}
               </dl>
-              <ActionForm action={revealContact} className="mt-3"><input type="hidden" name="id" value={sid} /><button className={btnQuiet}>Show email and phone (logged)</button></ActionForm>
+              <ActionForm action={revealContact} className="mt-3"><input type="hidden" name="id" value={sid} /><button className={btnQuiet}>Show email, phone and date of birth (logged)</button></ActionForm>
             </Section>
           )}
 
@@ -184,7 +187,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           </Section>
 
           <Section title="Login" desc={st.user_id ? `Linked${st.linked_at ? ` ${fmtWhen(st.linked_at)}` : ""}.` : "Not linked yet. The student signs in with the email on this record and types the code at /claim."}>
-            {staff && !st.user_id && (st.email ? <StudentCodes action={issueCodes} single={sid} /> : <Empty>Add an email to this record first.</Empty>)}
+            {staff && !st.user_id && <StudentCodes action={issueCodes} single={sid} />}
             {staff && st.user_id && (
               <ActionForm action={unlinkStudent} className="flex gap-2">
                 <input type="hidden" name="id" value={sid} />

@@ -9,7 +9,8 @@ import { DEVICE_COOKIE, DEVICE_OK_COOKIE, KEY_RE, NAME_PATH, newDeviceKey, devic
 //   /claim (a student claims their record: roll number + office code, throttled), /join (a recruiter opens an office invitation:
 //   one-time token), /apply (public drive registration: office-controlled code, package C), /v (offer-letter verification: token,
 //   package D), /t (training-certificate check: token, package E), /api/v1 (open API: API key, package E), /api/ics (calendar files: signed link). Add a path here only with its own check.
-const PUBLIC = ["/login", "/auth", "/set-password", "/signup", "/claim", "/join", "/apply", "/v", "/t", "/api/v1", "/api/ics"];
+// /api/webhooks/relay: shared secret from the database (review 1, M6).
+const PUBLIC = ["/login", "/auth", "/set-password", "/signup", "/claim", "/join", "/apply", "/v", "/t", "/api/v1", "/api/ics", "/api/webhooks/relay"];
 // Signed in with a password but the second step is still owed: only these pages open.
 const SECOND_STEP = ["/verify-2step", "/setup-2step"];
 // Students and recruiters are registered as devices too, but only the placement office must name its computers.

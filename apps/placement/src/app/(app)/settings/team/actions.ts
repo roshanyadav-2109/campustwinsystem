@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { adminAuth, coreService } from "@/lib/auth/service";
+import { serviceClient } from "@/lib/service";
 import { friendly } from "@/lib/format";
 import { ROLE_INFO } from "@/lib/roles";
 import { DEMO_SUFFIX } from "@/lib/demo";
@@ -68,6 +69,10 @@ export async function personAccess(_: AccessResult, f: FormData): Promise<Access
   if (reason) return { error: String(reason) };
   const svc = coreService();
   if (action === "set_password_link") {
+    // review 1, C1: the login becomes NOT email-proven and is bound to this institution before the link exists
+    const { data: prep, error: pe } = await serviceClient("plc").rpc("pw_link_prepare", { p_org: org.id, p_email: null, p_kind: "team", p_user: target });
+    const why = (prep as { user_id?: string; error?: string } | null)?.error;
+    if (pe || !(prep as { user_id?: string } | null)?.user_id) return { error: why === "elsewhere" ? "This email or login is also used outside this institution. The person should sign in with Google or Microsoft." : why === "provider" ? "This person signs in with Google or Microsoft, so there is nothing to set up here." : "The link could not be made." };
     const { data: token, error: e } = await svc.rpc("password_set_issue", { p_user: target, p_by: userId });
     if (e || !token) return { error: "The link could not be made." };
     const host = (await headers()).get("host") ?? "";

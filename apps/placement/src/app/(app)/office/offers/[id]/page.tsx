@@ -39,10 +39,12 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
   const { db, org, isStaff, readOnly } = ctx;
   const l = loose(db);
   const { data } = await l.from("offer").select(`id, student_id, company_id, application_id, internship_id, kind, title, ctc_total, ctc_breakup, location, joining_date, offered_on,
-    accept_by, status, source, letter_key, letter_name, policy_check, accept_check, decided_at, decided_device, on_behalf_reason, status_reason, joined_on, verified_at, note, created_at,
+    accept_by, status, source, letter_key, letter_name, policy_check, accept_check, decided_at, decided_device, on_behalf_reason, status_reason, joined_on, verified_at, created_at,
     student:student(full_name, roll_number, programme, batch_year), company:company(name)`).eq("org_id", org.id).eq("id", Number(id)).maybeSingle();
-  const o = data as Offer | null;
-  if (!o) notFound();
+  if (!data) notFound();
+  // the office's note is not readable from the table (review L14): plc.offer_office_detail
+  const { data: extra } = await l.rpc("offer_office_detail", { p_offer: Number(id) });
+  const o = { ...(data as object), note: (extra as { note?: string | null } | null)?.note ?? null } as Offer;
   const canWrite = isStaff && !readOnly;
   let verifyLink: string | null = null;
   if (isStaff) {

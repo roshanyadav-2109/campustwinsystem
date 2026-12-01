@@ -19,6 +19,7 @@ const PAGE = 200;
 type App = { id: number; student_id: number; full_name: string; roll_number: string; programme: string | null; branch: string | null; batch_year: number | null;
   cgpa: number | null; status: string; status_reason: string | null; applied_at: string; source: string; last_round: string | null; last_result: string | null; total: number };
 type Ov = { id: number; student_id: number; kind: string; reason: string; at: string };
+type Referral = { id: number; alumnus: { name?: string; batch_year?: number; company?: string } | null; note: string | null; status: string; student_id: number | null; at: string };
 
 export default async function JobPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ status?: string; page?: string }> }) {
   const c = await requireOffice();
@@ -28,8 +29,12 @@ export default async function JobPage({ params, searchParams }: { params: Promis
   const st = sp.status && APP_STATUS[sp.status] ? sp.status : null;
   const page = Math.max(0, Number(sp.page) || 0);
   const L = loose(c.db);
-  const { data: j } = await L.from("job").select("*").eq("id", id).eq("org_id", c.org.id).maybeSingle();
-  if (!j) notFound();
+  // referral_note is not readable from the table (review L7, students read jobs): plc.job_office_extra
+  const { data: j0 } = await L.from("job").select("id, org_id, company_id, drive_id, kind, title, location, work_mode, ctc_min, ctc_max, stipend, bond_months, joining_date, openings, description, status, created_by, approved_by, approved_at, created_at, updated_at").eq("id", id).eq("org_id", c.org.id).maybeSingle();
+  if (!j0) notFound();
+  const [{ data: extra }, { data: refData }] = await Promise.all([L.rpc("job_office_extra", { p_job: id }), L.rpc("job_referrals", { p_org: c.org.id, p_job: id })]);
+  const j = { ...j0, referral_note: (extra as { referral_note?: string | null } | null)?.referral_note ?? null };
+  const referrals = ((refData ?? []) as Referral[]);
   const [co, el, flags, drives, apps, ovs] = await Promise.all([
     L.from("company").select("id, name, status").eq("id", j.company_id).maybeSingle(),
     L.from("eligibility").select("rules").eq("job_id", id).maybeSingle(),
@@ -137,6 +142,19 @@ export default async function JobPage({ params, searchParams }: { params: Promis
           </ActionForm>
         </Section>
       )}
+
+      <Section title="Alumni referrals" desc="Referrals for this job sent in by the Eternity Alumni link (nothing arrives until that link is switched on)." flush>
+        {referrals.length ? (
+          <Table head={[{ label: "Alumnus" }, { label: "Note" }, { label: "Student" }, { label: "Received" }]}>
+            {referrals.map((r) => (
+              <tr key={r.id}><td className={td}>{r.alumnus?.name ?? "Alumnus"}{r.alumnus?.batch_year ? ` (${r.alumnus.batch_year})` : ""}{r.alumnus?.company ? <div className="text-[12.5px] text-cx-muted">{r.alumnus.company}</div> : null}</td>
+                <td className={td}>{r.note ?? ""}</td>
+                <td className={td}>{r.student_id ? <Link href={`/office/students/${r.student_id}`} className={linkCls}>Student #{r.student_id}</Link> : ""}</td>
+                <td className={td}>{fmtDate(r.at.slice(0, 10))}</td></tr>
+            ))}
+          </Table>
+        ) : <Empty>No referrals for this job.</Empty>}
+      </Section>
 
       {can ? (
         <Section title="Job details">

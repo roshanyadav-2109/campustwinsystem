@@ -8,6 +8,7 @@ export const OFFER_STATUS: Record<string, { label: string; tone: "ok" | "warn" |
   expired: { label: "Expired", tone: "off" },
   revoked: { label: "Revoked", tone: "bad" },
   reneged: { label: "Did not join", tone: "bad" },
+  released: { label: "Released for a better offer", tone: "off" },
 };
 export const OFFER_KIND: Record<string, string> = { offer: "Job offer", ppo: "Pre-placement offer", internship: "Internship" };
 export const INTERN_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "off" }> = {

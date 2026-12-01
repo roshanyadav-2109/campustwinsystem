@@ -15,8 +15,11 @@ export const ACCESS_KINDS: [AccessKind, string][] = [
 export const ACTOR_KIND: Record<string, string> = { staff: "", student: " (student)", recruiter: " (recruiter)", platform: " (Eternity staff)", system: "" };
 
 /** ref is "entity:id", for example "student:123" or "resume_file:9". */
-export async function logAccess(ctx: Pick<Ctx, "db" | "org">, kind: AccessKind, ref: string, label?: string | null, reason?: string | null) {
-  await loose(ctx.db).rpc("log_access", { p_org: ctx.org.id, p_kind: kind, p_ref: ref, p_label: label ?? null, p_reason: reason ?? null });
+// The app writes through plc.log_access_app (review L2): office people view / download / export / print; a recruiter only the export of
+// a drive it can see; everything else is logged by the database functions themselves. `reason` is kept for callers and not sent.
+export async function logAccess(ctx: Pick<Ctx, "db" | "org">, kind: AccessKind, ref: string, label?: string | null, _reason?: string | null) {
+  void _reason;
+  await loose(ctx.db).rpc("log_access_app", { p_org: ctx.org.id, p_kind: kind, p_ref: ref, p_label: label ?? null });
 }
 
 // Views and exports that are not about personal data go to the audit trail instead (office people only).

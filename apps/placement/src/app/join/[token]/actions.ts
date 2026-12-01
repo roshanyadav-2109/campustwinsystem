@@ -35,8 +35,8 @@ export async function joinPassword(_: ActionResult, f: FormData): Promise<Action
   const token = str(f, "token");
   const g = await gate(token);
   if (!g) return { error: GONE };
-  const t = await passwordToken(g, () => inviteGate(token));
-  if (!t) return { error: "This email already has a login. Sign in with it (Google, Microsoft or your password), then open the invitation link again." };
+  const t = await passwordToken(g, () => inviteGate(token), "invite");
+  if (!t) return { error: "A password cannot be set up for this email here (it already has a login, or it is used elsewhere). Sign in with Google or Microsoft using this email, or with your existing password, then open the invitation link again." };
   await holdJoin(token);
   return { go: `/set-password/${t}` };
 }

@@ -32,20 +32,23 @@ export async function prepareLogin(g: Gate): Promise<boolean> {
   return data === true;
 }
 
-/** A one-time "set your password" token for a login that has no password yet. `again` re-reads the gate after the login is made
- *  (the office's code or invitation is the proof, checked again each time). */
-export async function passwordToken(g: Gate, again: () => Promise<Gate>): Promise<string | null> {
-  if (!g.ok || g.state === "unproven" || g.has_password) return null;
-  // Only a login the gate itself made: a login that already exists elsewhere (HR, CampusTwin, Google-only) keeps its own way in.
-  if (g.state === "proven" && g.user_id) {
-    const { data } = await adminAuth().getUserById(g.user_id);
-    if (data.user?.app_metadata?.plc_gate !== true) return null;
+/** A one-time "set your password" token for a login that has no password yet (review 1, C1). The login is made by the gate when
+ *  missing, then plc.pw_link_prepare marks it NOT email-proven and binds it to this institution only (no email-based link
+ *  anywhere else resolves to it until a Google / Microsoft sign-in proves the email). `again` re-reads the gate after the login
+ *  is made (the office's code or invitation is the proof, checked again each time). */
+export async function passwordToken(g: Gate, again: () => Promise<Gate>, kind: "claim" | "invite"): Promise<string | null> {
+  if (!g.ok || !g.org_id || !g.email || g.has_password) return null;
+  if (g.state === "none") {
+    const made = await adminAuth().createUser({ email: g.email, email_confirm: true, app_metadata: { plc_gate: true } });
+    if (made.error && !/already|registered|exists/i.test(made.error.message)) return null;
   }
-  if (!(await prepareLogin(g))) return null;
   const now = await again();
-  if (!now.ok || !now.user_id || now.state !== "proven" || now.has_password) return null;
-  const { data, error } = await coreService().rpc("password_set_issue", { p_user: now.user_id, p_by: null });
-  return error || !data ? null : String(data);
+  if (!now.ok || now.org_id !== g.org_id || !now.user_id || now.has_password) return null;
+  const { data, error } = await serviceClient("plc").rpc("pw_link_prepare", { p_org: g.org_id, p_email: g.email, p_kind: kind });
+  const user = (data as { user_id?: string } | null)?.user_id;
+  if (error || !user) return null;
+  const { data: token, error: e2 } = await coreService().rpc("password_set_issue", { p_user: user, p_by: null });
+  return e2 || !token ? null : String(token);
 }
 
 export const emailHint = (e: string) => {

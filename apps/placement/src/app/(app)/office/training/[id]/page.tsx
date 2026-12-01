@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { qrSvg } from "@/lib/rounds-qr";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
@@ -124,5 +126,13 @@ async function SessionCode({ c, id }: { c: Awaited<ReturnType<typeof requireOffi
   const { data } = await loose(c.db).rpc("training_session_code", { p_org: c.org.id, p_id: id });
   const v = data as { code: string; until: string } | null;
   if (!v?.code) return null;
-  return <p className="mt-1 text-[13.5px]">Check-in code <span className="select-all rounded bg-cx-bg px-2 py-0.5 font-mono text-[15px] tracking-wider text-cx-text">{v.code}</span> <span className="text-cx-muted">until {istShort(v.until)}</span></p>;
+  // the same code as a QR image to show on the projector: a phone camera opens the student's Training page with the code filled in
+  const host = (await headers()).get("host") ?? "";
+  const link = `${host.startsWith("localhost") ? "http" : "https"}://${host}/s/training?code=${encodeURIComponent(v.code)}`;
+  return (
+    <div className="mt-1 text-[13.5px]">
+      <p>Check-in code <span className="select-all rounded bg-cx-bg px-2 py-0.5 font-mono text-[15px] tracking-wider text-cx-text">{v.code}</span> <span className="text-cx-muted">until {istShort(v.until)}</span></p>
+      {host && <div className="mt-2 inline-block rounded-md border border-cx-line bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg(link, 200, "Training check-in code") }} />}
+    </div>
+  );
 }

@@ -9,7 +9,7 @@ export const metadata = { title: "Drives" };
 export const dynamic = "force-dynamic";
 
 type Drive = { id: number; title: string; kind: string; status: string; starts_on: string | null; venue: string | null; jobs: { id: number; title: string }[];
-  visible_applicants: number; all_applicants: number | null };
+  visible_applicants: number };
 
 export default async function RecruiterDrives() {
   const c = await requireRecruiter();
@@ -20,7 +20,7 @@ export default async function RecruiterDrives() {
       <PageHeader title="Drives" sub="Drives the placement office has opened to your company." />
       <Section flush>
         {error ? <Empty>Could not load drives.</Empty> : rows.length ? (
-          <Table head={[{ label: "Drive" }, { label: "Kind" }, { label: "Starts" }, { label: "Jobs" }, { label: "Applicants you can see", right: true }, { label: "All applicants", right: true }, { label: "Status" }]}>
+          <Table head={[{ label: "Drive" }, { label: "Kind" }, { label: "Starts" }, { label: "Jobs" }, { label: "Applicants you can see", right: true }, { label: "Status" }]}>
             {rows.map((d) => (
               <tr key={d.id}>
                 <td className={td}><Link href={`/r/drives/${d.id}`} className={linkCls}>{d.title}</Link>{d.venue && <div className="text-[12.5px] text-cx-muted">{d.venue}</div>}</td>
@@ -28,7 +28,6 @@ export default async function RecruiterDrives() {
                 <td className={td}>{fmtDate(d.starts_on)}</td>
                 <td className={td}>{d.jobs.map((j) => j.title).join(", ")}</td>
                 <td className={td + " text-right"}>{d.visible_applicants}</td>
-                <td className={td + " text-right"}>{d.all_applicants ?? "fewer than 5"}</td>
                 <td className={td}><Status tone={driveTone(d.status)}>{DRIVE_STATUS[d.status] ?? d.status}</Status></td>
               </tr>
             ))}

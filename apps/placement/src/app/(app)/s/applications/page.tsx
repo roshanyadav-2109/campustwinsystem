@@ -1,3 +1,4 @@
+import { CalendarFeed } from "@/components/calendar-feed";
 import Link from "next/link";
 import { requireStudent } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -27,6 +28,7 @@ export default async function MyApplications() {
         <Link href="/s/drives" className={btnGhost}>Drives and jobs</Link>
         <a href={`/api/ics?org=${c.org.id}`} className={btnGhost}>Add to my calendar</a>
       </PageHeader>
+      <CalendarFeed office={false} />
       {apps.length ? apps.map((a) => {
         const live = a.status === "registered" || a.status === "shortlisted";
         const inPerson = live && a.rounds.some((r) => r.mode === "in_person" && r.status === "scheduled");

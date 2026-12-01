@@ -18,7 +18,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ drive: string 
   const fields = ((data.fields ?? []) as string[]).filter((f) => f !== "resume");
   const rows = (data.rows ?? []) as Applicant[];
   const withContact = rows.some((r) => r.email || r.phone);
-  await L.rpc("log_access", { p_org: c.org.id, p_kind: "export", p_ref: `drive_applicants:${id}`, p_label: `Recruiter exported ${rows.length} applicants`, p_reason: null, p_detail: null });
+  await L.rpc("log_access_app", { p_org: c.org.id, p_kind: "export", p_ref: `drive_applicants:${id}`, p_label: `Recruiter exported ${rows.length} applicants` });
   const head = [...fields.map((f) => FIELD_LABEL[f] ?? f), "Job", "Stage", ...(withContact ? ["Email", "Phone"] : [])];
   const body = rows.map((a) => [...fields.map((f) => fieldText(a, f)), a.job, APP_STATUS[a.status] ?? a.status, ...(withContact ? [a.email ?? "", a.phone ?? ""] : [])]);
   return new NextResponse(csv([head, ...body]), {

@@ -12,7 +12,7 @@ import { saveOutcome, addExam, deleteExam, saveReportConfig } from "./actions";
 export const metadata = { title: "Placement reports" };
 export const dynamic = "force-dynamic";
 
-const TABS = [["overview", "Overview"], ["programmes", "By programme"], ["companies", "Companies"], ["unplaced", "Unplaced"], ["recruiters", "Repeat recruiters"],
+const TABS = [["overview", "Overview"], ["programmes", "By programme"], ["batches", "By batch"], ["companies", "Companies"], ["unplaced", "Unplaced"], ["recruiters", "Repeat recruiters"],
   ["drives", "Drives"], ["nirf", "NIRF graduation outcomes"], ["naac", "NAAC 5.2"], ["outcomes", "Outcomes and exams"], ["settings", "Report settings"]] as const;
 const EXAMS = ["NET", "SLET", "GATE", "GMAT", "CAT", "GRE", "JAM", "IELTS", "TOEFL", "Civil Services", "State Government", "Other"];
 const NOTE = "Supporting data for your own submission, not a compliance claim. Verify every figure against the current NIRF data capture sheet and the NAAC manual before you submit.";
@@ -35,17 +35,29 @@ function GroupTable({ title, rows, exportKey, batch }: { title: string; rows: Gr
   );
 }
 
-export default async function Reports({ searchParams }: { searchParams: Promise<{ tab?: string; batch?: string; year?: string }> }) {
+type Batch = { batch: number; n: number; placed: number; higher: number; opted: number; entre: number; pct: number | null; med: number | null; mean: number | null; mx: number | null; salaries: number };
+type Naac = { outgoing: number; placed_count: number; higher_count: number; exam_count: number; names_hidden: boolean;
+  placed: { name: string; roll: string; programme: string | null; employer: string | null; package: number | null; verified: boolean }[];
+  higher_studies: { name: string; roll: string; programme: string | null; institution: string | null; programme_admitted: string | null; verified: boolean }[];
+  exams: { name: string; roll: string; programme: string | null; exam: string; reg_number: string | null; verified: boolean }[];
+  by_programme: { programme: string; outgoing: number; placed: number; higher_studies: number }[] };
+
+export default async function Reports({ searchParams }: { searchParams: Promise<{ tab?: string; batch?: string; year?: string; from?: string; to?: string; show?: string }> }) {
   const sp = await searchParams;
-  const { db, org, isHead, isStaff, isFaculty, readOnly } = await requireOffice();
+  const { db, org, isHead, isStaff, isFaculty, readOnly, role } = await requireOffice();
+  // a viewer reads counts only; named lists follow the student scope (database: plc._g_names)
+  const isViewer = role === "viewer";
   const l = loose(db);
   const tab = TABS.some((t) => t[0] === sp.tab) ? sp.tab! : "overview";
   const today = todayIST();
   const thisYear = Number(today.slice(0, 4));
   const batch = sp.batch === "all" ? null : Number(sp.batch) || thisYear;
   const year = Number(sp.year) || thisYear;
-  const { data: cfgRow } = await l.from("report_config").select("subtract_higher_studies, exclude_opted_out, labels").eq("org_id", org.id).maybeSingle();
-  const cfg = (cfgRow ?? { subtract_higher_studies: true, exclude_opted_out: true, labels: {} }) as { subtract_higher_studies: boolean; exclude_opted_out: boolean; labels: Record<string, string> };
+  // the effective formula: the active placement policy decides "opted out", the report setting is the fallback (plc.report_settings)
+  const { data: cfgRow } = await l.rpc("report_settings", { p_org: org.id });
+  const cfg = (cfgRow ?? { subtract_higher_studies: true, exclude_opted_out: true, exclude_opted_out_report: true, opted_source: "report", policy_name: null, labels: {} }) as {
+    subtract_higher_studies: boolean; exclude_opted_out: boolean; exclude_opted_out_report: boolean; opted_source: "policy" | "report"; policy_name: string | null; labels: Record<string, string> };
+  const optedNote = cfg.opted_source === "policy" ? ` Opted-out students: set by the active placement policy${cfg.policy_name ? ` (${cfg.policy_name})` : ""}.` : " Opted-out students: set by the report setting (no active policy sets it).";
   const batchForm = (
     <form className="mb-4 flex flex-wrap items-end gap-2"><input type="hidden" name="tab" value={tab} />
       <div><label className={labelCls} htmlFor="rb">Graduating batch</label><input id="rb" name="batch" defaultValue={batch ?? "all"} className={`${inputBase} w-24`} /></div>
@@ -73,7 +85,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
             <Kpi label="Average CTC" value={lpa(t?.mean ? Math.round(t.mean) : null)} />
             <Kpi label="Highest / lowest" value={lpa(t?.mx)} sub={t?.mn ? `lowest ${lpa(t.mn)}` : undefined} />
           </div>
-          <p className="mb-4 text-[12.5px] text-cx-muted">Placement % = placed / (students{cfg.subtract_higher_studies ? " - higher studies" : ""}{cfg.exclude_opted_out ? " - opted out" : ""}). Salary figures use only accepted or joined offers whose letter the office verified ({n0(p.offers.unverified_accepted)} accepted offers still unverified). Change the formula under Report settings.</p>
+          <p className="mb-4 text-[12.5px] text-cx-muted">Placement % = placed / (students{p.config.subtract_higher_studies ? " - higher studies" : ""}{p.config.exclude_opted_out ? " - opted out" : ""}).{optedNote} Salary figures use only accepted or joined offers whose letter the office verified ({n0(p.offers.unverified_accepted)} accepted offers still unverified). Change the formula under Report settings.</p>
           <div className="grid gap-4 lg:grid-cols-2">
             {p.funnel && (
               <Section title="Season funnel" desc="Students, not applications">
@@ -92,9 +104,9 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
               {p.by_tier.length ? <Table head={[{ label: "Tier" }, { label: "Students", right: true }]}>{p.by_tier.map((r) => <tr key={r.k ?? "none"}><td className={td}>{TIER_LABEL[r.k ?? ""] ?? "Not set"}</td><td className={`${td} text-right tabular-nums`}>{r.n}</td></tr>)}</Table> : <Empty>Nobody placed yet.</Empty>}
             </Section>
             <Section title={`One-offer check (policy allows ${p.config.max_offers})`} flush>
-              {p.one_offer_exception_count ? (
+              {p.one_offer_exception_count ? (p.one_offer_exceptions.length ? (
                 <Table head={[{ label: "Student" }, { label: "Accepted offers", right: true }]}>{p.one_offer_exceptions.map((r) => <tr key={r.id}><td className={td}>{r.name} <span className="text-cx-faint">{r.roll}</span></td><td className={`${td} text-right tabular-nums`}>{r.accepted}</td></tr>)}</Table>
-              ) : <Empty>Every placed student holds no more offers than the policy allows (upgrades and exceptions show here).</Empty>}
+              ) : <p className="px-5 py-3 text-[13.5px] text-cx-text-2">{p.one_offer_exception_count} students hold more offers than the policy allows. Names are shown to the office only.</p>) : <Empty>Every placed student holds no more offers than the policy allows (upgrades and exceptions show here).</Empty>}
             </Section>
           </div>
         </>
@@ -114,6 +126,34 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         </>
       );
     }
+  } else if (tab === "batches") {
+    const to = Number(sp.to) || thisYear + 1, from = Number(sp.from) || to - 4;
+    const { data, error } = await l.rpc("report_batches", { p_org: org.id, p_from: from, p_to: to });
+    const rows = (data ?? []) as Batch[];
+    body = (<>
+      <form className="mb-4 flex flex-wrap items-end gap-2"><input type="hidden" name="tab" value="batches" />
+        <div><label className={labelCls} htmlFor="bf">From batch</label><input id="bf" name="from" defaultValue={from} className={`${inputBase} w-24`} /></div>
+        <div><label className={labelCls} htmlFor="bt">To batch</label><input id="bt" name="to" defaultValue={to} className={`${inputBase} w-24`} /></div>
+        <button className={btnGhost}>Show</button><span className="text-[12.5px] text-cx-muted">Up to 15 batches.</span>
+      </form>
+      <Section title="Batch-wise placement across years" desc={`Placement % uses the same formula as the overview.${optedNote}`} flush
+        right={<a className="text-[13px] text-cx-link hover:underline" href={`/api/report-export?kind=batches&from=${from}&to=${to}`}>CSV</a>}>
+        {error ? <Empty>{friendly(error.message)}</Empty> : rows.length ? (
+          <Table head={[{ label: "Batch" }, { label: "Students", right: true }, { label: "Placed", right: true }, { label: "Higher studies", right: true }, { label: "Opted out", right: true }, { label: "Placement %", right: true }, { label: "Median CTC", right: true }, { label: "Highest", right: true }]}>
+            {rows.map((r) => <tr key={r.batch}><td className={td}>{r.batch}</td><td className={`${td} text-right tabular-nums`}>{r.n}</td><td className={`${td} text-right tabular-nums`}>{r.placed}</td>
+              <td className={`${td} text-right tabular-nums`}>{r.higher}</td><td className={`${td} text-right tabular-nums`}>{r.opted}</td><td className={`${td} text-right tabular-nums`}>{pct(r.pct)}</td>
+              <td className={`${td} text-right tabular-nums`}>{lpa(r.med)}</td><td className={`${td} text-right tabular-nums`}>{lpa(r.mx)}</td></tr>)}
+          </Table>
+        ) : <Empty>No students in these batches.</Empty>}
+      </Section></>);
+  } else if (tab === "unplaced" && isViewer) {
+    const { data } = await l.rpc("report_unplaced_counts", { p_org: org.id, p_batch: batch });
+    const rows = (data ?? []) as { programme: string; unplaced: number }[];
+    body = (<>{batchForm}
+      <Section title="Not placed, not in higher studies" desc="Counts by programme. Names are shown to the placement office only." flush
+        right={<a className="text-[13px] text-cx-link hover:underline" href={`/api/report-export?kind=unplaced${batch ? `&batch=${batch}` : ""}`}>CSV</a>}>
+        {rows.length ? <Table head={[{ label: "Programme" }, { label: "Students", right: true }]}>{rows.map((r) => <tr key={r.programme}><td className={td}>{r.programme}</td><td className={`${td} text-right tabular-nums`}>{r.unplaced}</td></tr>)}</Table> : <Empty>Everyone in this batch has an outcome.</Empty>}
+      </Section></>);
   } else if (tab === "unplaced") {
     const { data } = await l.rpc("report_unplaced", { p_org: org.id, p_batch: batch, p_limit: 500 });
     const rows = (data ?? []) as { id: number; full_name: string; roll_number: string; programme: string | null; branch: string | null; status: string; offers: number }[];
@@ -165,17 +205,47 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       </div>
     );
   } else if (tab === "naac") {
+    // On screen: counts always; the named 5.2 tables when asked (each showing is an access-log entry, like a download). Viewers get counts only.
+    const showLists = sp.show === "1" && !isViewer;
+    const { data: nd, error: ne } = showLists || isViewer ? await l.rpc("naac_52", { p_org: org.id, p_year: year }) : { data: null, error: null };
+    const nv = nd as Naac | null;
+    const seen = (b: boolean) => <Status tone={b ? "ok" : "warn"}>{b ? "seen" : "not seen"}</Status>;
     body = (
       <div className="space-y-4">
         <p role="note" className="rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13px] text-cx-text-2">{NOTE}</p>
         <form className="flex flex-wrap items-end gap-2"><input type="hidden" name="tab" value="naac" />
           <div><label className={labelCls} htmlFor="ay">Year</label><input id="ay" name="year" defaultValue={year} className={`${inputBase} w-24`} /></div>
-          <button className={btnGhost}>Show</button></form>
-        <Section title="Student progression lists" desc="These name students, so each download is recorded in the access log.">
+          <button className={btnGhost}>Show</button>
+          {!isViewer && !showLists && <a className={btnGhost} href={`/office/reports?tab=naac&year=${year}&show=1`}>Show the 5.2 tables on screen (logged)</a>}</form>
+        {ne && <Empty>{friendly(ne.message)}</Empty>}
+        {nv && (
+          <Section title="Counts" desc={nv.names_hidden ? "Names are shown to the placement office only." : undefined} flush>
+            <Table head={[{ label: "Programme" }, { label: "Outgoing", right: true }, { label: "Placed", right: true }, { label: "Higher studies", right: true }]}>
+              {nv.by_programme.map((r) => <tr key={r.programme}><td className={td}>{r.programme}</td><td className={`${td} text-right tabular-nums`}>{r.outgoing}</td><td className={`${td} text-right tabular-nums`}>{r.placed}</td><td className={`${td} text-right tabular-nums`}>{r.higher_studies}</td></tr>)}
+              <tr><td className={`${td} font-medium`}>All</td><td className={`${td} text-right tabular-nums`}>{nv.outgoing}</td><td className={`${td} text-right tabular-nums`}>{nv.placed_count}</td><td className={`${td} text-right tabular-nums`}>{nv.higher_count}</td></tr>
+            </Table>
+            <p className="px-5 py-2 text-[12.5px] text-cx-muted">Students qualifying in examinations in {year}: {nv.exam_count}.</p>
+          </Section>
+        )}
+        {nv && showLists && (<>
+          <Section title={label(cfg.labels, "naac_521")} flush>{nv.placed.length ? <Table head={[{ label: "Name" }, { label: "Programme" }, { label: "Employer" }, { label: "Package (Rs per year)", right: true }, { label: "Package proof" }]}>
+            {nv.placed.slice(0, 300).map((r, i) => <tr key={`p${i}`}><td className={td}>{r.name} <span className="text-cx-faint">{r.roll}</span></td><td className={td}>{r.programme}</td><td className={td}>{r.employer}</td><td className={`${td} text-right tabular-nums`}>{r.package != null ? Number(r.package).toLocaleString("en-IN") : ""}</td><td className={td}>{seen(r.verified)}</td></tr>)}
+          </Table> : <Empty>No placed students in this batch.</Empty>}</Section>
+          <Section title={label(cfg.labels, "naac_522")} flush>{nv.higher_studies.length ? <Table head={[{ label: "Name" }, { label: "Programme graduated from" }, { label: "Institution joined" }, { label: "Programme admitted to" }, { label: "Proof" }]}>
+            {nv.higher_studies.slice(0, 300).map((r, i) => <tr key={`h${i}`}><td className={td}>{r.name} <span className="text-cx-faint">{r.roll}</span></td><td className={td}>{r.programme}</td><td className={td}>{r.institution}</td><td className={td}>{r.programme_admitted}</td><td className={td}>{seen(r.verified)}</td></tr>)}
+          </Table> : <Empty>None recorded.</Empty>}</Section>
+          <Section title={label(cfg.labels, "naac_523")} flush>{nv.exams.length ? <Table head={[{ label: "Name" }, { label: "Programme" }, { label: "Examination" }, { label: "Registration" }, { label: "Proof" }]}>
+            {nv.exams.slice(0, 300).map((r, i) => <tr key={`e${i}`}><td className={td}>{r.name} <span className="text-cx-faint">{r.roll}</span></td><td className={td}>{r.programme}</td><td className={td}>{r.exam}</td><td className={td}>{r.reg_number}</td><td className={td}>{seen(r.verified)}</td></tr>)}
+          </Table> : <Empty>None recorded for {year}.</Empty>}</Section>
+          <p className="text-[12.5px] text-cx-muted">At most 300 rows per table on screen; the CSV files have all rows.</p>
+        </>)}
+        <Section title="Downloads" desc={isViewer ? "Counts only." : "The lists name students, so each download is recorded in the access log."}>
           <ul className="space-y-2 text-[13.5px]">
-            <li><a className="text-cx-link hover:underline" href={`/api/report-export?kind=naac_521&year=${year}`}>{label(cfg.labels, "naac_521")} (CSV)</a></li>
-            <li><a className="text-cx-link hover:underline" href={`/api/report-export?kind=naac_522&year=${year}`}>{label(cfg.labels, "naac_522")} (CSV)</a></li>
-            <li><a className="text-cx-link hover:underline" href={`/api/report-export?kind=naac_523&year=${year}`}>{label(cfg.labels, "naac_523")} (CSV)</a></li>
+            {!isViewer && <>
+              <li><a className="text-cx-link hover:underline" href={`/api/report-export?kind=naac_521&year=${year}`}>{label(cfg.labels, "naac_521")} (CSV)</a></li>
+              <li><a className="text-cx-link hover:underline" href={`/api/report-export?kind=naac_522&year=${year}`}>{label(cfg.labels, "naac_522")} (CSV)</a></li>
+              <li><a className="text-cx-link hover:underline" href={`/api/report-export?kind=naac_523&year=${year}`}>{label(cfg.labels, "naac_523")} (CSV)</a></li>
+            </>}
             <li><a className="text-cx-link hover:underline" href={`/api/report-export?kind=naac_summary&year=${year}`}>Counts by programme (CSV)</a></li>
           </ul>
           <p className="mt-3 text-[12.5px] text-cx-muted">5.2.1 lists placed students of the graduating batch with employer and package; 5.2.2 those who went on to higher studies (record them under Outcomes and exams); 5.2.3 exam qualifications recorded for that year. Confirm columns against the current SSR manual.</p>
@@ -231,13 +301,14 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         {isHead && !readOnly ? (
           <ActionForm action={saveReportConfig} className="space-y-4">
             <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="subtract_higher" defaultChecked={cfg.subtract_higher_studies} /> Leave students in higher studies out of the denominator (placed / (graduating - higher studies))</label>
-            <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="exclude_opted_out" defaultChecked={cfg.exclude_opted_out} /> Leave students who opted out of placements out of the denominator</label>
+            <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="exclude_opted_out" defaultChecked={cfg.exclude_opted_out_report} /> Leave students who opted out of placements out of the denominator (used only when the active placement policy does not set it)</label>
+            {cfg.opted_source === "policy" && <p className="text-[12.5px] text-cx-muted">The active placement policy{cfg.policy_name ? ` (${cfg.policy_name})` : ""} sets this now, so it decides: opted-out students are {cfg.exclude_opted_out ? "left out of" : "counted in"} the placement %. Change it on the Policy page.</p>}
             <div className="grid gap-3 md:grid-cols-2">
               {Object.keys(LABELS).map((k) => <div key={k}><label className={labelCls} htmlFor={`l_${k}`}>{LABELS[k]}</label><input id={`l_${k}`} name={`l_${k}`} defaultValue={label(cfg.labels, k)} maxLength={200} className={inputCls} /></div>)}
             </div>
             <Submit className={btnPrimary}>Save settings</Submit>
           </ActionForm>
-        ) : <p className="text-[13.5px] text-cx-text-2">Placement % = placed / (students{cfg.subtract_higher_studies ? " - higher studies" : ""}{cfg.exclude_opted_out ? " - opted out" : ""}). Only the TPO head changes this.</p>}
+        ) : <p className="text-[13.5px] text-cx-text-2">Placement % = placed / (students{cfg.subtract_higher_studies ? " - higher studies" : ""}{cfg.exclude_opted_out ? " - opted out" : ""}).{optedNote} Only the TPO head changes this.</p>}
       </Section>
     );
   }

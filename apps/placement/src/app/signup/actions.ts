@@ -39,10 +39,16 @@ export async function startSignup(_: ActionResult, f: FormData): Promise<ActionR
   if (method === "google" && !GOOGLE_ON()) return { error: "Sign-up with Google is not open on this site yet." };
   if (method === "microsoft" && !MICROSOFT_ON()) return { error: "Sign-up with Microsoft is not open on this site yet." };
 
+  // review 1, H3: throttled per address and per email before anything is stored
+  const ip = await clientIp();
+  if ((await lockedFor("signup:" + ip)) > 0 || (await lockedFor("signup-email:" + email)) > 0) return { error: "Too many sign-ups from here. Please try again later." };
+  await failed("signup:" + ip, 5);
+  await failed("signup-email:" + email, 3);
   const { error } = await serviceClient("plc").rpc("signup_begin", { p_email: email, p_name: v.name, p_kind: v.kind });
   if (error) return { error: friendly(error.message) };
-  // the login the provider sign-in will land on (no password; the provider proves the email)
-  const made = await adminAuth().createUser({ email, email_confirm: true, user_metadata: { full_name: email.split("@")[0] } });
+  // The login the provider sign-in will land on (no password; the provider proves the email). The shared Google / Microsoft
+  // sign-in does not create logins, so it is made here, marked, and removed within the hour if nobody signs in (plc.signup_cleanup).
+  const made = await adminAuth().createUser({ email, email_confirm: true, user_metadata: { full_name: email.split("@")[0] }, app_metadata: { plc_signup_start: true } });
   if (made.error && !/already|registered|exists/i.test(made.error.message)) return { error: "Could not start your sign-up. Please try again." };
   return { go: `/auth/${method}/start?next=${encodeURIComponent("/signup/finish")}` };
 }

@@ -47,8 +47,8 @@ export async function claimPassword(_: ActionResult, _f: FormData): Promise<Acti
   if (!h) return { error: "Start again: your details were kept for 30 minutes only.", go: "/claim" };
   const g = await claimGate(h.email, h.roll, h.code);
   if (!g.ok) return { error: NO };
-  const token = await passwordToken(g, () => claimGate(h.email, h.roll, h.code));
-  if (!token) return { error: "This email already has a login. Sign in with it (Google, Microsoft or your password), then come back to this page." };
+  const token = await passwordToken(g, () => claimGate(h.email, h.roll, h.code), "claim");
+  if (!token) return { error: "A password cannot be set up for this email here (it already has a login, or it is used elsewhere). Sign in with Google or Microsoft using this email, or with your existing password, then come back to this page." };
   return { go: `/set-password/${token}` };
 }
 

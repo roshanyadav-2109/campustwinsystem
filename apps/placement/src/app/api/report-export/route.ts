@@ -12,7 +12,7 @@ const NOTE = ["Supporting data for your own submission: verify against the curre
 export async function GET(req: Request) {
   const u = new URL(req.url);
   const kind = u.searchParams.get("kind") ?? "";
-  const { db, org, isOffice } = await getCtx();
+  const { db, org, isOffice, role } = await getCtx();
   if (!isOffice) return new NextResponse("Not allowed", { status: 403, headers: noStore });
   const l = loose(db);
   const yr = (k: string) => { const n = Number(u.searchParams.get(k)); return Number.isInteger(n) && n >= 1990 && n <= 2100 ? n : null; };
@@ -34,6 +34,20 @@ export async function GET(req: Request) {
       rows = [["Company", "Offers", "Hires", "Joined", "Median CTC (verified)"], ...p.companies.map((c) => [c.company, c.offers, c.hires, c.joined, c.median_ctc ?? ""])];
     }
     name = `placement-${kind}-${batch ?? "all"}`;
+  } else if (kind === "batches") {
+    const to = yr("to") ?? new Date().getFullYear() + 1, from = yr("from") ?? to - 4;
+    const { data, error } = await l.rpc("report_batches", { p_org: org.id, p_from: from, p_to: to });
+    if (error) return deny(error.message);
+    rows = [["Batch", "Students", "Placed", "Higher studies", "Opted out", "Entrepreneurs", "Placement %", "Median CTC (verified)", "Average CTC", "Highest CTC", "Verified offers"],
+      ...((data ?? []) as { batch: number; n: number; placed: number; higher: number; opted: number; entre: number; pct: number | null; med: number | null; mean: number | null; mx: number | null; salaries: number }[])
+        .map((r) => [r.batch, r.n, r.placed, r.higher, r.opted, r.entre, r.pct ?? "", r.med ?? "", r.mean != null ? Math.round(r.mean) : "", r.mx ?? "", r.salaries])];
+    name = `placement-batches-${from}-${to}`;
+  } else if (kind === "unplaced" && role === "viewer") {
+    // viewers get counts, never names
+    const { data, error } = await l.rpc("report_unplaced_counts", { p_org: org.id, p_batch: batch });
+    if (error) return deny(error.message);
+    rows = [["Programme", "Students not placed"], ...((data ?? []) as { programme: string; unplaced: number }[]).map((r) => [r.programme, r.unplaced])];
+    name = `unplaced-counts-${batch ?? "all"}`;
   } else if (kind === "unplaced") {
     const { data, error } = await l.rpc("report_unplaced", { p_org: org.id, p_batch: batch, p_limit: 1000 });
     if (error) return deny(error.message);
@@ -47,6 +61,8 @@ export async function GET(req: Request) {
       ["Programme", label(lb, "nirf_graduating"), label(lb, "nirf_placed"), label(lb, "nirf_higher"), "Entrepreneurs", label(lb, "nirf_median"), "Verified salaries counted", "Placement %"],
       ...((data ?? []) as NirfRow[]).map((r) => [r.programme, r.graduating, r.placed, r.higher_studies, r.entrepreneurs, r.median_salary ?? "", r.salaries_counted, r.placement_pct ?? ""]), [], NOTE];
     name = `nirf-graduation-outcomes-${year}`;
+  } else if (kind.startsWith("naac_") && role === "viewer" && kind !== "naac_summary") {
+    return deny("Viewers see counts only.");
   } else if (kind.startsWith("naac_")) {
     const { data, error } = await l.rpc("naac_52", { p_org: org.id, p_year: year });
     if (error || !data) return deny(error?.message);
@@ -64,6 +80,6 @@ export async function GET(req: Request) {
     name = `naac-${kind.slice(5)}-${year}`;
   } else return new NextResponse("Not found", { status: 404, headers: noStore });
 
-  if (!logged) await l.rpc("log_access", { p_org: org.id, p_kind: "export", p_ref: `report:${kind}`, p_label: `Report download: ${name}` });
+  if (!logged) await l.rpc("log_access_app", { p_org: org.id, p_kind: "export", p_ref: `report:${kind}`, p_label: `Report download: ${name}` });
   return new NextResponse(csv(rows), { headers: { ...noStore, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}.csv"` } });
 }

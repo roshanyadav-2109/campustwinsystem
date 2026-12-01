@@ -16,8 +16,10 @@ type E = { training_id: number; status: string };
 type S = { id: number; training_id: number; starts_at: string; topic: string | null };
 type C = { training_id: number; token: string; issued_at: string; revoked_at: string | null };
 
-export default async function StudentTraining() {
+export default async function StudentTraining({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
   const c = await requireStudent();
+  // a scanned session QR opens this page with the code filled in; the student still presses Check in
+  const scanned = String((await searchParams).code ?? "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
   const L = loose(c.db);
   const [tr, en, se, ce] = await Promise.all([
     L.from("training").select("id, name, kind, trainer, description, mode, venue_or_link, starts_on, ends_on, schedule, capacity, self_enrol, status").eq("org_id", c.org.id).neq("status", "cancelled").order("starts_on", { ascending: false }).limit(100),
@@ -32,10 +34,10 @@ export default async function StudentTraining() {
   const name = new Map(ts.map((t) => [t.id, t.name]));
   return (
     <div className="max-w-[900px] space-y-4">
-      <PageHeader title="Training" sub="Programmes from your placement office. Enter the check-in code shown in class to be marked present." />
+      <PageHeader title="Training" sub="Programmes from your placement office. Scan the QR code shown in class, or type its code, to be marked present." />
       <Section title="Check in">
         <ActionForm action={checkIn} reset className="flex flex-wrap items-end gap-3">
-          <input name="code" required maxLength={24} autoComplete="off" placeholder="Code from the session" aria-label="Check-in code" className={inputBase + " w-56 uppercase tracking-wider"} />
+          <input name="code" required maxLength={24} autoComplete="off" defaultValue={scanned} placeholder="Code from the session" aria-label="Check-in code" className={inputBase + " w-56 uppercase tracking-wider"} />
           <Submit className={btnPrimary} pending="Checking">Check in</Submit>
         </ActionForm>
       </Section>
