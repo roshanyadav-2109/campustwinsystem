@@ -39,8 +39,8 @@ begin
   if not exists (select 1 from public.forms_i_run() where id = v_f) then raise exception 'FAIL not listed under the current year'; end if;
   if v_old is not null and exists (select 1 from public.forms_i_run(v_old) where id = v_f) then raise exception 'FAIL listed under another year'; end if;
   reset role;
-  select id into q1 from public.form_question where form_id = v_f;
-  if (select academic_year_id from public.form where id = v_f) is distinct from v_year then raise exception 'FAIL not in the current year'; end if;
+  select id into q1 from comms.form_question where form_id = v_f;
+  if (select academic_year_id from comms.form where id = v_f) is distinct from v_year then raise exception 'FAIL not in the current year'; end if;
 
 
   -- the parent: two children to answer for
@@ -57,14 +57,14 @@ begin
   if not (select answered from public.my_forms() where id = v_f) then raise exception 'FAIL not answered after both'; end if;
   if (public.open_form(v_f, k1) -> 'mine' ->> q1::text)::int <> 0 then raise exception 'FAIL the first child''s answer'; end if;
   reset role;
-  if (select count(*) from public.form_response where form_id = v_f) <> 2 then raise exception 'FAIL two responses expected'; end if;
+  if (select count(*) from comms.form_response where form_id = v_f) <> 2 then raise exception 'FAIL two responses expected'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   select count(distinct child) into n from public.form_rows(v_f) where child is not null;
   if n <> 2 then raise exception 'FAIL results do not show both children'; end if;
   reset role;
 
   -- the position: the warden sees it, another teacher does not
-  select id into q1 from public.form_question where form_id = v_f2;
+  select id into q1 from comms.form_question where form_id = v_f2;
   perform set_config('request.jwt.claims', json_build_object('sub', hu, 'role', 'authenticated')::text, true); set local role authenticated;
   if not exists (select 1 from public.my_forms() where id = v_f2) then raise exception 'FAIL the warden does not see the form'; end if;
   perform public.submit_form(v_f2, jsonb_build_object(q1::text, 'QA soap'));

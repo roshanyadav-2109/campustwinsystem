@@ -106,7 +106,7 @@ begin
   -- a report reaches the teacher
   perform public.flag_post(th1, rp2, 'QA rude reply');
   reset role;
-  if not exists (select 1 from public.notification nt where nt.staff_id = v_t and nt.event_key = 'board_flag') then raise exception 'FAIL the teacher was not told of the report'; end if;
+  if not exists (select 1 from comms.notification nt where nt.staff_id = v_t and nt.event_key = 'board_flag') then raise exception 'FAIL the teacher was not told of the report'; end if;
 
   -- a graded lock, then closing
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;

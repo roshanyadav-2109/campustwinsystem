@@ -3,7 +3,7 @@ do $$
 declare r record; v_school bigint; v_slug text; v_off uuid; v_tea uuid;
 begin
   select s.id, s.slug into v_school, v_slug from public.school s
-   where exists (select 1 from public.talk_space ts where ts.school_id = s.id or ts.university_id = s.university_id)
+   where exists (select 1 from talk.talk_space ts where ts.school_id = s.id or ts.university_id = s.university_id)
      and exists (select 1 from public.person_membership m join public.staff st on st.id = m.staff_id where m.school_id = s.id and m.role = 'staff' and st.role in ('office','support','transport')
                  and not exists (select 1 from public.staff_position p join public.position_title t on t.id = p.title_id where p.staff_id = st.id and t.access_type in ('head','deputy_head','dean','dept_head','programme_coord','faculty','advisor','student_affairs','exams_head','exams_deputy','accreditation','evaluator','moderator')))
      and exists (select 1 from public.person_membership m join public.staff st on st.id = m.staff_id where m.school_id = s.id and m.role = 'staff' and st.role in ('subject_teacher','class_teacher'))

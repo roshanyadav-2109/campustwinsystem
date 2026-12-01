@@ -12,18 +12,18 @@ begin
   insert into public.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed)
   values (11, (select id from public.semester where school_id = 11 order by starts_on desc limit 1), k, (select id from public.course where school_id = 11 limit 1), 1, 3, 'A', 9, true);
   if k is null then raise exception 'SETUP no student'; end if;
-  update public.fee_invoice set status = 'paid' where student_id = k and status in ('due', 'part');
+  update fees.fee_invoice set status = 'paid' where student_id = k and status in ('due', 'part');
   update ops.library_issue set returned_on = current_date where student_id = k and returned_on is null;
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
   v_req := public.request_transcript(k, 2, 'Higher studies', true);
   reset role;
   select invoice_id into v_inv from public.transcript_request where id = v_req;
-  if (select amount from public.fee_invoice where id = v_inv) <> 400 then raise exception 'FAIL fee for two copies'; end if;
+  if (select amount from fees.fee_invoice where id = v_inv) <> 400 then raise exception 'FAIL fee for two copies'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.decide_transcript_request(v_req, true); exception when others then ok := sqlerrm like '%transcript fee%'; end;
   if not ok then raise exception 'FAIL issued before the fee was paid'; end if;
   reset role;
-  update public.fee_invoice set status = 'paid' where id = v_inv;
+  update fees.fee_invoice set status = 'paid' where id = v_inv;
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
   tok := public.decide_transcript_request(v_req, true);
   j := public.institution_statistics();

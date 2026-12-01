@@ -8,9 +8,9 @@ begin
     perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
     perform set_config('request.headers', '{"x-campustwin-school":"snm"}', true);
     perform set_config('role', 'authenticated', true);
-    select count(*) into n from public.announcement;  -- warm-up
+    select count(*) into n from comms.announcement;  -- warm-up
     t := clock_timestamp();
-    select count(*) into n from public.announcement;
+    select count(*) into n from comms.announcement;
     ms := extract(epoch from clock_timestamp() - t) * 1000;
     perform set_config('role', 'postgres', true);
     if ms > 300 then raise exception '% read announcements in % ms', em, round(ms); end if;

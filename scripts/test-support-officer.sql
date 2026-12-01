@@ -30,7 +30,7 @@ begin
 
   -- the officer asks; it is logged
   perform public.support_request_access('qa-officer@campustwin.test', 8, 'Fee report looks wrong');
-  if not exists (select 1 from public.access_event where school_id = 8 and entity = 'support_access' and action = 'requested' and at > now() - interval '1 minute') then
+  if not exists (select 1 from audit.access_event where school_id = 8 and entity = 'support_access' and action = 'requested' and at > now() - interval '1 minute') then
     raise exception 'FAIL request not logged'; end if;
 
   -- a teacher can't grant
@@ -54,13 +54,13 @@ begin
     select * into r from public.support_access_for('qa-officer@campustwin.test', 8);
     if r.grant_id is distinct from v_g then raise exception 'FAIL grant not visible to the console'; end if;
     if r.can_write then raise exception 'FAIL read-only grant allows changes'; end if;
-    if not exists (select 1 from public.access_event where school_id = 8 and entity = 'support_access' and action = 'added' and at > now() - interval '1 minute') then
+    if not exists (select 1 from audit.access_event where school_id = 8 and entity = 'support_access' and action = 'added' and at > now() - interval '1 minute') then
       raise exception 'FAIL grant not logged'; end if;
 
     -- a view is logged once per 10 minutes, marked as support
     perform public.support_log_activity('qa-officer@campustwin.test', 8, 'view', 'Opened /console/school/8/students');
     perform public.support_log_activity('qa-officer@campustwin.test', 8, 'view', 'Opened /console/school/8/students');
-    select count(*) into n from public.access_event where school_id = 8 and actor_name = 'CampusTwin Support: QA Officer' and kind = 'view' and at > now() - interval '1 minute';
+    select count(*) into n from audit.access_event where school_id = 8 and actor_name = 'CampusTwin Support: QA Officer' and kind = 'view' and at > now() - interval '1 minute';
     if n <> 1 then raise exception 'FAIL support view should be logged once (got %)', n; end if;
 
     -- expired grant: nothing

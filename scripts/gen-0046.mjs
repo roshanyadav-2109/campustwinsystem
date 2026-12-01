@@ -139,7 +139,7 @@ s += `
 drop index if exists public.one_current_year;
 create unique index one_current_year on public.academic_year (school_id) where is_current;
 drop index if exists public.uq_fee_head_name;
-create unique index uq_fee_head_name on public.fee_head (school_id, lower(btrim(name)));
+create unique index uq_fee_head_name on fees.fee_head (school_id, lower(btrim(name)));
 
 -- ---------------------------------------------------------------------------
 -- 6. Tenant isolation: one RESTRICTIVE policy per table. ANDs with every

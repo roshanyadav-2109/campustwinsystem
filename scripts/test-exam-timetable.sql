@@ -65,7 +65,7 @@ begin
 
   -- publish; withhold for overdue fees
   update public.exam_session set published_at = now(), withhold_fee_dues = true where id = v_sess;
-  insert into public.fee_invoice (student_id, section_id, academic_year_id, title, amount, paid_amount, due_date, status, school_id)
+  insert into fees.fee_invoice (student_id, section_id, academic_year_id, title, amount, paid_amount, due_date, status, school_id)
     values (v_kid, v_sec, v_year, 'QA overdue', 500, 0, '2026-11-01', 'due', 8);
   perform set_config('request.jwt.claims', json_build_object('sub', pa, 'role', 'authenticated')::text, true);
   set local role authenticated;
@@ -73,7 +73,7 @@ begin
   select * into r from public.prepare_admit_cards(v_sess, v_sec, v_kid);
   if not r.withheld or r.reason not like 'Fees overdue%' or r.verify_token is not null then raise exception 'FAIL not withheld: %', r; end if;
   reset role;
-  delete from public.fee_invoice where student_id = v_kid and title = 'QA overdue';
+  delete from fees.fee_invoice where student_id = v_kid and title = 'QA overdue';
   set local role authenticated;
   select * into r from public.prepare_admit_cards(v_sess, v_sec, v_kid);
   if r.withheld or r.verify_token is null then raise exception 'FAIL still withheld after paying'; end if;

@@ -35,10 +35,10 @@ begin
   update ops.visitor set out_at = now() where name = 'QA Visitor';
   insert into public.health_visit (student_id, complaint, action_taken, sent_home) values (v_kid, 'Headache', 'Rested, given water', true) returning id into hv;
   reset role;
-  select count(*) into n from public.notification where student_id = v_kid and event_key = 'gate_pass';
+  select count(*) into n from comms.notification where student_id = v_kid and event_key = 'gate_pass';
   if n < 2 * (select count(*) from public.guardian_student where student_id = v_kid) then raise exception 'FAIL parents not told about the gate pass (% messages)', n; end if;
-  if not exists (select 1 from public.notification where student_id = v_kid and event_key = 'health_visit' and body like '%collect%') then raise exception 'FAIL parent not told about the health visit'; end if;
-  if not exists (select 1 from public.notification where student_id = v_kid and event_key = 'gate_pass' and staff_id = v_staff) then raise exception 'FAIL office not told of the request'; end if;
+  if not exists (select 1 from comms.notification where student_id = v_kid and event_key = 'health_visit' and body like '%collect%') then raise exception 'FAIL parent not told about the health visit'; end if;
+  if not exists (select 1 from comms.notification where student_id = v_kid and event_key = 'gate_pass' and staff_id = v_staff) then raise exception 'FAIL office not told of the request'; end if;
 
   -- the parent sees their child's health visit; not another child's
   insert into public.health_visit (school_id, student_id, complaint) values (8, v_other, 'QA other');

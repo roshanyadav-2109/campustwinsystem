@@ -347,14 +347,14 @@ begin
     i := i + 1;
     o := case s when s_bad then ob when s_ok then ok_ when s_ro then orr else ol end;
     insert into public.school (id, name, slug, org_id) overriding system value values (s, 'Sample 0339 school ' || i, 'sample-0339-' || i, o);
-    insert into public.fee_invoice (id, student_id, academic_year_id, title, amount, due_date, school_id) overriding system value
+    insert into fees.fee_invoice (id, student_id, academic_year_id, title, amount, due_date, school_id) overriding system value
       values (s, s, 1, 'Fees', 100000, '2025-11-30', s);
-    insert into public.fee_payment (id, invoice_id, student_id, amount, paid_on, mode, receipt_no, school_id, is_refund, created_at) overriding system value values
+    insert into fees.fee_payment (id, invoice_id, student_id, amount, paid_on, mode, receipt_no, school_id, is_refund, created_at) overriding system value values
       (s * 10 + 1, s, s, 1000, '2025-11-03', 'cash', 'R-' || s || '-1', s, false, now() - interval '3 days'),
       (s * 10 + 2, s, s, 2000, '2025-11-04', 'upi', 'R-' || s || '-2', s, false, now() - interval '3 days');
   end loop;
   -- the good school also has a refund day that credits the bank by more than the payment limit
-  insert into public.fee_payment (id, invoice_id, student_id, amount, paid_on, mode, receipt_no, school_id, is_refund, created_at) overriding system value
+  insert into fees.fee_payment (id, invoice_id, student_id, amount, paid_on, mode, receipt_no, school_id, is_refund, created_at) overriding system value
     values (s_ok * 10 + 3, s_ok, s_ok, 60000, '2025-11-06', 'upi', 'R-ok-3', s_ok, true, now() - interval '3 days');
 
   -- the journal rule is on for the good school
@@ -363,17 +363,17 @@ begin
 
   r := public.post_fees_to_finance();                       -- the whole run: must not stop at the failing school
   -- good school: both days and the refund day posted, journal rule or not
-  select count(*) into n from public.fee_payment where school_id = s_ok and fin_voucher_id > 0;
+  select count(*) into n from fees.fee_payment where school_id = s_ok and fin_voucher_id > 0;
   if n <> 3 then raise exception 'FAIL H4: good school posted % of 3 payments (run % ; errors: %)', n, r, (select string_agg(school_id || ' ' || coalesce(paid_on::text, '-') || ' ' || message, ' | ') from fin.fee_sync_error); end if;
   if (select count(*) from fin.voucher where org_id = ok_ and status = 'posted' and narration like 'Fee collections%') <> 3 then raise exception 'FAIL H4: good school vouchers'; end if;
   -- failing school: nothing posted, one error recorded for the day
-  if exists (select 1 from public.fee_payment where school_id = s_bad and fin_voucher_id is not null) then raise exception 'FAIL H4: failing school posted'; end if;
+  if exists (select 1 from fees.fee_payment where school_id = s_bad and fin_voucher_id is not null) then raise exception 'FAIL H4: failing school posted'; end if;
   select count(*) into n from fin.fee_sync_error where school_id = s_bad and resolved_at is null;
   if n <> 2 then raise exception 'FAIL H4: error rows for the failing school: %', n; end if;
   -- read-only school: skipped, no error, payments wait
-  if exists (select 1 from public.fee_payment where school_id = s_ro and fin_voucher_id is not null) or exists (select 1 from fin.fee_sync_error where school_id = s_ro) then raise exception 'FAIL H4: read-only school'; end if;
+  if exists (select 1 from fees.fee_payment where school_id = s_ro and fin_voucher_id is not null) or exists (select 1 from fin.fee_sync_error where school_id = s_ro) then raise exception 'FAIL H4: read-only school'; end if;
   -- locked months: dated into the first open day (November is locked up to the 30th, December is locked: January 1st)
-  select count(*) into n from public.fee_payment where school_id = s_lock and fin_voucher_id > 0;
+  select count(*) into n from fees.fee_payment where school_id = s_lock and fin_voucher_id > 0;
   if n <> 2 then raise exception 'FAIL H4: locked school posted % of 2', n; end if;
   if (select count(*) from fin.voucher where org_id = ol and status = 'posted' and date = date '2026-01-01') <> 2 then raise exception 'FAIL H4: locked school date'; end if;
   -- a second run adds a try to the errors and posts nothing new
@@ -382,11 +382,11 @@ begin
   -- the account is fixed: the next run posts and the errors are cleared
   update fin.account set active = true where org_id = ob and code = '4100';
   r := public.post_fees_to_finance(s_bad);
-  if exists (select 1 from fin.fee_sync_error where school_id = s_bad and resolved_at is null) or (select count(*) from public.fee_payment where school_id = s_bad and fin_voucher_id > 0) <> 2 then raise exception 'FAIL H4: recovery'; end if;
+  if exists (select 1 from fin.fee_sync_error where school_id = s_bad and resolved_at is null) or (select count(*) from fees.fee_payment where school_id = s_bad and fin_voucher_id > 0) <> 2 then raise exception 'FAIL H4: recovery'; end if;
   -- the read-only school posts once its books are writable again
   update core.subscription set trial_ends_at = now() + interval '5 days' where org_id = orr and product_code = 'finance';
   r := public.post_fees_to_finance(s_ro);
-  if (select count(*) from public.fee_payment where school_id = s_ro and fin_voucher_id > 0) <> 2 then raise exception 'FAIL H4: read-only school after renewal'; end if;
+  if (select count(*) from fees.fee_payment where school_id = s_ro and fin_voucher_id > 0) <> 2 then raise exception 'FAIL H4: read-only school after renewal'; end if;
   set local session_replication_role = origin;
   raise notice 'fee sync tests passed';
 end $$;

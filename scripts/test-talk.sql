@@ -32,17 +32,17 @@ begin
   insert into public.profile (id, role, full_name, school_id, guardian_id) values (cu, 'guardian', 'QA College Parent', 11, g11);
 
   -- names: one TALK per university, its own per standalone college, none for schools
-  select id into v_wb from public.talk_space where university_id = 2;
-  select id into v_mit from public.talk_space where school_id = 11;
+  select id into v_wb from talk.talk_space where university_id = 2;
+  select id into v_mit from talk.talk_space where school_id = 11;
   if v_wb is null or v_mit is null then raise exception 'FAIL spaces not made'; end if;
-  if (select count(*) from public.talk_space where school_id in (14, 15, 16)) > 0 then raise exception 'FAIL a campus got its own TALK'; end if;
-  if exists (select 1 from public.talk_space sp join public.school s on s.id = sp.school_id where s.institution_type = 'school' and s.university_id is null) then raise exception 'FAIL a school has a TALK'; end if;
+  if (select count(*) from talk.talk_space where school_id in (14, 15, 16)) > 0 then raise exception 'FAIL a campus got its own TALK'; end if;
+  if exists (select 1 from talk.talk_space sp join public.school s on s.id = sp.school_id where s.institution_type = 'school' and s.university_id is null) then raise exception 'FAIL a school has a TALK'; end if;
   if app.talk_ensure(8) is not null then raise exception 'FAIL a TALK was made for a school'; end if;
   if (select talk_name from public.school where id = 8) is not null then raise exception 'FAIL a school row carries a TALK name'; end if;
-  if (select name from public.talk_space where id = v_mit) <> 'TALK MIT' then raise exception 'FAIL Meridian name %', (select name from public.talk_space where id = v_mit); end if;
-  if (select talk_name from public.school where id = 15) is distinct from (select name from public.talk_space where id = v_wb) then raise exception 'FAIL campus row lacks the TALK name'; end if;
-  if (select count(*) from public.talk_tag where space_id = v_wb and campus_id is not null) < 3 then raise exception 'FAIL campus tags missing'; end if;
-  if (select name from public.talk_tag where space_id = v_wb and campus_id = 14) <> 'North Campus' then raise exception 'FAIL campus label %', (select name from public.talk_tag where space_id = v_wb and campus_id = 14); end if;
+  if (select name from talk.talk_space where id = v_mit) <> 'TALK MIT' then raise exception 'FAIL Meridian name %', (select name from talk.talk_space where id = v_mit); end if;
+  if (select talk_name from public.school where id = 15) is distinct from (select name from talk.talk_space where id = v_wb) then raise exception 'FAIL campus row lacks the TALK name'; end if;
+  if (select count(*) from talk.talk_tag where space_id = v_wb and campus_id is not null) < 3 then raise exception 'FAIL campus tags missing'; end if;
+  if (select name from talk.talk_tag where space_id = v_wb and campus_id = 14) <> 'North Campus' then raise exception 'FAIL campus label %', (select name from talk.talk_tag where space_id = v_wb and campus_id = 14); end if;
 
   -- student at North posts in General, tagged with the City campus and a free tag
   perform set_config('request.jwt.claims', json_build_object('sub', su1, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -59,8 +59,8 @@ begin
   ok := false; begin perform public.talk_vote(th); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL upvoted own thread'; end if;
   reset role;
-  if (select count(*) from public.talk_thread_tag where thread_id = th) <> 3 then raise exception 'FAIL tags on the thread'; end if;
-  if (select author_student from public.talk_thread where id = th) <> k1 then raise exception 'FAIL writer not recorded'; end if;
+  if (select count(*) from talk.talk_thread_tag where thread_id = th) <> 3 then raise exception 'FAIL tags on the thread'; end if;
+  if (select author_student from talk.talk_thread where id = th) <> k1 then raise exception 'FAIL writer not recorded'; end if;
 
   -- student at City sees it (another campus, same university), with the writer's name and campus; replies
   select full_name into v_name from public.student where id = k1;
@@ -79,9 +79,9 @@ begin
   if not ok then raise exception 'FAIL someone else accepted an answer on another''s thread'; end if;
   perform public.talk_flag(th, null, 'QA testing a report');
   reset role;
-  if not exists (select 1 from public.notification n where n.event_key = 'talk_reply' and n.student_id = k1) then raise exception 'FAIL the follower was not told of the reply'; end if;
-  if not exists (select 1 from public.notification n where n.event_key = 'talk_flag' and n.staff_id = v_o) then raise exception 'FAIL the campus office was not told of the report'; end if;
-  if (select upvotes from public.talk_thread where id = th2) <> 1 then raise exception 'FAIL upvote count'; end if;
+  if not exists (select 1 from comms.notification n where n.event_key = 'talk_reply' and n.student_id = k1) then raise exception 'FAIL the follower was not told of the reply'; end if;
+  if not exists (select 1 from comms.notification n where n.event_key = 'talk_flag' and n.staff_id = v_o) then raise exception 'FAIL the campus office was not told of the report'; end if;
+  if (select upvotes from talk.talk_thread where id = th2) <> 1 then raise exception 'FAIL upvote count'; end if;
 
   -- the writer accepts the answer
   perform set_config('request.jwt.claims', json_build_object('sub', su1, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -105,7 +105,7 @@ begin
   ok := false; begin perform public.talk_settings(); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a campus office changed the university TALK settings'; end if;
   reset role;
-  if not (select pinned from public.talk_thread where id = th) then raise exception 'FAIL pin'; end if;
+  if not (select pinned from talk.talk_thread where id = th) then raise exception 'FAIL pin'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', su2, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.talk_post_reply(th2, 'late reply'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL replied to a locked thread'; end if;
@@ -152,7 +152,7 @@ begin
   ok := false; begin perform public.talk_thread_view(th); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a school student opened a thread'; end if;
   reset role;
-  if exists (select 1 from public.talk_space where school_id = 8) then raise exception 'FAIL opening TALK made one for a school'; end if;
+  if exists (select 1 from talk.talk_space where school_id = 8) then raise exception 'FAIL opening TALK made one for a school'; end if;
   if k4 is not null then
     perform set_config('request.jwt.claims', json_build_object('sub', su4, 'role', 'authenticated')::text, true); set local role authenticated;
     if exists (select 1 from public.talk_threads() t where t.id in (th, th2)) then raise exception 'FAIL another university sees Westbridge threads'; end if;
@@ -183,12 +183,12 @@ begin
   reset role;
 
   -- no anonymous posts: there is no such column, and names show
-  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name in ('talk_thread', 'talk_reply') and column_name = 'anonymous') then
+  if exists (select 1 from information_schema.columns where table_schema = 'talk' and table_name in ('talk_thread', 'talk_reply') and column_name = 'anonymous') then
     raise exception 'FAIL an anonymous column exists';
   end if;
   -- direct table reads are closed
   perform set_config('request.jwt.claims', json_build_object('sub', su1, 'role', 'authenticated')::text, true); set local role authenticated;
-  ok := false; begin perform 1 from public.talk_thread limit 1; exception when others then ok := true; end;
+  ok := false; begin perform 1 from talk.talk_thread limit 1; exception when others then ok := true; end;
   if not ok then raise exception 'FAIL talk_thread readable directly'; end if;
   reset role;
   raise notice 'TALK OK';

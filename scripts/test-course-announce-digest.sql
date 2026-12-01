@@ -46,21 +46,21 @@ begin
   reset role;
   -- the registered student sees it; another student does not
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
-  if not exists (select 1 from public.announcement where id = v_ann) then raise exception 'FAIL registered student cannot see it'; end if;
+  if not exists (select 1 from comms.announcement where id = v_ann) then raise exception 'FAIL registered student cannot see it'; end if;
   reset role;
   if v_other is not null then
     perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-    if exists (select 1 from public.announcement where id = v_ann) then raise exception 'FAIL an unregistered student sees the course announcement'; end if;
+    if exists (select 1 from comms.announcement where id = v_ann) then raise exception 'FAIL an unregistered student sees the course announcement'; end if;
     reset role;
   end if;
   -- its own outbox event, not the whole-school one
-  if exists (select 1 from public.notification_outbox where ref_id = v_ann and event_key in ('announcement', 'announcement_students')) then raise exception 'FAIL went out as a school announcement'; end if;
-  select * into o from public.notification_outbox where ref_id = v_ann and event_key = 'announcement_course';
+  if exists (select 1 from comms.notification_outbox where ref_id = v_ann and event_key in ('announcement', 'announcement_students')) then raise exception 'FAIL went out as a school announcement'; end if;
+  select * into o from comms.notification_outbox where ref_id = v_ann and event_key = 'announcement_course';
   if o.id is null then raise exception 'FAIL no course outbox event'; end if;
   n := public.fan_out_course(o);
   if n < 0 then n := -n - 1; end if;
-  if not exists (select 1 from public.notification where school_id = 11 and event_key = 'course_announcement' and student_id = v_stu and guardian_id is null and staff_id is null)
-     or not exists (select 1 from public.notification where school_id = 11 and event_key = 'course_announcement' and staff_id = v_t) then
+  if not exists (select 1 from comms.notification where school_id = 11 and event_key = 'course_announcement' and student_id = v_stu and guardian_id is null and staff_id is null)
+     or not exists (select 1 from comms.notification where school_id = 11 and event_key = 'course_announcement' and staff_id = v_t) then
     raise exception 'FAIL not delivered to the student and the teacher (%)', n;
   end if;
 
@@ -73,25 +73,25 @@ begin
   if not ok then raise exception 'FAIL an urgent message was turned off'; end if;
   reset role;
   -- an email channel for the institution (the log provider), so deliveries are made
-  insert into public.notification_setting (school_id, channel, provider) values (11, 'email', 'log') on conflict (school_id, channel) do update set provider = 'log';
+  insert into comms.notification_setting (school_id, channel, provider) values (11, 'email', 'log') on conflict (school_id, channel) do update set provider = 'log';
   update public.student set email = coalesce(email, 'qa-cad-stu@example.com') where id = v_stu;
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   v_ann2 := public.post_course_announcement(v_course, s.id, 'QA Lab moved', 'Lab is in room 204.');
   reset role;
-  select * into o from public.notification_outbox where ref_id = v_ann2 and event_key = 'announcement_course';
+  select * into o from comms.notification_outbox where ref_id = v_ann2 and event_key = 'announcement_course';
   perform public.fan_out_course(o);
-  if not (select digest_pending from public.notification where event_key = 'course_announcement' and student_id = v_stu and guardian_id is null and staff_id is null and dedupe_key like 's%' and title like '%QA Lab moved%') then
+  if not (select digest_pending from comms.notification where event_key = 'course_announcement' and student_id = v_stu and guardian_id is null and staff_id is null and dedupe_key like 's%' and title like '%QA Lab moved%') then
     raise exception 'FAIL not held for the digest';
   end if;
-  if exists (select 1 from public.notification_delivery d join public.notification nn on nn.id = d.notification_id
+  if exists (select 1 from comms.notification_delivery d join comms.notification nn on nn.id = d.notification_id
              where nn.student_id = v_stu and nn.guardian_id is null and nn.staff_id is null and nn.title like '%QA Lab moved%') then
     raise exception 'FAIL sent straight away despite the digest';
   end if;
   n := public.send_notification_digests();
-  if not exists (select 1 from public.notification_delivery d where d.school_id = 11 and d.dedupe_key like 'digest:%:s' || v_stu and d.body like '%QA Lab moved%') then
+  if not exists (select 1 from comms.notification_delivery d where d.school_id = 11 and d.dedupe_key like 'digest:%:s' || v_stu and d.body like '%QA Lab moved%') then
     raise exception 'FAIL no digest message (%)', n;
   end if;
-  if exists (select 1 from public.notification where school_id = 11 and digest_pending) then raise exception 'FAIL digest left items pending'; end if;
+  if exists (select 1 from comms.notification where school_id = 11 and digest_pending) then raise exception 'FAIL digest left items pending'; end if;
 
   -- a pinned resource
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;

@@ -109,7 +109,7 @@ begin
   perform public.plan_file_deletions();
   if (select delete_after from public.file_deletion_plan where file_id = f_t) < app.school_today() + 14 then raise exception 'FAIL deletion sooner than 14 days'; end if;
   if exists (select 1 from public.file_deletion_plan where file_id in (f_2, f_n)) then raise exception 'FAIL held or new file planned'; end if;
-  if not exists (select 1 from public.notification where school_id = 8 and staff_id = v_o and event_key = 'files_retention') then raise exception 'FAIL office not told'; end if;
+  if not exists (select 1 from comms.notification where school_id = 8 and staff_id = v_o and event_key = 'files_retention') then raise exception 'FAIL office not told'; end if;
   if exists (select 1 from public.files_due_for_deletion(500) where id in (f_t, f_1)) then raise exception 'FAIL deleted before the notice ran out'; end if;
   if not exists (select 1 from public.files_due_for_deletion(500) where id = f_p and reason = 'unfinished') then raise exception 'FAIL abandoned upload not listed'; end if;
 

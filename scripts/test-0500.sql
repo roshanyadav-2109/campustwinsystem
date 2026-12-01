@@ -175,7 +175,7 @@ begin
   if (select deadline from public.test_attempt where id = v_att) <> v_dl + interval '10 minutes' then raise exception 'FAIL add time'; end if;
   perform public.proctor_action(v_att, 'review', null, 'Phone takeover: student says the lab PC froze');
   if (select count(*) from public.test_event where attempt_id = v_att and kind in ('warn', 'add_time', 'reviewed') and staff_id is not null) <> 3 then raise exception 'FAIL actions not logged with staff'; end if;
-  if not exists (select 1 from public.access_event where entity = 'test_attempt' and entity_id = v_att::text) then raise exception 'FAIL actions not in the access log'; end if;
+  if not exists (select 1 from audit.access_event where entity = 'test_attempt' and entity_id = v_att::text) then raise exception 'FAIL actions not in the access log'; end if;
   perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s2);
   j := public.test_ping(v_att, 1, true);
   if j ->> 'warn_text' <> 'Stay in full screen' then raise exception 'FAIL warning not shown to the student: %', j; end if;

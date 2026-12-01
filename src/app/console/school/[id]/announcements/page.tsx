@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadSchool } from "@/lib/console/tenant";
 import { ZoneHeader } from "@/components/console/table";
+import { untyped } from "@/lib/comms-db";
 
 type Row = { id: number; title: string; body: string; scope: string; published_at: string; staff: { full_name: string } | null };
 
@@ -8,13 +9,21 @@ export default async function AnnouncementsZone({ params }: { params: Promise<{ 
   const { id } = await params;
   const s = await loadSchool(id);
   const admin = createAdminClient();
-  const { data } = await admin
+  // Announcements are in the comms schema; the author (public.staff) is read separately.
+  const { data } = await untyped(admin).schema("comms")
     .from("announcement")
-    .select("id, title, body, scope, published_at, staff:created_by(full_name)")
+    .select("id, title, body, scope, published_at, created_by")
     .eq("school_id", s.id)
     .order("published_at", { ascending: false })
     .limit(100);
-  const rows = (data ?? []) as unknown as Row[];
+  const raw = (data ?? []) as (Omit<Row, "staff"> & { created_by: number | null })[];
+  const staffIds = [...new Set(raw.map((r) => r.created_by).filter((x): x is number => x != null))];
+  const { data: staffData } = staffIds.length ? await admin.from("staff").select("id, full_name").in("id", staffIds) : { data: [] };
+  const names = new Map((staffData ?? []).map((st) => [st.id, st.full_name]));
+  const rows: Row[] = raw.map(({ created_by, ...r }) => {
+    const name = created_by != null ? names.get(created_by) : undefined;
+    return { ...r, staff: name ? { full_name: name } : null };
+  });
 
   return (
     <div>

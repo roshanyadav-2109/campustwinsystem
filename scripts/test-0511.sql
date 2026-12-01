@@ -64,7 +64,7 @@ begin
   begin perform 1 from public.parent_code where code_hash is not null limit 1; raise exception 'FAIL office reads code hashes';
   exception when insufficient_privilege then null; end;
   if (select count(*) from public.parent_code_list() where student_id in (s1, s2, s3)) < 4 then raise exception 'FAIL office list'; end if;
-  if not exists (select 1 from public.audit_log where entity = 'Parent sign-up code' and at > now() - interval '1 minute') then raise exception 'FAIL code not in change log'; end if;
+  if not exists (select 1 from audit.audit_log where entity = 'Parent sign-up code' and at > now() - interval '1 minute') then raise exception 'FAIL code not in change log'; end if;
   perform pg_temp.act('office@meridian.kv.demo', 'meridian');
   if exists (select 1 from public.parent_code_list() where student_id in (s1, s2, s3)) then raise exception 'FAIL other institution lists KV codes'; end if;
 

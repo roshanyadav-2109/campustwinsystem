@@ -60,7 +60,7 @@ try {
 } catch (e) {
   console.error(e.message); failed = true;
 } finally {
-  if (pc) await q(`delete from public.notification where school_id = 11 and title = 'You got a seat in QARACE'; delete from public.course_waitlist where programme_course_id = ${pc}; delete from public.registration_override where programme_course_id = ${pc};
+  if (pc) await q(`delete from comms.notification where school_id = 11 and title = 'You got a seat in QARACE'; delete from public.course_waitlist where programme_course_id = ${pc}; delete from public.registration_override where programme_course_id = ${pc};
     delete from public.course_registration where programme_course_id = ${pc}; delete from public.programme_course where id = ${pc};`).catch((e) => console.error(e.message));
   if (course) await q(`delete from public.course where id = ${course}`).catch((e) => console.error(e.message));
   await q(`delete from public.profile where id = '${uid}'; delete from public.staff where id = ${staff ?? 0}; delete from auth.users where id = '${uid}';`).catch((e) => console.error(e.message));

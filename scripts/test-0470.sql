@@ -89,7 +89,7 @@ begin
   if not exists (select 1 from public.course_registration where semester_id = v_sem and student_id = s2 and programme_course_id = e1 and status = 'registered') then raise exception 'FAIL s2 not promoted'; end if;
   if exists (select 1 from public.course_registration where semester_id = v_sem and student_id = s2 and programme_course_id = e2 and status <> 'dropped') then raise exception 'FAIL s2 kept the other choice'; end if;
   if (select status from public.course_waitlist where student_id = s3 and programme_course_id = e1) <> 'waiting' then raise exception 'FAIL s3 promoted too'; end if;
-  if (select count(*) from public.notification where student_id = s2 and title like 'You got a seat%') < 1 then raise exception 'FAIL no notice to s2'; end if;
+  if (select count(*) from comms.notification where student_id = s2 and title like 'You got a seat%') < 1 then raise exception 'FAIL no notice to s2'; end if;
   -- a second run gives nothing (the seat is taken)
   if app.promote_waitlist(v_sem, c_e1) <> 0 or app.seats_used(v_sem, e1) <> 1 then raise exception 'FAIL repeated promotion overfilled'; end if;
   -- a higher limit lets s3 in, and only s3
@@ -136,7 +136,7 @@ begin
   if not exists (select 1 from public.course_registration where semester_id = v_sem and student_id = s4 and programme_course_id = e3 and status = 'registered') then raise exception 'FAIL override did not register'; end if;
   if not exists (select 1 from public.prerequisite_waiver where student_id = s4 and course_id = c_pre) then raise exception 'FAIL no waiver'; end if;
   if not exists (select 1 from public.registration_override where student_id = s4 and kind = 'prerequisite') then raise exception 'FAIL override not recorded'; end if;
-  if not exists (select 1 from public.audit_log where entity = 'Registration override' and school_id = 11 and at > now() - interval '1 minute') then raise exception 'FAIL override not on the change log'; end if;
+  if not exists (select 1 from audit.audit_log where entity = 'Registration override' and school_id = 11 and at > now() - interval '1 minute') then raise exception 'FAIL override not on the change log'; end if;
 
   -- ===== 4. timetable clash =====
   insert into public.subject (school_id, name, code, course_id) values (11, 'QA Elective One', 'QAE1', c_e1) returning id into sb_e1;
@@ -192,19 +192,19 @@ begin
   select * into rec from public.my_course_payments(v_sem, s4) where programme_course_id = c1;
   if rec.pay_state is distinct from 'provisional' or rec.amount <> 3000 or rec.invoice_status <> 'due' then raise exception 'FAIL not provisional with a 3000 bill: %', row_to_json(rec); end if;
   reset role;
-  update public.fee_invoice set paid_amount = amount, status = 'paid' where id = rec.invoice_id;
+  update fees.fee_invoice set paid_amount = amount, status = 'paid' where id = rec.invoice_id;
   if (select pay_state from public.course_registration where semester_id = v_sem and student_id = s4 and programme_course_id = c1) <> 'confirmed' then raise exception 'FAIL payment did not confirm'; end if;
   -- an unpaid seat past its due date is released and its bill cancelled
   perform set_config('request.jwt.claims', json_build_object('sub', u3, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.register_course(v_sem, s3, c1);
   reset role;
   select invoice_id into v_id from public.course_registration where semester_id = v_sem and student_id = s3 and programme_course_id = c1;
-  update public.fee_invoice set due_date = v_today - 1 where id = v_id;
+  update fees.fee_invoice set due_date = v_today - 1 where id = v_id;
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   n := public.release_unpaid_registrations(v_sem); if n <> 1 then raise exception 'FAIL released %', n; end if;
   reset role;
   if (select status from public.course_registration where semester_id = v_sem and student_id = s3 and programme_course_id = c1) <> 'dropped'
-     or (select status from public.fee_invoice where id = v_id) <> 'cancelled' then raise exception 'FAIL release'; end if;
+     or (select status from fees.fee_invoice where id = v_id) <> 'cancelled' then raise exception 'FAIL release'; end if;
   -- core courses are never billed
   if exists (select 1 from public.course_registration r join public.programme_course pc on pc.id = r.programme_course_id where pc.elective_group is null and r.pay_state is not null and r.semester_id = v_sem) then
     raise exception 'FAIL a core course was billed'; end if;

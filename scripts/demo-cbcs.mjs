@@ -17,7 +17,7 @@ const SCHOOL = 14, STUDENT = 3736;
 
 const REMOVE = `
 begin;
-delete from public.notification where school_id = ${SCHOOL} and (dedupe_key like 'cbcs-%');
+delete from comms.notification where school_id = ${SCHOOL} and (dedupe_key like 'cbcs-%');
 delete from public.course_waitlist w using public.programme_course pc join public.course c on c.id = pc.course_id
  where w.programme_course_id = pc.id and c.school_id = ${SCHOOL} and c.code like 'CB%';
 delete from public.registration_override o using public.programme_course pc join public.course c on c.id = pc.course_id

@@ -54,7 +54,7 @@ begin
   if (select count(*) from public.ct_api_key where school_id = 1) < 3 then raise exception 'FAIL head cannot list keys'; end if;
   perform set_config('role', 'postgres', true);
   if exists (select 1 from public.ct_api_key where key_hash = k1 or key_hint = k1) then raise exception 'FAIL plain key stored'; end if;
-  if not exists (select 1 from public.audit_log where entity = 'API key' and at > now() - interval '1 minute') then raise exception 'FAIL key not in change log'; end if;
+  if not exists (select 1 from audit.audit_log where entity = 'API key' and at > now() - interval '1 minute') then raise exception 'FAIL key not in change log'; end if;
 
   -- ---------------------------------------------------------------- calls
   perform pg_temp.act('principal@kv.demo', 'snm');
@@ -87,7 +87,7 @@ begin
   if (j ->> 'status')::int <> 200 then raise exception 'FAIL allowed ip %', j; end if;
   j := pg_temp.call(k1, array['students'], '{}');
   perform set_config('role', 'postgres', true);
-  if not exists (select 1 from public.access_event where school_id = 1 and actor_name = 'API key: ERP link' and entity = 'api_students') then raise exception 'FAIL API read not in access log'; end if;
+  if not exists (select 1 from audit.access_event where school_id = 1 and actor_name = 'API key: ERP link' and entity = 'api_students') then raise exception 'FAIL API read not in access log'; end if;
 
   -- fees: no payment mode / reference / receipt fields
   j := pg_temp.call(k2, array['fees'], '{"limit":"5"}');

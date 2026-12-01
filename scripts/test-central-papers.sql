@@ -40,7 +40,7 @@ begin
   v_qp := public.assign_question_setter(v_paper, v_set, v_mod, 60);
   begin perform public.assign_question_setter(v_cpaper, v_set, v_mod, 60); raise exception 'FAIL a copied paper got its own setter'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
-  if not exists (select 1 from public.notification where staff_id = v_set and title = 'Question paper to set') then raise exception 'FAIL the setter was not told'; end if;
+  if not exists (select 1 from comms.notification where staff_id = v_set and title = 'Question paper to set') then raise exception 'FAIL the setter was not told'; end if;
 
   -- the setter sees it and submits
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;

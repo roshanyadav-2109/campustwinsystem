@@ -39,12 +39,12 @@ begin
   ok := false; begin perform public.request_revaluation(v_res.id, 'revaluation'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL duplicate revaluation'; end if;
   reset role;
-  if (select i.amount from public.reval_request r join public.fee_invoice i on i.id = r.invoice_id where r.id = v_req) is distinct from 300 then raise exception 'FAIL revaluation fee'; end if;
+  if (select i.amount from public.reval_request r join fees.fee_invoice i on i.id = r.invoice_id where r.id = v_req) is distinct from 300 then raise exception 'FAIL revaluation fee'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.decide_revaluation(v_req, v_res.ese + 6); exception when others then ok := sqlerrm like '%not paid%'; end;
   if not ok then raise exception 'FAIL decided before the fee was paid'; end if;
   reset role;
-  update public.fee_invoice set status = 'paid', paid_amount = amount where id = (select invoice_id from public.reval_request where id = v_req);
+  update fees.fee_invoice set status = 'paid', paid_amount = amount where id = (select invoice_id from public.reval_request where id = v_req);
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
   if public.decide_revaluation(v_req, v_res.ese + 6, 'QA recount') <> 'revised' then raise exception 'FAIL revaluation'; end if;
   reset role;
@@ -62,7 +62,7 @@ begin
   v_req2 := public.request_revaluation(v_res.id, 'retotalling');
   perform public.withdraw_revaluation(v_req2);
   reset role;
-  if (select status from public.reval_request where id = v_req2) <> 'withdrawn' or (select i.status from public.reval_request r join public.fee_invoice i on i.id = r.invoice_id where r.id = v_req2) <> 'cancelled' then
+  if (select status from public.reval_request where id = v_req2) <> 'withdrawn' or (select i.status from public.reval_request r join fees.fee_invoice i on i.id = r.invoice_id where r.id = v_req2) <> 'cancelled' then
     raise exception 'FAIL withdraw';
   end if;
   -- a revision of the section keeps the decided revaluation, moved to the new row

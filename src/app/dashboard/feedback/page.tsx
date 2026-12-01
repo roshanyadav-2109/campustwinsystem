@@ -9,6 +9,7 @@ import { StatusPill, type Status } from "@/components/ui/status";
 import { FeedbackForm, RespondForm } from "@/components/feedback/feedback-ui";
 import { getMyChildren } from "@/lib/data/analytics";
 import { guardTab } from "@/lib/access";
+import { untyped } from "@/lib/comms-db";
 
 const st: Record<string, Status> = { new: "watch", read: "flat", responded: "up" };
 
@@ -20,10 +21,19 @@ export default async function FeedbackPage() {
   const { t, locale } = await getT();
   const isGuardian = session.role === "guardian";
 
-  const { data: rows } = await supabase
+  // Feedback is in the comms schema; the student's name (public.student) is read separately.
+  const { data: fbData } = await untyped(supabase).schema("comms")
     .from("feedback")
-    .select("id, subject, body, status, response, created_at, student:student_id(full_name)")
+    .select("id, subject, body, status, response, created_at, student_id")
     .order("created_at", { ascending: false });
+  const fb = (fbData ?? []) as { id: number; subject: string; body: string; status: string; response: string | null; created_at: string; student_id: number | null }[];
+  const studentIds = [...new Set(fb.map((f) => f.student_id).filter((x): x is number => x != null))];
+  const { data: stData } = studentIds.length ? await supabase.from("student").select("id, full_name").in("id", studentIds) : { data: [] };
+  const studentName = new Map((stData ?? []).map((s) => [s.id, s.full_name]));
+  const rows = fb.map(({ student_id, ...f }) => {
+    const full_name = student_id != null ? studentName.get(student_id) : undefined;
+    return { ...f, student: full_name ? { full_name } : null };
+  });
 
   const children = isGuardian ? await getMyChildren() : [];
 

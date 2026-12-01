@@ -135,13 +135,13 @@ begin
   if not exists (select 1 from public.course_registration where semester_id = s.id and student_id = v_stu2 and programme_course_id = e1 and status = 'registered') then raise exception 'FAIL freed seat not given on re-run: %', j; end if;
 
   -- dropping a course taken again cancels its unpaid fee
-  insert into public.fee_invoice (school_id, student_id, section_id, academic_year_id, title, amount, due_date, status) values (11, v_stu2, v_sec, s.academic_year_id, 'QA repeat fee', 100, current_date + 5, 'due') returning id into v_inv;
+  insert into fees.fee_invoice (school_id, student_id, section_id, academic_year_id, title, amount, due_date, status) values (11, v_stu2, v_sec, s.academic_year_id, 'QA repeat fee', 100, current_date + 5, 'due') returning id into v_inv;
   update public.course_registration set is_repeat = true, invoice_id = v_inv where semester_id = s.id and student_id = v_stu2 and programme_course_id = ew;
   update public.course_registration set status = 'registered' where semester_id = s.id and student_id = v_stu2 and programme_course_id = ew;
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.drop_course(s.id, v_stu2, ew);
   reset role;
-  if (select status from public.fee_invoice where id = v_inv) <> 'cancelled' then raise exception 'FAIL repeat fee not cancelled'; end if;
+  if (select status from fees.fee_invoice where id = v_inv) <> 'cancelled' then raise exception 'FAIL repeat fee not cancelled'; end if;
 
   -- a move to another programme or year
   if v_other is not null then

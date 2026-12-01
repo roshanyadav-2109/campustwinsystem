@@ -241,7 +241,7 @@ begin
   reset role;
 
   -- audit: documents and devices are in the change log
-  if not exists (select 1 from public.audit_log where school_id = 8 and entity = 'bus_document' and at > now() - interval '1 minute') then
+  if not exists (select 1 from audit.audit_log where school_id = 8 and entity = 'bus_document' and at > now() - interval '1 minute') then
     raise exception 'FAIL documents not audited'; end if;
   if not exists (select 1 from ops.ops_audit where school_id = 8 and action = 'tracker_added') then raise exception 'FAIL tracker add not in ops_audit'; end if;
   raise notice '0317 self-test passed';

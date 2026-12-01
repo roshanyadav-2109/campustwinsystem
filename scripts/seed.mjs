@@ -79,7 +79,7 @@ const parts = [];
 parts.push(`
 delete from public.slippage_flag; delete from public.mark; delete from public.attendance_record;
 delete from public.observation; delete from public.hpc_input; delete from public.assessment;
-delete from public.feedback; delete from public.leave_application; delete from public.announcement;
+delete from comms.feedback; delete from public.leave_application; delete from comms.announcement;
 delete from public.event; delete from public.monthly_report;
 delete from public.teacher_allotment; delete from public.student_enrollment;
 delete from public.guardian_student; delete from public.profile;
@@ -353,7 +353,7 @@ misc.push(`insert into public.observation (student_id, staff_id, academic_year_i
    'Mathematics scores have slipped across the last three tests. Recommend remedial sessions and a parent conversation.', false);`);
 
 // announcements
-misc.push(`insert into public.announcement (title, body, scope, class_id, section_id, academic_year_id, created_by) values
+misc.push(`insert into comms.announcement (title, body, scope, class_id, section_id, academic_year_id, created_by) values
   ('Winter Break', 'The school will remain closed from 25 Dec to 1 Jan for winter break.', 'school', null, null, ${yCurId}, (select id from public.staff where employee_code='P01')),
   ('Half-Yearly Results Published', 'Half-yearly examination results are now available on the portal.', 'school', null, null, ${yCurId}, (select id from public.staff where employee_code='P01')),
   ('Class VIII Science Project', 'Submit your Science working models by 20 January.', 'class', (select id from public.class where level=8), null, ${yCurId}, (select id from public.staff where employee_code=${q(DEMO_ST)})),

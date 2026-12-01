@@ -121,14 +121,14 @@ begin
   reset role;
   select * into b1 from ops.mess_bill where mess_id = m1 and student_id = s1 and month = v_month;
   if b1.status <> 'posted' or b1.fee_invoice_id is null then raise exception 'FAIL s1 bill not posted to fees'; end if;
-  if (select amount from public.fee_invoice where id = b1.fee_invoice_id) <> b1.amount then raise exception 'FAIL invoice amount differs'; end if;
-  if not exists (select 1 from public.fee_invoice_line where invoice_id = b1.fee_invoice_id and kind = 'other' and label like 'Mess (QA Mess One 0316%') then raise exception 'FAIL no Mess fee line'; end if;
-  if (select academic_year_id from public.fee_invoice where id = b1.fee_invoice_id) is null then raise exception 'FAIL invoice without year'; end if;
+  if (select amount from fees.fee_invoice where id = b1.fee_invoice_id) <> b1.amount then raise exception 'FAIL invoice amount differs'; end if;
+  if not exists (select 1 from fees.fee_invoice_line where invoice_id = b1.fee_invoice_id and kind = 'other' and label like 'Mess (QA Mess One 0316%') then raise exception 'FAIL no Mess fee line'; end if;
+  if (select academic_year_id from fees.fee_invoice where id = b1.fee_invoice_id) is null then raise exception 'FAIL invoice without year'; end if;
 
   perform pg_temp.act(mm); set local role authenticated;
   perform public.mess_bill_cancel(b1.id, 'QA wrong');
   reset role;
-  if (select status from public.fee_invoice where id = b1.fee_invoice_id) <> 'cancelled' then raise exception 'FAIL invoice not cancelled with the bill'; end if;
+  if (select status from fees.fee_invoice where id = b1.fee_invoice_id) <> 'cancelled' then raise exception 'FAIL invoice not cancelled with the bill'; end if;
   if not exists (select 1 from ops.ops_audit where unit_id = m1 and action = 'mess_post_bills') then raise exception 'FAIL no audit for posting'; end if;
 
   -- flat billing: monthly 3000, rebate when away >= 3 whole days (s1 away day 4 only fully -> no rebate; make min 1)

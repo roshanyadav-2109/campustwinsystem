@@ -177,8 +177,8 @@ const parts = [];
 parts.push(`
 delete from public.slippage_flag; delete from public.mark; delete from public.attendance_record;
 delete from public.observation; delete from public.hpc_input; delete from public.assessment;
-delete from public.feedback; delete from public.absence_notice; delete from public.leave_application;
-delete from public.announcement; delete from public.event; delete from public.monthly_report;
+delete from comms.feedback; delete from public.absence_notice; delete from public.leave_application;
+delete from comms.announcement; delete from public.event; delete from public.monthly_report;
 delete from public.teacher_allotment; delete from public.student_enrollment;
 delete from public.guardian_student; delete from public.profile;
 delete from public.guardian; delete from public.student; delete from public.staff;
@@ -344,7 +344,7 @@ for (const b of chunk(atVals, 4000)) await applyPart(`attendance(${b.length})`, 
 console.log("Adding communications…");
 const viiiA = secSel(8, "A");
 const misc = [`
-insert into public.announcement (title, body, scope, class_id, section_id, academic_year_id, created_by) values
+insert into comms.announcement (title, body, scope, class_id, section_id, academic_year_id, created_by) values
   ('Session 2024-25 Result Declared', 'Final examination results for all classes are now published on the portal.', 'school', null, null, ${YID}, ${staffSel("P01")}),
   ('Half-Yearly Examination Schedule', 'Half-yearly examinations begin 23 September 2024. Datesheet is on the notice board.', 'school', null, null, ${YID}, ${staffSel("P01")}),
   ('Class VIII Science Exhibition', 'Submit working models for the inter-section Science exhibition by 5 February.', 'class', (select id from public.class where level=8), null, ${YID}, ${staffSel(RAJARSHI)}),

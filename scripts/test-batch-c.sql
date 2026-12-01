@@ -68,6 +68,6 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', pr, 'role', 'authenticated')::text, true); set local role authenticated;
   if public.decide_relaxation(v_req, true) <> 'approved' then raise exception 'FAIL approve'; end if;
   reset role;
-  if not exists (select 1 from public.fee_invoice where student_id = k and title like 'Condonation fee:%#' || v_req and amount = 250) then raise exception 'FAIL condonation fee'; end if;
+  if not exists (select 1 from fees.fee_invoice where student_id = k and title like 'Condonation fee:%#' || v_req and amount = 250) then raise exception 'FAIL condonation fee'; end if;
 end $$;
 rollback;

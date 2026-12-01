@@ -45,7 +45,7 @@ begin
   ok := false; begin insert into public.substitution (on_date, slot_id, substitute_staff_id) values (d, s1, c); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL second substitute for one lesson or busy teacher accepted'; end if;
   reset role;
-  if not exists (select 1 from public.notification where staff_id = b and event_key = 'substitution') then raise exception 'FAIL substitute not told'; end if;
+  if not exists (select 1 from comms.notification where staff_id = b and event_key = 'substitution') then raise exception 'FAIL substitute not told'; end if;
   -- a teacher cannot assign substitutions
   perform set_config('request.jwt.claims', json_build_object('sub', te, 'role', 'authenticated')::text, true);
   set local role authenticated;

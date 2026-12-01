@@ -30,15 +30,15 @@ begin
   if n < v_cnt then raise exception 'FAIL registered % of % backlogs', n, v_cnt; end if;
   if public.register_backlogs(v_sess) <> 0 then raise exception 'FAIL registered twice'; end if;
   reset role;
-  select i.amount into v_amt from public.supp_registration sr join public.fee_invoice i on i.id = sr.invoice_id where sr.session_id = v_sess and sr.student_id = k1 limit 1;
+  select i.amount into v_amt from public.supp_registration sr join fees.fee_invoice i on i.id = sr.invoice_id where sr.session_id = v_sess and sr.student_id = k1 limit 1;
   if v_amt is distinct from 500 * (select count(*) from public.supp_registration where session_id = v_sess and student_id = k1) then raise exception 'FAIL fee %', v_amt; end if;
   if (select attempt from public.supp_registration where session_id = v_sess and student_id = k1 and course_id = c1) <> 2 then raise exception 'FAIL attempt number'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
   select sr.id, sr.invoice_id into r3, v_inv from public.supp_registration sr where sr.session_id = v_sess and sr.student_id = k1 and sr.course_id <> c1 limit 1;
   if r3 is not null then
-    select amount into v_amt2 from public.fee_invoice where id = v_inv;
+    select amount into v_amt2 from fees.fee_invoice where id = v_inv;
     perform public.withdraw_supp(r3);
-    if (select amount from public.fee_invoice where id = v_inv) <> v_amt2 - 500 then raise exception 'FAIL fee after withdrawing'; end if;
+    if (select amount from fees.fee_invoice where id = v_inv) <> v_amt2 - 500 then raise exception 'FAIL fee after withdrawing'; end if;
   end if;
   reset role;
   delete from public.supp_registration where session_id = v_sess and student_id = k2 and course_id = c2;

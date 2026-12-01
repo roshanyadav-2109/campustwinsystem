@@ -46,7 +46,7 @@ begin
   perform public.expire_admission_offers();
   if (select status from public.admission_enquiry where id = c) <> 'declined' or (select status from public.admission_enquiry where id = b) <> 'offered' then raise exception 'FAIL lapse'; end if;
   -- families were told (the messages are on record)
-  if (select count(*) from public.notification where enquiry_id in (a, b, c)) < 4 then raise exception 'FAIL messages %', (select count(*) from public.notification where enquiry_id in (a, b, c)); end if;
+  if (select count(*) from comms.notification where enquiry_id in (a, b, c)) < 4 then raise exception 'FAIL messages %', (select count(*) from comms.notification where enquiry_id in (a, b, c)); end if;
   -- moving an offered child back to the waiting list does not offer the seat straight back to them
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.waitlist_application(b);
@@ -65,9 +65,9 @@ begin
   reset role;
   if (select status from public.admission_enquiry where id = b) <> 'accepted' then raise exception 'FAIL accept'; end if;
   -- the application fee online (test gateway at a sample school)
-  select id into v_gw from public.payment_gateway where school_id = 8 and active;
+  select id into v_gw from fees.payment_gateway where school_id = 8 and active;
   if v_gw is null then
-    insert into public.payment_gateway (school_id, provider, label, mode, active) values (8, 'test', 'QA test', 'test', true) returning id into v_gw;
+    insert into fees.payment_gateway (school_id, provider, label, mode, active) values (8, 'test', 'QA test', 'test', true) returning id into v_gw;
   end if;
   set local role anon;
   select * into r from public.create_application_payment(tb);

@@ -9,15 +9,15 @@ begin
   insert into public.profile (id, role, full_name, school_id, staff_id) values (ou, 'staff', 'QA Office', 8, v_of);
   insert into public.staff (school_id, full_name, email, role) values (8, 'QA Teacher', 'qa-gs-t@example.com', 'subject_teacher') returning id into v_t;
   insert into public.profile (id, role, full_name, school_id, staff_id) values (tu, 'staff', 'QA Teacher', 8, v_t);
-  delete from public.payment_gateway where school_id = 8 and provider = 'razorpay' and mode = 'test';
-  insert into public.payment_gateway (school_id, provider, mode) values (8, 'razorpay', 'test') returning id into v_gw;
+  delete from fees.payment_gateway where school_id = 8 and provider = 'razorpay' and mode = 'test';
+  insert into fees.payment_gateway (school_id, provider, mode) values (8, 'razorpay', 'test') returning id into v_gw;
 
   -- the office fills the application
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   begin perform public.save_payment_profile('{}'::jsonb, 'NOTAPAN', null); raise exception 'FAIL a bad PAN was accepted'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   perform public.save_payment_profile(jsonb_build_object('legal_name', 'QA Education Trust', 'entity_type', 'trust', 'bank_ifsc', 'HDFC0001234', 'refund_days', '10', 'contact_email', 'office@example.com'), 'ABCDE1234F', '123456789012');
-  if (select pan_last4 || '/' || bank_last4 from public.payment_profile where school_id = 8) <> '234F/9012' then raise exception 'FAIL last four digits not kept'; end if;
-  begin perform (select secret_id from public.payment_profile where school_id = 8); raise exception 'FAIL the vault reference is readable'; exception when insufficient_privilege then null; end;
+  if (select pan_last4 || '/' || bank_last4 from fees.payment_profile where school_id = 8) <> '234F/9012' then raise exception 'FAIL last four digits not kept'; end if;
+  begin perform (select secret_id from fees.payment_profile where school_id = 8); raise exception 'FAIL the vault reference is readable'; exception when insufficient_privilege then null; end;
   begin perform public.payment_gateway_keys(v_gw, 8); raise exception 'FAIL a user can read gateway keys'; exception when insufficient_privilege then null; end;
   -- Razorpay needs its key id before it can be switched on
   perform public.set_payment_gateway_secret(v_gw, '{"key_secret":"qa_secret_123","webhook_secret":"qa_hook"}');
@@ -26,10 +26,10 @@ begin
   if not ok then raise exception 'FAIL switched on without a key id'; end if;
   perform public.set_payment_gateway_config(v_gw, '{"key_id":"rzp_test_QA12345678"}');
   reset role;
-  if (select config ->> 'key_id' from public.payment_gateway where id = v_gw) <> 'rzp_test_QA12345678' then raise exception 'FAIL key id not saved'; end if;
+  if (select config ->> 'key_id' from fees.payment_gateway where id = v_gw) <> 'rzp_test_QA12345678' then raise exception 'FAIL key id not saved'; end if;
   -- the secrets are in the vault, as saved
   if (select (k.secret::jsonb ->> 'key_secret') from public.payment_gateway_keys(v_gw, 8) k) <> 'qa_secret_123' then raise exception 'FAIL gateway secret not readable by the server'; end if;
-  if (select ds.decrypted_secret::jsonb ->> 'pan' from vault.decrypted_secrets ds join public.payment_profile pp on pp.secret_id = ds.id where pp.school_id = 8) <> 'ABCDE1234F' then raise exception 'FAIL PAN not in the vault'; end if;
+  if (select ds.decrypted_secret::jsonb ->> 'pan' from vault.decrypted_secrets ds join fees.payment_profile pp on pp.secret_id = ds.id where pp.school_id = 8) <> 'ABCDE1234F' then raise exception 'FAIL PAN not in the vault'; end if;
   -- the public policy details: the trust's name and the refund days, nothing private
   if (select legal_name || ':' || refund_days from public.policy_details(8)) <> 'QA Education Trust:10' then raise exception 'FAIL policy details'; end if;
   if exists (select 1 from public.policy_details(8) d where to_jsonb(d)::text ~ '(ABCDE|123456789012|234F)') then raise exception 'FAIL private details in the policy pages'; end if;
@@ -48,8 +48,8 @@ begin
   -- deleting the gateway deletes its secret from the vault
   perform set_config('request.jwt.claims', '', true);
   declare v_sid uuid; begin
-    select secret_id into v_sid from public.payment_gateway where id = v_gw;
-    delete from public.payment_gateway where id = v_gw;
+    select secret_id into v_sid from fees.payment_gateway where id = v_gw;
+    delete from fees.payment_gateway where id = v_gw;
     if exists (select 1 from vault.secrets where id = v_sid) then raise exception 'FAIL the secret stayed in the vault'; end if;
   end;
   raise notice 'gateway setup ok';

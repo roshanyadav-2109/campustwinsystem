@@ -32,7 +32,7 @@ begin
     (5, c1, v_s1, 1, 'F', 0, false, 'regular'), (5, c2, v_s2, 1, 'A', 8, true, 'regular'),
     (6, c1, v_s1, 1, 'B+', 7, true, 'regular'), (6, c2, v_s2, 1, 'B+', 7, true, 'regular')
   ) x(k, c, sem, att, g, p, pass, kind);
-  insert into public.fee_invoice (school_id, student_id, academic_year_id, title, amount, paid_amount, due_date, status) values (14, s[6], v_year, 'QA fees', 1000, 0, current_date, 'due') returning id into v_inv;
+  insert into fees.fee_invoice (school_id, student_id, academic_year_id, title, amount, paid_amount, due_date, status) values (14, s[6], v_year, 'QA fees', 1000, 0, current_date, 'due') returning id into v_inv;
 
   insert into auth.users (id, email, aud, role) values (ou, 'qa-conv-o@example.com', 'authenticated', 'authenticated'), (mu, 'qa-conv-m@example.com', 'authenticated', 'authenticated'),
     (s1u, 'qa-conv-s1@example.com', 'authenticated', 'authenticated');
@@ -64,7 +64,7 @@ begin
   reset role;
 
   -- student 6 pays; the next check and re-build bring them in, and the medals move
-  update public.fee_invoice set paid_amount = 1000, status = 'paid' where id = v_inv;
+  update fees.fee_invoice set paid_amount = 1000, status = 'paid' where id = v_inv;
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.refresh_clearance(v_run);
   j := public.build_convocation_roll(v_conv, v_batch);

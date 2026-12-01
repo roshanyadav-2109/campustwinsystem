@@ -23,7 +23,7 @@ begin
   if not (public.my_owner_settings() ->> 'settings')::boolean then raise exception 'FAIL principal should own settings with no Management'; end if;
   perform public.sign_in_settings_set(array['google'], null);
   -- principal: no fee payments, no identity documents at a school; defaulter counts still work
-  if exists (select 1 from public.fee_payment) then raise exception 'FAIL principal reads fee payments at a school'; end if;
+  if exists (select 1 from fees.fee_payment) then raise exception 'FAIL principal reads fee payments at a school'; end if;
   if exists (select 1 from public.student_identity) then raise exception 'FAIL principal reads identity documents at a school'; end if;
   perform * from public.fee_defaulter_counts();
   -- principal records a discipline incident

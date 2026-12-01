@@ -15,12 +15,12 @@ begin
   insert into public.staff (school_id, full_name, email, role) values (15, 'Qzx Talk2 City Teacher', 'qa-talk2-t@example.com', 'subject_teacher') returning id into v_t;
   insert into public.profile (id, role, full_name, school_id, student_id) values (su1, 'student', 'QA2 T1', 14, k1), (su2, 'student', 'QA2 T2', 15, k2), (su5, 'student', 'QA2 T5', 11, k5);
   insert into public.profile (id, role, full_name, school_id, staff_id) values (ou, 'staff', 'QA Talk2 North Office', 14, v_o), (tu, 'staff', 'Qzx Talk2 City Teacher', 15, v_t);
-  select id into v_wb from public.talk_space where university_id = 2;
-  select id into v_mit from public.talk_space where school_id = 11;
+  select id into v_wb from talk.talk_space where university_id = 2;
+  select id into v_mit from talk.talk_space where school_id = 11;
 
   -- 1. addresses: every TALK has one, unique; reserved words and institution slugs are refused; a school has none
-  if exists (select 1 from public.talk_space where host_label is null) then raise exception 'FAIL a TALK has no address'; end if;
-  select host_label into v_host from public.talk_space where id = v_mit;
+  if exists (select 1 from talk.talk_space where host_label is null) then raise exception 'FAIL a TALK has no address'; end if;
+  select host_label into v_host from talk.talk_space where id = v_mit;
   if v_host !~ '^talk[a-z0-9]+$' then raise exception 'FAIL Meridian address %', v_host; end if;
   if app.talk_host_taken('www', v_wb) is null then raise exception 'FAIL www allowed'; end if;
   if app.talk_host_taken('meridian', v_wb) is null then raise exception 'FAIL a school slug allowed'; end if;
@@ -30,11 +30,11 @@ begin
   if app.talk_host_taken('Bad_Label', v_wb) is null or app.talk_host_taken('ab', v_wb) is null then raise exception 'FAIL bad format allowed'; end if;
   ok := false; begin update public.school set slug = v_host where id = 8; exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a school took a TALK address'; end if;
-  if (select talk_host from public.school where id = 15) is distinct from (select host_label from public.talk_space where id = v_wb) then raise exception 'FAIL campus row lacks the address'; end if;
+  if (select talk_host from public.school where id = 15) is distinct from (select host_label from talk.talk_space where id = v_wb) then raise exception 'FAIL campus row lacks the address'; end if;
   if (select talk_host from public.school where id = 8) is not null then raise exception 'FAIL a school has a TALK address'; end if;
   if not exists (select 1 from public.talk_hosts() h where h = v_host) then raise exception 'FAIL talk_hosts misses it'; end if;
 
-  select host_label into v_wbhost from public.talk_space where id = v_wb;
+  select host_label into v_wbhost from talk.talk_space where id = v_wb;
   -- entry: signed out sees the name only; a member gets their campus; someone from elsewhere is not a member
   j := public.talk_host_entry(v_wbhost);
   if (j ->> 'exists')::boolean is not true or (j ->> 'signed_in')::boolean or j ? 'school' then raise exception 'FAIL signed-out entry %', j; end if;
@@ -49,8 +49,8 @@ begin
   if (j ->> 'member')::boolean or j ? 'school' or j ->> 'reason' not like 'You''re not a member of %' then raise exception 'FAIL Meridian student let into Westbridge %', j; end if;
 
   -- the admin changes the address (validated)
-  update public.talk_space set host_label = 'talkwbtest' where id = v_wb;
-  ok := false; begin update public.talk_space set host_label = 'talkwbtest' where id = v_mit; exception when unique_violation then ok := true; end;
+  update talk.talk_space set host_label = 'talkwbtest' where id = v_wb;
+  ok := false; begin update talk.talk_space set host_label = 'talkwbtest' where id = v_mit; exception when unique_violation then ok := true; end;
   if not ok then raise exception 'FAIL two TALKs share an address'; end if;
 
   -- 2. mentions: only people of this TALK
@@ -69,21 +69,21 @@ begin
   j := public.talk_thread_view(th);
   if j -> 'people' ->> ('st:' || k2) is null or j -> 'people' ->> ('sf:' || v_t) <> 'Qzx Talk2 City Teacher' then raise exception 'FAIL mention names %', j -> 'people'; end if;
   reset role;
-  if (select count(*) from public.talk_mention where thread_id = th) <> 2 then raise exception 'FAIL mentions not recorded'; end if;
+  if (select count(*) from talk.talk_mention where thread_id = th) <> 2 then raise exception 'FAIL mentions not recorded'; end if;
 
   -- 4. edit: the writer within the window; not after; not on a locked thread; a moderator always; history kept
   perform set_config('request.jwt.claims', json_build_object('sub', su1, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.talk_edit(th, null, 'QA mention test (edited)', 'Hello again @[st:' || k2 || ']');
   reset role;
-  if (select edited_at from public.talk_thread where id = th) is null then raise exception 'FAIL edit not marked'; end if;
-  if (select count(*) from public.talk_post_edit where thread_id = th and kind = 'edit') <> 1 then raise exception 'FAIL no history'; end if;
-  if (select count(*) from public.talk_mention where thread_id = th) <> 1 then raise exception 'FAIL a removed mention stayed'; end if;
+  if (select edited_at from talk.talk_thread where id = th) is null then raise exception 'FAIL edit not marked'; end if;
+  if (select count(*) from talk.talk_post_edit where thread_id = th and kind = 'edit') <> 1 then raise exception 'FAIL no history'; end if;
+  if (select count(*) from talk.talk_mention where thread_id = th) <> 1 then raise exception 'FAIL a removed mention stayed'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', su2, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.talk_edit(th, null, 'Not mine', 'Not mine'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL someone else edited the post'; end if;
   rp := public.talk_post_reply(th, 'A reply from City');
   reset role;
-  update public.talk_thread set created_at = now() - interval '25 hours' where id = th;
+  update talk.talk_thread set created_at = now() - interval '25 hours' where id = th;
   perform set_config('request.jwt.claims', json_build_object('sub', su1, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.talk_edit(th, null, 'Too late', 'Too late'); exception when others then ok := sqlerrm like '%can be edited for 24 hours%'; end;
   if not ok then raise exception 'FAIL edited outside the window'; end if;
@@ -93,7 +93,7 @@ begin
   if (select count(*) from public.talk_post_history(th, null)) <> 2 then raise exception 'FAIL moderator history'; end if;
   perform public.talk_moderate(th, null, 'lock');
   reset role;
-  update public.talk_thread set created_at = now() where id = th;
+  update talk.talk_thread set created_at = now() where id = th;
   perform set_config('request.jwt.claims', json_build_object('sub', su1, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.talk_edit(th, null, 'Locked edit', 'Locked edit'); exception when others then ok := sqlerrm like '%locked%'; end;
   if not ok then raise exception 'FAIL edited a locked thread'; end if;
@@ -105,8 +105,8 @@ begin
   reset role;
 
   -- 3. unread: City replies on T1's thread; T1 sees it unread in the list and the menu count, until read
-  update public.talk_seen set seen_at = now() - interval '1 hour' where uid = su1;
-  update public.talk_read set read_at = now() - interval '1 hour' where uid = su1;
+  update talk.talk_seen set seen_at = now() - interval '1 hour' where uid = su1;
+  update talk.talk_read set read_at = now() - interval '1 hour' where uid = su1;
   perform set_config('request.jwt.claims', json_build_object('sub', su1, 'role', 'authenticated')::text, true); set local role authenticated;
   if public.talk_unread_count() < 1 then raise exception 'FAIL unread count %', public.talk_unread_count(); end if;
   if not exists (select 1 from public.talk_threads(null, null, null, 'latest', null, 0, null) x where x.id = th and x.unread) then raise exception 'FAIL thread not unread'; end if;
@@ -138,7 +138,7 @@ begin
   ok := false; begin perform public.talk_post_reply(th, 'reply to a deleted thread'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL replied to a deleted thread'; end if;
   reset role;
-  if (select count(*) from public.talk_post_edit where thread_id = th and kind = 'delete') <> 2 then raise exception 'FAIL delete history not kept'; end if;
+  if (select count(*) from talk.talk_post_edit where thread_id = th and kind = 'delete') <> 2 then raise exception 'FAIL delete history not kept'; end if;
 
   -- a guest of another institution still gets nothing
   perform set_config('request.jwt.claims', json_build_object('sub', su5, 'role', 'authenticated')::text, true); set local role authenticated;

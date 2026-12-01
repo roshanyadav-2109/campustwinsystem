@@ -12,7 +12,7 @@ begin
   -- a North student with a programme; City gets that programme on one class
   select st.id into k from public.student st join public.student_enrollment e on e.student_id = st.id and e.status = 'active'
     join public.section s2 on s2.id = e.section_id join public.class c2 on c2.id = s2.class_id where st.school_id = 14 and st.status = 'active' and c2.programme_id is not null limit 1;
-  update public.fee_invoice set status = 'paid' where student_id = k and status in ('due', 'part');
+  update fees.fee_invoice set status = 'paid' where student_id = k and status in ('due', 'part');
   update ops.library_issue set returned_on = current_date where student_id = k and returned_on is null;
   delete from ops.hostel_allocation where student_id = k;
   select g.code into v_prog from public.student_enrollment e join public.section s2 on s2.id = e.section_id join public.class c2 on c2.id = s2.class_id join public.programme g on g.id = c2.programme_id where e.student_id = k and e.status = 'active' limit 1;

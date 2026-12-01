@@ -71,8 +71,8 @@ begin
   ok := false; begin insert into public.class (name, level) values ('QA class', 99); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL nurse wrote outside medical records'; end if;
   reset role;
-  if not exists (select 1 from public.access_event where actor_id = nu and kind = 'view' and entity = 'medical_record') then raise exception 'FAIL record read not logged'; end if;
-  if not exists (select 1 from public.access_event where actor_id = nu and kind = 'change' and entity = 'Medical condition') then raise exception 'FAIL condition change not logged'; end if;
+  if not exists (select 1 from audit.access_event where actor_id = nu and kind = 'view' and entity = 'medical_record') then raise exception 'FAIL record read not logged'; end if;
+  if not exists (select 1 from audit.access_event where actor_id = nu and kind = 'change' and entity = 'Medical condition') then raise exception 'FAIL condition change not logged'; end if;
 
   -- the family reads its own child, adds a document; another family reads nothing
   perform set_config('request.jwt.claims', json_build_object('sub', gu, 'role', 'authenticated')::text, true); set local role authenticated;

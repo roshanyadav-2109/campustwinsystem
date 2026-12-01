@@ -67,20 +67,20 @@ begin
                                                                jsonb_build_object('line', 3, 'admission_no', mit, 'amount', '100'),
                                                                jsonb_build_object('line', 4, 'admission_no', kv2, 'amount', '0')), true);
   if pg_temp.acts(j) <> 'new,error,error' or pg_temp.errs(j, 3) !~ 'No student' then raise exception 'FAIL opening balances (other institution must be not found) %', j; end if;
-  select count(*) into n from public.fee_invoice f join public.student s on s.id = f.student_id where s.admission_no = kv1 and f.title = 'Opening balance' and f.amount = 1500;
+  select count(*) into n from fees.fee_invoice f join public.student s on s.id = f.student_id where s.admission_no = kv1 and f.title = 'Opening balance' and f.amount = 1500;
   if n <> 1 then raise exception 'FAIL opening balance invoice %', n; end if;
   j := public.ct_import('opening_balances', jsonb_build_array(jsonb_build_object('line', 2, 'admission_no', kv1, 'amount', '1500', 'due_date', '2026-12-15')), true);
   if pg_temp.acts(j) <> 'same' then raise exception 'FAIL opening balance re-run %', j; end if;
   j := public.ct_import('opening_balances', jsonb_build_array(jsonb_build_object('line', 2, 'admission_no', kv1, 'amount', '1800', 'due_date', '2026-12-15')), true);
-  if pg_temp.acts(j) <> 'update' or (select count(*) from public.fee_invoice f join public.student s on s.id = f.student_id where s.admission_no = kv1 and f.title = 'Opening balance') <> 1
-     or not exists (select 1 from public.fee_invoice f join public.student s on s.id = f.student_id where s.admission_no = kv1 and f.title = 'Opening balance' and f.amount = 1800) then
+  if pg_temp.acts(j) <> 'update' or (select count(*) from fees.fee_invoice f join public.student s on s.id = f.student_id where s.admission_no = kv1 and f.title = 'Opening balance') <> 1
+     or not exists (select 1 from fees.fee_invoice f join public.student s on s.id = f.student_id where s.admission_no = kv1 and f.title = 'Opening balance' and f.amount = 1800) then
     raise exception 'FAIL opening balance change %', j; end if;
   perform set_config('role', 'postgres', true);
-  update public.fee_invoice f set paid_amount = 100, status = 'part' from public.student s where s.id = f.student_id and s.admission_no = kv1 and f.title = 'Opening balance';
+  update fees.fee_invoice f set paid_amount = 100, status = 'part' from public.student s where s.id = f.student_id and s.admission_no = kv1 and f.title = 'Opening balance';
   perform pg_temp.act('office@kv.demo', 'snm');
   j := public.ct_import('opening_balances', jsonb_build_array(jsonb_build_object('line', 2, 'admission_no', kv1, 'amount', '2000')), false);
   if pg_temp.errs(j, 2) !~ 'already has payments' then raise exception 'FAIL paid opening balance must not change %', j; end if;
-  if exists (select 1 from public.fee_payment p join public.student s on s.id = p.student_id where s.admission_no = kv1 and p.created_at > now() - interval '1 minute') then
+  if exists (select 1 from fees.fee_payment p join public.student s on s.id = p.student_id where s.admission_no = kv1 and p.created_at > now() - interval '1 minute') then
     raise exception 'FAIL opening balance made a payment'; end if;
 
   -- ---------------------------------------------------------------- past marks (drafts)

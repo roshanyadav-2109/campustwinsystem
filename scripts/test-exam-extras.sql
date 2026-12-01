@@ -63,7 +63,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
   v_req := public.request_revaluation(v_res, 'photocopy');
   reset role;
-  update public.fee_invoice set status = 'paid' where id = (select invoice_id from public.reval_request where id = v_req);
+  update fees.fee_invoice set status = 'paid' where id = (select invoice_id from public.reval_request where id = v_req);
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.supply_photocopy(v_req, 'schools/other/students/1/scripts/00000000-0000-0000-0000-000000000000.pdf'); exception when others then ok := sqlerrm like '%Bad file%'; end;
   if not ok then raise exception 'FAIL a file outside the folder was accepted'; end if;

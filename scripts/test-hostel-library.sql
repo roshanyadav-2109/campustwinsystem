@@ -39,7 +39,7 @@ begin
   perform public.hostel_pass_step(v_pass, 'back');
   reset role;
   if (select status from ops.hostel_pass where id = v_pass) <> 'back' then raise exception 'FAIL not back'; end if;
-  if not exists (select 1 from public.notification where student_id = v_s1 and title = 'Hostel pass approved') then raise exception 'FAIL the family was not told'; end if;
+  if not exists (select 1 from comms.notification where student_id = v_s1 and title = 'Hostel pass approved') then raise exception 'FAIL the family was not told'; end if;
 
   -- library: the only copy is out; the student reserves it; on return the hold is ready and the family told
   insert into ops.library_book (school_id, accession_no, title, author, category, copies_total, is_active) values (8, 'QA-ACC-' || floor(random() * 1e6)::text, 'QA Reserved Book', 'QA Author', 'Reference', 1, true) returning id into v_book;
@@ -50,7 +50,7 @@ begin
   reset role;
   update ops.library_issue set returned_on = v_today where id = v_issue;
   if (select status from ops.library_hold where id = v_hold) <> 'ready' then raise exception 'FAIL the hold is not ready after the return'; end if;
-  if not exists (select 1 from public.notification where student_id = v_s1 and title = 'Reserved book is ready') then raise exception 'FAIL not told the book is ready'; end if;
+  if not exists (select 1 from comms.notification where student_id = v_s1 and title = 'Reserved book is ready') then raise exception 'FAIL not told the book is ready'; end if;
   raise notice 'hostel and library ok';
 end $$;
 rollback;

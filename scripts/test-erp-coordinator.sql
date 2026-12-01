@@ -47,8 +47,8 @@ begin
   if not app.access_can_view(8) then raise exception 'FAIL coordinator cannot read the access log'; end if;
 
   -- refused: fees, marks, medical, salaries, payments, storage, sign-in, discipline
-  select count(*) into n from public.fee_payment; if n > 0 then raise exception 'FAIL coordinator reads % fee payments', n; end if;
-  ok := false; begin insert into public.fee_invoice (student_id, academic_year_id, amount, due_date) values (v_stu, app.current_year_id(), 1, current_date); exception when others then ok := true; end;
+  select count(*) into n from fees.fee_payment; if n > 0 then raise exception 'FAIL coordinator reads % fee payments', n; end if;
+  ok := false; begin insert into fees.fee_invoice (student_id, academic_year_id, amount, due_date) values (v_stu, app.current_year_id(), 1, current_date); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL coordinator made a fee invoice'; end if;
   select count(*) into n from public.mark; if n > 0 then raise exception 'FAIL coordinator reads % marks', n; end if;
   update public.mark set marks_obtained = marks_obtained where true; get diagnostics n = row_count; if n > 0 then raise exception 'FAIL coordinator changed marks'; end if;

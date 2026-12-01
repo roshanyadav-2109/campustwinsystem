@@ -93,7 +93,7 @@ begin
     j := public.register_for_semester(v_stu2, s.id);
     reset role;
     if j ->> 'status' <> 'registered' or not (j ->> 'late')::boolean then raise exception 'FAIL late registration: %', j; end if;
-    if not exists (select 1 from public.fee_invoice i join public.semester_registration r on r.fine_invoice_id = i.id where r.semester_id = s.id and r.student_id = v_stu2 and i.amount = 500) then
+    if not exists (select 1 from fees.fee_invoice i join public.semester_registration r on r.fine_invoice_id = i.id where r.semester_id = s.id and r.student_id = v_stu2 and i.amount = 500) then
       raise exception 'FAIL the late fee was not billed';
     end if;
   end if;

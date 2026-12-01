@@ -185,7 +185,7 @@ begin
   select stock into v_stock from ops.inventory_item where id = v_item;
   if v_stock <> 3 then raise exception 'FAIL stock after issue is %', v_stock; end if;
   if (select status from ops.maintenance_request where id = v_req) <> 'done' then raise exception 'FAIL request not done'; end if;
-  if not exists (select 1 from public.notification where staff_id = v_t and event_key = 'maintenance' and dedupe_key like 'mr-done:%') then raise exception 'FAIL requester was not told'; end if;
+  if not exists (select 1 from comms.notification where staff_id = v_t and event_key = 'maintenance' and dedupe_key like 'mr-done:%') then raise exception 'FAIL requester was not told'; end if;
 
   -- the teacher reopens, then confirms; the log tells the story
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -242,13 +242,13 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   v_req := public.raise_maintenance('QA Sparks from socket', 'electrical', 'urgent', null, null, null, 'QA Staff room');
   reset role;
-  if not exists (select 1 from public.notification where staff_id = v_t2 and dedupe_key like 'mr-new:' || v_req || ':%') then raise exception 'FAIL facilities head not told'; end if;
+  if not exists (select 1 from comms.notification where staff_id = v_t2 and dedupe_key like 'mr-new:' || v_req || ':%') then raise exception 'FAIL facilities head not told'; end if;
 
   -- the nightly job, with nobody signed in
   perform set_config('request.jwt.claims', '', true);
   update ops.pm_schedule set next_due = current_date - 1 where id = v_pm;
   if app.fac_pm_generate(null, null) < 1 then raise exception 'FAIL nightly preventive run made nothing'; end if;
-  if not exists (select 1 from public.notification where staff_id = v_tech and title like 'Work order #%' and link like '/ops/maintenance/work/%') then raise exception 'FAIL technician not told by the nightly run'; end if;
+  if not exists (select 1 from comms.notification where staff_id = v_tech and title like 'Work order #%' and link like '/ops/maintenance/work/%') then raise exception 'FAIL technician not told by the nightly run'; end if;
 
   -- anon can call nothing
   if has_function_privilege('anon', 'public.raise_maintenance(text, text, text, text, bigint, bigint, text, bigint)', 'execute')

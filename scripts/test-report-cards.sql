@@ -123,9 +123,9 @@ begin
   select id, verify_token into v_card, v_token from public.report_card where student_id = v_kid and term = 1 and status = 'published';
   reset role;
   -- parents are told
-  if not exists (select 1 from public.notification_outbox where event_key = 'result_published' and ref_id = v_card) then raise exception 'FAIL parents not queued'; end if;
+  if not exists (select 1 from comms.notification_outbox where event_key = 'result_published' and ref_id = v_card) then raise exception 'FAIL parents not queued'; end if;
   perform public.fan_out_notifications();
-  if not exists (select 1 from public.notification where event_key = 'result_published' and student_id = v_kid and title like 'Report card: %, Term 1') then raise exception 'FAIL parents not told'; end if;
+  if not exists (select 1 from comms.notification where event_key = 'result_published' and student_id = v_kid and title like 'Report card: %, Term 1') then raise exception 'FAIL parents not told'; end if;
 
   -- a parent sees their own child's card only
   select gs.guardian_id into v_g from public.guardian_student gs where gs.student_id = v_kid limit 1;

@@ -59,14 +59,14 @@ begin
   if not exists (select 1 from public.backlog_batch_member where batch_id = v_batch and student_id = k) then raise exception 'FAIL not put in the backlog class'; end if;
   select invoice_id into v_inv from public.course_registration where semester_id = v_sem and student_id = k and programme_course_id = 121;
   if v_inv is null then raise exception 'FAIL repeat fee not billed'; end if;
-  update public.fee_invoice set paid_amount = 500, status = 'paid' where id = v_inv;
+  update fees.fee_invoice set paid_amount = 500, status = 'paid' where id = v_inv;
   -- cancel and register again: the paid fee is used again
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.cancel_repeat_course(v_sem, k, 121);
   if public.register_repeat_course(v_sem, k, 121) <> 'registered:separate' then raise exception 'FAIL register again'; end if;
   reset role;
   if (select invoice_id from public.course_registration where semester_id = v_sem and student_id = k and programme_course_id = 121) <> v_inv
-     or (select count(*) from public.fee_invoice where student_id = k and title like 'Re-registration fee%') <> 1 then raise exception 'FAIL repeat fee billed twice'; end if;
+     or (select count(*) from fees.fee_invoice where student_id = k and title like 'Re-registration fee%') <> 1 then raise exception 'FAIL repeat fee billed twice'; end if;
   -- another institution cannot cancel it
   perform set_config('request.jwt.claims', json_build_object('sub', xu, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.cancel_repeat_course(v_sem, k, 121); exception when others then ok := true; end;
@@ -111,14 +111,14 @@ begin
   if public.register_for_exam(v_reg, k) <> 1 then raise exception 'FAIL exam registration'; end if;
   reset role;
   select invoice_id into v_inv from public.exam_registration where session_id = v_reg and student_id = k;
-  update public.fee_invoice set paid_amount = 300, status = 'paid' where id = v_inv;
+  update fees.fee_invoice set paid_amount = 300, status = 'paid' where id = v_inv;
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.cancel_exam_registration(v_reg, k);
   if exists (select 1 from public.exam_registration_summary(v_reg) where registered > 0) then raise exception 'FAIL cancelled still counted'; end if;
   if public.register_for_exam(v_reg, k) <> 1 then raise exception 'FAIL registering again'; end if;
   reset role;
   if (select invoice_id from public.exam_registration where session_id = v_reg and student_id = k) <> v_inv
-     or (select count(*) from public.fee_invoice where student_id = k and title like 'Exam fee: QA Reg exam%') <> 1 then raise exception 'FAIL exam fee billed twice'; end if;
+     or (select count(*) from fees.fee_invoice where student_id = k and title like 'Exam fee: QA Reg exam%') <> 1 then raise exception 'FAIL exam fee billed twice'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', xu, 'role', 'authenticated')::text, true); set local role authenticated;
   if exists (select 1 from public.exam_registration_summary(v_reg)) then raise exception 'FAIL another institution read the counts'; end if;
   reset role;

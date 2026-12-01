@@ -78,14 +78,14 @@ begin
   if public.register_for_exam(v_reg, k1) <> 0 then raise exception 'FAIL registered twice'; end if;
   reset role;
   select invoice_id into v_inv from public.exam_registration where session_id = v_reg and student_id = k1;
-  if (select amount from public.fee_invoice where id = v_inv) <> 300 then raise exception 'FAIL exam fee not billed'; end if;
+  if (select amount from fees.fee_invoice where id = v_inv) <> 300 then raise exception 'FAIL exam fee not billed'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
   select * into v_card from public.prepare_admit_cards(v_reg, (select e.section_id from public.student_enrollment e where e.student_id = k1 and e.academic_year_id = v_year and e.status = 'active'), k1);
   if v_card.reason is null or v_card.reason not like 'Fees overdue%' and v_card.reason not like 'Held back%' and v_card.reason not like 'Attendance short%' then raise exception 'FAIL unpaid exam fee: %', v_card.reason; end if;
   if not exists (select 1 from public.exam_registration_summary(v_reg) where registered >= 1 and fee_unpaid >= 1) then raise exception 'FAIL summary'; end if;
   perform public.cancel_exam_registration(v_reg, k1);
   reset role;
-  if (select status from public.fee_invoice where id = v_inv) <> 'cancelled' then raise exception 'FAIL fee not cancelled'; end if;
+  if (select status from fees.fee_invoice where id = v_inv) <> 'cancelled' then raise exception 'FAIL fee not cancelled'; end if;
   raise notice 'exam registration ok';
 end $$;
 rollback;

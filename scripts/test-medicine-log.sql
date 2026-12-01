@@ -17,6 +17,6 @@ begin
   ok := false; begin perform public.record_dose(v_med, '23:59', 'given'); exception when others then ok := sqlerrm like '%not due%'; end;
   if not ok then raise exception 'FAIL a dose at another time accepted'; end if;
   reset role;
-  if not exists (select 1 from public.notification where student_id = k and title = 'Medicine at school' and created_at > now() - interval '1 minute') then raise exception 'FAIL family not told'; end if;
+  if not exists (select 1 from comms.notification where student_id = k and title = 'Medicine at school' and created_at > now() - interval '1 minute') then raise exception 'FAIL family not told'; end if;
 end $$;
 rollback;

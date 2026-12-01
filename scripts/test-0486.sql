@@ -21,7 +21,7 @@ begin
     insert into public.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed) values (14, v_s1, v, c1, 1, 4, 'A', 10 - i, true);
     s := s || v;
   end loop;
-  insert into public.fee_invoice (school_id, student_id, academic_year_id, title, amount, paid_amount, due_date, status) values (14, s[3], v_year, 'QA fees', 700, 0, current_date, 'due');
+  insert into fees.fee_invoice (school_id, student_id, academic_year_id, title, amount, paid_amount, due_date, status) values (14, s[3], v_year, 'QA fees', 700, 0, current_date, 'due');
   insert into auth.users (id, email, aud, role) values (ou, 'qa-rev-o@example.com', 'authenticated', 'authenticated'), (lu, 'qa-rev-l@example.com', 'authenticated', 'authenticated');
   insert into public.staff (school_id, full_name, email, role) values (14, 'QA Rev Office', 'qa-rev-o@example.com', 'office') returning id into v_o;
   insert into public.staff (school_id, full_name, email, role) values (14, 'QA Rev Librarian', 'qa-rev-l@example.com', 'support') returning id into v_l;
@@ -37,7 +37,7 @@ begin
   perform public.mark_clearance(v_ids, 'clear');
   reset role;
   -- a fee raised after the last check, for student 2
-  insert into public.fee_invoice (school_id, student_id, academic_year_id, title, amount, paid_amount, due_date, status) values (14, s[2], v_year, 'QA late fee', 500, 0, current_date, 'due');
+  insert into fees.fee_invoice (school_id, student_id, academic_year_id, title, amount, paid_amount, due_date, status) values (14, s[2], v_year, 'QA late fee', 500, 0, current_date, 'due');
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   insert into public.convocation (title, held_on) values ('QA review convocation', current_date + 10) returning id into v_conv;
   j := public.build_convocation_roll(v_conv, v_batch);

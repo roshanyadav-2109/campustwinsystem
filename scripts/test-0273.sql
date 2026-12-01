@@ -49,7 +49,7 @@ begin
   begin update public.staff set role = 'management' where id = v_staff; raise exception 'FAIL officer gave the Management role';
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
   -- never fees, medical notes or identity numbers
-  select count(*) into n from public.fee_payment; if n <> 0 then raise exception 'FAIL officer reads fee payments'; end if;
+  select count(*) into n from fees.fee_payment; if n <> 0 then raise exception 'FAIL officer reads fee payments'; end if;
   select count(*) into n from public.student_profile; if n <> 0 then raise exception 'FAIL officer reads medical notes'; end if;
   select count(*) into n from public.student_identity; if n <> 0 then raise exception 'FAIL officer reads identity numbers'; end if;
   -- no payment settings, no sign-in methods
@@ -57,7 +57,7 @@ begin
   -- a setup change is logged under the officer's name
   update public.section set name = name || 'Q' where id = v_sec;
   reset role;
-  select x.actor_name, x.b into v, b from (select actor_name, actor_role = 'support' as b from public.access_event
+  select x.actor_name, x.b into v, b from (select actor_name, actor_role = 'support' as b from audit.access_event
      where school_id = 8 and entity = 'Section' and entity_id = v_sec::text and at > now() - interval '1 minute' order by at desc limit 1) x;
   if v is distinct from 'CampusTwin Support: QA Support' or not b then raise exception 'FAIL change logged as % (support role %)', v, b; end if;
 

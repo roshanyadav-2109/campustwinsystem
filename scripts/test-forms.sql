@@ -30,9 +30,9 @@ begin
     jsonb_build_object('kind', 'paragraph', 'prompt', 'QA Anything to fix?'))));
   perform public.publish_form(v_f, true);
   reset role;
-  select id into q1 from public.form_question where form_id = v_f and seq = 1;
-  select id into q2 from public.form_question where form_id = v_f and seq = 2;
-  select id into q3 from public.form_question where form_id = v_f and seq = 3;
+  select id into q1 from comms.form_question where form_id = v_f and seq = 1;
+  select id into q2 from comms.form_question where form_id = v_f and seq = 2;
+  select id into q3 from comms.form_question where form_id = v_f and seq = 3;
 
   -- a student answers (the required scale first refused when missing; a bad grid refused)
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -56,7 +56,7 @@ begin
   if (j ->> 'responses')::int <> 2 or not coalesce((j ->> 'hidden')::boolean, false) or jsonb_array_length(j -> 'questions') <> 0 then raise exception 'FAIL anonymous results shown early: %', j; end if;
   -- three more answers: now counted (scale 3,5,1,1,1; the second grid row: Good, Good, Fair ...)
   for n in 1..3 loop
-    insert into public.form_response (school_id, form_id, user_id, role, answers) values (8, v_f, gen_random_uuid(), 'student', jsonb_build_object(q1::text, 1, q2::text, jsonb_build_array(1, 1)));
+    insert into comms.form_response (school_id, form_id, user_id, role, answers) values (8, v_f, gen_random_uuid(), 'student', jsonb_build_object(q1::text, 1, q2::text, jsonb_build_array(1, 1)));
   end loop;
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   j := public.form_results(v_f);
@@ -69,7 +69,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.save_form(v_f, jsonb_build_object('title', 'QA Cleanliness', 'to_students', true, 'to_staff', true, 'anonymous', false, 'questions', jsonb_build_array(jsonb_build_object('kind', 'text', 'prompt', 'x'))));
   reset role;
-  if not (select anonymous from public.form where id = v_f) then raise exception 'FAIL anonymity switched off'; end if;
+  if not (select anonymous from comms.form where id = v_f) then raise exception 'FAIL anonymity switched off'; end if;
 
   -- the class teacher: a form to their own section's parents only
   perform set_config('request.jwt.claims', json_build_object('sub', cu, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -81,7 +81,7 @@ begin
     jsonb_build_object('kind', 'single', 'prompt', 'QA Which slot?', 'options', jsonb_build_array('10 am', '11 am'), 'required', true))));
   perform public.publish_form(v_f2, true);
   reset role;
-  select id into q1 from public.form_question where form_id = v_f2;
+  select id into q1 from comms.form_question where form_id = v_f2;
   perform set_config('request.jwt.claims', json_build_object('sub', gu, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.submit_form(v_f2, jsonb_build_object(q1::text, 1));
   reset role;
