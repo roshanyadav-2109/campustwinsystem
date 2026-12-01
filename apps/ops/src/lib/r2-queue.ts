@@ -2,7 +2,7 @@ import "server-only";
 import { deleteObject, storageReady } from "@/lib/r2";
 import type { Loose } from "@/lib/loose";
 
-// Stored-file clean-up (0314 section 10, public.ops_file_purge). The database cannot call the file store, so:
+// Stored-file clean-up (0314 section 10, ops.ops_file_purge). The database cannot call the file store, so:
 //   - a delete that failed is queued (deleteOrQueue) and retried with a growing wait, up to 8 tries;
 //   - every upload link handed out is noted (noteUpload); unless a saved row's RPC calls app.ops_file_used(key),
 //     it is removed after 24 hours as an unfinished upload;
