@@ -50,6 +50,7 @@ export default async function Join({ params }: { params: Promise<{ code: string 
               </div>
               <Submit className={`${btnPrimary} w-full`} pending="Sending">Ask to join</Submit>
             </ActionForm>
+            <p className="mt-4 text-[13px] text-cx-muted">Already on the institution&apos;s list under an older email? <a href={`/join/${code}/claim`} className="font-medium text-cx-link hover:underline">Claim your record</a>.</p>
           </>
         )}
       </main>

@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/context";
-import { fmtDate } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ProfileFields } from "@/components/profile-fields";
-import { addAlumnus, importAlumni, reviewRequest } from "../../actions";
+import { addAlumnus } from "../../actions";
 
 export const metadata = { title: "Alumni records" };
 const PAGE = 50;
@@ -17,9 +16,9 @@ export default async function AlumniRecords({ searchParams }: { searchParams: Pr
   const page = Math.max(1, Number(sp.page) || 1);
 
   const [{ data: pending }, list, { data: s }] = await Promise.all([
-    db.from("member").select("id, full_name, email, batch_year, programme, roll_number, city, company, created_at").eq("org_id", org.id).eq("status", "pending").order("created_at").limit(50),
+    db.from("member").select("id").eq("org_id", org.id).eq("status", "pending").limit(50),
     (() => {
-      let qq = db.from("member").select("id, full_name, email, batch_year, programme, status, user_id, source", { count: "exact" }).eq("org_id", org.id);
+      let qq = db.from("member").select("id, full_name, batch_year, programme, status, user_id, source", { count: "exact" }).eq("org_id", org.id).is("merged_into", null);
       if (status !== "all") qq = qq.eq("status", status);
       if (q) qq = qq.or(`full_name.ilike.%${q}%,email.ilike.%${q}%,programme.ilike.%${q}%,roll_number.ilike.%${q}%`);
       return qq.order("batch_year", { ascending: false, nullsFirst: false }).order("full_name").range((page - 1) * PAGE, page * PAGE - 1);
@@ -33,24 +32,8 @@ export default async function AlumniRecords({ searchParams }: { searchParams: Pr
     <div>
       <PageHeader title="Alumni records" sub={`${total} ${status === "all" ? "in total" : status}`} />
       {!!pending?.length && (
-        <div className="mb-4">
-          <Section title="Requests to join" desc="Check each against your records before approving" flush>
-            <ul className="divide-y divide-cx-line">
-              {pending.map((m) => (
-                <li key={m.id} className="grid gap-2 px-5 py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-                  <div className="min-w-0 text-[14px]">
-                    <Link href={`/office/alumni/${m.id}`} className={linkCls}>{m.full_name}</Link>
-                    <span className="text-cx-muted">, batch {m.batch_year}{m.programme ? `, ${m.programme}` : ""}{m.roll_number ? `, roll ${m.roll_number}` : ""}</span>
-                    <div className="text-[12.5px] text-cx-muted">{[m.email, m.company, m.city, `asked ${fmtDate(m.created_at)}`].filter(Boolean).join(", ")}</div>
-                  </div>
-                  <div className="flex gap-2">
-                    <ActionForm action={reviewRequest}><input type="hidden" name="id" value={m.id} /><input type="hidden" name="decision" value="verified" /><Submit className={btnPrimary} pending="Approving">Approve</Submit></ActionForm>
-                    <ActionForm action={reviewRequest}><input type="hidden" name="id" value={m.id} /><input type="hidden" name="decision" value="rejected" /><Submit className={btnGhost} pending="Declining">Decline</Submit></ActionForm>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Section>
+        <div className="mb-4 rounded-[10px] border border-cx-line bg-cx-card px-5 py-3 text-[14px] text-cx-text-2">
+          {pending.length >= 50 ? "50 or more" : pending.length} request{pending.length === 1 ? "" : "s"} to join {pending.length === 1 ? "is" : "are"} waiting. <Link href="/office/verification" className={linkCls}>Open verification</Link>
         </div>
       )}
 
@@ -71,7 +54,7 @@ export default async function AlumniRecords({ searchParams }: { searchParams: Pr
                 {list.data.map((m) => (
                   <tr key={m.id}>
                     <td className={td}><Link href={`/office/alumni/${m.id}`} className={linkCls}>{m.full_name}</Link>
-                      <div className="text-[12px] text-cx-muted">{[m.programme, m.email].filter(Boolean).join(", ")}</div></td>
+                      <div className="text-[12px] text-cx-muted">{m.programme ?? ""}</div></td>
                     <td className={`${td} tabular-nums`}>{m.batch_year ?? ""}</td>
                     <td className={td}>
                       <Status tone={m.status === "verified" ? "ok" : m.status === "pending" ? "warn" : "off"}>{m.status === "verified" ? (m.user_id ? "Verified, signed in" : "Verified") : m.status === "pending" ? "Waiting" : "Declined"}</Status>
@@ -112,12 +95,8 @@ export default async function AlumniRecords({ searchParams }: { searchParams: Pr
             </ActionForm>
           </Section>
           <Section title="Import a list">
-            <ActionForm action={importAlumni} reset className="space-y-2">
-              <label htmlFor="rows" className={labelCls}>Copy rows from Excel, including the header row</label>
-              <textarea id="rows" name="rows" rows={6} required placeholder={"Name\tEmail\tBatch\tCourse\tCompany\tCity\nRiya Shah\triya@example.com\t2018\tB.Com\tDeloitte\tPune"} className={`${inputCls} font-mono text-[12.5px]`} />
-              <p className="text-[12px] text-cx-faint">Columns it understands: Name, Email, Batch, Course, Roll number, Company, Job title, City, Country, Phone. Everyone imported is verified; emails already listed are skipped.</p>
-              <Submit className={btnGhost} pending="Importing">Import</Submit>
-            </ActionForm>
+            <p className="text-[13.5px] text-cx-text-2">Upload a CSV with a preview, or bring graduates from another product.</p>
+            <p className="mt-2"><Link href="/office/import" className={linkCls}>Open import</Link>{" "}<Link href="/office/verification" className={linkCls}>Verification and duplicates</Link></p>
           </Section>
         </div>
       </div>
