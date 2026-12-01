@@ -5,14 +5,15 @@ import { fmtTime } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
 import { TimeTabs, ATTENDANCE_TABS } from "@/components/time-nav";
 import { ActionForm, Submit } from "@/components/action-form";
-import { addMachine, renewSecret, switchMachine, removeMachine, mapCode } from "./actions";
+import { addMachine, renewSecret, switchMachine, removeMachine, mapCode, setMachineAddresses } from "./actions";
 
 export const metadata = { title: "Attendance machines" };
 export const dynamic = "force-dynamic";
 
 type Search = { secret?: string; m?: string };
 type Machine = { id: number; name: string; vendor: string; serial: string | null; model: string | null; location: string | null; tz: string; token_hint: string;
-  active: boolean; last_seen_at: string | null; last_push_at: string | null; last_rows: number; total_rows: number };
+  active: boolean; last_seen_at: string | null; last_push_at: string | null; last_rows: number; total_rows: number;
+  allowed_ips: string[] | null; ip_flag: string | null; ip_flag_at: string | null };
 
 const MAKES: [string, string][] = [["zkteco", "ZKTeco / eSSL / Identix / other ZK machine (ADMS push)"], ["hikvision", "Hikvision access control"],
   ["cosec", "Matrix COSEC"], ["biostar", "Suprema BioStar"], ["realtime", "Realtime"], ["mantra", "Mantra"], ["other", "Other (send JSON)"]];
@@ -23,7 +24,7 @@ export default async function Machines({ searchParams }: { searchParams: Promise
   const host = (await headers()).get("host") ?? "";
   const lo = loose(db);
   const [mach, unk, people] = await Promise.all([
-    lo.from("punch_device").select("id, name, vendor, serial, model, location, tz, token_hint, active, last_seen_at, last_push_at, last_rows, total_rows").eq("org_id", org.id).order("name"),
+    lo.from("punch_device").select("id, name, vendor, serial, model, location, tz, token_hint, active, last_seen_at, last_push_at, last_rows, total_rows, allowed_ips, ip_flag, ip_flag_at").eq("org_id", org.id).order("name"),
     lo.rpc("punch_unknown_codes", { p_org: org.id }),
     db.from("employee").select("id, code, full_name").eq("org_id", org.id).neq("status", "left").order("full_name").limit(1000),
   ]);
@@ -66,7 +67,9 @@ export default async function Machines({ searchParams }: { searchParams: Promise
               const seen = m.last_seen_at ? now - Date.parse(m.last_seen_at) : Infinity;
               return (
                 <tr key={m.id}>
-                  <td className={td}><div className="font-medium text-cx-text">{m.name}</div><div className="text-[12.5px] text-cx-muted">{[m.location, m.serial && `Serial ${m.serial}`, m.tz].filter(Boolean).join(" · ")}</div></td>
+                  <td className={td}><div className="font-medium text-cx-text">{m.name}</div><div className="text-[12.5px] text-cx-muted">{[m.location, m.serial && `Serial ${m.serial}`, m.tz].filter(Boolean).join(" · ")}</div>
+                    {m.ip_flag && <div className="mt-1 text-[12.5px] text-cx-warn">{m.ip_flag}{m.ip_flag_at ? ` (${fmtTime(m.ip_flag_at)})` : ""}. If this is not your network, switch the machine off and make a new secret.</div>}
+                    <ActionForm action={setMachineAddresses} className="mt-1 flex items-center gap-2"><input type="hidden" name="id" value={m.id} /><input name="ips" defaultValue={(m.allowed_ips ?? []).join(", ")} placeholder="Allowed addresses (optional)" aria-label="Allowed addresses" className={`${inputBase} w-56 text-[12.5px]`} /><Submit className={btnQuiet} pending="Saving">Save</Submit></ActionForm></td>
                   <td className={td}>{MAKES.find((x) => x[0] === m.vendor)?.[1].split(" (")[0] ?? m.vendor}</td>
                   <td className={td}>{!m.active ? <Status tone="off">Switched off</Status> : seen < 15 * 60000 ? <Status tone="ok">Online</Status> : m.last_seen_at ? <Status tone="warn">{`Silent since ${fmtTime(m.last_seen_at)}`}</Status> : <Status tone="off">Never heard from</Status>}</td>
                   <td className={td}>{m.last_push_at ? `${m.last_rows} at ${fmtTime(m.last_push_at)}` : "None yet"}<div className="text-[12.5px] text-cx-muted">{m.total_rows} in all</div></td>

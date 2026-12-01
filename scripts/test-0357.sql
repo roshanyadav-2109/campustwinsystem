@@ -98,8 +98,10 @@ begin
   if r ->> 'disposition' <> 'duplicate' then raise exception 'FAIL 8: duplicate body not caught: %', r; end if;
   update desk.mail_settings set hourly_cap = 20 where org_id = o1;
 
-  -- 9. confidential alias: a ticket, confidential, never held, whatever the checks say
-  r := desk.mail_ingest(base || jsonb_build_object('to_local', 'sample-icc', 'message_id', 'i1@x', 'from_address', 'victim@gmail.test', 'auth', '{"spf":"fail","dkim":"fail","dmarc":"fail"}'::jsonb, 'body_hash', 'i1'));
+  -- 9. confidential alias: forged mail is held (0384, was: never held), clean mail makes a confidential ticket
+  r := desk.mail_ingest(base || jsonb_build_object('to_local', 'sample-icc', 'message_id', 'i0@x', 'from_address', 'victim@gmail.test', 'auth', '{"spf":"fail","dkim":"fail","dmarc":"fail"}'::jsonb, 'body_hash', 'i0'));
+  if r ->> 'disposition' <> 'held' or not (select confidential from desk.mail_message where message_id = 'i0@x') then raise exception 'FAIL 9: forged confidential mail not held as confidential: %', r; end if;
+  r := desk.mail_ingest(base || jsonb_build_object('to_local', 'sample-icc', 'message_id', 'i1@x', 'from_address', 'victim@gmail.test', 'auth', '{"spf":"pass","dkim":"pass","dmarc":"pass"}'::jsonb, 'body_hash', 'i1'));
   if r ->> 'disposition' <> 'delivered' then raise exception 'FAIL 9: %', r; end if;
   select ticket_id into t2 from desk.mail_message where message_id = 'i1@x';
   if not (select confidential from desk.ticket where id = t2) then raise exception 'FAIL 9: ticket not confidential'; end if;

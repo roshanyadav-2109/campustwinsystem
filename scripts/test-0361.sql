@@ -26,10 +26,10 @@ begin
   insert into alum.member (org_id, full_name, email, batch_year, status, user_id) values (o1, 'Sample Alumnus', 'qa-alum0-alumnus@example.com', 2010, 'verified', ual);
   select id into mid from alum.member where org_id = o1;
 
-  -- 1. a trail trigger on EVERY alum table
+  -- 1. a trail trigger on EVERY alum table; -- by design with no row trail: chat_message/chat_report (private chat; moderation keeps its own log), survey_response (anonymous), election_ballot (secret ballot), api_key_use/webhook_delivery (are logs themselves)
   select string_agg(c.relname, ', ') into missing from pg_class c
   where c.relnamespace = 'alum'::regnamespace and c.relkind in ('r', 'p') and not c.relispartition
-    and c.relname not in ('audit_event', 'access_event', 'series', 'billing_event', 'signup_intent') and c.relname not like 'audit_event\_%'
+    and c.relname not in ('audit_event', 'access_event', 'series', 'billing_event', 'signup_intent', 'chat_message', 'chat_report', 'survey_response', 'api_key_use', 'webhook_delivery', 'election_ballot') and c.relname not like 'audit_event\_%'
     and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'org_id' and not a.attisdropped)
     and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and not g.tgisinternal and g.tgname = 'audit_change');
   if missing is not null then raise exception 'FAIL 1: no audit trigger on alum table(s): %', missing; end if;

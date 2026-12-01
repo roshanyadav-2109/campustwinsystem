@@ -56,6 +56,7 @@ begin
   if core.password_set_peek(t || 'x') is not null then raise exception 'peek bad token'; end if;
   if core.password_set_use(t) <> u then raise exception 'use'; end if;
   if core.password_set_use(t) is not null then raise exception 'second use must fail'; end if;
+  update auth.users set raw_app_meta_data = raw_app_meta_data - 'pw_set' where id = u;  -- using a link marks the password as set (0292); undo it for the next step
   t := core.password_set_issue(u, null, null);
   update auth.users set encrypted_password = '$2a$10$abcdefghijklmnopqrstuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu' where id = u;
   if core.password_set_peek(t) is null then raise exception 'a random hash alone must not count as a password'; end if;

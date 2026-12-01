@@ -64,4 +64,16 @@ export const paypal: GatewayConnector = {
     if (!cap || cap.amount.currency_code !== (order.currency || "INR")) return { kind: "ignored" };
     return { kind: "paid", publicId: order.public_id, paymentId: cap.id, amount: Number(cap.amount.value), providerOrderId: order.provider_order_id, method: "paypal" };
   },
+  // PayPal sends us no notice here, so a refund made in the PayPal dashboard is read back from the order.
+  async readback(order) {
+    if (!order.provider_order_id) return [];
+    const tok = await token(order);
+    if (!tok) return [];
+    type Ord = { purchase_units?: { payments?: { refunds?: { id: string; status: string; amount: { value: string; currency_code: string } }[] } }[] };
+    const o = await call<Ord>(order, tok, `/v2/checkout/orders/${encodeURIComponent(order.provider_order_id)}`);
+    if (!o.ok) return [];
+    const refunds = o.data.purchase_units?.[0]?.payments?.refunds ?? [];
+    return refunds.filter((r) => r.status === "COMPLETED" && r.amount.currency_code === (order.currency || "INR"))
+      .map((r) => ({ kind: "refund" as const, publicId: order.public_id, amount: Number(r.amount.value), ref: r.id }));
+  },
 };

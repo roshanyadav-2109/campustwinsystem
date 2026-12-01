@@ -208,10 +208,10 @@ begin
   reset role; perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
   if (alum.verify_card(tok) ->> 'valid')::boolean then raise exception 'FAIL 10: revoked card valid'; end if;
 
-  -- 11. every new table carries the audit trail
+  -- 11. every new table carries the audit trail; -- by design with no row trail: chat_message/chat_report (private chat; moderation keeps its own log), survey_response (anonymous), election_ballot (secret ballot), api_key_use/webhook_delivery (are logs themselves)
   select string_agg(c.relname, ', ') into k from pg_class c
   where c.relnamespace = 'alum'::regnamespace and c.relkind in ('r', 'p') and not c.relispartition
-    and c.relname not in ('audit_event', 'access_event', 'series') and c.relname not like 'audit_event\_%'
+    and c.relname not in ('audit_event', 'access_event', 'series', 'chat_message', 'chat_report', 'survey_response', 'api_key_use', 'webhook_delivery', 'election_ballot') and c.relname not like 'audit_event\_%'
     and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'org_id' and not a.attisdropped)
     and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and not g.tgisinternal and g.tgname = 'audit_change');
   if k is not null then raise exception 'FAIL 11: no audit trigger on %', k; end if;

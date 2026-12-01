@@ -101,7 +101,8 @@ begin
 
   -- sending: decrypted details come only through the service function, once
   j := hr.payout_svc_next(run, 10);
-  if jsonb_array_length(j) <> 2 or (j -> 0 ->> 'account') <> '111122223333' or (j -> 0 ->> 'ref') <> 'ETH' || s1 || 'A1' then raise exception 'FAIL svc_next %', j; end if;
+  -- the order payouts are created in is not promised (0321 pays by payslip, not by name), so look the first person up rather than expect them first
+  if jsonb_array_length(j) <> 2 or not exists (select 1 from jsonb_array_elements(j) x where x ->> 'account' = '111122223333' and x ->> 'ref' = 'ETH' || s1 || 'A1') then raise exception 'FAIL svc_next %', j; end if;
   if jsonb_array_length(hr.payout_svc_next(run, 10)) <> 0 then raise exception 'FAIL claimed twice'; end if;
   select id into pid1 from hr.payout where payslip_id = s1; select id into pid2 from hr.payout where payslip_id = s2;
   -- find from the reference we made; the organisation comes from our row

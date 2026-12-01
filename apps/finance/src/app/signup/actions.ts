@@ -63,7 +63,7 @@ async function signupWithPassword(f: FormData, email: string, v: { name: string;
 
   const fin = serviceClient("fin");
   const { data: existing } = await fin.rpc("user_id_for_email", { p_email: email });
-  if (existing) return { error: "This email already has a login. Sign in instead." };
+  if (existing) return { error: "This email already has a login or is on someone's records. Sign in with Google or Microsoft instead." };
   const made = await adminAuth().createUser({ email, password: pw, email_confirm: true, user_metadata: { full_name: email.split("@")[0] }, app_metadata: { pw_signup: true, pw_set: true } });
   if (made.error || !made.data.user) return { error: "Could not create your login. Please try again." };
 

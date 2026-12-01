@@ -44,6 +44,17 @@ export async function switchMachine(_: ActionResult, f: FormData): Promise<Actio
   return { ok: on ? "Machine switched on." : "Machine switched off. Its punches are refused." };
 }
 
+// Optional allow-list of the addresses a machine may push from (one per line; empty = any). "Clear" also clears the new-address flag.
+export async function setMachineAddresses(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db, org, isAdmin } = await getCtx();
+  if (!isAdmin) return { error: "Only HR admins can change machines." };
+  const ips = str(f, "ips").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+  const { error } = await loose(db).rpc("punch_device_ips", { p_org: org.id, p_id: Number(str(f, "id")), p_ips: ips, p_clear_flag: true });
+  if (error) return fail(error);
+  revalidatePath("/attendance/machines");
+  return { ok: ips.length ? "Allowed addresses saved." : "Any address may push for this machine." };
+}
+
 export async function removeMachine(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
   if (!isAdmin) return { error: "Only HR admins can remove machines." };

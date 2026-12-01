@@ -14,7 +14,9 @@ const TOAST_EVENT = "eternity:toast";
 // the queue, a check-in button becomes check-out).
 export function ActionForm({ action, children, className, reset }: { action: Action; children: React.ReactNode; className?: string; reset?: boolean }) {
   const ref = useRef<HTMLFormElement>(null);
+  const kept = useRef<FormData | null>(null);
   const [state, run] = useActionState(async (prev: ActionResult, form: FormData) => {
+    kept.current = form;
     const result = await action(prev, form);
     if (result?.ok) {
       window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: result.ok }));
@@ -23,6 +25,18 @@ export function ActionForm({ action, children, className, reset }: { action: Act
     if (result?.go && result.go.startsWith("/") && !result.go.startsWith("//")) window.location.assign(result.go);
     return result;
   }, null);
+  // React clears an uncontrolled form once its action has run. After an error the person is still fixing it, so put back what they typed.
+  useEffect(() => {
+    const f = ref.current, v = kept.current;
+    if (!state?.error || !f || !v) return;
+    for (const el of Array.from(f.elements)) {
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) || !el.name) continue;
+      if (el instanceof HTMLInputElement && (el.type === "file" || el.type === "password" || el.type === "hidden")) continue;
+      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) { el.checked = v.getAll(el.name).map(String).includes(el.value); continue; }
+      const val = v.get(el.name);
+      if (typeof val === "string") el.value = val;
+    }
+  }, [state]);
   return (
     <form ref={ref} action={run} className={className}>
       {children}

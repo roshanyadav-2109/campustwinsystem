@@ -103,6 +103,9 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
   }
 
   const admin = createAdminClient();
+  // The provider has proven this email. A password login someone made earlier for it (HR, Finance, Desk, Alumni sign-up) is
+  // proven now and loses its password, authenticator, passkeys and backup codes, before any record is linked to a login.
+  try { await admin.rpc("prove_login_email" as never, { p_email: o.email } as never); } catch { /* never blocks the sign-in */ }
   // The institution whose website they started from decides where they open.
   let startSlug: string | null = null;
   try { startSlug = slugFromHost(saved.origin ? new URL(saved.origin).hostname : null); } catch { startSlug = null; }

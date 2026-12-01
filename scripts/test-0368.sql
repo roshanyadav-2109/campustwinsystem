@@ -202,7 +202,8 @@ begin
   create function alum._t_amount(p_org uuid, p_ref bigint) returns numeric language sql as $f$ select 300::numeric $f$;
   create function alum._t_paid(p_payment bigint) returns void language plpgsql as $f$ begin insert into alum._t_hits (payment) values (p_payment); end $f$;
   create function alum._t_refund(p_payment bigint, p_amount numeric, p_reason text) returns void language plpgsql as $f$ begin insert into alum._t_hits (payment, amt) values (p_payment, p_amount); end $f$;
-  insert into alum.payment_hook (purpose, amount_fn, paid_fn, refund_fn) values ('ticket', 'alum._t_amount', 'alum._t_paid', 'alum._t_refund');
+  insert into alum.payment_hook (purpose, amount_fn, paid_fn, refund_fn) values ('ticket', 'alum._t_amount', 'alum._t_paid', 'alum._t_refund')
+    on conflict (purpose) do update set amount_fn = excluded.amount_fn, paid_fn = excluded.paid_fn, refund_fn = excluded.refund_fn;  -- the real ticket hook exists since 0367
   perform set_config('request.jwt.claims', json_build_object('sub', ual, 'role', 'authenticated')::text, true);
   set local role authenticated;
   select x.public_id into tid from alum.create_payment(o1, 'ticket', 55, 1, '{"name":"Sample Alumnus"}') x;

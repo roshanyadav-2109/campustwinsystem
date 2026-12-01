@@ -18,13 +18,27 @@ function limited(ip: string): boolean {
   return ++h.n > 600;
 }
 
+// Unknown serials and tokens: far fewer tries per address than real traffic, so the serial list cannot be guessed at.
+const misses = new Map<string, { n: number; t: number }>();
+function tooManyMisses(ip: string): boolean {
+  const m = misses.get(ip);
+  return !!m && Date.now() - m.t <= 60000 && m.n >= 30;
+}
+function noteMiss(ip: string) {
+  const now = Date.now();
+  const m = misses.get(ip);
+  if (!m || now - m.t > 60000) { if (misses.size > 5000) misses.clear(); misses.set(ip, { n: 1, t: now }); } else m.n++;
+}
+
 const text = (body: string, status = 200) => new Response(body, { status, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
 const ipOf = (r: Request) => r.headers.get("cf-connecting-ip") ?? (r.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
 
 async function call(serial: string | null, token: string | null, rows: Row[], ip: string): Promise<string> {
   const { data, error } = await serviceClient("hr").rpc("device_ingest" as never, { p_serial: serial, p_token: token, p_rows: rows, p_ip: ip || null } as never);
   if (error) return "error";
-  return String((data as { status?: string } | null)?.status ?? "error");
+  const status = String((data as { status?: string } | null)?.status ?? "error");
+  if (status === "unknown") noteMiss(ip);
+  return status;
 }
 
 const reply = (status: string, ok: () => Response): Response =>
@@ -41,7 +55,7 @@ const serialOf = (r: Request) => new URL(r.url).searchParams.get("SN") ?? new UR
 
 // ---- ZKTeco ADMS (also eSSL, Identix and other ZK firmware)
 export async function admsGet(r: Request, token: string | null, tick: boolean): Promise<Response> {
-  if (limited(ipOf(r))) return text("Slow down", 429);
+  if (limited(ipOf(r)) || tooManyMisses(ipOf(r))) return text("Slow down", 429);
   const sn = serialOf(r);
   if (!token && !sn) return text("Unknown device", 404);
   const st = await call(sn, token, [], ipOf(r));
@@ -50,7 +64,7 @@ export async function admsGet(r: Request, token: string | null, tick: boolean): 
 }
 
 export async function admsPost(r: Request, token: string | null): Promise<Response> {
-  if (limited(ipOf(r))) return text("Slow down", 429);
+  if (limited(ipOf(r)) || tooManyMisses(ipOf(r))) return text("Slow down", 429);
   const sn = serialOf(r);
   if (!token && !sn) return text("Unknown device", 404);
   const table = (new URL(r.url).searchParams.get("table") ?? "").toUpperCase();
@@ -64,7 +78,7 @@ export async function admsPost(r: Request, token: string | null): Promise<Respon
 
 // ---- token-path vendors: Hikvision, COSEC, BioStar relay, Realtime, Mantra, generic
 export async function vendorPost(r: Request, token: string, vendor: string): Promise<Response> {
-  if (limited(ipOf(r))) return text("Slow down", 429);
+  if (limited(ipOf(r)) || tooManyMisses(ipOf(r))) return text("Slow down", 429);
   if (!/^[0-9a-f]{64}$/.test(token)) return text("Unknown device", 404);
   const body = await bodyOf(r);
   if (body === null) return text("Too large", 413);

@@ -33,6 +33,8 @@ export interface GatewayConnector {
   verifyReturn?(order: GatewayOrder, params: URLSearchParams): Promise<WebhookOutcome>;
   /** A server-to-server notice; must verify its signature with this institution's webhook secret. */
   webhook?(request: Request, lookup: (publicId: string) => Promise<GatewayOrder | null>): Promise<WebhookOutcome>;
+  /** For gateways with no webhook: read the order's current state from the gateway (refunds made there). Run periodically. */
+  readback?(order: GatewayOrder): Promise<WebhookOutcome[]>;
 }
 
 export type StartResult = { ok: true; publicId: string; redirectUrl: string } | { ok: false; error: string };

@@ -13,6 +13,7 @@ export const DEMO_ROLES: DemoRole[] = [
   { key: "moderator", label: "Moderator", note: "The moderation queue only" },
   { key: "viewer", label: "Viewer", note: "Reads reports, changes nothing" },
   { key: "alumnus", label: "An alumnus", note: "Directory, chapters, events, jobs and giving" },
+  { key: "pending", label: "Pending alumnus", note: "Signed up, waiting for the office to verify them" },
 ];
 export const demoEmail = (key: string): string | null => (DEMO_ROLES.some((r) => r.key === key) ? key + DEMO_SUFFIX : null);
 // The section shows only where the secret is set, so a local or fresh deployment never shows dead buttons.

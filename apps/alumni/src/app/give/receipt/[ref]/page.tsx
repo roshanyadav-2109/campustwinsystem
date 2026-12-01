@@ -16,6 +16,7 @@ export default async function PublicReceipt({ params }: { params: Promise<{ ref:
   return (
     <GiveFrame org={"org_name" in data ? data.org_name : undefined} wide>
       {data.kind === "membership" ? <MembershipDoc r={data as MembershipReceipt} /> : <DonationDoc r={data as DonationReceipt} />}
+      {data.kind !== "membership" && <p className="mt-3 text-[12px] text-cx-faint">The PAN is shown in part and the address is left out on this public copy. The full receipt is in the donor&apos;s signed-in giving page and with the alumni office.</p>}
     </GiveFrame>
   );
 }

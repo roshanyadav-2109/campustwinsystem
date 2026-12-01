@@ -10,7 +10,7 @@ import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 // core.passkey holds them; a passed check is recorded for the Supabase session in core.second_step_done (what the
 // database reads, 0291) and in a signed httpOnly cookie bound to that session (what the proxy reads).
 // The relying-party id is the base domain, so one passkey works on every *.campustwin.org address.
-// The challenge of a ceremony in flight is kept in a short-lived signed cookie, so no server state is needed.
+// The challenge of a ceremony in flight rides in a short-lived signed cookie and is also stored once on the server (0388).
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 const NAME = "CampusTwin";
@@ -32,6 +32,13 @@ async function setCookie(name: string, value: string, maxAge: number) {
   const host = h.get("host");
   c.set(name, value, { httpOnly: true, secure: !(host ?? "").startsWith("localhost"), sameSite: "lax", path: "/", maxAge, domain: cookieDomainForHost(host) });
 }
+// The challenge of a ceremony is also kept on the server and can be used once (0388), so a captured answer cannot be replayed.
+async function keepChallenge(challenge: string) { await coreClient().rpc("passkey_challenge_issue" as never, { p_challenge: challenge } as never); }
+async function useChallenge(challenge: string): Promise<boolean> {
+  const { data, error } = await coreClient().rpc("passkey_challenge_use" as never, { p_challenge: challenge } as never);
+  return !error && data === true;
+}
+
 export async function clearProof() {
   const c = await cookies();
   c.set(SECOND_STEP_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0, domain: cookieDomainForHost((await headers()).get("host")) });
@@ -55,6 +62,7 @@ export async function registrationOptions(user: { id: string; email: string }) {
     excludeCredentials: (existing ?? []).map((k) => ({ id: k.credential_id as string, transports: (k.transports ?? undefined) as never })),
     authenticatorSelection: { residentKey: "required", userVerification: "required" },
   });
+  await keepChallenge(options.challenge);
   await setCookie(CHALLENGE_COOKIE, await sealValue({ c: options.challenge, u: user.id, p: "reg" }), 300);
   return options;
 }
@@ -63,6 +71,7 @@ export async function verifyRegistration(user: { id: string; sessionId: string }
   const w = await where();
   const ch = await openValue<{ c: string; u: string; p: string }>((await cookies()).get(CHALLENGE_COOKIE)?.value);
   if (!w || !ch || ch.u !== user.id || ch.p !== "reg") return false;
+  if (!(await useChallenge(ch.c))) return false;
   let v;
   try { v = await verifyRegistrationResponse({ response, expectedChallenge: ch.c, expectedOrigin: w.origin, expectedRPID: w.rpID, requireUserVerification: true }); } catch { return false; }
   if (!v.verified) return false;
@@ -84,6 +93,7 @@ export async function authenticationOptions(user: { id: string }) {
     rpID: w.rpID, userVerification: "required",
     allowCredentials: data.map((k) => ({ id: k.credential_id as string, transports: (k.transports ?? undefined) as never })),
   });
+  await keepChallenge(options.challenge);
   await setCookie(CHALLENGE_COOKIE, await sealValue({ c: options.challenge, u: user.id, p: "auth" }), 300);
   return options;
 }
@@ -93,6 +103,7 @@ export async function verifyAuthentication(user: { id: string; sessionId: string
   const w = await where();
   const ch = await openValue<{ c: string; u: string; p: string }>((await cookies()).get(CHALLENGE_COOKIE)?.value);
   if (!w || !ch || ch.u !== user.id || ch.p !== "auth") return false;
+  if (!(await useChallenge(ch.c))) return false;
   const { data: k } = await coreClient().from("passkey").select("id, public_key, counter, transports").eq("user_id", user.id).eq("credential_id", response.id).maybeSingle();
   if (!k) return false;
   let v;
@@ -124,6 +135,7 @@ export async function signInOptions() {
   const w = await where();
   if (!w) throw new Error("Fingerprint sign-in works on the CampusTwin website only.");
   const options = await generateAuthenticationOptions({ rpID: w.rpID, userVerification: "required" });
+  await keepChallenge(options.challenge);
   await setCookie(CHALLENGE_COOKIE, await sealValue({ c: options.challenge, p: "signin" }), 300);
   return options;
 }
@@ -133,6 +145,7 @@ export async function verifySignIn(response: AuthenticationResponseJSON): Promis
   const w = await where();
   const ch = await openValue<{ c: string; p: string }>((await cookies()).get(CHALLENGE_COOKIE)?.value);
   if (!w || !ch || ch.p !== "signin") return { ok: false, why: "bad" };
+  if (!(await useChallenge(ch.c))) return { ok: false, why: "bad" };
   const { data: k } = await coreClient().from("passkey").select("id, user_id, public_key, counter, transports").eq("credential_id", response.id).maybeSingle();
   if (!k) return { ok: false, why: "unknown" };
   // the credential's user handle is the person's id (set at registration): when the device gives one it must match
