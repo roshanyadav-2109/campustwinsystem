@@ -160,6 +160,16 @@ if (process.argv[1] && process.argv[1].endsWith("demo-ops.mjs")) {
     const n = must(await c.rpc("ops_nav"), `${local} nav`);
     check(Array.isArray(n?.roles) && n.roles.length > 0, `${local} has no Operations role`);
   }
+  // Demo School's own transport logins (snm) are Operations logins too
+  for (const email of ["transport@kv.demo", "conductor@kv.demo"]) {
+    const u = users.get(email);
+    if (u && u.app_metadata?.demo !== true) must(await admin.auth.admin.updateUserById(u.id, { app_metadata: { demo: true } }), `mark ${email}`);
+    const c = createClient(URL_, anon, { auth: { persistSession: false }, global: { headers: { "x-campustwin-school": "snm" } } });
+    const { error } = await c.auth.signInWithPassword({ email, password: PASSWORD });
+    if (error) { fail.push(`sign in ${email}: ${error.message}`); continue; }
+    const n = must(await c.rpc("ops_nav"), `${email} nav`);
+    check(n?.school?.slug === "snm" && n.roles.length > 0, `${email} has no Operations role at snm (${JSON.stringify(n?.roles)})`);
+  }
   const st = await as("student");
   const sn = (await st.rpc("ops_nav")).data;
   check(!sn || !sn.roles?.length, "a student has Operations roles");

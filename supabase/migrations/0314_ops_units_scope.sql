@@ -39,7 +39,8 @@
 --     sensitive actions inside SECURITY DEFINER RPCs also call app.ops_audit_write(area, unit, action, entity, id, label, detail).
 --   Shell: public.ops_nav() (one call: roles, areas, units, school, modules); public.ops_my_institutions() (picker).
 --   Files: keys ops/<campus>/<area>/<unit or 0>/... (apps/ops lib/r2.ts); failed deletes and upload links go in
---     public.ops_file_purge via ops_file_note (lib/r2-queue.ts); a saved row's RPC calls app.ops_file_used(key).
+--     public.ops_file_purge via ops_file_note (lib/r2-queue.ts); a saved row's RPC calls app.ops_file_used(key)
+--     (or the server action calls public.ops_file_used(key) after the save), else the file is deleted after 24 hours.
 -- Institution: Ops sends the x-campustwin-school header (public.requested_school_id, 0273-era), so current_school_id()
 -- is the chosen membership; university central admins keep their profile.active_campus_id switch.
 -- =============================================================================
@@ -753,6 +754,17 @@ revoke all on function public.ops_file_note(text, text, text), app.ops_file_used
 revoke all on function app.ops_file_used(text) from authenticated;
 grant execute on function public.ops_file_note(text, text, text), public.ops_file_due(int), public.ops_file_done(text[], text[], text) to authenticated, service_role;
 grant execute on function app.ops_file_used(text) to service_role;
+
+-- a saved row now uses this key (call it from a server action after the save, or from an RPC): not an orphan upload
+create or replace function public.ops_file_used(p_key text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_school bigint := public.current_school_id();
+begin
+  if v_school is null or cardinality(app.ops_roles()) = 0 then return; end if;
+  delete from public.ops_file_purge where school_id = v_school and key = p_key and kind = 'upload';
+end $$;
+revoke all on function public.ops_file_used(text) from public, anon;
+grant execute on function public.ops_file_used(text) to authenticated, service_role;
 
 notify pgrst, 'reload schema';
 commit;

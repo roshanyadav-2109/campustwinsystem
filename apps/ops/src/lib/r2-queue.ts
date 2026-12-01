@@ -23,6 +23,11 @@ export async function noteUpload(client: unknown, key: string): Promise<void> {
   try { await db(client).rpc("ops_file_note", { p_key: key, p_kind: "upload" }); } catch { /* best effort */ }
 }
 
+/** A saved row now uses this uploaded file: call after the save, or the sweep removes it after 24 hours. */
+export async function fileUsed(client: unknown, key: string): Promise<void> {
+  try { await db(client).rpc("ops_file_used", { p_key: key }); } catch { /* best effort */ }
+}
+
 /** One batch for the current campus (the database refuses anyone but admins and area heads). */
 export async function sweep(client: unknown, limit = 25): Promise<number> {
   if (!storageReady()) return 0;

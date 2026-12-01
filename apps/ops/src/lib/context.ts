@@ -12,24 +12,8 @@ import { requireStrong } from "@/lib/strong";
 // The database decides everything (0314: app.ops_head_areas, app.my_ops_unit_ids, row security); these values only
 // decide what the menu and pages show.
 // ---------------------------------------------------------------------------------------------------------------
-export const AREAS = ["hostel", "mess", "transport", "library", "front_desk", "gate", "inventory", "facilities", "assets"] as const;
-export type OpsArea = (typeof AREAS)[number];
-export type UnitKind = "hostel" | "block" | "mess" | "library" | "route_group" | "gate" | "store" | "facility_zone" | "asset_store";
-export type UnitRole = "head" | "staff" | "viewer";
-
-export const AREA_LABEL: Record<OpsArea, string> = {
-  hostel: "Hostels", mess: "Mess", transport: "Transport", library: "Library", front_desk: "Front desk", gate: "Gate",
-  inventory: "Stores", facilities: "Facilities", assets: "Assets",
-};
-export const KIND_LABEL: Record<UnitKind, string> = {
-  hostel: "Hostel", block: "Block", mess: "Mess", library: "Library", route_group: "Route group", gate: "Gate or desk",
-  store: "Store", facility_zone: "Facility zone", asset_store: "Asset register",
-};
-export const KIND_AREA: Record<UnitKind, OpsArea> = {
-  hostel: "hostel", block: "hostel", mess: "mess", library: "library", route_group: "transport", gate: "gate",
-  store: "inventory", facility_zone: "facilities", asset_store: "assets",
-};
-export const KINDS = Object.keys(KIND_AREA) as UnitKind[];
+import { AREAS, type OpsArea, type UnitKind, type UnitRole } from "@/lib/ops-labels";
+export * from "@/lib/ops-labels";
 
 export type OpsUnit = {
   id: number; kind: UnitKind; area: OpsArea; name: string; code: string | null; parentId: number | null; active: boolean;
@@ -104,7 +88,11 @@ export const getOpsCtx = cache(async (): Promise<OpsCtx> => {
   // Several institutions and none chosen yet: ask which one (university central admins switch campus instead).
   if (!SLUG_RE.test(chosen) && institutions.length > 1 && !nav?.university_admin) redirect("/org");
   const roles: string[] = nav?.roles ?? [];
-  if (!nav || !roles.length) redirect(institutions.length > 1 && !nav?.university_admin ? "/org?none=1" : "/no-access");
+  if (!nav || !roles.length) {
+    // staff at one institution whose CampusTwin profile currently points elsewhere (a parent login, say): choose it once
+    if (institutions.length === 1 && chosen !== institutions[0].slug && !nav?.university_admin) redirect("/org");
+    redirect(institutions.length > 1 && !nav?.university_admin ? "/org?none=1" : "/no-access");
+  }
 
   const s = nav.school ?? {};
   const units: OpsUnit[] = ((nav.units ?? []) as any[]).map((u) => ({

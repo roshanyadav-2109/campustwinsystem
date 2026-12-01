@@ -47,6 +47,8 @@ begin
   insert into public.hostel_pass (school_id, student_id, hostel_id, kind, reason, out_at, back_by)
   values (v_school, v_stu, h_b, 'outing', 'Visiting a relative in town', now(), now() + interval '2 hours');
   insert into public.ops_role_grant (school_id, staff_id, role) values (v_school, s_chief, 'hostel_head');
+  insert into public.hostel_pass (school_id, student_id, hostel_id, kind, reason, out_at, back_by)
+  values (v_school, v_stu, h_a, 'outing', 'Visiting a relative in town', now() - interval '1 day', now() - interval '20 hours');
 
   -- one-level parents only, same area, same campus
   begin insert into public.ops_unit (school_id, kind, name, parent_id) values (v_school, 'block', 'Block deep', un_blk); raise exception 'FAIL two levels accepted';
@@ -68,6 +70,7 @@ begin
   if (select count(*) from public.ops_unit_staff where unit_id = un_b) <> 0 then raise exception 'FAIL warden A reads Hostel B staff'; end if;
   if (select count(*) from public.hostel_room where hostel_id = h_b) <> 0 then raise exception 'FAIL warden A reads Hostel B rooms'; end if;
   if (select count(*) from public.hostel_pass where hostel_id = h_b) <> 0 then raise exception 'FAIL warden A reads Hostel B passes'; end if;
+  if (select count(*) from public.hostel_pass where hostel_id = h_a) <> 1 then raise exception 'FAIL warden A cannot read Hostel A passes'; end if;
   if exists (select 1 from public.my_hostels() where id = h_b) or not exists (select 1 from public.my_hostels() where id = h_a) then raise exception 'FAIL my_hostels scope'; end if;
   if not ('unit_staff' = any(app.ops_roles())) then raise exception 'FAIL warden A roles %', app.ops_roles(); end if;
   j := public.ops_nav();
@@ -175,6 +178,8 @@ begin
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   perform public.ops_file_note('ops/' || v_school || '/hostel/' || un_a || '/a.pdf', 'delete', 'test');
   if exists (select 1 from public.ops_file_due()) then raise exception 'FAIL unit staff can sweep'; end if;
+  perform public.ops_file_note('ops/' || v_school || '/hostel/' || un_a || '/b.pdf', 'upload');
+  perform public.ops_file_used('ops/' || v_school || '/hostel/' || un_a || '/b.pdf');
   begin perform count(*) from public.ops_file_purge; raise exception 'FAIL queue table readable';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
@@ -182,7 +187,7 @@ begin
   if not exists (select 1 from public.ops_file_due() k where k = 'ops/' || v_school || '/hostel/' || un_a || '/a.pdf') then raise exception 'FAIL office does not see the due key'; end if;
   perform public.ops_file_done(array['ops/' || v_school || '/hostel/' || un_a || '/a.pdf'], '{}');
   reset role;
-  if exists (select 1 from public.ops_file_purge where school_id = v_school) then raise exception 'FAIL done key still queued'; end if;
+  if exists (select 1 from public.ops_file_purge where school_id = v_school) then raise exception 'FAIL done or used key still queued'; end if;
   raise notice '0314 ops scope ok';
 end $$;
 rollback;

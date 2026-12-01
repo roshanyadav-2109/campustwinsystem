@@ -17,7 +17,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Context: `getOpsCtx()` in `lib/context.ts` (+ `seesArea`, `writesArea`, `headsArea`, `unitsOf`, `unitsIn`, `requireArea`).
 - Menu: add lines only in your own `lib/nav/<area>.ts` (already imported by `lib/nav/index.ts`).
 - Pages: `src/app/(app)/<area>/**` (gets the shell). New tables not in `database.types.ts`: use `loose(ctx.db)`.
-- Files: `lib/r2.ts` (`opsKey`, `keyBelongs`, sealed keys). UI kit: `components/ui.tsx`, `action-form.tsx`, `tabs.tsx`, `icons.tsx`.
+- Files: `lib/r2.ts` (`opsKey`, `keyBelongs`, sealed keys); `lib/r2-queue.ts`: `noteUpload` when handing out an upload link,
+  then `fileUsed(key)` after the row is saved (else the file is deleted after 24 hours); `deleteOrQueue` to remove.
+- Labels and area/kind types for client components: `lib/ops-labels.ts` (context.ts is server-only). UI kit: `components/ui.tsx`, `action-form.tsx`, `tabs.tsx`, `icons.tsx`.
 - Shared files (A only): `lib/context.ts`, `lib/nav.ts`, `lib/nav/index.ts`, `lib/nav/types.ts`, `components/shell.tsx`,
   `src/proxy.ts`, `lib/database.types.ts`. Need a public path in the proxy? Ask A (`/api/gps` is already public).
 - Moved tables are shared with CampusTwin (`src/`): a column change to hostel, transport, library, front desk, gate or
