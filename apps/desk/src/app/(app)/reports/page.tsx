@@ -32,11 +32,12 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
   const by = BY.some(([k]) => k === sp.by) ? sp.by! : "type";
   const a = { p_org: org, p_from: per.from, p_to: per.to };
   const get = async (fn: string, args: Record<string, unknown>) => { const r = await l.rpc(fn, args); return r.error ? null : r.data; };
-  const [summary, volume, ageing, times, sla, breaches, hidden, workload, csat, stat] = await Promise.all([
+  const [summary, volume, ageing, times, sla, breaches, hidden, workload, csat, stat, mailAddr] = await Promise.all([
     get("report_summary", a), get("report_volume", { ...a, p_by: by }), get("report_ageing", { p_org: org }), get("report_times", { ...a, p_by: "type" }),
     get("report_sla", a), get("report_breaches", { ...a, p_limit: 50 }), get("report_breaches_hidden", a), get("report_workload", { p_org: org }),
-    get("report_csat", a), get("report_statutory", a),
+    get("report_csat", a), get("report_statutory", a), get("report_mail_address", a),
   ]);
+  const ma = (mailAddr ?? []) as Row[];
   const s = (summary ?? {}) as Record<string, number | null>;
   const vol = (volume ?? []) as Row[], age = (ageing ?? []) as Row[], tm = (times ?? []) as Row[], sl = (sla ?? []) as Row[], br = (breaches ?? []) as Row[];
   const wl = (workload ?? []) as Row[], cs = (csat ?? []) as Row[];
@@ -150,6 +151,19 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
             ) : <Empty>No ratings in this period. Requesters rate a request on their tracking page once it is resolved.</Empty>}
           </Section>
         </div>
+
+        {ma.some((r) => Number(r.mails) > 0 || Number(r.requests) > 0) && (
+          <Section title="Email by inbound address" desc="Mail received on each address, and the requests it became. Sorted by rule means a keyword rule picked the queue; to triage means no rule matched. Confidential addresses show counts only." flush>
+            <Table head={[{ label: "Address" }, { label: "Mails", right: true }, { label: "Held", right: true }, { label: "Ignored", right: true }, { label: "Requests", right: true }, { label: "Open now", right: true }, { label: "Sorted by rule", right: true }, { label: "To triage", right: true }]}>
+              {ma.filter((r) => Number(r.mails) > 0 || Number(r.requests) > 0 || Number(r.open_now) > 0).map((r) => (
+                <tr key={String(r.address)}><td className={td}>{r.address}<span className="block text-[12.5px] text-cx-muted">{r.label}{r.confidential ? ", confidential" : ""}</span></td>
+                  <td className={`${td} text-right tabular-nums`}>{r.mails}</td><td className={`${td} text-right tabular-nums`}>{r.held}</td><td className={`${td} text-right tabular-nums`}>{r.ignored}</td>
+                  <td className={`${td} text-right tabular-nums`}>{r.requests}</td><td className={`${td} text-right tabular-nums`}>{r.open_now}</td>
+                  <td className={`${td} text-right tabular-nums`}>{r.by_rule}</td><td className={`${td} text-right tabular-nums`}>{r.to_triage}</td></tr>
+              ))}
+            </Table>
+          </Section>
+        )}
 
         <Section title="Grievances and statutory cases" desc="Grievance-type requests, confidential cases and committee cases, counted in full. Cases are never listed here."
           right={<span className="flex gap-3 text-[13px]"><a className={linkCls} href={q("statutory")}>Download CSV</a><a className={linkCls} href={`/api/report-export?r=annual&fy=${fyStart(todayIST())}`}>Annual report CSV</a></span>}>

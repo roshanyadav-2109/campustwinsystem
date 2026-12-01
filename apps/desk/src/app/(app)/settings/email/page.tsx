@@ -4,13 +4,39 @@ import { fmtWhen } from "@/lib/format";
 import { Section, Table, td, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, Status, Empty } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { CopyText } from "@/components/mail-copy";
-import { addAlias, setAlias, saveMailSettings, addListEntry, removeListEntry } from "./actions";
+import { addAlias, setAlias, editAlias, setupStandard, saveMailSettings, addListEntry, removeListEntry } from "./actions";
 
 export const metadata = { title: "Email" };
 export const dynamic = "force-dynamic";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const DOMAIN = "mail.campustwin.org";
+
+function ForwardSteps({ from, to }: { from: string | null; to: string }) {
+  const src = from || "your own address (for example office@yourcollege.edu)";
+  return (
+    <div className="grid gap-2 text-[13px] text-cx-text-2">
+      <p>Forward <span className="font-medium text-cx-text">{src}</span> to <span className="font-medium text-cx-text">{to}</span>. Keep a copy in your own mailbox.</p>
+      <details className="rounded-md border border-cx-line p-3">
+        <summary className="cursor-pointer font-medium text-cx-text">Google Workspace steps</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5">
+          <li>Google Admin console, Apps, Google Workspace, Gmail, Routing, Add another rule.</li>
+          <li>Envelope recipient: {from || "your address"}. Add more recipients: {to}. Save.</li>
+          <li>Or, for one mailbox: Gmail, Settings, Forwarding and POP/IMAP, add {to}, and keep Gmail&apos;s copy.</li>
+          <li>Google mails a confirmation code to {to}. It appears in Mail review: open it and copy the code.</li>
+        </ol>
+      </details>
+      <details className="rounded-md border border-cx-line p-3">
+        <summary className="cursor-pointer font-medium text-cx-text">Microsoft 365 steps</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5">
+          <li>Exchange admin centre, Recipients, Mailboxes (or Shared mailboxes), choose {from || "the mailbox"}.</li>
+          <li>Manage mail flow settings, Email forwarding, forward to {to}, and keep a copy in the mailbox.</li>
+          <li>Outside forwarding is blocked by default: allow automatic forwarding in the Microsoft Defender outbound spam policy.</li>
+        </ol>
+      </details>
+    </div>
+  );
+}
 
 export default async function EmailSettings() {
   const ctx = await getCtx();
@@ -19,7 +45,7 @@ export default async function EmailSettings() {
   const [{ data: st }, { data: ms }, { data: aliases }, { data: teams }, { data: types }, { data: lists }] = await Promise.all([
     db.from("settings").select("public_code").eq("org_id", ctx.org.id).maybeSingle(),
     db.from("mail_settings").select("*").eq("org_id", ctx.org.id).maybeSingle(),
-    db.from("mail_alias").select("id, local_part, label, team_id, type_id, confidential, enabled").eq("org_id", ctx.org.id).order("local_part"),
+    db.from("mail_alias").select("id, local_part, label, team_id, type_id, staff_type_id, confidential, enabled, purpose, standard, smart, default_priority, forward_from").eq("org_id", ctx.org.id).order("standard", { ascending: false }).order("local_part"),
     db.from("team_unit").select("id, name").eq("org_id", ctx.org.id).order("name"),
     db.from("ticket_type").select("id, name").eq("org_id", ctx.org.id).order("name"),
     db.from("mail_block").select("id, kind, match_type, value, reason").eq("org_id", ctx.org.id).order("kind").order("value"),
@@ -27,6 +53,7 @@ export default async function EmailSettings() {
   const teamName = new Map<number, string>((teams ?? []).map((t: any) => [t.id, t.name]));
   const typeName = new Map<number, string>((types ?? []).map((t: any) => [t.id, t.name]));
   const main = st?.public_code ? `${st.public_code}@${DOMAIN}` : null;
+  const standardCount = (aliases ?? []).filter((a: any) => a.standard).length;
   const s = ms ?? { hourly_cap: 20, keep_raw_days: 90, send_ack: true, last_received_at: null };
 
   return (
@@ -38,37 +65,76 @@ export default async function EmailSettings() {
         </dl>
       </Section>
 
-      <Section title="Office addresses" desc="One address per office, so mail lands in the right queue. Example: registrar@, examcell@, hostel@. Forward each office's own address to its Eternity address below." flush>
-        {(aliases ?? []).length === 0 ? <Empty>No office addresses yet. The main address above works on its own.</Empty> : (
-          <Table head={[{ label: "Address" }, { label: "Office" }, { label: "Queue" }, { label: "Request type" }, { label: "Status" }, { label: "", right: true }]}>
-            {(aliases ?? []).map((a: any) => (
-              <tr key={a.id}>
-                <td className={td}><CopyText text={`${a.local_part}@${DOMAIN}`} /></td>
-                <td className={td}>{a.label || "-"}{a.confidential && <span className="ml-2 text-[12.5px] text-cx-muted">confidential</span>}</td>
-                <td className={td}>{a.team_id ? teamName.get(a.team_id) ?? "-" : "-"}</td>
-                <td className={td}>{a.type_id ? typeName.get(a.type_id) ?? "-" : "-"}</td>
-                <td className={td}><Status tone={a.enabled ? "ok" : "off"}>{a.enabled ? "On" : "Off"}</Status></td>
-                <td className={`${td} text-right`}>
-                  {canEdit && (
-                    <span className="inline-flex items-center gap-3">
-                      <ActionForm action={setAlias}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="enabled" value={a.enabled ? "0" : "1"} /><Submit className={btnQuiet}>{a.enabled ? "Turn off" : "Turn on"}</Submit></ActionForm>
-                      <ActionForm action={setAlias}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="remove" value="1" /><Submit className={btnQuiet}>Remove</Submit></ActionForm>
-                    </span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </Table>
+      <Section title="Addresses by purpose" desc="Each address has its own queue, request type, priority and visibility, so mail is sorted before anyone opens it. Your institution keeps its own addresses (finance@yourcollege.edu) and forwards them to the matching address here." flush>
+        {canEdit && (
+          <div className="flex flex-wrap items-center gap-3 border-b border-cx-line px-5 py-3">
+            <ActionForm action={setupStandard}><Submit className={standardCount ? btnGhost : btnPrimary} pending="Setting up">{standardCount ? "Add any missing standard addresses" : "Set up standard addresses"}</Submit></ActionForm>
+            <span className="text-[12.5px] text-cx-muted">Creates support, academic, administration, finance, HR, IT, exams, admissions, hostel, transport, library, registrar and the confidential grievance, Internal Committee, anti-ragging and SC/ST addresses, with their queues, request types and keyword rules. Nothing is sent. Safe to run again.</span>
+          </div>
+        )}
+        {(aliases ?? []).length === 0 ? <Empty>No addresses yet. The main address above works on its own.</Empty> : (
+          <ul className="divide-y divide-cx-line">
+            {(aliases ?? []).map((a: any) => {
+              const to = `${a.local_part}@${DOMAIN}`;
+              return (
+                <li key={a.id}>
+                  <details className="group">
+                    <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-[13.5px] hover:bg-cx-raised">
+                      <span className="min-w-[260px] font-medium text-cx-text">{to}</span>
+                      <span className="text-cx-text-2">{a.label || "-"}</span>
+                      <span className="text-cx-muted">{a.team_id ? teamName.get(a.team_id) ?? "" : "No queue"}{a.type_id ? `, ${typeName.get(a.type_id) ?? ""}` : ""}</span>
+                      {a.confidential && <span className="text-[12.5px] text-cx-muted">confidential</span>}
+                      {a.smart && <span className="text-[12.5px] text-cx-muted">sorted by keywords</span>}
+                      <span className="ml-auto"><Status tone={a.enabled ? "ok" : "off"}>{a.enabled ? "On" : "Off"}</Status></span>
+                    </summary>
+                    <div className="grid gap-4 border-t border-cx-line bg-cx-raised/40 px-5 py-4">
+                      <div className="flex flex-wrap items-center gap-3 text-[13.5px]"><span className="text-cx-muted">Forward to</span><CopyText text={to} label="address" /></div>
+                      <ForwardSteps from={a.forward_from} to={to} />
+                      {canEdit && (
+                        <>
+                          <ActionForm action={editAlias} className="grid gap-3 sm:grid-cols-2">
+                            <input type="hidden" name="id" value={a.id} />
+                            <div><label className={labelCls}>Office name</label><input name="label" defaultValue={a.label ?? ""} maxLength={120} className={inputCls} /></div>
+                            <div><label className={labelCls}>Address name (before the @)</label><input name="local_part" defaultValue={a.local_part} required maxLength={40} className={inputCls} /></div>
+                            <div><label className={labelCls}>Owner queue</label>
+                              <select name="team_id" defaultValue={a.team_id ?? ""} className={inputCls}><option value="">Default routing</option>{(teams ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
+                            <div><label className={labelCls}>Request type</label>
+                              <select name="type_id" defaultValue={a.type_id ?? ""} className={inputCls}><option value="">No type</option>{(types ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
+                            <div><label className={labelCls}>Request type when a staff member writes</label>
+                              <select name="staff_type_id" defaultValue={a.staff_type_id ?? ""} className={inputCls}><option value="">Same as above</option>{(types ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
+                            <div><label className={labelCls}>Default priority</label>
+                              <select name="default_priority" defaultValue={a.default_priority ?? ""} className={inputCls}><option value="">From the request type</option><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+                            <div className="sm:col-span-2"><label className={labelCls}>Your own address that forwards here (optional, used in the steps above)</label><input name="forward_from" type="email" defaultValue={a.forward_from ?? ""} maxLength={254} placeholder="finance@yourcollege.edu" className={inputCls} /></div>
+                            {a.confidential
+                              ? <p className="text-[12.5px] text-cx-muted sm:col-span-2">Confidential address: every mail becomes a confidential case, visible only to the people named on it. It is never sorted by keywords.</p>
+                              : <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="smart" defaultChecked={a.smart} className="h-4 w-4" /> Sort mail on this address by the keyword rules (for a general address)</label>}
+                            <div className="flex items-center gap-4 sm:col-span-2"><Submit className={btnPrimary} pending="Saving">Save address</Submit></div>
+                          </ActionForm>
+                          <div className="flex items-center gap-4">
+                            <ActionForm action={setAlias}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="enabled" value={a.enabled ? "0" : "1"} /><Submit className={btnQuiet}>{a.enabled ? "Turn off" : "Turn on"}</Submit></ActionForm>
+                            <ActionForm action={setAlias}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="remove" value="1" /><Submit className={btnQuiet}>Remove</Submit></ActionForm>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
         )}
         {canEdit && (
           <ActionForm action={addAlias} reset className="grid gap-3 border-t border-cx-line p-5 sm:grid-cols-2">
-            <div><label htmlFor="local_part" className={labelCls}>Address name</label><input id="local_part" name="local_part" required maxLength={40} placeholder="registrar" className={inputCls} /></div>
-            <div><label htmlFor="label" className={labelCls}>Office</label><input id="label" name="label" maxLength={120} placeholder="Registrar office" className={inputCls} /></div>
+            <p className="text-[13.5px] font-medium text-cx-text sm:col-span-2">Add your own address</p>
+            <div><label htmlFor="local_part" className={labelCls}>Address name</label><input id="local_part" name="local_part" required maxLength={40} placeholder="scholarships" className={inputCls} /></div>
+            <div><label htmlFor="label" className={labelCls}>Office</label><input id="label" name="label" maxLength={120} placeholder="Scholarship office" className={inputCls} /></div>
             <div><label htmlFor="team_id" className={labelCls}>Send to queue</label>
               <select id="team_id" name="team_id" className={inputCls} defaultValue=""><option value="">Default routing</option>{(teams ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
             <div><label htmlFor="type_id" className={labelCls}>Request type</label>
               <select id="type_id" name="type_id" className={inputCls} defaultValue=""><option value="">No type</option>{(types ?? []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
-            <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="confidential" className="h-4 w-4" /> Confidential address: every mail becomes a confidential case, visible only to the people named on it (use for a committee or cell).</label>
+            <div><label htmlFor="default_priority" className={labelCls}>Default priority</label>
+              <select id="default_priority" name="default_priority" className={inputCls} defaultValue=""><option value="">From the request type</option><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+            <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:self-end sm:pb-2"><input type="checkbox" name="confidential" className="h-4 w-4" /> Confidential address (committee or cell)</label>
             <div className="sm:col-span-2"><Submit className={btnPrimary} pending="Adding">Add address</Submit></div>
           </ActionForm>
         )}

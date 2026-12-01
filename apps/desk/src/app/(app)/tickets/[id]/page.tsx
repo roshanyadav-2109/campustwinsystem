@@ -166,6 +166,12 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
             {t.source === "email" && !t.requester_verified && <p className="mt-1 text-[12.5px] text-cx-muted">Unverified sender.</p>}
             <p className="mt-2 break-all text-[12px] text-cx-faint">Tracking link: /t/{t.public_token}</p>
           </Section>
+          {t.source === "email" && t.mail_to && (
+            <Section title="Email">
+              <p className="break-all text-[13.5px] text-cx-text">Came to {t.mail_to}</p>
+              {t.route_note && <p className="text-[13px] text-cx-text-2">{t.route_note}.</p>}
+            </Section>
+          )}
           {ctx.canWork && !t.merged_into && (
             <Section title="Related">
               {((linkRows ?? []) as { id: number; ref: string; subject: string }[]).map((l) => <p key={l.id} className="text-[13px]"><Link href={`/tickets/${l.id}`} className="text-cx-link hover:underline">{l.ref}</Link> <span className="text-cx-muted">{l.subject}</span></p>)}

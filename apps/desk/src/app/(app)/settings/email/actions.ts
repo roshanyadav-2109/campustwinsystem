@@ -16,6 +16,80 @@ async function admin() {
 const NOPE: ActionResult = { error: "Only the account owner or a desk admin can change email settings." };
 const done = (msg: string): ActionResult => { revalidatePath("/settings/email", "layout"); return { ok: msg }; };
 
+const PRIORITIES = ["low", "normal", "high", "urgent"];
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+// One click: the standard addresses, queues, request types and keyword rules. Safe to run again.
+export async function setupStandard(_: ActionResult): Promise<ActionResult> {
+  const ctx = await admin(); if (!ctx) return NOPE;
+  const { data, error } = await loose(ctx.db).rpc("mail_setup_standard", { p_org: ctx.org.id });
+  if (error) return { error: friendly(error.message) };
+  const n = Number((data as { addresses?: number } | null)?.addresses ?? 0);
+  return done(n ? `${n} address${n === 1 ? "" : "es"} created. Forward your own addresses to them (steps below each address).` : "Everything was already set up.");
+}
+
+export async function editAlias(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await admin(); if (!ctx) return NOPE;
+  const id = Number(f.get("id"));
+  if (!id) return { error: "Not found." };
+  const local = String(f.get("local_part") ?? "").trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9.-]{1,38}[a-z0-9]$/.test(local)) return { error: "Use 3 to 40 letters, numbers, dots or dashes." };
+  const fwd = String(f.get("forward_from") ?? "").trim().toLowerCase();
+  if (fwd && (fwd.length > 254 || !EMAIL.test(fwd))) return { error: "Enter your own address as name@yourdomain, or leave it empty." };
+  const prio = String(f.get("default_priority") ?? "");
+  const { error } = await loose(ctx.db).from("mail_alias").update({
+    local_part: local, label: String(f.get("label") ?? "").trim().slice(0, 120), team_id: Number(f.get("team_id")) || null, type_id: Number(f.get("type_id")) || null,
+    staff_type_id: Number(f.get("staff_type_id")) || null, default_priority: PRIORITIES.includes(prio) ? prio : null, forward_from: fwd || null, smart: f.get("smart") === "on",
+  }).eq("id", id).eq("org_id", ctx.org.id);
+  if (error) return { error: /duplicate|unique/.test(error.message) ? "That address name is already used." : friendly(error.message) };
+  return done("Saved.");
+}
+
+// ---------------------------------------------------------------- routing rules for general addresses
+const words = (v: FormDataEntryValue | null) => String(v ?? "").split(/[\r\n,]+/).map((w) => w.trim()).filter(Boolean).slice(0, 40);
+
+function ruleFields(f: FormData) {
+  const scope = String(f.get("sender_scope"));
+  const where = String(f.get("match_in"));
+  const prio = String(f.get("priority") ?? "");
+  return {
+    name: String(f.get("name") ?? "").trim().slice(0, 80), sort: Math.min(100000, Math.max(0, Math.round(Number(f.get("sort")) || 100))),
+    match_in: ["subject", "subject_body", "sender"].includes(where) ? where : "subject_body", words: words(f.get("words")),
+    sender_scope: ["anyone", "staff", "not_staff"].includes(scope) ? scope : "anyone",
+    team_id: Number(f.get("team_id")) || null, type_id: Number(f.get("type_id")) || null, staff_type_id: Number(f.get("staff_type_id")) || null,
+    priority: PRIORITIES.includes(prio) ? prio : null, active: f.get("active") === "on",
+  };
+}
+
+export async function saveRule(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await admin(); if (!ctx) return NOPE;
+  const v = ruleFields(f);
+  if (!v.name) return { error: "Give the rule a name." };
+  if (!v.words.length) return { error: "Add at least one word or phrase." };
+  const id = Number(f.get("id"));
+  const q = id ? loose(ctx.db).from("mail_rule").update(v).eq("id", id).eq("org_id", ctx.org.id) : loose(ctx.db).from("mail_rule").insert({ ...v, org_id: ctx.org.id });
+  const { error } = await q;
+  if (error) return { error: /duplicate|unique/.test(error.message) ? "A rule with that name already exists." : friendly(error.message) };
+  return done(id ? "Rule saved." : "Rule added.");
+}
+
+export async function removeRule(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await admin(); if (!ctx) return NOPE;
+  const { error } = await loose(ctx.db).from("mail_rule").delete().eq("id", Number(f.get("id"))).eq("org_id", ctx.org.id);
+  return error ? { error: friendly(error.message) } : done("Rule removed.");
+}
+
+export async function saveRouting(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await admin(); if (!ctx) return NOPE;
+  const split = (v: FormDataEntryValue | null) => String(v ?? "").split(/[\s,;]+/).map((x) => x.trim().toLowerCase().replace(/^@/, "")).filter(Boolean);
+  const domains = split(f.get("staff_domains")).slice(0, 20);
+  const emails = split(f.get("staff_emails")).slice(0, 500);
+  if (domains.some((d) => !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d))) return { error: "Staff domains look like college.edu, one per line." };
+  if (emails.some((e) => !EMAIL.test(e))) return { error: "Check the staff email addresses." };
+  const { error } = await loose(ctx.db).from("mail_settings").upsert({ org_id: ctx.org.id, triage_team_id: Number(f.get("triage_team_id")) || null, staff_domains: domains, staff_emails: emails, updated_at: new Date().toISOString() });
+  return error ? { error: friendly(error.message) } : done("Saved.");
+}
+
 export async function addAlias(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await admin(); if (!ctx) return NOPE;
   const local = String(f.get("local_part") ?? "").trim().toLowerCase();
@@ -23,6 +97,7 @@ export async function addAlias(_: ActionResult, f: FormData): Promise<ActionResu
   const { error } = await loose(ctx.db).from("mail_alias").insert({
     org_id: ctx.org.id, local_part: local, label: String(f.get("label") ?? "").trim().slice(0, 120),
     team_id: Number(f.get("team_id")) || null, type_id: Number(f.get("type_id")) || null, confidential: f.get("confidential") === "on",
+    default_priority: PRIORITIES.includes(String(f.get("default_priority"))) ? String(f.get("default_priority")) : null,
   });
   if (error) return { error: /duplicate|unique/.test(error.message) ? "That address name is already used." : friendly(error.message) };
   return done("Address added.");
