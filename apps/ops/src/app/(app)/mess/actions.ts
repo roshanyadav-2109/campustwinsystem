@@ -125,7 +125,7 @@ export async function closeMonth(_: ActionResult, f: FormData): Promise<ActionRe
   return call("mess_close_month", { p_mess: id(f, "mess"), p_month: str(f, "month") }, (n) => `${n} draft bills made. Check them, then post.`, "Could not close the month.");
 }
 export async function postBills(_: ActionResult, f: FormData): Promise<ActionResult> {
-  return call("mess_post_bills", { p_month: str(f, "month"), p_mess: id(f, "mess") }, (n) => `${n} bills posted to Fees; families are told.`, "Could not post the bills.");
+  return call("mess_post_bills", { p_month: str(f, "month"), p_mess: id(f, "mess") }, (n) => `${n} bills posted to Fees; families are told.${Number(n) >= 400 ? " Post again for the rest." : ""}`, "Could not post the bills.");
 }
 export async function cancelBill(_: ActionResult, f: FormData): Promise<ActionResult> {
   if (!str(f, "reason")) return { error: "Say why." };

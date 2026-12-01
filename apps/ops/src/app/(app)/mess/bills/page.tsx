@@ -42,9 +42,9 @@ export default async function Bills({ searchParams }: { searchParams: Promise<{ 
         <div className="mb-4 flex flex-wrap gap-2">
           <ActionForm action={closeMonth}><Hidden name="mess" value={s.mess.unit_id} /><Hidden name="month" value={month} />
             <Submit className={btnGhost} pending="Working">{drafts.length ? "Make the drafts again" : "Close the month (make drafts)"}</Submit></ActionForm>
-          {drafts.length > 0 && <ActionForm action={postBills}><Hidden name="mess" value={s.mess.unit_id} /><Hidden name="month" value={month} />
+          {drafts.length > 0 && month < cur && <ActionForm action={postBills}><Hidden name="mess" value={s.mess.unit_id} /><Hidden name="month" value={month} />
             <Submit className={btnPrimary} pending="Posting">Post {drafts.length} bills to Fees</Submit></ActionForm>}
-          {month === cur && <p className="self-center text-[12.5px] text-cx-bad">This month has not ended yet: drafts now count only the days so far planned.</p>}
+          {month === cur && <p className="self-center text-[12.5px] text-cx-bad">This month has not ended: drafts are a preview up to today, and bills are posted after the month ends.</p>}
         </div>
       )}
       <Section flush>

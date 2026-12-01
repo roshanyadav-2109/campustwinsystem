@@ -33,15 +33,15 @@ begin
   -- a block of another hostel is refused
   begin update public.hostel_room set block_unit_id = blk where id = rB1; raise exception 'FAIL block of hostel A put on a hostel B room';
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
-  select id into s1 from public.student s where s.school_id = 11 and s.status = 'active' and not exists (select 1 from public.hostel_allocation a where a.student_id = s.id and (a.to_date is null or a.to_date >= current_date)) order by id limit 1;
-  select id into s2 from public.student s where s.school_id = 11 and s.status = 'active' and s.id > s1 and not exists (select 1 from public.hostel_allocation a where a.student_id = s.id and (a.to_date is null or a.to_date >= current_date)) order by id limit 1;
-  select id into s3 from public.student s where s.school_id = 11 and s.status = 'active' and s.id > s2 and not exists (select 1 from public.hostel_allocation a where a.student_id = s.id and (a.to_date is null or a.to_date >= current_date)) order by id limit 1;
-  select id into s4 from public.student s where s.school_id = 11 and s.status = 'active' and s.id > s3 and not exists (select 1 from public.hostel_allocation a where a.student_id = s.id and (a.to_date is null or a.to_date >= current_date)) order by id limit 1;
-  insert into public.hostel_allocation (school_id, room_id, bed_no, student_id, from_date) values (11, rA1, 1, s1, current_date - 10), (11, rA2, 1, s2, current_date - 10), (11, rB1, 1, s3, current_date - 10);
+  select id into s1 from public.student s where s.school_id = 11 and s.status = 'active' and not exists (select 1 from public.hostel_allocation a where a.student_id = s.id and (a.to_date is null or a.to_date >= app.opsb_today())) order by id limit 1;
+  select id into s2 from public.student s where s.school_id = 11 and s.status = 'active' and s.id > s1 and not exists (select 1 from public.hostel_allocation a where a.student_id = s.id and (a.to_date is null or a.to_date >= app.opsb_today())) order by id limit 1;
+  select id into s3 from public.student s where s.school_id = 11 and s.status = 'active' and s.id > s2 and not exists (select 1 from public.hostel_allocation a where a.student_id = s.id and (a.to_date is null or a.to_date >= app.opsb_today())) order by id limit 1;
+  select id into s4 from public.student s where s.school_id = 11 and s.status = 'active' and s.id > s3 and not exists (select 1 from public.hostel_allocation a where a.student_id = s.id and (a.to_date is null or a.to_date >= app.opsb_today())) order by id limit 1;
+  insert into public.hostel_allocation (school_id, room_id, bed_no, student_id, from_date) values (11, rA1, 1, s1, app.opsb_today() - 10), (11, rA2, 1, s2, app.opsb_today() - 10), (11, rB1, 1, s3, app.opsb_today() - 10);
   insert into public.hostel_pass (school_id, student_id, hostel_id, kind, reason, out_at, back_by) values (11, s1, hA, 'outing', 'QA test', now() + interval '1 day', now() + interval '2 days') returning id into pA;
   insert into public.hostel_pass (school_id, student_id, hostel_id, kind, reason, out_at, back_by) values (11, s2, hA, 'outing', 'QA test', now() + interval '1 day', now() + interval '2 days') returning id into pK;
   insert into public.hostel_pass (school_id, student_id, hostel_id, kind, reason, out_at, back_by) values (11, s3, hB, 'outing', 'QA test', now() + interval '1 day', now() + interval '2 days') returning id into pB;
-  insert into public.hostel_roll (school_id, hostel_id, on_date, student_id, status) values (11, hB, current_date - 1, s3, 'present');
+  insert into public.hostel_roll (school_id, hostel_id, on_date, student_id, status) values (11, hB, app.opsb_today() - 1, s3, 'present');
   wA := pg_temp.mk('QA Warden A'); wB := pg_temp.mk('QA Warden B'); wK := pg_temp.mk('QA Block Warden'); vA := pg_temp.mk('QA Viewer A');
   insert into public.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (11, uA, wA, 'staff'), (11, uB, wB, 'staff'), (11, blk, wK, 'staff'), (11, uA, vA, 'viewer');
 
@@ -59,7 +59,7 @@ begin
   select count(*) into n from public.ops_hostel_list() x where x.hostel_id in (hA, hB); if n <> 1 then raise exception 'FAIL ops_hostel_list gives % of A/B', n; end if;
   select count(*) into n from public.ops_hostel_rooms(hB); if n <> 0 then raise exception 'FAIL warden A lists hostel B rooms'; end if;
   select count(*) into n from public.ops_hostel_passes(hB, null, 'open'); if n <> 0 then raise exception 'FAIL warden A lists hostel B passes'; end if;
-  select count(*) into n from public.ops_hostel_roll_sheet(hB, null, current_date); if n <> 0 then raise exception 'FAIL warden A reads hostel B roll sheet'; end if;
+  select count(*) into n from public.ops_hostel_roll_sheet(hB, null, app.opsb_today()); if n <> 0 then raise exception 'FAIL warden A reads hostel B roll sheet'; end if;
   select count(*) into n from public.hostel_open_passes(hB); if n <> 0 then raise exception 'FAIL old hostel_open_passes opens B to warden A'; end if;
   begin perform public.ops_hostel_allot(rB1, 2, s4, null); raise exception 'FAIL warden A gave a bed in hostel B';
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
@@ -111,8 +111,8 @@ begin
   perform public.ops_hostel_complaint_step(c1, 'assign', null, wA);
   perform public.ops_hostel_complaint_step(c1, 'resolve', 'Washer replaced', null);
   perform public.ops_hostel_complaint_raise('discipline', 'conduct', 'Late noise QA', null, s1, null);
-  perform public.ops_hostel_mark_roll(hA, null, current_date, array[s2]);
-  if (select count(*) from public.hostel_roll where hostel_id = hA and on_date = current_date) <> (select count(*) from public.ops_hostel_roll_sheet(hA, null, current_date)) or (select status from public.hostel_roll where hostel_id = hA and on_date = current_date and student_id = s2) <> 'absent' then raise exception 'FAIL roll for A'; end if;
+  perform public.ops_hostel_mark_roll(hA, null, app.opsb_today(), array[s2]);
+  if (select count(*) from public.hostel_roll where hostel_id = hA and on_date = app.opsb_today()) <> (select count(*) from public.ops_hostel_roll_sheet(hA, null, app.opsb_today())) or (select status from public.hostel_roll where hostel_id = hA and on_date = app.opsb_today() and student_id = s2) <> 'absent' then raise exception 'FAIL roll for A'; end if;
   reset role;
 
   -- ===== block warden: only the block's rooms and residents
@@ -120,14 +120,14 @@ begin
   if app.runs_hostel(hA) then raise exception 'FAIL block warden runs the whole hostel'; end if;
   select count(*) into n from public.ops_hostel_rooms(hA); if n <> 1 then raise exception 'FAIL block warden sees % rooms (want 1)', n; end if;
   select count(*) into n from public.hostel_allocation where room_id = rA1; if n <> 0 then raise exception 'FAIL block warden reads beds outside the block'; end if;
-  select count(*) into n from public.ops_hostel_roll_sheet(hA, blk, current_date); if n <> 2 then raise exception 'FAIL block roll sheet has % (want 2: s2 and s4 leaving today)', n; end if;
+  select count(*) into n from public.ops_hostel_roll_sheet(hA, blk, app.opsb_today()); if n <> 2 then raise exception 'FAIL block roll sheet has % (want 2: s2 and s4 leaving today)', n; end if;
   select count(*) into n from public.ops_hostel_complaints(hA, blk, 'all', null); if n <> 0 then raise exception 'FAIL block warden sees complaints outside the block'; end if;
-  begin perform public.ops_hostel_mark_roll(hA, null, current_date, '{}'); raise exception 'FAIL block warden took the whole hostel roll';
+  begin perform public.ops_hostel_mark_roll(hA, null, app.opsb_today(), '{}'); raise exception 'FAIL block warden took the whole hostel roll';
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
   begin perform public.ops_hostel_pass_step(pA, 'cancel', 'x'); raise exception 'FAIL block warden acted on a pass outside the block';
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
   perform public.ops_hostel_pass_step(pK, 'approve', null);
-  perform public.ops_hostel_mark_roll(hA, blk, current_date, '{}');
+  perform public.ops_hostel_mark_roll(hA, blk, app.opsb_today(), '{}');
   reset role;
 
   -- ===== viewer of hostel A: reads, never writes
@@ -136,7 +136,7 @@ begin
   select count(*) into n from public.hostel_complaint where hostel_id = hA; if n <> 2 then raise exception 'FAIL viewer reads % complaints', n; end if;
   begin perform public.ops_hostel_complaint_step(c1, 'reopen', null, null); raise exception 'FAIL viewer changed a complaint';
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
-  begin perform public.ops_hostel_mark_roll(hA, null, current_date, '{}'); raise exception 'FAIL viewer took the roll';
+  begin perform public.ops_hostel_mark_roll(hA, null, app.opsb_today(), '{}'); raise exception 'FAIL viewer took the roll';
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
 
@@ -152,5 +152,56 @@ begin
   if not exists (select 1 from public.ops_audit where entity = 'hostel_pass' and entity_id = pK::text and action = 'hostel_pass_approve') then raise exception 'FAIL no ops_audit row for the block approval'; end if;
   if not exists (select 1 from pg_trigger where tgname = 'trg_log_change' and tgrelid = 'public.hostel_complaint'::regclass) then raise exception 'FAIL no change log on hostel_complaint'; end if;
   raise notice 'test-0315 OK';
+end $$;
+-- ===== a family (guardian login): own child's complaints only, never discipline notes, no staff steps
+do $$ declare u uuid := gen_random_uuid(); v_g bigint; sG bigint; hA bigint; rA1 bigint; s1 bigint; c_own bigint; c_disc bigint; c_other bigint; n int; pA bigint;
+  wA bigint; v_unit bigint; v_new bigint;
+begin
+  select id into hA from public.hostel where name = 'QA Hostel A 0315';
+  select id into rA1 from public.hostel_room where name = 'QA-A1' and hostel_id = hA;
+  select student_id into s1 from public.hostel_allocation where room_id = rA1 and bed_no = 1;
+  select id into pA from public.hostel_pass where student_id = s1 and reason = 'QA test';
+  select g.id, gs.student_id into v_g, sG from public.guardian g join public.guardian_student gs on gs.guardian_id = g.id join public.student st on st.id = gs.student_id
+   where g.school_id = 11 and st.status = 'active' and st.id <> s1
+     and not exists (select 1 from public.hostel_allocation a where a.student_id = st.id and (a.to_date is null or a.to_date >= app.opsb_today()))
+     and not exists (select 1 from public.profile p where p.guardian_id = g.id) limit 1;
+  if v_g is null then raise exception 'FAIL no parent to test with'; end if;
+  update public.hostel_allocation set to_date = app.opsb_today() - 1 where room_id = rA1 and bed_no = 2 and to_date >= app.opsb_today() and from_date < app.opsb_today();
+  delete from public.hostel_allocation where room_id = rA1 and bed_no = 2 and from_date >= app.opsb_today();
+  insert into public.hostel_allocation (school_id, room_id, bed_no, student_id, from_date) values (11, rA1, 2, sG, app.opsb_today() - 5);
+  insert into public.hostel_complaint (school_id, unit_id, hostel_id, room_id, student_id, kind, category, title) values (11, app.opsb_hostel_unit(hA), hA, rA1, sG, 'discipline', 'conduct', 'QA note about sG') returning id into c_disc;
+  insert into auth.users (id, email, aud, role) values (u, 'qa-parent-0315@campustwin.test', 'authenticated', 'authenticated');
+  insert into public.profile (id, role, full_name, school_id, guardian_id) values (u, 'guardian', 'QA Parent', 11, v_g);
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  perform set_config('request.headers', '{"x-campustwin-school":"meridian"}', true);
+  set local role authenticated;
+  if not app.owns_student(sG) then raise exception 'FAIL parent does not own the child'; end if;
+  c_own := public.ops_hostel_complaint_raise('complaint', 'water', 'QA no hot water', null, sG, null);
+  begin perform public.ops_hostel_complaint_raise('discipline', 'conduct', 'QA parent note', null, sG, null); raise exception 'FAIL parent wrote a discipline note';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
+  begin perform public.ops_hostel_complaint_raise('complaint', 'water', 'QA other child', null, s1, null); raise exception 'FAIL parent complained for another child';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
+  select count(*) into n from public.hostel_complaint; if n <> 1 then raise exception 'FAIL parent reads % complaints (want own 1, no discipline)', n; end if;
+  select count(*) into n from public.my_hostel_complaints(sG); if n <> 1 then raise exception 'FAIL my_hostel_complaints gives %', n; end if;
+  select count(*) into n from public.my_hostel_complaints(s1); if n <> 0 then raise exception 'FAIL my_hostel_complaints opens another child'; end if;
+  select count(*) into n from public.hostel_checkin_log; if n <> 0 then raise exception 'FAIL parent reads the desk log of others'; end if;
+  select count(*) into n from public.hostel_pass where student_id = s1; if n <> 0 then raise exception 'FAIL parent reads another child''s pass'; end if;
+  select count(*) into n from public.ops_hostel_list(); if n <> 0 then raise exception 'FAIL parent lists hostels in Ops'; end if;
+  begin perform public.ops_hostel_complaint_step(c_own, 'resolve', 'x', null); raise exception 'FAIL parent resolved a complaint';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
+  begin perform public.ops_hostel_pass_step(pA, 'approve', null); raise exception 'FAIL parent approved a pass';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
+  reset role;
+
+  -- ===== setting up a hostel unit made in Units: exactly one unit carries the new hostel
+  select staff_id into wA from public.profile where full_name = 'QA Warden A' and staff_id is not null;
+  insert into public.ops_role_grant (school_id, staff_id, role) values (11, wA, 'hostel_head');
+  insert into public.ops_unit (school_id, kind, name) values (11, 'hostel', 'QA Setup Hostel 0315') returning id into v_unit;
+  perform pg_temp.act(wA); set local role authenticated;
+  v_new := public.ops_hostel_setup(v_unit, 'girls');
+  reset role;
+  select count(*) into n from public.ops_unit where kind = 'hostel' and legacy_ref = v_new;
+  if n <> 1 or (select legacy_ref from public.ops_unit where id = v_unit) is distinct from v_new then raise exception 'FAIL setup linked % units / not the same unit', n; end if;
+  raise notice 'test-0315 family and setup OK';
 end $$;
 rollback;
