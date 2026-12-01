@@ -247,28 +247,28 @@ begin
 
   -- tickets: (type, subject, text, requester, requester kind, priority, worked by, how far it got)
   for s in select * from (values
-    ('Certificate or letter request', 'Bonafide certificate for passport application', 'I need a bonafide certificate for my passport application. Please issue it this week.', 'Ananya Rao', 'student', 'normal', 'agent', 'resolved'),
-    ('Certificate or letter request', 'Transfer certificate after course completion', 'I completed my course in May and need my transfer certificate.', 'Rohit Menon', 'student', 'low', 'agent', 'waiting'),
-    ('Fee query', 'Second instalment paid but not shown', 'I paid the second instalment on 4 November through the portal but it still shows as due.', 'Meera Nair', 'student', 'high', 'agent', 'in_progress'),
-    ('Fee query', 'Refund of excess hostel deposit', 'I was charged twice for the hostel deposit. Please refund one.', 'Imran Sheikh', 'student', 'normal', 'lead', 'open'),
-    ('Exam query', 'Hall ticket not available for semester 5', 'My hall ticket does not appear in the portal and the exam starts on Monday.', 'Kavya Iyer', 'student', 'urgent', 'agent', 'in_progress'),
-    ('Exam query', 'Re-evaluation request, Data Structures', 'I would like my Data Structures answer paper re-evaluated.', 'Arjun Das', 'student', 'normal', 'agent', 'open'),
-    ('Hostel request', 'Water heater not working in block B', 'The water heater in block B, room 214, has not worked for three days.', 'Sana Khan', 'student', 'high', 'agent', 'in_progress'),
-    ('Hostel request', 'Leave of absence for a family function', 'I need leave from the hostel from 12 to 16 December.', 'Vikram Joshi', 'student', 'low', 'agent', 'resolved'),
-    ('HR query', 'Leave balance does not match my records', 'My casual leave balance shows 4 but I have taken only 3 days this year.', 'Dr. Suresh Pillai', 'staff', 'normal', 'agent', 'in_progress'),
-    ('HR query', 'November payslip not received', 'I have not received my November payslip by email.', 'Lakshmi Varma', 'staff', 'high', 'agent', 'resolved'),
-    ('Staff letter or ID card', 'Experience letter for a visa application', 'Please issue an experience letter for my visa application.', 'Prof. Neha Kulkarni', 'staff', 'normal', 'agent', 'open'),
-    ('Reimbursement or vendor query', 'Conference travel claim pending for six weeks', 'My travel claim for the November conference is still pending.', 'Dr. Ramesh Gupta', 'staff', 'normal', 'lead', 'waiting'),
-    ('IT support', 'Wi-Fi drops every few minutes in the library', 'Wi-Fi in the library reading hall disconnects every few minutes since Monday.', 'Farah Siddiqui', 'staff', 'high', 'agent', 'in_progress'),
-    ('IT support', 'Cannot sign in to the staff email account', 'My staff email says the password is wrong after the reset.', 'Pradeep Kumar', 'staff', 'urgent', 'agent', 'resolved'),
-    ('Facilities and maintenance', 'Projector in room 305 flickers', 'The projector in room 305 flickers and switches off during lectures.', 'Dr. Anita Bose', 'staff', 'normal', 'lead', 'open'),
-    ('Complaint', 'Cafeteria hygiene', 'The cafeteria counter was not clean at lunch on Tuesday. Please look into it.', 'Tanvi Shah', 'student', 'normal', 'lead', 'open')
-  ) as v(type_name, subject, body, who, kind, prio, worker, stage) loop
+    ('Certificate or letter request', 'Bonafide certificate for passport application', 'I need a bonafide certificate for my passport application. Please issue it this week.', 'Ananya Rao', 'student', 'normal', 'agent', 'resolved', '{"document":"Bonafide certificate","student_id":"EC21-0142","purpose":"Passport application"}'),
+    ('Certificate or letter request', 'Transfer certificate after course completion', 'I completed my course in May and need my transfer certificate.', 'Rohit Menon', 'student', 'low', 'agent', 'waiting', '{"document":"Transfer certificate","student_id":"EC19-0377"}'),
+    ('Fee query', 'Second instalment paid but not shown', 'I paid the second instalment on 4 November through the portal but it still shows as due.', 'Meera Nair', 'student', 'high', 'agent', 'in_progress', '{"student_id":"EC22-0518","topic":"Amount due"}'),
+    ('Fee query', 'Refund of excess hostel deposit', 'I was charged twice for the hostel deposit. Please refund one.', 'Imran Sheikh', 'student', 'normal', 'lead', 'open', '{"student_id":"EC22-0291","topic":"Refund"}'),
+    ('Exam query', 'Hall ticket not available for semester 5', 'My hall ticket does not appear in the portal and the exam starts on Monday.', 'Kavya Iyer', 'student', 'urgent', 'agent', 'in_progress', '{"student_id":"EC20-0066","exam":"Semester 5 end-term"}'),
+    ('Exam query', 'Re-evaluation request, Data Structures', 'I would like my Data Structures answer paper re-evaluated.', 'Arjun Das', 'student', 'normal', 'agent', 'open', '{"student_id":"EC21-0230","exam":"Semester 3 end-term","subject_code":"CS301"}'),
+    ('Hostel request', 'Water heater not working in block B', 'The water heater in block B, room 214, has not worked for three days.', 'Sana Khan', 'student', 'high', 'agent', 'in_progress', '{"student_id":"EC22-0104","block":"Block B, room 214"}'),
+    ('Hostel request', 'Leave of absence for a family function', 'I need leave from the hostel from 12 to 16 December.', 'Vikram Joshi', 'student', 'low', 'agent', 'resolved', '{"student_id":"EC21-0459"}'),
+    ('HR query', 'Leave balance does not match my records', 'My casual leave balance shows 4 but I have taken only 3 days this year.', 'Dr. Suresh Pillai', 'staff', 'normal', 'agent', 'in_progress', '{"employee_id":"EMP-0112","topic":"Leave"}'),
+    ('HR query', 'November payslip not received', 'I have not received my November payslip by email.', 'Lakshmi Varma', 'staff', 'high', 'agent', 'resolved', '{"employee_id":"EMP-0238","topic":"Salary or payslip"}'),
+    ('Staff letter or ID card', 'Experience letter for a visa application', 'Please issue an experience letter for my visa application.', 'Prof. Neha Kulkarni', 'staff', 'normal', 'agent', 'open', '{"employee_id":"EMP-0071","what":"Experience letter"}'),
+    ('Reimbursement or vendor query', 'Conference travel claim pending for six weeks', 'My travel claim for the November conference is still pending.', 'Dr. Ramesh Gupta', 'staff', 'normal', 'lead', 'waiting', '{"reference":"TR-2291","amount":18400}'),
+    ('IT support', 'Wi-Fi drops every few minutes in the library', 'Wi-Fi in the library reading hall disconnects every few minutes since Monday.', 'Farah Siddiqui', 'staff', 'high', 'agent', 'in_progress', '{"where":"Library reading hall","impact":"Work is slow"}'),
+    ('IT support', 'Cannot sign in to the staff email account', 'My staff email says the password is wrong after the reset.', 'Pradeep Kumar', 'staff', 'urgent', 'agent', 'resolved', '{"where":"Physics department","impact":"Cannot work at all"}'),
+    ('Facilities and maintenance', 'Projector in room 305 flickers', 'The projector in room 305 flickers and switches off during lectures.', 'Dr. Anita Bose', 'staff', 'normal', 'lead', 'open', '{"location":"Block C, room 305"}'),
+    ('Complaint', 'Cafeteria hygiene', 'The cafeteria counter was not clean at lunch on Tuesday. Please look into it.', 'Tanvi Shah', 'student', 'normal', 'lead', 'open', '{"student_id":"EC21-0388"}')
+  ) as v(type_name, subject, body, who, kind, prio, worker, stage, ans) loop
     select id, default_team_id into v_type, v_team from desk.ticket_type where org_id = p_org and name = s.type_name;
     if v_type is null then continue; end if;
     v_actor := case s.worker when 'lead' then u_lead else u_agent end;
     perform desk._demo_as(v_actor);
-    v_res := desk.log_ticket(p_org, jsonb_build_object('subject', s.subject, 'description', s.body, 'type_id', v_type, 'priority', s.prio,
+    v_res := desk.log_ticket(p_org, jsonb_build_object('subject', s.subject, 'description', s.body, 'type_id', v_type, 'priority', s.prio, 'answers', s.ans::jsonb,
                'requester', jsonb_build_object('name', s.who, 'email', lower(replace(replace(s.who, '. ', '.'), ' ', '.')) || '@example.test', 'kind', s.kind),
                'created_at', (now() - make_interval(days => 1 + (n * 2) % 9, hours => (n * 5) % 7))));
     v_id := (v_res ->> 'id')::bigint;
