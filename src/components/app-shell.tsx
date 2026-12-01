@@ -302,7 +302,7 @@ export function AppShell({
           )}
           <div className="ml-auto flex items-center gap-2">
             {role === "guardian" && isDashboard && <LocaleSwitcher />}
-            {isStaffRole && <ProductSwitcher />}
+            {role !== "student" && role !== "guardian" && role !== "transport" && <ProductSwitcher />}
             <Link href="/dashboard/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} title="Notifications"
               className="relative rounded-sm p-1.5 text-ink-700 hover:bg-panel">
               <BellIcon />
