@@ -5,15 +5,26 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { loadCourse, saveCo, deleteCo, setMapping, setTag, type CourseData } from "@/app/dashboard/accreditation/actions";
 import { saveCsv } from "@/components/accreditation/csv";
+import { setTarget } from "@/app/dashboard/accreditation/obe-actions";
+import { AttainmentCharts } from "@/components/accreditation/obe-charts";
+import { QuestionMarks } from "@/components/accreditation/question-marks";
+import { Rubrics } from "@/components/accreditation/rubrics";
+import { Surveys } from "@/components/accreditation/surveys";
+import { ActionPlans } from "@/components/accreditation/action-plans";
+import { Met, lv } from "@/components/accreditation/obe-ui";
 
 type Opt = { id: number; label: string };
 const BLOOM = ["remember", "understand", "apply", "analyse", "evaluate", "create"];
-const levelText = (l: number | null) => (l == null ? "not tagged yet" : l === 0 ? "below level 1" : `level ${l}`);
+const levelText = (l: number | null) => (l == null ? "not measured yet" : l === 0 ? "below level 1" : `level ${l}`);
+const SUB = [["attain", "Attainment"], ["map", "Mapping and tags"], ["questions", "Question-wise marks"], ["rubrics", "Rubrics"], ["survey", "Course-exit survey"], ["actions", "Action plans"]] as const;
+type Sub = (typeof SUB)[number][0];
 
 // One course's outcomes: the COs, how they map to the programme's POs, which tests measure each, and attainment.
 // Used by the IQAC on the Accreditation page and by teachers on "Course outcomes".
-export function CourseOutcomes({ courses }: { courses: Opt[] }) {
+export function CourseOutcomes({ courses, canDeleteActions = false }: { courses: Opt[]; canDeleteActions?: boolean }) {
   const [course, setCourse] = useState(courses[0]?.id ?? 0);
+  const [sub, setSub] = useState<Sub>("attain");
+  const [targets, setTargets] = useState<Record<number, string>>({});
   const [data, setData] = useState<CourseData | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [code, setCode] = useState(""); const [stmt, setStmt] = useState(""); const [bloom, setBloom] = useState("");
@@ -40,22 +51,34 @@ export function CourseOutcomes({ courses }: { courses: Opt[] }) {
       </label>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
       {data && <>
-        <Card>
+        <div role="tablist" className="flex flex-wrap gap-1 border-b border-hair">
+          {SUB.map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={sub === k} onClick={() => setSub(k)}
+            className={`-mb-px border-b-2 px-3 py-1.5 text-[13px] font-medium ${sub === k ? "border-ink-900 text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900"}`}>{l}</button>)}
+        </div>
+        {sub === "attain" && <Card>
           <CardHeader title="Course outcomes (CO) and attainment"
-            action={data.cos.length > 0 && <Button size="sm" variant="subtle" onClick={() => saveCsv(`CO attainment - ${label}.csv`, ["CO", "Statement", "Bloom level", "Tests tagged", "Students", `Reached ${data.target}%`, "% of students", "Attainment level"],
-              data.cos.map((c) => [c.code, c.statement, c.bloom ?? "", c.tests, c.students, c.reached, c.pct ?? "", levelText(c.level)]))}>Download</Button>} />
+            action={data.cos.length > 0 && <Button size="sm" variant="subtle" onClick={() => saveCsv(`CO attainment - ${label}.csv`, ["CO", "Statement", "Bloom level", "Measured by", "Students", `Reached ${data.target}%`, "% of students", "Direct (0-3)", "Indirect (0-3)", "Survey answers", "Final (0-3)", "Target", "Met"],
+              data.cos.map((c) => [c.code, c.statement, c.bloom ?? "", c.tests, c.students, c.reached, c.pct ?? "", c.level ?? "", c.indirect ?? "", c.answers, c.final ?? "", c.target, c.met == null ? "" : c.met ? "yes" : "no"]))}>Download</Button>} />
           <CardBody className="space-y-3 text-[13px]">
-            <p className="text-ink-500">A student reaches a CO when they score at least {data.target}% across the tests tagged with it. Level 3 when 70% of students reach it, 2 at 60%, 1 at 50%.</p>
+            <p className="text-ink-500">Direct: a student reaches a CO when they score at least {data.target}% of the marks that measure it (question marks where entered, else tagged tests, plus rubric criteria). Level 3 when 70% of students reach it, 2 at 60%, 1 at 50%. Indirect: the course-exit survey. Final = direct and indirect by the institution&apos;s weights (direct only until someone answers).</p>
             {data.cos.length === 0 ? <p className="text-ink-500">No course outcomes yet. Add them below (usually 4 to 6 per course).</p> :
-              <table className="w-full"><thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">CO</th><th className="py-1 font-medium">Statement</th><th className="py-1 text-right font-medium">Tests</th><th className="py-1 text-right font-medium">Students reaching</th><th className="py-1 font-medium">Attainment</th><th /></tr></thead>
+              <div className="overflow-x-auto"><table className="w-full"><thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">CO</th><th className="py-1 font-medium">Statement</th><th className="py-1 text-right font-medium">Measured by</th><th className="py-1 text-right font-medium">Students reaching</th>
+                <th className="py-1 text-right font-medium">Direct</th><th className="py-1 text-right font-medium">Indirect</th><th className="py-1 text-right font-medium">Final</th><th className="py-1 text-right font-medium">Target</th><th className="py-1 pl-2 font-medium">Status</th><th /></tr></thead>
                 <tbody>{data.cos.map((c) => <tr key={c.co_id} className="border-t border-hair align-top">
                   <td className="py-1 font-medium">{c.code}</td>
                   <td className="py-1">{c.statement}{c.bloom && <span className="ml-1 text-ink-500">({c.bloom})</span>}</td>
                   <td className="tabular py-1 text-right">{c.tests}</td>
                   <td className="tabular py-1 text-right">{c.students ? `${c.reached} of ${c.students} (${c.pct}%)` : "-"}</td>
-                  <td className={`py-1 ${c.level == null ? "text-ink-500" : c.level >= 2 ? "text-up" : "text-down"}`}>{levelText(c.level)}</td>
+                  <td className="tabular py-1 text-right" title={levelText(c.level)}>{lv(c.level)}</td>
+                  <td className="tabular py-1 text-right" title={c.answers ? `${c.answers} answers` : "no survey answers"}>{lv(c.indirect)}</td>
+                  <td className="tabular py-1 text-right font-medium">{lv(c.final)}</td>
+                  <td className="py-1 text-right"><input aria-label={`Target for ${c.code}`} inputMode="decimal" className="w-12 rounded-sm border border-hair bg-transparent px-1 py-0.5 text-right tabular"
+                    value={targets[c.co_id] ?? String(c.target)} onChange={(e) => setTargets({ ...targets, [c.co_id]: e.target.value })}
+                    onBlur={() => { const v = targets[c.co_id]; if (v != null && v !== String(c.target)) run(setTarget("co", c.co_id, v.trim() === "" ? null : Number(v))); }} /></td>
+                  <td className="py-1 pl-2"><Met met={c.met} />{c.open_actions > 0 && <span className="ml-1 text-ink-500">· {c.open_actions} open action{c.open_actions > 1 ? "s" : ""}</span>}</td>
                   <td className="py-1 text-right"><button type="button" className="text-[12px] text-down hover:underline" disabled={pending} onClick={() => run(deleteCo(c.co_id))}>Remove</button></td>
-                </tr>)}</tbody></table>}
+                </tr>)}</tbody></table></div>}
+            {data.cos.length > 0 && <AttainmentCharts data={data.cos.map((c) => ({ code: c.code, attained: c.final, target: Number(c.target) }))} />}
             <div className="flex flex-wrap items-end gap-2">
               <label className="w-24">Code<Input className="mt-1" value={code} placeholder="CO1" maxLength={12} onChange={(e) => setCode(e.target.value)} /></label>
               <label className="min-w-[16rem] flex-1">Statement<Input className="mt-1" value={stmt} maxLength={600} placeholder="Students will be able to..." onChange={(e) => setStmt(e.target.value)} /></label>
@@ -63,9 +86,10 @@ export function CourseOutcomes({ courses }: { courses: Opt[] }) {
               <Button size="sm" disabled={pending} onClick={() => { run(saveCo(course, code, stmt, bloom || null)); setCode(""); setStmt(""); }}>Add outcome</Button>
             </div>
           </CardBody>
-        </Card>
+        </Card>}
 
-        {data.cos.length > 0 && <Card>
+        {sub === "map" && data.cos.length === 0 && <p className="text-[13px] text-ink-500">Add course outcomes first (Attainment).</p>}
+        {sub === "map" && data.cos.length > 0 && <Card>
           <CardHeader title="CO–PO mapping" />
           <CardBody className="space-y-4 text-[13px]">
             <p className="text-ink-500">How strongly each CO supports each programme outcome: 1 low, 2 medium, 3 high, blank none.</p>
@@ -81,7 +105,7 @@ export function CourseOutcomes({ courses }: { courses: Opt[] }) {
           </CardBody>
         </Card>}
 
-        {data.cos.length > 0 && <Card>
+        {sub === "map" && data.cos.length > 0 && <Card>
           <CardHeader title="Which tests measure each CO" />
           <CardBody className="text-[13px]">
             {data.tests.length === 0 ? <p className="text-ink-500">No tests for this course this year yet.</p> :
@@ -91,6 +115,11 @@ export function CourseOutcomes({ courses }: { courses: Opt[] }) {
                     onChange={(e) => run(setTag(t.id, c.co_id, e.target.checked))} /></td>)}</tr>)}</tbody></table></div>}
           </CardBody>
         </Card>}
+        {sub === "questions" && <QuestionMarks key={course} tests={data.tests} />}
+        {sub === "rubrics" && <Rubrics courseId={course} cos={data.cos} />}
+        {sub === "survey" && <Surveys scope={{ course }} />}
+        {sub === "actions" && <ActionPlans key={course} kind="co" title={`CO action plans - ${label}`} canPlan canDelete={canDeleteActions}
+          outcomes={data.cos.map((c) => ({ id: c.co_id, code: c.code, final: c.final, target: Number(c.target), met: c.met }))} />}
       </>}
     </div>
   );

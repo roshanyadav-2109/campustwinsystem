@@ -17,7 +17,8 @@ async function higherEd() {
 }
 
 export type Po = { id: number; kind: "po" | "pso"; code: string; statement: string; mapped_cos?: number; measured_cos?: number; attainment?: number | null };
-export type Co = { co_id: number; code: string; statement: string; bloom: string | null; tests: number; students: number; reached: number; pct: number | null; level: number | null };
+export type Co = { co_id: number; code: string; statement: string; bloom: string | null; tests: number; students: number; reached: number; pct: number | null; level: number | null;
+  indirect: number | null; answers: number; final: number | null; target: number; met: boolean | null; open_actions: number };
 export type Test = { id: number; name: string; max_marks: number; section: string; on: string | null; cos: number[] };
 export type CourseData = { cos: Co[]; programmes: { id: number; code: string; pos: Po[] }[]; map: { co_id: number; po_id: number; level: number }[]; tests: Test[]; target: number };
 
@@ -34,9 +35,11 @@ export async function loadCourse(courseId: number): Promise<({ ok: true } & Cour
   const session = await higherEd();
   if (!session) return { ok: false, error: "Accreditation is for colleges and universities." };
   const supabase = await createClient();
-  const { data: cos, error } = await supabase.rpc("course_co_attainment" as never, { p_course: courseId } as never);
+  // 0491: direct (tags, question marks, rubrics), indirect (course-exit survey), final and target
+  const { data: cos, error } = await supabase.rpc("obe_course_attainment" as never, { p_course: courseId } as never);
   if (error) return { ok: false, error: clean(error, "Could not load the course outcomes.") };
-  const coList = (cos ?? []) as unknown as Co[];
+  const coList = ((cos ?? []) as unknown as (Omit<Co, "tests" | "level"> & { measures: number; direct: number | null })[])
+    .map(({ measures, direct, ...c }) => ({ ...c, tests: measures, level: direct }));
   const [{ data: pcs }, { data: year }, { data: sch }] = await Promise.all([
     supabase.from("programme_course" as never).select("programme:programme_id(id, code)").eq("course_id", courseId),
     supabase.from("academic_year").select("id").eq("is_current", true).maybeSingle(),

@@ -1,4 +1,4 @@
--- Self-test for 0490 + 0491 on Meridian (11, a college), Lakeview (12, another college) and Greenfield (8, a school). Rolled back.
+-- Self-test for 0490 + 0491 + 0492 on Meridian (11, a college), Lakeview (12, another college) and Greenfield (8, a school). Rolled back.
 --  * attainment math: with no parts or rubrics the new direct level equals 0270's co_levels; question parts win over
 --    the test-level tag per student (fallback to the tag without part marks; absent = 0 on every part); rubric levels
 --    feed attainment (level k of n = weight x k / n); direct + indirect weights; PO direct from CO direct; targets and met;
@@ -96,6 +96,7 @@ begin
              'levels', jsonb_build_array('Beginning', 'Developing', 'Proficient', 'Exemplary'),
              'criteria', jsonb_build_array(jsonb_build_object('label', 'Procedure', 'max_marks', 10, 'co_id', v_co2))));
   select id into v_r1 from public.obe_part where rubric_id = v_rub;
+  if not exists (select 1 from public.obe_course_pairs(v_course) where section_id = v_sec and subject_id = v_subj and mine) then raise exception 'FAIL teacher''s section not in course pairs'; end if;
   ok := false; begin perform public.obe_save_part_marks(jsonb_build_array(jsonb_build_object('part_id', v_r1, 'student_id', v_stu[1], 'level', 5))); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL rubric level off the scale accepted'; end if;
   ok := false; begin perform public.obe_save_part_marks(jsonb_build_array(jsonb_build_object('part_id', v_r1, 'student_id', v_stu[1], 'level', 4),
