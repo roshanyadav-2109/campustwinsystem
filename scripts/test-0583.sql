@@ -110,6 +110,14 @@ begin
   perform core.link_dispatch(200);
   if not exists (select 1 from core.link_fin_voucher where org_id = f and source_kind = 'purchase' and source_id = pr4::text) then raise exception 'FAIL: backfill'; end if;
 
+  -- locked period: refused with the reason, nothing written
+  update fin.settings set books_locked_until = current_date + 1 where org_id = f;   -- IST may already be tomorrow
+  insert into ops.library_issue (school_id, book_id, student_id, issued_on, due_on, returned_on, fine_amount) values (s1, bk, stu, current_date - 30, current_date - 10, current_date, 5) returning id into iss;
+  update ops.library_issue set fine_paid = true, fine_settled_at = now() where id = iss;
+  perform core.link_dispatch(200);
+  if (select last_error from core.link_event where account_id = a1 and kind = 'library.fine_paid' and payload ->> 'issue_id' = iss::text and last_error like '%locked up to%') is null then raise exception 'FAIL: locked period'; end if;
+  if exists (select 1 from core.link_fin_voucher where org_id = f and source_kind = 'library_fine' and source_id = iss::text) then raise exception 'FAIL: wrote into a locked period'; end if;
+  update fin.settings set books_locked_until = null where org_id = f;
   -- isolation and link off
   if exists (select 1 from fin.voucher where org_id = f2) then raise exception 'FAIL: other books got postings'; end if;
   update core.link_setting set enabled = false where account_id = a1 and link_key = 'ops_finance_purchases';

@@ -24,10 +24,10 @@ begin
   ev := core.emit_link_event_school(s1, 'ops', 'library.fine_paid', '{"issue_id": -1}', 'library.fine_paid:qa-0585');
   perform core.link_dispatch(200);
   if (select status from core.link_event where id = ev) <> 'done' then raise exception 'FAIL: event not done first'; end if;
-  -- an old event (over 30 days) is left alone
+  -- an old event (over 120 days since 0587; 30 before) is left alone
   ev2 := core.emit_link_event_school(s1, 'ops', 'library.fine_paid', '{"issue_id": -2}', 'library.fine_paid:qa-0585-old');
   perform core.link_dispatch(200);
-  update core.link_event set created_at = now() - interval '40 days' where id = ev2;
+  update core.link_event set created_at = now() - interval '130 days' where id = ev2;
 
   perform fin.demo_extend_zlink(f, '{}');
   if (select org_id from core.link_fin_route where account_id = a1 and source_ref = 'school:' || s1) is distinct from f then raise exception 'FAIL: route to the demo books'; end if;

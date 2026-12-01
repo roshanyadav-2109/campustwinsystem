@@ -100,6 +100,14 @@ begin
   -- Operations sees Finance's part
   if pg_get_functiondef('public.ops_asset_finance(bigint)'::regprocedure) not like '%link_on_school%' then raise exception 'FAIL: ops view'; end if;
 
+  -- locked period: refused with the reason, nothing written
+  update fin.settings set books_locked_until = current_date + 1 where org_id = f;   -- IST may already be tomorrow
+  insert into ops.work_order (school_id, unit_id, title, status, vendor) values (s1, z1, 'QA lock', 'in_progress', 'QA Fixers') returning id into wo;
+  update ops.work_order set status = 'done', finished_at = now(), vendor_cost = 10 where id = wo;
+  perform core.link_dispatch(200);
+  if (select last_error from core.link_event where account_id = a1 and kind = 'workorder.done' and payload ->> 'wo_id' = wo::text and last_error like '%locked up to%') is null then raise exception 'FAIL: locked period'; end if;
+  if exists (select 1 from core.link_fin_voucher where org_id = f and source_kind = 'work_order' and source_id = wo::text) then raise exception 'FAIL: wrote into a locked period'; end if;
+  update fin.settings set books_locked_until = null where org_id = f;
   -- isolation and link off
   if exists (select 1 from core.link_fin_asset where org_id = f2) or exists (select 1 from fin.voucher where org_id = f2) then raise exception 'FAIL: other books touched'; end if;
   update core.link_setting set enabled = false where account_id = a1 and link_key = 'ops_finance_assets';

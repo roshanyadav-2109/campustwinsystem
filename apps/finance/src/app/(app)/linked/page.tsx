@@ -27,7 +27,8 @@ const VIEWS = [
 const SHORT: Record<string, string> = {
   campustwin_finance_fees: "Fees", hr_finance_payroll: "Payroll", ops_finance_purchases: "Purchases and fines", ops_finance_assets: "Assets and repairs",
 };
-const GST = [0, 5, 12, 18, 28, 40];
+// 12% and 28% were withdrawn from 22 Sep 2025 (Finance refuses them on new documents)
+const GST = [0, 0.25, 3, 5, 18, 40];
 const addDays = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 
 export default async function LinkedPostings({ searchParams }: { searchParams: Promise<Sp> }) {
