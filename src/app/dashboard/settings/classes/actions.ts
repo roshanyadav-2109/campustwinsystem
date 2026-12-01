@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { acad } from "@/lib/acad-db";
 import { exam } from "@/lib/exam-db";
 import { refreshReference } from "@/lib/data/reference";
 import { createClient } from "@/lib/supabase/server";
@@ -111,7 +112,7 @@ export async function deleteSection(id: number): Promise<ActionResult> {
       ? supabase.from("student_enrollment").select("id", { count: "exact", head: true }).eq("section_id", id).eq("academic_year_id", year.id)
       : Promise.resolve({ count: 0, error: null }),
     supabase.from("student_enrollment").select("id", { count: "exact", head: true }).eq("section_id", id),
-    createAdminClient().from("attendance_record").select("id", { count: "exact", head: true }).eq("section_id", id),
+    acad(createAdminClient()).from("attendance_record").select("id", { count: "exact", head: true }).eq("section_id", id),
     exam(supabase).from("assessment").select("id").eq("section_id", id),
   ]);
   if (thisYear.error || anyYear.error || attendance.error || exams.error) {

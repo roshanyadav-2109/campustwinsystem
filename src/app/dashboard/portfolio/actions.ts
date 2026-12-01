@@ -37,7 +37,7 @@ export async function savePortfolioItem(input: ItemInput): Promise<{ ok: true; i
   const supabase = await createClient();
   let oldKey: string | null = null;
   if (input.id) {
-    const { data } = await supabase.from("portfolio_item" as never).select("file_key").eq("id", input.id).maybeSingle();
+    const { data } = await supabase.schema("acad" as never).from("portfolio_item" as never).select("file_key").eq("id", input.id).maybeSingle();
     oldKey = (data as { file_key: string | null } | null)?.file_key ?? null;
   }
   const { data, error } = await supabase.rpc("save_portfolio_item" as never, {
@@ -96,7 +96,7 @@ export async function portfolioFileLink(itemId: number): Promise<{ ok: true; url
   const supabase = await createClient();
   const [{ data: key }, { data: row }] = await Promise.all([
     supabase.rpc("portfolio_file_key" as never, { p_item: itemId } as never),
-    supabase.from("portfolio_item" as never).select("file_name").eq("id", itemId).maybeSingle(),
+    supabase.schema("acad" as never).from("portfolio_item" as never).select("file_name").eq("id", itemId).maybeSingle(),
   ]);
   if (!key) return { ok: false, error: "This file can't be opened." };
   const { presignGetNamed } = await import("@/lib/r2");

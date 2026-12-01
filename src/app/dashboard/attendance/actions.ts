@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
+import { acad } from "@/lib/acad-db";
 
 export type AttStatus = "present" | "absent" | "late" | "leave" | "holiday";
 
@@ -19,7 +20,7 @@ export async function saveDailyAttendance(input: {
   const studentIds = input.entries.map((e) => e.studentId);
   if (!studentIds.length) return { ok: true };
 
-  await supabase
+  await acad(supabase)
     .from("attendance_record")
     .delete()
     .eq("section_id", input.sectionId)
@@ -37,7 +38,7 @@ export async function saveDailyAttendance(input: {
     status: e.status,
     marked_by: session?.staffId ?? null,
   }));
-  const { error } = await supabase.from("attendance_record").insert(rows);
+  const { error } = await acad(supabase).from("attendance_record").insert(rows);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/dashboard/attendance");
   return { ok: true };

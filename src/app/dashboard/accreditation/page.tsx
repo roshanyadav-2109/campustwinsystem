@@ -20,7 +20,7 @@ export default async function AccreditationPage({ searchParams }: { searchParams
     supabase.rpc("accreditation_summary" as never),
     supabase.rpc("obe_summary" as never),
     supabase.from("programme" as never).select("id, code, name").order("code"),
-    supabase.from("course" as never).select("id, code, name").order("code").limit(1000),
+    supabase.schema("acad" as never).from("course" as never).select("id, code, name").order("code").limit(1000),
     searchParams, getSetupRoles(),
   ]);
   if (!summary) return <EmptyState art="no-results" title="You don't have access to this page" hint="Accreditation is run by the IQAC coordinator. Ask the head of the institution to give you the IQAC title (see Who to contact)." />;

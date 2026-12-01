@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
+import { acad } from "@/lib/acad-db";
 
 export async function applyLeave(input: { studentId: number; fromDate: string; toDate: string; reason: string }) {
   const supabase = await createClient();
@@ -17,7 +18,7 @@ export async function applyLeave(input: { studentId: number; fromDate: string; t
     .single();
   if (!enr) return { ok: false, error: "Student not enrolled this year" };
 
-  const { error } = await supabase.from("leave_application").insert({
+  const { error } = await acad(supabase).from("leave_application").insert({
     student_id: input.studentId,
     section_id: enr.section_id,
     academic_year_id: year.id,
@@ -36,7 +37,7 @@ export async function applyLeave(input: { studentId: number; fromDate: string; t
 export async function explainAbsence(id: number, reason: string) {
   const supabase = await createClient();
   const session = await getSession();
-  const { error } = await supabase
+  const { error } = await acad(supabase)
     .from("absence_notice")
     .update({ reason, status: "explained", explained_by: session?.userId ?? null, explained_at: new Date().toISOString() })
     .eq("id", id);
@@ -50,7 +51,7 @@ export async function explainAbsences(ids: number[], reason: string) {
   if (!ids.length) return { ok: true };
   const supabase = await createClient();
   const session = await getSession();
-  const { error } = await supabase
+  const { error } = await acad(supabase)
     .from("absence_notice")
     .update({ reason, status: "explained", explained_by: session?.userId ?? null, explained_at: new Date().toISOString() })
     .in("id", ids);
@@ -62,7 +63,7 @@ export async function explainAbsences(ids: number[], reason: string) {
 export async function decideLeave(id: number, status: "approved" | "rejected", note?: string) {
   const supabase = await createClient();
   const session = await getSession();
-  const { error } = await supabase
+  const { error } = await acad(supabase)
     .from("leave_application")
     .update({ status, decided_by: session?.staffId ?? null, decided_at: new Date().toISOString(), decision_note: note ?? null })
     .eq("id", id);

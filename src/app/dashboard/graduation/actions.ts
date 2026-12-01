@@ -43,7 +43,7 @@ export async function createBatch(input: { programmeId: number; classId: number;
   if (!(await heSession())) return { ok: false, error: "Graduation is for colleges and universities." };
   if (!input.name.trim()) return { ok: false, error: "Name the batch, for example 2023-27 B.Tech CSE." };
   const supabase = await createClient();
-  const { error } = await supabase.from("graduation_batch" as never).insert({ programme_id: input.programmeId, class_id: input.classId, academic_year_id: input.yearId, name: input.name.trim() } as never);
+  const { error } = await supabase.schema("acad" as never).from("graduation_batch" as never).insert({ programme_id: input.programmeId, class_id: input.classId, academic_year_id: input.yearId, name: input.name.trim() } as never);
   if (error) return { ok: false, error: clean(error, "Could not add the batch.") };
   return done("Batch added.");
 }
@@ -67,10 +67,10 @@ export async function loadRules(programmeId: number): Promise<({ ok: true } & Ru
   if (!(await heSession())) return { ok: false, error: "Graduation is for colleges and universities." };
   const supabase = await createClient();
   const [r, c, m, x] = await Promise.all([
-    supabase.from("graduation_rule" as never).select("degree_title, total_credits, min_cgpa, no_backlogs, core_mandatory").eq("programme_id", programmeId).maybeSingle(),
-    supabase.from("graduation_rule_category" as never).select("id, name, match, kinds, min_credits").eq("programme_id", programmeId).order("id"),
-    supabase.from("graduation_rule_course" as never).select("id, course_id, course:course_id(code, name)").eq("programme_id", programmeId),
-    supabase.from("graduation_rule_extra" as never).select("id, label").eq("programme_id", programmeId).order("id"),
+    supabase.schema("acad" as never).from("graduation_rule" as never).select("degree_title, total_credits, min_cgpa, no_backlogs, core_mandatory").eq("programme_id", programmeId).maybeSingle(),
+    supabase.schema("acad" as never).from("graduation_rule_category" as never).select("id, name, match, kinds, min_credits").eq("programme_id", programmeId).order("id"),
+    supabase.schema("acad" as never).from("graduation_rule_course" as never).select("id, course_id, course:course_id(code, name)").eq("programme_id", programmeId),
+    supabase.schema("acad" as never).from("graduation_rule_extra" as never).select("id, label").eq("programme_id", programmeId).order("id"),
   ]);
   const err = r.error ?? c.error ?? m.error ?? x.error;
   if (err) return { ok: false, error: clean(err, "Could not load the rules.") };
@@ -88,7 +88,7 @@ export async function saveRule(programmeId: number, input: { degreeTitle: string
   const total = num(input.totalCredits), cgpa = num(input.minCgpa);
   if ((total !== null && (!Number.isFinite(total) || total < 0)) || (cgpa !== null && (!Number.isFinite(cgpa) || cgpa < 0 || cgpa > 10))) return { ok: false, error: "Credits must be a number; CGPA between 0 and 10." };
   const supabase = await createClient();
-  const { error } = await supabase.from("graduation_rule" as never).upsert({ programme_id: programmeId, degree_title: input.degreeTitle.trim() || null, total_credits: total, min_cgpa: cgpa,
+  const { error } = await supabase.schema("acad" as never).from("graduation_rule" as never).upsert({ programme_id: programmeId, degree_title: input.degreeTitle.trim() || null, total_credits: total, min_cgpa: cgpa,
     no_backlogs: input.noBacklogs, core_mandatory: input.coreMandatory } as never, { onConflict: "programme_id" });
   if (error) return { ok: false, error: clean(error, "Could not save the rules.") };
   return done("Rules saved.");
@@ -100,26 +100,26 @@ export async function addCategory(programmeId: number, input: { name: string; ma
   if (!Number.isFinite(min) || min < 0) return { ok: false, error: "Give the credits needed as a number." };
   if (input.match === "kinds" && !input.kinds.length) return { ok: false, error: "Tick at least one course type." };
   const supabase = await createClient();
-  const { error } = await supabase.from("graduation_rule_category" as never).insert({ programme_id: programmeId, name: input.name.trim(), match: input.match, kinds: input.match === "kinds" ? input.kinds : [], min_credits: min } as never);
+  const { error } = await supabase.schema("acad" as never).from("graduation_rule_category" as never).insert({ programme_id: programmeId, name: input.name.trim(), match: input.match, kinds: input.match === "kinds" ? input.kinds : [], min_credits: min } as never);
   if (error) return { ok: false, error: clean(error, "Could not add the category.") };
   return done();
 }
 export async function removeRulePart(table: "graduation_rule_category" | "graduation_rule_course" | "graduation_rule_extra", id: number): Promise<Done> {
   const supabase = await createClient();
-  const { error } = await supabase.from(table as never).delete().eq("id", id);
+  const { error } = await supabase.schema("acad" as never).from(table as never).delete().eq("id", id);
   if (error) return { ok: false, error: clean(error, "Could not remove it.") };
   return done();
 }
 export async function addRuleCourse(programmeId: number, courseId: number): Promise<Done> {
   const supabase = await createClient();
-  const { error } = await supabase.from("graduation_rule_course" as never).insert({ programme_id: programmeId, course_id: courseId } as never);
+  const { error } = await supabase.schema("acad" as never).from("graduation_rule_course" as never).insert({ programme_id: programmeId, course_id: courseId } as never);
   if (error) return { ok: false, error: clean(error, "Could not add the course.") };
   return done();
 }
 export async function addExtra(programmeId: number, label: string): Promise<Done> {
   if (!label.trim()) return { ok: false, error: "Name the condition, for example Internship." };
   const supabase = await createClient();
-  const { error } = await supabase.from("graduation_rule_extra" as never).insert({ programme_id: programmeId, label: label.trim() } as never);
+  const { error } = await supabase.schema("acad" as never).from("graduation_rule_extra" as never).insert({ programme_id: programmeId, label: label.trim() } as never);
   if (error) return { ok: false, error: clean(error, "Could not add the condition.") };
   return done();
 }
@@ -130,8 +130,8 @@ export async function loadClearance(batchId: number): Promise<{ ok: true; run: {
   if (!(await heSession())) return { ok: false, error: "Graduation is for colleges and universities." };
   const supabase = await createClient();
   const [{ data: run }, { data: depts }, { data: mine }] = await Promise.all([
-    supabase.from("clearance_run" as never).select("id, status, closes_on, refreshed_at").eq("batch_id", batchId).maybeSingle(),
-    supabase.from("clearance_dept" as never).select("id, code, name, source, access_types, active, sort").order("sort").order("id"),
+    supabase.schema("acad" as never).from("clearance_run" as never).select("id, status, closes_on, refreshed_at").eq("batch_id", batchId).maybeSingle(),
+    supabase.schema("acad" as never).from("clearance_dept" as never).select("id, code, name, source, access_types, active, sort").order("sort").order("id"),
     supabase.rpc("clearance_my_depts" as never),
   ]);
   const markable = new Set(((mine ?? []) as unknown as number[]).map(Number));
@@ -174,8 +174,8 @@ export async function saveDept(input: { id: number | null; name: string; code: s
   const supabase = await createClient();
   const row = { name: input.name.trim(), source: input.source, access_types: input.accessTypes, active: input.active };
   const { error } = input.id
-    ? await supabase.from("clearance_dept" as never).update(row as never).eq("id", input.id)
-    : await supabase.from("clearance_dept" as never).insert({ ...row, code: input.code.trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^[^a-z]+/, "").slice(0, 24) || "dept" } as never);
+    ? await supabase.schema("acad" as never).from("clearance_dept" as never).update(row as never).eq("id", input.id)
+    : await supabase.schema("acad" as never).from("clearance_dept" as never).insert({ ...row, code: input.code.trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^[^a-z]+/, "").slice(0, 24) || "dept" } as never);
   if (error) return { ok: false, error: clean(error, "Could not save the department.") };
   return done("Saved.");
 }
@@ -190,13 +190,13 @@ export async function ensureDepts(): Promise<Done> {
 export async function createConvocation(input: { title: string; heldOn: string; venue: string; choiceUntil: string }): Promise<Done> {
   if (!input.title.trim() || !input.heldOn) return { ok: false, error: "Give the convocation a title and a date." };
   const supabase = await createClient();
-  const { error } = await supabase.from("convocation" as never).insert({ title: input.title.trim(), held_on: input.heldOn, venue: input.venue.trim() || null, choice_until: input.choiceUntil || null } as never);
+  const { error } = await supabase.schema("acad" as never).from("convocation" as never).insert({ title: input.title.trim(), held_on: input.heldOn, venue: input.venue.trim() || null, choice_until: input.choiceUntil || null } as never);
   if (error) return { ok: false, error: clean(error, "Could not add the convocation.") };
   return done("Convocation added.");
 }
 export async function updateConvocation(id: number, patch: { status?: "draft" | "final"; medals?: number; medal_first_attempt?: boolean; distinction_cgpa?: number; first_cgpa?: number; second_cgpa?: number; choice_until?: string | null; venue?: string | null }): Promise<Done> {
   const supabase = await createClient();
-  const { error } = await supabase.from("convocation" as never).update(patch as never).eq("id", id);
+  const { error } = await supabase.schema("acad" as never).from("convocation" as never).update(patch as never).eq("id", id);
   if (error) return { ok: false, error: clean(error, "Could not save the convocation.") };
   return done("Saved.");
 }

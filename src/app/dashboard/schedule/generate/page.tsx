@@ -25,7 +25,7 @@ export default async function GeneratePage() {
   async function all<T>(table: string, cols: string, filter: (q: ReturnType<ReturnType<typeof db.from>["select"]>) => ReturnType<ReturnType<typeof db.from>["select"]>, order: string): Promise<T[]> {
     const out: T[] = [];
     for (let from = 0; from < 50000; from += 1000) {
-      const { data } = await filter(db.from(table).select(cols)).order(order).range(from, from + 999);
+      const { data } = await filter((table === "teacher_allotment" ? db : db.schema("acad" as never)).from(table).select(cols)).order(order).range(from, from + 999);
       const page = (data ?? []) as unknown as T[];
       out.push(...page);
       if (page.length < 1000) break;
@@ -44,7 +44,7 @@ export default async function GeneratePage() {
     supabase.from("school").select("tt_days, tt_teacher_max_day, tt_class_teacher_first, tt_day_periods, tt_blocked, tt_max_consecutive" as "id").eq("id", session.schoolId).maybeSingle(),
   ]);
   const r = rules.data as unknown as { tt_days: number[]; tt_teacher_max_day: number; tt_class_teacher_first: boolean; tt_day_periods: Record<string, number>; tt_blocked: { day: number; period: number }[]; tt_max_consecutive: number } | null;
-  const { data: drafts } = await db.from("timetable_draft").select("id, name, section_ids, rows, created_at").eq("academic_year_id", y).order("created_at", { ascending: false }).limit(20);
+  const { data: drafts } = await db.schema("acad" as never).from("timetable_draft" as never).select("id, name, section_ids, rows, created_at").eq("academic_year_id", y).order("created_at", { ascending: false }).limit(20);
   const data: GenData = {
     yearId: year.id, yearName: year.name,
     periods: bell.periods.map((p) => ({ no: p.period_no, label: p.label, isBreak: p.is_break, start: p.start_time })),

@@ -135,7 +135,7 @@ async function ctRecs(fromYear: number, toYear: number, toYearName: string) {
   const supabase = await createClient();
   const [{ data: enr }, { data: recs }, { data: sec }] = await Promise.all([
     supabase.from("student_enrollment").select("student_id, roll_no, student:student_id(full_name, status)").eq("section_id", mine.id).eq("academic_year_id", fromYear),
-    supabase.from("promotion_recommendation" as never).select("id, student_id, outcome, remark, status, decision_note").eq("section_id", mine.id).eq("to_year_id", toYear),
+    supabase.schema("acad" as never).from("promotion_recommendation" as never).select("id, student_id, outcome, remark, status, decision_note").eq("section_id", mine.id).eq("to_year_id", toYear),
     supabase.from("section").select("class:class_id(level)").eq("id", mine.id).maybeSingle(),
   ]);
   const recBy = new Map(((recs ?? []) as unknown as { id: number; student_id: number; outcome: RecRow["outcome"]; remark: string | null; status: RecRow["status"]; decision_note: string | null }[]).map((r) => [r.student_id, r]));

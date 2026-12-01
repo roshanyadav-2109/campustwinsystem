@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { acad } from "@/lib/acad-db";
 import { after } from "next/server";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getStaffScope } from "@/lib/data/scope";
@@ -105,7 +106,7 @@ export async function createHomework(input: HomeworkFields & { sectionId: number
   if (fields.value.due_date < schoolTodayISO()) return fail("The due date cannot be in the past.");
 
   const db = await untyped();
-  const { data: made, error } = await db.from("homework").insert({
+  const { data: made, error } = await acad(db).from("homework").insert({
     ...fields.value,
     section_id: input.sectionId,
     subject_id: input.subjectId,
@@ -129,7 +130,7 @@ export async function updateHomework(id: number, input: HomeworkFields): Promise
 
   const db = await untyped();
   // Marks already given must still fit under the new maximum.
-  const { data: top } = await db.from("homework_submission").select("marks")
+  const { data: top } = await acad(db).from("homework_submission").select("marks")
     .eq("homework_id", id).not("marks", "is", null).order("marks", { ascending: false }).limit(1);
   const highest = top?.[0]?.marks != null ? Number(top[0].marks) : null;
   if (highest !== null) {
@@ -137,7 +138,7 @@ export async function updateHomework(id: number, input: HomeworkFields): Promise
     if (fields.value.max_marks < highest) return fail(`Marks up to ${highest} have already been given. Keep the maximum at or above that.`);
   }
 
-  const { data, error } = await db.from("homework").update(fields.value)
+  const { data, error } = await acad(db).from("homework").update(fields.value)
     .eq("id", id).eq("created_by", session.staffId).select("id");
   if (error) return fail(GENERIC);
   if (!data?.length) return fail("You can change only the homework you set.");
@@ -154,7 +155,7 @@ export async function deleteHomework(id: number): Promise<Result> {
   // its files are removed from storage once the homework itself is gone
   const { storedFilesOf, deleteStored } = await import("@/lib/files/homework-files");
   const stored = await storedFilesOf(id);
-  const { data, error } = await db.from("homework").delete()
+  const { data, error } = await acad(db).from("homework").delete()
     .eq("id", id).eq("created_by", session.staffId).select("id");
   if (error) return fail("Could not delete. Please try again.");
   if (!data?.length) return fail("You can delete only the homework you set.");
@@ -203,9 +204,9 @@ export async function checkSubmission(input: { submissionId: number; marks?: num
   if (remark.length > REMARK_MAX) return fail(`Keep the remark under ${REMARK_MAX} characters.`);
 
   const db = await untyped();
-  const { data: sub } = await db.from("homework_submission").select("homework_id").eq("id", input.submissionId).maybeSingle();
+  const { data: sub } = await acad(db).from("homework_submission").select("homework_id").eq("id", input.submissionId).maybeSingle();
   if (!sub) return fail("This submission no longer exists.");
-  const { data: hw } = await db.from("homework").select("section_id, subject_id, max_marks").eq("id", sub.homework_id).maybeSingle();
+  const { data: hw } = await acad(db).from("homework").select("section_id, subject_id, max_marks").eq("id", sub.homework_id).maybeSingle();
   if (!hw) return fail("This homework no longer exists.");
 
   const scope = await getStaffScope();

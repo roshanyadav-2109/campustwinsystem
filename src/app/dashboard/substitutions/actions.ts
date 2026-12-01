@@ -20,7 +20,7 @@ export async function assign(date: string, slotId: number, staffId: number): Pro
   const s = await admin();
   if (!s || !day(date)) return { ok: false, error: "Only the office or the principal can assign substitutions." };
   const supabase = await createClient();
-  const { error } = await supabase.from("substitution" as never)
+  const { error } = await supabase.schema("acad" as never).from("substitution" as never)
     .upsert({ on_date: date, slot_id: slotId, substitute_staff_id: staffId, created_by: s.staffId } as never, { onConflict: "on_date,slot_id" });
   if (error) return { ok: false, error: error.message.length < 120 ? error.message : "Could not assign." };
   revalidatePath("/dashboard/substitutions");
@@ -30,7 +30,7 @@ export async function assign(date: string, slotId: number, staffId: number): Pro
 export async function unassign(id: number): Promise<R> {
   if (!(await admin())) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const supabase = await createClient();
-  const { error } = await supabase.from("substitution" as never).delete().eq("id", id);
+  const { error } = await supabase.schema("acad" as never).from("substitution" as never).delete().eq("id", id);
   if (error) return { ok: false, error: "Could not remove." };
   revalidatePath("/dashboard/substitutions");
   return { ok: true, message: "Removed." };

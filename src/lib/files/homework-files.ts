@@ -144,7 +144,7 @@ async function placesOf(ids: number[]): Promise<Map<number, FilePlace>> {
   const out = new Map<number, FilePlace>();
   if (!ids.length) return out;
   const admin = createAdminClient();
-  const { data } = await admin.from("homework_file" as never).select("id, provider, owner_user, missing_at, copy_ref").in("id", ids);
+  const { data } = await admin.schema("acad" as never).from("homework_file" as never).select("id, provider, owner_user, missing_at, copy_ref").in("id", ids);
   const rows = (data ?? []) as { id: number; provider: Provider; owner_user: string | null; missing_at: string | null; copy_ref: string | null }[];
   const ownersOf = (p: Provider) => [...new Set(rows.filter((r) => r.provider === p && r.owner_user).map((r) => r.owner_user!))];
   const okG = new Set<string>(), okM = new Set<string>();
@@ -208,7 +208,7 @@ export async function beginHomeworkUpload(homeworkId: number, studentId: number 
 
   if (isPersonal(b.provider)) {
     const drive = await personalDrive(b.provider);
-    const { data: row } = await admin.from("homework_file" as never).select("owner_user").eq("id", b.id).maybeSingle();
+    const { data: row } = await admin.schema("acad" as never).from("homework_file" as never).select("owner_user").eq("id", b.id).maybeSingle();
     const owner = (row as { owner_user: string | null } | null)?.owner_user;
     try {
       if (!owner) throw Object.assign(new Error(drive.brokenText), { broken: true });
@@ -217,7 +217,7 @@ export async function beginHomeworkUpload(homeworkId: number, studentId: number 
       const [child, ...mid] = b.path;
       const copyKey = await r2Key([...mid, { label: "Submissions", key: "submissions" }, child]);
       await admin.rpc("homework_file_target" as never, { p_id: b.id, p_ref: null, p_folder: folderId } as never);
-      await admin.from("homework_file" as never).update({ copy_key: copyKey } as never).eq("id", b.id);
+      await admin.schema("acad" as never).from("homework_file" as never).update({ copy_key: copyKey } as never).eq("id", b.id);
       return { ok: true, id: b.id, provider: b.provider, uploadUrl };
     } catch (e) {
       await abandon();
@@ -250,7 +250,7 @@ export async function confirmHomeworkUpload(id: number, driveFileId?: string | n
   const school = Number(row.school_id);
   const abandon = () => admin.rpc("homework_file_abandon" as never, { p_id: id } as never);
   const note = (checksum: string | null | undefined) =>
-    checksum ? admin.from("homework_file" as never).update({ checksum } as never).eq("id", id) : Promise.resolve();
+    checksum ? admin.schema("acad" as never).from("homework_file" as never).update({ checksum } as never).eq("id", id) : Promise.resolve();
 
   if (row.provider === "r2") {
     const { headPrivate, deletePrivate } = await import("@/lib/r2");
@@ -267,7 +267,7 @@ export async function confirmHomeworkUpload(id: number, driveFileId?: string | n
 
   if (isPersonal(row.provider)) {
     const drive = await personalDrive(row.provider);
-    const { data: o } = await admin.from("homework_file" as never).select("owner_user").eq("id", id).maybeSingle();
+    const { data: o } = await admin.schema("acad" as never).from("homework_file" as never).select("owner_user").eq("id", id).maybeSingle();
     const owner = (o as { owner_user: string | null } | null)?.owner_user;
     const meta = owner && fileId ? await drive.check(owner, fileId).catch(() => null) : null;
     if (!meta || typeof meta === "string" || !row.folder_ref || !meta.parents.includes(row.folder_ref)) {
@@ -313,7 +313,7 @@ const STORED_COLUMNS = "provider, ref, school_id, owner_user, copy_ref";
 
 export async function removeHomeworkFile(id: number): Promise<Done> {
   // read where it is first (the database's own check below decides whether it may go)
-  const { data: before } = await createAdminClient().from("homework_file" as never).select(STORED_COLUMNS).eq("id", id).maybeSingle();
+  const { data: before } = await createAdminClient().schema("acad" as never).from("homework_file" as never).select(STORED_COLUMNS).eq("id", id).maybeSingle();
   const supabase = await createClient();
   const { error } = await supabase.rpc("homework_file_remove" as never, { p_id: id } as never);
   if (error) return { ok: false, error: plain(error, "Could not remove the file.") };
@@ -323,7 +323,7 @@ export async function removeHomeworkFile(id: number): Promise<Done> {
 
 /** The stored files of a homework, read before it is deleted so their bytes can be removed afterwards. */
 export async function storedFilesOf(homeworkId: number): Promise<StoredFile[]> {
-  const { data } = await createAdminClient().from("homework_file" as never).select(STORED_COLUMNS).eq("homework_id", homeworkId);
+  const { data } = await createAdminClient().schema("acad" as never).from("homework_file" as never).select(STORED_COLUMNS).eq("homework_id", homeworkId);
   return (data ?? []) as StoredFile[];
 }
 
@@ -381,10 +381,10 @@ export async function openHomeworkFile(id: number, range: string | null, downloa
   // in a student's own Drive: if it is gone (deleted, in the bin) or their Drive is disconnected, the school copy is used when there is one
   const drive = await personalDrive(f.provider);
   const admin = createAdminClient();
-  const { data: extra } = await admin.from("homework_file" as never).select("owner_user, copy_ref, missing_at").eq("id", id).maybeSingle();
+  const { data: extra } = await admin.schema("acad" as never).from("homework_file" as never).select("owner_user, copy_ref, missing_at").eq("id", id).maybeSingle();
   const x = (extra ?? {}) as { owner_user?: string | null; copy_ref?: string | null; missing_at?: string | null };
   const fallback = async (why: "removed" | "disconnected") => {
-    if (why === "removed" && !x.missing_at) await admin.from("homework_file" as never).update({ missing_at: new Date().toISOString() } as never).eq("id", id);
+    if (why === "removed" && !x.missing_at) await admin.schema("acad" as never).from("homework_file" as never).update({ missing_at: new Date().toISOString() } as never).eq("id", id);
     if (x.copy_ref) return fromR2(x.copy_ref);
     return gone(why === "removed" ? `This file was removed from the student's ${drive.label}.` : `The student's ${drive.label} is disconnected, so this file can't be opened now.`);
   };
@@ -411,10 +411,10 @@ export async function openHomeworkFile(id: number, range: string | null, downloa
 /** Copy each file of this hand-in that sits in the student's own Drive into school storage (when the institution keeps copies). */
 export async function keepSchoolCopies(submissionId: number): Promise<void> {
   const admin = createAdminClient();
-  const { data: sub } = await admin.from("homework_submission" as never).select("homework_id, student_id").eq("id", submissionId).maybeSingle();
+  const { data: sub } = await admin.schema("acad" as never).from("homework_submission" as never).select("homework_id, student_id").eq("id", submissionId).maybeSingle();
   const s = sub as { homework_id: number; student_id: number } | null;
   if (!s) return;
-  const { data: rows } = await admin.from("homework_file" as never)
+  const { data: rows } = await admin.schema("acad" as never).from("homework_file" as never)
     .select("id, school_id, provider, ref, owner_user, copy_key, size, mime").eq("homework_id", s.homework_id).eq("student_id", s.student_id)
     .in("provider", PERSONAL).eq("status", "ready").is("copy_ref", null);
   const files = (rows ?? []) as { id: number; school_id: number; provider: "gdrive_personal" | "onedrive_personal"; ref: string | null; owner_user: string | null; copy_key: string | null; size: number; mime: string }[];
@@ -427,7 +427,7 @@ export async function keepSchoolCopies(submissionId: number): Promise<void> {
     try {
       const drive = await personalDrive(f.provider);
       const check = await drive.check(f.owner_user, f.ref);
-      if (check === "missing") { await admin.from("homework_file" as never).update({ missing_at: new Date().toISOString() } as never).eq("id", f.id); continue; }
+      if (check === "missing") { await admin.schema("acad" as never).from("homework_file" as never).update({ missing_at: new Date().toISOString() } as never).eq("id", f.id); continue; }
       if (check === "broken") continue;
       const res = await drive.stream(f.owner_user, f.ref, null);
       if (!res.ok || !res.body) continue;
@@ -436,7 +436,7 @@ export async function keepSchoolCopies(submissionId: number): Promise<void> {
       const got = sent ? await headPrivate(f.copy_key) : null;
       if (!got || got.size !== size) { await deletePrivate(f.copy_key); continue; }
       // the fingerprint noted at hand-in stays as it was, so a later change in their Drive still shows
-      await admin.from("homework_file" as never).update({ copy_ref: f.copy_key } as never).eq("id", f.id);
+      await admin.schema("acad" as never).from("homework_file" as never).update({ copy_ref: f.copy_key } as never).eq("id", f.id);
     } catch { /* tried again the next time this hand-in is checked */ }
   }
 }

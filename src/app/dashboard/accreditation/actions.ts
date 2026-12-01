@@ -50,8 +50,8 @@ export async function loadCourse(courseId: number): Promise<({ ok: true } & Cour
   const progIds = progs.map((p) => p.id);
   const coIds = coList.map((c) => c.co_id);
   const [{ data: pos }, { data: map }, { data: subj }] = await Promise.all([
-    progIds.length ? supabase.from("programme_outcome" as never).select("id, programme_id, kind, code, statement").in("programme_id", progIds).order("kind").order("sort").order("code") : Promise.resolve({ data: [] }),
-    coIds.length ? supabase.from("co_po_map" as never).select("co_id, po_id, level").in("co_id", coIds) : Promise.resolve({ data: [] }),
+    progIds.length ? supabase.schema("acad" as never).from("programme_outcome" as never).select("id, programme_id, kind, code, statement").in("programme_id", progIds).order("kind").order("sort").order("code") : Promise.resolve({ data: [] }),
+    coIds.length ? supabase.schema("acad" as never).from("co_po_map" as never).select("co_id, po_id, level").in("co_id", coIds) : Promise.resolve({ data: [] }),
     supabase.from("subject").select("id").eq("course_id" as never, courseId as never),
   ]);
   const subjIds = ((subj ?? []) as { id: number }[]).map((s) => s.id);
@@ -77,14 +77,14 @@ export async function savePo(programmeId: number, kind: "po" | "pso", code: stri
   if (!(await higherEd())) return { ok: false, error: "Accreditation is for colleges and universities." };
   if (!code.trim() || statement.trim().length < 3) return { ok: false, error: "Give a code (PO1) and the outcome statement." };
   const supabase = await createClient();
-  const { error } = await supabase.from("programme_outcome" as never).insert({ programme_id: programmeId, kind, code: code.trim().toUpperCase(), statement: statement.trim() } as never);
+  const { error } = await supabase.schema("acad" as never).from("programme_outcome" as never).insert({ programme_id: programmeId, kind, code: code.trim().toUpperCase(), statement: statement.trim() } as never);
   return error ? { ok: false, error: clean(error, "Could not save the outcome.") } : { ok: true, message: "Outcome added." };
 }
 
 export async function deletePo(id: number): Promise<R> {
   if (!(await higherEd())) return { ok: false, error: "Accreditation is for colleges and universities." };
   const supabase = await createClient();
-  const { error, count } = await supabase.from("programme_outcome" as never).delete({ count: "exact" }).eq("id", id);
+  const { error, count } = await supabase.schema("acad" as never).from("programme_outcome" as never).delete({ count: "exact" }).eq("id", id);
   if (error) return { ok: false, error: clean(error, "Could not remove the outcome.") };
   return count ? { ok: true, message: "Outcome removed." } : { ok: false, error: "Only the IQAC, the head, the HoD or the programme coordinator can remove programme outcomes." };
 }
@@ -93,14 +93,14 @@ export async function saveCo(courseId: number, code: string, statement: string, 
   if (!(await higherEd())) return { ok: false, error: "Accreditation is for colleges and universities." };
   if (!code.trim() || statement.trim().length < 3) return { ok: false, error: "Give a code (CO1) and the outcome statement." };
   const supabase = await createClient();
-  const { error } = await supabase.from("course_outcome" as never).insert({ course_id: courseId, code: code.trim().toUpperCase(), statement: statement.trim(), bloom: bloom || null } as never);
+  const { error } = await supabase.schema("acad" as never).from("course_outcome" as never).insert({ course_id: courseId, code: code.trim().toUpperCase(), statement: statement.trim(), bloom: bloom || null } as never);
   return error ? { ok: false, error: clean(error, "Could not save the outcome.") } : { ok: true, message: "Course outcome added." };
 }
 
 export async function deleteCo(id: number): Promise<R> {
   if (!(await higherEd())) return { ok: false, error: "Accreditation is for colleges and universities." };
   const supabase = await createClient();
-  const { error, count } = await supabase.from("course_outcome" as never).delete({ count: "exact" }).eq("id", id);
+  const { error, count } = await supabase.schema("acad" as never).from("course_outcome" as never).delete({ count: "exact" }).eq("id", id);
   if (error) return { ok: false, error: clean(error, "Could not remove the outcome.") };
   return count ? { ok: true, message: "Course outcome removed." } : { ok: false, error: "Only the IQAC, the head, or this course's teachers can remove its outcomes." };
 }
@@ -110,8 +110,8 @@ export async function setMapping(coId: number, poId: number, level: number): Pro
   if (!(await higherEd())) return { ok: false, error: "Accreditation is for colleges and universities." };
   const supabase = await createClient();
   const { error } = level === 0
-    ? await supabase.from("co_po_map" as never).delete().eq("co_id", coId).eq("po_id", poId)
-    : await supabase.from("co_po_map" as never).upsert({ co_id: coId, po_id: poId, level } as never, { onConflict: "co_id,po_id" });
+    ? await supabase.schema("acad" as never).from("co_po_map" as never).delete().eq("co_id", coId).eq("po_id", poId)
+    : await supabase.schema("acad" as never).from("co_po_map" as never).upsert({ co_id: coId, po_id: poId, level } as never, { onConflict: "co_id,po_id" });
   return error ? { ok: false, error: clean(error, "Could not save the mapping.") } : { ok: true };
 }
 

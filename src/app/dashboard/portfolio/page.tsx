@@ -32,8 +32,8 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     const host = (await headers()).get("host") ?? "campustwin.org";
     const proto = host.startsWith("localhost") ? "http" : "https";
     const [{ data: items }, { data: shares }] = await Promise.all([
-      supabase.from("portfolio_item" as never).select(COLS).eq("student_id", sid).order("section").order("ended_on", { ascending: false, nullsFirst: true }).order("id", { ascending: false }),
-      supabase.from("portfolio_share" as never).select("id, token, label, expires_at, revoked_at, views").eq("student_id", sid).order("created_at", { ascending: false }).limit(30),
+      supabase.schema("acad" as never).from("portfolio_item" as never).select(COLS).eq("student_id", sid).order("section").order("ended_on", { ascending: false, nullsFirst: true }).order("id", { ascending: false }),
+      supabase.schema("acad" as never).from("portfolio_share" as never).select("id, token, label, expires_at, revoked_at, views").eq("student_id", sid).order("created_at", { ascending: false }).limit(30),
     ]);
     return (
       <div>
@@ -50,7 +50,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     if (!kids.length) return <div><PageHeader title="Portfolio" /><EmptyState title="No child is linked to your account" /></div>;
     const wanted = numParam(sp.child);
     const child = kids.find((k) => k.id === wanted) ?? kids[0];
-    const { data: items } = await supabase.from("portfolio_item" as never).select(COLS).eq("student_id", child.id).order("section").order("ended_on", { ascending: false, nullsFirst: true });
+    const { data: items } = await supabase.schema("acad" as never).from("portfolio_item" as never).select(COLS).eq("student_id", child.id).order("section").order("ended_on", { ascending: false, nullsFirst: true });
     return (
       <div>
         <PageHeader title="Portfolio" description="What your child has added to their portfolio. Only your child can change it."
@@ -70,7 +70,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   if (studentId) {
     const [{ data: st }, { data: items }] = await Promise.all([
       supabase.from("student").select("id, full_name, admission_no").eq("id", studentId).maybeSingle(),
-      supabase.from("portfolio_item" as never).select(COLS).eq("student_id", studentId).order("section").order("ended_on", { ascending: false, nullsFirst: true }),
+      supabase.schema("acad" as never).from("portfolio_item" as never).select(COLS).eq("student_id", studentId).order("section").order("ended_on", { ascending: false, nullsFirst: true }),
     ]);
     if (!st) return <EmptyState art="no-results" title="Student not found" hint="Pick the student again from the list." />;
     return (

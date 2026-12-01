@@ -1,4 +1,5 @@
 import "server-only";
+import { acad } from "@/lib/acad-db";
 import { exam } from "@/lib/exam-db";
 import { unstable_cache } from "next/cache";
 import { notFound } from "next/navigation";
@@ -69,7 +70,7 @@ export type AttendanceAnalytics = {
 export const attendanceAnalytics = (schoolId: number, yearId: number) =>
   unstable_cache(async (): Promise<AttendanceAnalytics> => {
     const admin = createAdminClient();
-    const { data: last } = await admin.from("attendance_record").select("on_date").eq("school_id", schoolId).eq("academic_year_id", yearId).is("period", null).order("on_date", { ascending: false }).limit(1);
+    const { data: last } = await acad(admin).from("attendance_record").select("on_date").eq("school_id", schoolId).eq("academic_year_id", yearId).is("period", null).order("on_date", { ascending: false }).limit(1);
     const latest = (last?.[0]?.on_date as string | undefined) ?? null;
     if (!latest) return { latest: null, weekly: [], byClass: [], rate30: null };
 
@@ -171,7 +172,7 @@ export const guardianRelations = (schoolId: number) =>
 export const attendanceRate30 = (schoolId: number, yearId: number) =>
   unstable_cache(async (): Promise<number | null> => {
     const admin = createAdminClient();
-    const { data: last } = await admin.from("attendance_record").select("on_date").eq("school_id", schoolId).eq("academic_year_id", yearId).is("period", null).order("on_date", { ascending: false }).limit(1);
+    const { data: last } = await acad(admin).from("attendance_record").select("on_date").eq("school_id", schoolId).eq("academic_year_id", yearId).is("period", null).order("on_date", { ascending: false }).limit(1);
     const latest = last?.[0]?.on_date as string | undefined;
     if (!latest) return null;
     const rows = await rangeByClass(admin, yearId, addDays(latest, -29), latest);

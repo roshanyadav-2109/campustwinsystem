@@ -36,7 +36,7 @@ export async function saveTimetable(input: {
   // Clash check: same teacher, same day and period, another section.
   const staffIds = [...new Set(input.upserts.map((c) => c.staffId).filter((x): x is number => x != null))];
   if (staffIds.length) {
-    const { data, error } = await db.from("timetable_slot")
+    const { data, error } = await db.schema("acad" as never).from("timetable_slot" as never)
       .select("section_id, day_of_week, period_no, staff_id")
       .eq("academic_year_id", yearId).neq("section_id", sectionId).in("staff_id", staffIds);
     if (error) return { ok: false, error: isMissingTable(error) ? NOT_READY : "Could not check for clashes. Please try again." };
@@ -69,13 +69,13 @@ export async function saveTimetable(input: {
       group_id: null,
       room: c.room?.trim() ? c.room.trim().slice(0, 40) : null,
     }));
-    const { error } = await db.from("timetable_slot")
+    const { error } = await db.schema("acad" as never).from("timetable_slot" as never)
       .upsert(rows, { onConflict: "academic_year_id,section_id,day_of_week,period_no" });
     if (error) return { ok: false, error: isMissingTable(error) ? NOT_READY : "Could not save the timetable. Please try again." };
   }
 
   for (const d of input.deletes) {
-    const { error } = await db.from("timetable_slot").delete()
+    const { error } = await db.schema("acad" as never).from("timetable_slot" as never).delete()
       .eq("academic_year_id", yearId).eq("section_id", sectionId)
       .eq("day_of_week", d.day).eq("period_no", d.period);
     if (error) return { ok: false, error: "Some cleared periods could not be removed. Please try again." };
@@ -91,7 +91,7 @@ export async function loadSectionForCopy(input: { sectionId: number; yearId: num
   const denied = await officeOnly();
   if (denied) return { ok: false, error: denied };
   const db = await untyped();
-  const { data, error } = await db.from("timetable_slot")
+  const { data, error } = await db.schema("acad" as never).from("timetable_slot" as never)
     .select("id, section_id, day_of_week, period_no, subject_id, staff_id, room")
     .eq("academic_year_id", input.yearId).eq("section_id", input.sectionId);
   if (error) return { ok: false, error: isMissingTable(error) ? NOT_READY : "Could not load that class's timetable." };
@@ -119,10 +119,10 @@ export async function saveBellSchedule(rows: PeriodInput[]): Promise<Result> {
   }
 
   const db = await untyped();
-  const { data: existing, error: readErr } = await db.from("timetable_period").select("period_no");
+  const { data: existing, error: readErr } = await db.schema("acad" as never).from("timetable_period" as never).select("period_no");
   if (readErr) return { ok: false, error: isMissingTable(readErr) ? NOT_READY : "Could not load the bell schedule." };
 
-  const { error } = await db.from("timetable_period").upsert(
+  const { error } = await db.schema("acad" as never).from("timetable_period" as never).upsert(
     rows.map((r) => ({ period_no: r.periodNo, label: r.label.trim().slice(0, 40), start_time: r.start, end_time: r.end, is_break: r.isBreak })),
     { onConflict: "school_id,period_no" },
   );
@@ -130,7 +130,7 @@ export async function saveBellSchedule(rows: PeriodInput[]): Promise<Result> {
 
   const removed = ((existing ?? []) as { period_no: number }[]).map((p) => p.period_no).filter((n) => !seen.has(n));
   if (removed.length) {
-    const { error: delErr } = await db.from("timetable_period").delete().in("period_no", removed);
+    const { error: delErr } = await db.schema("acad" as never).from("timetable_period" as never).delete().in("period_no", removed);
     if (delErr) return { ok: false, error: "The times were saved, but removed periods could not be deleted." };
   }
 

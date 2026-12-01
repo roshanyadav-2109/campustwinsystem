@@ -29,7 +29,7 @@ const hhmm = (t: string) => (t ?? "").slice(0, 5);
 export async function getPeriods(): Promise<{ missing: true } | { missing: false; periods: Period[] }> {
   const db = await untyped();
   const { data, error } = await db
-    .from("timetable_period")
+    .schema("acad" as never).from("timetable_period" as never)
     .select("period_no, label, start_time, end_time, is_break")
     .order("period_no");
   if (error) {
@@ -44,7 +44,7 @@ const SLOT_COLS = "id, section_id, day_of_week, period_no, subject_id, staff_id,
 
 export async function getSectionSlots(sectionId: number, yearId: number): Promise<SlotRow[]> {
   const db = await untyped();
-  const { data, error } = await db.from("timetable_slot").select(SLOT_COLS)
+  const { data, error } = await db.schema("acad" as never).from("timetable_slot" as never).select(SLOT_COLS)
     .eq("section_id", sectionId).eq("academic_year_id", yearId);
   if (error) throw new Error(error.message);
   return (data ?? []) as SlotRow[];
@@ -54,8 +54,8 @@ export async function getStaffSlots(staffId: number, yearId: number): Promise<Sl
   const db = await untyped();
   // lessons where the teacher is the main one, and split lessons where they take one of the groups
   const [{ data, error }, { data: ex }] = await Promise.all([
-    db.from("timetable_slot").select(SLOT_COLS).eq("staff_id", staffId).eq("academic_year_id", yearId),
-    db.from("timetable_slot_extra").select("subject_id, slot:slot_id(id, section_id, day_of_week, period_no, subject_id, staff_id, room, group_id, academic_year_id)").eq("staff_id", staffId),
+    db.schema("acad" as never).from("timetable_slot" as never).select(SLOT_COLS).eq("staff_id", staffId).eq("academic_year_id", yearId),
+    db.schema("acad" as never).from("timetable_slot_extra" as never).select("subject_id, slot:slot_id(id, section_id, day_of_week, period_no, subject_id, staff_id, room, group_id, academic_year_id)").eq("staff_id", staffId),
   ]);
   if (error) throw new Error(error.message);
   const extra = ((ex ?? []) as unknown as { subject_id: number; slot: (SlotRow & { academic_year_id: number }) | null }[])

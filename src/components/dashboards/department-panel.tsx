@@ -16,7 +16,7 @@ export async function DepartmentPanel({ session }: { session: Session }) {
   const semId = (sem as unknown as { id: number } | null)?.id ?? 0;
   const [{ data: secs }, { count: waiting }, { data: queue }, { data: leaveSteps }] = await Promise.all([
     supabase.rpc("my_scope_sections" as never),
-    supabase.from("course_registration" as never).select("id", { count: "exact", head: true }).eq("semester_id", semId).eq("status", "registered"),
+    supabase.schema("acad" as never).from("course_registration" as never).select("id", { count: "exact", head: true }).eq("semester_id", semId).eq("status", "registered"),
     supabase.rpc("my_relaxation_queue" as never),
     supabase.rpc("my_leave_steps" as never),
   ]);

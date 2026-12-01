@@ -4,11 +4,12 @@ import { ZoneHeader, SessionTag } from "@/components/console/table";
 import { Section } from "@/components/console/ui";
 import { AttendanceTrend } from "@/components/console/charts";
 import { MeterList } from "@/components/console/meter-list";
+import { acad } from "@/lib/acad-db";
 
 const fmt = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 async function dayCount(admin: ReturnType<typeof createAdminClient>, schoolId: number, date: string, status?: string) {
-  let q = admin.from("attendance_record").select("*", { count: "exact", head: true }).eq("school_id", schoolId).eq("on_date", date).is("period", null);
+  let q = acad(admin).from("attendance_record").select("*", { count: "exact", head: true }).eq("school_id", schoolId).eq("on_date", date).is("period", null);
   if (status) q = q.eq("status", status as never);
   const { count } = await q;
   return count ?? 0;

@@ -18,10 +18,10 @@ export async function saveLoads(yearId: number, classId: number, rows: LoadRow[]
   const supabase = await createClient();
   const db = await untyped();
   const keep = rows.filter((r) => r.periods > 0);
-  const { error: e1 } = await db.from("timetable_load").delete().eq("academic_year_id", yearId).eq("class_id", classId);
+  const { error: e1 } = await db.schema("acad" as never).from("timetable_load" as never).delete().eq("academic_year_id", yearId).eq("class_id", classId);
   if (e1) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   if (keep.length) {
-    const { error } = await db.from("timetable_load").insert(keep.map((r) => ({ academic_year_id: yearId, class_id: classId, subject_id: r.subjectId, periods: r.periods, double_period: r.double, max_per_day: r.maxPerDay, room: r.room?.trim().slice(0, 40) || null })) as never);
+    const { error } = await db.schema("acad" as never).from("timetable_load" as never).insert(keep.map((r) => ({ academic_year_id: yearId, class_id: classId, subject_id: r.subjectId, periods: r.periods, double_period: r.double, max_per_day: r.maxPerDay, room: r.room?.trim().slice(0, 40) || null })) as never);
     if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   }
   revalidatePath(PATH);
@@ -33,7 +33,7 @@ export async function copyLoads(yearId: number, fromClass: number, toClasses: nu
   if (!(await office())) return { ok: false, error: "Only the office can change the timetable." };
   const supabase = await createClient();
   const db = await untyped();
-  const { data } = await db.from("timetable_load").select("subject_id, periods, double_period, max_per_day, room").eq("academic_year_id", yearId).eq("class_id", fromClass);
+  const { data } = await db.schema("acad" as never).from("timetable_load" as never).select("subject_id, periods, double_period, max_per_day, room").eq("academic_year_id", yearId).eq("class_id", fromClass);
   const src = (data ?? []) as unknown as { subject_id: number; periods: number; double_period: boolean; max_per_day: number | null; room: string | null }[];
   if (!src.length) return { ok: false, error: "That class has no periods set yet." };
   let n = 0;
@@ -41,10 +41,10 @@ export async function copyLoads(yearId: number, fromClass: number, toClasses: nu
     // only subjects the class actually has
     const { data: cs } = await supabase.from("class_subject").select("subject_id").eq("class_id", c);
     const has = new Set(((cs ?? []) as { subject_id: number }[]).map((x) => x.subject_id));
-    const { error: de } = await db.from("timetable_load").delete().eq("academic_year_id", yearId).eq("class_id", c);
+    const { error: de } = await db.schema("acad" as never).from("timetable_load" as never).delete().eq("academic_year_id", yearId).eq("class_id", c);
     if (de) return { ok: false, error: "Could not copy." };
     const rows = src.filter((r) => has.has(r.subject_id)).map((r) => ({ academic_year_id: yearId, class_id: c, subject_id: r.subject_id, periods: r.periods, double_period: r.double_period, max_per_day: r.max_per_day, room: r.room }));
-    if (rows.length) { const { error } = await db.from("timetable_load").insert(rows as never); if (error) return { ok: false, error: clean(error, "Could not copy.") }; }
+    if (rows.length) { const { error } = await db.schema("acad" as never).from("timetable_load" as never).insert(rows as never); if (error) return { ok: false, error: clean(error, "Could not copy.") }; }
     n++;
   }
   revalidatePath(PATH);
@@ -56,10 +56,10 @@ export async function saveUnavailable(staffId: number, cells: { day: number; per
   if (!(await office())) return { ok: false, error: "Only the office can change the timetable." };
   const supabase = await createClient();
   const db = await untyped();
-  const { error: e1 } = await db.from("staff_unavailable").delete().eq("staff_id", staffId);
+  const { error: e1 } = await db.schema("acad" as never).from("staff_unavailable" as never).delete().eq("staff_id", staffId);
   if (e1) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   if (cells.length) {
-    const { error } = await db.from("staff_unavailable").insert(cells.map((c) => ({ staff_id: staffId, day_of_week: c.day, period_no: c.period })) as never);
+    const { error } = await db.schema("acad" as never).from("staff_unavailable" as never).insert(cells.map((c) => ({ staff_id: staffId, day_of_week: c.day, period_no: c.period })) as never);
     if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   }
   revalidatePath(PATH);
@@ -88,10 +88,10 @@ export async function saveGroup(yearId: number, g: GroupInput): Promise<R> {
   const db = await untyped();
   const row = { academic_year_id: yearId, label: g.label.trim().slice(0, 60), section_ids: g.sectionIds, periods: g.periods, double_period: g.double, max_per_day: g.maxPerDay, room: g.room?.trim().slice(0, 40) || null };
   let id = g.id;
-  if (id) { const { error } = await db.from("timetable_group").update(row as never).eq("id", id); if (error) return { ok: false, error: clean(error, "Could not save the group.") }; }
-  else { const { data, error } = await db.from("timetable_group").insert(row as never).select("id").single(); if (error) return { ok: false, error: clean(error, "Could not save the group.") }; id = (data as { id: number }).id; }
-  await db.from("timetable_group_item").delete().eq("group_id", id);
-  const { error: ie } = await db.from("timetable_group_item").insert(g.items.map((i) => ({ group_id: id, subject_id: i.subjectId, staff_id: i.staffId })) as never);
+  if (id) { const { error } = await db.schema("acad" as never).from("timetable_group" as never).update(row as never).eq("id", id); if (error) return { ok: false, error: clean(error, "Could not save the group.") }; }
+  else { const { data, error } = await db.schema("acad" as never).from("timetable_group" as never).insert(row as never).select("id").single(); if (error) return { ok: false, error: clean(error, "Could not save the group.") }; id = (data as { id: number }).id; }
+  await db.schema("acad" as never).from("timetable_group_item" as never).delete().eq("group_id", id);
+  const { error: ie } = await db.schema("acad" as never).from("timetable_group_item" as never).insert(g.items.map((i) => ({ group_id: id, subject_id: i.subjectId, staff_id: i.staffId })) as never);
   if (ie) return { ok: false, error: clean(ie, "Could not save the subjects of the group.") };
   revalidatePath(PATH);
   return { ok: true, message: "Group saved." };
@@ -99,7 +99,7 @@ export async function saveGroup(yearId: number, g: GroupInput): Promise<R> {
 export async function deleteGroup(id: number): Promise<R> {
   if (!(await office())) return { ok: false, error: "Only the office can change the timetable." };
   const db = await untyped();
-  const { error } = await db.from("timetable_group").delete().eq("id", id);
+  const { error } = await db.schema("acad" as never).from("timetable_group" as never).delete().eq("id", id);
   if (error) return { ok: false, error: "Could not remove the group." };
   revalidatePath(PATH);
   return { ok: true, message: "Group removed." };
@@ -141,7 +141,7 @@ export async function saveDraft(yearId: number, name: string, sectionIds: number
   if (!(await office())) return { ok: false, error: "Only the office can change the timetable." };
   if (!name.trim()) return { ok: false, error: "Give the draft a name." };
   const db = await untyped();
-  const { error } = await db.from("timetable_draft").insert({ academic_year_id: yearId, name: name.trim().slice(0, 60), section_ids: sectionIds, rows } as never);
+  const { error } = await db.schema("acad" as never).from("timetable_draft" as never).insert({ academic_year_id: yearId, name: name.trim().slice(0, 60), section_ids: sectionIds, rows } as never);
   if (error) return { ok: false, error: clean(error, "Could not keep the draft.") };
   revalidatePath(PATH);
   return { ok: true, message: "Draft kept." };
@@ -149,7 +149,7 @@ export async function saveDraft(yearId: number, name: string, sectionIds: number
 export async function deleteDraft(id: number): Promise<R> {
   if (!(await office())) return { ok: false, error: "Only the office can change the timetable." };
   const db = await untyped();
-  await db.from("timetable_draft").delete().eq("id", id);
+  await db.schema("acad" as never).from("timetable_draft" as never).delete().eq("id", id);
   revalidatePath(PATH);
   return { ok: true, message: "Draft removed." };
 }

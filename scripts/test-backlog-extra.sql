@@ -10,7 +10,7 @@ begin;
 do $$ declare ou uuid := gen_random_uuid(); su uuid := gen_random_uuid(); tu uuid := gen_random_uuid(); xu uuid := gen_random_uuid(); cu uuid := gen_random_uuid();
   v_of bigint; v_t bigint; v_x bigint; v_sem bigint := 9; v_old_year bigint; v_old bigint; v_type bigint; v_sec2 bigint; v_prog bigint; v_no smallint;
   k bigint; k2 bigint; pc1 bigint := 121; pc2 bigint; pc3 bigint; c1 bigint; c2 bigint; c3 bigint; b1 bigint; b2 bigint; v_sess bigint; v_paper bigint; v_cls bigint; v_sub3 bigint;
-  v_row public.course_registration; ok boolean; t text; n0 int; n1 int;
+  v_row acad.course_registration; ok boolean; t text; n0 int; n1 int;
 begin
   select course_id, programme_id, semester_no into c1, v_prog, v_no from public.programme_course where id = pc1;
   select id, course_id into pc2, c2 from public.programme_course where programme_id = v_prog and semester_no = v_no and id <> pc1 and elective_group is null
@@ -63,7 +63,7 @@ begin
   t := public.register_repeat_course(v_sem, k, pc3);
   if t not like 'registered%' or t like 'registered:separate%' then raise exception 'FAIL register c3 with juniors: %', t; end if;
   reset role;
-  select * into v_row from public.course_registration where semester_id = v_sem and student_id = k and programme_course_id = pc1;
+  select * into v_row from acad.course_registration where semester_id = v_sem and student_id = k and programme_course_id = pc1;
   if app.takes_seat(v_row) then raise exception 'FAIL a separate-class repeater takes a seat'; end if;
   n1 := app.seats_used(v_sem, pc1, null);
   if n1 <> n0 then raise exception 'FAIL seats used went from % to %', n0, n1; end if;

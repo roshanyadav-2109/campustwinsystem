@@ -25,7 +25,7 @@ export default async function GraduationPage({ searchParams }: { searchParams: P
     const [{ data: audit }, { data: clr }, { data: entry }] = await Promise.all([
       supabase.rpc("student_degree_audit" as never, { p_student: sid } as never),
       supabase.rpc("student_clearance" as never, { p_student: sid } as never),
-      supabase.from("convocation_entry" as never).select("id, degree_title, division, cgpa, rank, medal, seat_no, attendance, graduated_at, convocation:convocation_id(title, held_on, venue, choice_until, status)").eq("student_id", sid).maybeSingle(),
+      supabase.schema("acad" as never).from("convocation_entry" as never).select("id, degree_title, division, cgpa, rank, medal, seat_no, attendance, graduated_at, convocation:convocation_id(title, held_on, venue, choice_until, status)").eq("student_id", sid).maybeSingle(),
     ]);
     return (
       <div className="space-y-4">
@@ -47,8 +47,8 @@ export default async function GraduationPage({ searchParams }: { searchParams: P
     acc.reader ? supabase.from("programme" as never).select("id, code, name").order("code") : Promise.resolve({ data: [] }),
     acc.admin ? supabase.from("class").select("id, name, programme_id" as "id").not("programme_id" as never, "is", null).order("name") : Promise.resolve({ data: [] }),
     acc.admin ? supabase.from("academic_year").select("id, name, is_current").order("start_date", { ascending: false }) : Promise.resolve({ data: [] }),
-    acc.admin ? supabase.from("course" as never).select("id, code, name").order("code").limit(2000) : Promise.resolve({ data: [] }),
-    acc.reader ? supabase.from("convocation" as never).select("id, title, held_on, venue, choice_until, status, medals, medal_first_attempt, distinction_cgpa, first_cgpa, second_cgpa").order("held_on", { ascending: false }) : Promise.resolve({ data: [] }),
+    acc.admin ? supabase.schema("acad" as never).from("course" as never).select("id, code, name").order("code").limit(2000) : Promise.resolve({ data: [] }),
+    acc.reader ? supabase.schema("acad" as never).from("convocation" as never).select("id, title, held_on, venue, choice_until, status, medals, medal_first_attempt, distinction_cgpa, first_cgpa, second_cgpa").order("held_on", { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
   const yearRows = (years ?? []) as unknown as { id: number; name: string; is_current: boolean }[];
   const batchList: Batch[] = ((batches ?? []) as unknown as { id: number; name: string; programme_id: number; programme: { code: string } | null; class: { name: string } | null; year: { name: string } | null }[])

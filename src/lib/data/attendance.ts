@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { acad } from "@/lib/acad-db";
 
 // The calendar holiday (if any) that covers this date for this section: a
 // school-wide holiday, one for its class, or one for the section itself.
@@ -18,7 +19,7 @@ export async function getHolidayFor(sectionId: number, date: string): Promise<st
 // Students in a section whose approved leave covers this date.
 export async function getApprovedLeaveIds(sectionId: number, date: string) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data } = await acad(supabase)
     .from("leave_application")
     .select("student_id")
     .eq("section_id", sectionId)
@@ -30,7 +31,7 @@ export async function getApprovedLeaveIds(sectionId: number, date: string) {
 
 export async function getDateAttendance(sectionId: number, date: string) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data } = await acad(supabase)
     .from("attendance_record")
     .select("student_id, status")
     .eq("section_id", sectionId)
@@ -46,7 +47,7 @@ export type AttSummary = { studentId: number; present: number; total: number; pc
 // Per-student attendance % for a section across the year (present+late count).
 export async function getSectionAttendanceSummary(sectionId: number, yearId: number) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data } = await acad(supabase)
     .from("attendance_record")
     .select("student_id, status")
     .eq("section_id", sectionId)
@@ -70,7 +71,7 @@ export async function getSectionAttendanceSummary(sectionId: number, yearId: num
 // Owner view: a student's own attendance summary + recent days.
 export async function getStudentAttendance(studentId: number, yearId: number) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data } = await acad(supabase)
     .from("attendance_record")
     .select("on_date, status")
     .eq("student_id", studentId)
@@ -88,7 +89,7 @@ export async function getStudentAttendance(studentId: number, yearId: number) {
 // Dates that already have attendance in a section (for the date picker default).
 export async function getLatestAttendanceDate(sectionId: number) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data } = await acad(supabase)
     .from("attendance_record")
     .select("on_date")
     .eq("section_id", sectionId)
@@ -101,7 +102,7 @@ export async function getLatestAttendanceDate(sectionId: number) {
 // Year-scoped so it can use idx_att_year_date (fast at full-school scale).
 export async function getLatestAttendanceDateAll(yearId: number) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data } = await acad(supabase)
     .from("attendance_record")
     .select("on_date")
     .eq("academic_year_id", yearId)

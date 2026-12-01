@@ -116,7 +116,7 @@ export async function listSurveys() {
 export async function surveyItems(id: number): Promise<R<SurveyItem[]>> {
   const supabase = await db();
   if (!supabase) return NOT_HE;
-  const { data, error } = await supabase.from("obe_survey_item" as never).select("id, seq, prompt, co_id, po_id").eq("survey_id", id).order("seq");
+  const { data, error } = await supabase.schema("acad" as never).from("obe_survey_item" as never).select("id, seq, prompt, co_id, po_id").eq("survey_id", id).order("seq");
   if (error) return { ok: false, error: clean(error, "Could not load the questions.") };
   return { ok: true, data: (data ?? []) as unknown as SurveyItem[] };
 }
@@ -149,7 +149,7 @@ export async function listActions(ids: { co?: number[]; po?: number[] }): Promis
   const supabase = await db();
   if (!supabase) return NOT_HE;
   const cols = "id, co_id, po_id, attained, target, action, owner_staff_id, due_on, status, outcome, created_at, closed_at";
-  const q = supabase.from("obe_action" as never).select(cols).order("created_at", { ascending: false }).limit(500);
+  const q = supabase.schema("acad" as never).from("obe_action" as never).select(cols).order("created_at", { ascending: false }).limit(500);
   const { data, error } = ids.co?.length ? await q.in("co_id", ids.co) : ids.po?.length ? await q.in("po_id", ids.po) : { data: [], error: null };
   if (error) return { ok: false, error: clean(error, "Could not load the action plans.") };
   return { ok: true, data: (data ?? []) as unknown as ActionRow[] };

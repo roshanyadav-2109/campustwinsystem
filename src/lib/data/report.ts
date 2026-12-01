@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { acad } from "@/lib/acad-db";
 import { exam } from "@/lib/exam-db";
 
 export type ReportMark = { subject_name: string; assessment_name: string; percent: number; delta: number | null; prev_percent: number | null; band: string | null };
@@ -46,7 +47,7 @@ export async function getStudentReport(studentId: number, start: string, end: st
       .select("subject_name, assessment_name, percent, delta, prev_percent, band")
       .eq("student_id", studentId).gte("assessed_on", start).lte("assessed_on", end)
       .order("assessed_on"),
-    supabase.from("attendance_record")
+    acad(supabase).from("attendance_record")
       .select("status").eq("student_id", studentId).is("period", null)
       .gte("on_date", start).lte("on_date", end),
     supabase.from("announcement")

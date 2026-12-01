@@ -67,7 +67,7 @@ export async function listHomework(opts: {
 }): Promise<{ missing: true } | { missing: false; rows: HomeworkRow[] }> {
   if (opts.sectionIds && !opts.sectionIds.length) return { missing: false, rows: [] };
   const db = await untyped();
-  let q = db.from("homework").select(HW_COLS).eq("academic_year_id", opts.yearId);
+  let q = db.schema("acad" as never).from("homework" as never).select(HW_COLS).eq("academic_year_id", opts.yearId);
   if (opts.sectionIds) q = q.in("section_id", opts.sectionIds);
   if (opts.subjectId) q = q.eq("subject_id", opts.subjectId);
   const { data, error } = await q
@@ -83,7 +83,7 @@ export async function listHomework(opts: {
 
 export async function getHomework(id: number): Promise<HomeworkRow | null> {
   const db = await untyped();
-  const { data, error } = await db.from("homework").select(HW_COLS).eq("id", id).maybeSingle();
+  const { data, error } = await db.schema("acad" as never).from("homework" as never).select(HW_COLS).eq("id", id).maybeSingle();
   if (error || !data) return null;
   return toHomework(data as HomeworkRow);
 }
@@ -115,7 +115,7 @@ export async function getSectionSizes(yearId: number): Promise<Map<number, numbe
 // Every submission for one homework (teacher / principal view).
 export async function getHomeworkSubmissions(homeworkId: number): Promise<SubmissionRow[]> {
   const db = await untyped();
-  const { data, error } = await db.from("homework_submission").select(SUB_COLS).eq("homework_id", homeworkId);
+  const { data, error } = await db.schema("acad" as never).from("homework_submission" as never).select(SUB_COLS).eq("homework_id", homeworkId);
   if (error) throw new Error(error.message);
   return ((data ?? []) as SubmissionRow[]).map(toSubmission);
 }
@@ -125,7 +125,7 @@ export async function getStudentSubmissions(studentId: number, homeworkIds: numb
   const out = new Map<number, SubmissionRow>();
   if (!homeworkIds.length) return out;
   const db = await untyped();
-  const { data, error } = await db.from("homework_submission").select(SUB_COLS)
+  const { data, error } = await db.schema("acad" as never).from("homework_submission" as never).select(SUB_COLS)
     .eq("student_id", studentId).in("homework_id", homeworkIds);
   if (error) throw new Error(error.message);
   for (const r of (data ?? []) as SubmissionRow[]) out.set(r.homework_id, toSubmission(r));
