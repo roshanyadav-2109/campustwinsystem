@@ -127,10 +127,10 @@ async function Overview({ schoolId }: { schoolId: number }) {
 
 async function Activity({ who, what }: { who?: string; what?: string }) {
   const supabase = await createClient();
-  let q = supabase.from("audit_log" as never).select("at, actor_name, action, entity, label, fields").order("at", { ascending: false }).limit(300);
+  let q = supabase.schema("audit" as never).from("audit_log" as never).select("at, actor_name, action, entity, label, fields").order("at", { ascending: false }).limit(300);
   if (who) q = q.eq("actor_name", who);
   if (what) q = q.eq("entity", what);
-  const [{ data }, { data: facets }] = await Promise.all([q, supabase.from("audit_log" as never).select("actor_name, entity").order("at", { ascending: false }).limit(2000)]);
+  const [{ data }, { data: facets }] = await Promise.all([q, supabase.schema("audit" as never).from("audit_log" as never).select("actor_name, entity").order("at", { ascending: false }).limit(2000)]);
   const rows = (data ?? []) as { at: string; actor_name: string; action: string; entity: string; label: string | null; fields: string[] }[];
   const fx = (facets ?? []) as { actor_name: string; entity: string }[];
   const people = [...new Set(fx.map((f) => f.actor_name))].sort();
