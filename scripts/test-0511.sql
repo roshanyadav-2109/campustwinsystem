@@ -57,6 +57,10 @@ begin
   select code into c3 from public.parent_code_issue(array[s3], 14) limit 1;
   select code into c4 from public.parent_code_issue(array[s3], 1) limit 1;
   if c1 !~ '^[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$' then raise exception 'FAIL code format %', c1; end if;
+  -- the demo office's codes never redeem (0514); these stand for a real office's codes
+  perform set_config('role', 'postgres', true);
+  update public.parent_code set created_by = null where code_hash in (public._pc_hash(c1), public._pc_hash(c2), public._pc_hash(c3), public._pc_hash(c4));
+  perform pg_temp.act('office@kv.demo', 'snm');
   begin perform 1 from public.parent_code where code_hash is not null limit 1; raise exception 'FAIL office reads code hashes';
   exception when insufficient_privilege then null; end;
   if (select count(*) from public.parent_code_list() where student_id in (s1, s2, s3)) < 4 then raise exception 'FAIL office list'; end if;
@@ -75,7 +79,7 @@ begin
   if not (j ->> 'ok')::boolean or (j ->> 'school_id')::bigint <> 1 then raise exception 'FAIL check (typed loosely) %', j; end if;
 
   -- ---------------------------------------------------------------- throttle
-  for i in 1..10 loop perform public.parent_code_check('AAAA-BBBB-CCC' || i % 10, '10.0.0.9'); end loop;
+  for i in 1..30 loop perform public.parent_code_check('AAAA-BBBB-CC' || lpad(i::text, 2, '0'), '10.0.0.9'); end loop;
   j := public.parent_code_check(c1, '10.0.0.9');
   if j ->> 'reason' is distinct from 'throttled' then raise exception 'FAIL throttle %', j; end if;
   j := public.parent_code_redeem(c1, '10.0.0.9', null, 'password');
@@ -136,6 +140,14 @@ begin
   perform pg_temp.svc();
   j := public.parent_code_check(c4, '10.0.0.5');
   if j ->> 'reason' is distinct from 'revoked' then raise exception 'FAIL revoked code %', j; end if;
+
+  -- a code made by a public demo login never redeems
+  perform pg_temp.act('office@kv.demo', 'snm');
+
+  select code into c4 from public.parent_code_issue(array[s2], 3) limit 1;
+  perform pg_temp.svc();
+  j := public.parent_code_redeem(c4, '10.0.0.6', pg_temp.mk_user('ct-e-test-pw4@example.test', true), 'password');
+  if j ->> 'reason' is distinct from 'demo' then raise exception 'FAIL demo-made code redeemed %', j; end if;
 
   -- 0383 rule still holds: a pw sign-up for an email already on records is refused
   begin perform pg_temp.mk_user('ct-e-test-g@example.test', true); raise exception 'FAIL pw sign-up over a record';

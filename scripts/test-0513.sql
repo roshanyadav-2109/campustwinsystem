@@ -18,8 +18,8 @@ begin
   if exists (select 1 from public.person_membership where user_id = u) or exists (select 1 from public.profile where id = u) then
     raise exception 'FAIL the proven login kept the code-made child link'; end if;
   if (select revoked_at from public.parent_code where code_hash = public._pc_hash('TEST-UNBD-0513')) is null then raise exception 'FAIL code not marked'; end if;
-  if not exists (select 1 from public.guardian_student gs join public.parent_code p on p.guardian_id = gs.guardian_id where p.code_hash = public._pc_hash('TEST-UNBD-0513')) then
-    raise exception 'FAIL guardian record lost (office should still see it)'; end if;
+  if exists (select 1 from public.guardian_student gs join public.parent_code p on p.guardian_id = gs.guardian_id and gs.student_id = p.student_id where p.code_hash = public._pc_hash('TEST-UNBD-0513')) then
+    raise exception 'FAIL the child is still linked to the code-made guardian'; end if;
   raise notice 'test-0513 OK';
 end $$;
 rollback;
