@@ -223,6 +223,8 @@ begin
   -- ---------------------------------------------------------------- exam-cell online exam
   perform pg_temp.su();
   insert into exam.exam_session (school_id, academic_year_id, name, term, assessment_type_id) values (14, 12, 'CT-D End Semester', 1, (select id from exam.assessment_type where school_id = 14 and code = 'annual' limit 1)) returning id into v_sess;
+  -- demo timetables may hold a paper for this class today: move them to a far-past day (same times, so they still don't clash with each other)
+  update exam.exam_paper set exam_date = date '1999-01-04' where class_id = (select class_id from public.section where id = 151) and exam_date = current_date;
   insert into exam.exam_paper (school_id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks) values (14, v_sess, (select class_id from public.section where id = 151), 93, current_date, '00:00', '23:59', 50)
     returning id into v_paper;
   perform pg_temp.act('professor@westbridge.kv.demo', 'westbridge-north');

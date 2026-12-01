@@ -22,7 +22,8 @@ begin
   -- 1. the trail and the write guard on EVERY plc table with org_id (the trail and access log themselves excepted)
   select string_agg(c.relname, ', ') into missing from pg_class c
   where c.relnamespace = 'plc'::regnamespace and c.relkind in ('r', 'p') and not c.relispartition
-    and c.relname not in ('audit_event', 'access_event') and c.relname not like 'audit_event\_%'
+    -- system-written logs and queues are not audited row by row (0412: notification, outbox, api_key_use, webhook_delivery); demo bookkeeping (0401)
+    and c.relname not in ('audit_event', 'access_event', 'notification', 'outbox', 'api_key_use', 'webhook_delivery', 'demo_site') and c.relname not like 'audit_event\_%'
     and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'org_id' and not a.attisdropped)
     and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and not g.tgisinternal and g.tgname = 'audit_change');
   if missing is not null then raise exception 'FAIL 1: no audit trigger on plc table(s): %', missing; end if;
@@ -117,15 +118,18 @@ begin
   -- 5. access log: office logs; a stranger is ignored; repeated views within 10 minutes once
   perform set_config('request.jwt.claims', json_build_object('sub', uc, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  perform plc.log_access(o1, 'reveal_contact', 'student:1', 'Sample');
-  perform plc.log_access(o1, 'reveal_contact', 'student:1', 'Sample');
-  perform plc.log_access(o1, 'export', 'students:all', 'Export');
+  -- since 0446 people log through plc.log_access_app (view/download/export/print); plc.log_access is server-only
+  begin perform plc.log_access(o1, 'view', 'student:1', 'Sample'); raise exception 'FAIL 5: a user called the server-only log_access';
+  exception when insufficient_privilege then null; end;
+  perform plc.log_access_app(o1, 'view', 'student:1', 'Sample');
+  perform plc.log_access_app(o1, 'view', 'student:1', 'Sample');
+  perform plc.log_access_app(o1, 'export', 'students:all', 'Export');
   begin insert into plc.access_event (org_id, action, entity) values (o1, 'view', 'x'); raise exception 'FAIL 5: direct insert';
   exception when insufficient_privilege then null; end;
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', ux, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  perform plc.log_access(o1, 'view', 'student:1', 'Sample');
+  perform plc.log_access_app(o1, 'view', 'student:1', 'Sample');
   reset role;
   if (select count(*) from plc.access_event where org_id = o1) <> 2 then raise exception 'FAIL 5: access log rows %', (select count(*) from plc.access_event where org_id = o1); end if;
   if (select actor_kind from plc.access_event where org_id = o1 limit 1) <> 'staff' then raise exception 'FAIL 5: actor kind'; end if;
@@ -149,8 +153,8 @@ begin
   update core.subscription set trial_ends_at = now() - interval '1 day' where org_id = o1 and product_code = 'placement';
   perform set_config('plc.wok', '', true);
   perform set_config('request.jwt.claims', json_build_object('sub', uh, 'role', 'authenticated')::text, true);
+  if plc.writable(o1) then raise exception 'FAIL 7: still writable'; end if;   -- server-only since 0446, so checked before the role switch
   set local role authenticated;
-  if plc.writable(o1) then raise exception 'FAIL 7: still writable'; end if;
   begin perform plc.save_settings(o1, '{"display_name":"after"}'); raise exception 'FAIL 7: write after trial';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   if plc.role(o1) <> 'tpo_head' then raise exception 'FAIL 7: cannot read after trial'; end if;

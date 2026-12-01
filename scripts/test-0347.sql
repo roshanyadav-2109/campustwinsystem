@@ -109,7 +109,9 @@ begin
   if missing is not null then raise exception 'FAIL 5: no audit trigger on %', missing; end if;
   select string_agg(c.relname, ', ') into missing from pg_class c
   where c.relnamespace = 'desk'::regnamespace and c.relkind = 'r' and not c.relispartition
-    and c.relname not in ('audit_event', 'access_event', 'billing_event', 'invoice', 'signup_intent', 'demo_site') and c.relname not like 'audit_event\_%'
+    -- 0356: system-written counters and queues (api_key_use, webhook_delivery, article_stat, article_vote) and the import staging rows stay writable in every plan state
+    and c.relname not in ('audit_event', 'access_event', 'billing_event', 'invoice', 'signup_intent', 'demo_site',
+                          'api_key_use', 'webhook_delivery', 'article_stat', 'article_vote', 'import_batch', 'import_row') and c.relname not like 'audit_event\_%'
     and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'org_id' and not a.attisdropped)
     and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and not g.tgisinternal and g.tgname = 'write_guard');
   if missing is not null then raise exception 'FAIL 5: no write guard on %', missing; end if;

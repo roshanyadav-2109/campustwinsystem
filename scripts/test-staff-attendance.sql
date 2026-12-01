@@ -1,4 +1,5 @@
--- Self-test for 0110 on Greenfield (8). Rolled back.
+-- Self-test for 0110 on Greenfield (8), as changed by 0248: the staff register moved to Eternity HR and is closed to app users;
+-- the student card scan stays. Rolled back. On a Sunday the scan marks nothing, so the marking checks are skipped.
 begin;
 do $$ declare of uuid := gen_random_uuid(); te uuid := gen_random_uuid(); pa uuid := gen_random_uuid(); v_staff bigint; v_teacher bigint; v_g bigint;
   v_kid bigint; v_tok text; v_other_tok text; r record; ok boolean; c int; v_today date := (now() at time zone 'Asia/Kolkata')::date;
@@ -22,15 +23,16 @@ begin
   select guardian_id into v_g from public.guardian_student where student_id = v_kid limit 1;
   insert into public.profile (id, role, full_name, school_id, guardian_id) values (pa, 'guardian', 'QA SA Parent', 8, v_g);
 
+  -- a holiday today would make the scan mark nothing: clear it inside this rolled-back test
+  delete from public.event where school_id = 8 and event_type = 'holiday' and v_today between start_date and coalesce(end_date, start_date);
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  -- the register lists staff; marking and the month totals
-  select count(*) into c from public.staff_attendance_register(v_today);
-  if c < 2 then raise exception 'FAIL register lists % staff', c; end if;
-  insert into public.staff_attendance (staff_id, on_date, status, in_time) values (v_teacher, v_today, 'late', '09:20');
-  ok := false; begin insert into public.staff_attendance (staff_id, on_date, status) values (v_teacher, v_today + 1, 'present'); exception when others then ok := sqlerrm like '%future%'; end;
-  if not ok then raise exception 'FAIL future attendance'; end if;
-  if (select late from public.staff_attendance_month(v_today) where staff_id = v_teacher) <> 1 then raise exception 'FAIL month totals'; end if;
+  -- 0248: the staff register is HR's now; the office can neither read nor mark it here
+  ok := false; begin perform public.staff_attendance_register(v_today); exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'FAIL the office still reads the staff register'; end if;
+  ok := false; begin insert into public.staff_attendance (staff_id, on_date, status) values (v_teacher, v_today, 'present'); exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'FAIL the office still marks staff attendance'; end if;
+  if extract(isodow from v_today) <> 7 then
   -- gate scan: present, then a second scan changes nothing
   select * into r from public.scan_student_card('https://verify.campustwin.org/verify/' || v_tok);
   if not r.ok or r.status <> 'present' then raise exception 'FAIL scan: %', r; end if;
@@ -50,6 +52,7 @@ begin
   end if;
   select * into r from public.scan_student_card('hello');
   if r.ok then raise exception 'FAIL junk accepted'; end if;
+  end if;
   reset role;
   -- a revoked card is refused
   update public.id_card set status = 'revoked', revoke_reason = 'QA' where verify_token = v_tok;
@@ -61,12 +64,10 @@ begin
   -- a teacher sees only their own attendance and cannot mark or scan
   perform set_config('request.jwt.claims', json_build_object('sub', te, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  if (select count(*) from public.staff_attendance) <> 1 then raise exception 'FAIL teacher sees others'; end if;
-  ok := false; begin insert into public.staff_attendance (staff_id, on_date, status) values (v_staff, v_today, 'present'); exception when others then ok := true; end;
-  if not ok then raise exception 'FAIL teacher marked staff attendance'; end if;
+  ok := false; begin perform count(*) from public.staff_attendance; exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'FAIL teacher reads staff attendance'; end if;
   ok := false; begin perform public.scan_student_card(v_tok); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL teacher scanned a card'; end if;
-  if (select count(*) from public.staff_attendance_register(v_today)) <> 0 then raise exception 'FAIL teacher reads the register'; end if;
   reset role;
   -- a parent cannot scan
   perform set_config('request.jwt.claims', json_build_object('sub', pa, 'role', 'authenticated')::text, true);

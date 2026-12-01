@@ -11,7 +11,7 @@ begin
   select st.id into k5 from public.student st where st.school_id = 11 and st.status = 'active' and not exists (select 1 from public.profile p where p.student_id = st.id) order by st.id limit 1;
   if k1 is null or k2 is null or k5 is null then raise exception 'FAIL sample people missing'; end if;
   insert into auth.users (id, email, aud, role) select x, 'qa-talk2-' || x || '@example.com', 'authenticated', 'authenticated' from unnest(array[su1, su2, su5, ou, tu]) x;
-  insert into public.staff (school_id, full_name, email, role) values (14, 'QA Talk2 North Office', 'qa-talk2-o@example.com', 'office') returning id into v_o;
+  insert into public.staff (school_id, full_name, email, role) values (14, 'QA Talk2 North Office', 'qa-talk2-o@example.com', 'principal') returning id into v_o;
   insert into public.staff (school_id, full_name, email, role) values (15, 'Qzx Talk2 City Teacher', 'qa-talk2-t@example.com', 'subject_teacher') returning id into v_t;
   insert into public.profile (id, role, full_name, school_id, student_id) values (su1, 'student', 'QA2 T1', 14, k1), (su2, 'student', 'QA2 T2', 15, k2), (su5, 'student', 'QA2 T5', 11, k5);
   insert into public.profile (id, role, full_name, school_id, staff_id) values (ou, 'staff', 'QA Talk2 North Office', 14, v_o), (tu, 'staff', 'Qzx Talk2 City Teacher', 15, v_t);

@@ -100,10 +100,11 @@ begin
   if not ok then raise exception 'FAIL another institution attached a file'; end if;
   reset role;
 
-  -- office changes the policy: photos on, Drive chosen
+  -- office changes the file rules: photos on. Where files are kept is the head's choice since 0262 (the office only where
+  -- there is no head), and Meridian has one, so the storage stays as it is
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  perform public.file_policy_set('google_drive', '{"image":{"on":true,"mb":5}}'::jsonb, 3, true, true);
-  if (public.file_policy_get() -> 'kinds' -> 'image' ->> 'on')::boolean is not true or public.file_policy_get() ->> 'storage' <> 'google_drive' then
+  perform public.file_policy_set('campustwin', '{"image":{"on":true,"mb":5}}'::jsonb, 3, true, true);
+  if (public.file_policy_get() -> 'kinds' -> 'image' ->> 'on')::boolean is not true or public.file_policy_get() ->> 'storage' <> 'campustwin' then
     raise exception 'FAIL policy not saved: %', public.file_policy_get();
   end if;
   reset role;

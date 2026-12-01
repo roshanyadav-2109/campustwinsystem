@@ -22,8 +22,8 @@ begin
   insert into auth.users (id, email, aud, role) select x, 'qa-talk-' || x || '@example.com', 'authenticated', 'authenticated'
     from unnest(array[su1, su2, su3, su4, tu, ou, cu, au, su5, mo]) x;
   insert into public.staff (school_id, full_name, email, role) values (15, 'QA Talk Teacher', 'qa-talk-t@example.com', 'subject_teacher') returning id into v_t;
-  insert into public.staff (school_id, full_name, email, role) values (14, 'QA Talk North Office', 'qa-talk-o@example.com', 'office') returning id into v_o;
-  insert into public.staff (school_id, full_name, email, role) values (11, 'QA Talk MIT Office', 'qa-talk-mo@example.com', 'office') returning id into v_mo;
+  insert into public.staff (school_id, full_name, email, role) values (14, 'QA Talk North Office', 'qa-talk-o@example.com', 'principal') returning id into v_o;
+  insert into public.staff (school_id, full_name, email, role) values (11, 'QA Talk MIT Office', 'qa-talk-mo@example.com', 'principal') returning id into v_mo;
   insert into public.staff (school_id, full_name, email, role) values (14, 'QA Talk Central', 'qa-talk-au@example.com', 'principal') returning id into v_au;
   insert into public.profile (id, role, full_name, school_id, student_id) values (su1, 'student', 'QA T1', 14, k1), (su2, 'student', 'QA T2', 15, k2), (su3, 'student', 'QA T3', 8, k3), (su5, 'student', 'QA T5', 11, k5);
   if k4 is not null then insert into public.profile (id, role, full_name, school_id, student_id) values (su4, 'student', 'QA T4', 52, k4); end if;
@@ -31,6 +31,17 @@ begin
   insert into public.profile (id, role, full_name, school_id, staff_id, university_id) values (au, 'staff', 'QA Talk Central', 14, v_au, 2);
   insert into public.profile (id, role, full_name, school_id, guardian_id) values (cu, 'guardian', 'QA College Parent', 11, g11);
 
+  -- since 30 Nov 2026 TALK is for students and academic staff only: the campus "office" users of this test are the
+  -- campus principals (they moderate their campus); a real office clerk is refused
+  declare xo uuid := gen_random_uuid(); v_xo bigint; begin
+    insert into auth.users (id, email, aud, role) values (xo, 'qa-talk-xo@example.com', 'authenticated', 'authenticated');
+    insert into public.staff (school_id, full_name, email, role) values (14, 'QA Talk Clerk', 'qa-talk-xo@example.com', 'office') returning id into v_xo;
+    insert into public.profile (id, role, full_name, school_id, staff_id) values (xo, 'staff', 'QA Talk Clerk', 14, v_xo);
+    perform set_config('request.jwt.claims', json_build_object('sub', xo, 'role', 'authenticated')::text, true); set local role authenticated;
+    begin perform count(*) from public.talk_threads(); raise exception 'FAIL an office clerk reads TALK';
+    exception when others then if sqlerrm like 'FAIL%' then raise; end if; if sqlerrm not like '%students and academic staff%' then raise; end if; end;
+    reset role;
+  end;
   -- names: one TALK per university, its own per standalone college, none for schools
   select id into v_wb from talk.talk_space where university_id = 2;
   select id into v_mit from talk.talk_space where school_id = 11;
@@ -80,7 +91,9 @@ begin
   perform public.talk_flag(th, null, 'QA testing a report');
   reset role;
   if not exists (select 1 from comms.notification n where n.event_key = 'talk_reply' and n.student_id = k1) then raise exception 'FAIL the follower was not told of the reply'; end if;
-  if not exists (select 1 from comms.notification n where n.event_key = 'talk_flag' and n.staff_id = v_o) then raise exception 'FAIL the campus office was not told of the report'; end if;
+  -- talk_flag tells the first five principals / office staff of the writer's campus (demo data may already fill those five)
+  if not exists (select 1 from comms.notification n join public.staff st on st.id = n.staff_id
+                 where n.event_key = 'talk_flag' and n.school_id = 14 and st.school_id = 14 and st.role in ('principal', 'office')) then raise exception 'FAIL the campus office was not told of the report'; end if;
   if (select upvotes from talk.talk_thread where id = th2) <> 1 then raise exception 'FAIL upvote count'; end if;
 
   -- the writer accepts the answer

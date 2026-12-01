@@ -53,7 +53,9 @@ begin
 
   -- every alum table with an org_id still has its audit trigger (the demo tables included)
   if exists (select 1 from pg_class c where c.relnamespace = 'alum'::regnamespace and c.relkind = 'r' and not c.relispartition
-       and c.relname not in ('audit_event', 'access_event', 'series', 'billing_event', 'signup_intent', 'demo_site') and c.relname not like 'audit_event\_%'
+       -- never in the trail by design: private chat and anonymous survey answers (0370), secret ballots (0379), system logs (0372)
+       and c.relname not in ('audit_event', 'access_event', 'series', 'billing_event', 'signup_intent', 'demo_site',
+                             'chat_message', 'chat_report', 'survey_response', 'election_ballot', 'api_key_use', 'webhook_delivery') and c.relname not like 'audit_event\_%'
        and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'org_id' and not a.attisdropped)
        and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and not g.tgisinternal and g.tgname = 'audit_change')) then
     raise exception 'FAIL 5: a table has no audit trigger';

@@ -26,7 +26,9 @@ begin
   insert into public.staff (school_id, full_name, email, role) values (8, 'QA Sub Office', 'qa-sub-office@example.com', 'office') returning id into v_off;
   insert into public.profile (id, role, full_name, school_id, staff_id) values (of, 'staff', 'QA Sub Office', 8, v_off);
   insert into public.profile (id, role, full_name, school_id, staff_id) values (te, 'staff', 'QA Teacher C', 8, c);
-  insert into public.staff_attendance (school_id, staff_id, on_date, status) values (8, a, d, 'absent');
+  -- since 0248 a teacher is away only on approved leave (the staff register moved to Eternity HR)
+  insert into public.staff_leave (school_id, staff_id, academic_year_id, leave_type_id, from_date, to_date, days, reason, status)
+    values (8, a, v_year, (select id from public.staff_leave_type where school_id = 8 order by id limit 1), d, d, 1, 'QA away', 'approved');
 
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true);
   set local role authenticated;

@@ -9,6 +9,10 @@ do $$ declare u uuid := gen_random_uuid(); ou uuid := gen_random_uuid(); su uuid
   v_coe bigint; v_of bigint; v_t bigint; v_x bigint; v_sem bigint := 9; v_old_year bigint; v_old bigint; v_type bigint; v_sec2 bigint;
   k bigint; c101 bigint; v_sub101 bigint; v_batch bigint; v_sch bigint; v_rec record; ok boolean; t text; n int; v_cr exam.course_result; v_inv bigint; v_reg bigint; v_subj54 bigint;
 begin
+  -- keep the semester around today (it may have ended since the demo data was made); rolled back
+  update public.semester set ends_on = greatest(ends_on, (now() at time zone 'Asia/Kolkata')::date + 1) where id = v_sem;
+  update public.semester set starts_on = greatest(starts_on, (now() at time zone 'Asia/Kolkata')::date + 2), ends_on = greatest(ends_on, (now() at time zone 'Asia/Kolkata')::date + 120)
+   where school_id = 11 and id <> v_sem and academic_year_id = (select academic_year_id from public.semester where id = v_sem) and starts_on > (select starts_on from public.semester where id = v_sem);
   select course_id into c101 from acad.programme_course where id = 121;
   select id into v_sub101 from public.subject where course_id = c101 and school_id = 11 order by id limit 1;
   select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
@@ -86,7 +90,7 @@ begin
   end loop;
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  ok := false; begin perform public.mark_backlog_lecture(v_batch, current_date + 1, '18:30', '{}'); exception when others then ok := sqlerrm like '%future%'; end;
+  ok := false; begin perform public.mark_backlog_lecture(v_batch, (now() at time zone 'Asia/Kolkata')::date + 1, '18:30', '{}'); exception when others then ok := sqlerrm like '%future%'; end;
   if not ok then raise exception 'FAIL marked a future day'; end if;
   reset role;
 

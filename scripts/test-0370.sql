@@ -155,7 +155,7 @@ begin
   q3 := alum.survey_question_save(o1, sa, null, 3, 'multi', 'Pick', '["a","b","c"]', false);
   perform alum.survey_publish(o1, sa);
   reset role;
-  select count(*) into n from alum.notification where kind = 'survey'; if n <> 12 then raise exception 'FAIL 5: survey notified % (want 12)', n; end if;
+  select count(*) into n from alum.notification where org_id = o1 and kind = 'survey'; if n <> 12 then raise exception 'FAIL 5: survey notified % (want 12)', n; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true); set local role authenticated;
   perform alum.survey_respond(o1, sa, jsonb_build_object(q1::text, 4, q2::text, 'fine', q3::text, '["a","c"]'::jsonb));
   begin perform alum.survey_respond(o1, sa, jsonb_build_object(q1::text, 4)); raise exception 'FAIL 5: answered twice'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;

@@ -9,7 +9,7 @@
 begin;
 do $$ declare iu uuid := gen_random_uuid(); tu uuid := gen_random_uuid(); xu uuid := gen_random_uuid(); lu uuid := gen_random_uuid(); gu uuid := gen_random_uuid(); su uuid := gen_random_uuid();
   v_i bigint; v_t bigint; v_x bigint; v_l bigint; v_g bigint; v_year bigint; v_course bigint := 125; v_prog bigint := 25; v_subj bigint := 53; v_sec bigint := 127;
-  v_type bigint; v_a bigint; v_co1 bigint; v_co2 bigint; v_po bigint; v_q1 bigint; v_q2 bigint; v_rub bigint; v_r1 bigint; v_ce bigint; v_al bigint; v_em bigint;
+  v_type bigint; v_a bigint; v_co1 bigint; v_co2 bigint; v_po bigint; v_q1 bigint; v_q2 bigint; v_rub bigint; v_r1 bigint; v_ce bigint; v_al bigint; v_em bigint; v_al0 int;
   v_stu bigint[]; v_link text; v_inv text; v_items jsonb; ok boolean; n int; r jsonb; rec record; v_act bigint; msg text;
 begin
   select id into v_year from public.academic_year where school_id = 11 and is_current;
@@ -177,6 +177,8 @@ begin
   if not ok then raise exception 'FAIL import with an unknown question'; end if;
   select * into rec from public.obe_survey_results(v_ce) where co_id = v_co2;
   if rec.answers <> 3 or rec.average <> 4 or rec.level <> 2.4 or rec.spread <> array[0, 0, 1, 1, 1] then raise exception 'FAIL survey results: %', row_to_json(rec); end if;
+  -- Meridian's demo data already holds alumni answers: count only the ones this test adds
+  v_al0 := coalesce((public.obe_summary() -> 'surveys' -> 'alumni' ->> 'answers')::int, 0);
   v_al := public.obe_save_survey(null, jsonb_build_object('kind', 'alumni', 'programme_id', v_prog, 'title', 'QA alumni survey'));
   v_link := public.obe_survey_status(v_al, 'open');
   if v_link is null or v_link !~ '^[a-f0-9]{56}$' then raise exception 'FAIL no public link: %', v_link; end if;
@@ -219,7 +221,7 @@ begin
   if not exists (select 1 from public.obe_programme_matrix(v_prog) where po_id = v_po and course_id = v_course and strength = 2) then raise exception 'FAIL course-PO matrix'; end if;
   if (select count(*) from public.obe_programme_cos(v_prog) where co_id in (v_co1, v_co2)) <> 2 then raise exception 'FAIL programme CO table'; end if;
   r := public.obe_summary();
-  if r is null or (r ->> 'tests_with_questions')::int < 1 or (r ->> 'rubrics')::int < 1 or (r -> 'surveys' -> 'alumni' ->> 'answers')::int <> 2 then raise exception 'FAIL summary: %', left(r::text, 300); end if;
+  if r is null or (r ->> 'tests_with_questions')::int < 1 or (r ->> 'rubrics')::int < 1 or (r -> 'surveys' -> 'alumni' ->> 'answers')::int <> v_al0 + 2 then raise exception 'FAIL summary: %', left(r::text, 300); end if;
   if (select count(*) from public.obe_surveys() where id in (v_ce, v_al)) <> 2 then raise exception 'FAIL survey list'; end if;
   if (select answered from public.obe_surveys() where id = v_ce) <> 1 then raise exception 'FAIL answered count'; end if;
   -- the IQAC plans and closes a PO action

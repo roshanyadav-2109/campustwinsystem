@@ -603,4 +603,5 @@ grant execute on function hr.save_form(bigint, jsonb, text, jsonb), hr.publish_f
 revoke all on function hr.public_form(text, bigint), hr.public_short(text), hr.public_apply_abort(bigint), hr._short_code() from public, anon, authenticated;
 grant execute on function hr.public_form(text, bigint), hr.public_short(text), hr.public_apply_abort(bigint) to service_role;
 
+commit;
 notify pgrst, 'reload schema';

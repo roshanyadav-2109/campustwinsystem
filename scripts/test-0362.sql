@@ -102,13 +102,15 @@ begin
   -- every desk table with an org_id has its trail trigger, and its write guard unless it is bookkeeping
   select string_agg(c.relname, ', ') into missing from pg_class c
   where c.relnamespace = 'alum'::regnamespace and c.relkind = 'r' and not c.relispartition
-    and c.relname not in ('audit_event', 'access_event', 'series') and c.relname not like 'audit_event\_%'
+    -- never in the trail by design: private chat (0370), anonymous survey answers (0370), secret ballots (0379), system logs (0372)
+    and c.relname not in ('audit_event', 'access_event', 'series', 'chat_message', 'chat_report', 'survey_response', 'election_ballot', 'api_key_use', 'webhook_delivery') and c.relname not like 'audit_event\_%'
     and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'org_id' and not a.attisdropped)
     and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and not g.tgisinternal and g.tgname = 'audit_change');
   if missing is not null then raise exception 'FAIL 5: no audit trigger on %', missing; end if;
   select string_agg(c.relname, ', ') into missing from pg_class c
   where c.relnamespace = 'alum'::regnamespace and c.relkind = 'r' and not c.relispartition
-    and c.relname not in ('audit_event', 'access_event', 'billing_event', 'invoice', 'signup_intent', 'demo_site') and c.relname not like 'audit_event\_%'
+    -- 0372: system-written logs stay writable in every plan state
+    and c.relname not in ('audit_event', 'access_event', 'billing_event', 'invoice', 'signup_intent', 'demo_site', 'api_key_use', 'webhook_delivery') and c.relname not like 'audit_event\_%'
     and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'org_id' and not a.attisdropped)
     and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and not g.tgisinternal and g.tgname = 'write_guard');
   if missing is not null then raise exception 'FAIL 5: no write guard on %', missing; end if;

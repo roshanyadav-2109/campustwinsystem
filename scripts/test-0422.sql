@@ -68,10 +68,11 @@ begin
     raise exception 'FAIL M1 cancelled bill was remade'; end if;
 
   ---------------------------------------------------------------- D-H1: no self-approval; decided_by from the session
+  -- leave_at = now(): the scan below accepts a pass from an hour before leave_at on the same IST day, so the test must not depend on the hour
   insert into ops.ops_unit (school_id, kind, name) values (v_school, 'gate', 'QA Gate') returning id into g;
   insert into ops.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (v_school, g, ga.s, 'staff'), (v_school, g, gb.s, 'staff');
   perform pg_temp.act_as(ga.u, 'qa-opsg-h-ga@example.com', v_slug); set local role authenticated;
-  insert into ops.gate_pass (student_id, reason, pickup_name, leave_at, ops_unit_id, requested_by) values (v_stu, 'QA dentist', 'QA Father', now() + interval '2 hours', g, ga.u) returning id into v_pass;
+  insert into ops.gate_pass (student_id, reason, pickup_name, leave_at, ops_unit_id, requested_by) values (v_stu, 'QA dentist', 'QA Father', now(), g, ga.u) returning id into v_pass;
   begin update ops.gate_pass set status = 'approved' where id = v_pass; raise exception 'FAIL D-H1 gate staff approved own pass';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;

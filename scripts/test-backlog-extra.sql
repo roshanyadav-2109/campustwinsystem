@@ -12,6 +12,10 @@ do $$ declare ou uuid := gen_random_uuid(); su uuid := gen_random_uuid(); tu uui
   k bigint; k2 bigint; pc1 bigint := 121; pc2 bigint; pc3 bigint; c1 bigint; c2 bigint; c3 bigint; b1 bigint; b2 bigint; v_sess bigint; v_paper bigint; v_cls bigint; v_sub3 bigint;
   v_row acad.course_registration; ok boolean; t text; n0 int; n1 int;
 begin
+  -- keep the semester around today (it may have ended since the demo data was made); rolled back
+  update public.semester set ends_on = greatest(ends_on, (now() at time zone 'Asia/Kolkata')::date + 1) where id = v_sem;
+  update public.semester set starts_on = greatest(starts_on, (now() at time zone 'Asia/Kolkata')::date + 2), ends_on = greatest(ends_on, (now() at time zone 'Asia/Kolkata')::date + 120)
+   where school_id = 11 and id <> v_sem and academic_year_id = (select academic_year_id from public.semester where id = v_sem) and starts_on > (select starts_on from public.semester where id = v_sem);
   select course_id, programme_id, semester_no into c1, v_prog, v_no from acad.programme_course where id = pc1;
   select id, course_id into pc2, c2 from acad.programme_course where programme_id = v_prog and semester_no = v_no and id <> pc1 and elective_group is null
     and exists (select 1 from public.subject sb where sb.course_id = programme_course.course_id and sb.school_id = 11) order by id limit 1;

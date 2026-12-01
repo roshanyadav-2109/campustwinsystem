@@ -7,6 +7,10 @@ do $$ declare ou uuid := gen_random_uuid(); tu uuid := gen_random_uuid(); p1u uu
   v_of bigint; v_t bigint; v_p1 bigint; v_p2 bigint; v_sec bigint; v_sub bigint; v_year bigint; v_roster bigint[]; v_b1 bigint[]; v_b2 bigint[]; v_stu bigint; n int; v_corr bigint; v_leave bigint;
   v_today date := (now() at time zone 'Asia/Kolkata')::date; v_held int; v_parts int; v_key text;
 begin
+  -- keep the current semester around today (it may have ended since the demo data was made); rolled back
+  update public.semester x set starts_on = greatest(x.starts_on, v_today + 2), ends_on = greatest(x.ends_on, v_today + 120)
+   from public.semester c where c.school_id = 11 and c.is_current and x.school_id = 11 and x.id <> c.id and x.academic_year_id = c.academic_year_id and x.starts_on > c.starts_on;
+  update public.semester set ends_on = greatest(ends_on, v_today + 1) where school_id = 11 and is_current;
   select academic_year_id into v_year from public.semester where school_id = 11 and is_current;
   select e.section_id into v_sec from public.student_enrollment e join public.section s on s.id = e.section_id
    where s.school_id = 11 and e.academic_year_id = v_year and e.status = 'active' group by e.section_id having count(*) >= 4 limit 1;

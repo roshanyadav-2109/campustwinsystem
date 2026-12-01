@@ -45,20 +45,22 @@ begin
   insert into public.profile (id, role, full_name, school_id, staff_id) values (ou, 'staff', 'QA Office', 11, v_of), (cu, 'staff', 'QA Advisor', 11, v_ct);
   insert into public.profile (id, role, full_name, school_id, student_id) values (su, 'student', 'QA Student', 11, v_stu), (s2u, 'student', 'QA Student 2', 11, v_stu2);
 
-  -- prerequisites: B needs QAG0; not callable by users
-  perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  perform public.save_course_prerequisite(cb, c0, 'passed');
-  reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
-  ok := false; begin perform app.prereq_missing(v_stu2, cb); exception when others then ok := true; end;
-  if not ok then raise exception 'FAIL app.prereq_missing callable by a student'; end if;
-  ok := false; begin perform public.register_course(s.id, v_stu, e2); exception when others then ok := sqlerrm like '%needs QAG0%'; end;
-  if not ok then raise exception 'FAIL prerequisite not checked'; end if;
-  reset role;
-  -- the office registers it anyway; the class teacher cannot approve it in the old queue, the office can
+  -- student 1 was registered for B before B had a prerequisite (the old approval queue holds such rows)
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.register_course(s.id, v_stu, e2);
+  -- prerequisites: B needs QAG0; not callable by users
+  perform public.save_course_prerequisite(cb, c0, 'passed');
+  -- since 0470 the office too must give a reason (Override) to register past a prerequisite
+  ok := false; begin perform public.register_course(s.id, v_stu2, e2); exception when others then ok := sqlerrm like '%use Override with the reason%'; end;
+  if not ok then raise exception 'FAIL the office registered past a prerequisite without an override'; end if;
   reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', s2u, 'role', 'authenticated')::text, true); set local role authenticated;
+  ok := false; begin perform app.prereq_missing(v_stu2, cb); exception when others then ok := true; end;
+  if not ok then raise exception 'FAIL app.prereq_missing callable by a student'; end if;
+  ok := false; begin perform public.register_course(s.id, v_stu2, e2); exception when others then ok := sqlerrm like '%needs QAG0%'; end;
+  if not ok then raise exception 'FAIL prerequisite not checked'; end if;
+  reset role;
+  -- the class teacher cannot approve student 1's registration in the old queue, the office can
   select id into v_reg from acad.course_registration where semester_id = s.id and student_id = v_stu and programme_course_id = e2;
   perform set_config('request.jwt.claims', json_build_object('sub', cu, 'role', 'authenticated')::text, true); set local role authenticated;
   if public.approve_registrations(s.id, array[v_reg]) <> 0 then raise exception 'FAIL class teacher approved past a prerequisite'; end if;
