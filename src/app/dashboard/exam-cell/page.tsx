@@ -33,6 +33,7 @@ export default async function ExamCellPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Exam cell" description="Exams this year and their stage, results by semester, and what is waiting." />
+      <p className="text-[13px]"><Link href="/dashboard/exam-cell/online" className="text-[#0F6CBD] hover:underline">Online exams</Link> <span className="text-ink-500">· take timetable papers online, proctored without a camera</span></p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[["Revaluations waiting", o.reval_waiting, "/dashboard/revaluation"], ["Scripts to mark", o.scripts_unmarked, "/dashboard/scripts"], ["Scripts to decode", o.scripts_to_decode, "/dashboard/scripts"], ["Invigilation duties today", o.duties_today, "/dashboard/seating"]].map(([k, v, href]) => (
           <Link key={k as string} href={href as string} className="rounded-sm border border-hair bg-white p-3 hover:bg-panel"><div className="text-[22px] font-semibold tabular">{v as number}</div><div className="text-[12px] text-ink-700">{k}</div></Link>))}

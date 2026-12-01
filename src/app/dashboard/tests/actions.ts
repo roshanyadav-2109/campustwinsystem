@@ -8,12 +8,15 @@ type R<T = undefined> = ({ ok: true; message?: string } & (T extends undefined ?
 const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 160 && !/violates|function|relation|column/.test(e.message))) ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
 const PATH = "/dashboard/tests";
 
-export type Kind = "single" | "multi" | "dropdown" | "truefalse" | "number" | "text" | "short" | "scale" | "grid";
+export type Kind = "single" | "multi" | "dropdown" | "truefalse" | "number" | "text" | "short" | "long" | "file" | "scale" | "grid";
 export type QConfig = { min?: number; max?: number; low?: string; high?: string; rows?: string[] };
-export type QuestionIn = { kind: Kind; prompt: string; options: string[]; answer: unknown; marks: number; negative: number; hint?: string | null; feedback?: string | null; required?: boolean; section_title?: string | null; section_note?: string | null; image_url?: string | null; config?: QConfig };
+export type QuestionIn = { kind: Kind; prompt: string; options: string[]; answer: unknown; marks: number; negative: number; hint?: string | null; feedback?: string | null; required?: boolean; section_title?: string | null; section_note?: string | null; image_url?: string | null; config?: QConfig; pool?: string | null; bank_id?: number | null };
 export type TestIn = { subject_id: number; section_ids: number[]; title: string; instructions: string; opens_at: string; closes_at: string; minutes: number; attempts: number; shuffle: boolean; show_answers: string; questions: QuestionIn[];
   shuffle_options?: boolean; one_per_page?: boolean; no_back?: boolean; access_code?: string | null; max_leaves?: number | null; pass_marks?: number | null; pick_count?: number | null; done_message?: string | null;
-  kind?: "test" | "survey"; anonymous?: boolean; location_mode?: "off" | "record" | "inside"; zone_ids?: number[]; invigilators?: number[] };
+  kind?: "test" | "survey"; anonymous?: boolean; location_mode?: "off" | "record" | "inside"; zone_ids?: number[]; invigilators?: number[];
+  // 0500: pools, proctoring, networks, late entry, results release
+  pool_picks?: Record<string, number>; proctor?: boolean; require_fullscreen?: boolean; allowed_ips?: string[]; late_minutes?: number | null; results_mode?: "instant" | "manual";
+  susp_review?: number; susp_high?: number; susp_end?: number | null };
 
 export async function saveTest(id: number | null, t: TestIn): Promise<R<number>> {
   if (!t.title.trim()) return { ok: false, error: "Give the test a title." };
@@ -41,17 +44,18 @@ export async function publishTest(id: number, publish: boolean): Promise<R> {
 }
 export type TakeQ = { id: number; kind: Kind; prompt: string; options: string[]; order: number[] | null; marks: number; negative: number; hint: string | null; required: boolean; section_title: string | null; section_note: string | null; image_url: string | null; config?: QConfig };
 export type Started = { attempt: number; deadline: string; now?: string; title: string; instructions: string | null; answers: Record<string, unknown>; one_per_page: boolean; no_back: boolean;
-  max_leaves: number | null; leaves: number; pos: number; count?: number; done_message: string | null; total: number; location_mode?: "off" | "record" | "inside"; questions: TakeQ[] };
+  max_leaves: number | null; leaves: number; pos: number; count?: number; done_message: string | null; total: number; location_mode?: "off" | "record" | "inside"; questions: TakeQ[];
+  proctor?: import("@/components/proctor/live").ProctorInfo };
 export type Where = { lat: number; lng: number; acc: number } | null;
-export async function startTest(id: number, code?: string, where?: Where): Promise<R<Started> | { ok: false; error: string; needLocation: true }> {
+export async function startTest(id: number, code?: string, where?: Where, extra?: { ack?: boolean }): Promise<R<Started> | { ok: false; error: string; needLocation: true } | { ok: false; error: string; needAdmit: true }> {
   const h = await headers();
   const ip = h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
   const device = (h.get("user-agent") ?? "").slice(0, 200) || null;
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("start_test" as never, { p_test: id, p_code: code ?? null, p_where: { ...(where ?? {}), ip, device } } as never);
+  const { data, error } = await supabase.rpc("start_test" as never, { p_test: id, p_code: code ?? null, p_where: { ...(where ?? {}), ip, device, ack: !!extra?.ack } } as never);
   if (error) return { ok: false, error: clean(error, "Could not start the test.") };
-  const e = data as { error?: string; need_location?: boolean } | null;
-  if (e?.error) return e.need_location ? { ok: false, error: e.error, needLocation: true } : { ok: false, error: e.error };
+  const e = data as { error?: string; need_location?: boolean; need_admit?: boolean } | null;
+  if (e?.error) return e.need_location ? { ok: false, error: e.error, needLocation: true } : e.need_admit ? { ok: false, error: e.error, needAdmit: true } : { ok: false, error: e.error };
   return { ok: true, data: data as never };
 }
 export async function saveAnswer(attempt: number, question: number, value: unknown): Promise<R> {
@@ -60,7 +64,7 @@ export async function saveAnswer(attempt: number, question: number, value: unkno
   if (error) return { ok: false, error: clean(error, "The answer was not saved.") };
   return { ok: true };
 }
-export async function submitTest(attempt: number): Promise<R<{ score: number; to_mark: number }>> {
+export async function submitTest(attempt: number): Promise<R<{ score: number | null; to_mark: number; held?: boolean }>> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("submit_test" as never, { p_attempt: attempt } as never);
   if (error) return { ok: false, error: clean(error, "Could not submit.") };
@@ -78,7 +82,7 @@ export async function reviewAttempt(attempt: number) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("review_attempt" as never, { p_attempt: attempt } as never);
   if (error) return null;
-  return data as unknown as { score: number | null; to_mark: number; total: number | null; pass_marks: number | null; leaves: number; answers_shown: boolean; questions?: { id: number; kind: string; prompt: string; options: string[]; answer: unknown; marks: number; feedback: string | null; image_url: string | null; given: unknown; got: number | null }[] };
+  return data as unknown as { score: number | null; to_mark: number; total: number | null; pass_marks: number | null; leaves: number; answers_shown: boolean; held?: boolean; questions?: { id: number; kind: string; prompt: string; options: string[]; answer: unknown; marks: number; feedback: string | null; image_url: string | null; given: unknown; got: number | null }[] };
 }
 
 export async function testAdvance(attempt: number, pos: number): Promise<R> {

@@ -6,12 +6,17 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { liveSave, livePing, liveLeave, liveNext } from "@/lib/test-live";
+import { ProctorSettings, rulesFrom, rulesOut, type RulesDraft } from "@/components/proctor/panel";
+import { ProctorNotice, ProctorGuard, FileAnswer, AnswerFileLink, enterFullscreen } from "@/components/proctor/proctor";
+import { proctorPing, isTakenOver, type ProctorInfo } from "@/components/proctor/live";
+import { BankPicker } from "@/components/tests/bank";
+import { admitTest, bankFromTest, type Rules, type BankQ } from "@/app/dashboard/tests/proctor-actions";
 import { saveTest, publishTest, startTest, submitTest, markShort, reviewAttempt, testAdvance, testSummary, copyTest, signTestImage,
   setInvigilators, monitorTest, testEvents, type MonitorRow, type QuestionIn, type TestIn, type Kind, type Started, type TakeQ, type Summary, type Where, type QConfig } from "@/app/dashboard/tests/actions";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
-const KIND: Record<Kind, string> = { single: "Multiple choice", multi: "Checkboxes", dropdown: "Dropdown", truefalse: "True or false", number: "Number", text: "Short answer (checked automatically)", short: "Paragraph (you mark it)", scale: "Linear scale", grid: "Multiple-choice grid" };
+const KIND: Record<Kind, string> = { single: "Multiple choice", multi: "Checkboxes", dropdown: "Dropdown", truefalse: "True or false", number: "Number", text: "Short answer (checked automatically)", short: "Paragraph (you mark it)", long: "Long answer (you mark it)", file: "File upload (you mark it)", scale: "Linear scale", grid: "Multiple-choice grid" };
 const CHOICE = (k: Kind) => k === "single" || k === "multi" || k === "dropdown";
 // datetime-local (India time) <-> ISO
 const toLocal = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 16);
@@ -21,11 +26,11 @@ const num = (v: string) => (v.trim() === "" ? null : Number(v));
 export type Pair = { section_id: number; subject_id: number; label: string; subject: string };
 type QDraft = { key: number; kind: Kind; prompt: string; options: string[]; correct: number[]; tf: boolean; num: string; tol: string; accepted: string; marks: string; negative: string;
   hint: string; feedback: string; required: boolean; section: boolean; section_title: string; section_note: string; image_url: string; more: boolean;
-  smin: string; smax: string; low: string; high: string; sAns: string; rows: string; gcorrect: number[] };
+  smin: string; smax: string; low: string; high: string; sAns: string; rows: string; gcorrect: number[]; pool: string; bank_id: number | null };
 let seq = 1;
 const blankQ = (kind: Kind = "single"): QDraft => ({ key: seq++, kind, prompt: "", options: ["", ""], correct: [], tf: true, num: "", tol: "0", accepted: "", marks: "1", negative: "0",
   hint: "", feedback: "", required: false, section: false, section_title: "", section_note: "", image_url: "", more: false,
-  smin: "1", smax: "5", low: "", high: "", sAns: "", rows: "", gcorrect: [] });
+  smin: "1", smax: "5", low: "", high: "", sAns: "", rows: "", gcorrect: [], pool: "", bank_id: null });
 type Initial = TestIn & { id: number; locked: boolean; published: boolean };
 
 function fromSaved(q: QuestionIn): QDraft {
@@ -35,9 +40,15 @@ function fromSaved(q: QuestionIn): QDraft {
     tf: q.kind === "truefalse" ? Boolean(q.answer) : true, num: q.kind === "number" && q.answer != null ? String((q.answer as { value: number }).value) : "", tol: q.kind === "number" && q.answer != null ? String((q.answer as { tolerance?: number }).tolerance ?? 0) : "0",
     accepted: q.kind === "text" ? ((q.answer as string[]) ?? []).join("\n") : "", marks: String(q.marks), negative: String(q.negative ?? 0),
     hint: q.hint ?? "", feedback: q.feedback ?? "", required: !!q.required, section: !!(q.section_title || q.section_note), section_title: q.section_title ?? "", section_note: q.section_note ?? "", image_url: q.image_url ?? "",
-    more: !!(q.hint || q.feedback),
+    more: !!(q.hint || q.feedback), pool: q.pool ?? "", bank_id: q.bank_id ?? null,
     ...(q.kind === "scale" ? { smin: String(q.config?.min ?? 1), smax: String(q.config?.max ?? 5), low: q.config?.low ?? "", high: q.config?.high ?? "", sAns: q.answer != null ? String(q.answer) : "" } : {}),
     ...(q.kind === "grid" ? { options: [...(q.options ?? [])], rows: (q.config?.rows ?? []).join("\n"), gcorrect: ((q.answer as number[] | null) ?? []).map(Number) } : {}) };
+}
+
+function fromBank(b: BankQ, pool: string): QDraft {
+  const d = fromSaved({ kind: b.kind as Kind, prompt: b.prompt, options: b.options ?? [], answer: b.answer, marks: Number(b.marks), negative: Number(b.negative), hint: b.hint, feedback: b.feedback,
+    image_url: b.image_url, config: b.config as QConfig });
+  return { ...d, pool, bank_id: b.id, more: !!(b.hint || b.feedback) };
 }
 
 // The teacher's builder, laid out like a form: a card per question, settings in groups.
@@ -49,7 +60,8 @@ function gridKeysForRows(before: string, after: string, keys: number[]): number[
   return b.map((row) => { const j = a.indexOf(row); return j >= 0 ? keys[j] : (undefined as unknown as number); });
 }
 
-export function TestBuilder({ pairs, initial, survey = false, zones = [], staff = [] }: { pairs: Pair[]; initial?: (Initial & { kind?: string; anonymous?: boolean; location_mode?: string; zone_ids?: number[]; invigilators?: number[] }) | null;
+export function TestBuilder({ pairs, initial, survey = false, zones = [], staff = [] }: { pairs: Pair[]; initial?: (Initial & { kind?: string; anonymous?: boolean; location_mode?: string; zone_ids?: number[]; invigilators?: number[];
+    exam_paper_id?: number | null; pool_picks?: Record<string, number> }) | null;
   survey?: boolean; zones?: { id: number; name: string; radius_m: number }[]; staff?: { id: number; name: string }[] }) {
   const subjects = [...new Map(pairs.map((p) => [p.subject_id, p.subject])).entries()];
   const now = new Date();
@@ -67,6 +79,10 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
   const [invig, setInvig] = useState<number[]>(initial?.invigilators ?? []);
   const [invQ, setInvQ] = useState("");
   const [qs, setQs] = useState<QDraft[]>(initial?.questions?.length ? initial.questions.map(fromSaved) : [blankQ()]);
+  const [rules, setRules] = useState<RulesDraft>(rulesFrom(initial as never));
+  const [picks, setPicks] = useState<Record<string, string>>(Object.fromEntries(Object.entries(initial?.pool_picks ?? {}).map(([k, v]) => [k, String(v)])));
+  const [bankOpen, setBankOpen] = useState(false);
+  const pools = [...new Set(qs.map((q) => q.pool.trim()).filter(Boolean))];
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   const [uploading, setUploading] = useState<number | null>(null);
@@ -76,7 +92,8 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
   const setQ = (k: number, patch: Partial<QDraft>) => setQs((all) => all.map((q) => (q.key === k ? { ...q, ...patch } : q)));
   const move = (i: number, d: number) => setQs((all) => { const a = [...all]; const j = i + d; if (j < 0 || j >= a.length) return a; [a[i], a[j]] = [a[j], a[i]]; return a; });
   const total = qs.reduce((n, q) => n + (Number(q.marks) || 0), 0);
-  const build = (): QuestionIn[] => qs.map((q) => {
+  const build = (): QuestionIn[] => qs.map((q) => ({ ...buildOne(q), pool: q.pool.trim() || null, bank_id: q.bank_id }));
+  const buildOne = (q: QDraft): QuestionIn => {
     const opts = q.options.map((x) => x.trim());
     // drop empty choices, renumbering the correct ones
     const keep = opts.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
@@ -101,7 +118,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
       marks: Number(q.marks) || 1, negative: Number(q.negative) || 0, hint: q.hint, feedback: q.feedback, required: q.required,
       section_title: q.section ? q.section_title : null, section_note: q.section ? q.section_note : null, image_url: q.image_url || null,
     };
-  });
+  };
   const upload = async (k: number, file: File) => {
     setUploading(k);
     try {
@@ -119,7 +136,8 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
       minutes: Number(f.minutes), attempts: Number(f.attempts) || 1, shuffle: f.shuffle, show_answers: f.show_answers, questions: build(),
       shuffle_options: f.shuffle_options, one_per_page: f.one_per_page, no_back: f.one_per_page && f.no_back, access_code: f.access_code.trim() || null,
       max_leaves: num(f.max_leaves), pass_marks: isSurvey ? null : num(f.pass_marks), pick_count: num(f.pick_count), done_message: f.done_message,
-      kind: f.kind, anonymous: isSurvey && f.anonymous, location_mode: f.location_mode, zone_ids: f.zone_ids });
+      kind: f.kind, anonymous: isSurvey && f.anonymous, location_mode: f.location_mode, zone_ids: f.zone_ids, ...rulesOut(rules),
+      pool_picks: Object.fromEntries(pools.filter((p) => Number(picks[p]) > 0).map((p) => [p, Number(picks[p])])) });
     setMsg(r.ok ? { ok: true, text: `${r.message}${initial?.published ? "" : " Publish it when ready."}` } : { ok: false, text: r.error });
     if (r.ok && !initial) router.push(`/dashboard/tests?edit=${r.data}`); else if (r.ok) router.refresh();
   });
@@ -172,6 +190,16 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
         </CardBody>
       </Card>
 
+      <ProctorSettings r={rules} set={setRules} survey={isSurvey} />
+      {pools.length > 0 && <Card>
+        <CardHeader title="Question pools" />
+        <CardBody className="space-y-2">
+          {pools.map((p) => { const n = qs.filter((q) => q.pool.trim() === p).length; return (
+            <label key={p} className="flex items-center gap-2">Pool <b>{p}</b> ({n} question{n === 1 ? "" : "s"}): give each student<Input className="h-8 w-16" inputMode="numeric" aria-label={`Questions picked from pool ${p}`} placeholder="all" value={picks[p] ?? ""} onChange={(e) => setPicks({ ...picks, [p]: e.target.value })} />at random</label>); })}
+          <p className="text-[12px] text-ink-500">Questions outside a pool are given to everyone. A pool left at &quot;all&quot; gives all its questions.</p>
+        </CardBody>
+      </Card>}
+
       <Card>
         <CardHeader title="Where students take it" />
         <CardBody className="space-y-2">
@@ -196,6 +224,10 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
         </CardBody>
       </Card>}
 
+      {bankOpen && !locked && <BankPicker subjectId={f.subject_id} onClose={() => setBankOpen(false)} onAdd={(bq, pool) => {
+        setQs((all) => [...all.filter((q) => q.prompt.trim()), ...bq.map((b) => fromBank(b, pool))]);
+        setBankOpen(false); setMsg({ ok: true, text: `${bq.length} question${bq.length === 1 ? "" : "s"} added from the bank. Save the test to keep them.` });
+      }} />}
       {locked && <p className="rounded-sm border border-hair bg-panel px-3 py-2 text-ink-700">Students have started this test, so its questions can no longer change. You can still change the timing, sections and settings.</p>}
       {qs.map((q, i) => (
         <div key={q.key} className="space-y-2">
@@ -253,6 +285,8 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                   <label className="flex items-center gap-1">give or take<Input className="h-8 w-20" aria-label={`Question ${i + 1} tolerance`} disabled={locked} value={q.tol} onChange={(e) => setQ(q.key, { tol: e.target.value })} /></label></div>}
                 {q.kind === "text" && !isSurvey && <label className="block">Accepted answers, one per line (capitals and extra spaces do not matter)<Textarea className="mt-1" rows={2} aria-label={`Question ${i + 1} accepted answers`} disabled={locked} placeholder={"Tagore\nRabindranath Tagore"} value={q.accepted} onChange={(e) => setQ(q.key, { accepted: e.target.value })} /></label>}
                 {q.kind === "short" && !isSurvey && <p className="text-ink-500">Students write an answer; you mark it after the test.</p>}
+                {q.kind === "long" && !isSurvey && <p className="text-ink-500">Students write a long answer (up to 30,000 characters); you mark it after the test.</p>}
+                {q.kind === "file" && !isSurvey && <p className="text-ink-500">Students upload a PDF or a picture (up to 10 MB), for example their written working; you open it and mark it after the test.</p>}
                 {q.more && <div className="grid gap-2 sm:grid-cols-2">
                   <label>Help text under the question<Input className="mt-1 h-8" aria-label={`Question ${i + 1} help text`} disabled={locked} value={q.hint} onChange={(e) => setQ(q.key, { hint: e.target.value })} /></label>
                   <label>Feedback shown with the answer<Input className="mt-1 h-8" aria-label={`Question ${i + 1} feedback`} disabled={locked} placeholder="Why this is the answer" value={q.feedback} onChange={(e) => setQ(q.key, { feedback: e.target.value })} /></label>
@@ -262,6 +296,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                 {!isSurvey && <label className="flex items-center gap-1">Marks<Input className="h-8 w-14" aria-label={`Question ${i + 1} marks`} disabled={locked} value={q.marks} onChange={(e) => setQ(q.key, { marks: e.target.value })} /></label>}
                 {!isSurvey && q.kind !== "short" && q.kind !== "grid" && <label className="flex items-center gap-1">Minus if wrong<Input className="h-8 w-14" aria-label={`Question ${i + 1} negative marks`} disabled={locked} value={q.negative} onChange={(e) => setQ(q.key, { negative: e.target.value })} /></label>}
                 <label className="flex items-center gap-1"><input type="checkbox" disabled={locked} checked={q.required} onChange={(e) => setQ(q.key, { required: e.target.checked })} />Required</label>
+                {!isSurvey && <label className="flex items-center gap-1">Pool<Input className="h-8 w-24" aria-label={`Question ${i + 1} pool`} disabled={locked} placeholder="none" value={q.pool} onChange={(e) => setQ(q.key, { pool: e.target.value })} /></label>}
                 <span className="ml-auto flex flex-wrap items-center gap-2 text-[12px]">
                   <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setQ(q.key, { more: !q.more })}>{q.more ? "Less" : "Help text, feedback"}</button>
                   {!locked && <>
@@ -278,6 +313,8 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
         </div>))}
       <div className="sticky bottom-0 z-10 flex flex-wrap gap-2 border-t border-hair bg-white/95 py-2">
         {!locked && <Button size="sm" variant="ghost" onClick={() => setQs([...qs, blankQ(qs[qs.length - 1]?.kind ?? "single")])}>Add a question</Button>}
+        {!locked && !isSurvey && <Button size="sm" variant="ghost" onClick={() => setBankOpen(!bankOpen)}>From the question bank</Button>}
+        {initial && !isSurvey && <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const r = await bankFromTest(initial.id, ""); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); })}>Save questions to the bank</Button>}
         <Button disabled={pending || uploading !== null} onClick={save}>Save the test</Button>
         {initial && <Button variant="subtle" disabled={pending} onClick={() => start(async () => { const r = await publishTest(initial.id, !initial.published); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>{initial.published ? "Hide from students" : "Publish to students"}</Button>}
         {initial && <Button variant="ghost" disabled={pending} onClick={() => start(async () => { const r = await copyTest(initial.id); if (r.ok) router.push(`/dashboard/tests?edit=${r.data}`); else setMsg({ ok: false, text: r.error }); })}>Make a copy</Button>}
@@ -295,7 +332,13 @@ const getPos = () => new Promise<Where>((res) => {
   navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 });
 
-export function TakeTest({ testId, needsCode = false, location = "off" }: { testId: number; needsCode?: boolean; location?: "off" | "record" | "inside" }) {
+export function TakeTest({ testId, needsCode = false, location = "off", rules, resume = false }: { testId: number; needsCode?: boolean; location?: "off" | "record" | "inside"; rules?: Rules | null; resume?: boolean }) {
+  // a proctored test (or one limited to allowed networks): the server checks the network and device first; a proctored
+  // test first says what is recorded and asks for agreement
+  const proctored = !!rules && (rules.proctor || rules.ip_rules);
+  const [gate, setGate] = useState(!!rules?.proctor);
+  const [pinfo, setPinfo] = useState<ProctorInfo | null>(null);
+  const [lost, setLost] = useState<string | null>(null);
   const [t, setT] = useState<Started | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -303,7 +346,7 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [left, setLeft] = useState(0);
   const [msg, setMsg] = useState<Msg>(null);
-  const [done, setDone] = useState<{ score: number; to_mark: number } | null>(null);
+  const [done, setDone] = useState<{ score: number | null; to_mark: number; held?: boolean; ended?: string | null; flags?: boolean } | null>(null);
   const [cur, setCur] = useState(0);
   const [floor, setFloor] = useState(0);                     // with no going back: the first question still open
   const [review, setReview] = useState<Set<number>>(new Set());
@@ -316,11 +359,13 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
   const latest = useRef(new Map<number, unknown>());
   const pos = useRef<Where>(null);
   const [needLoc, setNeedLoc] = useState(false);
-  const open = (c?: string) => start(async () => {
+  const open = (c?: string, ack = false) => start(async () => {
     if (location !== "off") pos.current = (await getPos()) ?? pos.current;
-    const r = await startTest(testId, c, pos.current);
+    if (proctored) { const ad = await admitTest(testId); if (!ad.ok) { setErr(ad.error); return; } }
+    const r = await startTest(testId, c, pos.current, { ack });
     if (!r.ok) {
       if ("needLocation" in r) { setNeedLoc(true); setErr(r.error); return; }
+      if ("needAdmit" in r) { setErr(r.error); return; }
       if (/access code/i.test(r.error)) { setAskCode(true); setErr(c ? r.error : null); } else setErr(r.error);
       return;
     }
@@ -329,13 +374,20 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
     setAnswers(r.data.answers ?? {}); setLeaves(r.data.leaves ?? 0); setAskCode(false); setErr(null);
     const p = Math.max(0, (r.data.pos ?? 1) - 1); setCur(r.data.one_per_page ? p : 0); setFloor(r.data.no_back ? p : 0);
     try { setReview(new Set(JSON.parse(localStorage.getItem(`ct-review-${r.data.attempt}`) ?? "[]") as number[])); } catch { /* none kept */ }
-    setT(r.data);
+    setT(r.data); setGate(false); setPinfo(r.data.proctor ?? null);
   });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!needsCode) open(); }, [testId]);
+  useEffect(() => { if (!needsCode && !rules?.proctor) open(); }, [testId]);
+  // what the server says about the attempt: warnings, more time, ended by the invigilator, auto-submitted
+  const onInfo = (info: ProctorInfo) => {
+    setPinfo((old) => ({ ...(old ?? {}), ...info }));
+    if (info.inside !== undefined) setWhere(info);
+    if (info.deadline) setT((x) => (x && x.deadline !== info.deadline ? { ...x, deadline: info.deadline! } : x));
+    if (info.submitted && !submitted.current) { submitted.current = true; setDone({ score: null, to_mark: 0, held: true, ended: info.ended ? info.end_reason ?? "" : null, flags: !!info.flags_end }); }
+  };
   const attempt = t?.attempt ?? 0;
   const send = (qid: number, v: unknown) => {
-    const pr: Promise<boolean> = liveSave(attempt, qid, v).then((r) => { if (!r.ok) setMsg({ ok: false, text: r.error }); return r.ok; },
+    const pr: Promise<boolean> = liveSave(attempt, qid, v).then((r) => { if (!r.ok) { if (isTakenOver(r.error)) setLost(r.error); setMsg({ ok: false, text: r.error }); } return r.ok; },
       () => { setMsg({ ok: false, text: "No connection: the answer was not saved. Try again." }); return false; });
     inflight.current.add(pr); void pr.finally(() => inflight.current.delete(pr)); return pr;
   };
@@ -370,12 +422,16 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
   const [where, setWhere] = useState<{ inside?: boolean | null; dist?: number | null; zone?: string | null } | null>(null);
   useEffect(() => {
     if (!attempt || done) return;
-    const beat = () => { if (!submitted.current) void livePing(attempt, curRef.current + 1, document.visibilityState !== "hidden", pos.current).then((r) => { if (r && r.inside !== undefined) setWhere(r); }); };
+    const beat = () => {
+      if (submitted.current) return;
+      if (proctored) void proctorPing(attempt, curRef.current + 1, document.visibilityState !== "hidden", pos.current).then((r) => { if (r.ok) onInfo(r.info); else if (isTakenOver(r.error)) setLost(r.error); }, () => { /* offline */ });
+      else void livePing(attempt, curRef.current + 1, document.visibilityState !== "hidden", pos.current).then((r) => { if (r && r.inside !== undefined) setWhere(r); });
+    };
     beat(); const h = setInterval(beat, 50000 + Math.floor(Math.random() * 20000));
     const onShow = () => { if (document.visibilityState === "visible") beat(); };
     document.addEventListener("visibilitychange", onShow);
     return () => { clearInterval(h); document.removeEventListener("visibilitychange", onShow); };
-  }, [attempt, done]);
+  }, [attempt, done, proctored]);
   const lastCur = useRef<number | null>(null);
   useEffect(() => { if (attempt && !done && !submitted.current && lastCur.current !== null && lastCur.current !== cur) void livePing(attempt, cur + 1, true, pos.current); lastCur.current = cur; }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
   // leaving the page (another tab or app) is counted; past the teacher's limit the test is submitted
@@ -428,12 +484,22 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
       <p className="text-[13px] text-ink-700">Allow location for this site in your browser (the lock or settings icon next to the address), turn on location on your phone, then try again.</p>
       <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking where you are…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#0F6CBD] underline">Back</Link></div>
     </CardBody></Card>);
+  if (lost) return (
+    <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">This exam is now open on another device</p>
+      <p className="text-ink-700">It was opened on a second device, so it is closed here. This is recorded for your invigilator. Continue on the device you opened last.</p>
+      <Link href="/dashboard/tests" className="text-[#0F6CBD] underline">Back to tests</Link></CardBody></Card>);
+  if (gate && !t && rules) return <ProctorNotice rules={rules} resume={resume} needsCode={needsCode && !resume} busy={pending} error={err}
+    onAgree={(c) => { if (rules.fullscreen) void enterFullscreen(); open(c || undefined, true); }} />;
   if (err && !t) return <p role="alert" className="text-[13px] text-down">{err} <Link href="/dashboard/tests" className="text-[#0F6CBD] underline">Back</Link></p>;
   if (!t) return <p className="text-[13px] text-ink-500">Opening the test…</p>;
   if (done) return (
     <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">Submitted.</p>
       {t.done_message && <p className="text-ink-700">{t.done_message}</p>}
-      {(t as { kind?: string }).kind !== "survey" && <p>Score so far: {Number(done.score)} of {Number(t.total)}{done.to_mark ? ` (${done.to_mark} written answer${done.to_mark === 1 ? "" : "s"} still to be marked by the teacher)` : ""}.</p>}
+      {done.ended != null && <p className="text-down">Your invigilator ended this attempt{done.ended ? `: ${done.ended}` : ""}. Your answers up to then are kept.</p>}
+      {done.flags && <p className="text-down">The exam was submitted automatically because of the activity recorded during it. Your answers up to then are kept.</p>}
+      {(t as { kind?: string }).kind !== "survey" && (done.score == null || done.held
+        ? <p>Your answers are saved. The results are shown when your {rules?.exam ? "examinations department" : "teacher"} releases them.</p>
+        : <p>Score so far: {Number(done.score)} of {Number(t.total)}{done.to_mark ? ` (${done.to_mark} written answer${done.to_mark === 1 ? "" : "s"} still to be marked by the teacher)` : ""}.</p>)}
       <Link href="/dashboard/tests" className="text-[#0F6CBD] underline">Back to tests</Link></CardBody></Card>);
 
   const qsAll = t.questions;
@@ -447,7 +513,7 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
     const text = unanswered ? `${unanswered} question${unanswered === 1 ? " is" : "s are"} not answered. Submit the test? You can't change answers afterwards.` : "Submit the test? You can't change answers afterwards.";
     if (confirm(text)) submit();
   };
-  return (
+  const body = (
     <div className="space-y-3 text-[14px]" onCopy={(e) => e.preventDefault()} onCut={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()}>
       <div className="sticky top-0 z-10 space-y-2 rounded-sm border border-hair bg-white px-3 py-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -478,8 +544,8 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
             {x.hint && <p className="text-[12px] text-ink-500">{x.hint}</p>}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {x.image_url && <img src={x.image_url} alt={`Picture for question ${i + 1}`} className="max-h-72 rounded-sm border border-hair" draggable={false} />}
-            <Answer q={x} i={i} value={answers[x.id]} put={put} type={type} />
-            {has(x.id) && x.kind !== "short" && x.kind !== "text" && x.kind !== "number" && <button type="button" className="text-[12px] text-ink-500 hover:underline" onClick={() => put(x.id, null)}>Clear my answer</button>}
+            <Answer q={x} i={i} value={answers[x.id]} put={put} type={type} attempt={attempt} set={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} />
+            {has(x.id) && !["short", "long", "file", "text", "number"].includes(x.kind) && <button type="button" className="text-[12px] text-ink-500 hover:underline" onClick={() => put(x.id, null)}>Clear my answer</button>}
           </CardBody></Card>
         </div>); })}
       <div className="flex flex-wrap gap-2">
@@ -494,10 +560,13 @@ export function TakeTest({ testId, needsCode = false, location = "off" }: { test
       </div>
     </div>
   );
+  return proctored ? <ProctorGuard testId={testId} attempt={attempt} info={pinfo} fullscreen={!!rules?.fullscreen} questionNo={cur + 1} onInfo={onInfo} onLost={setLost}>{body}</ProctorGuard> : body;
 }
 
 // one question's answer input, by kind; choices in the order this student was given
-function Answer({ q, i, value, put, type }: { q: TakeQ; i: number; value: unknown; put: (id: number, v: unknown) => void; type: (id: number, v: unknown) => void }) {
+function Answer({ q, i, value, put, type, attempt, set }: { q: TakeQ; i: number; value: unknown; put: (id: number, v: unknown) => void; type: (id: number, v: unknown) => void; attempt: number; set: (id: number, v: unknown) => void }) {
+  if (q.kind === "long") return <Textarea rows={12} maxLength={30000} aria-label={`Answer to question ${i + 1}`} placeholder="Your answer" defaultValue={(value as string) ?? ""} onChange={(e) => type(q.id, e.target.value)} />;
+  if (q.kind === "file") return <FileAnswer attempt={attempt} question={q.id} value={value} onSaved={(v) => set(q.id, v)} />;
   const order = q.order ?? q.options.map((_, k) => k);
   if (q.kind === "single") return <div className="space-y-1">{order.map((k) => <label key={k} className="flex items-center gap-2 rounded-sm px-1 py-0.5 hover:bg-panel"><input type="radio" name={`q${q.id}`} checked={value === k} onChange={() => put(q.id, k)} />{q.options[k]}</label>)}</div>;
   if (q.kind === "multi") { const cur = (value as number[] | undefined) ?? []; return <div className="space-y-1">{order.map((k) => <label key={k} className="flex items-center gap-2 rounded-sm px-1 py-0.5 hover:bg-panel"><input type="checkbox" checked={cur.includes(k)} onChange={(e) => put(q.id, e.target.checked ? [...cur, k] : cur.filter((y) => y !== k))} />{q.options[k]}</label>)}</div>; }
@@ -534,6 +603,7 @@ export function Review({ attemptId, canMark }: { attemptId: number; canMark: boo
   const show = (q: { kind: string; options: string[] }, v: unknown) => v == null ? "No answer" : q.kind === "single" || q.kind === "dropdown" ? q.options[Number(v)] : q.kind === "multi" ? (v as number[]).map((k) => q.options[k]).join(", ")
     : q.kind === "grid" && Array.isArray(v) ? (v as (number | null)[]).map((c, r) => `${(q as { config?: QConfig }).config?.rows?.[r] ?? r + 1}: ${c == null ? "-" : q.options[c]}`).join("; ")
     : q.kind === "truefalse" ? (v ? "True" : "False") : q.kind === "number" ? String((v as { value?: number }).value ?? v) : q.kind === "text" && Array.isArray(v) ? (v as string[]).join(" or ") : String(v);
+  if (r.held) return <p className="text-[13px] text-ink-700">Submitted. The results are shown when they are released.</p>;
   const passed = r.pass_marks != null && r.score != null && !r.to_mark ? Number(r.score) >= Number(r.pass_marks) : null;
   return (
     <div className="space-y-2 text-[13px]">
@@ -547,11 +617,12 @@ export function Review({ attemptId, canMark }: { attemptId: number; canMark: boo
           <p className="font-medium">{i + 1}. {q.prompt}</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {q.image_url && <img src={q.image_url} alt={`Picture for question ${i + 1}`} className="my-1 max-h-48 rounded-sm border border-hair" />}
-          <p>Answer given: {show(q, q.given)}</p>
-          {q.kind !== "short" && q.answer != null && <p className="text-ink-700">Correct: {show(q, q.answer)}</p>}
+          {q.kind === "file" ? <p>Answer given: {q.given && typeof q.given === "object" ? <AnswerFileLink attempt={attemptId} question={q.id} name={(q.given as { name?: string }).name} /> : "No file"}</p>
+            : <p className="whitespace-pre-wrap">Answer given: {show(q, q.given)}</p>}
+          {!["short", "long", "file"].includes(q.kind) && q.answer != null && <p className="text-ink-700">Correct: {show(q, q.answer)}</p>}
           {q.feedback && <p className="mt-1 rounded-sm bg-panel px-2 py-1 text-ink-700">{q.feedback}</p>}
           <p className={q.got == null ? "text-ink-500" : Number(q.got) > 0 ? "text-up" : "text-down"}>{q.got == null ? "Not marked yet" : `${Number(q.got)} of ${Number(q.marks)}`}</p>
-          {canMark && q.kind === "short" && <div className="mt-1 flex items-center gap-2"><Input className="h-8 w-20" aria-label={`Marks for question ${i + 1}`} value={marks[q.id] ?? (q.got != null ? String(q.got) : "")} onChange={(e) => setMarks({ ...marks, [q.id]: e.target.value })} />
+          {canMark && ["short", "long", "file"].includes(q.kind) && <div className="mt-1 flex items-center gap-2"><Input className="h-8 w-20" aria-label={`Marks for question ${i + 1}`} value={marks[q.id] ?? (q.got != null ? String(q.got) : "")} onChange={(e) => setMarks({ ...marks, [q.id]: e.target.value })} />
             <span className="text-ink-500">of {Number(q.marks)}</span>
             <Button size="sm" disabled={pending || !(marks[q.id] ?? "").trim() || !Number.isFinite(Number(marks[q.id])) || Number(marks[q.id]) < 0 || Number(marks[q.id]) > Number(q.marks)} onClick={() => start(async () => { const x = await markShort(attemptId, q.id, Number(marks[q.id])); setMsg(x.ok ? { ok: true, text: x.message ?? "" } : { ok: false, text: x.error }); if (x.ok) load(); })}>Save marks</Button></div>}
         </div>))}
