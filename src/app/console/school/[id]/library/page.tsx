@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadSchool, modulesOf } from "@/lib/console/tenant";
+import { attachPeople } from "@/lib/data/attach-people";
 import { Kpi, ZoneHeader, kpiStrip, ConsoleTable, Pill, type Col } from "@/components/console/table";
 import { EmptyState, Section, btnGhost } from "@/components/console/ui";
 import { ModuleNotice } from "@/components/console/module-notice";
@@ -19,11 +20,14 @@ export default async function LibraryZone({ params }: { params: Promise<{ id: st
   const on = !!modulesOf(s.modules).library;
   const [{ data: bookData }, { data: loanData }, { count: totalLoans }] = await Promise.all([
     admin.schema("ops").from("library_book").select("id, category, copies_total").eq("school_id", s.id).eq("is_active", true).limit(20000),
-    admin.from("library_issue").select("id, issued_on, due_on, fine_amount, book:library_book!book_id(title), student:student_id(full_name, admission_no), staff:staff_id(full_name)").eq("school_id", s.id).is("returned_on", null).order("due_on").limit(500),
+    admin.schema("ops").from("library_issue").select("id, issued_on, due_on, fine_amount, student_id, staff_id, book:library_book!book_id(title)").eq("school_id", s.id).is("returned_on", null).order("due_on").limit(500),
     admin.schema("ops").from("library_issue").select("*", { count: "exact", head: true }).eq("school_id", s.id),
   ]);
   const books = (bookData ?? []) as Book[];
-  const loans = (loanData ?? []) as unknown as Loan[];
+  const loans = (await attachPeople(admin, loanData ?? [], [
+    { col: "student_id", as: "student", table: "student", cols: "full_name, admission_no" },
+    { col: "staff_id", as: "staff", table: "staff", cols: "full_name" },
+  ])) as unknown as Loan[];
 
   if (books.length === 0) {
     return (

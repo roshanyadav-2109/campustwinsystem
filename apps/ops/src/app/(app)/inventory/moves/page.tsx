@@ -6,6 +6,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
 import { moveStock } from "../actions";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Stock in and out" };
 
@@ -14,12 +15,12 @@ export default async function Moves({ searchParams }: { searchParams: Promise<{ 
   const s = await storeScope(sp);
   if (!s.store) return (<><PageHeader title="Stock in and out" /><Section><Empty>No store is assigned to you yet.</Empty></Section></>);
   const itemId = Number(sp.item) || null;
-  let mq = s.ldb.from("inventory_move").select("id, kind, qty, person, dept, note, at, to_unit_id, item:inventory_item!item_id(id, name, unit), by:by_staff(full_name)")
+  let mq = s.ldb.schema("ops").from("inventory_move").select("id, kind, qty, person, dept, note, at, to_unit_id, by_staff, item:inventory_item!item_id(id, name, unit)")
     .eq("store_unit_id", s.store.id).order("at", { ascending: false }).limit(300);
   if (itemId) mq = mq.eq("item_id", itemId);
   const [items, moves, targets] = await Promise.all([
     s.ldb.schema("ops").from("inventory_item").select("id, name, unit, stock").eq("store_unit_id", s.store.id).eq("active", true).order("name").limit(2000),
-    mq,
+    withPeople(s.ldb, mq, [staffLink("by_staff", "by")]),
     s.canAct ? s.ldb.rpc("ops_inv_targets") : Promise.resolve({ data: [] }),
   ]);
   const list = (items.data ?? []) as any[];

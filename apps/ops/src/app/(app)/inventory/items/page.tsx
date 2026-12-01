@@ -26,7 +26,7 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
   const s = await storeScope(sp);
   if (!s.store) return (<><PageHeader title="Items and stock" /><Section><Empty>No store is assigned to you yet.</Empty></Section></>);
   const q = (sp.q ?? "").replace(/[%_,()]/g, " ").trim().slice(0, 60);
-  let query = s.ldb.from("inventory_item").select(ITEM_COLS).eq("store_unit_id", s.store.id).order("name").limit(1000);
+  let query = s.ldb.schema("ops").from("inventory_item").select(ITEM_COLS).eq("store_unit_id", s.store.id).order("name").limit(1000);
   if (sp.all !== "1") query = query.eq("active", true);
   if (q) query = query.or(`name.ilike.%${q}%,code.ilike.%${q}%,category.ilike.%${q}%`);
   const { data } = await query;

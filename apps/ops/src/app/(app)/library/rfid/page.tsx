@@ -4,6 +4,7 @@ import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td } from "@/components/ui";
 import { fmtTime } from "@/lib/format";
 import { TagImport } from "./tag-import";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Tags and barcodes" };
 
@@ -12,8 +13,8 @@ export const metadata = { title: "Tags and barcodes" };
 export default async function LibraryTags({ searchParams }: { searchParams: Promise<{ u?: string }> }) {
   const s = await libScope(await searchParams);
   if (!s.branch) return (<><PageHeader title="Tags and barcodes" /><Section><Empty>No library branch is assigned to you yet.</Empty></Section></>);
-  const { data } = await s.ldb.from("library_rfid_import").select("id, file_name, rows_total, rows_ok, rows_failed, errors, created_at, by:by_staff(full_name)")
-    .eq("branch_unit_id", s.branch.id).order("created_at", { ascending: false }).limit(30);
+  const { data } = await withPeople(s.ldb, s.ldb.schema("ops").from("library_rfid_import").select("id, file_name, rows_total, rows_ok, rows_failed, errors, created_at, by_staff")
+    .eq("branch_unit_id", s.branch.id).order("created_at", { ascending: false }).limit(30), [staffLink("by_staff", "by")]);
   const runs = (data ?? []) as any[];
   return (
     <>

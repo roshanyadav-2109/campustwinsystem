@@ -8,6 +8,7 @@ import { getMyChildren } from "@/lib/data/analytics";
 import { opsStaffIn } from "@/lib/ops-redirect";
 import { opsUrl } from "@/lib/ops-link";
 import { redirect } from "next/navigation";
+import { attachPeople } from "@/lib/data/attach-people";
 import { VisitorsDesk, GatePassDesk, HealthDesk, FamilyFrontDesk, type VisitorRow, type PassRow, type HealthRow } from "@/components/front-desk/front-desk";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -19,13 +20,15 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
   if (denied) return denied;
   const session = await getSession();
   const supabase = await createClient();
-  const passSel = "id, student_id, reason, pickup_name, pickup_relation, pickup_phone, leave_at, status, decision_note, left_at, created_at, student:student_id(full_name, admission_no)";
+  const passSel = "id, student_id, reason, pickup_name, pickup_relation, pickup_phone, leave_at, status, decision_note, left_at, created_at";
+  // gate passes are in ops; the student (public) is attached after the read, not embedded
+  const withStudent = (r: { data: unknown }) => attachPeople(supabase, (r.data ?? []) as Record<string, unknown>[], [{ col: "student_id", as: "student", table: "student", cols: "full_name, admission_no" }]).then((data) => ({ data }));
   const healthSel = "id, student_id, visited_at, complaint, action_taken, sent_home, student:student_id(full_name)";
 
   if (session?.role === "guardian" || session?.role === "student") {
     const kids = session.role === "guardian" ? (await getMyChildren()).map((k) => ({ id: k.id, name: k.full_name })) : [];
     const [passes, visits, meds, doses] = await Promise.all([
-      supabase.from("gate_pass" as never).select(passSel).order("leave_at", { ascending: false }).limit(50),
+      supabase.schema("ops").from("gate_pass" as never).select(passSel).order("leave_at", { ascending: false }).limit(50).then(withStudent),
       supabase.from("health_visit" as never).select(healthSel).order("visited_at", { ascending: false }).limit(50),
       supabase.from("student_medicine" as never).select("id, student_id, medicine, dose, times, from_date, to_date, instructions, doctor, status").eq("status", "active").order("from_date", { ascending: false }).limit(50),
       supabase.from("medicine_dose" as never).select("id, medicine_id, due_on, due_at, status, note, given_at").order("given_at", { ascending: false }).limit(50),
@@ -53,7 +56,7 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
     : <Link href={`?view=${v}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${view === v ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>{label}</Link>;
   let body;
   if (view === "passes") {
-    const { data } = await supabase.from("gate_pass" as never).select(passSel).gte("leave_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("leave_at", { ascending: false }).limit(500);
+    const { data } = await supabase.schema("ops").from("gate_pass" as never).select(passSel).gte("leave_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("leave_at", { ascending: false }).limit(500).then(withStudent);
     body = <GatePassDesk passes={(data ?? []) as unknown as PassRow[]} />;
   } else if (view === "medicines") {
     const [{ data: due }, { data: active }] = await Promise.all([

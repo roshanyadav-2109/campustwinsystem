@@ -1,5 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
+import { attachPeople, type PersonLink } from "@/lib/data/attach-people";
+
+// Driver and conductor are staff (public); bus assignments are in ops, so they are attached, not embedded.
+const CREW: PersonLink[] = [
+  { col: "driver_staff_id", as: "driver", table: "staff", cols: "full_name" },
+  { col: "conductor_staff_id", as: "conductor", table: "staff", cols: "full_name" },
+];
 
 // Every query here runs under the caller's own session, so RLS decides what
 // comes back. A guardian asking for the fleet gets their child's bus and
@@ -60,23 +67,25 @@ export async function getMyRides(): Promise<RiderView[]> {
   const year = await getCurrentYear();
   if (!session || !year) return [];
 
-  const { data: allots } = await supabase
-    .from("student_transport")
-    .select("student_id, route_id, pickup_stop_id, drop_stop_id, student:student_id(full_name)")
+  const { data: allotRows } = await supabase
+    .schema("ops").from("student_transport")
+    .select("student_id, route_id, pickup_stop_id, drop_stop_id")
     .eq("academic_year_id", year.id)
     .eq("is_active", true);
-  if (!allots?.length) return [];
+  if (!allotRows?.length) return [];
+  const allots = await attachPeople(supabase, allotRows, [{ col: "student_id", as: "student", table: "student", cols: "full_name" }]);
 
   const routeIds = [...new Set(allots.map((a) => a.route_id))];
 
   const [{ data: routes }, { data: assigns }, { data: stopRows }] = await Promise.all([
     supabase.schema("ops").from("route").select("id, code, name").in("id", routeIds),
     supabase
-      .from("bus_assignment")
-      .select("id, bus_id, route_id, bus:bus!bus_id(code, registration_no), driver:driver_staff_id(full_name), conductor:conductor_staff_id(full_name)")
+      .schema("ops").from("bus_assignment")
+      .select("id, bus_id, route_id, driver_staff_id, conductor_staff_id, bus:bus!bus_id(code, registration_no)")
       .in("route_id", routeIds)
       .eq("academic_year_id", year.id)
-      .eq("is_active", true),
+      .eq("is_active", true)
+      .then(async (r) => ({ data: await attachPeople(supabase, r.data ?? [], CREW) })),
     supabase.schema("ops").from("route_stop").select(`route_id, ${STOP_COLS}`).in("route_id", routeIds).order("seq"),
   ]);
 
@@ -153,12 +162,13 @@ export async function getFleet(): Promise<FleetRow[]> {
   const year = await getCurrentYear();
   if (!year) return [];
 
-  const { data: assigns } = await supabase
-    .from("bus_assignment")
-    .select("id, bus_id, route_id, bus:bus!bus_id(code, registration_no), route:route!route_id(code, name), driver:driver_staff_id(full_name), conductor:conductor_staff_id(full_name)")
+  const { data: assignRows } = await supabase
+    .schema("ops").from("bus_assignment")
+    .select("id, bus_id, route_id, driver_staff_id, conductor_staff_id, bus:bus!bus_id(code, registration_no), route:route!route_id(code, name)")
     .eq("academic_year_id", year.id)
     .eq("is_active", true);
-  if (!assigns?.length) return [];
+  if (!assignRows?.length) return [];
+  const assigns = await attachPeople(supabase, assignRows, CREW);
 
   const routeIds = assigns.map((a) => a.route_id);
   const [{ data: lives }, { data: stopRows }, { data: riders }] = await Promise.all([
@@ -307,13 +317,14 @@ export async function getRideSummaries(studentIds?: number[]): Promise<RideSumma
   if (studentIds && studentIds.length === 0) return [];
 
   let q = supabase
-    .from("student_transport")
-    .select("student_id, route_id, pickup_stop_id, student:student_id(full_name), route:route!route_id(code, name)")
+    .schema("ops").from("student_transport")
+    .select("student_id, route_id, pickup_stop_id, route:route!route_id(code, name)")
     .eq("academic_year_id", year.id)
     .eq("is_active", true);
   if (studentIds) q = q.in("student_id", studentIds);
-  const { data: allots } = await q;
-  if (!allots?.length) return [];
+  const { data: allotRows } = await q;
+  if (!allotRows?.length) return [];
+  const allots = await attachPeople(supabase, allotRows, [{ col: "student_id", as: "student", table: "student", cols: "full_name" }]);
 
   const routeIds = [...new Set(allots.map((a) => a.route_id))];
   const [{ data: assigns }, { data: stopRows }] = await Promise.all([
@@ -547,16 +558,15 @@ export async function getRiderAdmin(
   const pageIdsOrdered = ordered.slice(page * RIDER_PAGE_SIZE, page * RIDER_PAGE_SIZE + RIDER_PAGE_SIZE);
 
   let ridersQ = supabase
-    .from("student_transport")
-    .select(
-      "id, student_id, route_id, pickup_stop_id, drop_stop_id, student:student_id(full_name, admission_no), route:route!route_id(code, name)",
-    )
+    .schema("ops").from("student_transport")
+    .select("id, student_id, route_id, pickup_stop_id, drop_stop_id, route:route!route_id(code, name)")
     .eq("academic_year_id", year.id)
     .eq("is_active", true);
   // -1 matches nothing, which keeps one query shape (and one row type) rather
   // than branching on an empty page.
   ridersQ = ridersQ.in("student_id", pageIdsOrdered.length ? pageIdsOrdered : [-1]);
-  const { data: riderRows } = await ridersQ;
+  const { data: riderRaw } = await ridersQ;
+  const riderRows = await attachPeople(supabase, riderRaw ?? [], [{ col: "student_id", as: "student", table: "student", cols: "full_name, admission_no" }]);
 
   const stopName = (id: number) => {
     for (const list of stopsByRoute.values()) {

@@ -18,6 +18,7 @@ import {
 import { fmtMoney, plural, type LibrarySettings, type Loan, type MemberRef } from "@/components/library/shared";
 import Link from "@/components/ui/hover-link";
 import { sendToOps } from "@/lib/ops-redirect";
+import { attachPeople } from "@/lib/data/attach-people";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 type Params = Record<string, string | string[] | undefined>;
@@ -94,7 +95,13 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   else if (view === "overdue") body = await OverdueView({ settings });
   else if (view === "settings") body = <SettingsForm settings={settings} />;
   else if (view === "digital") { const { data } = await (await createLibClient()).schema("ops").from("library_link" as never).select("id, kind, title, url, note").order("title"); body = <DigitalLibrary links={(data ?? []) as unknown as LinkRow[]} canEdit={isOffice} />; }
-  else if (view === "holds") { const { data } = await (await createLibClient()).from("library_hold" as never).select("id, status, created_at, ready_at, book:library_book!book_id(title, author), student:student_id(full_name)").in("status", ["waiting", "ready"]).order("created_at").limit(300); body = <HoldsDesk holds={(data ?? []) as unknown as HoldRow[]} />; }
+  else if (view === "holds") {
+    // holds are in ops; the student (public) is attached after the read, not embedded
+    const lib = await createLibClient();
+    const { data: raw } = await lib.schema("ops").from("library_hold" as never).select("id, status, created_at, ready_at, student_id, book:library_book!book_id(title, author)").in("status", ["waiting", "ready"]).order("created_at").limit(300);
+    const data = await attachPeople(lib, (raw ?? []) as Record<string, unknown>[], [{ col: "student_id", as: "student", table: "student", cols: "full_name" }]);
+    body = <HoldsDesk holds={data as unknown as HoldRow[]} />;
+  }
   else if (view === "reserve") { const { data } = await (await createLibClient()).schema("ops").from("library_hold" as never).select("id, status, created_at, ready_at, book:library_book!book_id(title, author)").order("created_at", { ascending: false }).limit(30); body = session.studentId ? <MyHolds holds={(data ?? []) as unknown as HoldRow[]} /> : <p className="text-[13px] text-ink-500">Reservations are for students.</p>; }
   else body = await MineView({ member: member as MemberRef, settings });
 

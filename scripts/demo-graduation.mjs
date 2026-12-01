@@ -39,7 +39,7 @@ delete from public.portfolio_item where title in (${list(PORTFOLIO_TITLES)})
   and (student_id in (1016, 3736) or student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%'));
 delete from public.convocation where school_id = ${WB} and title = 'Demo Convocation 2027';
 delete from public.external_credit where student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%');
-delete from public.library_issue where student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%');
+delete from ops.library_issue where student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%');
 delete from fees.fee_invoice where student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%');
 delete from public.course_result where student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%');
 delete from public.programme where school_id = ${WB} and code = 'DEMOPGDS';
@@ -104,8 +104,8 @@ begin
   insert into public.external_credit (school_id, student_id, platform, course_name, provider, credits, grade, completed_on, status, decided_at)
   values (${WB}, s[2], 'NPTEL', 'Data Science for Engineers', 'IIT Madras (NPTEL)', 2, 'Elite', current_date - 60, 'approved', now() - interval '40 days');
   -- dues CampusTwin knows: Arjun (11) has an unpaid library fine, Pooja (12) unpaid fees
-  insert into public.library_issue (school_id, book_id, student_id, issued_on, due_on, returned_on, fine_amount, fine_paid)
-  select ${WB}, b.id, s[11], current_date - 70, current_date - 50, current_date - 40, 150, false from public.library_book b where b.school_id = ${WB} order by b.id limit 1;
+  insert into ops.library_issue (school_id, book_id, student_id, issued_on, due_on, returned_on, fine_amount, fine_paid)
+  select ${WB}, b.id, s[11], current_date - 70, current_date - 50, current_date - 40, 150, false from ops.library_book b where b.school_id = ${WB} order by b.id limit 1;
   insert into fees.fee_invoice (school_id, student_id, academic_year_id, title, amount, paid_amount, due_date, status)
   values (${WB}, s[12], v_year, 'Programme fee (second instalment)', 12000, 0, current_date - 10, 'due');
 

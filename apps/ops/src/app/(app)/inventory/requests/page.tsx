@@ -7,6 +7,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtDate } from "@/lib/format";
 import { raiseRequest, decideRequest, receiveRequest } from "../actions";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Purchase requests" };
 
@@ -19,10 +20,10 @@ export default async function Requests({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const s = await storeScope(sp);
   if (!s.store) return (<><PageHeader title="Purchase requests" /><Section><Empty>No store is assigned to you yet.</Empty></Section></>);
-  let rq = s.ldb.from("inventory_purchase_request").select("id, item_id, item_name, qty, unit, est_cost, needed_by, reason, vendor, status, decision_note, received_qty, created_at, requested_by, req:requested_by(full_name), dec:decided_by(full_name)")
+  let rq = s.ldb.schema("ops").from("inventory_purchase_request").select("id, item_id, item_name, qty, unit, est_cost, needed_by, reason, vendor, status, decision_note, received_qty, created_at, requested_by, decided_by")
     .eq("store_unit_id", s.store.id).order("created_at", { ascending: false }).limit(200);
   if (sp.all !== "1") rq = rq.in("status", ["requested", "approved", "ordered"]);
-  const [reqs, items] = await Promise.all([rq, s.ldb.schema("ops").from("inventory_item").select("id, name, unit, reorder_qty").eq("store_unit_id", s.store.id).eq("active", true).order("name").limit(2000)]);
+  const [reqs, items] = await Promise.all([withPeople(s.ldb, rq, [staffLink("requested_by", "req"), staffLink("decided_by", "dec")]), s.ldb.schema("ops").from("inventory_item").select("id, name, unit, reorder_qty").eq("store_unit_id", s.store.id).eq("active", true).order("name").limit(2000)]);
   const rows = (reqs.data ?? []) as any[];
   const list = (items.data ?? []) as any[];
   const pre = list.find((i) => String(i.id) === sp.item);

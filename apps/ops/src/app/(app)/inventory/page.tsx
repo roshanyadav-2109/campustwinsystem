@@ -4,6 +4,7 @@ import { storeScope, INV_TABS, MOVE_KIND } from "@/lib/inventory/data";
 import { UnitSwitch, SectionTabs, qty } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, btnGhost, Status } from "@/components/ui";
 import { fmtTime } from "@/lib/format";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Stores" };
 
@@ -14,7 +15,7 @@ export default async function StoresHome({ searchParams }: { searchParams: Promi
   const [sum, low, moves] = await Promise.all([
     s.ldb.rpc("ops_inv_summary", { p_store: s.store.id }),
     s.ldb.rpc("ops_inv_reorder", { p_store: s.store.id }),
-    s.ldb.from("inventory_move").select("id, kind, qty, person, dept, note, at, item:inventory_item!item_id(name, unit), by:by_staff(full_name)").eq("store_unit_id", s.store.id).order("at", { ascending: false }).limit(15),
+    withPeople(s.ldb, s.ldb.schema("ops").from("inventory_move").select("id, kind, qty, person, dept, note, at, by_staff, item:inventory_item!item_id(name, unit)").eq("store_unit_id", s.store.id).order("at", { ascending: false }).limit(15), [staffLink("by_staff", "by")]),
   ]);
   const k = (sum.data ?? {}) as Record<string, number>;
   const lows = (low.data ?? []) as any[];

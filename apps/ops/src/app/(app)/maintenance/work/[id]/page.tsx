@@ -8,10 +8,11 @@ import { assignWorkOrder } from "../../actions";
 import { MaintenanceTabs } from "@/lib/facilities/tabs";
 import { drawItems, WorkPanel, type WorkOrder, type Part } from "@/lib/facilities/work-panel";
 import { catLabel, fmtWhen } from "@/lib/facilities/labels";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Work order" };
 
-const WO_COLS = "id, title, status, priority, category, unit_id, request_id, pm_schedule_id, assignee_staff_id, vendor, due_at, started_at, finished_at, labour_cost, vendor_cost, notes, assignee:assignee_staff_id(full_name), facility:facility!facility_id(name), asset:asset!asset_id(id, code, name)";
+const WO_COLS = "id, title, status, priority, category, unit_id, request_id, pm_schedule_id, assignee_staff_id, vendor, due_at, started_at, finished_at, labour_cost, vendor_cost, notes, facility:facility!facility_id(name), asset:asset!asset_id(id, code, name)";
 
 // A work order with no request (preventive or made by the desk). One that came from a request opens the request instead.
 export default async function WorkOrderPage({ params }: { params: Promise<{ id: string }> }) {
@@ -19,7 +20,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const db = loose(ctx.db);
-  const { data } = await db.from("work_order").select(WO_COLS).eq("id", id).maybeSingle();
+  const { data } = await withPeople(db, db.schema("ops").from("work_order").select(WO_COLS).eq("id", id).maybeSingle(), [staffLink("assignee_staff_id", "assignee")]);
   if (!data) notFound();
   const wo = data as WorkOrder & { facility: { name: string } | null; asset: { id: number; code: string; name: string } | null };
   if (wo.request_id) redirect(`/maintenance/${wo.request_id}`);

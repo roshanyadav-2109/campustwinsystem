@@ -4,6 +4,7 @@ import { gateScope, GATE_TABS } from "@/lib/frontdesk/data";
 import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
 import { PageHeader, Section, Empty, Table, td, inputBase, btnGhost, Status } from "@/components/ui";
 import { fmtTime, todayIST } from "@/lib/format";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Gate log" };
 
@@ -15,11 +16,11 @@ export default async function GateLog({ searchParams }: { searchParams: Promise<
   const s = await gateScope(sp, "gate");
   const day = /^\d{4}-\d{2}-\d{2}$/.test(sp.d ?? "") ? sp.d! : todayIST();
   const allGates = sp.all === "1" && s.units.length > 1;
-  let q = s.ldb.from("gate_log").select("id, at, direction, subject, label, vehicle_no, result, note, source, ops_unit_id, by:by_staff(full_name)")
+  let q = s.ldb.schema("ops").from("gate_log").select("id, at, direction, subject, label, vehicle_no, result, note, source, ops_unit_id, by_staff")
     .gte("at", `${day}T00:00:00+05:30`).lt("at", `${day}T23:59:59.999+05:30`).order("at", { ascending: false }).limit(2000);
   if (!allGates && s.unit) q = q.eq("ops_unit_id", s.unit.id);
   if (sp.flagged === "1") q = q.eq("result", "flagged");
-  const { data } = s.unit ? await q : { data: [] };
+  const { data } = s.unit ? await withPeople(s.ldb, q, [staffLink("by_staff", "by")]) : { data: [] };
   const rows = (data ?? []) as any[];
   const unitName = new Map(s.units.map((u) => [u.id, u.name]));
   return (

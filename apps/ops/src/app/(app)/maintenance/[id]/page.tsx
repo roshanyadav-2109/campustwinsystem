@@ -10,10 +10,11 @@ import { drawItems, WorkPanel, type WorkOrder, type Part } from "@/lib/facilitie
 import { CATEGORIES, PRIORITIES, REQ_STATUS, OPEN_REQ, catLabel, prioLabel, prioTone, reqTone, dueIn, fmtWhen } from "@/lib/facilities/labels";
 import { assignWork, triage, closeRequest } from "../actions";
 import { PhotoUpload } from "../photo";
+import { withPeople, staffLink, studentLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Maintenance request" };
 
-const WO_COLS = "id, title, status, priority, category, unit_id, request_id, pm_schedule_id, assignee_staff_id, vendor, due_at, started_at, finished_at, labour_cost, vendor_cost, notes, assignee:assignee_staff_id(full_name)";
+const WO_COLS = "id, title, status, priority, category, unit_id, request_id, pm_schedule_id, assignee_staff_id, vendor, due_at, started_at, finished_at, labour_cost, vendor_cost, notes";
 
 // One request: what, where, who reported it, its story; assign, change priority, follow the work order, close.
 export default async function RequestPage({ params }: { params: Promise<{ id: string }> }) {
@@ -21,15 +22,15 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const db = loose(ctx.db);
-  const { data: r } = await db.from("maintenance_request")
-    .select("id, unit_id, hostel_unit_id, title, description, category, priority, status, location, photo_path, created_at, sla_due_at, done_at, closed_at, facility:facility!facility_id(name), asset:asset!asset_id(id, code, name), raised_staff:raised_staff_id(full_name), raised_student:raised_student_id(full_name)")
-    .eq("id", id).maybeSingle();
+  const { data: r } = await withPeople(db, db.schema("ops").from("maintenance_request")
+    .select("id, unit_id, hostel_unit_id, title, description, category, priority, status, location, photo_path, created_at, sla_due_at, done_at, closed_at, raised_staff_id, raised_student_id, facility:facility!facility_id(name), asset:asset!asset_id(id, code, name)")
+    .eq("id", id).maybeSingle(), [staffLink("raised_staff_id", "raised_staff"), studentLink("raised_student_id", "raised_student")]);
   if (!r) notFound();
   const zones = unitsOf(ctx, "facility_zone");
   const zone = ctx.units.find((u) => u.id === r.unit_id);
   const desk = !ctx.readOnly && !!zone && zone.myRole !== "viewer";
   const [{ data: wos }, { data: log }, staffRes, photo] = await Promise.all([
-    db.from("work_order").select(WO_COLS).eq("request_id", id).order("id"),
+    withPeople(db, db.schema("ops").from("work_order").select(WO_COLS).eq("request_id", id).order("id"), [staffLink("assignee_staff_id", "assignee")]),
     db.schema("ops").from("maintenance_log").select("at, action, note, by_name").eq("request_id", id).order("at"),
     desk ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
     r.photo_path && storageReady() ? presignGetNamed(r.photo_path, `request-${id}.${String(r.photo_path).split(".").pop()}`).catch(() => null) : Promise.resolve(null),

@@ -6,6 +6,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { MaintenanceTabs } from "@/lib/facilities/tabs";
 import { CATEGORIES, PRIORITIES, WO_STATUS, OPEN_WO, catLabel, prioLabel, prioTone, dueIn, fmtWhen } from "@/lib/facilities/labels";
 import { createWork } from "../actions";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Work orders" };
 
@@ -22,14 +23,14 @@ export default async function WorkOrders({ searchParams }: { searchParams: Promi
   const deskZones = ctx.readOnly ? [] : zones.filter((z) => z.myRole !== "viewer");
   const show = SHOW.some(([k]) => k === sp.show) ? sp.show! : zones.length ? "open" : "mine";
   const db = loose(ctx.db);
-  let q = db.from("work_order").select("id, title, status, priority, category, due_at, finished_at, request_id, pm_schedule_id, vendor, assignee_staff_id, assignee:assignee_staff_id(full_name), facility:facility!facility_id(name), asset:asset!asset_id(code, name)");
+  let q = db.schema("ops").from("work_order").select("id, title, status, priority, category, due_at, finished_at, request_id, pm_schedule_id, vendor, assignee_staff_id, facility:facility!facility_id(name), asset:asset!asset_id(code, name)");
   if (show === "mine") q = q.eq("assignee_staff_id", ctx.staff.id).in("status", OPEN_WO);
   else if (show === "open") q = q.in("status", OPEN_WO);
   else if (show === "unassigned") q = q.eq("status", "open");
   else if (show === "done") q = q.eq("status", "done");
   q = show === "done" || show === "all" ? q.order("id", { ascending: false }) : q.order("due_at", { ascending: true, nullsFirst: false });
   const [{ data }, staffRes, facRes, assetRes] = await Promise.all([
-    q.limit(300),
+    withPeople(db, q.limit(300), [staffLink("assignee_staff_id", "assignee")]),
     deskZones.length ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
     deskZones.length ? db.schema("ops").from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
     deskZones.length ? db.schema("ops").from("asset").select("id, code, name").not("status", "in", "(written_off,disposed,lost)").order("code").limit(3000) : Promise.resolve({ data: [] }),

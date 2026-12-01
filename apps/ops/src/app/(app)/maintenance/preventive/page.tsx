@@ -7,6 +7,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { MaintenanceTabs } from "@/lib/facilities/tabs";
 import { CATEGORIES, catLabel } from "@/lib/facilities/labels";
 import { savePm, deletePm, runPmNow } from "../actions";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Preventive maintenance" };
 
@@ -24,7 +25,7 @@ export default async function Preventive({ searchParams }: { searchParams: Promi
   const headZones = ctx.readOnly ? [] : zones.filter((z) => z.myRole === "head");
   const db = loose(ctx.db);
   const [{ data }, staffRes, facRes, assetRes] = await Promise.all([
-    db.from("pm_schedule").select("id, unit_id, title, category, every_n, every_unit, next_due, lead_days, vendor, assignee_staff_id, asset_id, facility_id, active, last_generated_on, assignee:assignee_staff_id(full_name), asset:asset!asset_id(code, name), facility:facility!facility_id(name)").order("next_due").limit(1000),
+    withPeople(db, db.schema("ops").from("pm_schedule").select("id, unit_id, title, category, every_n, every_unit, next_due, lead_days, vendor, assignee_staff_id, asset_id, facility_id, active, last_generated_on, asset:asset!asset_id(code, name), facility:facility!facility_id(name)").order("next_due").limit(1000), [staffLink("assignee_staff_id", "assignee")]),
     headZones.length ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
     headZones.length ? db.schema("ops").from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
     headZones.length ? db.schema("ops").from("asset").select("id, code, name").not("status", "in", "(written_off,disposed,lost)").order("code").limit(3000) : Promise.resolve({ data: [] }),

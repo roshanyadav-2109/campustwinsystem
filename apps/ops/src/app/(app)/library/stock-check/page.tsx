@@ -8,6 +8,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { fmtDate } from "@/lib/format";
 import { checkStart, checkClose } from "../actions";
 import { CheckClient } from "./check-client";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Stock check" };
 
@@ -16,8 +17,8 @@ export default async function LibraryStockCheck({ searchParams }: { searchParams
   const sp = await searchParams;
   const s = await libScope(sp);
   if (!s.branch) return (<><PageHeader title="Stock check" /><Section><Empty>No library branch is assigned to you yet.</Empty></Section></>);
-  const { data } = await s.ldb.from("library_stock_check").select("id, started_at, closed_at, note, copies_expected, copies_seen, copies_missing, by:by_staff(full_name)")
-    .eq("branch_unit_id", s.branch.id).order("started_at", { ascending: false }).limit(20);
+  const { data } = await withPeople(s.ldb, s.ldb.schema("ops").from("library_stock_check").select("id, started_at, closed_at, note, copies_expected, copies_seen, copies_missing, by_staff")
+    .eq("branch_unit_id", s.branch.id).order("started_at", { ascending: false }).limit(20), [staffLink("by_staff", "by")]);
   const checks = (data ?? []) as any[];
   const open = checks.find((c) => !c.closed_at) ?? null;
   const showId = Number(sp.c) || open?.id || null;

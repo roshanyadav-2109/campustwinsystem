@@ -5,6 +5,7 @@ import { PageHeader, Section, Empty, Table, td, inputBase, btnPrimary } from "@/
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
 import { postCount } from "../actions";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Stock check" };
 
@@ -15,7 +16,7 @@ export default async function Count({ searchParams }: { searchParams: Promise<{ 
   if (!s.store) return (<><PageHeader title="Stock check" /><Section><Empty>No store is assigned to you yet.</Empty></Section></>);
   const [items, hist] = await Promise.all([
     s.ldb.schema("ops").from("inventory_item").select("id, name, unit, stock, category").eq("store_unit_id", s.store.id).eq("active", true).order("category", { nullsFirst: false }).order("name").limit(2000),
-    s.ldb.from("inventory_count").select("id, system_qty, counted_qty, variance, note, at, item:inventory_item!item_id(name, unit), by:by_staff(full_name)").eq("store_unit_id", s.store.id).order("at", { ascending: false }).limit(100),
+    withPeople(s.ldb, s.ldb.schema("ops").from("inventory_count").select("id, system_qty, counted_qty, variance, note, at, by_staff, item:inventory_item!item_id(name, unit)").eq("store_unit_id", s.store.id).order("at", { ascending: false }).limit(100), [staffLink("by_staff", "by")]),
   ]);
   const list = (items.data ?? []) as any[];
   const past = (hist.data ?? []) as any[];

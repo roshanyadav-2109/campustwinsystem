@@ -32,14 +32,14 @@ for (let page = 1; ; page++) {
 // transport first: riders, then routes (stops, runs and trips go with them), buses, crew
 for (const net of TRANSPORT) {
   const codes = net.routes.map((r) => r.code);
-  const { data: routes } = await admin.from("route").select("id").eq("school_id", net.school).in("code", codes);
+  const { data: routes } = await admin.schema("ops").from("route").select("id").eq("school_id", net.school).in("code", codes);
   const ids = (routes ?? []).map((r) => r.id);
   if (ids.length) {
-    await admin.from("student_transport").delete().in("route_id", ids);
-    await admin.from("bus_live").delete().in("route_id", ids);
-    await admin.from("route").delete().in("id", ids);
+    await admin.schema("ops").from("student_transport").delete().in("route_id", ids);
+    await admin.schema("ops").from("bus_live").delete().in("route_id", ids);
+    await admin.schema("ops").from("route").delete().in("id", ids);
   }
-  await admin.from("bus").delete().eq("school_id", net.school).in("code", net.buses.map((b) => b.code));
+  await admin.schema("ops").from("bus").delete().eq("school_id", net.school).in("code", net.buses.map((b) => b.code));
   for (const c of net.buses.flatMap((b) => [b.driver, b.conductor]).filter(Boolean)) {
     const u = users.get(c.email.toLowerCase());
     if (u) { await admin.from("profile").delete().eq("id", u.id); await admin.auth.admin.deleteUser(u.id); }
@@ -48,13 +48,13 @@ for (const net of TRANSPORT) {
 }
 for (const t of TALK_POSTS) await admin.schema("talk").from("talk_thread").delete().eq("title", t.title);
 for (const h of HOSTELS) {
-  const { data: hostel } = await admin.from("hostel").select("id").eq("school_id", h.school).eq("name", h.name).maybeSingle();
+  const { data: hostel } = await admin.schema("ops").from("hostel").select("id").eq("school_id", h.school).eq("name", h.name).maybeSingle();
   if (hostel) {
-    await admin.from("hostel_pass").delete().eq("hostel_id", hostel.id);
-    const { data: rooms } = await admin.from("hostel_room").select("id").eq("hostel_id", hostel.id);
-    if (rooms?.length) await admin.from("hostel_allocation").delete().in("room_id", rooms.map((r) => r.id));
+    await admin.schema("ops").from("hostel_pass").delete().eq("hostel_id", hostel.id);
+    const { data: rooms } = await admin.schema("ops").from("hostel_room").select("id").eq("hostel_id", hostel.id);
+    if (rooms?.length) await admin.schema("ops").from("hostel_allocation").delete().in("room_id", rooms.map((r) => r.id));
   }
-  await admin.from("hostel").delete().eq("school_id", h.school).eq("name", h.name);
+  await admin.schema("ops").from("hostel").delete().eq("school_id", h.school).eq("name", h.name);
 }
 for (const m of MENTEES) await admin.from("student_mentor").delete().eq("staff_id", m.staffId).in("student_id", m.students);
 

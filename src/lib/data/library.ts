@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear } from "@/lib/session";
 import { untyped } from "@/lib/data/schedule";
+import { attachPeople, type PersonLink } from "@/lib/data/attach-people";
 import {
   DEFAULT_SETTINGS, daysLate, todayIST,
   type BookStock, type LibrarySettings, type Loan, type MemberRef,
@@ -100,7 +101,12 @@ export async function getCategories(): Promise<string[]> {
 // ---------------------------------------------------------------------------
 const LOAN_COLS =
   "id, book_id, student_id, staff_id, issued_on, due_on, returned_on, fine_amount, fine_paid, note, " +
-  "book:library_book!book_id(accession_no, title, author), student:student_id(full_name, admission_no), staff:staff_id(full_name)";
+  "book:library_book!book_id(accession_no, title, author)";
+// student and staff stay in public, so they are attached by toLoans (attachPeople), not embedded.
+const LOAN_PEOPLE: PersonLink[] = [
+  { col: "student_id", as: "student", table: "student", cols: "full_name, admission_no" },
+  { col: "staff_id", as: "staff", table: "staff", cols: "full_name" },
+];
 
 type RawLoan = {
   id: number;
@@ -119,7 +125,7 @@ type RawLoan = {
 };
 
 function loanSelect(db: SupabaseClient) {
-  return db.from("library_issue").select(LOAN_COLS);
+  return db.schema("ops").from("library_issue").select(LOAN_COLS);
 }
 type LoanQuery = ReturnType<typeof loanSelect>;
 
@@ -159,8 +165,9 @@ export async function sectionLabels(studentIds: number[]): Promise<Map<number, s
   return out;
 }
 
-async function toLoans(raw: RawLoan[], finePerDay: number, withSections: boolean): Promise<Loan[]> {
+async function toLoans(rawRows: RawLoan[], finePerDay: number, withSections: boolean): Promise<Loan[]> {
   const today = todayIST();
+  const raw = await attachPeople(await untyped(), rawRows, LOAN_PEOPLE);
   const labels = withSections
     ? await sectionLabels(raw.map((r) => r.student_id).filter((x): x is number => x != null))
     : new Map<number, string>();
@@ -209,7 +216,7 @@ export async function getMemberLoans(member: MemberRef, finePerDay: number): Pro
   const db = await untyped();
   const [current, past] = await Promise.all([
     loadLoans((q) => q.eq(col, member.id).is("returned_on", null).order("due_on"), 1000),
-    db.from("library_issue").select(LOAN_COLS).eq(col, member.id).not("returned_on", "is", null)
+    db.schema("ops").from("library_issue").select(LOAN_COLS).eq(col, member.id).not("returned_on", "is", null)
       .order("returned_on", { ascending: false }).order("id", { ascending: false }).limit(100),
   ]);
   if (past.error) throw new Error(past.error.message);

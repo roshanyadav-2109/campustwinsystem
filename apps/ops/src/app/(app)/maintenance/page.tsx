@@ -6,6 +6,7 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { MaintenanceTabs } from "@/lib/facilities/tabs";
 import { CATEGORIES, PRIORITIES, REQ_STATUS, OPEN_REQ, catLabel, prioLabel, prioTone, reqTone, dueIn, fmtWhen } from "@/lib/facilities/labels";
 import { raiseRequest } from "./actions";
+import { withPeople, staffLink, studentLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Maintenance" };
 
@@ -22,8 +23,8 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
   const zones = unitsOf(ctx, "facility_zone");
   const zone = Number(sp.zone) || 0;
   const db = loose(ctx.db);
-  let q = db.from("maintenance_request")
-    .select("id, unit_id, title, category, priority, status, location, created_at, sla_due_at, facility:facility!facility_id(name), raised_staff:raised_staff_id(full_name), raised_student:raised_student_id(full_name)");
+  let q = db.schema("ops").from("maintenance_request")
+    .select("id, unit_id, title, category, priority, status, location, created_at, sla_due_at, raised_staff_id, raised_student_id, facility:facility!facility_id(name)");
   if (show === "open") q = q.in("status", OPEN_REQ);
   else if (show === "overdue") q = q.in("status", OPEN_REQ).lt("sla_due_at", new Date().toISOString());
   else if (show !== "all") q = q.eq("status", show);
@@ -31,7 +32,7 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
   if (sp.cat && CATEGORIES.some(([k]) => k === sp.cat)) q = q.eq("category", sp.cat);
   q = OPEN_REQ.includes(show) || show === "open" || show === "overdue" ? q.order("sla_due_at", { ascending: true }) : q.order("created_at", { ascending: false });
   const [{ data }, { data: sum }, { data: facs }] = await Promise.all([
-    q.limit(300),
+    withPeople(db, q.limit(300), [staffLink("raised_staff_id", "raised_staff"), studentLink("raised_student_id", "raised_student")]),
     db.rpc("facilities_summary"),
     db.schema("ops").from("facility").select("id, name").eq("active", true).order("name").limit(2000),
   ]);

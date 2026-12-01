@@ -5,6 +5,7 @@ import { fmtDate, todayIST } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { setGrant, endGrant, addTitles } from "../units/actions";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Heads and staff" };
 
@@ -29,7 +30,7 @@ export default async function People() {
   const db = loose(ctx.db);
   const canEdit = ctx.admin && !ctx.readOnly;
   const [{ data }, { data: opts }] = await Promise.all([
-    db.from("ops_role_grant").select("id, staff_id, role, starts_on, ends_on, staff:staff_id(full_name)").order("role"),
+    withPeople(db, db.schema("ops").from("ops_role_grant").select("id, staff_id, role, starts_on, ends_on").order("role"), [staffLink("staff_id", "staff")]),
     canEdit ? db.rpc("ops_staff_options") : Promise.resolve({ data: [] }),
   ]);
   const today = todayIST();

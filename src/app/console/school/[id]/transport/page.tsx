@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadSchool, modulesOf } from "@/lib/console/tenant";
+import { attachPeople } from "@/lib/data/attach-people";
 import { ConsoleTable, Pill, Kpi, ZoneHeader, kpiStrip, type Col } from "@/components/console/table";
 import { Section, EmptyState } from "@/components/console/ui";
 import { ModuleNotice } from "@/components/console/module-notice";
@@ -20,7 +21,8 @@ export default async function TransportZone({ params }: { params: Promise<{ id: 
     admin.schema("ops").from("bus").select("id, code, registration_no").eq("school_id", s.id).order("code"),
     admin.schema("ops").from("route").select("id, code, name, is_active").eq("school_id", s.id).order("code"),
     admin.schema("ops").from("student_transport").select("route_id").eq("school_id", s.id).eq("is_active", true).limit(5000),
-    admin.from("bus_assignment").select("bus_id, route:route!route_id(code), driver:driver_staff_id(full_name)").eq("school_id", s.id),
+    admin.schema("ops").from("bus_assignment").select("bus_id, driver_staff_id, route:route!route_id(code)").eq("school_id", s.id)
+      .then(async (r) => ({ data: await attachPeople(admin, r.data ?? [], [{ col: "driver_staff_id", as: "driver", table: "staff", cols: "full_name" }]) })),
   ]);
 
   const perRoute = new Map<number, number>();

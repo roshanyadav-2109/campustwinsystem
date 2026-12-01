@@ -6,6 +6,7 @@ import { PageHeader, Section, Empty, inputBase, btnPrimary, btnGhost } from "@/c
 import { ActionForm, Submit } from "@/components/action-form";
 import { FacilityTabs } from "@/lib/facilities/tabs";
 import { decideBooking } from "../actions";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Booking approvals" };
 
@@ -17,9 +18,9 @@ export default async function Approvals() {
   const ctx = await requireArea("facilities");
   const zones = unitsOf(ctx, "facility_zone").filter((z) => z.myRole !== "viewer");
   if (ctx.readOnly || !zones.length) redirect("/facilities/bookings");
-  const { data } = await loose(ctx.db).from("facility_booking")
-    .select("id, facility_id, series_id, starts_at, ends_at, purpose, attendees, created_at, facility:facility!facility_id(name, capacity), staff:by_staff_id(full_name)")
-    .eq("status", "requested").in("unit_id", zones.map((z) => z.id)).gt("ends_at", new Date().toISOString()).order("starts_at").limit(300);
+  const { data } = await withPeople(ctx.db, loose(ctx.db).schema("ops").from("facility_booking")
+    .select("id, facility_id, series_id, starts_at, ends_at, purpose, attendees, created_at, by_staff_id, facility:facility!facility_id(name, capacity)")
+    .eq("status", "requested").in("unit_id", zones.map((z) => z.id)).gt("ends_at", new Date().toISOString()).order("starts_at").limit(300), [staffLink("by_staff_id", "staff")]);
   const rows = (data ?? []) as Req[];
   const perSeries = new Map<string, number>();
   rows.forEach((r) => perSeries.set(r.series_id, (perSeries.get(r.series_id) ?? 0) + 1));

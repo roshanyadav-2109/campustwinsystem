@@ -6,6 +6,7 @@ import { fmtDate, todayIST, addDays } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, btnGhost, Status } from "@/components/ui";
 import { AssetForm } from "@/lib/facilities/asset-form";
 import { assetStatusLabel, money } from "@/lib/facilities/labels";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Assets" };
 
@@ -24,7 +25,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
   const writable = ctx.readOnly ? [] : units.filter((u) => u.myRole !== "viewer");
   const today = todayIST();
   const db = loose(ctx.db);
-  let q = db.from("asset").select("id, unit_id, code, name, category, status, warranty_to, amc_to, amc_vendor, purchase_value, facility:facility!facility_id(name), holder:assigned_staff_id(full_name)");
+  let q = db.schema("ops").from("asset").select("id, unit_id, code, name, category, status, warranty_to, amc_to, amc_vendor, purchase_value, assigned_staff_id, facility:facility!facility_id(name)");
   const gone = "(written_off,disposed,lost)";
   if (show === "gone") q = q.in("status", ["written_off", "disposed", "lost"]); else q = q.not("status", "in", gone);
   if (show === "warranty") q = q.gte("warranty_to", today).lte("warranty_to", addDays(today, 60));
@@ -35,7 +36,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
   if (term) q = q.or(`code.ilike.%${term}%,name.ilike.%${term}%,serial_no.ilike.%${term}%,category.ilike.%${term}%`);
   const adding = !!sp.add && writable.length > 0;
   const [{ data }, { data: sum }, facRes, staffRes] = await Promise.all([
-    q.order("code").limit(500),
+    withPeople(db, q.order("code").limit(500), [staffLink("assigned_staff_id", "holder")]),
     db.rpc("facilities_summary"),
     adding ? db.schema("ops").from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
     adding ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),

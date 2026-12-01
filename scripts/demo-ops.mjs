@@ -87,33 +87,33 @@ if (process.argv[1] && process.argv[1].endsWith("demo-ops.mjs")) {
   // the hostels (CampusTwin's own list; a trigger makes each one's Ops unit and mirrors its warden as the head)
   for (const h of HOSTELS) {
     const warden = h.warden ? staffId[h.warden] : null;
-    const have = must(await admin.from("hostel").select("id").eq("school_id", school).eq("name", h.name).maybeSingle(), "hostel");
-    if (!have) must(await admin.from("hostel").insert({ school_id: school, name: h.name, kind: h.kind, warden_staff_id: warden }), `hostel ${h.name}`);
-    else must(await admin.from("hostel").update({ warden_staff_id: warden }).eq("id", have.id), `warden ${h.name}`);
+    const have = must(await admin.schema("ops").from("hostel").select("id").eq("school_id", school).eq("name", h.name).maybeSingle(), "hostel");
+    if (!have) must(await admin.schema("ops").from("hostel").insert({ school_id: school, name: h.name, kind: h.kind, warden_staff_id: warden }), `hostel ${h.name}`);
+    else must(await admin.schema("ops").from("hostel").update({ warden_staff_id: warden }).eq("id", have.id), `warden ${h.name}`);
   }
   // the Main units (code MAIN; 0314 made them where records existed): the main gate and the main library
   for (const [kind, name] of [["gate", "Main Gate"], ["library", "Main Library"]]) {
-    const have = must(await admin.from("ops_unit").select("id").eq("school_id", school).eq("kind", kind).eq("code", "MAIN").maybeSingle(), "find main");
-    if (!have) must(await admin.from("ops_unit").insert({ school_id: school, kind, name, code: "MAIN" }), `main ${kind}`);
+    const have = must(await admin.schema("ops").from("ops_unit").select("id").eq("school_id", school).eq("kind", kind).eq("code", "MAIN").maybeSingle(), "find main");
+    if (!have) must(await admin.schema("ops").from("ops_unit").insert({ school_id: school, kind, name, code: "MAIN" }), `main ${kind}`);
   }
-  const unitId = async (name) => must(await admin.from("ops_unit").select("id").eq("school_id", school).eq("name", name).single(), `unit ${name}`).id;
+  const unitId = async (name) => must(await admin.schema("ops").from("ops_unit").select("id").eq("school_id", school).eq("name", name).single(), `unit ${name}`).id;
   for (const [kind, name, parent] of UNITS) {
-    const have = must(await admin.from("ops_unit").select("id").eq("school_id", school).eq("kind", kind).eq("name", name).maybeSingle(), "find unit");
+    const have = must(await admin.schema("ops").from("ops_unit").select("id").eq("school_id", school).eq("kind", kind).eq("name", name).maybeSingle(), "find unit");
     const parent_id = parent ? await unitId(parent) : null;
-    if (!have) must(await admin.from("ops_unit").insert({ school_id: school, kind, name, parent_id }), `unit ${name}`);
+    if (!have) must(await admin.schema("ops").from("ops_unit").insert({ school_id: school, kind, name, parent_id }), `unit ${name}`);
   }
 
   // who sees what: head roles for the heads, one unit each for the others
   for (const p of PEOPLE) {
-    if (p.grant) must(await admin.from("ops_role_grant").upsert({ school_id: school, staff_id: staffId[p.local], role: p.grant, ends_on: null }, { onConflict: "school_id,staff_id,role" }), `grant ${p.local}`);
+    if (p.grant) must(await admin.schema("ops").from("ops_role_grant").upsert({ school_id: school, staff_id: staffId[p.local], role: p.grant, ends_on: null }, { onConflict: "school_id,staff_id,role" }), `grant ${p.local}`);
     if (p.unit) {
       const unit = await unitId(p.unit[0]);
-      must(await admin.from("ops_unit_staff").upsert({ school_id: school, unit_id: unit, staff_id: staffId[p.local], unit_role: p.unit[1], ends_on: null }, { onConflict: "unit_id,staff_id,unit_role" }), `unit staff ${p.local}`);
+      must(await admin.schema("ops").from("ops_unit_staff").upsert({ school_id: school, unit_id: unit, staff_id: staffId[p.local], unit_role: p.unit[1], ends_on: null }, { onConflict: "unit_id,staff_id,unit_role" }), `unit staff ${p.local}`);
     }
   }
   // which store each mess / facilities zone draws from (0420: stock is taken only from linked stores)
   for (const [unitName, storeName] of [["Central Mess", "Mess Store"], ["Academic Block", "Central Store"], ["Hostel Zone", "Central Store"]]) {
-    must(await admin.from("ops_unit_store").upsert({ school_id: school, unit_id: await unitId(unitName), store_unit_id: await unitId(storeName) }, { onConflict: "unit_id,store_unit_id" }), `store link ${unitName}`);
+    must(await admin.schema("ops").from("ops_unit_store").upsert({ school_id: school, unit_id: await unitId(unitName), store_unit_id: await unitId(storeName) }, { onConflict: "unit_id,store_unit_id" }), `store link ${unitName}`);
   }
   console.log("units and assignments ready");
 
@@ -130,7 +130,7 @@ if (process.argv[1] && process.argv[1].endsWith("demo-ops.mjs")) {
     return c;
   }
   const hostelA = await unitId("Boys Hostel A"), hostelB = await unitId("Boys Hostel B"), girls = await unitId("Girls Hostel"), blockA1 = await unitId("Block A1");
-  const hB = must(await admin.from("hostel").select("id").eq("school_id", school).eq("name", "Boys Hostel B").single(), "hostel B").id;
+  const hB = must(await admin.schema("ops").from("hostel").select("id").eq("school_id", school).eq("name", "Boys Hostel B").single(), "hostel B").id;
   const fail = [];
   const check = (ok, what) => { if (!ok) fail.push(what); };
 
@@ -139,10 +139,10 @@ if (process.argv[1] && process.argv[1].endsWith("demo-ops.mjs")) {
   const unitsOf = async (c, kind) => ((must(await c.rpc("ops_nav"), "nav"))?.units ?? []).filter((u) => u.kind === kind).map((u) => u.id);
   const mine = await unitsOf(wa, "hostel");
   check(JSON.stringify(mine) === JSON.stringify([hostelA]), `warden-a hostels = ${JSON.stringify(mine)}`);
-  check((must(await wa.from("ops_unit").select("id").eq("id", hostelB), "wa unit B")).length === 0, "warden-a reads the Hostel B unit");
-  check((must(await wa.from("ops_unit").select("id").in("id", [hostelA, blockA1]), "wa own")).length === 2, "warden-a cannot read Hostel A and its block");
-  check((must(await wa.from("hostel_room").select("id").eq("hostel_id", hB), "wa rooms B")).length === 0, "warden-a reads Hostel B rooms");
-  check((must(await wa.from("hostel_pass").select("id").eq("hostel_id", hB), "wa passes B")).length === 0, "warden-a reads Hostel B passes");
+  check((must(await wa.schema("ops").from("ops_unit").select("id").eq("id", hostelB), "wa unit B")).length === 0, "warden-a reads the Hostel B unit");
+  check((must(await wa.schema("ops").from("ops_unit").select("id").in("id", [hostelA, blockA1]), "wa own")).length === 2, "warden-a cannot read Hostel A and its block");
+  check((must(await wa.schema("ops").from("hostel_room").select("id").eq("hostel_id", hB), "wa rooms B")).length === 0, "warden-a reads Hostel B rooms");
+  check((must(await wa.schema("ops").from("hostel_pass").select("id").eq("hostel_id", hB), "wa passes B")).length === 0, "warden-a reads Hostel B passes");
   check(!(must(await wa.rpc("my_hostels"), "wa my_hostels")).some((h) => h.id === hB), "my_hostels gives warden-a Hostel B");
   const nav = must(await wa.rpc("ops_nav"), "wa nav");
   check(nav?.school?.slug === SLUG && nav.units.length === 2, `warden-a nav ${JSON.stringify(nav?.units?.map((u) => u.name))}`);

@@ -168,7 +168,7 @@ export async function searchBooksForIssue(q: string): Promise<ActionResult<{ boo
   if (term.length < 2) return { ok: false, error: "Type at least two letters or digits." };
   const db = await untyped();
   const v = `"%${term}%"`;
-  const { data, error } = await db.from("library_book_stock").select(STOCK_COLS)
+  const { data, error } = await db.schema("ops").from("library_book_stock").select(STOCK_COLS)
     .eq("is_active", true)
     .or(`title.ilike.${v},accession_no.ilike.${v},author.ilike.${v},isbn.ilike.${v}`)
     .order("title").limit(10);

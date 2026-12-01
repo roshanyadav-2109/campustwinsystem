@@ -13,17 +13,17 @@ async function login(email) {
   if (!j.access_token) throw new Error("login failed " + email + " " + JSON.stringify(j));
   return j.access_token;
 }
-async function count(token, path) {
+async function count(token, path, schema = "public") {
   const r = await fetch(`${BASE}/rest/v1/${path}`, {
-    headers: { apikey: ANON, Authorization: `Bearer ${token}`, Prefer: "count=exact", Range: "0-0" } });
+    headers: { apikey: ANON, Authorization: `Bearer ${token}`, Prefer: "count=exact", Range: "0-0", "Accept-Profile": schema } });
   return Number(r.headers.get("content-range")?.split("/")?.[1] ?? "?");
 }
 // Attempt a write and report whether the policy refused it.
-async function tryInsert(token, table, row) {
+async function tryInsert(token, table, row, schema = "public") {
   const r = await fetch(`${BASE}/rest/v1/${table}`, {
     method: "POST",
     headers: { apikey: ANON, Authorization: `Bearer ${token}`, "Content-Type": "application/json",
-               Prefer: "return=representation" },
+               Prefer: "return=representation", "Content-Profile": schema },
     body: JSON.stringify(row) });
   return { ok: r.ok, status: r.status };
 }
@@ -46,7 +46,7 @@ console.log("class teacher(VIII-A)=30 students, all subjects; parent=2 children;
 // Transport (0022–0024). Skipped cleanly until the transport seed has run.
 // ---------------------------------------------------------------------------
 const probe = await login("principal@kv.demo");
-if (await count(probe, "bus?select=id") === 0) {
+if (await count(probe, "bus?select=id", "ops") === 0) {
   console.log("\nTransport: no buses seeded yet — skipping (run scripts/seed-transport.mjs).");
   process.exit(0);
 }
@@ -57,12 +57,12 @@ for (const role of tRoles) {
   let t;
   try { t = await login(`${role}@kv.demo`); }
   catch { console.log(`${role.padEnd(13)} (no such demo account — skipped)`); continue; }
-  const b  = await count(t, "bus?select=id");
-  const l  = await count(t, "bus_live?select=bus_id");
-  const al = await count(t, "student_transport?select=id");
-  const p  = await count(t, "trip_ping?select=id");
-  const se = await count(t, "trip_stop_event?select=id");
-  const ta = await count(t, "transport_alert?select=id");
+  const b  = await count(t, "bus?select=id", "ops");
+  const l  = await count(t, "bus_live?select=bus_id", "ops");
+  const al = await count(t, "student_transport?select=id", "ops");
+  const p  = await count(t, "trip_ping?select=id", "ops");
+  const se = await count(t, "trip_stop_event?select=id", "ops");
+  const ta = await count(t, "transport_alert?select=id", "ops");
   console.log(`${role.padEnd(13)} ${String(b).padStart(5)} ${String(l).padStart(5)} ${String(al).padStart(12)} ${String(p).padStart(6)} ${String(se).padStart(12)} ${String(ta).padStart(7)}`);
 }
 console.log("\nExpected: routes/buses are published info (everyone sees the fleet);");
@@ -73,9 +73,9 @@ console.log("alerts = own children only.");
 // Negative write probe: a parent must not be able to forge a position.
 const parent = await login("parent@kv.demo");
 const [anyTrip] = await (await fetch(`${BASE}/rest/v1/trip?select=id&limit=1`, {
-  headers: { apikey: ANON, Authorization: `Bearer ${probe}` } })).json();
+  headers: { apikey: ANON, Authorization: `Bearer ${probe}`, "Accept-Profile": "ops" } })).json();
 if (anyTrip) {
   const forged = await tryInsert(parent, "trip_ping",
-    { trip_id: anyTrip.id, lat: 23.0225, lng: 72.5714 });
+    { trip_id: anyTrip.id, lat: 23.0225, lng: 72.5714 }, "ops");
   console.log(`\nParent forging a GPS ping: ${forged.ok ? "ACCEPTED — RLS HOLE" : `refused (${forged.status}) ✓`}`);
 }

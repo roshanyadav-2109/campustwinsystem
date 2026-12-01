@@ -19,28 +19,28 @@ const staff = must(await admin.from("staff").select("id, email").eq("school_id",
 const ids = staff.map((s) => s.id);
 
 if (ids.length) {
-  must(await admin.from("ops_role_grant").delete().in("staff_id", ids), "grants");
-  must(await admin.from("ops_unit_staff").delete().in("staff_id", ids), "unit staff");
-  must(await admin.from("hostel").update({ warden_staff_id: null }).in("warden_staff_id", ids), "wardens");
+  must(await admin.schema("ops").from("ops_role_grant").delete().in("staff_id", ids), "grants");
+  must(await admin.schema("ops").from("ops_unit_staff").delete().in("staff_id", ids), "unit staff");
+  must(await admin.schema("ops").from("hostel").update({ warden_staff_id: null }).in("warden_staff_id", ids), "wardens");
 }
 // demo units, children first (only Ops-made units: legacy hostel units go with their hostel below)
 for (const [kind, name] of [...UNITS].reverse()) {
-  must(await admin.from("ops_unit").delete().eq("school_id", school).eq("kind", kind).eq("name", name).is("legacy_ref", null).or("code.is.null,code.neq.MAIN"), `unit ${name}`);
+  must(await admin.schema("ops").from("ops_unit").delete().eq("school_id", school).eq("kind", kind).eq("name", name).is("legacy_ref", null).or("code.is.null,code.neq.MAIN"), `unit ${name}`);
 }
 for (const h of HOSTELS) {
-  const row = must(await admin.from("hostel").select("id").eq("school_id", school).eq("name", h.name).maybeSingle(), "hostel");
+  const row = must(await admin.schema("ops").from("hostel").select("id").eq("school_id", school).eq("name", h.name).maybeSingle(), "hostel");
   if (!row) {
     // a hostel removed earlier leaves its (archived) unit behind: clear it too
-    must(await admin.from("ops_unit").delete().eq("school_id", school).eq("kind", "hostel").eq("name", h.name).eq("active", false), `old unit ${h.name}`);
+    must(await admin.schema("ops").from("ops_unit").delete().eq("school_id", school).eq("kind", "hostel").eq("name", h.name).eq("active", false), `old unit ${h.name}`);
     continue;
   }
   const [{ count: rooms }, { count: passes }] = await Promise.all([
-    admin.from("hostel_room").select("id", { count: "exact", head: true }).eq("hostel_id", row.id),
-    admin.from("hostel_pass").select("id", { count: "exact", head: true }).eq("hostel_id", row.id),
+    admin.schema("ops").from("hostel_room").select("id", { count: "exact", head: true }).eq("hostel_id", row.id),
+    admin.schema("ops").from("hostel_pass").select("id", { count: "exact", head: true }).eq("hostel_id", row.id),
   ]);
   if (rooms || passes) { console.log(`kept ${h.name}: it has rooms or passes now`); continue; }
-  must(await admin.from("hostel").delete().eq("id", row.id), `hostel ${h.name}`);
-  must(await admin.from("ops_unit").delete().eq("school_id", school).eq("kind", "hostel").eq("legacy_ref", row.id), `unit ${h.name}`);
+  must(await admin.schema("ops").from("hostel").delete().eq("id", row.id), `hostel ${h.name}`);
+  must(await admin.schema("ops").from("ops_unit").delete().eq("school_id", school).eq("kind", "hostel").eq("legacy_ref", row.id), `unit ${h.name}`);
 }
 
 // logins: profile, memberships, the auth user, then the staff record

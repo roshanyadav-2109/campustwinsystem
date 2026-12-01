@@ -10,11 +10,14 @@ import { FamilyPasses, WardenPasses, RollCall, Wardens, LateReturns, type PassRo
 import { FamilyMess, type MyMess, type MenuRow, type SickRow } from "@/components/mess/family-mess";
 import { FamilyComplaints, type ComplaintRow } from "@/components/hostel/family-complaints";
 import { sendToOps } from "@/lib/ops-redirect";
+import { attachPeople, type PersonLink } from "@/lib/data/attach-people";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const today = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
-const PASS_COLS = "id, student_id, kind, reason, out_at, back_by, status, decision_note, left_at, returned_at, student:student_id(full_name)";
+const PASS_COLS = "id, student_id, kind, reason, out_at, back_by, status, decision_note, left_at, returned_at";
+// hostel passes and allocations are in ops; the student (public) is attached after the read, not embedded
+const STUDENT_NAME: PersonLink[] = [{ col: "student_id", as: "student", table: "student", cols: "full_name" }];
 
 // Hostel: rooms and beds (office); passes and the nightly roll (warden and office); passes for students and families.
 export default async function HostelPage({ searchParams }: { searchParams: SP }) {
@@ -55,7 +58,8 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
       const { data } = await supabase.rpc("my_hostel_complaints" as never, { p_student: child.id } as never);
       body = <FamilyComplaints key={child.id} studentId={child.id} rows={(data ?? []) as unknown as ComplaintRow[]} />;
     } else if (tab === "passes") {
-      const { data } = await supabase.from("hostel_pass" as never).select(PASS_COLS).order("out_at", { ascending: false }).limit(50);
+      const { data: raw } = await supabase.schema("ops").from("hostel_pass" as never).select(PASS_COLS).order("out_at", { ascending: false }).limit(50);
+      const data = await attachPeople(supabase, (raw ?? []) as Record<string, unknown>[], STUDENT_NAME);
       body = <FamilyPasses kids={kids} passes={(data ?? []) as unknown as PassRow[]} />;
     } else {
       body = <EmptyState art="nothing-yet" title="No student here" />;
@@ -101,7 +105,8 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
   } else if (isOffice) {
     const [r, a] = await Promise.all([
       supabase.schema("ops").from("hostel_room" as never).select("id, hostel_id, name, beds").order("name").limit(2000),
-      supabase.from("hostel_allocation" as never).select("id, room_id, bed_no, student:student_id(full_name, admission_no)").is("to_date", null).limit(5000),
+      supabase.schema("ops").from("hostel_allocation" as never).select("id, room_id, bed_no, student_id").is("to_date", null).limit(5000)
+        .then(async (x) => ({ data: await attachPeople(supabase, (x.data ?? []) as Record<string, unknown>[], [{ col: "student_id", as: "student", table: "student", cols: "full_name, admission_no" }]) })),
     ]);
     const rooms = (r.data ?? []) as unknown as { id: number; hostel_id: number; name: string; beds: number }[];
     const allocs = (a.data ?? []) as unknown as { id: number; room_id: number; bed_no: number; student: { full_name: string; admission_no: string } | null }[];

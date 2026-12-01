@@ -6,6 +6,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
 import { logAdd, logClose } from "../actions";
+import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Calls, couriers, keys" };
 
@@ -18,11 +19,11 @@ export default async function DeskLog({ searchParams }: { searchParams: Promise<
   const s = await gateScope(sp, "desk");
   if (!s.unit) return (<><PageHeader title="Calls, couriers, keys" /><Section><Empty>No front desk is assigned to you yet.</Empty></Section></>);
   const f = FILTERS.find(([k]) => k === sp.f)?.[0] ?? "open";
-  let q = s.ldb.from("front_desk_log").select("id, kind, name, phone, subject, for_person, ref_no, detail, status, created_at, closed_at, close_note, by:by_staff(full_name)")
+  let q = s.ldb.schema("ops").from("front_desk_log").select("id, kind, name, phone, subject, for_person, ref_no, detail, status, created_at, closed_at, close_note, by_staff")
     .eq("ops_unit_id", s.unit.id).order("created_at", { ascending: false }).limit(300);
   if (f === "open") q = q.eq("status", "open");
   else { q = q.gte("created_at", daysAgoIso(30)); if (f !== "all") q = q.eq("kind", f); }
-  const { data } = await q;
+  const { data } = await withPeople(s.ldb, q, [staffLink("by_staff", "by")]);
   const rows = (data ?? []) as any[];
   return (
     <>
