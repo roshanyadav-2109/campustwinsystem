@@ -3,6 +3,7 @@ import { getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
+import { attach } from "@/lib/acad-db";
 import { StaffGraduation, type Batch } from "@/components/graduation/staff-graduation";
 import type { Convocation } from "@/components/graduation/convocation-panel";
 import { StudentGraduation, type MyClearance, type MyEntry } from "@/components/graduation/student-graduation";
@@ -43,13 +44,16 @@ export default async function GraduationPage({ searchParams }: { searchParams: P
     return <EmptyState art="no-access" title="Nothing here for you yet" hint="Graduation is run by the Registrar and the exam cell. Departments that clear students (library, hostel, accounts...) see the clearance once the Registrar names them." />;
   }
   const [{ data: batches }, { data: progs }, { data: classes }, { data: years }, { data: courses }, { data: convs }] = await Promise.all([
-    supabase.from("graduation_batch" as never).select("id, name, programme_id, programme:programme_id(code), class:class_id(name), year:academic_year_id(name)").order("academic_year_id", { ascending: false }).order("name"),
+    supabase.schema("acad" as never).from("graduation_batch" as never).select("id, name, programme_id, class_id, academic_year_id").order("academic_year_id", { ascending: false }).order("name"),
     acc.reader ? supabase.from("programme" as never).select("id, code, name").order("code") : Promise.resolve({ data: [] }),
     acc.admin ? supabase.from("class").select("id, name, programme_id" as "id").not("programme_id" as never, "is", null).order("name") : Promise.resolve({ data: [] }),
     acc.admin ? supabase.from("academic_year").select("id, name, is_current").order("start_date", { ascending: false }) : Promise.resolve({ data: [] }),
     acc.admin ? supabase.schema("acad" as never).from("course" as never).select("id, code, name").order("code").limit(2000) : Promise.resolve({ data: [] }),
     acc.reader ? supabase.schema("acad" as never).from("convocation" as never).select("id, title, held_on, venue, choice_until, status, medals, medal_first_attempt, distinction_cgpa, first_cgpa, second_cgpa").order("held_on", { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
+  const batchRows = (batches ?? []) as unknown as object[];
+  await Promise.all([attach(supabase, batchRows, "programme_id", "programme", "programme", "code"), attach(supabase, batchRows, "class_id", "class", "class", "name"),
+    attach(supabase, batchRows, "academic_year_id", "year", "academic_year", "name")]);
   const yearRows = (years ?? []) as unknown as { id: number; name: string; is_current: boolean }[];
   const batchList: Batch[] = ((batches ?? []) as unknown as { id: number; name: string; programme_id: number; programme: { code: string } | null; class: { name: string } | null; year: { name: string } | null }[])
     .map((b) => ({ id: b.id, name: b.name, programme_id: b.programme_id, programme: b.programme?.code ?? "", class_name: b.class?.name ?? "", year: b.year?.name ?? "" }));

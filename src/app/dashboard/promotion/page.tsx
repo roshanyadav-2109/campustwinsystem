@@ -10,6 +10,7 @@ import { NewSessionForm } from "@/components/promotion/new-session-form";
 import { RecommendForm, PrincipalApprovals, type RecRow, type ClassRecs } from "@/components/promotion/promotion-approvals";
 import { getStaffScope } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
+import { attach } from "@/lib/acad-db";
 import {
   getPromotionYears, getPromotableClasses, getPromotionRoster, getSectionsByLevel, getPromotionSummary,
 } from "@/lib/data/promotion";
@@ -154,9 +155,12 @@ async function ctRecs(fromYear: number, toYear: number, toYearName: string) {
 // Every class's recommendations for the principal, grouped by class (0252).
 async function principalRecs(toYear: number): Promise<ClassRecs[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("promotion_recommendation" as never)
-    .select("id, outcome, remark, status, student:student_id(full_name), section:section_id(name, class:class_id(name, level)), by:recommended_by(full_name)")
+  const { data } = await supabase.schema("acad" as never).from("promotion_recommendation" as never)
+    .select("id, outcome, remark, status, student_id, section_id, recommended_by")
     .eq("to_year_id", toYear);
+  const recRows = (data ?? []) as unknown as object[];
+  await Promise.all([attach(supabase, recRows, "student_id", "student", "student", "full_name"), attach(supabase, recRows, "section_id", "section", "section", "name, class:class_id(name, level)"),
+    attach(supabase, recRows, "recommended_by", "by", "staff", "full_name")]);
   const groups = new Map<string, ClassRecs & { level: number }>();
   for (const r of (data ?? []) as unknown as { id: number; outcome: ClassRecs["rows"][number]["outcome"]; remark: string | null; status: ClassRecs["rows"][number]["status"];
     student: { full_name: string } | null; section: { name: string; class: { name: string; level: number } | null } | null; by: { full_name: string } | null }[]) {

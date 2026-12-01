@@ -2,6 +2,7 @@ import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
+import { attach } from "@/lib/acad-db";
 import { RelaxationList, FeeExtensionForm, HoldsList, type RelaxRow, type HoldRow } from "@/components/courses/relaxations";
 
 // Attendance relaxation, fee extension and unlock requests, with their approval steps.
@@ -12,10 +13,13 @@ export default async function RelaxationsPage() {
   if (!session) return null;
   const supabase = await createClient();
   const { data: sch } = await supabase.from("school").select("relax_chain" as "id").eq("id", session.schoolId).maybeSingle();
-  const { data } = await supabase.from("relaxation_request" as never)
-    .select("id, kind, status, step, chain, requested_by, reason, until, on_date, created_at, semester_id, student_id, subject_id, section_id, student:student_id(full_name, admission_no), subject:subject_id(name), section:section_id(name, class:class_id(name)), steps:relaxation_step(step_no, as_type, decision, note, at, staff_id, staff:staff_id(full_name))")
+  const { data } = await supabase.schema("acad" as never).from("relaxation_request" as never)
+    .select("id, kind, status, step, chain, requested_by, reason, until, on_date, created_at, semester_id, student_id, subject_id, section_id, steps:relaxation_step(step_no, as_type, decision, note, at, staff_id)")
     .order("created_at", { ascending: false }).limit(200);
   const rows = (data ?? []) as unknown as RelaxRow[];
+  // student, subject, section and staff stay in public: one read each, joined here
+  await Promise.all([attach(supabase, rows, "student_id", "student", "student", "full_name, admission_no"), attach(supabase, rows, "subject_id", "subject", "subject", "name"),
+    attach(supabase, rows, "section_id", "section", "section", "name, class:class_id(name)"), attach(supabase, rows.flatMap((r) => r.steps ?? []), "staff_id", "staff", "staff", "full_name")]);
   const deciders = [...new Set(rows.flatMap((r) => r.steps.map((x) => x.staff_id)).filter(Boolean))] as number[];
   if (deciders.length) {
     const today = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);

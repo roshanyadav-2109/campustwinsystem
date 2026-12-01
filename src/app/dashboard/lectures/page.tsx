@@ -4,6 +4,7 @@ import { getSession, getCurrentYear } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
+import { acad, attach } from "@/lib/acad-db";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { LectureMarker, AttendanceShortage, MyAttendance, type AttRow } from "@/components/courses/lectures";
 import { PartsTable, MyCorrections, CorrectionsInbox, PartsSetup, SubjectRules, type PartRow, type Absence, type Correction } from "@/components/courses/attendance-parts";
@@ -52,9 +53,10 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     const [{ data }, { data: partsData }, { data: absData }, { data: corrData }] = await Promise.all([
       supabase.rpc("course_attendance" as never, { p_section: null, p_student: session.studentId } as never),
       supabase.rpc("course_attendance_parts" as never, { p_section: null, p_student: session.studentId } as never),
-      supabase.from("attendance_record").select("on_date, period, subject_id, component, subject:subject_id(name)" as "on_date").eq("student_id", session.studentId).eq("status", "absent").not("period", "is", null).not("subject_id", "is", null).gte("on_date", since).order("on_date", { ascending: false }).limit(60),
-      supabase.from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note, subject:subject_id(name)").eq("student_id", session.studentId).order("created_at", { ascending: false }).limit(30),
+      acad(supabase).from("attendance_record").select("on_date, period, subject_id, component" as "on_date").eq("student_id", session.studentId).eq("status", "absent").not("period", "is", null).not("subject_id", "is", null).gte("on_date", since).order("on_date", { ascending: false }).limit(60),
+      acad(supabase).from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note").eq("student_id", session.studentId).order("created_at", { ascending: false }).limit(30),
     ]);
+    await Promise.all([attach(supabase, absData ?? [], "subject_id", "subject", "subject", "name"), attach(supabase, corrData ?? [], "subject_id", "subject", "subject", "name")]);
     const rows = (data ?? []) as unknown as AttRow[];
     const names = Object.fromEntries(rows.map((r) => [r.subject_id, r.subject]));
     const abs = ((absData ?? []) as unknown as (Omit<Absence, "subject"> & { subject: { name: string } | null })[]).map((a) => ({ ...a, subject: a.subject?.name ?? null }));
@@ -92,8 +94,9 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     subjectIds.length ? supabase.from("subject").select("id, name, components, attendance_minimum, part_minimum, parts_count, minimum_by_exams" as "id").in("id", subjectIds) : Promise.resolve({ data: [] }),
     supabase.from("section_batch_member" as never).select("label, student_id").eq("section_id", section.id),
     supabase.from("teacher_allotment").select("id, staff_id, subject_id, component, batch, is_class_teacher, staff:staff_id(full_name)" as "id").eq("section_id", section.id).eq("academic_year_id", year.id),
-    supabase.from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note, subject:subject_id(name), student:student_id(full_name)").eq("status", "pending").order("created_at").limit(100),
+    acad(supabase).from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note").eq("status", "pending").order("created_at").limit(100),
   ]);
+  await Promise.all([attach(supabase, corrData ?? [], "subject_id", "subject", "subject", "name"), attach(supabase, corrData ?? [], "student_id", "student", "student", "full_name")]);
   const subjRows = (partData ?? []) as unknown as { id: number; name: string; components: string[]; attendance_minimum: number | null; part_minimum: Record<string, number>; parts_count: string; minimum_by_exams: boolean }[];
   const partsOf = new Map(subjRows.map((x) => [x.id, x.components]));
   const batchMap = new Map<string, number[]>();

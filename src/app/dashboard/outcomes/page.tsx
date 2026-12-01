@@ -16,10 +16,13 @@ export default async function OutcomesPage() {
   const supabase = await createClient();
   const { data: year } = await supabase.from("academic_year").select("id").eq("is_current", true).maybeSingle();
   const { data: allot } = year && session.staffId
-    ? await supabase.from("teacher_allotment").select("subject:subject_id(course:course!course_id(id, code, name))" as "id").eq("staff_id", session.staffId).eq("academic_year_id", (year as { id: number }).id)
+    ? await supabase.from("teacher_allotment").select("subject:subject_id(course_id)" as "id").eq("staff_id", session.staffId).eq("academic_year_id", (year as { id: number }).id)
     : { data: [] };
-  const courses = [...new Map(((allot ?? []) as unknown as { subject: { course: { id: number; code: string; name: string } | null } | null }[])
-    .map((a) => a.subject?.course).filter((c): c is { id: number; code: string; name: string } => !!c).map((c) => [c.id, { id: c.id, label: `${c.code} ${c.name}` }])).values()];
+  // subjects stay in public, courses moved to acad: the course ids first, then the courses
+  const courseIds = [...new Set(((allot ?? []) as unknown as { subject: { course_id: number | null } | null }[]).map((a) => a.subject?.course_id).filter((c): c is number => c != null))];
+  const { data: crs } = courseIds.length ? await supabase.schema("acad" as never).from("course" as never).select("id, code, name").in("id", courseIds) : { data: [] };
+  const byId = new Map(((crs ?? []) as unknown as { id: number; code: string; name: string }[]).map((c) => [c.id, c]));
+  const courses = courseIds.map((id) => byId.get(id)).filter((c): c is { id: number; code: string; name: string } => !!c).map((c) => ({ id: c.id, label: `${c.code} ${c.name}` }));
   return (
     <div className="space-y-4">
       <PageHeader title="Course outcomes" description="Write the outcomes (CO) of the courses you teach, map them to the programme outcomes, and tick which tests measure each. Attainment comes from the marks you enter." />

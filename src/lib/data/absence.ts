@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { acad, attach } from "@/lib/acad-db";
 
 export type AbsenceNotice = {
   id: number;
@@ -13,18 +14,19 @@ export type AbsenceNotice = {
 export async function getAbsenceNotices(): Promise<AbsenceNotice[]> {
   const supabase = await createClient();
   const { data: year } = await supabase.from("academic_year").select("id").eq("is_current", true).single();
-  let query = supabase
+  let query = acad(supabase)
     .from("absence_notice")
-    .select("id, on_date, reason, status, student:student_id(full_name)")
+    .select("id, on_date, reason, status, student_id")
     .order("on_date", { ascending: false })
     .limit(80);
   if (year) query = query.eq("academic_year_id", year.id);
   const { data } = await query;
+  await attach(supabase, data ?? [], "student_id", "student", "student", "full_name");
   return (data ?? []).map((n) => ({
     id: n.id,
     on_date: n.on_date,
     reason: n.reason,
     status: n.status,
-    studentName: (n.student as unknown as { full_name: string } | null)?.full_name ?? "—",
+    studentName: ((n as unknown as { student: unknown }).student as unknown as { full_name: string } | null)?.full_name ?? "—",
   }));
 }

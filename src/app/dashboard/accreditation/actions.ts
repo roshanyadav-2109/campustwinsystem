@@ -42,18 +42,20 @@ export async function loadCourse(courseId: number): Promise<({ ok: true } & Cour
   const coList = ((cos ?? []) as unknown as (Omit<Co, "tests" | "level"> & { measures: number; direct: number | null })[])
     .map(({ measures, direct, ...c }) => ({ ...c, tests: measures, level: direct }));
   const [{ data: pcs }, { data: year }, { data: sch }] = await Promise.all([
-    supabase.from("programme_course" as never).select("programme:programme_id(id, code)").eq("course_id", courseId),
+    supabase.schema("acad" as never).from("programme_course" as never).select("programme_id").eq("course_id", courseId),
     supabase.from("academic_year").select("id").eq("is_current", true).maybeSingle(),
     supabase.from("school").select("obe_target_percent" as "id").eq("id", session.schoolId).maybeSingle(),
   ]);
-  const progs = [...new Map(((pcs ?? []) as unknown as { programme: { id: number; code: string } | null }[]).filter((p) => p.programme).map((p) => [p.programme!.id, p.programme!])).values()];
-  const progIds = progs.map((p) => p.id);
+  const progIds = [...new Set(((pcs ?? []) as unknown as { programme_id: number }[]).map((p) => p.programme_id))];
   const coIds = coList.map((c) => c.co_id);
-  const [{ data: pos }, { data: map }, { data: subj }] = await Promise.all([
+  const [{ data: pos }, { data: map }, { data: subj }, { data: progRows }] = await Promise.all([
     progIds.length ? supabase.schema("acad" as never).from("programme_outcome" as never).select("id, programme_id, kind, code, statement").in("programme_id", progIds).order("kind").order("sort").order("code") : Promise.resolve({ data: [] }),
     coIds.length ? supabase.schema("acad" as never).from("co_po_map" as never).select("co_id, po_id, level").in("co_id", coIds) : Promise.resolve({ data: [] }),
     supabase.from("subject").select("id").eq("course_id" as never, courseId as never),
+    progIds.length ? supabase.from("programme" as never).select("id, code").in("id", progIds) : Promise.resolve({ data: [] }),
   ]);
+  const progById = new Map(((progRows ?? []) as unknown as { id: number; code: string }[]).map((p) => [p.id, p]));
+  const progs = progIds.map((id) => progById.get(id)).filter((p): p is { id: number; code: string } => !!p);
   const subjIds = ((subj ?? []) as { id: number }[]).map((s) => s.id);
   const yearId = (year as { id: number } | null)?.id;
   const { data: tests } = subjIds.length && yearId

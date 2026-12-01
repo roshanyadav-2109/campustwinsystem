@@ -18,11 +18,13 @@ export default async function ProgrammesPage() {
     supabase.from("programme" as never).select("id, department_id, code, name, level, regulation, years, semesters, total_credits, intake").order("code"),
     supabase.schema("acad" as never).from("programme_course" as never).select("id, programme_id, semester_no, elective_group, course:course_id(code, name, kind, lecture, tutorial, practical, credits)").order("semester_no").limit(5000),
     supabase.from("semester" as never).select("id, kind, starts_on, ends_on, is_current").order("starts_on"),
-    supabase.from("course" as never).select("id, code, name, shared_seat_limit, offered:programme_course(programme:programme_id(code))").order("code").limit(3000),
+    supabase.schema("acad" as never).from("course" as never).select("id, code, name, shared_seat_limit, offered:programme_course(programme_id)").order("code").limit(3000),
     supabase.schema("acad" as never).from("course_prerequisite" as never).select("id, course_id, needs_course_id, kind").limit(3000),
   ]);
-  const courseOpts: CourseOpt[] = ((cr.data ?? []) as unknown as { id: number; code: string; name: string; shared_seat_limit: number | null; offered: { programme: { code: string } | null }[] }[])
-    .map((c) => ({ id: c.id, code: c.code, name: c.name, shared_seat_limit: c.shared_seat_limit, programmes: [...new Set((c.offered ?? []).map((o) => o.programme?.code ?? "").filter(Boolean))] }));
+  // programme codes from the programme list above (programme stays in public; course and programme_course are in acad)
+  const progCode = new Map(((p.data ?? []) as unknown as { id: number; code: string }[]).map((x) => [x.id, x.code]));
+  const courseOpts: CourseOpt[] = ((cr.data ?? []) as unknown as { id: number; code: string; name: string; shared_seat_limit: number | null; offered: { programme_id: number }[] }[])
+    .map((c) => ({ id: c.id, code: c.code, name: c.name, shared_seat_limit: c.shared_seat_limit, programmes: [...new Set((c.offered ?? []).map((o) => progCode.get(o.programme_id) ?? "").filter(Boolean))] }));
   const links = (pc.data ?? []) as unknown as { id: number; programme_id: number; semester_no: number; elective_group: string | null; course: ProgrammeView["courses"][number]["course"] }[];
   const programmes: ProgrammeView[] = ((p.data ?? []) as unknown as Omit<ProgrammeView, "courses">[]).map((x) => ({ ...x, courses: links.filter((l) => l.programme_id === x.id) }));
   const current = ((sem.data ?? []) as unknown as { kind: string; starts_on: string; ends_on: string; is_current: boolean }[]).find((s) => s.is_current);

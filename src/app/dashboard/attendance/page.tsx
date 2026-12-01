@@ -19,6 +19,7 @@ import type { AttStatus } from "@/app/dashboard/attendance/actions";
 import { numParam, strParam } from "@/lib/utils";
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
+import { acad, attach } from "@/lib/acad-db";
 import { MyCorrections, CorrectionsInbox, type Absence, type Correction } from "@/components/courses/attendance-parts";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -53,11 +54,12 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       getStudentAttendance(studentId, year.id),
       // students raise lecture corrections on Lectures; here the whole days (and, for families, lectures too)
       (session.role === "guardian"
-        ? supabase.from("attendance_record").select("on_date, period, subject_id, component, subject:subject_id(name)" as "on_date").eq("student_id", studentId).eq("status", "absent").gte("on_date", since)
-        : supabase.from("attendance_record").select("on_date, period, subject_id, component, subject:subject_id(name)" as "on_date").eq("student_id", studentId).eq("status", "absent").is("period", null).gte("on_date", since))
+        ? acad(supabase).from("attendance_record").select("on_date, period, subject_id, component" as "on_date").eq("student_id", studentId).eq("status", "absent").gte("on_date", since)
+        : acad(supabase).from("attendance_record").select("on_date, period, subject_id, component" as "on_date").eq("student_id", studentId).eq("status", "absent").is("period", null).gte("on_date", since))
         .order("on_date", { ascending: false }).limit(60),
-      supabase.from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note, subject:subject_id(name)").eq("student_id", studentId).order("created_at", { ascending: false }).limit(30),
+      acad(supabase).from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note").eq("student_id", studentId).order("created_at", { ascending: false }).limit(30),
     ]);
+    await Promise.all([attach(supabase, absData ?? [], "subject_id", "subject", "subject", "name"), attach(supabase, corrData ?? [], "subject_id", "subject", "subject", "name")]);
     const absences = ((absData ?? []) as unknown as (Omit<Absence, "subject"> & { subject: { name: string } | null })[]).map((a) => ({ ...a, subject: a.subject?.name ?? null }));
     const sent = ((corrData ?? []) as unknown as (Omit<Correction, "subject"> & { subject: { name: string } | null })[]).map((c) => ({ ...c, subject: c.subject?.name ?? null }));
     return (
@@ -185,9 +187,10 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
     getHolidayFor(section.id, date),
     // whole-day corrections asked by students or parents, for the class teacher (lecture ones are on Lectures)
     canMark
-      ? supabase.from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note, by_parent, student:student_id(full_name)").eq("section_id", section.id).eq("status", "pending").is("period", null).order("created_at").limit(100)
+      ? acad(supabase).from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note, by_parent").eq("section_id", section.id).eq("status", "pending").is("period", null).order("created_at").limit(100)
       : Promise.resolve({ data: [] }),
   ]);
+  await attach(supabase, corrData ?? [], "student_id", "student", "student", "full_name");
   const inbox = ((corrData ?? []) as unknown as (Omit<Correction, "student"> & { by_parent: boolean; student: { full_name: string } | null })[])
     .map((c) => ({ ...c, subject: null, student: `${c.student?.full_name ?? ""}${c.by_parent ? " (asked by the parent)" : ""}` }));
   const initial: Record<number, AttStatus> = {};

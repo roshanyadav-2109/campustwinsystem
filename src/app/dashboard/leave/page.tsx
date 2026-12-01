@@ -1,5 +1,6 @@
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { attach } from "@/lib/acad-db";
 import { getT } from "@/i18n/server";
 import { fmtDate } from "@/i18n/format";
 import { PageHeader } from "@/components/ui/page-header";
@@ -26,12 +27,13 @@ export default async function LeavePage() {
   const KIND: Record<string, string> = { medical: "Medical leave", on_duty: "Event or sports" };
 
   const [{ data: rowsRaw }, notices, children] = await Promise.all([
-    supabase.from("leave_application" as never)
-      .select("id, from_date, to_date, reason, status, kind, file_key, student:student_id(full_name)")
+    supabase.schema("acad" as never).from("leave_application" as never)
+      .select("id, from_date, to_date, reason, status, kind, file_key, student_id")
       .order("created_at", { ascending: false }),
     getAbsenceNotices(),
     isGuardian ? getMyChildren() : Promise.resolve([]),
   ]);
+  if (rowsRaw) await attach(supabase, rowsRaw, "student_id", "student", "student", "full_name");
   const rows = (rowsRaw ?? null) as unknown as { id: number; from_date: string; to_date: string; reason: string; status: string; kind: string; file_key: string | null; student: { full_name: string } | null }[] | null;
 
   return (

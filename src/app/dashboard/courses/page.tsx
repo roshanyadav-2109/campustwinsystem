@@ -5,6 +5,7 @@ import Link from "@/components/ui/hover-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
+import { attach } from "@/lib/acad-db";
 import { CourseOffice, MyCourses, type ElectiveRow, type PendingRow, type MyCourse } from "@/components/courses/courses";
 import { MySemesterRegistration, RegistrationDesk, type MyReg, type SectionCount } from "@/components/courses/semester-registration";
 import { getMyChildren } from "@/lib/data/analytics";
@@ -121,9 +122,10 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     const [{ data: board }, { data: log }, { data: pcs }, { count: prov }] = await Promise.all([
       supabase.rpc("waitlist_board" as never, { p_semester: s.id } as never),
       supabase.rpc("registration_override_log" as never, { p_semester: s.id } as never),
-      supabase.from("programme_course" as never).select("id, semester_no, elective_group, programme:programme_id(code), course:course!course_id(code, name)").order("programme_id").limit(2000),
+      supabase.schema("acad" as never).from("programme_course" as never).select("id, semester_no, elective_group, programme_id, course:course_id(code, name)").order("programme_id").limit(2000),
       supabase.schema("acad" as never).from("course_registration" as never).select("id", { count: "exact", head: true }).eq("semester_id", s.id).eq("pay_state", "provisional").in("status", ["registered", "approved"]),
     ]);
+    await attach(supabase, pcs ?? [], "programme_id", "programme", "programme", "code");
     const courses = ((pcs ?? []) as unknown as { id: number; semester_no: number; elective_group: string | null; programme: { code: string }; course: { code: string; name: string } }[])
       .map((x) => ({ id: x.id, label: `${x.programme.code} sem ${x.semester_no}: ${x.course.code} ${x.course.name}${x.elective_group ? ` (${x.elective_group})` : ""}` }));
     return (
@@ -139,7 +141,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
       supabase.rpc("cbcs_settings" as never),
       supabase.from("semester" as never).select("add_drop_opens, add_drop_until, registration_closes").eq("id", s.id).maybeSingle(),
       supabase.rpc("semester_window_history" as never, { p_semester: s.id } as never),
-      supabase.from("programme_course" as never).select("id, semester_no, course_fee, programme:programme_id(code), course:course!course_id(code, name, credits)").not("elective_group", "is", null).limit(2000),
+      supabase.schema("acad" as never).from("programme_course" as never).select("id, semester_no, course_fee, programme_id, course:course_id(code, name, credits)").not("elective_group", "is", null).limit(2000),
       supabase.rpc("open_elective_list" as never, { p_semester: s.id } as never),
       supabase.schema("acad" as never).from("course" as never).select("id, code, name").order("code").limit(3000),
       supabase.from("programme" as never).select("id, code, name").order("code").limit(500),
@@ -147,14 +149,16 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     ]);
     if (!st) return (<div className="space-y-4"><PageHeader title="Course registration" />{tabs}<EmptyState art="nothing-yet" title="Not available" hint="These rules are for colleges and universities." /></div>);
     const w = (win ?? {}) as unknown as { add_drop_opens: string | null; add_drop_until: string | null; registration_closes: string | null };
+    // programme codes come from the programme list read above (programme stays in public, programme_course is in acad)
+    const progCode = new Map(((progs ?? []) as unknown as { id: number; code: string }[]).map((p) => [p.id, p.code]));
     return (
       <div className="space-y-4">
         <PageHeader title="Course registration" description="Clash checks, pay to confirm, add and drop dates, open electives and minimum grades for prerequisites." />
         {tabs}
         <CbcsRules semesterId={s.id} settings={st as unknown as CbcsSettings} window={{ opens: w.add_drop_opens ?? null, closes: w.add_drop_until ?? null, regCloses: w.registration_closes ?? null }}
           history={(hist ?? []) as unknown as WindowChange[]}
-          fees={((pcs ?? []) as unknown as { id: number; semester_no: number; course_fee: number | null; programme: { code: string }; course: { code: string; name: string; credits: number } }[])
-            .map((x) => ({ id: x.id, label: `${x.programme.code} sem ${x.semester_no}: ${x.course.code} ${x.course.name}`, fee: x.course_fee, credits: Number(x.course.credits) }))}
+          fees={((pcs ?? []) as unknown as { id: number; semester_no: number; course_fee: number | null; programme_id: number; course: { code: string; name: string; credits: number } }[])
+            .map((x) => ({ id: x.id, label: `${progCode.get(x.programme_id)} sem ${x.semester_no}: ${x.course.code} ${x.course.name}`, fee: x.course_fee, credits: Number(x.course.credits) }))}
           open={(open ?? []) as unknown as OpenRow[]}
           courses={((crs ?? []) as unknown as { id: number; code: string; name: string }[]).map((c) => ({ id: c.id, label: `${c.code} ${c.name}` }))}
           programmes={((progs ?? []) as unknown as { id: number; code: string; name: string }[]).map((p) => ({ id: p.id, label: p.code }))}
@@ -215,15 +219,16 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   }
   const [pcs, regs] = await Promise.all([
     (async () => {
-      let q = supabase.from("programme_course" as never).select("id, semester_no, elective_group, seat_limit, programme:programme_id(code), course:course!course_id(code, name, credits)").not("elective_group", "is", null);
+      let q = supabase.schema("acad" as never).from("programme_course" as never).select("id, semester_no, elective_group, seat_limit, programme_id, course:course_id(code, name, credits)").not("elective_group", "is", null);
       if (session?.staffRole !== "office" && session?.staffRole !== "principal" && isScopedLead(session)) {
         const { data: mine } = await supabase.rpc("my_scope_programmes" as never);
         q = q.in("programme_id", ((mine ?? []) as unknown as { id: number }[]).map((x) => Number(x.id)));
       }
       return q.limit(2000);
     })(),
-    supabase.from("course_registration" as never).select("id, status, programme_course_id, student:student_id(full_name, admission_no), pc:programme_course!programme_course_id(course:course!course_id(code, name))").eq("semester_id", s.id).eq("status", "registered").limit(500),
+    supabase.schema("acad" as never).from("course_registration" as never).select("id, status, programme_course_id, student_id, pc:programme_course_id(course:course_id(code, name))").eq("semester_id", s.id).eq("status", "registered").limit(500),
   ]);
+  await Promise.all([attach(supabase, pcs.data ?? [], "programme_id", "programme", "programme", "code"), attach(supabase, regs.data ?? [], "student_id", "student", "student", "full_name, admission_no")]);
   const { data: used } = await supabase.rpc("course_seat_usage" as never, { p_semester: s.id } as never);
   const usedBy = new Map(((used ?? []) as unknown as { programme_course_id: number; used: number }[]).map((u) => [u.programme_course_id, Number(u.used)]));
   const regRows = (regs.data ?? []) as unknown as { id: number; status: string; programme_course_id: number; student: { full_name: string; admission_no: string } | null; pc: { course: { code: string; name: string } | null } | null }[];

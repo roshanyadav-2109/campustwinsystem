@@ -87,8 +87,13 @@ export async function coursePairs(courseId: number) {
 export async function courseRubrics(courseId: number): Promise<R<RubricRow[]>> {
   const supabase = await db();
   if (!supabase) return NOT_HE;
-  const { data, error } = await supabase.from("obe_rubric" as never).select("id, title, kind, section_id, subject_id, subject:subject_id!inner(course_id)")
-    .eq("subject.course_id" as never, courseId as never).order("created_at", { ascending: false }).limit(200);
+  // rubrics live in acad, subjects in public: the course's subjects first, then their rubrics
+  const { data: subj, error: sErr } = await supabase.from("subject").select("id").eq("course_id" as never, courseId as never);
+  if (sErr) return { ok: false, error: clean(sErr, "Could not load the rubrics.") };
+  const subjIds = ((subj ?? []) as { id: number }[]).map((x) => x.id);
+  if (!subjIds.length) return { ok: true, data: [] };
+  const { data, error } = await supabase.schema("acad" as never).from("obe_rubric" as never).select("id, title, kind, section_id, subject_id")
+    .in("subject_id", subjIds).order("created_at", { ascending: false }).limit(200);
   if (error) return { ok: false, error: clean(error, "Could not load the rubrics.") };
   return { ok: true, data: (data ?? []) as unknown as RubricRow[] };
 }
