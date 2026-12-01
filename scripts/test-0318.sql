@@ -160,6 +160,8 @@ begin
   if not exists (select 1 from public.ops_audit where entity = 'library_issue' and entity_id = v_issue::text and action = 'fine_waived') then raise exception 'FAIL waiver not audited'; end if;
   j := public.ops_lib_check_close(v_check, true);
   if (j ->> 'missing')::int <> 1 or (select status from public.library_copy where rfid_tag = 'E2000009') <> 'lost' then raise exception 'FAIL close check %', j; end if;
+  if (select copies_total from public.library_book where id = bk_a) <> 1 then raise exception 'FAIL lost copy still counted'; end if;
+  if (public.ops_lib_report(null, current_date - 30, current_date) ->> 'returned')::int < 1 then raise exception 'FAIL library report'; end if;
   perform public.ops_lib_save_rule(null, 10, 20, 2, 4, 1, null, 2);
   perform public.ops_lib_move_book(bk_a, br_b);
   if (select count(*) from public.library_copy where book_id = bk_a and branch_unit_id = br_b) <> 2 then raise exception 'FAIL copies did not follow the move'; end if;

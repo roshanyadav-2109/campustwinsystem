@@ -14,4 +14,5 @@ export const nav: NavEntry[] = [
   { href: "/library/door", icon: "students", label: "Entry and exit", group: "Library", order: 6, show: sees },
   { href: "/library/rfid", icon: "settings", label: "Tags and barcodes", group: "Library", order: 7, show: sees },
   { href: "/library/stock-check", icon: "overview", label: "Stock check", group: "Library", order: 8, show: sees },
+  { href: "/library/reports", icon: "exams", label: "Library reports", group: "Library", order: 9, show: sees },
 ];

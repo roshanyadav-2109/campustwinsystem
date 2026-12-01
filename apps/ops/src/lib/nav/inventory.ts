@@ -10,4 +10,5 @@ export const nav: NavEntry[] = [
   { href: "/inventory/moves", icon: "pulse", label: "Stock in and out", group: "Stores", order: 3, show: sees },
   { href: "/inventory/requests", icon: "fees", label: "Purchase requests", group: "Stores", order: 4, show: sees },
   { href: "/inventory/count", icon: "overview", label: "Stock check", group: "Stores", order: 5, show: sees },
+  { href: "/inventory/consumption", icon: "exams", label: "Consumption", group: "Stores", order: 6, show: sees },
 ];

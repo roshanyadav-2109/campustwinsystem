@@ -21,6 +21,7 @@ export async function storeScope(sp: { u?: string }): Promise<StoreScope> {
 export const INV_TABS = [
   { href: "/inventory", label: "Overview" }, { href: "/inventory/items", label: "Items" }, { href: "/inventory/moves", label: "Stock in and out" },
   { href: "/inventory/requests", label: "Purchase requests" }, { href: "/inventory/count", label: "Stock check" },
+  { href: "/inventory/consumption", label: "Consumption" },
 ];
 export const MOVE_KIND: Record<string, string> = { received: "Received", issued: "Issued", returned: "Returned", adjusted: "Adjusted" };
 export const PR_STATUS: Record<string, string> = { requested: "Waiting", approved: "Approved", rejected: "Not approved", ordered: "Ordered", received: "Received", cancelled: "Cancelled" };

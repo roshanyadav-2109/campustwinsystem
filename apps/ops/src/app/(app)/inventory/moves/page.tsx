@@ -17,15 +17,18 @@ export default async function Moves({ searchParams }: { searchParams: Promise<{ 
   let mq = s.ldb.from("inventory_move").select("id, kind, qty, person, dept, note, at, to_unit_id, item:item_id(id, name, unit), by:by_staff(full_name)")
     .eq("store_unit_id", s.store.id).order("at", { ascending: false }).limit(300);
   if (itemId) mq = mq.eq("item_id", itemId);
-  const [items, moves] = await Promise.all([
+  const [items, moves, targets] = await Promise.all([
     s.ldb.from("inventory_item").select("id, name, unit, stock").eq("store_unit_id", s.store.id).eq("active", true).order("name").limit(2000),
     mq,
+    s.canAct ? s.ldb.rpc("ops_inv_targets") : Promise.resolve({ data: [] }),
   ]);
   const list = (items.data ?? []) as any[];
   const rows = (moves.data ?? []) as any[];
-  const consumers = s.ctx.units.filter((u) => u.active && ["mess", "hostel", "block", "facility_zone", "library", "gate"].includes(u.kind));
-  const unitName = new Map(s.ctx.units.map((u) => [u.id, u.name]));
-  const otherStores = s.stores.filter((x) => x.id !== s.store!.id);
+  // every receiving unit and store of the campus (store staff see only their own store in the menu)
+  const tlist = ((targets.data ?? []) as { id: number; kind: string; name: string }[]);
+  const consumers = tlist.filter((u) => u.kind !== "store");
+  const unitName = new Map<number, string>([...tlist.map((u) => [Number(u.id), u.name] as [number, string]), ...s.ctx.units.map((u) => [u.id, u.name] as [number, string])]);
+  const otherStores = tlist.filter((u) => u.kind === "store" && Number(u.id) !== s.store!.id);
   const filtered = itemId ? list.find((i) => i.id === itemId) : null;
   return (
     <>

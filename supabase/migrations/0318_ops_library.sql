@@ -859,5 +859,53 @@ $$;
 revoke all on function public.ops_lib_rule_of(bigint) from public, anon;
 grant execute on function public.ops_lib_rule_of(bigint) to authenticated;
 
+-- ============================================================ follow-up (review)
+-- A copy marked lost or withdrawn leaves the title's copy count (what CampusTwin shows as free and what a reservation
+-- checks); a copy put back on the shelf counts again. Never below the copies out on loan.
+create or replace function public.opsd_library_copy_status() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v_gone_old boolean := old.status in ('lost', 'withdrawn'); v_gone_new boolean := new.status in ('lost', 'withdrawn');
+begin
+  if v_gone_new and not v_gone_old then
+    update public.library_book b
+       set copies_total = greatest(b.copies_total - 1, (select count(*) from public.library_issue i where i.book_id = b.id and i.returned_on is null))
+     where b.id = new.book_id;
+  elsif v_gone_old and not v_gone_new then
+    update public.library_book b set copies_total = least(b.copies_total + 1, 9999) where b.id = new.book_id;
+    perform app.promote_hold(new.book_id);
+  end if;
+  return null;
+end $$;
+revoke all on function public.opsd_library_copy_status() from public, anon, authenticated;
+drop trigger if exists trg_opsd_library_copy_status on public.library_copy;
+create trigger trg_opsd_library_copy_status after update of status on public.library_copy
+  for each row when (old.status is distinct from new.status) execute function public.opsd_library_copy_status();
+
+-- Library report: loans, fines and door visits per branch for a period (CSV export and the report page).
+create or replace function public.ops_lib_report(p_branch bigint, p_from date, p_to date) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with br as (select x.id from public.ops_unit x where x.kind = 'library' and x.school_id = public.current_school_id()
+                and x.id = any(app.my_ops_unit_ids('viewer')) and (p_branch is null or x.id = p_branch)),
+       f as (select (p_from::timestamp at time zone 'Asia/Kolkata') t0, ((p_to + 1)::timestamp at time zone 'Asia/Kolkata') t1)
+  select jsonb_build_object(
+    'issued', (select count(*) from public.library_issue i where i.library_branch_id in (select id from br) and i.issued_on between p_from and p_to),
+    'returned', (select count(*) from public.library_issue i where i.library_branch_id in (select id from br) and i.returned_on between p_from and p_to),
+    'returned_late', (select count(*) from public.library_issue i where i.library_branch_id in (select id from br) and i.returned_on between p_from and p_to and i.returned_on > i.due_on),
+    'fines_charged', (select coalesce(sum(i.fine_amount), 0) from public.library_issue i where i.library_branch_id in (select id from br) and i.returned_on between p_from and p_to),
+    'fines_collected', (select coalesce(sum(i.fine_amount), 0) from public.library_issue i, f where i.library_branch_id in (select id from br) and i.fine_paid and not i.fine_waived and i.fine_settled_at >= f.t0 and i.fine_settled_at < f.t1),
+    'fines_waived', (select coalesce(sum(i.fine_amount), 0) from public.library_issue i, f where i.library_branch_id in (select id from br) and i.fine_waived and i.fine_settled_at >= f.t0 and i.fine_settled_at < f.t1),
+    'visits', (select count(*) from public.library_visit v, f where v.branch_unit_id in (select id from br) and v.in_at >= f.t0 and v.in_at < f.t1),
+    'members', (select count(distinct coalesce(i.student_id, -i.staff_id)) from public.library_issue i where i.library_branch_id in (select id from br) and i.issued_on between p_from and p_to),
+    'top_titles', (select coalesce(jsonb_agg(t order by t.n desc, t.title), '[]'::jsonb) from (
+        select b.title, b.accession_no, count(*) n from public.library_issue i join public.library_book b on b.id = i.book_id
+         where i.library_branch_id in (select id from br) and i.issued_on between p_from and p_to group by b.title, b.accession_no order by count(*) desc limit 10) t),
+    'by_category', (select coalesce(jsonb_agg(t order by t.n desc), '[]'::jsonb) from (
+        select b.category, count(*) n from public.library_issue i join public.library_book b on b.id = i.book_id
+         where i.library_branch_id in (select id from br) and i.issued_on between p_from and p_to group by b.category) t))
+  where p_to - p_from between 0 and 400;
+$$;
+revoke all on function public.ops_lib_report(bigint, date, date) from public, anon;
+grant execute on function public.ops_lib_report(bigint, date, date) to authenticated;
+
 notify pgrst, 'reload schema';
 commit;

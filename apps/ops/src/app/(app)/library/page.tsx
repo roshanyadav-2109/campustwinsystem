@@ -25,13 +25,14 @@ export default async function LibraryHome({ searchParams }: { searchParams: Prom
     s.ldb.rpc("ops_lib_summary", { p_branch: b.id }),
     loans(s.ldb, b.id, "overdue"),
     s.ldb.rpc("ops_lib_rule_of", { p_branch: b.id }),
-    s.ldb.from("library_rule").select("id").is("branch_unit_id", null).limit(1),
+    s.ldb.from("library_rule").select("loan_days_student, loan_days_staff, max_books_student, max_books_staff, fine_per_day, fine_cap, renewals_max").is("branch_unit_id", null).limit(1),
     s.ldb.from("library_rule").select("id").eq("branch_unit_id", b.id).limit(1),
   ]);
   const k = (sum.data ?? {}) as Record<string, number>;
   const rule = ((ruleB.data ?? []) as any[])[0] ?? {};
   const hasOwn = !!own.data?.length;
   const canRule = s.isBranchHead || s.isHead;
+  const campus = ((ruleC.data ?? []) as any[])[0] ?? { loan_days_student: 14, max_books_student: 2, loan_days_staff: 30, max_books_staff: 5, fine_per_day: 2, fine_cap: null, renewals_max: 1 };
   return (
     <>
       <PageHeader title="Library" sub="Lend and take back books, reservations, fines, the door log, RFID tags and stock checks. You see only the branches you work in." />
@@ -90,7 +91,8 @@ export default async function LibraryHome({ searchParams }: { searchParams: Prom
               <summary className="cursor-pointer text-[13px] text-cx-link">Campus rules (every branch without its own)</summary>
               <ActionForm action={saveRule} className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(130px,1fr))]">
                 <input type="hidden" name="branch" value="" />
-                {([["ls", "Student loan days", 14], ["ms", "Student books", 2], ["lf", "Staff loan days", 30], ["mf", "Staff books", 5], ["fine", "Fine a day (₹)", 2], ["cap", "Fine limit (₹)", ""], ["ren", "Renewals", 1]] as const)
+                {([["ls", "Student loan days", campus.loan_days_student], ["ms", "Student books", campus.max_books_student], ["lf", "Staff loan days", campus.loan_days_staff],
+                   ["mf", "Staff books", campus.max_books_staff], ["fine", "Fine a day (₹)", campus.fine_per_day], ["cap", "Fine limit (₹)", campus.fine_cap ?? ""], ["ren", "Renewals", campus.renewals_max]] as const)
                   .map(([n, l, v]) => (
                     <div key={n}><label className={labelCls} htmlFor={`c-${n}`}>{l}</label><input id={`c-${n}`} name={n} defaultValue={String(v)} inputMode="decimal" className={inputCls} /></div>
                   ))}

@@ -744,5 +744,47 @@ $$;
 revoke all on function public.ops_fd_passes(bigint, text) from public, anon;
 grant execute on function public.ops_fd_passes(bigint, text) to authenticated;
 
+-- ============================================================ follow-up (review)
+-- Corrections (adjusted movements) only through ops_inv_move / ops_inv_count, which check the store head and write the
+-- audit trail; staff may still record received / issued / returned directly.
+drop policy if exists opsd_store_insert on public.inventory_move;
+create policy opsd_store_insert on public.inventory_move for insert to authenticated
+  with check (store_unit_id = any ((select app.my_ops_unit_ids('staff'))::bigint[]) and kind <> 'adjusted');
+
+-- The visitor log keeps CampusTwin's own history: its 180-day clearing of phone and ID details must not copy the old
+-- values into the change log, so the change log is not attached to it.
+drop trigger if exists trg_log_change on public.visitor;
+
+-- Units a store may issue to or transfer to (store staff only see their own store in the menu): the campus's active
+-- messes, hostels, blocks, facility zones, libraries, gates and stores, by name.
+create or replace function public.ops_inv_targets()
+returns table (id bigint, kind text, name text)
+language sql stable security definer set search_path = '' as $$
+  select u.id, u.kind, u.name from public.ops_unit u
+   where u.school_id = public.current_school_id() and u.active
+     and u.kind in ('mess', 'hostel', 'block', 'facility_zone', 'library', 'gate', 'store', 'asset_store')
+     and exists (select 1 from public.ops_unit s where s.kind = 'store' and s.school_id = u.school_id and s.id = any(app.my_ops_unit_ids('staff')))
+   order by u.kind, u.name;
+$$;
+revoke all on function public.ops_inv_targets() from public, anon;
+grant execute on function public.ops_inv_targets() to authenticated;
+
+-- What a store issued, by department / receiving unit and item, for a period (consumption report).
+create or replace function public.ops_inv_consumption(p_store bigint, p_from date, p_to date)
+returns table (item_id bigint, item text, unit text, dept text, to_unit text, qty numeric, moves bigint)
+language sql stable security definer set search_path = '' as $$
+  select i.id, i.name, i.unit, coalesce(m.dept, ''), coalesce(u.name, ''), sum(m.qty), count(*)
+    from public.inventory_move m join public.inventory_item i on i.id = m.item_id left join public.ops_unit u on u.id = m.to_unit_id
+   where m.school_id = public.current_school_id() and m.kind = 'issued'
+     and m.store_unit_id = any(app.my_ops_unit_ids('viewer')) and (p_store is null or m.store_unit_id = p_store)
+     and m.at >= (p_from::timestamp at time zone 'Asia/Kolkata') and m.at < ((p_to + 1)::timestamp at time zone 'Asia/Kolkata')
+     and p_to - p_from between 0 and 400
+   group by i.id, i.name, i.unit, coalesce(m.dept, ''), coalesce(u.name, '')
+   order by coalesce(u.name, ''), coalesce(m.dept, ''), i.name
+   limit 5000;
+$$;
+revoke all on function public.ops_inv_consumption(bigint, date, date) from public, anon;
+grant execute on function public.ops_inv_consumption(bigint, date, date) to authenticated;
+
 notify pgrst, 'reload schema';
 commit;

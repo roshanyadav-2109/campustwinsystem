@@ -157,6 +157,10 @@ begin
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   begin perform public.ops_inv_move(it_a, 'adjusted', -1); raise exception 'FAIL staff adjusted stock';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  begin insert into public.inventory_move (item_id, kind, qty) values (it_a, 'adjusted', -1); raise exception 'FAIL staff wrote off stock directly';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  if not exists (select 1 from public.ops_inv_targets() where id = v_mess) or not exists (select 1 from public.ops_inv_targets() where id = st_b) then raise exception 'FAIL store targets'; end if;
+  if (select sum(qty) from public.ops_inv_consumption(st_a, current_date - 1, current_date) where to_unit = 'QA Mess') <> 15 then raise exception 'FAIL consumption'; end if;
   if not exists (select 1 from public.ops_inv_reorder(st_a) where item_id = it_a) then raise exception 'FAIL reorder list'; end if;
   -- counting: a surplus is fine for staff, a shortfall needs the head
   j := public.ops_inv_count(st_a, jsonb_build_array(jsonb_build_object('item_id', it_a, 'counted', '16')));
@@ -188,9 +192,10 @@ begin
   if not exists (select 1 from public.ops_audit where action = 'purchase_approved' and entity_id = v_pr::text) or not exists (select 1 from public.ops_audit where action = 'stock_check_posted') then raise exception 'FAIL store audit'; end if;
 
   select count(*) into n from pg_trigger where tgname = 'trg_log_change' and tgrelid in ('public.front_desk_log'::regclass, 'public.gate_log'::regclass,
-    'public.inventory_purchase_request'::regclass, 'public.inventory_count'::regclass, 'public.visitor'::regclass, 'public.gate_pass'::regclass,
+    'public.inventory_purchase_request'::regclass, 'public.inventory_count'::regclass, 'public.gate_pass'::regclass,
     'public.inventory_item'::regclass, 'public.inventory_move'::regclass);
-  if n <> 8 then raise exception 'FAIL audit triggers %', n; end if;
+  if n <> 7 then raise exception 'FAIL audit triggers %', n; end if;
+  if exists (select 1 from pg_trigger where tgname = 'trg_log_change' and tgrelid = 'public.visitor'::regclass) then raise exception 'FAIL visitor change log (retention would copy ID details)'; end if;
   if has_function_privilege('anon', 'public.ops_gate_scan(bigint, text, text, boolean)', 'execute')
      or has_function_privilege('authenticated', 'app._opsd_unit_of(bigint, bigint, text)', 'execute') then raise exception 'FAIL grants too wide'; end if;
   perform pg_temp.act_as(u_ga, 'qa-opsd-ga@example.com', v_slug); set local role authenticated;
