@@ -17,13 +17,15 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   const s = await gateScope(await searchParams, "desk");
   if (!s.unit) return (<><PageHeader title="Front desk" /><Section><Empty>No front desk or gate is assigned to you yet. The office adds you to one under Units.</Empty></Section></>);
   const t0 = startOfTodayIso();
-  const [today, still, sum] = await Promise.all([
-    s.ldb.from("visitor").select(COLS).eq("ops_unit_id", s.unit.id).gte("in_at", t0).order("in_at", { ascending: false }).limit(500),
-    s.ldb.from("visitor").select(COLS).eq("ops_unit_id", s.unit.id).is("out_at", null).lt("in_at", t0).order("in_at", { ascending: false }).limit(100),
+  // Visitor phone, ID and vehicle are for the desk's own staff (0423, owner's decision); read-only heads get names and times.
+  const [today, still, sum, brief] = await Promise.all([
+    s.canAct ? s.ldb.from("visitor").select(COLS).eq("ops_unit_id", s.unit.id).gte("in_at", t0).order("in_at", { ascending: false }).limit(500) : Promise.resolve({ data: [] }),
+    s.canAct ? s.ldb.from("visitor").select(COLS).eq("ops_unit_id", s.unit.id).is("out_at", null).lt("in_at", t0).order("in_at", { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
     s.ldb.rpc("ops_fd_summary", { p_unit: s.unit.id }),
+    s.canAct ? Promise.resolve({ data: [] }) : s.ldb.rpc("opsg_visitors_brief", { p_unit: s.unit.id, p_from: t0 }),
   ]);
   const k = (sum.data ?? {}) as Record<string, number>;
-  const rows = [...((still.data ?? []) as any[]), ...((today.data ?? []) as any[])];
+  const rows = s.canAct ? [...((still.data ?? []) as any[]), ...((today.data ?? []) as any[])] : ((brief.data ?? []) as any[]);
   const field = (n: string, l: string, p = "", max = 80) => (
     <div><label className={labelCls} htmlFor={`v-${n}`}>{l}</label><input id={`v-${n}`} name={n} placeholder={p} maxLength={max} className={inputCls} /></div>
   );

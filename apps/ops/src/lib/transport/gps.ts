@@ -73,7 +73,7 @@ export function tokenOf(r: Request, q: URLSearchParams): string | null {
   return /^[0-9a-f]{64}$/.test(t) ? t : null;
 }
 
-// A small per-address limit before any database work (the database limits again per tracker).
+// A small per-isolate first filter; the real per-address limit (240 a minute, 20 unknown secrets) is in the database.
 const hits = new Map<string, { n: number; t: number }>();
 const misses = new Map<string, { n: number; t: number }>();
 function bump(m: Map<string, { n: number; t: number }>, ip: string): number {
@@ -90,7 +90,8 @@ export const ipOf = (r: Request) => r.headers.get("cf-connecting-ip") ?? (r.head
 export async function ingest(token: string, fixes: Fix[], ip: string): Promise<{ status: string; rows?: number }> {
   let db;
   try { db = serviceClient("public"); } catch { return { status: "error" }; }
-  const { data, error } = await db.rpc("ingest_bus_ping" as never, { p_token: token, p_rows: fixes, p_ip: ip || null } as never);
+  // 0423 (M7): opsg_gps_ingest keeps the per-address limit in the database (isolates do not share memory)
+  const { data, error } = await db.rpc("opsg_gps_ingest" as never, { p_token: token, p_rows: fixes, p_ip: ip || null } as never);
   if (error) return { status: "error" };
   const d = (data ?? {}) as { status?: string; rows?: number };
   return { status: String(d.status ?? "error"), rows: d.rows };
