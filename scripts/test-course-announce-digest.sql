@@ -6,7 +6,7 @@
 begin;
 do $$ declare tu uuid := gen_random_uuid(); xu uuid := gen_random_uuid(); su uuid := gen_random_uuid(); ou uuid := gen_random_uuid();
   s public.semester; v_course bigint; v_stu bigint; v_sec bigint; v_subj bigint; v_t bigint; v_x bigint; v_other bigint; v_ann bigint; v_ann2 bigint;
-  o public.notification_outbox; n int; ok boolean; v_lesson bigint; v_mat bigint; v_mode text;
+  o comms.notification_outbox; n int; ok boolean; v_lesson bigint; v_mat bigint; v_mode text;
 begin
   select * into s from public.semester where school_id = 11 and is_current;
   -- a registered student, their section, and a subject of that course

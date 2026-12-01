@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { safeGatewayUrl } from "@/core/notifications/providers";
+import { untyped } from "@/lib/comms-db";
 
 // Settings → Messages and alerts. The office chooses, per channel, how messages
 // go out. Keys go straight into Vault and are never shown again.
@@ -81,7 +82,7 @@ export async function saveChannel(input: ChannelInput): Promise<Result> {
   if (lim && !/^\d{1,7}$/.test(lim)) return { ok: false, error: "The daily limit must be a whole number, or empty for no limit." };
   const daily_limit = lim ? Number(lim) : null;
   const supabase = await createClient();
-  const { error } = await supabase.from("notification_setting" as never)
+  const { error } = await untyped(supabase).schema("comms").from("notification_setting" as never)
     .upsert({ channel: input.channel, provider: input.provider, config, daily_limit, updated_at: new Date().toISOString() } as never, { onConflict: "school_id,channel" });
   if (error) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/settings/messages");
@@ -116,7 +117,7 @@ export async function saveEventChannels(choices: { event: string; channel: Chann
   const rows = choices.filter((c) => CHANNELS.includes(c.channel) && /^[a-z_]{1,60}$/.test(c.event)).slice(0, 200)
     .map((c) => ({ event_key: c.event, channel: c.channel, enabled: !!c.enabled }));
   const supabase = await createClient();
-  const { error } = await supabase.from("notification_event_channel" as never).upsert(rows as never, { onConflict: "school_id,event_key,channel" });
+  const { error } = await untyped(supabase).schema("comms").from("notification_event_channel" as never).upsert(rows as never, { onConflict: "school_id,event_key,channel" });
   if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/settings/messages");
   return { ok: true, message: "Saved." };
@@ -130,19 +131,19 @@ export async function saveTemplate(input: { event: string; channel: Channel | "i
   if (!/^[a-z_]{1,60}$/.test(input.event) || !["inbox", ...CHANNELS].includes(input.channel)) return { ok: false, error: "Unknown message." };
   const body = input.body.trim();
   const supabase = await createClient();
-  const existing = await supabase.from("notification_template" as never).select("id")
+  const existing = await untyped(supabase).schema("comms").from("notification_template" as never).select("id")
     .eq("school_id", s.schoolId).eq("event_key", input.event).eq("channel", input.channel).maybeSingle();
   const id = (existing.data as { id: number } | null)?.id;
   if (!body) {
-    if (id) await supabase.from("notification_template" as never).delete().eq("id", id);
+    if (id) await untyped(supabase).schema("comms").from("notification_template" as never).delete().eq("id", id);
     revalidatePath("/dashboard/settings/messages");
     return { ok: true, message: "Back to the standard wording." };
   }
   if (body.length > 2000 || input.subject.length > 200 || input.externalId.length > 80) return { ok: false, error: "Too long." };
   const row = { school_id: s.schoolId, event_key: input.event, channel: input.channel, subject: input.subject.trim() || null, body, external_id: input.externalId.trim() || null, active: true };
   const { error } = id
-    ? await supabase.from("notification_template" as never).update(row as never).eq("id", id)
-    : await supabase.from("notification_template" as never).insert(row as never);
+    ? await untyped(supabase).schema("comms").from("notification_template" as never).update(row as never).eq("id", id)
+    : await untyped(supabase).schema("comms").from("notification_template" as never).insert(row as never);
   if (error) return { ok: false, error: "Could not save the wording." };
   revalidatePath("/dashboard/settings/messages");
   return { ok: true, message: "Saved." };

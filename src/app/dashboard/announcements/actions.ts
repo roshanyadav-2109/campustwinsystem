@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { tenantPrefixForSchool, announcementKey, presignPut, publicUrl, urlUnderPrefix } from "@/lib/r2";
+import { untyped } from "@/lib/comms-db";
 
 // Images go straight from the poster's browser to R2 (so a large photo never
 // passes through our server), landing under this institution's own topological
@@ -56,7 +57,7 @@ export async function createAnnouncement(input: {
     target = { scope: "section", section_id: ids[0], section_ids: ids.length > 1 ? ids : null };
   }
 
-  const { error } = await supabase.from("announcement").insert({
+  const { error } = await untyped(supabase).schema("comms").from("announcement").insert({
     title: input.title,
     body: input.body,
     scope: target.scope,

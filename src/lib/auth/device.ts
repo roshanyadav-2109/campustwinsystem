@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { coreClient } from "@/lib/auth/core-client";
 import { DEVICE_COOKIE, DEVICE_OK_COOKIE, DEVICE_RECHECK_SECONDS, deviceHash, deviceProof } from "@/lib/auth/two-step";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
+import { untyped } from "@/lib/comms-db";
 
 // Named devices (migration 0298; the shared tables and how another app uses them are described in its header).
 
@@ -107,7 +108,7 @@ export async function noticeNewDevice(userId: string, deviceId: string, info: { 
     if (prof.staff_id) ids.add(prof.staff_id);
     for (const staffId of ids) {
       const own = staffId === prof.staff_id;
-      await admin.from("notification" as never).insert({
+      await untyped(admin).schema("comms").from("notification" as never).insert({
         school_id: prof.school_id, staff_id: staffId, event_key: "new_device", title: own ? "A new device signed in to your login" : `New device on ${prof.full_name}'s login`,
         body: own ? `Your login was used from a new device: ${detail}. If this was not you, ask the head or ERP coordinator to sign it out.` : `${prof.full_name}'s login was used from a new device: ${detail}. You can see and sign out devices from the person's record (Sign-in help).`,
         dedupe_key: `new_device:${deviceId}`,

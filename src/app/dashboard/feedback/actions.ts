@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
+import { untyped } from "@/lib/comms-db";
 
 export async function sendFeedback(input: { studentId: number; subject: string; body: string }) {
   const supabase = await createClient();
@@ -17,7 +18,7 @@ export async function sendFeedback(input: { studentId: number; subject: string; 
     .single();
   if (!enr) return { ok: false, error: "Student not enrolled this year" };
 
-  const { error } = await supabase.from("feedback").insert({
+  const { error } = await untyped(supabase).schema("comms").from("feedback").insert({
     student_id: input.studentId,
     section_id: enr.section_id,
     from_profile: session.userId,
@@ -33,8 +34,7 @@ export async function sendFeedback(input: { studentId: number; subject: string; 
 export async function respondFeedback(id: number, response: string) {
   const supabase = await createClient();
   const session = await getSession();
-  const { error } = await supabase
-    .from("feedback")
+  const { error } = await untyped(supabase).schema("comms").from("feedback")
     .update({ response, status: "responded", responded_by: session?.staffId ?? null })
     .eq("id", id);
   if (error) return { ok: false, error: error.message };

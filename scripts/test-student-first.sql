@@ -1,6 +1,6 @@
 -- Self-test for 0170 on Meridian (11): student-first notices. Rolled back.
 begin;
-do $$ declare of uuid := gen_random_uuid(); su uuid := gen_random_uuid(); v_off bigint; v_sec bigint; k bigint; v_ann bigint; o public.notification_outbox; n int;
+do $$ declare of uuid := gen_random_uuid(); su uuid := gen_random_uuid(); v_off bigint; v_sec bigint; k bigint; v_ann bigint; o comms.notification_outbox; n int;
 begin
   insert into auth.users (id, email, aud, role) values (of, 'qa-sf-of@example.com', 'authenticated', 'authenticated'), (su, 'qa-sf-st@example.com', 'authenticated', 'authenticated');
   insert into public.staff (school_id, full_name, email, role) values (11, 'QA Office', 'qa-sf-of@example.com', 'office') returning id into v_off;

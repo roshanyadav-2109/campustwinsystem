@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { navFor, type NavRole } from "@/lib/nav";
 import { getT } from "@/i18n/server";
+import { untyped } from "@/lib/comms-db";
 
 // One search across the portal. What comes back depends on who is asking:
 // the database's own rules (RLS) already limit students, sections and notices
@@ -43,7 +44,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
     isStaff
       ? supabase.from("section").select("id, name, class:class_id(name, level)")
       : Promise.resolve({ data: [] as { id: number; name: string; class: unknown }[] }),
-    supabase.from("announcement").select("id, title, published_at").ilike("title", `%${q}%`)
+    untyped(supabase).schema("comms").from("announcement").select("id, title, published_at").ilike("title", `%${q}%`)
       .order("published_at", { ascending: false }).limit(perGroup),
   ]);
 
@@ -102,7 +103,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
     .slice(0, perGroup)
     .map((s) => ({ href: `/dashboard/students?section=${s.id}`, title: s.label, detail: t("x.searchSection") }));
 
-  const notices: SearchHit[] = (noticesRes.data ?? []).map((a) => ({ href: "/dashboard/announcements", title: a.title, detail: t("announce.title") }));
+  const notices: SearchHit[] = ((noticesRes.data ?? []) as { title: string }[]).map((a) => ({ href: "/dashboard/announcements", title: a.title, detail: t("announce.title") }));
 
   const groups: SearchGroup[] = [
     { key: "pages", label: t("x.searchGroupPages"), hits: pages },

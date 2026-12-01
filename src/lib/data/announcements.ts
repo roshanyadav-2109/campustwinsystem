@@ -25,7 +25,7 @@ export async function getAnnouncements(limit?: number): Promise<AnnouncementRow[
     const q = supabase.from("announcement").select(cols).order("published_at", { ascending: false });
     return limit ? q.limit(limit) : q;
   };
-  const withCourse = await run(`${BASE}, image_url, section_ids, course:course_id(code, name)`);
+  const withCourse = await run(`${BASE}, image_url, section_ids, course:course!course_id(code, name)`);
   if (!withCourse.error) return (withCourse.data ?? []) as unknown as AnnouncementRow[];
   const full = await run(`${BASE}, image_url, section_ids`);
   if (!full.error) return (full.data ?? []) as unknown as AnnouncementRow[];

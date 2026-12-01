@@ -7,6 +7,7 @@ import { ZoneHeader, Kpi, Pill, kpiStrip } from "@/components/console/table";
 import { Section, StatusBadge, TypeBadge, btnGhost } from "@/components/console/ui";
 import { Icon } from "@/components/console/icons";
 import { fmtSize } from "@/lib/files/kinds";
+import { untyped } from "@/lib/comms-db";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 const PAID = ["fees", "library", "homework", "admissions", "hr", "transport"];
@@ -25,7 +26,7 @@ export default async function SchoolOverview({ params }: { params: Promise<{ id:
     headCount(admin, "class", s.id),
     headCount(admin, "section", s.id),
     currentYear(admin, s.id),
-    admin.from("announcement").select("id, title, published_at").eq("school_id", s.id).order("published_at", { ascending: false }).limit(5),
+    untyped(admin).schema("comms").from("announcement").select("id, title, published_at").eq("school_id", s.id).order("published_at", { ascending: false }).limit(5),
     admin.rpc("storage_usage" as never, { p_school: s.id } as never),
   ]);
   // homework files: ours (counted for billing) and those kept in the institution's own Google Drive
@@ -77,7 +78,7 @@ export default async function SchoolOverview({ params }: { params: Promise<{ id:
           <Section title="Recent announcements" flush right={<Link href={`${base}/announcements`} className="text-[13px] text-cx-link hover:underline">View all</Link>}>
             {(recent ?? []).length > 0 ? (
               <ul className="divide-y divide-cx-line">
-                {(recent ?? []).map((a) => (
+                {((recent ?? []) as { id: number; title: string; published_at: string }[]).map((a) => (
                   <li key={a.id} className="flex h-10 items-center justify-between gap-3 px-5 text-[13.5px]">
                     <span className="min-w-0 truncate text-cx-text">{a.title}</span>
                     <span className="shrink-0 text-[12.5px] tabular-nums text-cx-muted">{fmtDate(a.published_at)}</span>

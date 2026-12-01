@@ -18,6 +18,7 @@ import { transportOn } from "@/lib/transport-on";
 import { cn } from "@/lib/utils";
 import { TrendArrow } from "@/components/ui/status";
 import { StudentTodayPanel, PanelSkeleton } from "@/components/dashboards/home-panels";
+import { untyped } from "@/lib/comms-db";
 
 type Att = Awaited<ReturnType<typeof getStudentAttendance>>;
 type Standing = Awaited<ReturnType<typeof getStudentStanding>>;
@@ -213,12 +214,11 @@ async function MainContent({ name, standing, att, session, today }: { name: stri
 async function AnnouncementsCard() {
   const supabase = await createClient();
   const { t, locale } = await getT();
-  const { data } = await supabase
-    .from("announcement")
+  const { data } = await untyped(supabase).schema("comms").from("announcement")
     .select("id, title, body, published_at")
     .order("published_at", { ascending: false })
     .limit(4);
-  const items = (data ?? []).map((a) => ({ id: a.id, title: a.title, body: a.body, date: fmtDate(locale, a.published_at) }));
+  const items = ((data ?? []) as { id: number; title: string; body: string; published_at: string }[]).map((a) => ({ id: a.id, title: a.title, body: a.body, date: fmtDate(locale, a.published_at) }));
   return (
     <Panel>
       <CardHeader

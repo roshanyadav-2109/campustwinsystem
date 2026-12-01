@@ -22,7 +22,7 @@ function target(link: string | null, slug: string): string | null {
 
 // The bell: the latest eight notices for this staff member (CampusTwin's notification table; row security decides).
 export async function Bell({ ctx }: { ctx: OpsCtx }) {
-  const { data } = await loose(ctx.db).from("notification").select("id, title, body, link, created_at, read_at")
+  const { data } = await loose(ctx.db.schema("comms" as never) as never).from("notification").select("id, title, body, link, created_at, read_at")
     .eq("staff_id", ctx.staff.id).order("created_at", { ascending: false }).limit(8);
   const items = (data ?? []) as Item[];
   const unread = items.filter((n) => !n.read_at).length;
