@@ -234,12 +234,20 @@ begin
 end $$;
 rollback;`;
 
+// Nightly rebuild (0424 app.opsg_demo_rebuild, pg_cron 18:55 UTC): the database keeps this script's SQL and runs remove + build.
+const keep = (on) => on
+  ? `insert into public.ops_demo_script (name, remove_sql, build_sql, updated_at) values ('library', $opsdemo$${REMOVE}$opsdemo$, $opsdemo$${ADD}$opsdemo$, now())
+     on conflict (name) do update set remove_sql = excluded.remove_sql, build_sql = excluded.build_sql, updated_at = now()`
+  : "delete from public.ops_demo_script where name = 'library'";
+
 if (process.argv.includes("--remove")) {
+  await sql(keep(false));
   await sql(REMOVE);
   console.log("Removed the library, stores, front desk and gate demo rows.");
 } else {
   await sql(REMOVE);
   await sql(ADD);
   await sql(CHECK);
+  await sql(keep(true));
   console.log("Library, stores, front desk and gate demo ready on westbridge-north; scoping checks passed.");
 }

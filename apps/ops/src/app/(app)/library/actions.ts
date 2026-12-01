@@ -172,14 +172,23 @@ export async function addCopy(_: ActionResult, f: FormData): Promise<ActionResul
   return { ok: "Copy added." };
 }
 export async function setCopyStatus(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const { ctx, ldb } = await db();
-  if (ctx.readOnly) return { error: "You can look here, but not change anything." };
   const status = str(f, "status");
   if (!["available", "lost", "repair", "withdrawn"].includes(status)) return { error: "Choose a status." };
-  const { data, error } = await ldb.from("library_copy").update({ status, note: str(f, "note").slice(0, 200) || null }).eq("id", id(f, "copy")).neq("status", "issued").select("id");
-  if (error || !data?.length) return { error: dbError(error, "Could not change the copy (a copy that is out is taken back at the desk first).") };
-  refresh();
-  return { ok: "Copy updated." };
+  // 0425 (D-M1): through the database (lost / withdrawn by the branch head; never a copy that is out)
+  return call("opsg_lib_copy_status", { p_copy: id(f, "copy"), p_status: status, p_note: str(f, "note").slice(0, 200) || null }, "Copy updated.", "Could not change the copy (a copy that is out is taken back at the desk first).");
+}
+// 0424: one copy to another branch (library head), online links per title
+export async function moveCopy(_: ActionResult, f: FormData): Promise<ActionResult> {
+  if (!str(f, "reason")) return { error: "Write why the copy moves." };
+  return call("opsg_lib_copy_move", { p_copy: id(f, "copy"), p_to: id(f, "to"), p_reason: str(f, "reason").slice(0, 200) }, "The copy moved to the other branch.", "Could not move the copy.");
+}
+export async function saveLink(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const url = str(f, "url");
+  if (!/^https?:\/\/\S+$/i.test(url)) return { error: "Give a web address starting with https://" };
+  return call("opsg_lib_link_save", { p_book: id(f, "book"), p_label: str(f, "label").slice(0, 120), p_url: url.slice(0, 1000), p_kind: str(f, "kind") || "ebook" }, "Link added.", "Could not add the link.");
+}
+export async function deleteLink(_: ActionResult, f: FormData): Promise<ActionResult> {
+  return call("opsg_lib_link_delete", { p_id: id(f, "id") }, "Link removed.", "Could not remove the link.");
 }
 
 export async function importBooks(branch: number, rows: Record<string, string>[]): Promise<SheetResult> {

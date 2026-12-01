@@ -149,11 +149,19 @@ begin
   values (v_school, zA, a_proj, f_sem, 'Projector lamp replacement (warranty)', 'it', 'high', 'assigned', 'Vision AV', now() + interval '2 days', 'Picked up by the vendor');
 end $$;`;
 
+// Nightly rebuild (0424 app.opsg_demo_rebuild, pg_cron 18:55 UTC): the database keeps this script's SQL and runs remove + build.
+const keep = (on) => on
+  ? `insert into public.ops_demo_script (name, remove_sql, build_sql, updated_at) values ('facilities', $opsdemo$${REMOVE}$opsdemo$, $opsdemo$${BUILD}$opsdemo$, now())
+     on conflict (name) do update set remove_sql = excluded.remove_sql, build_sql = excluded.build_sql, updated_at = now()`
+  : "delete from public.ops_demo_script where name = 'facilities'";
+
 if (process.argv.includes("--remove")) {
+  await sql(keep(false));
   await sql(REMOVE);
   console.log("Facilities demo removed.");
 } else {
   await sql(BUILD);
+  await sql(keep(true));
   const [c] = await sql(`select (select count(*) from public.facility f join public.ops_unit u on u.id = f.zone_unit_id where u.school_id = (select id from public.school where slug = 'westbridge-north') and u.name in ('Academic Block', 'Hostel Zone')) facilities,
     (select count(*) from public.maintenance_request m where m.school_id = (select id from public.school where slug = 'westbridge-north')) requests,
     (select count(*) from public.asset a where a.school_id = (select id from public.school where slug = 'westbridge-north')) assets`);

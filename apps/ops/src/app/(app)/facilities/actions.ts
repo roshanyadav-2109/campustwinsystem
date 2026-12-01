@@ -44,15 +44,19 @@ export async function bookFor(_: ActionResult, f: FormData): Promise<ActionResul
   if (!fac) return { error: "Choose a room or hall." };
   if (!isDay(day) || !isHm(from) || !isHm(to)) return { error: "Choose the day and times." };
   if (to <= from) return { error: "The end must be after the start." };
-  const weeks = Number(str(f, "weeks") || 0);
+  const rep = str(f, "weeks") || "0";
+  const monthly = /^m\d{1,2}$/.test(rep);
+  const weeks = monthly ? 0 : Number(rep);
+  const months = monthly ? Number(rep.slice(1)) : 0;
   const people = intOrNull(str(f, "people"));
-  const { data, error } = await a.ldb.rpc("book_facility", {
-    p_facility: fac, p_starts: istIso(day, from), p_ends: istIso(day, to), p_purpose: str(f, "purpose").slice(0, 300),
-    p_repeat_weeks: Number.isInteger(weeks) && weeks >= 0 && weeks <= 26 ? weeks : 0, p_attendees: people, p_for_staff: intOrNull(str(f, "for")),
-  });
+  const common = { p_facility: fac, p_starts: istIso(day, from), p_ends: istIso(day, to), p_purpose: str(f, "purpose").slice(0, 300), p_attendees: people, p_for_staff: intOrNull(str(f, "for")) };
+  // 0424: monthly repeats through opsg_book_facility_monthly (same rules, one series)
+  const { data, error } = monthly
+    ? await a.ldb.rpc("opsg_book_facility_monthly", { ...common, p_repeat_months: months >= 1 && months <= 12 ? months : 0 })
+    : await a.ldb.rpc("book_facility", { ...common, p_repeat_weeks: Number.isInteger(weeks) && weeks >= 0 && weeks <= 26 ? weeks : 0 });
   if (error) return { error: dbError(error) };
   const d = (data ?? {}) as { status?: string; count?: number };
-  return done(`${d.status === "requested" ? "Requested" : "Booked"}${(d.count ?? 1) > 1 ? ` (${d.count} weeks)` : ""}.`);
+  return done(`${d.status === "requested" ? "Requested" : "Booked"}${(d.count ?? 1) > 1 ? ` (${d.count} ${monthly ? "months" : "weeks"})` : ""}.`);
 }
 
 export async function decideBooking(_: ActionResult, f: FormData): Promise<ActionResult> {

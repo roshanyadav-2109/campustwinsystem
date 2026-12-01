@@ -90,7 +90,8 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
               </div>
               <div><label htmlFor="purpose" className={labelCls}>What for</label><input id="purpose" name="purpose" required maxLength={300} className={inputCls} /></div>
               <div><label htmlFor="weeks" className={labelCls}>Repeat</label><select id="weeks" name="weeks" defaultValue="0" className={inputCls}>
-                <option value="0">Once</option>{[1, 2, 3, 4, 6, 8, 12, 16, 20, 26].map((n) => <option key={n} value={n}>Weekly, {n} more week{n > 1 ? "s" : ""}</option>)}</select></div>
+                <option value="0">Once</option>{[1, 2, 3, 4, 6, 8, 12, 16, 20, 26].map((n) => <option key={n} value={n}>Weekly, {n} more week{n > 1 ? "s" : ""}</option>)}
+                {[1, 2, 3, 5, 11].map((n) => <option key={`m${n}`} value={`m${n}`}>Monthly, {n} more month{n > 1 ? "s" : ""}</option>)}</select></div>
               <Submit className={`${btnPrimary} w-full`} pending="Booking">Book</Submit>
               <p className="text-[12px] text-cx-faint">Booked by the desk counts as approved. The person is told.</p>
             </ActionForm>

@@ -168,12 +168,20 @@ begin
 end $$;
 select 'scope ok' as result;`;
 
+// Nightly rebuild (0424 app.opsg_demo_rebuild, pg_cron 18:55 UTC): the database keeps this script's SQL and runs remove + build.
+const keep = (on) => on
+  ? `insert into public.ops_demo_script (name, remove_sql, build_sql, updated_at) values ('hostel', $opsdemo$${REMOVE}$opsdemo$, $opsdemo$${BUILD}$opsdemo$, now())
+     on conflict (name) do update set remove_sql = excluded.remove_sql, build_sql = excluded.build_sql, updated_at = now()`
+  : "delete from public.ops_demo_script where name = 'hostel'";
+
 if (process.argv.includes("--remove")) {
+  await sql(keep(false));
   await sql(REMOVE);
   console.log("Hostel and mess demo records removed (posted mess bills, if any, are kept).");
 } else {
   await sql(BUILD);
   console.log(JSON.stringify(await sql(CHECK)));
+  await sql(keep(true));
   const counts = await sql(`select (select count(*) from public.hostel_allocation a join public.hostel_room r on r.id = a.room_id join public.hostel h on h.id = r.hostel_id
       where h.school_id = (select id from public.school where slug = 'westbridge-north') and h.name in ('Boys Hostel A', 'Boys Hostel B', 'Girls Hostel') and a.to_date is null) residents,
     (select count(*) from public.mess_plan p join public.ops_unit u on u.id = p.mess_id where u.name = 'Central Mess' and u.school_id = (select id from public.school where slug = 'westbridge-north')) plans`);

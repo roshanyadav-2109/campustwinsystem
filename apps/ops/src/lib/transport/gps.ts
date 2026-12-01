@@ -11,6 +11,8 @@ import { serviceClient } from "@/lib/service";
 //         {"lat":19.07,"lng":72.87,"t":"2026-12-01T07:10:00Z","speed":24,"heading":90,"acc":8,"batt":80}  or an array of those
 //         (lon/longitude, latitude, time/timestamp (ISO or Unix seconds/ms), bearing/course, accuracy, battery are also read)
 //   OsmAnd / Traccar Client  GET or POST /api/gps?id=<secret>&lat=..&lon=..&timestamp=..&speed=<knots>&bearing=..&accuracy=..&batt=..
+//   Traccar Client 9+ JSON   POST /api/gps  {"location":{"timestamp":..,"coords":{"latitude":..,"longitude":..,"speed":<m/s>,..},"battery":{"level":0.8}},"device_id":"<secret>"}
+//   Prefer the Bearer header: a secret in the address (?id=) can end up in logs (review L5); make a new secret if one leaks.
 
 export const MAX_BODY = 64 * 1024;
 export const MAX_FIXES = 120;
@@ -46,10 +48,37 @@ function fixOf(o: Record<string, unknown>, knots = false): Fix | null {
   };
 }
 
+// Traccar Client 9+ (and other Transistorsoft-based apps) post {"location": {"timestamp", "coords": {latitude, longitude,
+// speed (m/s), heading, accuracy}, "battery": {"level": 0..1}}, "device_id": "<id>"} (or "location" as an array).
+function fixOfTraccar(o: Record<string, unknown>): Fix | null {
+  const c = (o.coords ?? {}) as Record<string, unknown>;
+  const b = (o.battery ?? {}) as Record<string, unknown>;
+  const sp = num(c.speed);
+  const lvl = num(b.level);
+  const f = fixOf({ lat: c.latitude, lng: c.longitude, t: o.timestamp, heading: c.heading, acc: c.accuracy,
+    batt: lvl === null ? null : lvl <= 1 ? Math.round(lvl * 100) : lvl });
+  if (!f) return null;
+  return { ...f, speed: sp === null || sp < 0 ? null : Math.round(sp * 3.6 * 10) / 10, heading: f.heading !== null && f.heading < 0 ? null : f.heading };
+}
+
+/** The tracker id sent inside a JSON body (Traccar Client 9+: device_id), when it is a tracker secret. */
+export function tokenFromJson(body: string): string | null {
+  try {
+    const j = JSON.parse(body) as Record<string, unknown> | null;
+    const t = String((j && typeof j === "object" && !Array.isArray(j) && (j.device_id ?? j.id ?? j.token)) ?? "").trim().toLowerCase();
+    return /^[0-9a-f]{64}$/.test(t) ? t : null;
+  } catch { return null; }
+}
+
 /** Fixes from a JSON body (object or array). Null when the body is not usable. */
 export function fixesFromJson(body: string): Fix[] | null {
   let j: unknown;
   try { j = JSON.parse(body); } catch { return null; }
+  if (j && typeof j === "object" && !Array.isArray(j) && "location" in j) {
+    const loc = (j as { location: unknown }).location;
+    const list = (Array.isArray(loc) ? loc : [loc]).slice(0, MAX_FIXES);
+    return list.flatMap((x) => (x && typeof x === "object" ? [fixOfTraccar(x as Record<string, unknown>)].filter((f): f is Fix => !!f) : []));
+  }
   const list = Array.isArray(j) ? j : j && typeof j === "object" && Array.isArray((j as { fixes?: unknown }).fixes) ? (j as { fixes: unknown[] }).fixes : [j];
   const out: Fix[] = [];
   for (const x of list.slice(0, MAX_FIXES)) {

@@ -16,12 +16,29 @@ export default async function Sla() {
   const canEdit = headsArea(ctx, "facilities") && !ctx.readOnly;
   const { data } = await loose(ctx.db).from("sla_policy").select("id, category, priority, respond_hours, resolve_hours").order("category").order("priority");
   const rows = (data ?? []) as { id: number; category: string; priority: string; respond_hours: number | null; resolve_hours: number }[];
+  // 0424: first response against "respond within" (default urgent 1 h, high 4 h, normal 24 h, low 72 h)
+  const [{ data: lateRows }, { data: st }] = await Promise.all([loose(ctx.db).rpc("opsg_response_late"), loose(ctx.db).rpc("opsg_response_stats", { p_days: 30 })]);
+  const late = (lateRows ?? []) as { id: number; title: string; priority: string; location: string | null; created_at: string; hours_late: number }[];
+  const stats = (st ?? {}) as { answered?: number; on_time?: number; avg_hours?: number | null; waiting?: number; waiting_late?: number };
   return (
     <>
       <PageHeader title="Time to fix" sub="Each new request gets a fix-by time from these rules: a rule for its kind of work first, else the rule for any kind, else the default." />
       <MaintenanceTabs />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
+          <Section flush title="Waiting for a first response" desc={`Last 30 days: ${stats.answered ?? 0} answered, ${stats.on_time ?? 0} on time${stats.avg_hours != null ? `, ${stats.avg_hours} h on average` : ""}; ${stats.waiting ?? 0} waiting, ${stats.waiting_late ?? 0} past the time.`}>
+            {late.length ? (
+              <Table head={[{ label: "Request" }, { label: "Priority" }, { label: "Where" }, { label: "Late", right: true }]}>
+                {late.map((r) => (
+                  <tr key={r.id}>
+                    <td className={td}><a href={`/maintenance/${r.id}`} className="text-cx-link hover:underline">#{r.id} {r.title}</a></td>
+                    <td className={td}>{prioLabel(r.priority)}</td><td className={td}>{r.location ?? ""}</td>
+                    <td className={`${td} text-right tabular-nums text-cx-bad`}>{r.hours_late} h</td>
+                  </tr>
+                ))}
+              </Table>
+            ) : <Empty>Every request has had a first response in time.</Empty>}
+          </Section>
           <Section flush title="Rules">
             {rows.length ? (
               <Table head={[{ label: "Kind of work" }, { label: "Priority" }, { label: "Respond within", right: true }, { label: "Fix within", right: true }, { label: "" }]}>

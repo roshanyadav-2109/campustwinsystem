@@ -11,6 +11,8 @@ const CORE: NavEntry[] = [
   { href: "/university", icon: "campuses", label: "All campuses", group: "Overview", order: 5, show: (c) => !!c.school.universityId && (c.universityAdmin || c.readAreas.length > 0) },
   { href: "/units", icon: "campuses", label: "Units", group: "Administration", order: 10, show: (c) => c.admin || c.writeAreas.length > 0 || c.roles.includes("management") || (!c.readOnly && c.units.some((u) => u.myRole === "head")) },
   { href: "/people", icon: "admins", label: "Heads and staff", group: "Administration", order: 20, show: (c) => c.admin || c.roles.includes("management") },
+  // 0424: areas on / off for the institution
+  { href: "/settings", icon: "settings", label: "Settings", group: "Administration", order: 40, show: (c) => c.admin },
   { href: "/audit", icon: "access", label: "Activity", group: "Administration", order: 30, show: (c) => c.admin || c.readAreas.length > 0 },
   { href: "/devices", icon: "settings", label: "My devices", group: "Administration", order: 90, show: () => true },
 ];

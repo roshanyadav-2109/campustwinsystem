@@ -4,12 +4,13 @@ import { Empty, PageHeader, Section, Status, Table, td, linkCls } from "@/compon
 import { requireDesk, fleet, ageSec, mins, hhmm, osm, SHIFT_LABEL } from "@/lib/transport/data";
 import { fmtTime, todayIST } from "@/lib/format";
 import { AutoRefresh } from "../_ui/refresh";
+import { LiveMap, type MapBus, type MapStop } from "../_ui/live-map";
 
 export const metadata = { title: "Live buses" };
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
 // Every bus of my routes with its live position, and for one bus the ETA at every stop still ahead (0317 ops_stop_etas).
-// No map library (kept light for the Worker): positions open in OpenStreetMap.
+// The map (Leaflet + OpenStreetMap) loads in the browser only, so the Worker stays light.
 export default async function LivePage({ searchParams }: { searchParams: SP }) {
   const t = await requireDesk();
   const sp = await searchParams;
@@ -27,12 +28,21 @@ export default async function LivePage({ searchParams }: { searchParams: SP }) {
   const tripIds = (trips ?? []).map((x: any) => x.id);
   const { data: evs } = tripIds.length ? await t.ldb.from("trip_stop_event").select("trip_id").in("trip_id", tripIds).eq("event", "arrived") : { data: [] };
   const busOf = (id: number) => f.buses.find((b) => b.id === id);
+  // the map: every bus with a position, and the stops of the selected bus's route (or of every route when none runs)
+  const selRoute = live?.route_id ?? f.runs.find((r) => r.bus_id === sel)?.route_id ?? null;
+  const routeIds = selRoute ? [selRoute] : f.routes.map((r) => r.id);
+  const { data: stopRows } = routeIds.length ? await t.ldb.from("route_stop").select("id, route_id, name, lat, lng").in("route_id", routeIds).not("lat", "is", null).order("seq").limit(400) : { data: [] };
+  const mapBuses: MapBus[] = ((lives ?? []) as any[]).filter((l) => l.lat != null && l.lng != null && busOf(l.bus_id))
+    .map((l) => ({ id: l.bus_id, code: busOf(l.bus_id)?.code ?? "", lat: Number(l.lat), lng: Number(l.lng), running: !!l.is_running, ageSec: ageSec(l.updated_at), selected: l.bus_id === sel }));
+  const mapStops: MapStop[] = ((stopRows ?? []) as any[]).map((x) => ({ id: x.id, name: x.name, lat: Number(x.lat), lng: Number(x.lng),
+    route: f.routes.find((r) => r.id === x.route_id)?.code ?? "", next: x.id === live?.next_stop_id }));
   const runOf = (id: number) => f.runs.find((r) => r.id === id);
 
   return (
     <div>
       <AutoRefresh seconds={20} />
       <PageHeader title="Live buses" sub="Refreshes every 20 seconds. Positions come from the crew phone or a GPS tracker." />
+      {(mapBuses.length > 0 || mapStops.length > 0) && <div className="mb-4"><LiveMap buses={mapBuses} stops={mapStops} /></div>}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Section title="Buses" flush>
           {f.runs.filter((r) => r.is_active).length === 0 ? <Empty>No bus runs a route of yours this year.</Empty> : (

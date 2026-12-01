@@ -5,7 +5,7 @@ import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
 import { ActBtn } from "@/lib/library/buttons";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { saveBook, setBookActive, addCopy, setCopyStatus, moveBook } from "../actions";
+import { saveBook, setBookActive, addCopy, setCopyStatus, moveBook, moveCopy, saveLink, deleteLink } from "../actions";
 import { BookImport } from "./book-import";
 
 export const metadata = { title: "Catalogue" };
@@ -37,9 +37,13 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
   const books = (data ?? []) as Book[];
   const total = Number(books[0]?.total ?? 0);
   const bookId = Number(sp.book) || null;
-  let open: Book | null = null; let copies: any[] = [];
+  let open: Book | null = null; let copies: any[] = []; let links: any[] = [];
   if (bookId) {
-    const cp = await s.ldb.from("library_copy").select("id, copy_no, barcode, rfid_tag, status, note").eq("book_id", bookId).order("copy_no");
+    const [cp, lk] = await Promise.all([
+      s.ldb.from("library_copy").select("id, copy_no, barcode, rfid_tag, status, note").eq("book_id", bookId).order("copy_no"),
+      s.ldb.from("library_book_link").select("id, kind, label, url").eq("book_id", bookId).order("id"),
+    ]);
+    links = lk.data ?? [];
     open = books.find((b) => b.id === bookId) ?? null;
     if (!open) {
       const { data: b } = await s.ldb.from("library_book").select("id, accession_no, title, author, publisher, isbn, category, language, shelf, copies_total, is_active, library_branch_id").eq("id", bookId).maybeSingle();
@@ -94,6 +98,14 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
                     <td className={td}>{c.copy_no}</td><td className={td}>{c.barcode ?? "—"}</td><td className={`${td} font-mono text-[12.5px]`}>{c.rfid_tag ?? "—"}</td>
                     <td className={td}><Status tone={c.status === "available" ? "ok" : c.status === "issued" ? "warn" : "off"}>{COPY_STATUS[c.status] ?? c.status}</Status>{c.note ? <span className="ml-1 text-[12px] text-cx-muted">{c.note}</span> : null}</td>
                     <td className={`${td} text-right`}>
+                      {s.isHead && others.length > 0 && c.status !== "issued" && (
+                        <ActionForm action={moveCopy} className="mb-1 inline-flex gap-1">
+                          <input type="hidden" name="copy" value={c.id} />
+                          <select name="to" aria-label="Move this copy to" className={inputBase}>{others.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+                          <input name="reason" placeholder="Why" required maxLength={200} aria-label="Why the copy moves" className={`${inputCls} !w-28`} />
+                          <Submit className={btnGhost}>Move copy</Submit>
+                        </ActionForm>
+                      )}
                       {s.canAct && c.status !== "issued" && (
                         <ActionForm action={setCopyStatus} className="inline-flex gap-1">
                           <input type="hidden" name="copy" value={c.id} />
@@ -108,6 +120,27 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
                 ))}
               </Table>
             ) : <p className="text-[13px] text-cx-muted">No copy has a barcode or tag yet. Add them one by one here or load a file under Tags and barcodes.</p>}
+            <h3 className="mb-2 mt-5 text-[14px] font-semibold text-cx-text">Online copies</h3>
+            {links.length ? (
+              <ul className="space-y-1 text-[13.5px]">
+                {links.map((l) => (
+                  <li key={l.id} className="flex flex-wrap items-center gap-2">
+                    <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="text-cx-link hover:underline">{l.label}</a>
+                    <span className="text-[12px] text-cx-muted">{l.kind}</span>
+                    {s.canAct && <ActBtn action={deleteLink} fields={{ id: l.id }} label="Remove" />}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-[13px] text-cx-muted">No e-book, journal or video link yet.</p>}
+            {s.canAct && (
+              <ActionForm action={saveLink} reset className="mt-2 flex flex-wrap items-end gap-2">
+                <input type="hidden" name="book" value={open.id} />
+                <div><label className={labelCls} htmlFor="ll">Label</label><input id="ll" name="label" placeholder="E-book (NDL)" maxLength={120} className={inputCls} /></div>
+                <div className="min-w-64 flex-1"><label className={labelCls} htmlFor="lu">Web address</label><input id="lu" name="url" type="url" required placeholder="https://" className={inputCls} /></div>
+                <div><label className={labelCls} htmlFor="lk">Kind</label><select id="lk" name="kind" className={inputBase}>{["ebook", "journal", "video", "audio", "other"].map((k) => <option key={k} value={k}>{k}</option>)}</select></div>
+                <Submit className={btnGhost}>Add link</Submit>
+              </ActionForm>
+            )}
             {s.canAct && (
               <ActionForm action={addCopy} reset className="mt-3 flex flex-wrap items-end gap-2">
                 <input type="hidden" name="book" value={open.id} />
