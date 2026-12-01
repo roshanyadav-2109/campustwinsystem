@@ -1,27 +1,16 @@
-import { createClient as createJs } from "@supabase/supabase-js";
-import { coreService } from "@/lib/auth/service";
-import { PersonAccess } from "@/components/person-access";
+import Link from "next/link";
 import { requireAdmin } from "@/lib/context";
-import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
+import { loose } from "@/lib/loose";
+import { PageHeader, Section, inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { saveSettings, addTeamMember, removeTeamMember } from "../../actions";
+import { saveSettings } from "../../actions";
+import { saveBranding } from "./actions";
 
 export const metadata = { title: "Settings" };
 
 export default async function Settings() {
-  const { db, org, userId } = await requireAdmin();
-  const [{ data: s }, { data: team }] = await Promise.all([
-    db.from("settings").select("*").eq("org_id", org.id).single(),
-    db.from("team").select("user_id, role").eq("org_id", org.id).order("added_at"),
-  ]);
-  const { data: st } = await coreService().rpc("app_person_state", { p_users: (team ?? []).map((t) => t.user_id) });
-  const state = new Map(((st ?? []) as { user_id: string; has_password: boolean; totp: number; passkeys: number; via_provider: boolean }[]).map((x) => [x.user_id, x]));
-  const admin = createJs(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { autoRefreshToken: false, persistSession: false } });
-  const emails = new Map<string, string>();
-  await Promise.all((team ?? []).map(async (t) => {
-    const { data } = await admin.auth.admin.getUserById(t.user_id);
-    if (data.user?.email) emails.set(t.user_id, data.user.email);
-  }));
+  const { db, org } = await requireAdmin();
+  const { data: s } = await loose(db).from("settings").select("*").eq("org_id", org.id).single();
 
   return (
     <div>
@@ -41,28 +30,28 @@ export default async function Settings() {
             <Submit className={btnPrimary}>Save</Submit>
           </ActionForm>
         </Section>
-        <Section title="Alumni office" desc="Organisation owners and admins are alumni admins automatically" flush>
-          {team?.length ? (
-            <ul className="divide-y divide-cx-line">
-              {team.map((t) => (
-                <li key={t.user_id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[14px]">
-                  <span><span className="text-cx-text">{emails.get(t.user_id) ?? "Unknown login"}</span><span className="block text-[12.5px] text-cx-muted">{t.role === "admin" ? "Alumni admin" : "Alumni office"}</span>{t.user_id !== userId && state.get(t.user_id) && <PersonAccess userId={t.user_id} hasPassword={state.get(t.user_id)!.has_password} steps={state.get(t.user_id)!.totp + state.get(t.user_id)!.passkeys} viaProvider={state.get(t.user_id)!.via_provider} />}</span>
-                  {t.user_id !== userId && <ActionForm action={removeTeamMember}><input type="hidden" name="user_id" value={t.user_id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
-                </li>
-              ))}
+        <div className="space-y-4">
+          <Section title="Name and colour" desc="Shown at the top of every page for everyone in your network.">
+            <ActionForm action={saveBranding} className="space-y-3">
+              <div><label htmlFor="brand_name" className={labelCls}>Name to show</label><input id="brand_name" name="brand_name" required maxLength={120} defaultValue={s?.brand_name ?? s?.display_name ?? org.name} className={inputCls} /></div>
+              <div><label htmlFor="colour" className={labelCls}>Colour</label><input id="colour" name="colour" type="color" defaultValue={s?.colour ?? "#1f2937"} className="h-9 w-16 cursor-pointer rounded-md border border-cx-line bg-cx-card p-1" /></div>
+              <Submit className={btnGhost} pending="Saving">Save</Submit>
+            </ActionForm>
+          </Section>
+          <Section title="Join link" desc="Alumni who ask to join through this link wait for the alumni office to verify them.">
+            <p className="break-all text-[13.5px] text-cx-text">/join/{s?.join_code}</p>
+            <p className="mt-1 text-[12.5px] text-cx-muted">{s?.join_open ? "Requests are open." : "Requests are closed."} Change this on the left.</p>
+          </Section>
+          <Section title="People and billing">
+            <ul className="space-y-1.5 text-[13.5px]">
+              <li><Link href="/settings/team" className={linkCls}>Team and roles</Link> <span className="text-cx-muted">who works in the alumni office, chapter and batch admins, finance</span></li>
+              <li><Link href="/settings/billing" className={linkCls}>Billing</Link> <span className="text-cx-muted">plan, invoices, trial</span></li>
+              <li><Link href="/settings/access-log" className={linkCls}>Access log</Link> <span className="text-cx-muted">who saw contact details, PAN or proofs</span></li>
+              <li><Link href="/settings/audit" className={linkCls}>Audit trail</Link> <span className="text-cx-muted">every change, with who and when</span></li>
+              <li><Link href="/devices" className={linkCls}>My devices</Link></li>
             </ul>
-          ) : <Empty>Nobody else yet.</Empty>}
-          <ActionForm action={addTeamMember} reset className="space-y-2 border-t border-cx-line p-5">
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_160px]">
-              <div><label htmlFor="team-email" className="sr-only">Email</label><input id="team-email" name="email" type="email" required placeholder="alumni.office@example.edu" className={inputCls} /></div>
-              <div><label htmlFor="team-role" className="sr-only">Role</label>
-                <select id="team-role" name="role" defaultValue="editor" className={inputCls}><option value="editor">Alumni office</option><option value="admin">Alumni admin</option></select>
-              </div>
-            </div>
-            <p className="text-[12px] text-cx-faint">The alumni office manages records, events, news and donations. Admins also change these settings. They sign in with Google using this email.</p>
-            <Submit className={btnGhost} pending="Adding">Give access</Submit>
-          </ActionForm>
-        </Section>
+          </Section>
+        </div>
       </div>
     </div>
   );

@@ -34,7 +34,9 @@ const coreNav: NavEntry[] = [
 const tailNav: NavEntry[] = [
   { href: "/office/settings", icon: "settings", label: "Settings", group: "Organisation", show: (c) => c.setUp && (c.isAdmin || c.isOwner) },
   { href: "/settings/team", icon: "access", label: "Team and roles", group: "Organisation", show: (c) => c.setUp && (c.isOwner || c.isOfficeAdmin) },
+  { href: "/settings/audit", icon: "access", label: "Audit trail", group: "Organisation", show: (c) => c.setUp && (c.isOwner || c.isOfficeAdmin) },
   { href: "/settings/access-log", icon: "access", label: "Access log", group: "Organisation", show: (c) => c.setUp && (c.isOwner || c.isOfficeAdmin) },
+  { href: "/settings/billing", icon: "fees", label: "Billing", group: "Organisation", show: (c) => c.setUp && (c.isOwner || c.isOfficeAdmin) },
   { href: "/devices", icon: "pulse", label: "My devices", group: "Organisation", show: () => true },
   { href: "/console", icon: "pulse", label: "Eternity console", group: "Organisation", show: (c) => c.billing.platformOwner },
 ];

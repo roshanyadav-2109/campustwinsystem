@@ -1,4 +1,7 @@
+import Link from "next/link";
 import { LoginForm } from "./login-form";
+import { DemoButtons } from "./demo-buttons";
+import { demoOn } from "@/lib/demo";
 
 export const metadata = { title: "Sign in" };
 
@@ -70,6 +73,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <LoginForm next={next} />
           </div>
           <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">Signed in to another Eternity product on this browser? You are signed in here too.</p>
+          <p className="mt-2 text-[12.5px] leading-5 text-cx-muted">Setting up your institution&apos;s alumni network? <Link href="/signup" className="font-medium text-cx-link hover:underline">Start a free 14-day trial</Link>.</p>
+          {demoOn() && <DemoButtons />}
         </div>
       </main>
     </div>
