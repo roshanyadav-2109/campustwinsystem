@@ -6,7 +6,8 @@ import { payService, rpc } from "./service";
 import type { GatewayOrder, Payer, PayPurpose, PaymentStatus, StartResult, WebhookOutcome } from "./types";
 
 export type { GatewayOrder, Payer, PayPurpose, PaymentStatus, StartResult, WebhookOutcome } from "./types";
-export { CONNECTORS, GATEWAY_CHOICES } from "./connectors";
+export { CONNECTORS } from "./connectors";
+export { GATEWAY_CHOICES } from "./choices";
 
 /** The page's origin (the Worker sits behind the alumni.campustwin.org route). */
 async function origin(): Promise<string> {

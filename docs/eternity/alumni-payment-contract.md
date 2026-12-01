@@ -36,4 +36,11 @@ Hook function names must match `^alum\.[a-z_0-9]+$`.
 
 ## Routes owned by D (public paths A must allow in proxy.ts)
 
-`/pay/*` (checkout and test pages), `/api/pay/*` (return, test, webhook `/api/pay/webhook/<webhook_public_id>`), `/give/*` (public campaign page).
+`/give/*` (public campaign page, `/give/pay/<gateway>/<id>` checkout steps, `/give/receipt/<payment ref>`) and `/api/pay/*` (return, test gateway, webhook `/api/pay/webhook/<gateway>/<webhook_public_id>`). proxy.ts already lists `/give` and `/api/pay`.
+
+## Added later (same contract)
+
+- Gateways: razorpay, payu, cashfree, paypal (INR; the account must accept INR) and the test gateway; keys per institution (non-secret id in settings, secrets in Vault). `GATEWAY_CHOICES` is in `lib/payments/choices.ts`.
+- Purpose `membership` is handled by package D (hooks registered in 0375): `startPayment({ db, orgId, purpose: "membership", refId: <id from alum.start_membership>, amount: 0, ... })`. Dues receipts use series MEM and are never 80G.
+- `alum.receipt_by_payment(public_id)` gives the payer their receipt (service role); page `/give/receipt/<ref>`.
+- Package C: tickets go through `startPayment`; the payer returns to `returnPath` with `?pay=paid|pending|failed&ref=<publicId>`. Register the three hook functions with `insert into alum.payment_hook` (0368 is live).

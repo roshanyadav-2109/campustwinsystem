@@ -29,6 +29,8 @@ export interface GatewayConnector {
   label: string;
   /** Start a payment: where to send the payer. */
   checkout(order: GatewayOrder, ctx: { origin: string; returnPath: string }): Promise<Checkout>;
+  /** The payer comes back to our return route (GET query or POST form). Prove the payment with the gateway; never trust the browser. */
+  verifyReturn?(order: GatewayOrder, params: URLSearchParams): Promise<WebhookOutcome>;
   /** A server-to-server notice; must verify its signature with this institution's webhook secret. */
   webhook?(request: Request, lookup: (publicId: string) => Promise<GatewayOrder | null>): Promise<WebhookOutcome>;
 }

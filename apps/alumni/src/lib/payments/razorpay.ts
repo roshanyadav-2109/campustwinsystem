@@ -85,7 +85,14 @@ export const razorpay: GatewayConnector = {
       orderId = r.data.id;
     }
     const ret = safeReturn(ctx.returnPath);
-    return { ok: true, providerOrderId: orderId, redirectUrl: `/pay/razorpay/${order.public_id}?r=${encodeURIComponent(ret)}&s=${signLink(order.public_id, ret)}` };
+    return { ok: true, providerOrderId: orderId, redirectUrl: `/give/pay/razorpay/${order.public_id}?r=${encodeURIComponent(ret)}&s=${signLink(order.public_id, ret)}` };
+  },
+  async verifyReturn(order, params): Promise<WebhookOutcome> {
+    const keys = razorpayKeys(order);
+    const payId = params.get("razorpay_payment_id") ?? "", ordId = params.get("razorpay_order_id") ?? "", sig = params.get("razorpay_signature") ?? "";
+    if (!keys || !payId || !ordId || ordId !== order.provider_order_id || !razorpayPaymentSigned(keys.key_secret, ordId, payId, sig)) return { kind: "ignored" };
+    const done = await capturedPayment(keys, payId);
+    return done && done.order_id === order.provider_order_id ? paidOutcome(order.public_id, done) : { kind: "ignored" };
   },
   async webhook(request, lookup): Promise<WebhookOutcome> {
     const raw = await request.text();
