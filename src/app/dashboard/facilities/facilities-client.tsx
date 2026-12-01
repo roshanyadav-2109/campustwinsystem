@@ -12,6 +12,8 @@ const when = (s: string) => new Date(s).toLocaleString("en-IN", { timeZone: "Asi
 const time = (s: string) => new Date(s).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
 const notOver = (ts: string) => new Date(ts).getTime() > Date.now();
 const iso = (day: string, hm: string) => new Date(`${day}T${hm}:00+05:30`).toISOString();
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const PHOTO_MAX = 4 * 1024 * 1024;
 
 export type FacilityOpt = { id: number; name: string; kind: string; capacity: number | null; needs_approval: boolean; building: string | null };
 export type Busy = { id: number; starts_at: string; ends_at: string; status: string; mine: boolean; purpose: string | null; booked_for: string | null };
@@ -105,9 +107,12 @@ export function ReportProblem({ facilities, room }: { facilities: FacilityOpt[];
   const router = useRouter();
   const blank = { title: "", category: "electrical", priority: "normal", description: "", facilityId: 0, location: "" };
   const [f, setF] = useState(blank);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoKey, setPhotoKey] = useState(0);
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   const where = room ? true : f.facilityId > 0 || f.location.trim().length >= 2;
+  const photoBad = !!photo && (!PHOTO_TYPES.includes(photo.type) || photo.size > PHOTO_MAX);
   return (
     <Card><CardHeader title={room ? `Report a problem in ${room.label}` : "Report a problem"} /><CardBody className="space-y-2 text-[13px]">
       <div className="flex flex-wrap items-end gap-2">
@@ -123,11 +128,25 @@ export function ReportProblem({ facilities, room }: { facilities: FacilityOpt[];
       </div>
       <label className="block">In a few words<Input className="mt-1 h-8" aria-label="Problem in a few words" maxLength={160} placeholder="e.g. Ceiling fan not working" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
       <label className="block">More detail (optional)<Textarea className="mt-1" rows={2} aria-label="More detail" maxLength={2000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
+      <label className="block">Photo (optional)
+        <input key={photoKey} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="Photo of the problem" className="mt-1 block text-[12px]"
+          onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+        {photoBad && <span role="alert" className="mt-0.5 block text-[12px] text-down">Use a JPEG, PNG or WebP picture up to 4 MB.</span>}
+      </label>
       <div className="flex items-center gap-3">
-        <Button size="sm" disabled={pending || f.title.trim().length < 3 || !where} onClick={() => start(async () => {
+        <Button size="sm" disabled={pending || f.title.trim().length < 3 || !where || photoBad} onClick={() => start(async () => {
           const r = await reportProblem({ ...f, facilityId: f.facilityId || null, hostelRoomId: room?.id ?? null });
-          setMsg(r.ok ? { ok: true, text: r.message ?? "Reported." } : { ok: false, text: r.error });
-          if (r.ok) { setF(blank); router.refresh(); }
+          if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
+          let text = r.message ?? "Reported.";
+          if (photo && r.id) {
+            const body = new FormData();
+            body.set("request", String(r.id));
+            body.set("photo", photo);
+            const up = await fetch("/api/facilities/photo", { method: "POST", body }).then((x) => x.json() as Promise<{ ok: boolean; error?: string }>).catch(() => ({ ok: false, error: "The upload failed." }));
+            text = up.ok ? `${text} Photo added.` : `${text} The photo was not added: ${up.error ?? "try again later"}`;
+          }
+          setMsg({ ok: true, text });
+          setF(blank); setPhoto(null); setPhotoKey((k) => k + 1); router.refresh();
         })}>Report</Button>
         <Note m={msg} />
       </div>

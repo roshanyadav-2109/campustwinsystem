@@ -6,6 +6,7 @@ import { getT } from "@/i18n/server";
 import { AppShell } from "@/components/app-shell";
 import { talkRedirect } from "@/lib/talk-host";
 import type { NavRole } from "@/lib/nav";
+import { opsUrl } from "@/lib/ops-link";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // a password sign-in that has not passed its second step goes there first (also enforced in the proxy and the database)
@@ -71,7 +72,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ? { name: session.university.name, activeCampusName: session.school.name }
     : null;
   return (
-    <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} trim={trim} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")} switchView={session.switchView}>
+    <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} trim={trim} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")} switchView={session.switchView} opsHref={session.opsAccess ? opsUrl("/", session.school.slug) : null}>
       {session.support && (
         <div className="mb-4 rounded-sm border border-[#F2C94C] bg-[#FFF8E1] px-4 py-2.5 text-[13px] text-ink-900">
           <b>CampusTwin Support access</b> until {new Date(session.support.expiresAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} (IST), granted by {session.support.grantedBy}. You can do setup, roles and data import; every change is in the institution&apos;s access log.

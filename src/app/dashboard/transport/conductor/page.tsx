@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { ConductorConsole } from "@/components/transport/conductor-console";
 import { getCrewContext } from "@/lib/data/transport";
+import { sendToOps } from "@/lib/ops-redirect";
 
 export default async function ConductorPage() {
   const session = (await getSession())!;
@@ -13,6 +14,8 @@ export default async function ConductorPage() {
   // Crew and office only. RLS would refuse the writes anyway; this keeps a
   // parent from landing on a screen full of buttons that cannot work.
   if (session.effectiveRole !== "transport" && session.staffRole !== "office" && session.staffRole !== "management" && !session.transportHead) redirect("/dashboard/transport");
+  // the console lives in Eternity Operations for crew and desks that have it
+  sendToOps(session, "transport", "/transport/conductor");
 
   const ctx = await getCrewContext();
   if (!ctx) {

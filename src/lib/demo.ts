@@ -4,8 +4,8 @@
 // rest), and 0255 stops demo accounts changing sensitive settings.
 // Accounts are created by scripts/demo-higher-ed.mjs (removed by demo-higher-ed-remove.mjs).
 
-export type DemoGroup = "Leadership" | "Administration" | "Exams" | "Academic" | "Campus life" | "Transport" | "Students & parents";
-export const DEMO_GROUPS: DemoGroup[] = ["Leadership", "Administration", "Exams", "Academic", "Campus life", "Transport", "Students & parents"];
+export type DemoGroup = "Leadership" | "Administration" | "Exams" | "Academic" | "Campus life" | "Transport" | "Operations" | "Students & parents";
+export const DEMO_GROUPS: DemoGroup[] = ["Leadership", "Administration", "Exams", "Academic", "Campus life", "Transport", "Operations", "Students & parents"];
 export type DemoAccount = { email: string; label: string; group: DemoGroup; note?: string };
 
 // Demo School (snm). One teacher = one unified portal; the class teacher and a
@@ -62,6 +62,20 @@ const WESTBRIDGE: DemoAccount[] = [
   { email: W("conductor"), label: "Bus conductor", group: "Transport", note: "WB-BUS-01, Route N1" },
   { email: W("driver2"), label: "Bus driver", group: "Transport", note: "WB-BUS-02, Route N2" },
   { email: W("parent"), label: "Parent", group: "Students & parents", note: "Child rides bus N1" },
+  // Eternity Operations staff (scripts/demo-ops.mjs): their desks open in Operations; CampusTwin shows an "Operations" link
+  { email: W("ops-head"), label: "Operations Head", group: "Operations", note: "Every hostel, mess, library, gate and store" },
+  { email: W("chiefwarden"), label: "Chief Warden", group: "Operations", note: "All hostels" },
+  { email: W("warden-a"), label: "Warden, Boys Hostel A", group: "Operations", note: "Only Hostel A" },
+  { email: W("warden-b"), label: "Warden, Boys Hostel B", group: "Operations", note: "Only Hostel B" },
+  { email: W("messmanager"), label: "Mess Manager", group: "Operations", note: "Central Mess" },
+  { email: W("librarian-main"), label: "Chief Librarian", group: "Operations", note: "All library branches" },
+  { email: W("librarian-branch"), label: "Branch Librarian", group: "Operations", note: "Engineering Branch Library only" },
+  { email: W("transport-head"), label: "Transport Head (Operations)", group: "Operations" },
+  { email: W("frontdesk"), label: "Front Desk Officer", group: "Operations", note: "Reception" },
+  { email: W("gatekeeper"), label: "Gatekeeper", group: "Operations", note: "Main Gate" },
+  { email: W("stores"), label: "Stores Keeper", group: "Operations", note: "Central Store" },
+  { email: W("facilities"), label: "Facilities Manager", group: "Operations" },
+  { email: W("technician"), label: "Maintenance Technician", group: "Operations", note: "Academic Block" },
 ];
 
 // Meridian Institute of Technology (a standalone college).

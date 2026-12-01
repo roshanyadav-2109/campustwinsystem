@@ -56,6 +56,11 @@ export type Session = {
   campuses: CampusLite[];
   /** Staff who are also a parent here (0271): the other view they can switch to, else null. */
   switchView: "staff" | "guardian" | null;
+  /** Eternity Operations (0430): has an Operations role here (staff only); then menus show one "Operations" link. */
+  opsAccess: boolean;
+  /** Operations areas this person works in here (hostel, transport, library, front_desk, gate, inventory ...); their
+   *  CampusTwin staff screens for these send them to ops.campustwin.org. Never changes navRole. */
+  opsAreas: string[];
   /** CampusTwin Support working here under the institution's "can make changes" grant (0273); else absent. */
   support?: { officer: string; expiresAt: string; grantedBy: string };
 };
@@ -155,6 +160,9 @@ export const getSession = cache(async (): Promise<Session | null> => {
       await supabase.rpc("use_membership" as never, { p_school: here.school_id } as never);
     }
   }
+
+  // Eternity Operations areas (0430), staff only; asked now so it runs alongside the position checks below
+  const opsP = data.role === "staff" && data.staff_id ? opsAccessFor(`${user.id}:${data.school_id}:${(data as { active_campus_id: number | null }).active_campus_id ?? 0}`, supabase) : Promise.resolve(null);
 
   // Google sign-in follows the email on the school record: once the office
   // changes or removes it, a Google login stops working straight away.
@@ -291,6 +299,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
       .map((c) => ({ id: c.campus_id, name: c.campus_name, slug: c.slug, status: c.status, students: Number(c.students), staff: Number(c.staff) }));
   }
 
+  const ops = await opsP;
   const heldHere = (r: string) => ((myRoles ?? []) as unknown as { role: string; school_id: number }[]).some((m) => m.role === r && m.school_id === data.school_id);
   return {
     userId: data.id,
@@ -320,11 +329,30 @@ export const getSession = cache(async (): Promise<Session | null> => {
     university,
     activeCampusId,
     campuses,
+    opsAccess: !!ops,
+    opsAreas: ops?.areas ?? [],
     switchView: data.university_id ? null
       : data.role === "staff" && heldHere("guardian") ? "guardian"
       : data.role === "guardian" && heldHere("staff") ? "staff" : null,
   };
 });
+
+// Eternity Operations access (0430): null = none here. Kept a minute per person and campus in this Worker copy
+// (unit assignments change rarely); a failed read counts as "none" and is not kept.
+type OpsAccess = { areas: string[]; admin: boolean };
+const opsCache = new Map<string, { at: number; value: Promise<OpsAccess | null> }>();
+function opsAccessFor(key: string, supabase: Awaited<ReturnType<typeof createClient>>): Promise<OpsAccess | null> {
+  const hit = opsCache.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.value;
+  const value = Promise.resolve(supabase.rpc("ops_my_access" as never)).then(({ data, error }) => {
+    if (error) { opsCache.delete(key); return null; }
+    const d = data as { areas?: unknown; admin?: unknown } | null;
+    return d ? { areas: Array.isArray(d.areas) ? d.areas.filter((a): a is string => typeof a === "string") : [], admin: d.admin === true } : null;
+  }, () => { opsCache.delete(key); return null; });
+  opsCache.set(key, { at: Date.now(), value });
+  if (opsCache.size > 500) opsCache.delete(opsCache.keys().next().value as string);
+  return value;
+}
 
 // CampusTwin Support (0273): a company support officer with no record here, working on the institution's own
 // website while it has granted "can make changes" access. The database decides (my_support_access reads the
@@ -355,7 +383,7 @@ async function supportSession(supabase: Awaited<ReturnType<typeof createClient>>
       modules: sc.modules ?? {}, status: sc.status ?? "active", edition, higherEd: isHigherEd(edition),
       talkName: sc.talk_name, talkHost: sc.talk_host,
     },
-    isUniversityAdmin: false, university: null, activeCampusId: null, campuses: [], switchView: null,
+    isUniversityAdmin: false, university: null, activeCampusId: null, campuses: [], switchView: null, opsAccess: false, opsAreas: [],
     support: { officer: a.officer, expiresAt: a.expires_at, grantedBy: a.granted_by },
   };
 }

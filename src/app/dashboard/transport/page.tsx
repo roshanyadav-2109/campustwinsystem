@@ -1,5 +1,5 @@
 import Link from "@/components/ui/hover-link";
-import { getSession } from "@/lib/session";
+import { getSession, getCurrentYear } from "@/lib/session";
 import { getT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
@@ -9,8 +9,12 @@ import { FleetBoard } from "@/components/transport/fleet-board";
 import { getMyRides, getFleet, getFleetSummary, getCrewContext } from "@/lib/data/transport";
 import { numParam } from "@/lib/utils";
 import { guardTab } from "@/lib/access";
+import { sendToOps } from "@/lib/ops-redirect";
+import { BusPassCard, type BusPass } from "@/components/transport/bus-pass-card";
+import { createClient } from "@/lib/supabase/server";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
+const istToday = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
 export default async function TransportPage({ searchParams }: { searchParams: SP }) {
   const denied = await guardTab("/dashboard/transport");
@@ -41,6 +45,8 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
   // A narrow column even on a monitor — the crew screen is a phone screen, and
   // this page is only the door to it.
   if (session.effectiveRole === "transport" && !session.transportHead) {
+    // bus crew with Eternity Operations: the conductor console is there
+    sendToOps(session, "transport", "/transport/conductor");
     const ctx = await getCrewContext();
     return (
       <div className="mx-auto max-w-2xl">
@@ -74,6 +80,12 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
     // way attendance switches child.
     const wanted = numParam(sp.child);
     const ride = rides.find((r) => r.studentId === wanted) ?? rides[0];
+    // the rider's bus pass for this year (issued by the transport desk in Eternity Operations; 0317 lets the family read it)
+    const todayIST = istToday();
+    const year = await getCurrentYear();
+    const pass = ride && year ? ((await (await createClient()).from("bus_pass" as never).select("code, valid_to, status, issued_at")
+      .eq("student_id" as never, ride.studentId as never).eq("academic_year_id" as never, year.id as never).eq("status" as never, "active" as never)
+      .order("issued_at", { ascending: false }).limit(1)).data ?? [])[0] as unknown as BusPass | undefined : undefined;
     return (
       <div>
         <PageHeader title={t("transport.title")} description={t("transport.familyIntro")} />
@@ -95,6 +107,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
               </div>
             )}
             <RideTracker key={ride.studentId} ride={ride} labels={rideLabels} serverNow={serverNow} />
+            {pass && (!pass.valid_to || pass.valid_to >= todayIST) && <BusPassCard key={`p${ride.studentId}`} pass={pass} name={ride.studentName} />}
           </>
         )}
       </div>
@@ -118,6 +131,8 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
     );
   }
 
+  // the transport desk (office, principal, transport in-charge) works in Eternity Operations
+  sendToOps(session, "transport", "/transport");
   const [rows, summary] = await Promise.all([getFleet(), getFleetSummary()]);
   return (
     <div>

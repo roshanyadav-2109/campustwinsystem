@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { MarkAllRead } from "@/components/notifications/mark-all-read";
 import { NotificationPrefs } from "@/components/notifications/prefs";
 import type { Pref } from "@/app/dashboard/notifications/prefs-actions";
+import { getSession } from "@/lib/session";
+import { notificationHref } from "@/lib/ops-link";
 
 type Row = { id: number; title: string; body: string; link: string | null; created_at: string; read_at: string | null };
 
@@ -15,10 +17,12 @@ export default async function NotificationsPage() {
   const denied = await guardTab("/dashboard/notifications");
   if (denied) return denied;
   const supabase = await createClient();
-  const [{ data }, { data: prefData }] = await Promise.all([
+  const [{ data }, { data: prefData }, session] = await Promise.all([
     supabase.rpc("my_notifications" as never, { p_limit: 100 } as never),
     supabase.rpc("my_notification_prefs" as never),
+    getSession(),
   ]);
+  const slug = session?.school.slug ?? null;
   const prefs = (prefData ?? []) as unknown as Pref[];
   const rows = (data ?? []) as unknown as Row[];
   const unread = rows.filter((r) => !r.read_at).map((r) => r.id);
@@ -44,7 +48,14 @@ export default async function NotificationsPage() {
                         <p className="mt-0.5 whitespace-pre-line text-[13px] text-ink-700">{r.body}</p>
                         <p className="mt-1 text-[12px] text-ink-500">
                           {new Date(r.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                          {r.link && r.link.startsWith("/") && <> · <Link className="text-[#0F6CBD] hover:underline" href={r.link}>Open</Link></>}
+                          {(() => {
+                            // Operations notices ("/ops/...", "/hostel/...") open on ops.campustwin.org; CampusTwin's own stay in-app
+                            const to = notificationHref(r.link, slug);
+                            if (!to) return null;
+                            return <> · {to.external
+                              ? <a className="text-[#0F6CBD] hover:underline" href={to.href}>Open</a>
+                              : <Link className="text-[#0F6CBD] hover:underline" href={to.href}>Open</Link>}</>;
+                          })()}
                         </p>
                       </div>
                     </div>

@@ -42,16 +42,18 @@ export const cancelBooking = async (id: number, series: boolean): Promise<R> =>
 const CATS = ["electrical", "plumbing", "carpentry", "civil", "cleaning", "it", "ac", "furniture", "pest", "security", "other"];
 const PRIOS = ["low", "normal", "high", "urgent"];
 
-export async function reportProblem(f: { title: string; category: string; priority: string; description: string; facilityId: number | null; hostelRoomId: number | null; location: string }): Promise<R> {
+// returns the new request's id, so the form can add the photo to it (src/app/api/facilities/photo)
+export async function reportProblem(f: { title: string; category: string; priority: string; description: string; facilityId: number | null; hostelRoomId: number | null; location: string }): Promise<R & { id?: number }> {
   if (!CATS.includes(f.category)) return { ok: false, error: "Choose what kind of problem it is." };
   if (!PRIOS.includes(f.priority)) return { ok: false, error: "Choose how urgent it is." };
-  return rpc("raise_maintenance", {
+  const r = await rpc("raise_maintenance", {
     p_title: String(f.title ?? "").slice(0, 160), p_category: f.category, p_priority: f.priority,
     p_description: String(f.description ?? "").slice(0, 2000) || null,
     p_facility: f.facilityId && isId(f.facilityId) ? f.facilityId : null,
     p_hostel_room: f.hostelRoomId && isId(f.hostelRoomId) ? f.hostelRoomId : null,
     p_location: String(f.location ?? "").slice(0, 200) || null,
   }, "Reported. The facilities team is told; you can follow it here.", "Could not report the problem.");
+  return r.ok ? { ok: true, message: r.message, id: Number(r.data) || undefined } : r;
 }
 
 export async function requestStep(id: number, action: "close" | "reopen" | "withdraw", note: string): Promise<R> {

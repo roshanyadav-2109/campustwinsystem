@@ -7,6 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyChildren } from "@/lib/data/analytics";
 import { HostelDesk, type HostelView } from "@/components/operations/operations";
 import { FamilyPasses, WardenPasses, RollCall, Wardens, LateReturns, type PassRow, type LateRow } from "@/components/hostel/passes";
+import { FamilyMess, type MyMess, type MenuRow, type SickRow } from "@/components/mess/family-mess";
+import { FamilyComplaints, type ComplaintRow } from "@/components/hostel/family-complaints";
+import { sendToOps } from "@/lib/ops-redirect";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -21,13 +24,47 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
   if (!session) return null;
   const supabase = await createClient();
 
-  // students and families: passes
+  // students and families: passes, the mess (menu, skipping a meal, sick meals, bills) and complaints to the warden
   if (session.role === "student" || session.role === "guardian") {
     const kids = session.role === "guardian" ? (await getMyChildren()).map((k) => ({ id: k.id, name: k.full_name })) : session.studentId ? [{ id: session.studentId, name: session.fullName }] : [];
-    const { data } = await supabase.from("hostel_pass" as never).select(PASS_COLS).order("out_at", { ascending: false }).limit(50);
-    return (<div className="space-y-4"><PageHeader title="Hostel" description="Ask the warden for an outing or a home visit. You are told when it is approved, and when the student leaves and returns." />
-      <FamilyPasses kids={kids} passes={(data ?? []) as unknown as PassRow[]} /></div>);
+    const messOn = session.school.modules.mess !== false;
+    const tabs: [string, string][] = [["passes", "Passes"], ...(messOn ? [["mess", "Mess"] as [string, string]] : []), ["complaints", "Complaints"]];
+    const asked = one(sp.tab) ?? "passes";
+    const tab = tabs.some(([k]) => k === asked) ? asked : "passes";
+    const child = kids.find((k) => k.id === Number(one(sp.child))) ?? kids[0];
+    const childQ = session.role === "guardian" && child ? `&child=${child.id}` : "";
+    const nav = (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {tabs.map(([k, l]) => <Link key={k} prefetch={false} href={`?tab=${k}${childQ}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${tab === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>)}
+        {tab !== "passes" && kids.length > 1 && <span className="ml-2 flex gap-1">{kids.map((k) => <Link key={k.id} prefetch={false} href={`?tab=${tab}&child=${k.id}`} className={`rounded-sm px-2 py-1 text-[12px] ${k.id === child?.id ? "bg-[#EBF3FC] text-[#0F6CBD]" : "text-ink-700"}`}>{k.name}</Link>)}</span>}
+      </div>);
+    let body: React.ReactNode;
+    if (tab === "mess" && child) {
+      const week = Math.min(3, Math.max(0, Math.trunc(Number(one(sp.week)) || 0)));
+      const t = today();
+      const from = new Date(Date.parse(`${t}T00:00:00Z`) + week * 7 * 86400000).toISOString().slice(0, 10);
+      const [{ data: m }, { data: sick }] = await Promise.all([
+        supabase.rpc("my_mess" as never, { p_student: child.id } as never),
+        supabase.from("mess_sick_meal" as never).select("id, from_date, to_date, meals, service, status, created_at").eq("student_id" as never, child.id as never)
+          .order("created_at", { ascending: false }).limit(20),
+      ]);
+      const mess = { skips: [], bills: [], plan: null, diet: null, month: null, ...((m ?? {}) as Partial<MyMess>) } as MyMess;
+      const { data: menu } = mess.plan ? await supabase.rpc("mess_week_menu" as never, { p_mess: mess.plan.mess_id, p_from: from } as never) : { data: [] };
+      body = <FamilyMess key={`${child.id}-${week}`} studentId={child.id} today={t} from={from} week={week} mess={mess} menu={(menu ?? []) as unknown as MenuRow[]} sick={(sick ?? []) as unknown as SickRow[]} childQ={childQ} />;
+    } else if (tab === "complaints" && child) {
+      const { data } = await supabase.rpc("my_hostel_complaints" as never, { p_student: child.id } as never);
+      body = <FamilyComplaints key={child.id} studentId={child.id} rows={(data ?? []) as unknown as ComplaintRow[]} />;
+    } else if (tab === "passes") {
+      const { data } = await supabase.from("hostel_pass" as never).select(PASS_COLS).order("out_at", { ascending: false }).limit(50);
+      body = <FamilyPasses kids={kids} passes={(data ?? []) as unknown as PassRow[]} />;
+    } else {
+      body = <EmptyState art="nothing-yet" title="No student here" />;
+    }
+    return (<div className="space-y-4"><PageHeader title="Hostel" description="Passes for outings and home visits, the mess, and anything to tell the warden." />{nav}{body}</div>);
   }
+
+  // Hostel staff (wardens, hostel heads, the office): the hostel desk is in Eternity Operations
+  { const v = one(sp.view); sendToOps(session, "hostel", v === "passes" ? "/hostel/passes" : v === "roll" ? "/hostel/roll" : v === "rooms" ? "/hostel/rooms" : "/hostel"); }
 
   // rooms and occupancy are shown to principal, office and the head (read); naming wardens stays with principal/office
   const isOffice = session.seesAll;

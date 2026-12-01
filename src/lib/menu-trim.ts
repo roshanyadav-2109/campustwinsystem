@@ -27,15 +27,33 @@ const EXAM_TYPES = ["exams_head", "exams_deputy", "exams_staff", "confidential",
 // teaching pages a head or the office doesn't work in
 const TEACHING = ["/dashboard/lessons", "/dashboard/homework", "/dashboard/tests", "/dashboard/discuss"];
 
+// Every edition: staff screens that moved to Eternity Operations (0430) leave the menu for the people who work there
+// (one "Operations" link replaces them, see the app shell); students without a hostel room have no Facilities job.
+function opsHidden(session: Session): string[] {
+  const h: string[] = [];
+  if (session.role === "student" && !session.accessTypes.includes("hostel")) h.push("/dashboard/facilities");
+  if (session.role !== "staff" || !session.opsAreas.length) return h;
+  const area = (a: string) => session.opsAreas.includes(a);
+  if (area("hostel")) h.push("/dashboard/hostel");
+  if (area("transport")) h.push("/dashboard/transport", "/dashboard/transport/riders");
+  // the library desk moves; a teacher keeps Library for their own books and the catalogue
+  const desk = ["office", "principal", "management"].includes(session.staffRole ?? "") || session.accessTypes.includes("librarian");
+  if (area("library") && desk) h.push("/dashboard/library");
+  if (area("gate")) h.push("/dashboard/gate-scan");
+  if (area("inventory")) h.push("/dashboard/inventory");
+  return h;
+}
+
 export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTrim> {
-  if (!session.school.higherEd) return {};
+  const ops = opsHidden(session);
+  if (!session.school.higherEd) return ops.length ? { hide: ops } : {};
   const role = session.navRole;
   const types = session.accessTypes;
   const has = (...t: string[]) => t.some((x) => types.includes(x));
   const needsFacts = ["principal", "office", "management", "subject_teacher", "class_teacher", "student", "guardian"].includes(role);
   const f: Facts = (needsFacts ? await factsFor(`${session.userId}:${session.schoolId}`, supabase) : null)
     ?? { exam_cell: false, setter: false, duty: false, scripts: false, rider: true };
-  const hide: string[] = [];
+  const hide: string[] = [...ops];
 
   if (role === "principal" || role === "office" || role === "management") {
     // with a Controller of Examinations' office here, the head and the office don't run exams (where there is none, the office still does)

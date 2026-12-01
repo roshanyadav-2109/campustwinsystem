@@ -17,6 +17,7 @@ import {
 } from "@/components/library/views";
 import { fmtMoney, plural, type LibrarySettings, type Loan, type MemberRef } from "@/components/library/shared";
 import Link from "@/components/ui/hover-link";
+import { sendToOps } from "@/lib/ops-redirect";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 type Params = Record<string, string | string[] | undefined>;
@@ -54,6 +55,12 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   if (denied) return denied;
   const session = (await getSession())!;
   const sp = await searchParams;
+
+  // the library desk (office, librarian, principal, management) works in Eternity Operations where it has the library;
+  // students and teachers keep their own books, the catalogue and reservations here
+  if (session.staffRole === "office" || session.staffRole === "principal" || session.staffRole === "management" || session.accessTypes.includes("librarian")) {
+    sendToOps(session, "library", "/library");
+  }
 
   const settings = await getSettings();
   if (!settings) {

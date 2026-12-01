@@ -15,6 +15,7 @@ import type { Edition } from "@/core/edition";
 import { useT } from "@/i18n/provider";
 import { SchoolEmblem } from "@/components/brand";
 import { SCHOOL } from "@/lib/school";
+import { ManageIcon } from "@/components/icons";
 import { SignOutModal } from "@/components/dashboards/profile-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 
@@ -51,6 +52,7 @@ export function AppShell({
   talkName = null,
   talkHref = null,
   switchView = null,
+  opsHref = null,
   children,
 }: {
   name: string;
@@ -73,6 +75,8 @@ export function AppShell({
   talkHref?: string | null;
   /** Staff who are also a parent here: the other view (0271). */
   switchView?: "staff" | "guardian" | null;
+  /** Eternity Operations (ops.campustwin.org) for this institution: one menu link for its operations staff (0430). */
+  opsHref?: string | null;
   children: React.ReactNode;
 }) {
   const bName = brand?.name || SCHOOL.name;
@@ -130,7 +134,9 @@ export function AppShell({
       )}
       {NAV_GROUPS.map((g) => {
         const list = items.filter((i) => i.group === g);
-        if (!list.length) return null;
+        // operations staff: their hostel, transport, library, gate and store desks are in Eternity Operations (one link out)
+        const opsHere = g === "campus" && !!opsHref;
+        if (!list.length && !opsHere) return null;
         return (
           <div key={g} className={cn(g === "settings" && "mt-2 border-t border-hair pt-2", g !== "home" && g !== "settings" && "mt-3")}>
             {g !== "home" && g !== "settings" && (
@@ -161,6 +167,17 @@ export function AppShell({
                 </Link>
               );
             })}
+            {opsHere && (
+              <a
+                href={opsHref!}
+                title="Hostel, mess, transport, library, front desk, gate and stores: opens Eternity Operations"
+                className="group relative flex items-center gap-3 rounded-sm px-3 py-2 text-[14px] font-normal text-ink-500 transition-colors hover:text-ink-900"
+              >
+                <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[rgb(156,163,175)] opacity-0 transition-opacity group-hover:opacity-100" />
+                <ManageIcon size={20} active={false} />
+                Operations
+              </a>
+            )}
           </div>
         );
       })}

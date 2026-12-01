@@ -6,6 +6,7 @@ import { RiderAdmin } from "@/components/transport/rider-admin";
 import { getRiderAdmin } from "@/lib/data/transport";
 import { numParam, strParam } from "@/lib/utils";
 import { guardTab } from "@/lib/access";
+import { sendToOps } from "@/lib/ops-redirect";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -16,6 +17,8 @@ export default async function TransportRidersPage({ searchParams }: { searchPara
   // RLS already refuses the writes; this redirect only keeps other staff off a
   // screen where every button would fail.
   if (!session.seesAll && !session.transportHead) redirect("/dashboard/transport");
+  // riders are allotted in Eternity Operations where the transport desk has it
+  sendToOps(session, "transport", "/transport/riders");
 
   const sp = await searchParams;
   const { t } = await getT();

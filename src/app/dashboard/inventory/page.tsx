@@ -3,12 +3,15 @@ import { getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { InventoryDesk, type ItemRow, type MoveRow } from "@/components/operations/operations";
+import { sendToOps } from "@/lib/ops-redirect";
 
 // Inventory: items, stock and every movement (received, issued, returned).
 export default async function InventoryPage() {
   const denied = await guardTab("/dashboard/inventory");
   if (denied) return denied;
   const session = await getSession();
+  // stores are run in Eternity Operations where the person has it
+  sendToOps(session, "inventory", "/inventory");
   const supabase = await createClient();
   const [items, moves] = await Promise.all([
     supabase.from("inventory_item" as never).select("id, name, category, unit, min_stock, stock").order("name").limit(2000),

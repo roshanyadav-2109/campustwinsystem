@@ -5,6 +5,9 @@ import { getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { getMyChildren } from "@/lib/data/analytics";
+import { opsStaffIn } from "@/lib/ops-redirect";
+import { opsUrl } from "@/lib/ops-link";
+import { redirect } from "next/navigation";
 import { VisitorsDesk, GatePassDesk, HealthDesk, FamilyFrontDesk, type VisitorRow, type PassRow, type HealthRow } from "@/components/front-desk/front-desk";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -39,9 +42,15 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
   const sp = await searchParams;
   // early pick-ups and medicines are for schools; colleges and universities keep visitors and the health room
   const schoolOnly = !session?.school.higherEd;
-  const asked = (Array.isArray(sp.view) ? sp.view[0] : sp.view) ?? "visitors";
+  // Front desk staff with Eternity Operations: visitors and gate passes are there; the health room and medicines stay here
+  const inOps = opsStaffIn(session, "front_desk");
+  const askedView = Array.isArray(sp.view) ? sp.view[0] : sp.view;
+  const asked = askedView ?? (inOps ? "health" : "visitors");
   const view = !schoolOnly && (asked === "passes" || asked === "medicines") ? "visitors" : asked;
-  const tab = (v: string, label: string) => <Link href={`?view=${v}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${view === v ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>{label}</Link>;
+  if (inOps && view !== "health" && view !== "medicines") redirect(opsUrl(view === "passes" ? "/front-desk/passes" : "/front-desk", session!.school.slug));
+  const tab = (v: string, label: string) => inOps && (v === "visitors" || v === "passes")
+    ? <a href={opsUrl(v === "passes" ? "/front-desk/passes" : "/front-desk", session!.school.slug)} title="Opens Eternity Operations" className="rounded-sm border border-hair bg-white px-2.5 py-1 text-[13px] text-ink-700 hover:bg-panel">{label} ↗</a>
+    : <Link href={`?view=${v}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${view === v ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>{label}</Link>;
   let body;
   if (view === "passes") {
     const { data } = await supabase.from("gate_pass" as never).select(passSel).gte("leave_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("leave_at", { ascending: false }).limit(500);
