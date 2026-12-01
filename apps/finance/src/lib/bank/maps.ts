@@ -13,26 +13,54 @@ export const FIELD_LABEL: Record<Field, string> = {
 };
 
 // What each bank's export usually looks like (documentation for the person; detection works from the column names).
-export const BANKS: { id: string; label: string; note: string }[] = [
-  { id: "generic", label: "Any bank (detect columns)", note: "Finds the header row and columns by name; check the preview." },
-  { id: "hdfc", label: "HDFC Bank", note: "Date, Narration, Chq./Ref.No., Value Dt, Withdrawal Amt., Deposit Amt., Closing Balance. Dates dd/mm/yy." },
-  { id: "icici", label: "ICICI Bank", note: "S No., Value Date, Transaction Date, Cheque Number, Transaction Remarks, Withdrawal Amount, Deposit Amount, Balance." },
-  { id: "sbi", label: "State Bank of India", note: "Account details above the table; Txn Date, Value Date, Description, Ref No./Cheque No., Debit, Credit, Balance." },
-  { id: "axis", label: "Axis Bank", note: "SRL NO, Tran Date, CHQNO, PARTICULARS, DR, CR, BAL." },
-  { id: "kotak", label: "Kotak Mahindra Bank", note: "Transaction Date, Value Date, Description, Chq/Ref No., Amount with a Dr/Cr column, Balance." },
-  { id: "yes", label: "YES Bank", note: "Transaction Date, Value Date, Description, Reference no., Withdrawals, Deposits, Running Balance." },
-  { id: "pnb", label: "Punjab National Bank", note: "Txn Date, Cheque No., Description, Dr Amount, Cr Amount, Balance." },
-  { id: "bob", label: "Bank of Baroda", note: "Transaction Date, Value Date, Narration, Cheque No., Debit, Credit, Balance." },
-  { id: "canara", label: "Canara Bank", note: "Txn Date, Value Date, Cheque No., Description, Debit, Credit, Balance." },
-  { id: "idfc", label: "IDFC FIRST Bank", note: "Transaction Date, Value Date, Particulars, Cheque No., Debit, Credit, Balance." },
-  { id: "indusind", label: "IndusInd Bank", note: "Date, Particulars, Chq./Ref. No., Withdrawal, Deposit, Balance." },
+// `cols` are extra header-name patterns tried before the generic ones. `verified` = the layout is widely documented (the five
+// largest banks); every other preset was written from the bank's usual export and is marked "unverified" in the screen. No bank
+// help page was fetched while writing these, so check the preview. Co-operative banks differ from branch to branch.
+export type BankPreset = { id: string; label: string; note: string; verified: boolean; cols?: Partial<Record<Field, RegExp>> };
+const B = (id: string, label: string, note: string, verified = false, cols?: BankPreset["cols"]): BankPreset => ({ id, label, note, verified, cols });
+export const BANKS: BankPreset[] = [
+  B("generic", "Any bank (detect columns)", "Finds the header row and columns by name; check the preview.", true),
+  B("sbi", "State Bank of India", "Account details above the table; Txn Date, Value Date, Description, Ref No./Cheque No., Debit, Credit, Balance.", true),
+  B("hdfc", "HDFC Bank", "Date, Narration, Chq./Ref.No., Value Dt, Withdrawal Amt., Deposit Amt., Closing Balance. Dates dd/mm/yy.", true),
+  B("icici", "ICICI Bank", "S No., Value Date, Transaction Date, Cheque Number, Transaction Remarks, Withdrawal Amount, Deposit Amount, Balance.", true, { date: /^transaction\s*date/i }),
+  B("axis", "Axis Bank", "SRL NO, Tran Date, CHQNO, PARTICULARS, DR, CR, BAL, SOL.", true),
+  B("kotak", "Kotak Mahindra Bank", "Transaction Date, Value Date, Description, Chq/Ref No., Amount with a Dr/Cr column, Balance.", true),
+  B("yes", "YES Bank", "Transaction Date, Value Date, Description, Reference no., Withdrawals, Deposits, Running Balance."),
+  B("pnb", "Punjab National Bank", "Txn Date, Cheque No., Description, Dr Amount, Cr Amount, Balance (Cr/Dr suffix)."),
+  B("bob", "Bank of Baroda", "Transaction Date, Value Date, Narration, Cheque No., Debit, Credit, Balance."),
+  B("canara", "Canara Bank", "Txn Date, Value Date, Cheque No., Description, Debit, Credit, Balance."),
+  B("union", "Union Bank of India", "Date, Transaction Id, Remarks, Amount(Rs.) with (Dr)/(Cr), Balance(Rs.)."),
+  B("boi", "Bank of India", "Date, Particulars, Cheque No., Debit, Credit, Balance."),
+  B("indianbank", "Indian Bank", "Post Date, Value Date, Narration, Cheque No., Debit, Credit, Balance."),
+  B("centralbank", "Central Bank of India", "Date, Narration, Chq. No., Debit, Credit, Balance."),
+  B("iob", "Indian Overseas Bank", "Date, Narration / Particulars, Cheque No., Withdrawals, Deposits, Balance."),
+  B("uco", "UCO Bank", "Date, Particulars, Withdrawals, Deposits, Balance."),
+  B("bom", "Bank of Maharashtra", "Date, Particulars, Chq. No., Debit, Credit, Balance."),
+  B("psb", "Punjab & Sind Bank", "Date, Particulars, Cheque No., Debit, Credit, Balance."),
+  B("idfc", "IDFC FIRST Bank", "Transaction Date, Value Date, Particulars, Cheque No., Debit, Credit, Balance."),
+  B("indusind", "IndusInd Bank", "Date, Particulars, Chq./Ref. No., Withdrawal, Deposit, Balance."),
+  B("federal", "Federal Bank", "Transaction Date, Value Date, Particulars, Tran Type, Tran ID, Cheque Details, Withdrawals, Deposits, Balance, DR/CR."),
+  B("southindian", "South Indian Bank", "Date, Value Date, Particulars, Cheque No., Debit, Credit, Balance."),
+  B("kvb", "Karur Vysya Bank", "Txn Date, Value Date, Cheque No., Description, Debit, Credit, Balance."),
+  B("cub", "City Union Bank", "Date, Particulars, Cheque No., Debit, Credit, Balance."),
+  B("rbl", "RBL Bank", "Transaction Date, Transaction Details, Cheque ID, Value Date, Withdrawals, Deposits, Balance."),
+  B("dcb", "DCB Bank", "Date, Narration, Cheque No., Value Date, Debit, Credit, Balance."),
+  B("bandhan", "Bandhan Bank", "Transaction Date, Value Date, Description, Cheque No. / Ref No., Debit, Credit, Balance."),
+  B("au", "AU Small Finance Bank", "Date, Value Date, Narration, Chq/Ref No., Debit, Credit, Balance."),
+  B("equitas", "Equitas Small Finance Bank", "Date, Value Date, Description, Cheque / Ref No., Debit, Credit, Balance."),
+  B("ujjivan", "Ujjivan Small Finance Bank", "Date, Value Date, Narration, Chq / Ref No., Debit, Credit, Balance."),
+  B("karnataka", "Karnataka Bank", "Date, Value Date, Particulars, Cheque No., Debit, Credit, Balance."),
+  B("saraswat", "Saraswat Co-operative Bank", "Date, Particulars, Cheque No., Debit, Credit, Balance."),
+  B("cosmos", "Cosmos Co-operative Bank", "Date, Particulars, Cheque No., Debit, Credit, Balance."),
+  B("tjsb", "TJSB Sahakari Bank", "Date, Particulars, Cheque No., Debit, Credit, Balance."),
+  B("coop", "Other co-operative / urban bank", "Date, Particulars, Cheque No., Debit, Credit, Balance; some give one Amount column with Dr/Cr."),
 ];
 
 const PATTERNS: Record<Field, RegExp[]> = {
   value: [/value\s*(date|dt)/i],
-  date: [/^(txn|tran|trans|transaction|posting|post)\.?\s*(date|dt)\b/i, /^date$/i, /^dt$/i, /^tran\s*date/i],
-  desc: [/narration/i, /description/i, /particulars/i, /transaction\s*(details|remarks)/i, /^remarks$/i, /^details$/i],
-  ref: [/chq|cheque|instrument/i, /ref(erence)?\.?\s*(no|number)?\b/i, /utr/i],
+  date: [/^(txn|tran|trans|transaction|posting|post|book(ing)?)\.?\s*(date|dt)\b/i, /^date$/i, /^dt$/i, /^tran\s*date/i, /^date\b/i],
+  desc: [/narration/i, /narrative/i, /description/i, /particulars/i, /transaction\s*(details|remarks)/i, /^remarks$/i, /^details$/i],
+  ref: [/chq|cheque|instrument/i, /ref(erence)?\.?\s*(no|number)?\b/i, /utr/i, /^(txn|tran|transaction)\s*id$/i],
   debit: [/withdraw/i, /^debit/i, /^dr\.?(\s*amount)?$/i, /debit\s*amount/i, /paid\s*out/i, /^dr\b/i],
   credit: [/deposit/i, /^credit/i, /^cr\.?(\s*amount)?$/i, /credit\s*amount/i, /paid\s*in/i, /^cr\b/i],
   drcr: [/^dr\s*\/\s*cr$/i, /^cr\s*\/\s*dr$/i, /^(debit|credit)\s*\/\s*(debit|credit)$/i, /^dr\s*cr$/i, /^type$/i],
@@ -43,12 +71,12 @@ const PATTERNS: Record<Field, RegExp[]> = {
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 
 // Which column (by index) matches which field, for one candidate header row.
-export function mapHeader(cells: string[]): Mapping {
+export function mapHeader(cells: string[], preset?: BankPreset["cols"]): Mapping {
   const m: Mapping = {};
   const used = new Set<number>();
   const order: Field[] = ["value", "balance", "drcr", "date", "debit", "credit", "ref", "desc", "amount"];
   for (const f of order) {
-    for (const re of PATTERNS[f]) {
+    for (const re of [...(preset?.[f] ? [preset[f]!] : []), ...PATTERNS[f]]) {
       const i = cells.findIndex((c, ix) => !used.has(ix) && c !== "" && re.test(norm(c)));
       if (i >= 0) { m[f] = i; used.add(i); break; }
     }
@@ -59,9 +87,10 @@ export function mapHeader(cells: string[]): Mapping {
 const hasMoney = (m: Mapping) => (m.debit != null && m.credit != null) || m.amount != null;
 
 // The header row: the first row (within 60) that has a date column and a way to read amounts.
-export function detectHeader(rows: string[][]): { row: number; mapping: Mapping } | null {
+export function detectHeader(rows: string[][], bankId?: string): { row: number; mapping: Mapping } | null {
+  const preset = BANKS.find((b) => b.id === bankId)?.cols;
   for (let i = 0; i < Math.min(rows.length, 60); i++) {
-    const m = mapHeader(rows[i]);
+    const m = mapHeader(rows[i], preset);
     if (m.date != null && hasMoney(m)) return { row: i, mapping: m };
   }
   return null;
@@ -86,6 +115,9 @@ export function parseDate(raw: string): string | null {
   if (m) return iso(+m[3], +m[2], +m[1]);
   m = /^(\d{1,2})[-/. ]([A-Za-z]{3,9})[-/. ,]+(\d{2,4})(?:[ T,].*)?$/.exec(s);
   if (m) { const mo = MONTHS[m[2].slice(0, 3).toLowerCase()]; return mo ? iso(+m[3], mo, +m[1]) : null; }
+  m = /^([A-Za-z]{3,9})[-/. ](\d{1,2})(?:st|nd|rd|th)?[, ]+(\d{2,4})$/.exec(s);
+  if (m) { const mo = MONTHS[m[1].slice(0, 3).toLowerCase()]; return mo ? iso(+m[3], mo, +m[2]) : null; }
+  if (/^\d{8}$/.test(s)) return iso(+s.slice(4), +s.slice(2, 4), +s.slice(0, 2));
   if (/^\d{5}(\.\d+)?$/.test(s)) {
     const n = Math.floor(Number(s));
     if (n > 36526 && n < 73050) { const dt = new Date(Date.UTC(1899, 11, 30) + n * 86400000); return iso(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()); }
@@ -98,6 +130,7 @@ export function parseAmount(raw: string): { n: number; side?: "dr" | "cr" } | nu
   let s = norm(raw ?? "").replace(/₹|rs\.?|inr/gi, "").replace(/,/g, "").trim();
   if (!s || s === "-") return null;
   let side: "dr" | "cr" | undefined;
+  s = s.replace(/\s*\((dr|cr)\.?\)$/i, " $1");
   const suf = /\s*(dr|cr)\.?$/i.exec(s);
   if (suf) { side = suf[1].toLowerCase() as "dr" | "cr"; s = s.slice(0, suf.index).trim(); }
   let neg = false;
@@ -109,6 +142,8 @@ export function parseAmount(raw: string): { n: number; side?: "dr" | "cr" } | nu
   return { n: neg ? -n : n, side };
 }
 
+const FOOTER = /^(total|closing|opening|page|statement|generated|end of|this is a computer|registered office|unless|abbreviations|legends?|\*)/i;
+
 export type Built = { rows: OutRow[]; skipped: number; reversed: boolean; problems: string[] };
 
 // Mapped rows to the shape the database takes: oldest first (a newest-first file is turned around), one of debit / credit per row.
@@ -119,7 +154,14 @@ export function buildRows(all: string[][], headerRow: number, m: Mapping): Built
   for (let i = headerRow + 1; i < all.length; i++) {
     const c = all[i];
     const d = m.date != null ? parseDate(c[m.date] ?? "") : null;
-    if (!d) { skipped++; continue; }                      // blank, total or footer lines
+    if (!d) {
+      // A line with no date but text in the description column continues the narration of the line above it.
+      const extra = m.desc != null ? norm(c[m.desc] ?? "") : "";
+      const others = [m.date, m.value, m.debit, m.credit, m.amount, m.balance].some((ix) => ix != null && (c[ix] ?? "").trim() !== "");
+      if (out.length && extra && !others && !FOOTER.test(extra)) { const last = out[out.length - 1]; last.t = `${last.t} ${extra}`.slice(0, 400); }
+      else skipped++;
+      continue;                                             // blank, total or footer lines
+    }
     let dr = 0, cr = 0;
     if (m.debit != null && m.credit != null) {
       dr = Math.abs(parseAmount(c[m.debit] ?? "")?.n ?? 0);

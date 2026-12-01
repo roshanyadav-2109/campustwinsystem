@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   const rows = (imps ?? []) as { id: number; file_name: string | null; received: number; added: number; duplicates: number; invalid: number; first_date: string | null; last_date: string | null; imported_at: string }[];
   return (
     <div>
-      <PageHeader title="Import statement" sub="Upload the CSV or Excel (.xlsx) statement from your bank. It is read in your browser; a line already imported is never added twice." />
+      <PageHeader title="Import statement" sub="Upload the CSV, Excel (.xls or .xlsx) or text PDF statement from your bank. It is read in your browser; a line already imported is never added twice." />
       <nav className="mb-3 flex flex-wrap gap-2 text-[13px]">
         {list.map((a) => <Link key={a.id} href={`/bank/import?acct=${a.id}`} className={a.id === pick.id ? "font-medium text-cx-text underline" : linkCls}>{a.label}</Link>)}
       </nav>

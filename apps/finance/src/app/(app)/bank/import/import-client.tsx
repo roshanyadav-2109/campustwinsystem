@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { parseDelimited } from "@/lib/bank/csv";
-import { readXlsx } from "@/lib/bank/xlsx";
+import { readStatementFile, sniffKind } from "@/lib/bank/statement";
+import { pdfRows, linesToRows, type Line } from "@/lib/bank/pdftable";
 import { BANKS, FIELD_LABEL, buildRows, detectHeader, type Field, type Mapping } from "@/lib/bank/maps";
 import { importChunk, importDone } from "../actions";
 import { Section, btnPrimary, btnGhost, inputBase, labelCls } from "@/components/ui";
@@ -20,20 +20,39 @@ export function ImportClient({ bankId, defaultFormat }: { bankId: number; defaul
   const [msg, setMsg] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [auto, setAuto] = useState(true);
+  const [pdfLines, setPdfLines] = useState<Line[] | null>(null);
+  const [edges, setEdges] = useState("");
+
+  function remap(rows: string[][], bank: string) {
+    const h = detectHeader(rows, bank);
+    setGrid(rows);
+    if (h) { setHead(h.row); setMap(h.mapping); }
+    else { setHead(0); setMap({}); setMsg({ tone: "bad", text: "The columns were not recognised. Choose them below." }); }
+  }
+
+  function applyEdges(text: string) {
+    setEdges(text);
+    if (!pdfLines) return;
+    const e = text.split(/[ ,]+/).map(Number).filter((n) => Number.isFinite(n) && n > 0);
+    if (e.length) remap(linesToRows(pdfLines, e), fmt);
+  }
 
   async function pick(file: File | undefined) {
-    setMsg(null); setGrid(null);
+    setMsg(null); setGrid(null); setPdfLines(null);
     if (!file) return;
     setName(file.name);
     try {
       if (file.size > 15_000_000) throw new Error("The file is too large (15 MB at most).");
-      const isX = /\.xlsx$/i.test(file.name);
-      if (/\.xls$/i.test(file.name)) throw new Error("Old .xls files are not supported. Open it and save as .xlsx or CSV.");
-      const rows = isX ? await readXlsx(await file.arrayBuffer()) : parseDelimited(new TextDecoder("utf-8").decode(await file.arrayBuffer()));
-      const h = detectHeader(rows);
-      setGrid(rows);
-      if (h) { setHead(h.row); setMap(h.mapping); }
-      else { setHead(0); setMap({}); setMsg({ tone: "bad", text: "The columns were not recognised. Choose them below." }); }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (sniffKind(bytes) === "pdf") {
+        const { readPdfPieces } = await import("@/lib/bank/pdf");
+        const r = pdfRows(await readPdfPieces(bytes));
+        setPdfLines(r.lines); setEdges(r.edges.join(", "));
+        remap(r.rows, fmt);
+        setMsg({ tone: "ok", text: "PDF read. The table is rebuilt from the page text, so check the preview and the column edges below before importing." });
+        return;
+      }
+      remap((await readStatementFile(bytes)).rows, fmt);
     } catch (e) {
       setMsg({ tone: "bad", text: e instanceof Error ? e.message : "This file could not be read." });
     }
@@ -66,14 +85,14 @@ export function ImportClient({ bankId, defaultFormat }: { bankId: number; defaul
       <div className="grid gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
         <div>
           <label className={labelCls} htmlFor="fmt">Bank</label>
-          <select id="fmt" value={fmt} onChange={(e) => setFmt(e.target.value)} className={`${inputBase} w-full`}>{BANKS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select>
+          <select id="fmt" value={fmt} onChange={(e) => setFmt(e.target.value)} className={`${inputBase} w-full`}>{BANKS.map((b) => <option key={b.id} value={b.id}>{b.label}{b.verified ? "" : " (layout unverified)"}</option>)}</select>
         </div>
         <div>
-          <label className={labelCls} htmlFor="file">Statement file (.csv, .txt, .xlsx)</label>
-          <input id="file" type="file" accept=".csv,.txt,.xlsx" onChange={(e) => pick(e.target.files?.[0])} disabled={busy} className="block w-full text-[13.5px]" />
+          <label className={labelCls} htmlFor="file">Statement file (.csv, .txt, .xls, .xlsx, text PDF)</label>
+          <input id="file" type="file" accept=".csv,.txt,.xls,.xlsx,.pdf,.htm,.html" onChange={(e) => pick(e.target.files?.[0])} disabled={busy} className="block w-full text-[13.5px]" />
         </div>
       </div>
-      {note && <p className="mt-2 text-[12.5px] text-cx-muted">{note} These layouts are not bank-approved: check the preview before importing.</p>}
+      {note && <p className="mt-2 text-[12.5px] text-cx-muted">{note} {BANKS.find((b) => b.id === fmt)?.verified ? "" : "This layout is not verified against a real export. "}These layouts are not bank-approved: check the preview before importing. Scanned PDFs (pictures of paper) cannot be read.</p>}
       {msg && <p role={msg.tone === "bad" ? "alert" : "status"} className={`mt-3 text-[13.5px] ${msg.tone === "bad" ? "text-cx-bad" : "text-cx-text-2"}`}>{msg.text}</p>}
       {grid && (
         <div className="mt-4">
@@ -81,6 +100,12 @@ export function ImportClient({ bankId, defaultFormat }: { bankId: number; defaul
             <label htmlFor="hr" className="text-cx-muted">Header row</label>
             <input id="hr" type="number" min={1} max={Math.min(grid.length, 200)} value={head + 1} onChange={(e) => setHead(Math.max(0, Number(e.target.value) - 1))} className={`${inputBase} w-20`} />
           </div>
+          {pdfLines && (
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-[13px]">
+              <label htmlFor="edges" className="text-cx-muted">Column edges in the PDF (left to right, page units)</label>
+              <input id="edges" value={edges} onChange={(e) => applyEdges(e.target.value)} className={`${inputBase} w-full max-w-md`} />
+            </div>
+          )}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {FIELDS.map((f) => (
               <div key={f}>
