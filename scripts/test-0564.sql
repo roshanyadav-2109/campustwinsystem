@@ -24,10 +24,9 @@ begin
   if exists (select 1 from core.account_pin where org = o2) then raise exception 'FAIL: pin kept after real delete'; end if;
   if exists (select 1 from core.institution_account where id = a2) then raise exception 'FAIL: emptied account kept'; end if;
 
-  -- the backfilled group (Finance demo trust + sister school) is pinned
-  if exists (select 1 from core.organisation o where (select count(*) from core.organisation x where x.account_id = o.account_id) > 1
-               and o.created_at < now() - interval '1 minute' and not exists (select 1 from core.account_pin p where p.org = o.id)) then
-    raise exception 'FAIL: grouped org not pinned';
+  -- the Finance demo trust and sister school (grouped by the backfill) are pinned, so the nightly rebuild keeps them together
+  if exists (select 1 from fin.demo_site f where not exists (select 1 from core.account_pin p where p.org = f.org_id)) then
+    raise exception 'FAIL: finance demo org not pinned';
   end if;
   raise notice 'test-0564 OK';
 end $$;
