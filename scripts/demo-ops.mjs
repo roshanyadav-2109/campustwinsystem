@@ -111,6 +111,10 @@ if (process.argv[1] && process.argv[1].endsWith("demo-ops.mjs")) {
       must(await admin.from("ops_unit_staff").upsert({ school_id: school, unit_id: unit, staff_id: staffId[p.local], unit_role: p.unit[1], ends_on: null }, { onConflict: "unit_id,staff_id,unit_role" }), `unit staff ${p.local}`);
     }
   }
+  // which store each mess / facilities zone draws from (0420: stock is taken only from linked stores)
+  for (const [unitName, storeName] of [["Central Mess", "Mess Store"], ["Academic Block", "Central Store"], ["Hostel Zone", "Central Store"]]) {
+    must(await admin.from("ops_unit_store").upsert({ school_id: school, unit_id: await unitId(unitName), store_unit_id: await unitId(storeName) }, { onConflict: "unit_id,store_unit_id" }), `store link ${unitName}`);
+  }
   console.log("units and assignments ready");
 
   // the existing Westbridge conductor (made by demo-higher-ed.mjs) is an Operations login too

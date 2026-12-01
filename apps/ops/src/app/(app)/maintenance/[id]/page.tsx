@@ -6,7 +6,7 @@ import { presignGetNamed, storageReady } from "@/lib/r2";
 import { PageHeader, Section, inputCls, inputBase, labelCls, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { MaintenanceTabs } from "@/lib/facilities/tabs";
-import { WorkPanel, type WorkOrder, type Part, type Item } from "@/lib/facilities/work-panel";
+import { drawItems, WorkPanel, type WorkOrder, type Part } from "@/lib/facilities/work-panel";
 import { CATEGORIES, PRIORITIES, REQ_STATUS, OPEN_REQ, catLabel, prioLabel, prioTone, reqTone, dueIn, fmtWhen } from "@/lib/facilities/labels";
 import { assignWork, triage, closeRequest } from "../actions";
 import { PhotoUpload } from "../photo";
@@ -38,7 +38,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const canWork = !!live && !ctx.readOnly && (desk || live.assignee_staff_id === ctx.staff.id);
   const [{ data: parts }, itemsRes] = await Promise.all([
     live ? db.from("work_order_part").select("id, qty, at, item:item_id(name, unit)").eq("work_order_id", live.id).order("at") : Promise.resolve({ data: [] }),
-    canWork ? db.rpc("fac_store_items") : Promise.resolve({ data: [] }),
+    canWork ? db.rpc("opsg_draw_items", { p_for: null, p_wo: live!.id }) : Promise.resolve({ data: [] }),
   ]);
   const staff = (staffRes.data ?? []) as { id: number; full_name: string }[];
   const open = OPEN_REQ.includes(r.status);
@@ -63,7 +63,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
             {photo && <a href={photo} target="_blank" rel="noreferrer" className={`${linkCls} mt-3 inline-block text-[13px]`}>Open the photo</a>}
             {desk && open && <div className="mt-3"><PhotoUpload requestId={r.id} has={!!r.photo_path} /></div>}
           </Section>
-          {live ? <WorkPanel wo={live} parts={(parts ?? []) as Part[]} items={(itemsRes.data ?? []) as Item[]} canWork={canWork} desk={desk} />
+          {live ? <WorkPanel wo={live} parts={(parts ?? []) as Part[]} items={drawItems(itemsRes.data)} canWork={canWork} desk={desk} />
             : <Section><p className="text-[13.5px] text-cx-muted">No one is assigned yet.</p></Section>}
           <Section title="History" flush>
             <ul className="divide-y divide-cx-line text-[13px]">

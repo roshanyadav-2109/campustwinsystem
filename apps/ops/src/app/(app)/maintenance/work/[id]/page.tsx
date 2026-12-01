@@ -6,7 +6,7 @@ import { PageHeader, Section, linkCls, inputCls, labelCls, btnPrimary } from "@/
 import { ActionForm, Submit } from "@/components/action-form";
 import { assignWorkOrder } from "../../actions";
 import { MaintenanceTabs } from "@/lib/facilities/tabs";
-import { WorkPanel, type WorkOrder, type Part, type Item } from "@/lib/facilities/work-panel";
+import { drawItems, WorkPanel, type WorkOrder, type Part } from "@/lib/facilities/work-panel";
 import { catLabel, fmtWhen } from "@/lib/facilities/labels";
 
 export const metadata = { title: "Work order" };
@@ -29,7 +29,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
   const live = wo.status !== "done" && wo.status !== "cancelled";
   const [{ data: parts }, itemsRes, { data: log }, staffRes] = await Promise.all([
     db.from("work_order_part").select("id, qty, at, item:item_id(name, unit)").eq("work_order_id", id).order("at"),
-    canWork ? db.rpc("fac_store_items") : Promise.resolve({ data: [] }),
+    canWork ? db.rpc("opsg_draw_items", { p_for: null, p_wo: id }) : Promise.resolve({ data: [] }),
     db.from("maintenance_log").select("at, action, note, by_name").eq("work_order_id", id).order("at"),
     desk && live ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
   ]);
@@ -39,7 +39,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
       {unitsOf(ctx, "facility_zone").length > 0 && <MaintenanceTabs />}
       <div className="max-w-3xl space-y-4">
         {wo.asset && <p className="text-[13.5px]">Asset: <Link className={linkCls} href={`/assets/${wo.asset.id}`}>{wo.asset.code} {wo.asset.name}</Link></p>}
-        <WorkPanel wo={wo} parts={(parts ?? []) as Part[]} items={(itemsRes.data ?? []) as Item[]} canWork={canWork} desk={desk} />
+        <WorkPanel wo={wo} parts={(parts ?? []) as Part[]} items={drawItems(itemsRes.data)} canWork={canWork} desk={desk} />
         {desk && live && (
           <Section title={wo.assignee_staff_id || wo.vendor ? "Re-assign" : "Assign"}>
             <ActionForm action={assignWorkOrder} className="grid gap-3 sm:grid-cols-2">

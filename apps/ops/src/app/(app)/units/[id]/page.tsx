@@ -5,7 +5,7 @@ import { loose } from "@/lib/loose";
 import { fmtDate, todayIST } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { saveUnit, setUnitStaff, endUnitStaff } from "../actions";
+import { saveUnit, setUnitStaff, endUnitStaff, linkStore } from "../actions";
 
 export const metadata = { title: "Unit" };
 
@@ -28,7 +28,18 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
   if (!unit) notFound();
   const area = KIND_AREA[unit.kind];
   const canEdit = !ctx.readOnly && (ctx.admin || ctx.writeAreas.includes(area));
-  const { data: opts } = canEdit ? await db.rpc("ops_staff_options") : { data: [] };
+  // the person in charge of a unit (or of its parent) adds staff and view-only people (0421); heads of the area do everything
+  const mine = ctx.units.find((x) => x.id === unit.id);
+  const unitHead = !ctx.readOnly && !canEdit && mine?.myRole === "head";
+  const canAssign = canEdit || unitHead;
+  const linksKind = unit.kind === "store" ? "store" : unit.kind === "mess" || unit.kind === "facility_zone" ? "taker" : null;
+  const [{ data: opts }, { data: linkRows }] = await Promise.all([
+    canAssign ? db.rpc("opsg_staff_options", { p_unit: unit.id }) : Promise.resolve({ data: [] }),
+    linksKind === "store" ? db.rpc("opsg_store_takers", { p_store: unit.id }) : linksKind === "taker" ? db.rpc("opsg_unit_stores", { p_unit: unit.id }) : Promise.resolve({ data: [] }),
+  ]);
+  const canLink = linksKind === "store" && !ctx.readOnly && (ctx.admin || mine?.myRole === "head");
+  const takers = (linksKind === "store" ? linkRows ?? [] : []) as { unit_id: number; kind: string; name: string; linked: boolean }[];
+  const stores = (linksKind === "taker" ? linkRows ?? [] : []) as { store_id: number; store_name: string; linked: boolean }[];
   const { data: parent } = unit.parent_id ? await db.from("ops_unit").select("id, name").eq("id", unit.parent_id).maybeSingle() : { data: null };
   const today = todayIST();
   const rows = (staffRows ?? []) as Assign[];
@@ -53,7 +64,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
                     <td className={td}>{fmtDate(r.starts_on)}</td>
                     <td className={td}>{r.ends_on ? fmtDate(r.ends_on) : "No end date"}</td>
                     <td className={`${td} text-right`}>
-                      {canEdit && !r.legacy && r.staff_id !== ctx.staff.id && (
+                      {(canEdit || (unitHead && r.unit_role !== "head")) && !r.legacy && r.staff_id !== ctx.staff.id && (
                         <ActionForm action={endUnitStaff}><input type="hidden" name="id" value={r.id} /><Submit className={btnQuiet} pending="Saving">Take off</Submit></ActionForm>
                       )}
                     </td>
@@ -62,6 +73,34 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
               </Table>
             ) : <Empty>No one is assigned yet.</Empty>}
           </Section>
+          {linksKind === "store" && (
+            <Section title="Who draws from this store" desc="Messes and facilities zones linked here can take stock from this store. Only this store's staff and linked units can." flush>
+              {takers.length ? (
+                <ul className="divide-y divide-cx-line">
+                  {takers.map((t) => (
+                    <li key={t.unit_id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[13.5px]">
+                      <span>{t.name} <span className="text-cx-muted">· {KIND_LABEL[t.kind as UnitKind] ?? t.kind}</span></span>
+                      {canLink ? (
+                        <ActionForm action={linkStore}>
+                          <input type="hidden" name="store" value={unit.id} /><input type="hidden" name="unit" value={t.unit_id} /><input type="hidden" name="on" value={t.linked ? "0" : "1"} />
+                          <Submit className={t.linked ? btnQuiet : btnGhost} pending="Saving">{t.linked ? "Stop" : "Let it draw"}</Submit>
+                        </ActionForm>
+                      ) : <span className="text-cx-muted">{t.linked ? "Draws from here" : "Not linked"}</span>}
+                    </li>
+                  ))}
+                </ul>
+              ) : <Empty>There is no mess or facilities zone yet.</Empty>}
+            </Section>
+          )}
+          {linksKind === "taker" && (
+            <Section title="Stores it draws from" desc="Stock for this unit can be taken only from these stores. The stores head links them, on the store's page." flush>
+              {stores.filter((x) => x.linked).length ? (
+                <ul className="divide-y divide-cx-line">
+                  {stores.filter((x) => x.linked).map((x) => <li key={x.store_id} className="px-5 py-2.5 text-[13.5px]">{x.store_name}</li>)}
+                </ul>
+              ) : <Empty>No store is linked yet.</Empty>}
+            </Section>
+          )}
           {past.length > 0 && (
             <Section title="Earlier" flush>
               <Table head={[{ label: "Name" }, { label: "Access" }, { label: "From" }, { label: "Until" }]}>
@@ -84,9 +123,9 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
             </Section>
           )}
         </div>
-        {canEdit && (
+        {canAssign && (
           <div className="space-y-4">
-            <Section title="Assign staff">
+            <Section title="Assign staff" desc={unitHead ? "You are in charge here: you can add staff and view-only people. The head of the area makes someone in charge." : undefined}>
               <ActionForm action={setUnitStaff} className="space-y-3" reset>
                 <input type="hidden" name="unit" value={unit.id} />
                 <div><label htmlFor="staff" className={labelCls}>Staff member</label>
@@ -96,7 +135,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
                   </select></div>
                 <div><label htmlFor="role" className={labelCls}>Access</label>
                   <select id="role" name="role" className={inputCls} defaultValue="staff">
-                    <option value="head">In charge</option><option value="staff">Staff</option><option value="viewer">View only</option>
+                    {canEdit && <option value="head">In charge</option>}<option value="staff">Staff</option><option value="viewer">View only</option>
                   </select></div>
                 <div className="grid grid-cols-2 gap-2">
                   <div><label htmlFor="starts" className={labelCls}>From</label><input id="starts" name="starts" type="date" defaultValue={today} className={`${inputBase} w-full`} /></div>
@@ -106,7 +145,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
                 <p className="text-[12px] leading-5 text-cx-faint">You cannot assign yourself. One person can work in several units.</p>
               </ActionForm>
             </Section>
-            <Section title="Details">
+            {canEdit && <Section title="Details">
               <ActionForm action={saveUnit} className="space-y-3">
                 <input type="hidden" name="id" value={unit.id} />
                 <input type="hidden" name="parent" value={unit.parent_id ?? ""} />
@@ -117,7 +156,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
                 <div><label htmlFor="ucode" className={labelCls}>Short code</label><input id="ucode" name="code" defaultValue={unit.code ?? ""} maxLength={20} readOnly={unit.code === "MAIN"} className={inputCls} /></div>
                 <Submit className={btnGhost} pending="Saving">Save</Submit>
               </ActionForm>
-            </Section>
+            </Section>}
           </div>
         )}
       </div>

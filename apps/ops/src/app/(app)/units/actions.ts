@@ -42,7 +42,7 @@ export async function setUnitStaff(_: ActionResult, f: FormData): Promise<Action
   if (!unit || !staff) return { error: "Choose a staff member." };
   if (!["head", "staff", "viewer"].includes(role)) return { error: "Choose in charge, staff or view only." };
   if ((starts && !isDay(starts)) || (ends && !isDay(ends))) return { error: "Check the dates." };
-  const { error } = await a.ldb.rpc("ops_unit_staff_set", { p_unit: unit, p_staff: staff, p_role: role, p_starts: starts || null, p_ends: ends || null });
+  const { error } = await a.ldb.rpc("opsg_unit_staff_set", { p_unit: unit, p_staff: staff, p_role: role, p_starts: starts || null, p_ends: ends || null });
   if (error) return { error: dbError(error) };
   return done("Saved.");
 }
@@ -51,9 +51,20 @@ export async function endUnitStaff(_: ActionResult, f: FormData): Promise<Action
   const a = await actor();
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "That assignment was not found." };
-  const { error } = await a.ldb.rpc("ops_unit_staff_end", { p_id: id, p_remove: str(f, "remove") === "1" });
+  const { error } = await a.ldb.rpc("opsg_unit_staff_end", { p_id: id, p_remove: str(f, "remove") === "1" });
   if (error) return { error: dbError(error) };
   return done(str(f, "remove") === "1" ? "Removed." : "Taken off the unit from today.");
+}
+
+// Which messes / facilities zones draw from a store (0420). Store side only: the store's head, the stores head, an admin.
+export async function linkStore(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const a = await actor();
+  const store = intOrNull(str(f, "store")), unit = intOrNull(str(f, "unit"));
+  if (!store || !unit) return { error: "Choose a unit." };
+  const on = str(f, "on") === "1";
+  const { error } = await a.ldb.rpc("opsg_store_link", { p_store: store, p_unit: unit, p_on: on });
+  if (error) return { error: dbError(error) };
+  return done(on ? "It can now draw from this store." : "It no longer draws from this store.");
 }
 
 export async function setGrant(_: ActionResult, f: FormData): Promise<ActionResult> {

@@ -8,10 +8,11 @@ import { Hidden, MessFrame, NoMess } from "../parts";
 
 export const metadata = { title: "Mess stock" };
 
-type Item = { item_id: number; name: string; unit: string; stock: number; category: string | null };
+type Item = { item_id: number; name: string; unit: string; stock: number; category: string | null; store_name: string };
 type Issue = { id: number; on_date: string; item: string; unit: string; qty: number; note: string | null; by_name: string | null };
 
 // Provisions taken from the store for the mess: each entry is also an "issued" movement in the store's stock book.
+// Only stores linked to this mess (or that the person works in) are offered (0420).
 export default async function Stock({ searchParams }: { searchParams: Promise<{ m?: string; month?: string }> }) {
   const sp = await searchParams;
   const s = await messScope(sp);
@@ -19,7 +20,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
   const month = sp.month && /^\d{4}-\d{2}-01$/.test(sp.month) ? sp.month : monthStart(todayIST());
   const [{ data }, { data: it }] = await Promise.all([
     s.ldb.rpc("ops_mess_stock", { p_mess: s.mess.unit_id, p_month: month }),
-    s.canAct ? s.ldb.rpc("ops_mess_items") : Promise.resolve({ data: [] }),
+    s.canAct ? s.ldb.rpc("opsg_draw_items", { p_for: s.mess.unit_id }) : Promise.resolve({ data: [] }),
   ]);
   const rows = (data ?? []) as Issue[];
   const items = (it ?? []) as Item[];
@@ -56,12 +57,12 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
               <ActionForm action={issueStock} className="space-y-3" reset>
                 <Hidden name="mess" value={s.mess.unit_id} />
                 <div><label className={labelCls} htmlFor="item">Item</label>
-                  <select id="item" name="item" className={inputCls} required>{items.map((i) => <option key={i.item_id} value={i.item_id}>{i.name}{i.category ? ` · ${i.category}` : ""} ({Number(i.stock)} {i.unit} in stock)</option>)}</select></div>
+                  <select id="item" name="item" className={inputCls} required>{items.map((i) => <option key={i.item_id} value={i.item_id}>{i.name}{i.category ? ` · ${i.category}` : ""} ({Number(i.stock)} {i.unit} in {i.store_name})</option>)}</select></div>
                 <div><label className={labelCls} htmlFor="qty">Quantity</label><input id="qty" name="qty" type="number" min={0.01} step="0.01" required className={inputCls} /></div>
                 <div><label className={labelCls} htmlFor="note">Note (optional)</label><input id="note" name="note" maxLength={200} className={inputCls} /></div>
                 <Submit className={`${btnPrimary} w-full`} pending="Saving">Take from stock</Submit>
               </ActionForm>
-            ) : <p className="text-[13px] text-cx-muted">The store has no items yet.</p>}
+            ) : <p className="text-[13px] text-cx-muted">No store this mess draws from has items yet. The stores head links stores to the mess (Units, then the store).</p>}
           </Section>
         )}
       </div>

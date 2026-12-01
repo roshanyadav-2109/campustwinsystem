@@ -8,6 +8,10 @@ export type WorkOrder = { id: number; title: string; status: string; priority: s
   labour_cost: number | null; vendor_cost: number | null; notes: string | null; assignee: { full_name: string } | null };
 export type Part = { id: number; qty: number; at: string; item: { name: string; unit: string } | null };
 export type Item = { id: number; name: string; unit: string; stock: number };
+/** Rows of public.opsg_draw_items (0420: only stores linked to the work order's zone, or that the person works in). */
+export const drawItems = (rows: unknown): Item[] =>
+  ((rows ?? []) as { item_id: number; name: string; unit: string; stock: number; store_name: string }[])
+    .map((r) => ({ id: r.item_id, name: `${r.name} · ${r.store_name}`, unit: r.unit, stock: Number(r.stock) }));
 
 // One work order: who is on it, progress and costs, parts drawn from the store. The technician on it and the zone's
 // staff may update it (the database checks); only the zone's staff may cancel.
