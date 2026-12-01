@@ -1,0 +1,50 @@
+/* Eternity design tokens (see design-system.md). Tailwind v4 @theme block:
+   copy into each app's globals.css, or import once from packages/eternity-ui. */
+@theme {
+  /* neutrals */
+  --color-cx-bar: #0a0a0a;
+  --color-cx-bg: #f6f6f7;
+  --color-cx-side: #f3f3f4;
+  --color-cx-hover: #e9e9eb;
+  --color-cx-sel: #e2e2e5;
+  --color-cx-card: #ffffff;
+  --color-cx-raised: #f1f1f2;
+  --color-cx-line: #e4e4e7;
+  --color-cx-line-strong: #d4d4d8;
+  --color-cx-text: #18181b;
+  --color-cx-text-2: #52525b;
+  --color-cx-muted: #71717a;
+  --color-cx-faint: #a1a1aa;
+
+  /* the one action colour */
+  --color-cx-link: #0b57d0;
+  --color-cx-link-strong: #0842a0;
+  --color-cx-link-soft: #e8f0fe;
+
+  /* logo only */
+  --color-cx-brand: #c8102e;
+
+  /* status (dot + text); soft tints for note boxes only */
+  --color-cx-ok: #16a34a;
+  --color-cx-warn: #d97706;
+  --color-cx-bad: #dc2626;
+  --color-cx-ok-soft: #e8f5ec;
+  --color-cx-warn-soft: #fdf3e4;
+  --color-cx-bad-soft: #fdecec;
+
+  /* shape */
+  --radius-cx-chip: 4px;
+  --radius-cx-input: 6px;
+  --radius-cx-card: 10px;
+  --shadow-cx-pop: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  /* type */
+  --font-sans: var(--font-body), "Segoe UI Variable Text", "Segoe UI", "Nirmala UI", "Noto Sans Devanagari",
+    "Noto Sans Bengali", system-ui, sans-serif;
+  --text-cx-title: 22px;
+  --text-cx-section: 16px;
+  --text-cx-kpi: 24px;
+  --text-cx-body: 13.5px;
+  --text-cx-label: 13px;
+  --text-cx-hint: 12px;
+}
