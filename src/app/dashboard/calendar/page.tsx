@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/session";
+import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
@@ -37,7 +38,7 @@ export default async function CalendarPage() {
 
   // Staff also see assessment/exam windows for their sections (deduped).
   if (session.role !== "student" && session.role !== "guardian") {
-    const { data: assess } = await supabase.from("assessment").select("assessed_on, name");
+    const { data: assess } = await exam(supabase).from("assessment").select("assessed_on, name");
     const seen = new Set<string>();
     for (const a of assess ?? []) {
       const key = `${a.assessed_on}|${a.name}`;

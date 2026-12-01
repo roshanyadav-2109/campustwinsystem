@@ -1,4 +1,5 @@
 import Link from "@/components/ui/hover-link";
+import { exam } from "@/lib/exam-db";
 import { attachInvoices } from "@/lib/data/fee-invoice-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
@@ -40,15 +41,15 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
     ]) : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
     const [{ data: rulesData }, { data: reqData }] = await Promise.all([
       supabase.from("school").select("reval_window_days, reval_fee, retotal_fee, photocopy_fee" as "id").eq("id", session.schoolId).maybeSingle(),
-      sid ? supabase.from("reval_request" as never).select("id, result_id, kind, status, old_grade, new_grade, old_ese, new_ese, note, decided_at, invoice_id").eq("student_id", sid) : Promise.resolve({ data: [] }),
+      sid ? exam(supabase).from("reval_request" as never).select("id, result_id, kind, status, old_grade, new_grade, old_ese, new_ese, note, decided_at, invoice_id").eq("student_id", sid) : Promise.resolve({ data: [] }),
     ]);
     const rules = rulesData as unknown as { reval_window_days: number; reval_fee: number | null; retotal_fee: number | null; photocopy_fee: number | null } | null;
     const backlogs = (blData ?? []) as unknown as { course_id: number; semester_id: number; course_code: string; course_name: string; semester_no: number | null; attempts: number; last_grade: string }[];
-    const { data: att } = ids.length ? await supabase.from("course_result" as never).select("attempt, grade, passed, course:course_id(code, name)").in("student_id", ids).gt("attempt", 1).order("attempt") : { data: [] };
+    const { data: att } = ids.length ? await supabase.from("course_result" as never).select("attempt, grade, passed, course:course!course_id(code, name)").in("student_id", ids).gt("attempt", 1).order("attempt") : { data: [] };
     const attempts = ((att ?? []) as unknown as { attempt: number; grade: string; passed: boolean; course: { code: string; name: string } }[]).map((a) => ({ code: a.course.code, name: a.course.name, attempt: a.attempt, grade: a.grade, passed: a.passed }));
     const [{ data: trIssued }, { data: trReq }, { data: trFee }] = sid ? await Promise.all([
-      supabase.from("transcript_issue" as never).select("id, serial, issued_at, revoked_at").eq("student_id", sid).order("issued_at", { ascending: false }),
-      supabase.from("transcript_request" as never).select("id, copies, status, created_at").eq("student_id", sid).order("created_at", { ascending: false }),
+      exam(supabase).from("transcript_issue" as never).select("id, serial, issued_at, revoked_at").eq("student_id", sid).order("issued_at", { ascending: false }),
+      exam(supabase).from("transcript_request" as never).select("id, copies, status, created_at").eq("student_id", sid).order("created_at", { ascending: false }),
       supabase.from("school").select("transcript_fee" as "id").eq("id", session.schoolId).maybeSingle()]) : [{ data: [] }, { data: [] }, { data: null }];
     const held = (await Promise.all(ids.map(async (id) => ((await supabase.rpc("my_result_holds" as never, { p_student: id } as never)).data ?? []) as unknown as { semester_no: number | null; reason: string }[]))).flat();
     return (
@@ -81,7 +82,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   const { data: prev, error } = await supabase.rpc("compute_course_results" as never, { p_semester: semId, p_section: section.id } as never);
   const ids = [...new Set(((prev ?? []) as unknown as PreviewRow[]).map((r) => r.student_id))];
   const { data: pub } = ids.length
-    ? await supabase.from("semester_result" as never).select("student_id, sgpa, cgpa, withheld_reason").eq("semester_id", semId).in("student_id", ids)
+    ? await exam(supabase).from("semester_result" as never).select("student_id, sgpa, cgpa, withheld_reason").eq("semester_id", semId).in("student_id", ids)
     : { data: [] };
   const published = new Map(((pub ?? []) as unknown as { student_id: number; sgpa: number | null; cgpa: number | null; withheld_reason: string | null }[]).map((p) => [p.student_id, p]));
   const link = (q: Record<string, number>) => `?${new URLSearchParams({ semester: String(semId), section: String(section.id), ...Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)])) })}`;

@@ -1,4 +1,5 @@
 import Link from "@/components/ui/hover-link";
+import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
@@ -22,7 +23,7 @@ export default async function BacklogClassesPage() {
     supabase.rpc("backlog_waiting" as never, { p_semester: sem.id } as never),
     supabase.from("staff").select("id, full_name").order("full_name").limit(2000),
     supabase.rpc("course_backlog_modes" as never),
-    supabase.from("assessment_type").select("id, name, is_numeric").order("name"),
+    exam(supabase).from("assessment_type").select("id, name, is_numeric").order("name"),
     supabase.rpc("repeat_issues" as never, { p_semester: sem.id } as never),
   ]);
   const courses = ((modes ?? []) as unknown as ModeRow[]).filter((m) => m.backlog_mode === "separate" && m.can_change).map((m) => ({ id: m.course_id, code: m.code, name: m.name }));

@@ -1,4 +1,5 @@
 import Link from "@/components/ui/hover-link";
+import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
@@ -141,7 +142,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const fl = flags[String(results)];
     let actions: React.ReactNode = null;
     if (fl?.runs && !isSurvey) {
-      const { data: ty } = fl.exam ? { data: [] } : await supabase.from("assessment_type").select("id, name").order("id");
+      const { data: ty } = fl.exam ? { data: [] } : await exam(supabase).from("assessment_type").select("id, name").order("id");
       actions = <ResultsActions testId={results} exam={fl.exam} released={fl.released} manual={fl.results_mode === "manual"} marksSent={fl.marks_sent} types={((ty ?? []) as { id: number; name: string }[])} />;
     }
     if (tab === "summary") return (<div className="space-y-3"><PageHeader title={title} /><Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] hover:underline">Back to tests</Link>{tabs}{actions}<TestSummary testId={results} survey={isSurvey} /></div>);

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { exam } from "@/lib/exam-db";
 
 // Insight lines are returned as translation key + params so the UI renders them
 // with t() in the active locale (not pre-formatted English).
@@ -16,10 +17,10 @@ export async function getSectionAnalytics(
   const supabase = await createClient();
 
   const [{ data: summary }, { data: dist }, top, needs, comparison] = await Promise.all([
-    supabase.from("v_section_subject_summary")
+    exam(supabase).from("v_section_subject_summary")
       .select("subject_id, subject_name, term, avg_percent, n_students")
       .eq("section_id", sectionId).eq("academic_year_id", yearId),
-    supabase.from("v_section_distribution")
+    exam(supabase).from("v_section_distribution")
       .select("band, n, subject_id")
       .eq("section_id", sectionId).eq("academic_year_id", yearId),
     supabase.rpc("top_performers", { p_section: sectionId, p_year: yearId, p_subject: subjectId ?? undefined, p_limit: 5 }),
@@ -95,10 +96,10 @@ export async function getClassAnalytics(
 ) {
   const supabase = await createClient();
   const [{ data: summary }, { data: dist }, top, needs, comparison] = await Promise.all([
-    supabase.from("v_section_subject_summary")
+    exam(supabase).from("v_section_subject_summary")
       .select("section_id, section_name, subject_id, subject_name, term, avg_percent")
       .eq("class_id", classId).eq("academic_year_id", yearId),
-    supabase.from("v_section_distribution")
+    exam(supabase).from("v_section_distribution")
       .select("band, n, subject_id").in("section_id", sectionIds).eq("academic_year_id", yearId),
     supabase.rpc("top_performers_class", { p_class: classId, p_year: yearId, p_subject: subjectId ?? undefined, p_limit: 6 }),
     supabase.rpc("needs_support_class", { p_class: classId, p_year: yearId, p_threshold: 40 }),
@@ -159,7 +160,7 @@ function gradeBand(pct: number): string {
 export async function getScopeExams(sectionIds: number[], subjectId: number | null, yearId: number) {
   if (!sectionIds.length) return [] as { name: string }[];
   const supabase = await createClient();
-  let q = supabase
+  let q = exam(supabase)
     .from("assessment")
     .select("name, assessed_on")
     .in("section_id", sectionIds)
@@ -253,7 +254,7 @@ export async function getStudentProgress(studentId: number, yearId?: number | nu
 
   const [{ data: student }, { data: rows }, { data: obs }] = await Promise.all([
     supabase.from("student").select("id, full_name, admission_no").eq("id", studentId).single(),
-    supabase.from("v_student_subject_trend")
+    exam(supabase).from("v_student_subject_trend")
       .select("subject_id, subject_name, subject_code, assessment_name, assessed_on, percent, delta, prev_percent, band, year_name, academic_year_id, is_current, term")
       .eq("student_id", studentId)
       .order("assessed_on", { ascending: true }),

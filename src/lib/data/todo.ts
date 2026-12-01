@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { exam } from "@/lib/exam-db";
 import { getCurrentYear, type Session } from "@/lib/session";
 import { todayIST } from "@/components/fees/shared";
 import { moduleOn } from "@/core/routes";
@@ -20,7 +21,7 @@ export async function getTodo(session: Session): Promise<TodoItem[]> {
     supabase.from("section").select("id", { count: "exact", head: true }),
     supabase.rpc("sections_marked_on" as never, { p_date: today } as never),
     supabase.from("event").select("id, class_id, section_id").eq("event_type", "holiday").lte("start_date", today).gte("end_date", today),
-    supabase.from("assessment").select("id", { count: "exact", head: true }).eq("academic_year_id", year.id).eq("is_published", false),
+    exam(supabase).from("assessment").select("id", { count: "exact", head: true }).eq("academic_year_id", year.id).eq("is_published", false),
     moduleOn("admissions", mods) ? supabase.from("admission_enquiry").select("id", { count: "exact", head: true }).eq("status", "new") : Promise.resolve({ count: 0 }),
     moduleOn("fees", mods) ? supabase.schema("fees" as never).from("fee_invoice" as never).select("id", { count: "exact", head: true }).eq("academic_year_id", year.id).in("status", ["due", "part"]).lt("due_date", today) : Promise.resolve({ count: 0 }),
     moduleOn("fees", mods) && session.school.higherEd && session.staffRole === "office"

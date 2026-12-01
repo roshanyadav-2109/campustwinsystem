@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { untyped } from "@/lib/data/schedule";
 
@@ -17,7 +18,7 @@ export async function addRoom(name: string, capacity: string, layout?: { rows: s
   const byLayout = !!layout && /^\d{1,2}$/.test(layout.rows.trim()) && /^\d{1,2}$/.test(layout.benches.trim());
   if (!name.trim() || (!byLayout && !/^\d{1,4}$/.test(capacity.trim()))) return { ok: false, error: "Give the room a name and the number of seats (or rows and benches)." };
   const supabase = await createClient();
-  const { error } = await supabase.from("exam_room" as never).insert({ name: name.trim().slice(0, 40), capacity: byLayout ? 1 : Number(capacity),
+  const { error } = await exam(supabase).from("exam_room" as never).insert({ name: name.trim().slice(0, 40), capacity: byLayout ? 1 : Number(capacity),
     rows_n: byLayout ? Number(layout!.rows) : null, benches_n: byLayout ? Number(layout!.benches) : null, per_bench: byLayout ? Math.min(Math.max(Number(layout!.perBench) || 1, 1), 3) : 1, special } as never);
   if (error) return { ok: false, error: error.message.includes("duplicate") ? "A room with this name exists." : clean(error, "Could not add the room.") };
   revalidatePath("/dashboard/seating");
@@ -25,7 +26,7 @@ export async function addRoom(name: string, capacity: string, layout?: { rows: s
 }
 export async function setRoomActive(id: number, active: boolean): Promise<R> {
   const supabase = await createClient();
-  const { error } = await supabase.from("exam_room" as never).update({ active } as never).eq("id", id);
+  const { error } = await exam(supabase).from("exam_room" as never).update({ active } as never).eq("id", id);
   if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/seating");
   return { ok: true, message: active ? "In use." : "Not in use." };
@@ -114,7 +115,7 @@ export async function saveAccommodation(input: { admissionNo: string; sessionId:
   if (!st) return { ok: false, error: "No student with that admission number." };
   if (!Number.isInteger(input.extra) || input.extra < 0 || input.extra > 120) return { ok: false, error: "Extra time is 0 to 120 minutes." };
   const db = await untyped();
-  const { error } = await db.from("exam_accommodation").upsert({ student_id: st.id, session_id: input.sessionId, scribe: input.scribe, scribe_name: input.scribeName.trim().slice(0, 80) || null,
+  const { error } = await exam(db).from("exam_accommodation").upsert({ student_id: st.id, session_id: input.sessionId, scribe: input.scribe, scribe_name: input.scribeName.trim().slice(0, 80) || null,
     extra_minutes: input.extra, note: input.note.trim().slice(0, 200) || null } as never, { onConflict: "student_id,session_id" });
   if (error) return { ok: false, error: clean(error, "Only the Controller of Examinations or a deputy can change this.") };
   revalidatePath("/dashboard/seating");
@@ -123,7 +124,7 @@ export async function saveAccommodation(input: { admissionNo: string; sessionId:
 export async function removeAccommodation(id: number): Promise<R> {
   const supabase = await createClient();
   const db = await untyped();
-  const { error } = await db.from("exam_accommodation").delete().eq("id", id);
+  const { error } = await exam(db).from("exam_accommodation").delete().eq("id", id);
   if (error) return { ok: false, error: "Could not remove." };
   revalidatePath("/dashboard/seating");
   return { ok: true, message: "Removed." };

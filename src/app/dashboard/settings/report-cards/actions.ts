@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
 
@@ -82,9 +83,9 @@ export async function saveScheme(p: SchemeInput): Promise<Result> {
 export async function deleteScheme(id: number): Promise<Result> {
   if (!(await office())) return { ok: false, error: "Only the office can change report card schemes." };
   const supabase = await createClient();
-  const { count } = await supabase.from("report_card" as never).select("id", { count: "exact", head: true }).eq("scheme_id", id);
+  const { count } = await exam(supabase).from("report_card" as never).select("id", { count: "exact", head: true }).eq("scheme_id", id);
   if (count) return { ok: false, error: "Report cards were published with this scheme, so it is kept. Choose another scheme for its classes instead." };
-  const { error } = await supabase.from("report_scheme" as never).delete().eq("id", id);
+  const { error } = await exam(supabase).from("report_scheme" as never).delete().eq("id", id);
   if (error) return { ok: false, error: error.message.includes("violates") ? "A class still uses this scheme. Choose another scheme for it first." : "Could not delete." };
   revalidatePath("/dashboard/settings/report-cards");
   return { ok: true, message: "Deleted." };

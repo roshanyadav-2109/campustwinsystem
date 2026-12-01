@@ -1,4 +1,5 @@
 import "server-only";
+import { exam } from "@/lib/exam-db";
 import { unstable_cache } from "next/cache";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -143,7 +144,7 @@ export const assessmentStats = (schoolId: number, yearId: number) =>
   unstable_cache(async () => {
     const admin = createAdminClient();
     const rows = await pageAll<{ subject_id: number; section_id: number; assessed_on: string }>((from) =>
-      admin.from("assessment").select("subject_id, section_id, assessed_on").eq("school_id", schoolId).eq("academic_year_id", yearId).range(from, from + 999));
+      exam(admin).from("assessment").select("subject_id, section_id, assessed_on").eq("school_id", schoolId).eq("academic_year_id", yearId).range(from, from + 999));
     const { data: subjects } = await admin.from("subject").select("id, name").eq("school_id", schoolId);
     const subjectName = new Map((subjects ?? []).map((x) => [x.id, x.name]));
     const bySubject = tally(rows.map((r) => subjectName.get(r.subject_id) ?? "Other"));

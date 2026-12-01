@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
 import { isExams } from "@/lib/roles";
@@ -22,8 +23,8 @@ export async function saveSession(input: { id?: number | null; name: string; ter
     instructions: input.instructions.trim().slice(0, 1500) || null, withhold_fee_dues: !!input.withhold };
   const supabase = await createClient();
   const q = input.id
-    ? supabase.from("exam_session" as never).update(row as never).eq("id", input.id).select("id").single()
-    : supabase.from("exam_session" as never).insert(row as never).select("id").single();
+    ? exam(supabase).from("exam_session" as never).update(row as never).eq("id", input.id).select("id").single()
+    : exam(supabase).from("exam_session" as never).insert(row as never).select("id").single();
   const { data, error } = await q;
   if (error) return { ok: false, error: error.message.includes("duplicate") ? "An exam with this name already exists this year." : err(error, "Could not save the exam.") };
   revalidatePath(PATH);
@@ -33,7 +34,7 @@ export async function saveSession(input: { id?: number | null; name: string; ter
 export async function publishSession(id: number, publish: boolean): Promise<Result> {
   if (!(await office())) return { ok: false, error: "Only the office can publish exams." };
   const supabase = await createClient();
-  const { error } = await supabase.from("exam_session" as never).update({ published_at: publish ? new Date().toISOString() : null } as never).eq("id", id);
+  const { error } = await exam(supabase).from("exam_session" as never).update({ published_at: publish ? new Date().toISOString() : null } as never).eq("id", id);
   if (error) return { ok: false, error: "Could not change it." };
   revalidatePath(PATH);
   return { ok: true, message: publish ? "Published. Parents and students can see the date sheet and download admit cards." : "Hidden from parents and students." };
@@ -42,7 +43,7 @@ export async function publishSession(id: number, publish: boolean): Promise<Resu
 export async function deleteSession(id: number): Promise<Result> {
   if (!(await office())) return { ok: false, error: "Only the office can remove exams." };
   const supabase = await createClient();
-  const { error } = await supabase.from("exam_session" as never).delete().eq("id", id);
+  const { error } = await exam(supabase).from("exam_session" as never).delete().eq("id", id);
   if (error) return { ok: false, error: err(error, "Could not remove the exam: marks may already be entered for it.") };
   revalidatePath(PATH);
   return { ok: true, message: "Removed." };
@@ -58,8 +59,8 @@ export async function savePaper(input: { id?: number | null; sessionId: number; 
     component, optional_group: input.group.trim().slice(0, 30) || null };
   const supabase = await createClient();
   const { error } = input.id
-    ? await supabase.from("exam_paper" as never).update(changes as never).eq("id", input.id)
-    : await supabase.from("exam_paper" as never).insert({ ...changes, session_id: input.sessionId, class_id: input.classId, subject_id: input.subjectId } as never);
+    ? await exam(supabase).from("exam_paper" as never).update(changes as never).eq("id", input.id)
+    : await exam(supabase).from("exam_paper" as never).insert({ ...changes, session_id: input.sessionId, class_id: input.classId, subject_id: input.subjectId } as never);
   if (error) return { ok: false, error: error.message.includes("duplicate") ? "This subject already has this paper (theory, practical...) in this exam for the class." : err(error, "Could not save the paper.") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
@@ -68,7 +69,7 @@ export async function savePaper(input: { id?: number | null; sessionId: number; 
 export async function deletePaper(id: number): Promise<Result> {
   if (!(await office())) return { ok: false, error: "Only the office can set exams." };
   const supabase = await createClient();
-  const { error } = await supabase.from("exam_paper" as never).delete().eq("id", id);
+  const { error } = await exam(supabase).from("exam_paper" as never).delete().eq("id", id);
   if (error) return { ok: false, error: err(error, "Could not remove the paper.") };
   revalidatePath(PATH);
   return { ok: true, message: "Removed." };

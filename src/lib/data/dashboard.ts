@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { exam } from "@/lib/exam-db";
 import { getSession } from "@/lib/session";
 
 // The school-wide numbers read the whole year's marks and attendance (well over 100,000 rows), so one
@@ -49,8 +50,8 @@ export async function getOfficeStats(yearId: number) {
     supabase.from("student_enrollment").select("id", { count: "exact", head: true }).eq("academic_year_id", yearId),
     supabase.from("staff").select("id", { count: "exact", head: true }),
     supabase.from("teacher_allotment").select("id", { count: "exact", head: true }).eq("academic_year_id", yearId),
-    supabase.from("assessment").select("id", { count: "exact", head: true }).eq("academic_year_id", yearId).eq("is_published", true),
-    supabase.from("assessment").select("id", { count: "exact", head: true }).eq("academic_year_id", yearId).eq("is_published", false),
+    exam(supabase).from("assessment").select("id", { count: "exact", head: true }).eq("academic_year_id", yearId).eq("is_published", true),
+    exam(supabase).from("assessment").select("id", { count: "exact", head: true }).eq("academic_year_id", yearId).eq("is_published", false),
   ]);
   return {
     students: students.count ?? 0,

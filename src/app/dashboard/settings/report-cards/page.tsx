@@ -1,4 +1,5 @@
 import { guardTab } from "@/lib/access";
+import { exam } from "@/lib/exam-db";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
@@ -15,7 +16,7 @@ export default async function ReportCardSettingsPage() {
   const year = await getCurrentYear();
   if (!year) return <EmptyState art="error" title="No current school year is set" />;
   const supabase = await createClient();
-  const q = (t: string, cols: string) => supabase.from(t as never).select(cols);
+  const q = (t: string, cols: string) => exam(supabase).from(t as never).select(cols);
   const [schemes, terms, comps, bands, areas, subjs, assign, types, subjects, classes, sections] = await Promise.all([
     q("report_scheme", "id, name, board, pass_percent, overall_pass_percent, show_marks, show_grades, show_percent, final_label").order("name"),
     q("report_scheme_term", "scheme_id, term, name, starts_on, ends_on").order("term"),
@@ -24,7 +25,7 @@ export default async function ReportCardSettingsPage() {
     q("report_coscholastic_area", "id, scheme_id, name, grades, sort").order("sort"),
     q("report_scheme_subject", "scheme_id, subject_id, mode, sort").order("sort"),
     q("report_scheme_assignment", "class_id, section_id, scheme_id").eq("academic_year_id", year.id),
-    supabase.from("assessment_type").select("id, name, is_numeric").order("name"),
+    exam(supabase).from("assessment_type").select("id, name, is_numeric").order("name"),
     supabase.from("subject").select("id, name").order("name"),
     supabase.from("class").select("id, name, level").order("level"),
     supabase.from("section").select("id, class_id, name").order("name"),

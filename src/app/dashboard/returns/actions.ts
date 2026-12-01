@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { consolidatedData } from "@/app/dashboard/results/actions";
 
@@ -13,7 +14,7 @@ export async function issueTranscript(admissionNo: string) {
   if (!st) return { ok: false as const, error: "No student with that admission number." };
   const { data: token, error } = await supabase.rpc("issue_transcript" as never, { p_student: st.id } as never);
   if (error) return { ok: false as const, error: clean(error, "Could not issue the transcript.") };
-  const { data: t } = await supabase.from("transcript_issue" as never).select("serial").eq("verify_token", String(token)).maybeSingle();
+  const { data: t } = await exam(supabase).from("transcript_issue" as never).select("serial").eq("verify_token", String(token)).maybeSingle();
   const d = await consolidatedData(st.id);
   revalidatePath("/dashboard/transcripts");
   return { ok: true as const, token: String(token), serial: (t as unknown as { serial: string | null } | null)?.serial ?? null, ...d };
@@ -22,7 +23,7 @@ export async function issueTranscript(admissionNo: string) {
 // The issued record again (same serial and QR), for a lost or extra copy.
 export async function reprintTranscript(id: number) {
   const supabase = await createClient();
-  const { data } = await supabase.from("transcript_issue" as never).select("verify_token, serial, cgpa, credits, snapshot, student_id, revoked_at").eq("id", id).maybeSingle();
+  const { data } = await exam(supabase).from("transcript_issue" as never).select("verify_token, serial, cgpa, credits, snapshot, student_id, revoked_at").eq("id", id).maybeSingle();
   const t = data as unknown as { verify_token: string; serial: string | null; cgpa: number | null; credits: number | null; snapshot: { rows?: unknown[] } | null; student_id: number; revoked_at: string | null } | null;
   if (!t) return { ok: false as const, error: "Not found." };
   if (t.revoked_at) return { ok: false as const, error: "This transcript was withdrawn." };

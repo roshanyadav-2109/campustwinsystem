@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { exam } from "@/lib/exam-db";
 import { refreshReference } from "@/lib/data/reference";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -111,7 +112,7 @@ export async function deleteSection(id: number): Promise<ActionResult> {
       : Promise.resolve({ count: 0, error: null }),
     supabase.from("student_enrollment").select("id", { count: "exact", head: true }).eq("section_id", id),
     createAdminClient().from("attendance_record").select("id", { count: "exact", head: true }).eq("section_id", id),
-    supabase.from("assessment").select("id").eq("section_id", id),
+    exam(supabase).from("assessment").select("id").eq("section_id", id),
   ]);
   if (thisYear.error || anyYear.error || attendance.error || exams.error) {
     return { ok: false, error: "Could not check this section. Please try again." };
@@ -128,7 +129,7 @@ export async function deleteSection(id: number): Promise<ActionResult> {
   }
   const examIds = (exams.data ?? []).map((a) => a.id);
   if (examIds.length) {
-    const { count, error } = await createAdminClient().from("mark").select("id", { count: "exact", head: true }).in("assessment_id", examIds);
+    const { count, error } = await exam(createAdminClient()).from("mark").select("id", { count: "exact", head: true }).in("assessment_id", examIds);
     if (error) return { ok: false, error: "Could not check this section. Please try again." };
     if ((count ?? 0) > 0) return { ok: false, error: "Marks have been entered for this section, so it cannot be deleted." };
   }

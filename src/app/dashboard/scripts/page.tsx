@@ -1,4 +1,5 @@
 import Link from "@/components/ui/hover-link";
+import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
@@ -19,7 +20,7 @@ export default async function ScriptsPage({ searchParams }: { searchParams: SP }
   const { data: mine } = await supabase.rpc("my_scripts" as never);
   let progress: PaperProgress[] = []; let sessions: { id: number; name: string }[] = []; let sessionId = 0; let staff: { id: number; name: string }[] = [];
   if (confidential && year) {
-    const { data: ses } = await supabase.from("exam_session" as never).select("id, name").eq("academic_year_id", year.id).order("created_at", { ascending: false });
+    const { data: ses } = await exam(supabase).from("exam_session" as never).select("id, name").eq("academic_year_id", year.id).order("created_at", { ascending: false });
     sessions = (ses ?? []) as unknown as { id: number; name: string }[];
     sessionId = Number(one(sp.session)) || sessions[0]?.id || 0;
     const [{ data: pr }, { data: st }] = await Promise.all([

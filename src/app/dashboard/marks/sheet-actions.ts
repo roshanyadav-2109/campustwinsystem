@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 
@@ -33,7 +34,7 @@ export async function marksSheet(input: { sectionId: number; yearId: number; ter
   const ids = l.assessments.map((a) => a.id);
   const marks: { assessment_id: number; student_id: number; marks_obtained: number | null; is_absent: boolean; is_exempt: boolean }[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data } = await l.supabase.from("mark").select("assessment_id, student_id, marks_obtained, is_absent, is_exempt" as "assessment_id, student_id, marks_obtained, is_absent")
+    const { data } = await exam(l.supabase).from("mark").select("assessment_id, student_id, marks_obtained, is_absent, is_exempt" as "assessment_id, student_id, marks_obtained, is_absent")
       .in("assessment_id", ids).order("id").range(from, from + 999);
     const page = (data ?? []) as unknown as typeof marks;
     marks.push(...page);
@@ -100,7 +101,7 @@ export async function importMarksSheet(input: { sectionId: number; yearId: numbe
   let saved = 0;
   const refused: string[] = [];
   for (const [aid, rows] of perAssessment) {
-    const { error } = await l.supabase.from("mark").upsert(rows as never, { onConflict: "assessment_id,student_id" });
+    const { error } = await exam(l.supabase).from("mark").upsert(rows as never, { onConflict: "assessment_id,student_id" });
     const label = cols.find((c) => c.a.id === aid)?.label ?? `exam ${aid}`;
     if (error) refused.push(error.message.includes("locked") ? `${label}: the term is locked` : `${label}: you cannot change these marks`);
     else saved += rows.length;

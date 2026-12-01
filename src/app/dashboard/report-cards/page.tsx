@@ -1,4 +1,5 @@
 import Link from "@/components/ui/hover-link";
+import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getCurrentYear, getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
@@ -24,7 +25,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
   if (session.role === "guardian" || session.role === "student") {
     const kids = session.role === "guardian" ? await getMyChildren() : [];
     const ids = session.role === "guardian" ? kids.map((k) => k.id) : session.studentId ? [session.studentId] : [];
-    const { data } = await supabase.from("report_card" as never).select("id, student_id, term, snapshot, verify_token, published_at")
+    const { data } = await exam(supabase).from("report_card" as never).select("id, student_id, term, snapshot, verify_token, published_at")
       .in("student_id", ids.length ? ids : [0]).eq("status", "published").order("published_at", { ascending: false }).limit(100);
     const cards = ((data ?? []) as unknown as { id: number; student_id: number; term: number; snapshot: Record<string, unknown>; verify_token: string; published_at: string }[]);
     return (
@@ -70,9 +71,9 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
   }
 
   const [termsRes, areasRes, lockRes] = await Promise.all([
-    supabase.from("report_scheme_term" as never).select("term, name").eq("scheme_id", schemeId as unknown as number).order("term"),
-    supabase.from("report_coscholastic_area" as never).select("id, name, grades").eq("scheme_id", schemeId as unknown as number).order("sort"),
-    supabase.from("report_lock" as never).select("term").eq("section_id", section.id).eq("academic_year_id", year.id),
+    exam(supabase).from("report_scheme_term" as never).select("term, name").eq("scheme_id", schemeId as unknown as number).order("term"),
+    exam(supabase).from("report_coscholastic_area" as never).select("id, name, grades").eq("scheme_id", schemeId as unknown as number).order("sort"),
+    exam(supabase).from("report_lock" as never).select("term").eq("section_id", section.id).eq("academic_year_id", year.id),
   ]);
   const terms = ((termsRes.data ?? []) as unknown as { term: number; name: string }[]);
   const termTabs = [...terms, { term: 0, name: "Year-end result" }];
@@ -84,10 +85,10 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
   const ids = ((reportRes.data ?? []) as unknown as { student_id: number }[]).map((r) => r.student_id);
   const inIds = ids.length ? ids : [0];
   const [cardsRes, gradesRes, remarksRes, attRes] = await Promise.all([
-    supabase.from("report_card" as never).select("id, student_id, published_at").eq("section_id", section.id).eq("academic_year_id", year.id).eq("term", t).eq("status", "published"),
-    supabase.from("report_coscholastic_grade" as never).select("student_id, area_id, grade, updated_at").eq("academic_year_id", year.id).eq("term", t === 0 ? -1 : t).in("student_id", inIds).limit(5000),
-    supabase.from("report_remark" as never).select("student_id, remark, result_text, updated_at").eq("academic_year_id", year.id).eq("term", t).in("student_id", inIds),
-    supabase.from("report_attendance" as never).select("student_id, present, working").eq("academic_year_id", year.id).eq("term", t).in("student_id", inIds),
+    exam(supabase).from("report_card" as never).select("id, student_id, published_at").eq("section_id", section.id).eq("academic_year_id", year.id).eq("term", t).eq("status", "published"),
+    exam(supabase).from("report_coscholastic_grade" as never).select("student_id, area_id, grade, updated_at").eq("academic_year_id", year.id).eq("term", t === 0 ? -1 : t).in("student_id", inIds).limit(5000),
+    exam(supabase).from("report_remark" as never).select("student_id, remark, result_text, updated_at").eq("academic_year_id", year.id).eq("term", t).in("student_id", inIds),
+    exam(supabase).from("report_attendance" as never).select("student_id, present, working").eq("academic_year_id", year.id).eq("term", t).in("student_id", inIds),
   ]);
   if (reportRes.error) return (<div className="space-y-4"><PageHeader title="Report cards" />{picker}<EmptyState art="error" title="Could not prepare report cards" hint={reportRes.error.message} /></div>);
   const published = new Map(((cardsRes.data ?? []) as unknown as { id: number; student_id: number; published_at: string }[]).map((c) => [c.student_id, c]));

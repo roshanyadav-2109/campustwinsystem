@@ -1,4 +1,5 @@
 import { guardTab } from "@/lib/access";
+import { exam } from "@/lib/exam-db";
 import { getSession } from "@/lib/session";
 import { isExamsLead } from "@/lib/roles";
 import { PageHeader } from "@/components/ui/page-header";
@@ -13,9 +14,9 @@ export default async function EvaluationPage() {
   const session = await getSession();
   const supabase = await createClient();
   const [s, c, g, p, r] = await Promise.all([
-    supabase.from("eval_scheme" as never).select("id, name, pass_percent, ese_min_percent, grace_per_course, grace_total, supp_max_point").order("name"),
-    supabase.from("eval_component" as never).select("id, scheme_id, part, name, rule, best_n, weight").order("part"),
-    supabase.from("eval_grade" as never).select("scheme_id, min_percent, grade, point").order("min_percent", { ascending: false }),
+    exam(supabase).from("eval_scheme" as never).select("id, name, pass_percent, ese_min_percent, grace_per_course, grace_total, supp_max_point").order("name"),
+    exam(supabase).from("eval_component" as never).select("id, scheme_id, part, name, rule, best_n, weight").order("part"),
+    exam(supabase).from("eval_grade" as never).select("scheme_id, min_percent, grade, point").order("min_percent", { ascending: false }),
     supabase.from("programme" as never).select("id, code, name, eval_scheme_id").order("code"),
     supabase.from("school").select("reval_fee, retotal_fee, reval_window_days, cgpa_pct_multiplier, cgpa_pct_offset, allow_own_teacher_evaluation, photocopy_fee" as "id").eq("id", session?.schoolId ?? 0).maybeSingle(),
   ]);

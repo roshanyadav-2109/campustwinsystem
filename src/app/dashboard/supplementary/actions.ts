@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { isExams } from "@/lib/roles";
@@ -27,9 +28,9 @@ export async function createSupplementary(input: { semesterId: number; name: str
     : await supabase.from("semester" as never).select("academic_year_id, kind").eq("id", input.semesterId).maybeSingle();
   const semRow = sem as unknown as { academic_year_id: number; kind: string } | null;
   if (!semRow) return { ok: false, error: allSems ? "No current semester is set." : "Choose the semester." };
-  const { data: t } = await supabase.from("assessment_type").select("id").eq("code", "annual").maybeSingle();
+  const { data: t } = await exam(supabase).from("assessment_type").select("id").eq("code", "annual").maybeSingle();
   if (!t) return { ok: false, error: "The end-semester exam type is missing (Settings, Exams)." };
-  const { data, error } = await supabase.from("exam_session" as never).insert({
+  const { data, error } = await exam(supabase).from("exam_session" as never).insert({
     academic_year_id: year.id, paper_max: input.paperMax?.trim() ? Number(input.paperMax) : 100, name, term: semRow.kind === "even" ? 2 : 1, assessment_type_id: t.id, kind: input.kind === "improvement" ? "improvement" : "supplementary",
     for_semester_id: allSems ? null : input.semesterId, fee_per_course: input.fee.trim() ? Number(input.fee) : null, registration_closes: input.closes || null,
   } as never).select("id").single();

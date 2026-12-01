@@ -1,4 +1,5 @@
 import Link from "@/components/ui/hover-link";
+import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getCurrentYear, getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
@@ -24,7 +25,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
   const supabase = await createClient();
   const verifyBase = `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
 
-  const { data: sData } = await supabase.from("exam_session" as never)
+  const { data: sData } = await exam(supabase).from("exam_session" as never)
     .select("id, name, term, assessment_type_id, instructions, withhold_fee_dues, published_at, kind, needs_registration, exam_fee, registration_closes").eq("academic_year_id", year.id).order("created_at");
   const sessions = (sData ?? []) as unknown as (SessionView & { needs_registration: boolean; exam_fee: number | null; registration_closes: string | null })[];
 
@@ -61,7 +62,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
   // ---------- staff ----------
   const scope = await getStaffScope();
   const [{ data: types }, { data: subjects }, { data: cs }] = await Promise.all([
-    supabase.from("assessment_type").select("id, name, is_numeric").order("name"),
+    exam(supabase).from("assessment_type").select("id, name, is_numeric").order("name"),
     supabase.from("subject").select("id, name").order("name"),
     supabase.from("class_subject").select("class_id, subject_id").limit(5000),
   ]);
@@ -73,7 +74,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
   const cur = sessions.find((s) => s.id === sessionId) ?? null;
   // attendance shortage rule (colleges): read on its own so the page still loads if the column is not there yet
   const { data: shortRow } = cur && cur.kind === "regular" && session.school.higherEd && isExams(session)
-    ? await supabase.from("exam_session" as never).select("shortage_rule").eq("id", cur.id).maybeSingle()
+    ? await exam(supabase).from("exam_session" as never).select("shortage_rule").eq("id", cur.id).maybeSingle()
     : { data: null };
   const shortRule = (shortRow as unknown as { shortage_rule?: "withhold" | "allow" | "approve" } | null)?.shortage_rule;
   const printable = scope.isAdmin

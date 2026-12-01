@@ -1,4 +1,5 @@
 import { guardTab } from "@/lib/access";
+import { exam } from "@/lib/exam-db";
 import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear } from "@/lib/session";
@@ -22,7 +23,7 @@ async function loadAssessments(supabase: Awaited<ReturnType<typeof createClient>
   const PAGE = 1000;
   const out: AssessRow[] = [];
   for (let from = 0; ; from += PAGE) {
-    const { data } = await supabase
+    const { data } = await exam(supabase)
       .from("assessment")
       .select("id, name, term, assessed_on, max_marks, section_id, subject_id, mark(count)")
       .eq("academic_year_id", yearId)

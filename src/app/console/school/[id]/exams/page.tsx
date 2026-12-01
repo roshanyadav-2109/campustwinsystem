@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { exam } from "@/lib/exam-db";
 import { loadSchool, sectionClassMaps, currentYear, assessmentStats } from "@/lib/console/tenant";
 import { ConsoleTable, SearchForm, Pager, Pill, Kpi, ZoneHeader, type Col, kpiStrip, SessionTag } from "@/components/console/table";
 import { Section, EmptyState } from "@/components/console/ui";
@@ -30,7 +31,7 @@ export default async function ExamsZone({ params, searchParams }: { params: Prom
     );
   }
 
-  let query = admin.from("assessment").select("id, name, section_id, subject_id, max_marks, assessed_on, is_published", { count: "exact" }).eq("school_id", s.id).eq("academic_year_id", year.id);
+  let query = exam(admin).from("assessment").select("id, name, section_id, subject_id, max_marks, assessed_on, is_published", { count: "exact" }).eq("school_id", s.id).eq("academic_year_id", year.id);
   if (safe) query = query.ilike("name", `%${safe}%`);
   const [{ data, count }, { data: subjects }, maps, stats] = await Promise.all([
     query.order("assessed_on", { ascending: false }).order("id").range((page - 1) * SIZE, page * SIZE - 1),

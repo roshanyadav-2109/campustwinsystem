@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentYear, getSession } from "@/lib/session";
@@ -32,7 +33,7 @@ async function examRows(supabase: Awaited<ReturnType<typeof createClient>>, clas
   if (secErr) return { error: secErr.message } as const;
   const sectionIds = (sections ?? []).map((s) => s.id);
   if (!sectionIds.length) return { ids: [] as number[] } as const;
-  const { data, error } = await supabase
+  const { data, error } = await exam(supabase)
     .from("assessment")
     .select("id")
     .eq("academic_year_id", yearId)
@@ -105,7 +106,7 @@ export async function updateExam(input: {
 
   // Lowering the maximum below a mark already entered would make that mark impossible.
   if (input.max !== null) {
-    const { count: over, error: overErr } = await createAdminClient()
+    const { count: over, error: overErr } = await exam(createAdminClient())
       .from("mark")
       .select("id", { count: "exact", head: true })
       .in("assessment_id", found.ids)
@@ -119,7 +120,7 @@ export async function updateExam(input: {
   const patch: { name: string; assessed_on?: string; max_marks?: number } = { name };
   if (input.date !== null) patch.assessed_on = input.date;
   if (input.max !== null) patch.max_marks = input.max;
-  const { error } = await supabase
+  const { error } = await exam(supabase)
     .from("assessment")
     .update(patch)
     .in("id", found.ids);
@@ -139,7 +140,7 @@ export async function deleteExam(input: { classId: number; name: string }): Prom
   if ("error" in found) return { ok: false, error: `Could not find the exam: ${found.error}` };
   if (!found.ids.length) return { ok: false, error: "This exam was already deleted. Please reload the page." };
 
-  const { count, error: countErr } = await createAdminClient()
+  const { count, error: countErr } = await exam(createAdminClient())
     .from("mark")
     .select("id", { count: "exact", head: true })
     .in("assessment_id", found.ids);
@@ -148,7 +149,7 @@ export async function deleteExam(input: { classId: number; name: string }): Prom
     return { ok: false, error: `Marks have already been entered for this exam (${count}), so it cannot be deleted. You can still rename it or change its date.` };
   }
 
-  const { error } = await supabase.from("assessment").delete().in("id", found.ids);
+  const { error } = await exam(supabase).from("assessment").delete().in("id", found.ids);
   if (error) return { ok: false, error: `Could not delete: ${error.message}` };
   refresh();
   return { ok: true };

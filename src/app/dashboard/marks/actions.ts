@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 
@@ -19,7 +20,7 @@ export async function saveMarks(input: {
     is_exempt: !!e.exempt,
     entered_by: session?.staffId ?? null,
   }));
-  const { error } = await supabase.from("mark").upsert(rows as never, { onConflict: "assessment_id,student_id" });
+  const { error } = await exam(supabase).from("mark").upsert(rows as never, { onConflict: "assessment_id,student_id" });
   if (error) return { ok: false, error: error.message.includes("locked") ? "These marks are locked for report cards. Ask the office to unlock the term." : error.message };
   revalidatePath("/dashboard/marks");
   revalidatePath("/dashboard/progress");
@@ -45,7 +46,7 @@ export async function createClassExam(input: {
 // parents can see the marks; until then they stay a staff-only draft.
 export async function releaseAssessment(assessmentId: number, publish: boolean) {
   const supabase = await createClient();
-  const { error } = await supabase
+  const { error } = await exam(supabase)
     .from("assessment")
     .update({ is_published: publish, published_at: publish ? new Date().toISOString() : null })
     .eq("id", assessmentId);

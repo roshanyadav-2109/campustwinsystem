@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { isExams } from "@/lib/roles";
@@ -17,7 +18,7 @@ export async function saveExamRegistration(sessionId: number, on: boolean, fee: 
   if (fee.trim() && !/^\d{1,6}(\.\d{1,2})?$/.test(fee.trim())) return { ok: false, error: "The exam fee is an amount in rupees." };
   if (closes && !/^\d{4}-\d{2}-\d{2}$/.test(closes)) return { ok: false, error: "Check the closing date." };
   const supabase = await createClient();
-  const { error } = await supabase.from("exam_session" as never).update({ needs_registration: on, exam_fee: fee.trim() ? Number(fee) : null, registration_closes: closes || null } as never)
+  const { error } = await exam(supabase).from("exam_session" as never).update({ needs_registration: on, exam_fee: fee.trim() ? Number(fee) : null, registration_closes: closes || null } as never)
     .eq("id", sessionId).eq("kind", "regular");
   if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/exam-timetable");

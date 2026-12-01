@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { exam } from "@/lib/exam-db";
 
 export type ReportMark = { subject_name: string; assessment_name: string; percent: number; delta: number | null; prev_percent: number | null; band: string | null };
 export type StudentReport = {
@@ -26,7 +27,7 @@ export async function getYearBounds(yearId: number) {
 // Distinct exams that have marks in a section this year (for the exam picker).
 export async function getSectionExamNames(sectionId: number, yearId: number) {
   const supabase = await createClient();
-  const { data } = await supabase.from("v_mark_detail")
+  const { data } = await exam(supabase).from("v_mark_detail")
     .select("assessment_name, assessed_on")
     .eq("section_id", sectionId).eq("academic_year_id", yearId)
     .order("assessed_on", { ascending: true });
@@ -41,7 +42,7 @@ export async function getStudentReport(studentId: number, start: string, end: st
   const supabase = await createClient();
   const [{ data: student }, { data: marks }, { data: att }, { data: notices }] = await Promise.all([
     supabase.from("student").select("full_name, admission_no").eq("id", studentId).single(),
-    supabase.from("v_student_subject_trend")
+    exam(supabase).from("v_student_subject_trend")
       .select("subject_name, assessment_name, percent, delta, prev_percent, band")
       .eq("student_id", studentId).gte("assessed_on", start).lte("assessed_on", end)
       .order("assessed_on"),
@@ -70,7 +71,7 @@ export async function getStudentExamReport(studentId: number, yearId: number, ex
   const supabase = await createClient();
   const [{ data: student }, { data: marks }] = await Promise.all([
     supabase.from("student").select("full_name, admission_no").eq("id", studentId).single(),
-    supabase.from("v_student_subject_trend")
+    exam(supabase).from("v_student_subject_trend")
       .select("subject_name, assessment_name, percent, delta, prev_percent, band")
       .eq("student_id", studentId).eq("academic_year_id", yearId).eq("assessment_name", examName)
       .order("subject_name"),
@@ -117,7 +118,7 @@ export async function getClassReport(sectionId: number, yearId: number, start: s
   const supabase = await createClient();
   const [marks, att, { data: roster }] = await Promise.all([
     fetchAll<{ student_id: number | null; percent: number | null }>((from, to, withCount) =>
-      supabase.from("v_mark_detail").select("student_id, percent", withCount ? { count: "exact" } : undefined)
+      exam(supabase).from("v_mark_detail").select("student_id, percent", withCount ? { count: "exact" } : undefined)
         .eq("section_id", sectionId).eq("academic_year_id", yearId)
         .gte("assessed_on", start).lte("assessed_on", end)
         .order("mark_id").range(from, to)),
@@ -133,7 +134,7 @@ export async function getClassExamReport(sectionId: number, yearId: number, exam
   const supabase = await createClient();
   const [marks, { data: roster }] = await Promise.all([
     fetchAll<{ student_id: number | null; percent: number | null }>((from, to, withCount) =>
-      supabase.from("v_mark_detail").select("student_id, percent", withCount ? { count: "exact" } : undefined)
+      exam(supabase).from("v_mark_detail").select("student_id, percent", withCount ? { count: "exact" } : undefined)
         .eq("section_id", sectionId).eq("academic_year_id", yearId).eq("assessment_name", examName)
         .order("mark_id").range(from, to)),
     supabase.from("student_enrollment").select("roll_no, student:student_id(id, full_name)")
@@ -185,7 +186,7 @@ export type SchoolReportPeriod =
 export async function getSchoolExamNames(yearId: number) {
   const supabase = await createClient();
   const rows = await fetchAll<{ name: string }>((from, to, withCount) =>
-    supabase.from("assessment").select("name", withCount ? { count: "exact" } : undefined)
+    exam(supabase).from("assessment").select("name", withCount ? { count: "exact" } : undefined)
       .eq("academic_year_id", yearId).order("assessed_on").order("id").range(from, to));
   return [...new Set(rows.map((r) => r.name).filter(Boolean))];
 }
@@ -213,7 +214,7 @@ export async function getSchoolReport(yearId: number, sections: SchoolSectionRef
       return avg;
     }
     const rows = await fetchAll<{ id: number; student_id: number; marks_obtained: number | null; assessment: unknown }>((from, to, withCount) => {
-      const q = supabase.from("mark")
+      const q = exam(supabase).from("mark")
         .select("id, student_id, marks_obtained, assessment!inner(max_marks)", withCount ? { count: "exact" } : undefined)
         .eq("assessment.academic_year_id", yearId).not("marks_obtained", "is", null);
       const f = period.kind === "exam"
@@ -313,7 +314,7 @@ export async function getClassReportCards(
 
   type Mark = ReportMark & { student_id: number };
   const marksP = fetchAll<Mark>((from, to, withCount) => {
-    const q = supabase.from("v_student_subject_trend")
+    const q = exam(supabase).from("v_student_subject_trend")
       .select("student_id, subject_name, assessment_name, percent, delta, prev_percent, band", withCount ? { count: "exact" } : undefined)
       .in("student_id", ids);
     const f = period.kind === "exam"

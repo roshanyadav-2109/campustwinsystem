@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { exam } from "@/lib/exam-db";
 import { untyped } from "@/lib/data/schedule";
 
 // approval (0252, schools): draft -> submitted (waiting for the principal) -> released; "returned" sends it back with a note.
@@ -9,7 +10,7 @@ type AssessmentRow = { id: number; name: string; max_marks: number; assessed_on:
 
 export async function getAssessments(sectionId: number, subjectId: number, yearId: number): Promise<AssessmentOpt[]> {
   const db = await untyped();
-  const { data } = await db
+  const { data } = await exam(db)
     .from("assessment")
     .select("id, name, max_marks, assessed_on, is_published, approval, approval_note, assessment_type:assessment_type_id(code)")
     .eq("section_id", sectionId)
@@ -26,7 +27,7 @@ export async function getAssessments(sectionId: number, subjectId: number, yearI
 
 export async function getAssessmentMarks(assessmentId: number) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data } = await exam(supabase)
     .from("mark")
     .select("student_id, marks_obtained, is_absent, is_exempt" as "student_id, marks_obtained, is_absent")
     .eq("assessment_id", assessmentId);

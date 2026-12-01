@@ -1,4 +1,5 @@
 import Link from "@/components/ui/hover-link";
+import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { isExams, isExamsLead } from "@/lib/roles";
@@ -18,23 +19,23 @@ export default async function SeatingPage({ searchParams }: { searchParams: SP }
   if (!session || !isExams(session) || !year) return <EmptyState art="no-results" title="For the exam cell" />;
   const supabase = await createClient();
   const [{ data: rooms }, { data: ses }] = await Promise.all([
-    supabase.from("exam_room" as never).select("id, name, capacity, active, special").order("sort").order("name"),
-    supabase.from("exam_session" as never).select("id, name").eq("academic_year_id", year.id).order("created_at", { ascending: false }),
+    exam(supabase).from("exam_room" as never).select("id, name, capacity, active, special").order("sort").order("name"),
+    exam(supabase).from("exam_session" as never).select("id, name").eq("academic_year_id", year.id).order("created_at", { ascending: false }),
   ]);
   const sessions = (ses ?? []) as unknown as { id: number; name: string }[];
   const sessionId = Number(one(sp.session)) || sessions[0]?.id || 0;
-  const { data: duties } = sessionId ? await supabase.from("exam_duty" as never).select("id, exam_date, starts_at, role, room:room_id(name), staff:staff_id(id, full_name)").eq("session_id", sessionId).order("exam_date").order("starts_at").limit(2000) : { data: [] };
+  const { data: duties } = sessionId ? await supabase.from("exam_duty" as never).select("id, exam_date, starts_at, role, room:exam_room!room_id(name), staff:staff_id(id, full_name)").eq("session_id", sessionId).order("exam_date").order("starts_at").limit(2000) : { data: [] };
   const [{ data: teachers }, { data: acc }, { data: rates }] = await Promise.all([
     supabase.from("staff").select("id, full_name").in("role", ["subject_teacher", "class_teacher"]).order("full_name"),
     supabase.from("exam_accommodation" as never).select("id, session_id, scribe, scribe_name, extra_minutes, note, student:student_id(full_name, admission_no)").or(sessionId ? `session_id.is.null,session_id.eq.${sessionId}` : "session_id.is.null").limit(500),
-    supabase.from("exam_rate" as never).select("kind, amount, session_id"),
+    exam(supabase).from("exam_rate" as never).select("kind, amount, session_id"),
   ]);
   const { data: leaveClash } = sessionId ? await supabase.rpc("duties_on_leave" as never, { p_session: sessionId } as never) : { data: [] };
   const rr = (rates ?? []) as unknown as { kind: string; amount: number; session_id: number | null }[];
   const rateOf = (k: string) => Number(rr.find((x) => x.kind === k && x.session_id == null)?.amount ?? 0);
   const own = rr.filter((x) => x.session_id != null && x.session_id === sessionId);
   const examRates = own.length ? Object.fromEntries(own.map((x) => [x.kind, Number(x.amount)])) : null;
-  const { count: seated } = sessionId ? await supabase.from("exam_seat" as never).select("id", { count: "exact", head: true }).eq("session_id", sessionId) : { count: 0 };
+  const { count: seated } = sessionId ? await exam(supabase).from("exam_seat" as never).select("id", { count: "exact", head: true }).eq("session_id", sessionId) : { count: 0 };
   return (
     <div className="space-y-4">
       <PageHeader title="Seating and invigilation" description="Exam rooms, who sits where for each paper, and who invigilates. Plans are made per exam; re-plan after adding papers or candidates." />
