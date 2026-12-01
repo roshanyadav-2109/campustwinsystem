@@ -9,7 +9,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
     { href: "/settings/branding", label: "Branding and year" },
     { href: "/settings/locations", label: "Locations" },
     { href: "/settings/roles", label: "Roles" },
-    ...(head ? [{ href: "/settings/billing", label: "Billing" }, { href: "/settings/payments", label: "Salary payments" }, { href: "/settings/access-log", label: "Access log" }, { href: "/settings/data-protection", label: "Data protection" }, { href: "/settings/directory", label: "Directory sync" }, { href: "/settings/meetings", label: "Interview calendar" }, { href: "/settings/developer", label: "Developer" }] : []),
+    ...(head ? [{ href: "/settings/billing", label: "Billing" }, { href: "/settings/payments", label: "Salary payments" }, { href: "/settings/access-log", label: "Access log" }, { href: "/settings/data-protection", label: "Data protection" }, { href: "/settings/directory", label: "Directory sync" }, { href: "/settings/meetings", label: "Interview calendar" }, { href: "/settings/developer", label: "Developer" }, { href: "/settings/linked", label: "Linked products" }] : []),
   ];
   return (
     <div>

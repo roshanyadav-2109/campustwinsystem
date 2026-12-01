@@ -18,6 +18,7 @@ import { SCHOOL } from "@/lib/school";
 import { ManageIcon } from "@/components/icons";
 import { SignOutModal } from "@/components/dashboards/profile-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { ProductSwitcher } from "@/components/product-switcher";
 
 // The standard three-line menu button, drawn plainly rather than from the illustrated set.
 function HamburgerIcon() {
@@ -301,6 +302,7 @@ export function AppShell({
           )}
           <div className="ml-auto flex items-center gap-2">
             {role === "guardian" && isDashboard && <LocaleSwitcher />}
+            {isStaffRole && <ProductSwitcher />}
             <Link href="/dashboard/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} title="Notifications"
               className="relative rounded-sm p-1.5 text-ink-700 hover:bg-panel">
               <BellIcon />

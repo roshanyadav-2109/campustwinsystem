@@ -141,6 +141,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/settings/import", labelKey: "settings.dataImport", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator", "finance_head", "librarian", "transport_head", "exams_head", "exams_deputy"] },
   { href: "/dashboard/settings/parent-codes", labelKey: "settings.parentCodes", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
   { href: "/dashboard/settings/developer", labelKey: "settings.developer", roles: ["principal"], group: "settings", menu: false, types: ["erp_coordinator", "head"] },
+  // links with the institution's other Eternity products (LINK-A 0563)
+  { href: "/dashboard/settings/linked", labelKey: "settings.linked", roles: ["principal"], group: "settings", menu: false, types: ["erp_coordinator", "head"] },
 
   // Opened from elsewhere, not listed in the menu.
   { href: "/dashboard/notifications", labelKey: "nav.notifications", roles: [...ALL, "support"], group: "home", menu: false },

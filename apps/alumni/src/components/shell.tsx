@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProductSwitcher } from "@/components/product-switcher";
 import type { Ctx } from "@/lib/context";
 import { NavLink } from "@/components/nav-link";
 import { Icon } from "@/components/icons";
@@ -59,6 +60,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           ) : (
             <span className="truncate text-[13px] text-white/80">{ctx.org.name}</span>
           )}
+          <ProductSwitcher current="alumni" currentOrg={ctx.org.id} />
           <details className="relative">
             <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10">
               <span className="max-w-[180px] truncate">{ctx.email ?? "Account"}</span>

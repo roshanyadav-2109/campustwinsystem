@@ -584,6 +584,7 @@ const en = {
     dataImport: "Data import",
     parentCodes: "Parent sign-up codes",
     developer: "API and webhooks",
+    linked: "Linked products",
   },
   todo: {
     title: "Today's work",

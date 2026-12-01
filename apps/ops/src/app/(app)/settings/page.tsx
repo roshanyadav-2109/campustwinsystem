@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getOpsCtx, AREAS, AREA_LABEL } from "@/lib/context";
 import { PageHeader, Section, Status, btnGhost } from "@/components/ui";
@@ -15,7 +16,9 @@ export default async function Settings() {
   const canEdit = !ctx.readOnly;
   return (
     <>
-      <PageHeader title="Settings" sub="Operations areas this institution uses. Every change is recorded under Activity." />
+      <PageHeader title="Settings" sub="Operations areas this institution uses. Every change is recorded under Activity.">
+        <Link href="/settings/linked" className={btnGhost}>Linked products</Link>
+      </PageHeader>
       <Section flush title="Areas" desc="Hostel, transport and library are CampusTwin modules of your plan: switching one off here also hides it in CampusTwin for staff, students and families. To add one, ask Eternity.">
         <ul className="divide-y divide-cx-line">
           {AREAS.map((a) => {
