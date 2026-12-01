@@ -49,7 +49,7 @@ async function scheduled(_event: unknown, env: Env): Promise<void> {
   if (now.getUTCHours() === 21 && now.getUTCMinutes() < 5) {
     const due = await callDesk(env, { op: "raw_due" }).catch(() => null);
     const rows: { id: number; raw_key: string }[] = due?.json?.rows ?? [];
-    const keys = rows.map((r) => r.raw_key).filter((k) => /^mail/raw/[0-9]{4}-[0-9]{2}/[0-9a-f-]{36}.eml$/.test(k));
+    const keys = rows.map((r) => r.raw_key).filter((k) => /^mail\/raw\/[0-9]{4}-[0-9]{2}\/[0-9a-f-]{36}\.eml$/.test(k));
     if (keys.length) {
       await env.MAIL_R2.delete(keys);
       await callDesk(env, { op: "raw_done", ids: rows.map((r) => r.id) }).catch(() => null);
