@@ -5,6 +5,7 @@ import { ActBtn } from "@/lib/library/buttons";
 import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
+import Link from "next/link";
 import { visitorIn, visitorOut } from "./actions";
 
 export const metadata = { title: "Front desk" };
@@ -56,7 +57,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
               <tr key={v.id}>
                 <td className={td}><span className="font-medium text-cx-text">{v.name}</span> <span className="text-[12.5px] text-cx-muted">{[v.phone, v.vehicle].filter(Boolean).join(" · ")}</span></td>
                 <td className={td}>{[v.purpose, v.meeting ? `to meet ${v.meeting}` : null].filter(Boolean).join(", ") || "—"}</td>
-                <td className={td}>{v.badge_no ?? "—"}</td>
+                <td className={td}>{v.badge_no ?? "—"}{!v.out_at && <Link href={`/front-desk/badge/${v.id}`} className="ml-2 text-[12.5px] text-cx-link hover:underline">Print</Link>}</td>
                 <td className={td}>{v.in_at < t0 ? new Date(v.in_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) + " " : ""}{fmtTime(v.in_at)}</td>
                 <td className={td}>{v.out_at ? fmtTime(v.out_at) : <span className="text-cx-muted">inside</span>}</td>
                 <td className={`${td} text-right`}>{s.canAct && !v.out_at && <ActBtn action={visitorOut} fields={{ id: v.id }} label="Sign out" />}</td>

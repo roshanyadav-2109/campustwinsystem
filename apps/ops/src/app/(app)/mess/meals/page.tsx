@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CameraSubmit } from "@/components/camera-scan";
 import { messScope, MEALS, MEAL_LABEL, DIET_LABEL, AVOID_LABEL, SERVICE_LABEL, mealNow, rupees, type Meal } from "@/lib/mess/data";
 import { addDays, fmtShort, todayIST } from "@/lib/format";
 import { PageHeader, Section, Empty, inputCls, inputBase, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
@@ -67,6 +68,7 @@ export default async function Meals({ searchParams }: { searchParams: Promise<{ 
               <ActionForm action={scan} reset>
                 <Hidden name="mess" value={s.mess.unit_id} /><Hidden name="meal" value={meal} />
                 <input name="code" autoFocus autoComplete="off" placeholder="Scan or type" aria-label="ID card or admission number" className={inputCls} />
+                <CameraSubmit field="code" label="Scan cards with the camera" />
               </ActionForm>
             </Section>
           )}

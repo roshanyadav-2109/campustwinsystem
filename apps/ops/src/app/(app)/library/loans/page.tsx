@@ -51,7 +51,11 @@ export default async function LibraryLoans({ searchParams }: { searchParams: Pro
                   )}
                   {s.canAct && view === "fines" && (
                     <span className="inline-flex flex-wrap justify-end gap-1.5">
-                      <ActBtn action={settleFine} fields={{ issue: l.id, act: "paid" }} label="Paid" />
+                      <ActionForm action={settleFine} className="inline-flex gap-1">
+                        <input type="hidden" name="issue" value={l.id} /><input type="hidden" name="act" value="paid" />
+                        <input name="amount" inputMode="decimal" required placeholder="₹ received" aria-label="Amount received" className={`${inputCls} !w-28`} />
+                        <Submit className={btnGhost}>Paid</Submit>
+                      </ActionForm>
                       {canWaive && (
                         <ActionForm action={settleFine} className="inline-flex gap-1">
                           <input type="hidden" name="issue" value={l.id} /><input type="hidden" name="act" value="waived" />

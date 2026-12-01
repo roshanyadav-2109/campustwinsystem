@@ -7,11 +7,15 @@ type Item = { id: number; title: string; body: string | null; link: string | nul
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 const when = (ts: string) => new Date(ts).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 
+const OPS_PATH = /^\/(hostel|mess|transport|library|gate|front-desk|inventory|facilities|maintenance|assets|units)(\/|\?|#|$)/;
+
 // Where a notice opens: an Operations page ("https://ops..." or "/ops/..." is kept here), anything else on CampusTwin.
 function target(link: string | null, slug: string): string | null {
   if (!link) return null;
   if (/^https:\/\/[a-z0-9.-]+\.campustwin\.org\//.test(link)) return link;
   if (link.startsWith("/ops/")) return link.slice(4);
+  // bare Operations paths stored by the Ops functions (CampusTwin's inbox sends these to ops.campustwin.org too)
+  if (OPS_PATH.test(link)) return link;
   if (link.startsWith("/") && !link.startsWith("//")) return `https://${slug}.${BASE}${link}`;
   return null;
 }

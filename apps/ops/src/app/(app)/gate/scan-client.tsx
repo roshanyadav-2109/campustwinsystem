@@ -2,6 +2,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { inputCls, labelCls } from "@/components/ui";
+import { CameraScan } from "@/components/camera-scan";
 import { gateScan, type ScanResult } from "./actions";
 
 // Gate scan: a QR / barcode reader types the code and presses Enter. Students' ID card QR (or admission number), staff
@@ -13,11 +14,16 @@ export function ScanClient({ unit, school }: { unit: number; school: boolean }) 
   const [att, setAtt] = useState(true);
   const [res, setRes] = useState<ScanResult | null>(null);
   const [pending, start] = useTransition();
-  const go = (code: string) => start(async () => {
+  // a typed admission number is a hand entry: the database asks for a reason (0422, D-H2)
+  const [ask, setAsk] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const go = (code: string, why?: string) => start(async () => {
     if (!code.trim()) return;
-    const r = await gateScan(unit, code, dir, school && att);
+    const r = await gateScan(unit, code, dir, school && att, why);
     setRes(r);
-    if (ref.current) { ref.current.value = ""; ref.current.focus(); }
+    setAsk(r.need_reason ? code : null);
+    if (!r.need_reason) setReason("");
+    if (ref.current) { ref.current.value = ""; if (!r.need_reason) ref.current.focus(); }
     router.refresh();
   });
   const btn = (d: "in" | "out", label: string) => (
@@ -36,6 +42,14 @@ export function ScanClient({ unit, school }: { unit: number; school: boolean }) 
         <input id="gate-code" ref={ref} autoFocus autoComplete="off" disabled={pending} className={`${inputCls} h-12 text-[17px]`}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); go((e.target as HTMLInputElement).value); } }} />
       </div>
+      <CameraScan onCode={(c) => go(c)} label="Scan cards with the camera" />
+      {ask && (
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (reason.trim().length >= 3) go(ask, reason.trim()); }}>
+          <div className="min-w-56 flex-1"><label className={labelCls} htmlFor="gate-why">Why was the card not scanned?</label>
+            <input id="gate-why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={150} autoFocus className={inputCls} placeholder="Card left at home" /></div>
+          <button className="h-10 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[14px]" disabled={pending || reason.trim().length < 3}>Write it down</button>
+        </form>
+      )}
       {res && (
         <div role="status" className={`rounded-md border-2 p-3 ${tone}`}>
           {res.name && <p className="text-[17px] font-semibold text-cx-text">{res.name}{res.detail ? <span className="ml-2 text-[13.5px] font-normal text-cx-muted">{res.detail}</span> : null}</p>}

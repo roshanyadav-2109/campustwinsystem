@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useRef, useState, useTransition } from "react";
+import { CameraScan } from "@/components/camera-scan";
 import { useRouter } from "next/navigation";
 import { btnGhost, btnPrimary, inputCls, labelCls } from "@/components/ui";
 import { findMembers, issueBook, memberState, returnByCode, scanCode, type Member, type MemberState } from "../actions";
@@ -82,6 +83,7 @@ export function DeskClient({ branch, canAct }: { branch: number; canAct: boolean
             <div className="max-w-md">
               <label className={labelCls} htmlFor="member">Member: scan the ID card, or type a name or admission number and press Enter</label>
               <input id="member" ref={memberRef} autoFocus autoComplete="off" disabled={pending} onKeyDown={onMemberKey} className={inputCls} />
+              <CameraScan onCode={onMemberEnter} label="Scan the card with the camera" barcodes className="mt-2" />
               {results.length > 0 && (
                 <ul className="mt-2 divide-y divide-cx-line rounded-md border border-cx-line">
                   {results.map((m) => (
@@ -110,7 +112,8 @@ export function DeskClient({ branch, canAct }: { branch: number; canAct: boolean
               )}
               <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                 <div><label className={labelCls} htmlFor="copy">Scan the copy (or type the accession number)</label>
-                  <input id="copy" ref={copyRef} autoComplete="off" disabled={pending} onKeyDown={onCopyKey} className={inputCls} /></div>
+                  <input id="copy" ref={copyRef} autoComplete="off" disabled={pending} onKeyDown={onCopyKey} className={inputCls} />
+                  <CameraScan onCode={onCopyEnter} label="Camera" barcodes className="mt-1.5" /></div>
                 <div><label className={labelCls} htmlFor="note">Note (optional)</label><input id="note" ref={noteRef} maxLength={300} className={inputCls} /></div>
                 <div className="flex items-end"><button type="button" disabled={pending} className={btnPrimary} onClick={() => onCopyEnter(copyRef.current?.value ?? "")}>Lend</button></div>
               </div>
@@ -122,6 +125,7 @@ export function DeskClient({ branch, canAct }: { branch: number; canAct: boolean
         <div className="max-w-md">
           <label className={labelCls} htmlFor="ret">Scan the copy coming back</label>
           <input id="ret" ref={copyRef} autoFocus autoComplete="off" disabled={pending} onKeyDown={onCopyKey} className={inputCls} />
+          <CameraScan onCode={onCopyEnter} label="Scan with the camera" barcodes className="mt-2" />
           <p className="mt-1 text-[12.5px] text-cx-muted">Books without a barcode or tag are taken back from the member&apos;s loan under Loans and fines.</p>
         </div>
       )}

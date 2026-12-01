@@ -90,7 +90,10 @@ export async function renewLoan(_: ActionResult, f: FormData): Promise<ActionRes
 export async function settleFine(_: ActionResult, f: FormData): Promise<ActionResult> {
   const act = str(f, "act");
   if (act === "waived" && !str(f, "note")) return { error: "Write why the fine is waived." };
-  return call("ops_lib_fine", { p_issue: id(f, "issue"), p_action: act, p_note: str(f, "note") || null }, act === "waived" ? "Fine waived." : "Fine marked paid.", "Could not save.");
+  // 0422 (D-H4): "paid" carries the amount received (the full fine); the database refuses one's own fine
+  const amount = act === "paid" ? Number(str(f, "amount").replace(/[₹,\s]/g, "")) : null;
+  if (act === "paid" && !(amount !== null && Number.isFinite(amount) && amount > 0)) return { error: "Enter the amount received." };
+  return call("ops_lib_fine", { p_issue: id(f, "issue"), p_action: act, p_note: str(f, "note") || null, p_amount: amount }, act === "waived" ? "Fine waived." : "Fine marked paid.", "Could not save.");
 }
 export async function holdAction(_: ActionResult, f: FormData): Promise<ActionResult> {
   const act = str(f, "act");

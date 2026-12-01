@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { Submit } from "@/components/action-form";
+import { CameraSubmit } from "@/components/camera-scan";
 import { Status, btnPrimary, inputBase, labelCls } from "@/components/ui";
 import type { VerifyResult } from "../actions";
 
@@ -25,6 +26,7 @@ export function VerifyPass({ action, buses, bus }: { action: Action; buses: { id
             </select></div>
         )}
         <Submit className={btnPrimary}>Check</Submit>
+        <div className="basis-full"><CameraSubmit field="code" label="Scan the pass with the camera" /></div>
       </form>
       {state?.error && <p role="alert" className="mt-2 text-[13px] text-cx-bad">{state.error}</p>}
       {r && (

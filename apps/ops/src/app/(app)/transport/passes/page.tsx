@@ -6,6 +6,7 @@ import { requireDesk, fleet } from "@/lib/transport/data";
 import { issuePasses, revokePass, verifyPass } from "../actions";
 import { Btn } from "../_ui/forms";
 import { VerifyPass } from "../_ui/verify";
+import { qrSvg } from "@/lib/qr";
 
 export const metadata = { title: "Bus passes" };
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -43,7 +44,11 @@ export default async function PassesPage({ searchParams }: { searchParams: SP })
               <p className="mt-1 text-[14px] font-semibold text-cx-text">{x.student_name}</p>
               <p className="text-cx-text-2">{x.admission_no} {x.class_label && `· ${x.class_label}`}</p>
               <p className="text-cx-text-2">{x.route_code} · {x.pickup_name}</p>
-              <p className="mt-2 font-mono text-[16px] tracking-wider text-cx-text">{group(x.pass_code)}</p>
+              <div className="mt-2 flex items-center gap-3">
+                {/* the QR holds the pass code itself: the crew's camera or a scanner reads it into Check a pass */}
+                <span className="shrink-0" dangerouslySetInnerHTML={{ __html: qrSvg(x.pass_code, 84, "Bus pass code") }} />
+                <p className="font-mono text-[15px] tracking-wider text-cx-text">{group(x.pass_code)}</p>
+              </div>
               {passOf(x.student_id)?.valid_to && <p className="text-[11px] text-cx-muted">Valid until {passOf(x.student_id).valid_to}</p>}
             </div>
           ))}
