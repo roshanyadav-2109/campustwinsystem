@@ -1,0 +1,162 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import "server-only";
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { createClient, ORG_COOKIE, SLUG_RE } from "@/lib/supabase";
+import { loose } from "@/lib/loose";
+import { requireStrong } from "@/lib/strong";
+
+// ---------------------------------------------------------------------------------------------------------------
+// SHARED CONTRACT (package A). Packages B-E read this; only A changes it, and only by adding fields.
+// The database decides everything (0314: app.ops_head_areas, app.my_ops_unit_ids, row security); these values only
+// decide what the menu and pages show.
+// ---------------------------------------------------------------------------------------------------------------
+export const AREAS = ["hostel", "mess", "transport", "library", "front_desk", "gate", "inventory", "facilities", "assets"] as const;
+export type OpsArea = (typeof AREAS)[number];
+export type UnitKind = "hostel" | "block" | "mess" | "library" | "route_group" | "gate" | "store" | "facility_zone" | "asset_store";
+export type UnitRole = "head" | "staff" | "viewer";
+
+export const AREA_LABEL: Record<OpsArea, string> = {
+  hostel: "Hostels", mess: "Mess", transport: "Transport", library: "Library", front_desk: "Front desk", gate: "Gate",
+  inventory: "Stores", facilities: "Facilities", assets: "Assets",
+};
+export const KIND_LABEL: Record<UnitKind, string> = {
+  hostel: "Hostel", block: "Block", mess: "Mess", library: "Library", route_group: "Route group", gate: "Gate or desk",
+  store: "Store", facility_zone: "Facility zone", asset_store: "Asset register",
+};
+export const KIND_AREA: Record<UnitKind, OpsArea> = {
+  hostel: "hostel", block: "hostel", mess: "mess", library: "library", route_group: "transport", gate: "gate",
+  store: "inventory", facility_zone: "facilities", asset_store: "assets",
+};
+export const KINDS = Object.keys(KIND_AREA) as UnitKind[];
+
+export type OpsUnit = {
+  id: number; kind: UnitKind; area: OpsArea; name: string; code: string | null; parentId: number | null; active: boolean;
+  /** What this person may do in the unit: head (run it), staff (work in it), viewer (read). */
+  myRole: UnitRole;
+};
+export type School = {
+  id: number; slug: string; name: string; shortName: string | null; monogram: string | null; logoUrl: string | null;
+  colour: string; institutionType: string | null; universityId: number | null; higherEd: boolean;
+};
+export type Institution = { schoolId: number; slug: string; name: string };
+
+export type OpsCtx = {
+  db: Awaited<ReturnType<typeof createClient>>;
+  userId: string;
+  email: string | null;
+  staff: { id: number; name: string; role: string };
+  school: School;
+  /** Operations roles (0314 app.ops_roles): grant roles (ops_head, hostel_head ...), position types (warden, librarian ...),
+   *  office, principal, management, erp, crew (driver/conductor), unit_staff. */
+  roles: string[];
+  /** Manages units, unit staff and head roles (office, principal, ERP coordinator, Operations Head). */
+  admin: boolean;
+  /** Areas where every unit can be read / changed. */
+  readAreas: OpsArea[];
+  writeAreas: OpsArea[];
+  /** Every unit this person can see (heads: every unit of their areas), archived ones included (u.active). */
+  units: OpsUnit[];
+  /** Area switched on for the institution (hostel/transport/library follow CampusTwin's flags; the rest are on unless off). */
+  modules: Record<OpsArea, boolean>;
+  /** Management (and anyone with only viewer access): can look, never change. */
+  readOnly: boolean;
+  /** University central admin: works in one campus at a time (campus switch in the top bar). */
+  universityAdmin: boolean;
+  campuses: { id: number; name: string; slug: string }[];
+  institutions: Institution[];
+};
+
+export class LookupFailed extends Error {
+  constructor() { super("The institution lookup failed. Please try again."); this.name = "LookupFailed"; }
+}
+
+async function lookup<T = any>(call: () => PromiseLike<{ data: T; error: { message: string } | null }>): Promise<T> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await call();
+      if (!r.error) return r.data;
+    } catch {
+      /* network failure: tried again below */
+    }
+  }
+  throw new LookupFailed();
+}
+
+const HIGHER_ED = new Set(["college", "university"]);
+
+// Everything a page needs: who, which campus, what they may see. Two database calls in parallel (the shell RPC and the
+// institution list), cached for the request.
+export const getOpsCtx = cache(async (): Promise<OpsCtx> => {
+  const db = await createClient();
+  const { data: claims } = await db.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (!userId) redirect("/login");
+  await requireStrong(claims?.claims);
+
+  const chosen = ((await cookies()).get(ORG_COOKIE)?.value ?? "").toLowerCase();
+  const [nav, instRaw] = await Promise.all([
+    lookup(() => loose(db).rpc("ops_nav")),
+    lookup(() => loose(db).rpc("ops_my_institutions")),
+  ]);
+  const institutions: Institution[] = ((instRaw ?? []) as any[]).map((r) => ({ schoolId: Number(r.school_id), slug: String(r.slug), name: String(r.name) }));
+  // Several institutions and none chosen yet: ask which one (university central admins switch campus instead).
+  if (!SLUG_RE.test(chosen) && institutions.length > 1 && !nav?.university_admin) redirect("/org");
+  const roles: string[] = nav?.roles ?? [];
+  if (!nav || !roles.length) redirect(institutions.length > 1 && !nav?.university_admin ? "/org?none=1" : "/no-access");
+
+  const s = nav.school ?? {};
+  const units: OpsUnit[] = ((nav.units ?? []) as any[]).map((u) => ({
+    id: Number(u.id), kind: u.kind, area: u.area, name: u.name, code: u.code ?? null, parentId: u.parent_id ?? null, active: !!u.active, myRole: u.my_role ?? "viewer",
+  }));
+  const modules = Object.fromEntries(AREAS.map((a) => [a, nav.modules?.[a] !== false])) as Record<OpsArea, boolean>;
+  return {
+    db,
+    userId,
+    email: (claims?.claims?.email as string | undefined) ?? null,
+    staff: { id: Number(nav.staff?.id), name: nav.staff?.name ?? "", role: nav.staff?.role ?? "" },
+    school: {
+      id: Number(s.id), slug: s.slug, name: s.name, shortName: s.short_name ?? null, monogram: s.monogram ?? null,
+      logoUrl: typeof s.logo_url === "string" && /^https:\/\//.test(s.logo_url) ? s.logo_url : null,
+      colour: typeof s.primary_color === "string" && /^#[0-9a-fA-F]{6}$/.test(s.primary_color) ? s.primary_color : "#0a0a0a",
+      institutionType: s.institution_type ?? null, universityId: s.university_id ?? null,
+      higherEd: HIGHER_ED.has(s.institution_type ?? "") || !!s.university_id,
+    },
+    roles,
+    admin: !!nav.admin,
+    readAreas: nav.read_areas ?? [],
+    writeAreas: nav.write_areas ?? [],
+    units,
+    modules,
+    readOnly: !!nav.read_only,
+    universityAdmin: !!nav.university_admin,
+    campuses: ((nav.campuses ?? []) as any[]).map((c) => ({ id: Number(c.id), name: c.name, slug: c.slug })),
+    institutions,
+  };
+});
+
+// ---- helpers for pages and menus (pure; no database calls) ----
+/** Area is switched on and this person heads it or works in one of its units. */
+export const seesArea = (c: OpsCtx, a: OpsArea) => c.modules[a] && (c.readAreas.includes(a) || c.units.some((u) => u.area === a));
+/** May change things in the area (every unit, or at least one unit as staff/head). The database checks each unit. */
+export const writesArea = (c: OpsCtx, a: OpsArea) =>
+  !c.readOnly && c.modules[a] && (c.writeAreas.includes(a) || c.units.some((u) => u.area === a && u.myRole !== "viewer"));
+/** Heads the whole area (may change every unit of it). */
+export const headsArea = (c: OpsCtx, a: OpsArea) => c.writeAreas.includes(a);
+export const unitsOf = (c: OpsCtx, kind: UnitKind, activeOnly = true) => c.units.filter((u) => u.kind === kind && (!activeOnly || u.active));
+export const unitsIn = (c: OpsCtx, a: OpsArea, activeOnly = true) => c.units.filter((u) => u.area === a && (!activeOnly || u.active));
+export const has = (c: OpsCtx, role: string) => c.roles.includes(role);
+
+/** For an area's pages: sends people who do not work in it home. */
+export async function requireArea(a: OpsArea): Promise<OpsCtx> {
+  const c = await getOpsCtx();
+  if (!seesArea(c, a)) redirect("/home");
+  return c;
+}
+/** Units, unit staff and head roles: admins, area heads, and management (read only). */
+export async function requireAdminOrHead(): Promise<OpsCtx> {
+  const c = await getOpsCtx();
+  if (!c.admin && !c.writeAreas.length && !c.roles.includes("management")) redirect("/home");
+  return c;
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "eternity-ops",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-03-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  // A specific route wins over CampusTwin's *.campustwin.org/* wildcard (same pattern as HR's hrms.campustwin.org).
+  // The zone needs a proxied DNS record for ops.campustwin.org before the route serves.
+  "routes": [
+    { "pattern": "ops.campustwin.org/*", "zone_name": "campustwin.org" }
+  ],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": ".open-next/assets"
+  },
+  "observability": { "enabled": true }
+}
