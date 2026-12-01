@@ -38,7 +38,7 @@ export async function talkDemoSignIn(email: string): Promise<{ ok: true } | { ok
   const label = host.split(".")[0];
   if (!talkDemoAccountsFor(label).some((a) => a.email === email)) return { ok: false };
   const admin = createAdminClient();
-  const { data: space } = await admin.from("talk_space" as never).select("school_id, university_id").eq("host_label", label).maybeSingle();
+  const { data: space } = await admin.schema("talk" as never).from("talk_space" as never).select("school_id, university_id").eq("host_label", label).maybeSingle();
   const sp = space as unknown as { school_id: number | null; university_id: number | null } | null;
   if (!sp) return { ok: false };
   let schools: number[] = sp.school_id ? [Number(sp.school_id)] : [];

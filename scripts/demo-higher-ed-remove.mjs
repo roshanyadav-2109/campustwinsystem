@@ -46,7 +46,7 @@ for (const net of TRANSPORT) {
     await admin.from("staff").delete().eq("school_id", net.school).eq("email", c.email);
   }
 }
-for (const t of TALK_POSTS) await admin.from("talk_thread").delete().eq("title", t.title);
+for (const t of TALK_POSTS) await admin.schema("talk").from("talk_thread").delete().eq("title", t.title);
 for (const h of HOSTELS) {
   const { data: hostel } = await admin.from("hostel").select("id").eq("school_id", h.school).eq("name", h.name).maybeSingle();
   if (hostel) {

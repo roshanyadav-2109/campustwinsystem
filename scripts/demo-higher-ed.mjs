@@ -137,7 +137,7 @@ for (const t of TALK_POSTS) {
   const { error: e1 } = await c.auth.signInWithPassword({ email: t.email, password: PASSWORD });
   if (e1) throw new Error(`sign in ${t.email}: ${e1.message}`);
   const uid = users.get(t.email.toLowerCase())?.id;
-  const already = must(await admin.from("talk_thread").select("id").eq("title", t.title).limit(1), "talk find");
+  const already = must(await admin.schema("talk").from("talk_thread").select("id").eq("title", t.title).limit(1), "talk find");
   if (already.length) continue;
   const { error } = await c.rpc("talk_post_thread", { p_category: t.category, p_title: t.title, p_body: t.body, p_tags: t.tags, p_campuses: t.campuses });
   if (error) throw new Error(`talk post "${t.title}" (${uid}): ${error.message}`);
