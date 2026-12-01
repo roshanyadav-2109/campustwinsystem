@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient as createJsClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import type { Database } from "@/lib/database.types";
+import { DEVICE_COOKIE, KEY_RE, deviceHash } from "@/lib/device";
 
 // Connection details come only from the environment, so a build can never
 // silently point at the wrong project.
@@ -24,8 +25,12 @@ export async function createClient() {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw new Error("Supabase connection is not configured");
   const cookieStore = await cookies();
   const domain = cookieDomainForHost((await headers()).get("host"));
+  // the device (SHA-256 of its cookie) goes with every data call, so the audit trail can name it (desk._log)
+  const dev = cookieStore.get(DEVICE_COOKIE)?.value ?? "";
+  const devHeader = KEY_RE.test(dev) ? { "x-campustwin-device": await deviceHash(dev) } : undefined;
   return createServerClient<Database, "desk">(SUPABASE_URL, SUPABASE_ANON_KEY, {
     db: { schema: "desk" },
+    ...(devHeader ? { global: { headers: devHeader } } : {}),
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (list) => {

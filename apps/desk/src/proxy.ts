@@ -1,10 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { maybePending, passkeyDone } from "@/lib/auth/gate";
+import { maybePending } from "@/lib/auth/gate";
+import { DEVICE_COOKIE, DEVICE_OK_COOKIE, KEY_RE, NAME_PATH, newDeviceKey, deviceHash, makeDeviceOk, deviceOkValid, parseUa } from "@/lib/device";
 
 // Next 16 `proxy` (formerly middleware): refreshes the session cookie on every
 // request and sends signed-out visitors to the sign-in page.
-const PUBLIC = ["/login", "/auth", "/help", "/t", "/set-password"];
+// Requesters never sign in: /help (public form), /t (tracker), the server-to-server APIs, the inbound-mail hook and the
+// secret-guarded cron routes carry their own checks (token, HMAC, API key or shared secret).
+const PUBLIC = ["/login", "/auth", "/set-password", "/signup", "/help", "/t", "/api/requester", "/api/v1", "/api/mail", "/api/sweep", "/api/outbox", "/api/public"];
 // Signed in with a password but the second step is still owed: only these pages open.
 const SECOND_STEP = ["/verify-2step", "/setup-2step"];
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
@@ -14,7 +17,44 @@ function cookieDomain(host: string | null): string | undefined {
   return h === BASE || h.endsWith("." + BASE) ? "." + BASE : undefined;
 }
 
+// Registers this browser as a device of the signed-in login (core.device_register). null = the call failed (let the
+// person in rather than lock the office out over a database hiccup); otherwise whether the device already has a name.
+async function registerDevice(request: NextRequest, userId: string, sessionId: string, hash: string): Promise<boolean | null> {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) return null;
+  const h = request.headers;
+  const ua = h.get("user-agent") ?? "";
+  const { browser, os } = parseUa(ua);
+  const ip = h.get("cf-connecting-ip") ?? (h.get("x-forwarded-for") ?? "").split(",")[0].trim();
+  try {
+    const r = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/device_register`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Content-Profile": "core" },
+      body: JSON.stringify({ p_user: userId, p_key_hash: hash, p_session: sessionId || null, p_ip: ip || null,
+        p_ua: ua, p_browser: browser, p_os: os, p_city: h.get("cf-ipcity"), p_region: h.get("cf-region") }),
+    });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { name?: string | null };
+    return !!j?.name;
+  } catch {
+    return null;
+  }
+}
+
 export async function proxy(request: NextRequest) {
+  // the device cookie is made here, on the first request from a browser
+  let devKey = request.cookies.get(DEVICE_COOKIE)?.value ?? "";
+  const fresh = !KEY_RE.test(devKey);
+  if (fresh) { devKey = newDeviceKey(); request.cookies.set(DEVICE_COOKIE, devKey); }
+  const res = await inner(request, devKey);
+  if (fresh) {
+    const domain = cookieDomain(request.headers.get("host"));
+    res.cookies.set(DEVICE_COOKIE, devKey, { httpOnly: true, secure: !!domain || request.nextUrl.protocol === "https:", sameSite: "lax", path: "/", maxAge: 5 * 365 * 86400, ...(domain ? { domain } : {}) });
+  }
+  return res;
+}
+
+async function inner(request: NextRequest, devKey: string) {
   let response = NextResponse.next({ request });
   const domain = cookieDomain(request.headers.get("host"));
 
@@ -46,12 +86,31 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/home", request.url));
   }
   // A password session must pass its second step before any page, action or route opens (server code checks again).
-  if (signedIn && !isPublic && !SECOND_STEP.some((p) => path === p) && maybePending(data?.claims as never) && !(await passkeyDone(data?.claims?.session_id as string | undefined))) {
+  if (signedIn && !isPublic && !SECOND_STEP.some((p) => path === p) && maybePending(data?.claims as never)) {
     const url = request.nextUrl.clone();
     url.pathname = "/verify-2step";
     url.search = "";
     if (path !== "/" && !path.startsWith("/_next")) url.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(url);
+  }
+  // Named devices: every new computer is named once before the desk opens (demo logins are exempt).
+  const claims = data?.claims as { sub?: string; session_id?: string; app_metadata?: { demo?: boolean } | null } | undefined;
+  if (signedIn && !isPublic && !path.startsWith("/api/") && !SECOND_STEP.includes(path) && path !== "/" && claims?.app_metadata?.demo !== true && claims?.sub && claims.session_id) {
+    const hash = await deviceHash(devKey);
+    if (!(await deviceOkValid(request.cookies.get(DEVICE_OK_COOKIE)?.value, claims.session_id, hash))) {
+      const named = await registerDevice(request, claims.sub, claims.session_id, hash);
+      if (named === false && path !== NAME_PATH) {
+        const url = request.nextUrl.clone();
+        url.pathname = NAME_PATH;
+        url.search = "";
+        if (request.method === "GET") url.searchParams.set("next", path + request.nextUrl.search);
+        return NextResponse.redirect(url, request.method === "GET" ? 307 : 303);
+      }
+      if (named === true) {
+        const ok = await makeDeviceOk(claims.session_id, hash);
+        if (ok) response.cookies.set(DEVICE_OK_COOKIE, ok, { httpOnly: true, secure: !!domain || request.nextUrl.protocol === "https:", sameSite: "lax", path: "/", maxAge: 30 * 86400, ...(domain ? { domain } : {}) });
+      }
+    }
   }
   return response;
 }

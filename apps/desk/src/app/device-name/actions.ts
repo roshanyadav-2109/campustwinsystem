@@ -1,0 +1,24 @@
+"use server";
+import { createClient } from "@/lib/supabase";
+import { coreService } from "@/lib/auth/service";
+import { safeNext } from "@/lib/auth/gate";
+import { devicesOf, markDeviceOk, thisDeviceHash } from "@/lib/device-server";
+import type { ActionResult } from "@/components/action-form";
+
+// New computer: name it. The name goes on the audit trail and on the person's own list of computers (for example
+// "Accounts office PC", "Reception desk").
+export async function nameThisDevice(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const name = String(f.get("name") ?? "").replace(/\s+/g, " ").trim();
+  if (name.length < 2 || name.length > 60) return { error: "Give this computer a name of 2 to 60 letters, for example Accounts office PC." };
+  const { data } = await (await createClient()).auth.getClaims();
+  const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : "";
+  const sessionId = typeof data?.claims?.session_id === "string" ? data.claims.session_id : "";
+  const hash = await thisDeviceHash();
+  if (!userId || !sessionId || !hash) return { error: "Please sign in again." };
+  const dev = (await devicesOf(userId, hash)).find((d) => d.this);
+  if (!dev) return { error: "This computer could not be found. Please try again." };
+  const { data: ok } = await coreService().rpc("device_rename", { p_user: userId, p_device: dev.id, p_name: name });
+  if (ok !== true) return { error: "The name could not be saved. Please try again." };
+  await markDeviceOk(sessionId, hash);
+  return { go: safeNext(String(f.get("next") ?? "")) };
+}

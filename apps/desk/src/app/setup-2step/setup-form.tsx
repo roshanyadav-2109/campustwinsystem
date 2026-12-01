@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
-import { startRegistration } from "@simplewebauthn/browser";
-import { passkeyRegisterOptions, passkeyRegisterVerify, totpEnrolStart, totpEnrolVerify } from "@/lib/auth/actions";
-import { inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
+import { totpEnrolStart, totpEnrolVerify } from "@/lib/auth/actions";
+import { inputCls, labelCls, btnPrimary } from "@/components/ui";
 
 type Totp = { factorId: string; qr: string; secret: string };
 
@@ -13,18 +12,6 @@ export function SetupForm({ next }: { next: string }) {
   const [codes, setCodes] = useState<string[] | null>(null);
   const [saved, setSaved] = useState(false);
 
-  async function addPasskey() {
-    setBusy(true); setError(null);
-    const o = await passkeyRegisterOptions();
-    if (o.error || !o.options) { setBusy(false); return setError(o.error ?? "Could not start."); }
-    let resp;
-    try { resp = await startRegistration({ optionsJSON: o.options as Parameters<typeof startRegistration>[0]["optionsJSON"] }); }
-    catch { setBusy(false); return setError("The passkey was not created. Try again, or use an authenticator app."); }
-    const r = await passkeyRegisterVerify(resp);
-    setBusy(false);
-    if (r.error) return setError(r.error);
-    setCodes(r.codes ?? []);
-  }
   async function startTotp() {
     setBusy(true); setError(null);
     const r = await totpEnrolStart();
@@ -60,15 +47,11 @@ export function SetupForm({ next }: { next: string }) {
 
   return (
     <div className="space-y-5">
-      <div className="space-y-2">
-        <p className="text-[14px] font-medium text-cx-text">Use a passkey (recommended)</p>
-        <p className="text-[13px] leading-5 text-cx-muted">One tap with your phone or laptop screen lock or fingerprint. It is kept safe and recoverable through your Google, Microsoft or Apple account.</p>
-        <button type="button" onClick={addPasskey} disabled={busy} className={`${btnPrimary} w-full`}>{busy && !totp ? "Waiting" : "Set up a passkey"}</button>
-      </div>
-      <div className="border-t border-cx-line pt-4">
-        <p className="text-[14px] font-medium text-cx-text">Or use an authenticator app</p>
+      <div>
+        <p className="text-[14px] font-medium text-cx-text">Set up your authenticator app</p>
+        <p className="mt-1 text-[13px] leading-5 text-cx-muted">Each sign-in with your password also asks for a 6-digit code from an authenticator app. You get backup codes in case you lose your phone.</p>
         {!totp ? (
-          <button type="button" onClick={startTotp} disabled={busy} className={`${btnGhost} mt-2 w-full`}>Use an authenticator app instead</button>
+          <button type="button" onClick={startTotp} disabled={busy} className={`${btnPrimary} mt-2 w-full`}>Set up authenticator app</button>
         ) : (
           <form onSubmit={verifyTotp} className="mt-2 space-y-3">
             <p className="text-[13px] leading-5 text-cx-muted">Scan this with Google Authenticator or Microsoft Authenticator, then type the 6 digits it shows.</p>

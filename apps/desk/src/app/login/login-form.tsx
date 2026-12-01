@@ -4,7 +4,7 @@ import { signInPassword, type Result } from "@/lib/auth/actions";
 import { inputCls, labelCls, btnPrimary } from "@/components/ui";
 
 // Password sign-in runs on the server (it counts wrong tries and locks out repeated guesses), then the person
-// confirms a second step (a passkey or an authenticator code) before anything opens.
+// confirms a second step (an authenticator app code) before anything opens.
 export function LoginForm({ next }: { next: string }) {
   const [email, setEmail] = useState("");
   const [state, run, pending] = useActionState(async (prev: Result | null, form: FormData) => {

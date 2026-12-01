@@ -16,7 +16,7 @@ export default async function SetPassword({ params }: { params: Promise<{ token:
     );
   }
   return (
-    <AuthFrame title="Set your password" sub="At least 10 characters. After this you will set up a second step (a passkey is quickest).">
+    <AuthFrame title="Set your password" sub="At least 10 characters. After this you will set up a second step with an authenticator app.">
       <SetPasswordForm token={token} />
     </AuthFrame>
   );

@@ -4,6 +4,7 @@ import { NavLink } from "@/components/nav-link";
 import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
+import { NAV, GROUP_ORDER } from "@/lib/nav";
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -14,26 +15,27 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+import { ROLE_NAME } from "@/lib/roles";
+function roleLabel(ctx: Ctx) {
+  const names = ["owner", "desk_admin", "team_lead", "agent", "committee_member", "ombudsperson", "viewer"].filter((r) => ctx.roles.includes(r)).map((r) => ROLE_NAME[r]);
+  return names.length ? names.join(", ") : ctx.role === "admin" ? "Desk admin" : "Agent";
+}
+
 // Black product bar, this product's own short sidebar, and the work area.
 export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
+  const visible = NAV.filter((e) => e.show(ctx));
   const nav = (
     <>
       <div className="flex gap-1 lg:block"><NavLink href="/home" icon="home" label="Home" exact /></div>
-      {ctx.setUp && (
-        <>
-          <Group label="Requests">
-            <NavLink href="/tickets" icon="announcements" label="All requests" />
-            <NavLink href="/tickets/new" icon="new" label="Log a request" exact />
+      {GROUP_ORDER.map((g) => {
+        const items = visible.filter((e) => e.group === g);
+        if (!items.length) return null;
+        return (
+          <Group key={g} label={g}>
+            {items.map((e) => <NavLink key={e.href} href={e.href} icon={e.icon} label={e.label} exact={e.exact} />)}
           </Group>
-          <Group label="Help centre">
-            <NavLink href="/articles" icon="library" label="Articles" />
-          </Group>
-          <Group label="Organisation">
-            <NavLink href="/reports" icon="overview" label="Reports" />
-            {ctx.isAdmin && <NavLink href="/settings" icon="settings" label="Settings" />}
-          </Group>
-        </>
-      )}
+        );
+      })}
     </>
   );
 
@@ -62,7 +64,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
               <Icon name="chevron-down" size={14} />
             </summary>
             <div className="absolute right-0 mt-1 w-52 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
-              <p className="px-3 py-2 text-[12px] text-cx-muted">Your role: {ctx.role === "admin" ? "Desk admin" : "Agent"}</p>
+              <p className="px-3 py-2 text-[12px] text-cx-muted">Your role: {roleLabel(ctx)}</p>
               <form action="/auth/signout" method="post">
                 <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">
                   <Icon name="sign-out" size={16} /> Sign out
@@ -81,7 +83,20 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           </aside>
         </div>
         <nav className="sticky top-12 z-20 flex gap-1 overflow-x-auto border-b border-cx-line bg-cx-side px-2 py-1.5 lg:hidden">{nav}</nav>
-        <main className="mx-auto w-full max-w-[1280px] min-w-0 px-4 pb-12 pt-5 sm:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1280px] min-w-0 px-4 pb-12 pt-5 sm:px-6">
+          {ctx.readOnly && (
+            <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">
+              <b className="font-semibold text-cx-text">This desk is read-only.</b> The trial or plan has ended. Everything can be read and nothing has been deleted.{" "}
+              {(ctx.isOwner || ctx.isDeskAdmin) ? <Link href="/settings/billing" className="font-medium text-cx-link hover:underline">See billing</Link> : "Ask the account owner to pay the open invoice."}
+            </p>
+          )}
+          {!ctx.readOnly && ctx.billing.status === "trial" && ctx.billing.trialDaysLeft !== null && ctx.billing.trialDaysLeft <= 5 && (ctx.isOwner || ctx.isDeskAdmin) && (
+            <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">
+              Your free trial ends in {ctx.billing.trialDaysLeft} {ctx.billing.trialDaysLeft === 1 ? "day" : "days"}. <Link href="/settings/billing" className="font-medium text-cx-link hover:underline">Choose a plan</Link>
+            </p>
+          )}
+          {children}
+        </main>
       </div>
       <Toaster />
     </div>
