@@ -25,7 +25,7 @@ const PASSWORD = env.ALUM_DEMO_PASSWORD;
 const SUFFIX = "@alum-demo.example.test";
 const LOGINS = [
   ["owner", "Demo Account Owner"], ["admin", "Demo Office Admin"], ["finance", "Demo Finance"], ["chapter", "Demo Chapter Admin"],
-  ["batch", "Demo Batch Admin"], ["moderator", "Demo Moderator"], ["viewer", "Demo Viewer"], ["alumnus", "Demo Alumnus"],
+  ["batch", "Demo Batch Admin"], ["moderator", "Demo Moderator"], ["viewer", "Demo Viewer"], ["alumnus", "Demo Alumnus"], ["pending", "Demo Pending Alumnus"],
 ];
 
 const api = (path, init) => fetch(`https://api.supabase.com/v1/projects/${env.SUPABASE_REF}${path}`, { ...init, headers: { Authorization: `Bearer ${env.SUPABASE_ACCESS_TOKEN}`, "Content-Type": "application/json" } });
