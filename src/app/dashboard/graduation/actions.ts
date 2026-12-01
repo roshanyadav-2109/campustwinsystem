@@ -1,0 +1,233 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { getSession } from "@/lib/session";
+
+// Graduation (0480-0483): degree audit, clearance (no-dues), convocation. The database decides who may do what;
+// these only pass the request on and turn refusals into plain sentences.
+type Err = { ok: false; error: string };
+type Done = { ok: true; message?: string } | Err;
+const clean = (e: { message?: string; code?: string } | null, fallback: string) =>
+  e?.message && e.code === "P0001" && e.message.length < 300 ? e.message
+    : e?.code === "42501" || /row-level security/.test(e?.message ?? "") ? "Only the Registrar, the Controller of Examinations or the head can change this."
+    : e?.code === "23505" ? "That already exists. Pick another name."
+    : `${fallback} Try again; if it keeps failing, ask the Registrar (see Who to contact).`;
+
+async function heSession() {
+  const s = await getSession();
+  return s && s.school.higherEd ? s : null;
+}
+const done = (msg?: string): Done => { revalidatePath("/dashboard/graduation"); return { ok: true, message: msg }; };
+
+export type AuditRow = {
+  student_id: number; full_name: string; admission_no: string; reg_no: string | null; programme_id: number | null; programme_code: string | null; degree_title: string | null;
+  credits_earned: number; credits_required: number | null; cgpa: number | null; min_cgpa: number | null; backlogs: number;
+  categories: { name: string; match: string; required: number; earned: number }[]; missing_courses: { course_id: number; code: string; name: string }[];
+  extras: { id: number; label: string; met: boolean; note: string | null }[]; eligible: boolean; reasons: string[];
+};
+export type BoardRow = { student_id: number; full_name: string; admission_no: string; all_clear: boolean; dues: number;
+  items: { id: number; dept_id: number; dept: string; status: "pending" | "clear" | "due"; amount: number | null; note: string | null; manual: boolean }[] };
+export type RollRow = { entry_id: number; seat_no: number | null; student_id: number; full_name: string; admission_no: string; reg_no: string | null; programme_code: string | null;
+  degree_title: string; division: string | null; cgpa: number | null; credits: number | null; rank: number | null; medal: string | null; attendance: string; graduated_at: string | null };
+
+// ---------- degree audit ----------
+export async function loadAudit(batchId: number): Promise<{ ok: true; rows: AuditRow[] } | Err> {
+  if (!(await heSession())) return { ok: false, error: "Graduation is for colleges and universities." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("degree_audit" as never, { p_batch: batchId } as never);
+  if (error) return { ok: false, error: clean(error, "Could not run the degree audit.") };
+  return { ok: true, rows: (data ?? []) as unknown as AuditRow[] };
+}
+
+export async function createBatch(input: { programmeId: number; classId: number; yearId: number; name: string }): Promise<Done> {
+  if (!(await heSession())) return { ok: false, error: "Graduation is for colleges and universities." };
+  if (!input.name.trim()) return { ok: false, error: "Name the batch, for example 2023-27 B.Tech CSE." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("graduation_batch" as never).insert({ programme_id: input.programmeId, class_id: input.classId, academic_year_id: input.yearId, name: input.name.trim() } as never);
+  if (error) return { ok: false, error: clean(error, "Could not add the batch.") };
+  return done("Batch added.");
+}
+
+export async function setExtra(extraId: number, studentIds: number[], met: boolean, note: string): Promise<Done> {
+  if (!studentIds.length) return { ok: false, error: "Tick the students first." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_grad_extra" as never, { p_extra: extraId, p_students: studentIds, p_met: met, p_note: note || null } as never);
+  if (error) return { ok: false, error: clean(error, "Could not record the condition.") };
+  return done(`Recorded for ${data} student${data === 1 ? "" : "s"}.`);
+}
+
+// ---------- rules ----------
+export type RuleSet = {
+  rule: { degree_title: string | null; total_credits: number | null; min_cgpa: number | null; no_backlogs: boolean; core_mandatory: boolean } | null;
+  categories: { id: number; name: string; match: string; kinds: string[]; min_credits: number }[];
+  courses: { id: number; course_id: number; code: string; name: string }[];
+  extras: { id: number; label: string }[];
+};
+export async function loadRules(programmeId: number): Promise<({ ok: true } & RuleSet) | Err> {
+  if (!(await heSession())) return { ok: false, error: "Graduation is for colleges and universities." };
+  const supabase = await createClient();
+  const [r, c, m, x] = await Promise.all([
+    supabase.from("graduation_rule" as never).select("degree_title, total_credits, min_cgpa, no_backlogs, core_mandatory").eq("programme_id", programmeId).maybeSingle(),
+    supabase.from("graduation_rule_category" as never).select("id, name, match, kinds, min_credits").eq("programme_id", programmeId).order("id"),
+    supabase.from("graduation_rule_course" as never).select("id, course_id, course:course_id(code, name)").eq("programme_id", programmeId),
+    supabase.from("graduation_rule_extra" as never).select("id, label").eq("programme_id", programmeId).order("id"),
+  ]);
+  const err = r.error ?? c.error ?? m.error ?? x.error;
+  if (err) return { ok: false, error: clean(err, "Could not load the rules.") };
+  return {
+    ok: true,
+    rule: (r.data ?? null) as unknown as RuleSet["rule"],
+    categories: (c.data ?? []) as unknown as RuleSet["categories"],
+    courses: ((m.data ?? []) as unknown as { id: number; course_id: number; course: { code: string; name: string } | null }[]).map((k) => ({ id: k.id, course_id: k.course_id, code: k.course?.code ?? "", name: k.course?.name ?? "" })),
+    extras: (x.data ?? []) as unknown as RuleSet["extras"],
+  };
+}
+
+export async function saveRule(programmeId: number, input: { degreeTitle: string; totalCredits: string; minCgpa: string; noBacklogs: boolean; coreMandatory: boolean }): Promise<Done> {
+  const num = (v: string) => (v.trim() === "" ? null : Number(v));
+  const total = num(input.totalCredits), cgpa = num(input.minCgpa);
+  if ((total !== null && (!Number.isFinite(total) || total < 0)) || (cgpa !== null && (!Number.isFinite(cgpa) || cgpa < 0 || cgpa > 10))) return { ok: false, error: "Credits must be a number; CGPA between 0 and 10." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("graduation_rule" as never).upsert({ programme_id: programmeId, degree_title: input.degreeTitle.trim() || null, total_credits: total, min_cgpa: cgpa,
+    no_backlogs: input.noBacklogs, core_mandatory: input.coreMandatory } as never, { onConflict: "programme_id" });
+  if (error) return { ok: false, error: clean(error, "Could not save the rules.") };
+  return done("Rules saved.");
+}
+
+export async function addCategory(programmeId: number, input: { name: string; match: "kinds" | "open" | "mooc"; kinds: string[]; minCredits: string }): Promise<Done> {
+  const min = Number(input.minCredits);
+  if (!input.name.trim()) return { ok: false, error: "Name the category, for example Core or Open elective." };
+  if (!Number.isFinite(min) || min < 0) return { ok: false, error: "Give the credits needed as a number." };
+  if (input.match === "kinds" && !input.kinds.length) return { ok: false, error: "Tick at least one course type." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("graduation_rule_category" as never).insert({ programme_id: programmeId, name: input.name.trim(), match: input.match, kinds: input.match === "kinds" ? input.kinds : [], min_credits: min } as never);
+  if (error) return { ok: false, error: clean(error, "Could not add the category.") };
+  return done();
+}
+export async function removeRulePart(table: "graduation_rule_category" | "graduation_rule_course" | "graduation_rule_extra", id: number): Promise<Done> {
+  const supabase = await createClient();
+  const { error } = await supabase.from(table as never).delete().eq("id", id);
+  if (error) return { ok: false, error: clean(error, "Could not remove it.") };
+  return done();
+}
+export async function addRuleCourse(programmeId: number, courseId: number): Promise<Done> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("graduation_rule_course" as never).insert({ programme_id: programmeId, course_id: courseId } as never);
+  if (error) return { ok: false, error: clean(error, "Could not add the course.") };
+  return done();
+}
+export async function addExtra(programmeId: number, label: string): Promise<Done> {
+  if (!label.trim()) return { ok: false, error: "Name the condition, for example Internship." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("graduation_rule_extra" as never).insert({ programme_id: programmeId, label: label.trim() } as never);
+  if (error) return { ok: false, error: clean(error, "Could not add the condition.") };
+  return done();
+}
+
+// ---------- clearance ----------
+export type Dept = { id: number; code: string; name: string; source: string; access_types: string[]; active: boolean; sort: number; can_mark?: boolean };
+export async function loadClearance(batchId: number): Promise<{ ok: true; run: { id: number; status: string; closes_on: string | null; refreshed_at: string | null } | null; rows: BoardRow[]; depts: Dept[] } | Err> {
+  if (!(await heSession())) return { ok: false, error: "Graduation is for colleges and universities." };
+  const supabase = await createClient();
+  const [{ data: run }, { data: depts }, { data: mine }] = await Promise.all([
+    supabase.from("clearance_run" as never).select("id, status, closes_on, refreshed_at").eq("batch_id", batchId).maybeSingle(),
+    supabase.from("clearance_dept" as never).select("id, code, name, source, access_types, active, sort").order("sort").order("id"),
+    supabase.rpc("clearance_my_depts" as never),
+  ]);
+  const markable = new Set(((mine ?? []) as unknown as number[]).map(Number));
+  const deptRows = ((depts ?? []) as unknown as Dept[]).map((d) => ({ ...d, can_mark: markable.has(d.id) }));
+  const r = run as unknown as { id: number; status: string; closes_on: string | null; refreshed_at: string | null } | null;
+  if (!r) return { ok: true, run: null, rows: [], depts: deptRows };
+  const { data, error } = await supabase.rpc("clearance_board" as never, { p_run: r.id } as never);
+  if (error) return { ok: false, error: clean(error, "Could not load the clearance.") };
+  return { ok: true, run: r, rows: (data ?? []) as unknown as BoardRow[], depts: deptRows };
+}
+export async function openClearance(batchId: number, closesOn: string, note: string): Promise<Done> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("open_clearance" as never, { p_batch: batchId, p_closes_on: closesOn || null, p_note: note || null } as never);
+  if (error) return { ok: false, error: clean(error, "Could not start the clearance.") };
+  return done("Clearance started. Dues CampusTwin holds are already filled in.");
+}
+export async function refreshClearance(runId: number): Promise<Done> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("refresh_clearance" as never, { p_run: runId } as never);
+  if (error) return { ok: false, error: clean(error, "Could not check the dues again.") };
+  return done("Checked again.");
+}
+export async function markClearance(itemIds: number[], status: "clear" | "due" | "automatic", amount: string, note: string): Promise<Done> {
+  if (!itemIds.length) return { ok: false, error: "Tick the rows first." };
+  const amt = amount.trim() === "" ? null : Number(amount);
+  if (amt !== null && (!Number.isFinite(amt) || amt < 0)) return { ok: false, error: "The amount must be a number." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("mark_clearance" as never, { p_items: itemIds, p_status: status, p_amount: amt, p_note: note || null } as never);
+  if (error) return { ok: false, error: clean(error, "Could not mark the rows.") };
+  return done(`${data} row${data === 1 ? "" : "s"} marked.`);
+}
+export async function closeClearance(runId: number, reopen: boolean): Promise<Done> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("close_clearance" as never, { p_run: runId, p_open: reopen } as never);
+  if (error) return { ok: false, error: clean(error, "Could not change the clearance.") };
+  return done(reopen ? "Clearance reopened." : "Clearance closed.");
+}
+export async function saveDept(input: { id: number | null; name: string; code: string; source: string; accessTypes: string[]; active: boolean }): Promise<Done> {
+  if (!input.name.trim()) return { ok: false, error: "Name the department." };
+  const supabase = await createClient();
+  const row = { name: input.name.trim(), source: input.source, access_types: input.accessTypes, active: input.active };
+  const { error } = input.id
+    ? await supabase.from("clearance_dept" as never).update(row as never).eq("id", input.id)
+    : await supabase.from("clearance_dept" as never).insert({ ...row, code: input.code.trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^[^a-z]+/, "").slice(0, 24) || "dept" } as never);
+  if (error) return { ok: false, error: clean(error, "Could not save the department.") };
+  return done("Saved.");
+}
+export async function ensureDepts(): Promise<Done> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("ensure_clearance_depts" as never);
+  if (error) return { ok: false, error: clean(error, "Could not add the departments.") };
+  return done();
+}
+
+// ---------- convocation ----------
+export async function createConvocation(input: { title: string; heldOn: string; venue: string; choiceUntil: string }): Promise<Done> {
+  if (!input.title.trim() || !input.heldOn) return { ok: false, error: "Give the convocation a title and a date." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("convocation" as never).insert({ title: input.title.trim(), held_on: input.heldOn, venue: input.venue.trim() || null, choice_until: input.choiceUntil || null } as never);
+  if (error) return { ok: false, error: clean(error, "Could not add the convocation.") };
+  return done("Convocation added.");
+}
+export async function updateConvocation(id: number, patch: { status?: "draft" | "final"; medals?: number; medal_first_attempt?: boolean; distinction_cgpa?: number; first_cgpa?: number; second_cgpa?: number; choice_until?: string | null; venue?: string | null }): Promise<Done> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("convocation" as never).update(patch as never).eq("id", id);
+  if (error) return { ok: false, error: clean(error, "Could not save the convocation.") };
+  return done("Saved.");
+}
+export async function loadRoll(convId: number): Promise<{ ok: true; rows: RollRow[] } | Err> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("convocation_roll" as never, { p_conv: convId } as never);
+  if (error) return { ok: false, error: clean(error, "Could not load the roll.") };
+  return { ok: true, rows: (data ?? []) as unknown as RollRow[] };
+}
+export async function buildRoll(convId: number, batchId: number): Promise<Done> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("build_convocation_roll" as never, { p_conv: convId, p_batch: batchId } as never);
+  if (error) return { ok: false, error: clean(error, "Could not build the roll.") };
+  const j = data as { added: number; removed: number; elsewhere: number; on_roll: number };
+  return done(`${j.added} added, ${j.removed} removed; ${j.on_roll} on the roll.${j.elsewhere ? ` ${j.elsewhere} already on another convocation's roll.` : ""}`);
+}
+export async function editEntry(entryId: number, degreeTitle: string, division: string, remove = false): Promise<Done> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_convocation_entry" as never, { p_entry: entryId, p_degree_title: degreeTitle, p_division: division || null, p_remove: remove } as never);
+  if (error) return { ok: false, error: clean(error, "Could not change the row.") };
+  return done(remove ? "Taken off the roll." : "Saved.");
+}
+export async function markGraduated(convId: number): Promise<Done> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("mark_convocation_graduated" as never, { p_conv: convId } as never);
+  if (error) return { ok: false, error: clean(error, "Could not mark the students graduated.") };
+  return done(`${data} student${data === 1 ? "" : "s"} marked graduated.`);
+}
+export async function chooseAttendance(entryId: number, choice: "in_person" | "in_absentia"): Promise<Done> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_convocation_attendance" as never, { p_entry: entryId, p_choice: choice } as never);
+  if (error) return { ok: false, error: clean(error, "Could not save your choice.") };
+  return done("Your choice is saved.");
+}

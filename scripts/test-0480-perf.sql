@@ -1,3 +1,6 @@
+-- WARNING (1 Dec 2026): each run writes about 200,000 rows and rolls back. On the 2 GB LIVE disk this grows WAL and
+-- index bloat; three runs in a row put LIVE into read-only mode for about 10 minutes. Run at most once, then
+-- REINDEX TABLE public.course_result (and clearance_item, student, student_enrollment, elective_preference).
 -- Timing for 0480: the degree audit of one batch of 5,000 students with 40 results each (200,000 results),
 -- as the office, under the 8 s statement limit. Rolled back. Fails when the audit takes over 6 s (measured about 4.4 s on Micro compute; a real batch is one class, usually under 500).
 -- Run: python scripts/dry-run.py supabase/migrations/0480_degree_audit.sql scripts/test-0480-perf.sql

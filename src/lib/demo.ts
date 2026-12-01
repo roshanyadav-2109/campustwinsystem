@@ -58,6 +58,7 @@ const WESTBRIDGE: DemoAccount[] = [
   { email: W("warden"), label: "Warden", group: "Campus life" },
   { email: W("librarian"), label: "Librarian", group: "Campus life" },
   { email: W("student"), label: "Student", group: "Students & parents" },
+  { email: W("graduate"), label: "Graduating student", group: "Students & parents", note: "Degree audit, clearance, convocation" },
   { email: W("transport"), label: "Transport Manager", group: "Transport", note: "Buses, routes, riders, live tracking" },
   { email: W("conductor"), label: "Bus conductor", group: "Transport", note: "WB-BUS-01, Route N1" },
   { email: W("driver2"), label: "Bus driver", group: "Transport", note: "WB-BUS-02, Route N2" },

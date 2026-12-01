@@ -32,6 +32,10 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/question-papers", icon: ReportIcon, labelKey: "nav.questionPapers", roles: ["subject_teacher", "class_teacher", "principal", "office"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff", "confidential", "moderator"] },
   { href: "/dashboard/invigilation", icon: ReportIcon, labelKey: "nav.invigilation", roles: ["subject_teacher", "class_teacher"], group: "academics", editions: ["college", "university"], types: ["exam_centre", "exams_head", "exams_deputy", "exams_staff"] },
   { href: "/dashboard/transcripts", icon: ReportIcon, labelKey: "nav.transcripts", roles: ["office", "principal"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff"] },
+  // graduation (0480-0485): degree audit, clearance (no dues), convocation; departments that clear students open it by their position type,
+  // other staff named on a department open it from a link (not in their menu)
+  { href: "/dashboard/graduation", icon: ReportIcon, labelKey: "nav.graduation", roles: ["office", "principal", "student"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff", "dean", "dept_head", "programme_coord", "librarian", "finance_head", "student_affairs"] },
+  { href: "/dashboard/graduation", labelKey: "nav.graduation", roles: ["subject_teacher", "class_teacher", "support"], group: "academics", editions: ["college", "university"], menu: false },
   // accreditation (0270): the IQAC, the head, a Registrar where the head ticked it; teachers write their courses' outcomes
   { href: "/dashboard/accreditation", icon: ReportIcon, labelKey: "nav.accreditation", roles: ["principal"], group: "academics", editions: ["college", "university"], types: ["accreditation"] },
   { href: "/dashboard/outcomes", icon: ReportIcon, labelKey: "nav.courseOutcomes", roles: ["subject_teacher", "class_teacher"], group: "academics", editions: ["college", "university"] },
@@ -101,6 +105,10 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/details", icon: RoleStudentIcon, labelKey: "nav.details", roles: ["student"], group: "students" },
   { href: "/dashboard/id-card", icon: StudentsIcon, labelKey: "nav.idCard", roles: ["student"], group: "students" },
   { href: "/dashboard/id-card", icon: StudentsIcon, labelKey: "nav.idCard", roles: ["guardian"], group: "students", editions: ["school"] },
+  // student e-portfolio (0484): the student keeps it, school parents read it, staff who look after the student verify items
+  { href: "/dashboard/portfolio", icon: RoleStudentIcon, labelKey: "nav.portfolio", roles: ["student"], group: "students" },
+  { href: "/dashboard/portfolio", icon: RoleStudentIcon, labelKey: "nav.childPortfolio", roles: ["guardian"], group: "students", editions: ["school"] },
+  { href: "/dashboard/portfolio", icon: RoleStudentIcon, labelKey: "nav.portfolios", roles: ["subject_teacher", "class_teacher", "principal", "office"], group: "students", types: ["dept_head", "programme_coord", "advisor", "dean", "exams_head"] },
   // Office editing of student records, opened from Students.
   { href: "/dashboard/students/manage", labelKey: "nav.studentRecords", roles: ["office"], group: "students", menu: false, types: ["erp_coordinator"] },
 
