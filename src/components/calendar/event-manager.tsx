@@ -8,6 +8,8 @@ import { addNationalHolidays, deleteEvent, saveEvent, type EventKind } from "@/a
 export type ManagedEvent = {
   id: number; title: string; kind: EventKind; from: string; to: string;
   classId: number | null; sectionId: number | null; description: string | null;
+  /** A holiday copied from Eternity HR (0575): read-only here. */
+  fromHr?: boolean;
 };
 export type ClassOpt = { id: number; name: string; sections: { id: number; name: string }[] };
 
@@ -76,13 +78,13 @@ export function EventManager({ events, classes }: { events: ManagedEvent[]; clas
   const row = (e: ManagedEvent) => (
     <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[14px] font-medium text-ink-900">{e.title}</div>
+        <div className="truncate text-[14px] font-medium text-ink-900">{e.title}{e.fromHr ? <span className="ml-1.5 rounded-sm border border-hair px-1.5 py-0.5 text-[11px] font-normal text-ink-500" title="Change it in Eternity HR">from HR</span> : null}</div>
         <div className="text-[12px] text-ink-500">
           {KIND_LABEL[e.kind]} · {e.from === e.to ? fmt(e.from) : `${fmt(e.from)} to ${fmt(e.to)}`} · {targetLabel(e)}
         </div>
       </div>
-      <Button size="sm" variant="subtle" onClick={() => edit(e)} disabled={pending}>Edit</Button>
-      <Button size="sm" variant="subtle" onClick={() => remove(e)} disabled={pending}>Remove</Button>
+      {!e.fromHr && <Button size="sm" variant="subtle" onClick={() => edit(e)} disabled={pending}>Edit</Button>}
+      {!e.fromHr && <Button size="sm" variant="subtle" onClick={() => remove(e)} disabled={pending}>Remove</Button>}
     </li>
   );
 

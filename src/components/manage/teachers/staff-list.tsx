@@ -31,6 +31,8 @@ export type StaffRow = {
   medicalOfficer?: boolean;
   /** Schools: runs the institution's CampusTwin setup (0263). */
   erpCoordinator?: boolean;
+  /** Linked to an Eternity HR employee (0570): name, phone and leaving date come from HR and are read-only here. */
+  fromHr?: { designation: string | null; department: string | null } | null;
 };
 
 export const ROLE_LABEL: Record<StaffRole, string> = {
@@ -186,7 +188,7 @@ export function StaffList({ staff, canGrantManagement = true, transportTick = fa
                     </tr>
                   ) : (
                     <tr key={s.id}>
-                      <td className="py-2 font-medium text-ink-900">{s.fullName}{s.titles ? <span className="block text-[12px] font-normal text-ink-500">{s.titles}</span> : null}{s.transportHead ? <span className="block text-[12px] font-normal text-ink-500">Transport in-charge</span> : null}{s.medicalOfficer ? <span className="block text-[12px] font-normal text-ink-500">School nurse</span> : null}{s.erpCoordinator ? <span className="block text-[12px] font-normal text-ink-500">ERP coordinator</span> : null}</td>
+                      <td className="py-2 font-medium text-ink-900">{s.fullName}{s.fromHr ? <span className="ml-1.5 rounded-sm border border-hair px-1.5 py-0.5 text-[11px] font-normal text-ink-500" title="Name, phone, designation, department and leaving date come from Eternity HR">from HR</span> : null}{s.fromHr && (s.fromHr.designation || s.fromHr.department) ? <span className="block text-[12px] font-normal text-ink-500">{[s.fromHr.designation, s.fromHr.department].filter(Boolean).join(", ")}</span> : null}{s.titles ? <span className="block text-[12px] font-normal text-ink-500">{s.titles}</span> : null}{s.transportHead ? <span className="block text-[12px] font-normal text-ink-500">Transport in-charge</span> : null}{s.medicalOfficer ? <span className="block text-[12px] font-normal text-ink-500">School nurse</span> : null}{s.erpCoordinator ? <span className="block text-[12px] font-normal text-ink-500">ERP coordinator</span> : null}</td>
                       <td className="py-2 text-ink-700">{ROLE_LABEL[s.role]}</td>
                       <td className="py-2 tabular text-ink-900">{s.employeeCode || "—"}</td>
                       <td className="py-2 text-ink-700">{s.email || "—"}</td>
@@ -234,7 +236,7 @@ function StaffForm({
     <form onSubmit={(e) => { e.preventDefault(); onSave({ fullName, role, employeeCode, email, phone, gender, qualification, appointment, joinedOn, leftOn }); }}>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Field label="Full name">
-          <Input value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} required />
+          <Input value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} required readOnly={!!initial?.fromHr} title={initial?.fromHr ? "From Eternity HR. Change it there." : undefined} />
         </Field>
         <Field label="Role">
           <Select value={role} disabled={!canGrantManagement && initial?.role === "management"} onChange={(e) => setRole(e.target.value as StaffRole)}>
@@ -250,7 +252,7 @@ function StaffForm({
           <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} />
         </Field>
         <Field label="Phone">
-          <Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
+          <Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} readOnly={!!initial?.fromHr} title={initial?.fromHr ? "From Eternity HR. Change it there." : undefined} />
         </Field>
         <Field label="Gender">
           <Select value={gender} onChange={(e) => setGender(e.target.value)}><option value="">Not given</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></Select>
@@ -265,7 +267,7 @@ function StaffForm({
           <Input type="date" value={joinedOn} onChange={(e) => setJoinedOn(e.target.value)} />
         </Field>
         <Field label="Left on (if relieved)">
-          <Input type="date" value={leftOn} onChange={(e) => setLeftOn(e.target.value)} />
+          <Input type="date" value={leftOn} onChange={(e) => setLeftOn(e.target.value)} readOnly={!!initial?.fromHr} title={initial?.fromHr ? "From Eternity HR. Change it there." : undefined} />
         </Field>
       </div>
       <div className="mt-3 flex items-center gap-2">

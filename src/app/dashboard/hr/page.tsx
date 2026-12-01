@@ -1,6 +1,7 @@
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { guardTab } from "@/lib/access";
+import { createClient } from "@/lib/supabase/server";
 import { cn, strParam } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
@@ -92,7 +93,9 @@ export default async function HrPage({ searchParams }: { searchParams: SP }) {
 // My leave: balances, apply, history
 // ---------------------------------------------------------------------------
 async function MyLeave({ staffId, yearId, types }: { staffId: number; yearId: number; types: LeaveType[] }) {
-  const leaves = await getStaffLeave(staffId, yearId);
+  const [leaves, me] = await Promise.all([getStaffLeave(staffId, yearId), (await createClient()).rpc("link_staff_me" as never)]);
+  // linked to Eternity HR (0572): leave is applied for and approved in HR
+  const inHr = !!(me.data as unknown as { linked?: boolean } | null)?.linked;
   const typeById = new Map(types.map((t) => [t.id, t]));
   const taken = new Map<number, number>();
   for (const l of leaves) if (l.status === "approved") taken.set(l.leave_type_id, (taken.get(l.leave_type_id) ?? 0) + l.days);
@@ -163,7 +166,11 @@ async function MyLeave({ staffId, yearId, types }: { staffId: number; yearId: nu
           </CardBody>
         </Card>
         <div>
-          <ApplyLeaveForm types={types.filter((t) => t.active).map((t) => ({ id: t.id, name: t.name, code: t.code, isPaid: t.is_paid, remaining: remaining(t) }))} />
+          {inHr ? (
+            <Card><CardHeader title="Apply for leave" /><CardBody><p className="text-[13.5px] text-ink-700">Your leave is managed in Eternity HR. Apply there. Approved leave marks you away for substitutions automatically.</p></CardBody></Card>
+          ) : (
+            <ApplyLeaveForm types={types.filter((t) => t.active).map((t) => ({ id: t.id, name: t.name, code: t.code, isPaid: t.is_paid, remaining: remaining(t) }))} />
+          )}
         </div>
       </div>
     </div>

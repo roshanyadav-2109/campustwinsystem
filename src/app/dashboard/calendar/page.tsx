@@ -61,9 +61,10 @@ export default async function CalendarPage() {
       id: c.id, name: c.name,
       sections: (sections ?? []).filter((s) => s.class_id === c.id).map((s) => ({ id: s.id, name: s.name })),
     }));
+    const fromHr = new Set(((await supabase.rpc("link_holiday_badges" as never, { p_product: "campustwin", p_org: null } as never)).data as unknown as number[] | null) ?? []);
     const managed: ManagedEvent[] = (events ?? []).map((e) => ({
       id: e.id, title: e.title, kind: e.event_type, from: e.start_date, to: e.end_date ?? e.start_date,
-      classId: e.class_id, sectionId: e.section_id, description: e.description,
+      classId: e.class_id, sectionId: e.section_id, description: e.description, fromHr: fromHr.has(e.id),
     }));
     manager = <div className="mt-6"><EventManager events={managed} classes={classOpts} /></div>;
   }

@@ -19,6 +19,9 @@ export default async function Holidays() {
     l.from("business_hours").select("id, name").eq("org_id", org.id).order("name"),
   ]);
   const list = (h.data ?? []) as Holiday[];
+  // holidays copied from Eternity HR while the link is on (0575): read-only here
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const fromHr = new Set<number>(((await (db as any).schema("public").rpc("link_holiday_badges", { p_product: "desk", p_org: org.id })).data as number[] | null) ?? []);
   const cals = (c.data ?? []) as { id: number; name: string }[];
   const calName = (id: number | null) => (id === null ? "Every calendar" : cals.find((x) => x.id === id)?.name ?? "");
   const CalPick = ({ id }: { id: string }) => (
@@ -36,9 +39,9 @@ export default async function Holidays() {
               {list.map((r) => (
                 <tr key={r.id}>
                   <td className={`${td} whitespace-nowrap`}>{fmtDate(r.day + "T12:00:00+05:30")}</td>
-                  <td className={td}>{r.name}</td>
+                  <td className={td}>{r.name}{fromHr.has(r.id) ? <span className="ml-1.5 rounded border border-cx-line px-1.5 py-0.5 text-[11px] text-cx-muted" title="Change it in Eternity HR">from HR</span> : null}</td>
                   <td className={td}>{calName(r.business_hours_id)}</td>
-                  <td className={`${td} text-right`}><ActionForm action={deleteHoliday}><input type="hidden" name="id" value={r.id} /><Submit className={btnQuiet}>Remove</Submit></ActionForm></td>
+                  <td className={`${td} text-right`}>{fromHr.has(r.id) ? null : <ActionForm action={deleteHoliday}><input type="hidden" name="id" value={r.id} /><Submit className={btnQuiet}>Remove</Submit></ActionForm>}</td>
                 </tr>
               ))}
             </Table>

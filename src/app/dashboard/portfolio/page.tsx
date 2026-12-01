@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { getMyChildren } from "@/lib/data/analytics";
 import { numParam } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
+import { AlumniShare } from "./alumni-share";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -31,16 +32,19 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     const sid = session.studentId;
     const host = (await headers()).get("host") ?? "campustwin.org";
     const proto = host.startsWith("localhost") ? "http" : "https";
-    const [{ data: items }, { data: shares }] = await Promise.all([
+    const [{ data: items }, { data: shares }, { data: share }] = await Promise.all([
       supabase.schema("acad" as never).from("portfolio_item" as never).select(COLS).eq("student_id", sid).order("section").order("ended_on", { ascending: false, nullsFirst: true }).order("id", { ascending: false }),
       supabase.schema("acad" as never).from("portfolio_share" as never).select("id, token, label, expires_at, revoked_at, views").eq("student_id", sid).order("created_at", { ascending: false }).limit(30),
+      supabase.rpc("my_alumni_share" as never),
     ]);
+    const alumni = share as unknown as { on?: boolean; share_email?: boolean; share_phone?: boolean } | null;
     return (
       <div>
         <PageHeader title="My portfolio" description="Projects, certificates, achievements, clubs, internships, publications and skills, with proof."
           actions={<Link href={`/dashboard/portfolio/print?student=${sid}`} className="text-[13px] text-[#0b57d0] hover:underline">Print view</Link>} />
         <PortfolioEditor studentId={sid} items={(items ?? []) as unknown as PortfolioItem[]} shares={(shares ?? []) as unknown as Share[]}
           shareBase={`${proto}://${host}/verify/portfolio/`} higherEd={session.school.higherEd} />
+        {alumni?.on && <div className="mt-5 max-w-xl"><AlumniShare email={!!alumni.share_email} phone={!!alumni.share_phone} /></div>}
       </div>
     );
   }

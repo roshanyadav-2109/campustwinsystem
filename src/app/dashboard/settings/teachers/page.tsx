@@ -42,6 +42,9 @@ async function ManageTeachersPageBody() {
     supabase.from("class_subject").select("class_id, subject_id"),
     loadAllotments(supabase, year.id),
   ]);
+  // staff linked to Eternity HR (0570): "from HR" mark, read-only name / phone / leaving date
+  const hrBadges = new Map(((await supabase.rpc("link_staff_badges" as never)).data as unknown as { staff_id: number; designation: string | null; department: string | null }[] | null ?? [])
+    .map((b) => [b.staff_id, { designation: b.designation, department: b.department }]));
 
   const withLogin = new Set((loginRes.data ?? []).map((p) => p.staff_id));
   // current positions (colleges and universities): "Dean, Faculty of Engineering; Director, Department of CSE"
@@ -69,6 +72,7 @@ async function ManageTeachersPageBody() {
     transportHead: !!(s as unknown as { transport_head?: boolean }).transport_head,
     medicalOfficer: !!(s as unknown as { medical_officer?: boolean }).medical_officer,
     erpCoordinator: !!(s as unknown as { erp_coordinator?: boolean }).erp_coordinator,
+    fromHr: hrBadges.get(s.id) ?? null,
   }));
 
   const sections: SectionOpt[] = (sectionRes.data ?? [])
