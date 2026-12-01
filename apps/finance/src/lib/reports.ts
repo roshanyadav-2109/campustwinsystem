@@ -15,9 +15,10 @@ export const REPORTS = [
   ["cash", "Cash book"], ["bank", "Bank book"], ["day", "Day book"], ["ledger", "Account ledger"],
   ["cc", "Cost centres"], ["fund", "Funds"], ["gst", "GST summary"],
   ["cf", "Cash flow"], ["ratio", "Ratios"], ["ar", "Receivables ageing"], ["ap", "Payables ageing"],
+  ["cat", "Cost categories"], ["int", "Interest on overdue"], ["pdc", "Post-dated cheques"], ["fx", "Foreign currency"],
 ] as const;
 // Reports that show a position on one date rather than a period.
-export const AS_ON_KEYS: string[] = ["bs", "ar", "ap"];
+export const AS_ON_KEYS: string[] = ["bs", "ar", "ap", "int", "pdc", "fx"];
 export type ReportKey = (typeof REPORTS)[number][0];
 export const isReportKey = (s: string | undefined): s is ReportKey => REPORTS.some((r) => r[0] === s);
 
@@ -49,6 +50,8 @@ const n = (v: unknown) => Number(v ?? 0);
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const M = { right: true, money: true } as const;
 const dayBefore = (d: string, years: number) => { const x = new Date(d + "T00:00:00Z"); x.setUTCFullYear(x.getUTCFullYear() - years); return x.toISOString().slice(0, 10); };
+// a figure that was filtered by cost centre or fund must open its ledger with the same filter, or it will not add up
+const dim = (p: Params) => (p.cc ? `&cc=${p.cc}` : "") + (p.fund ? `&fund=${p.fund}` : "");
 const period = (p: Params) => `${fmtDate(p.from)} to ${fmtDate(p.to)}`;
 
 export async function loadReport(db: Db, org: string, key: ReportKey, p: Params): Promise<Report> {
@@ -85,7 +88,7 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
       for (const r of d.filter((x) => x.root_type === root)) {
         const g = String(r.group_name ?? "");
         if (g && g !== group) { rows.push({ kind: "section", cells: [`  ${g}`, null, null] }); group = g; }
-        rows.push({ cells: [`${r.name}`, n(r.amount), p.prev ? n(r.prev_amount) : null], href: `/reports?r=ledger&account=${r.account_id}&from=${p.from}&to=${p.to}` });
+        rows.push({ cells: [`${r.name}`, n(r.amount), p.prev ? n(r.prev_amount) : null], href: `/reports?r=ledger&account=${r.account_id}&from=${p.from}&to=${p.to}${dim(p)}` });
         tot[root][0] += n(r.amount); tot[root][1] += n(r.prev_amount);
       }
       rows.push({ kind: "total", cells: [root === "income" ? "Total income" : trust ? "Total expenditure" : "Total expenses", r2(tot[root][0]), p.prev ? r2(tot[root][1]) : null] });
@@ -186,7 +189,8 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
 
   if (key === "cc") {
     const d = await call("rpt_cost_centre_summary", { p_org: org, p_from: p.from, p_to: p.to, p_fund: p.fund });
-    const rows: Row[] = d.map((r) => ({ cells: [String(r.code), String(r.name), r.category ? String(r.category) : null, n(r.income) || null, n(r.expense) || null, n(r.net)] }));
+    const rows: Row[] = d.map((r) => ({ cells: [String(r.code), String(r.name), r.category ? String(r.category) : null, n(r.income) || null, n(r.expense) || null, n(r.net)],
+      href: r.cost_centre_id ? `/reports?r=pl&cc=${r.cost_centre_id}&from=${p.from}&to=${p.to}${p.fund ? `&fund=${p.fund}` : ""}` : undefined }));
     const sum = (i: number) => r2(rows.reduce((s, r) => s + n(r.cells[i]), 0));
     rows.push({ kind: "total", cells: ["", "Total", null, sum(3), sum(4), sum(5)] });
     return { title: "Cost centre statement", sub: period(p), rows, head: [{ label: "Code" }, { label: "Cost centre" }, { label: "Category" }, { label: "Income", ...M }, { label: "Expense", ...M }, { label: "Surplus", ...M }] };
@@ -194,7 +198,8 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
 
   if (key === "fund") {
     const d = await call("rpt_fund_summary", { p_org: org, p_from: p.from, p_to: p.to });
-    const rows: Row[] = d.map((r) => ({ cells: [String(r.code), String(r.name), String(r.kind ?? ""), n(r.opening), n(r.income) || null, n(r.expense) || null, n(r.closing)] }));
+    const rows: Row[] = d.map((r) => ({ cells: [String(r.code), String(r.name), String(r.kind ?? ""), n(r.opening), n(r.income) || null, n(r.expense) || null, n(r.closing)],
+      href: r.fund_id ? `/reports?r=pl&fund=${r.fund_id}&from=${p.from}&to=${p.to}` : undefined }));
     return { title: "Fund statement", sub: period(p), rows, head: [{ label: "Code" }, { label: "Fund" }, { label: "Kind" }, { label: "Opening", ...M }, { label: "Income", ...M }, { label: "Expense", ...M }, { label: "Closing", ...M }] };
   }
 
@@ -239,9 +244,62 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
       head: [{ label: key === "ar" ? "Customer" : "Vendor" }, ...B.map((label) => ({ label, ...M })), { label: "Total", ...M }] };
   }
 
+  if (key === "cat") {
+    const d = await call("rpt_cost_category_summary", { p_org: org, p_from: p.from, p_to: p.to, p_fund: p.fund });
+    const rows: Row[] = [];
+    let cat: string | null = null, buf: Row[] = [];
+    const flush = () => {
+      if (cat === null) return;
+      const sum = (i: number) => r2(buf.reduce((s, r) => s + n(r.cells[i]), 0));
+      rows.push({ kind: "section", cells: [cat, null, sum(2) || null, sum(3) || null, sum(4)] }, ...buf);
+    };
+    for (const r of d) {
+      if (String(r.category) !== cat) { flush(); cat = String(r.category); buf = []; }
+      buf.push({ cells: [`  ${r.name}`, String(r.code), n(r.income) || null, n(r.expense) || null, n(r.net)], href: r.cost_centre_id ? `/reports?r=pl&cc=${r.cost_centre_id}&from=${p.from}&to=${p.to}${p.fund ? `&fund=${p.fund}` : ""}` : undefined });
+    }
+    flush();
+    const tot = (f: string) => r2(d.reduce((s, r) => s + n(r[f]), 0));
+    rows.push({ kind: "total", cells: ["Total", null, tot("income"), tot("expense"), tot("net")] });
+    return { title: "Cost categories", sub: period(p), rows, head: [{ label: "Category and cost centre" }, { label: "Code" }, { label: "Income", ...M }, { label: "Expense", ...M }, { label: "Surplus", ...M }],
+      note: "Click a cost centre for its profit and loss, then an account for its ledger." };
+  }
+
+  if (key === "int") {
+    const rows: Row[] = [];
+    for (const [k, title] of [["receivable", "Customers: interest you can charge"], ["payable", "Vendors: interest they can charge you"]] as const) {
+      const d = await call("interest_preview", { p_org: org, p_as_on: p.to, p_kind: k, p_party: null });
+      if (!d.length) continue;
+      rows.push({ kind: "section", cells: [title, null, null, null, null, null, null, null, null] });
+      for (const r of d) rows.push({ cells: [String(r.party), String(r.number), fmtDate(String(r.due_date)), `${n(r.rate)}%`, String(n(r.days_open)), n(r.open_amount), n(r.interest_total), n(r.charged) || null, n(r.interest_due)], href: `/v/${r.voucher_id}` });
+    }
+    return { title: "Interest on overdue invoices and bills", sub: `As on ${fmtDate(p.to)}. Simple interest from the due date, after the grace days`, rows,
+      note: "Open the Interest screen to make the interest notes. A second run charges only the days since the last one.",
+      head: [{ label: "Party" }, { label: "Document" }, { label: "Due" }, { label: "Rate", right: true }, { label: "Days", right: true }, { label: "Still open", ...M }, { label: "Interest to date", ...M }, { label: "Already charged", ...M }, { label: "Due now", ...M }] };
+  }
+
+  if (key === "pdc") {
+    const d = await call("rpt_pdc", { p_org: org, p_as_on: p.to });
+    const label: Record<string, string> = { pending: "Not yet due", matured: "Fallen due", bounced: "Bounced" };
+    const rows: Row[] = d.map((r) => ({ cells: [`${r.cheque_no}${r.drawn_bank ? ` (${r.drawn_bank})` : ""}`, String(r.party), r.kind === "received" ? "Received" : "Issued", String(r.bank), fmtDate(String(r.cheque_date)),
+      r.status === "pending" ? String(n(r.days_to_due)) : null, n(r.amount), label[String(r.status)] ?? String(r.status), r.voucher_number ? `${r.voucher_number}${r.voucher_status === "draft" ? " (draft)" : ""}` : r.bounce_reason ? String(r.bounce_reason) : null],
+      href: r.voucher_id ? `/v/${r.voucher_id}` : "/pdc" }));
+    const open = r2(d.filter((r) => r.status === "pending").reduce((s, r) => s + n(r.amount) * (r.kind === "received" ? 1 : -1), 0));
+    return { title: "Post-dated cheques", sub: `As on ${fmtDate(p.to)}`, rows, head: [{ label: "Cheque" }, { label: "Party" }, { label: "Type" }, { label: "Bank account" }, { label: "Cheque date" }, { label: "Days to go", right: true }, { label: "Amount", ...M }, { label: "Status" }, { label: "Receipt or payment" }],
+      note: `Cheques not yet due net to ${amt(open)} (received less issued). They enter the books on the cheque date.` };
+  }
+
+  if (key === "fx") {
+    const d = await call("rpt_forex_open", { p_org: org, p_as_on: p.to, p_kind: null });
+    const rows: Row[] = d.map((r) => ({ cells: [String(r.number), String(r.party), String(r.currency), n(r.fc_total), n(r.fc_open), String(n(r.rate)), n(r.inr_open), r.closing_rate == null ? "No rate" : String(n(r.closing_rate)), r.unrealised == null ? null : n(r.unrealised)], href: `/v/${r.voucher_id}` }));
+    const un = r2(d.reduce((s, r) => s + n(r.unrealised), 0));
+    rows.push({ kind: "total", cells: ["Total", null, null, null, null, null, r2(d.reduce((s, r) => s + n(r.inr_open), 0)), null, un] });
+    return { title: "Foreign-currency outstanding", sub: `As on ${fmtDate(p.to)}`, rows, head: [{ label: "Document" }, { label: "Party" }, { label: "Currency" }, { label: "Foreign total", ...M }, { label: "Foreign open", ...M }, { label: "Rate then", right: true }, { label: "Rupees carried", ...M }, { label: "Closing rate", right: true }, { label: "Unrealised gain or loss", ...M }],
+      note: "A positive figure is a gain. Revalue and post it on the Foreign currency screen; it reverses the next day." };
+  }
+
   // gst
   const g = await call("gst_summary", { p_org: org, p_from: p.from, p_to: p.to });
-  const rows: Row[] = g.map((r) => ({ cells: [r.side === "output" ? "On sales (output)" : "On purchases (input)", `${n(r.tax_rate)}%`, n(r.taxable), n(r.cgst) || null, n(r.sgst) || null, n(r.igst) || null] }));
+  const rows: Row[] = g.map((r) => ({ cells: [r.side === "output" ? "On sales (output)" : "On purchases (input)", `${n(r.tax_rate)}%`, n(r.taxable), n(r.cgst) || null, n(r.sgst) || null, n(r.igst) || null], href: `/gst` }));
   return { title: "GST summary", sub: period(p), rows, head: [{ label: "" }, { label: "Rate", right: true }, { label: "Taxable value", ...M }, { label: "CGST", ...M }, { label: "SGST", ...M }, { label: "IGST", ...M }] };
 }
 

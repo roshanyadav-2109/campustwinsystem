@@ -6,6 +6,7 @@ import { loadReport, parseParams, REPORTS, AS_ON_KEYS, PAGE_ROWS, DAY_KINDS as K
 import { todayIST, fyOf, amt, fmtDate } from "@/lib/format";
 import { PageHeader, Section, Empty, inputBase, btnGhost, linkCls, Status } from "@/components/ui";
 import { PrintButton } from "@/components/print-button";
+import { safeBack, withBack, backLabel } from "@/lib/back";
 
 export const metadata = { title: "Reports" };
 
@@ -32,12 +33,16 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
     const all: Record<string, string | undefined> = { ...sp, r: key, ...extra };
     return new URLSearchParams(Object.entries(all).filter((e): e is [string, string] => !!e[1])).toString();
   };
+  // drill-down: every link out of the table carries this page (with its filters) so the browser can come back to exactly this view
+  const here = `/reports?${qs()}`;
+  const cameFrom = safeBack(sp.back);
   const accounts = ((accts.data ?? []) as { id: number; code: string; name: string; account_type: string | null }[]).filter((a) => key === "ledger" || a.account_type === key);
   const showCc = (key === "pl" || key === "ledger") && dims.costCentres.length > 0;
   const showFund = (key === "pl" || key === "ledger" || key === "cc") && dims.funds.length > 0;
 
   return (
     <div>
+      {cameFrom && <p className="no-print mb-2 text-[13px]"><Link href={cameFrom} className="text-cx-link hover:underline">&larr; {backLabel(cameFrom)}</Link></p>}
       <style>{`@media print { header, nav, aside, .no-print { display: none !important; } body { background: #fff; } }`}</style>
       <PageHeader title="Reports" sub={asOn ? `As on ${fmtDate(p.to)}` : `${fmtDate(p.from)} to ${fmtDate(p.to)}`}>
         {!failed && report.rows.length > 0 && (
@@ -102,7 +107,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       </form>
 
       <Section flush>
-        {failed ? <p role="alert" className="px-5 py-6 text-[13.5px] text-cx-bad">{failed}</p> : <ReportTable r={report} />}
+        {failed ? <p role="alert" className="px-5 py-6 text-[13.5px] text-cx-bad">{failed}</p> : <ReportTable r={report} back={here} />}
         {!failed && (report.truncated || p.page > 1) && (
           <div className="no-print flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
             <span>Rows {(p.page - 1) * PAGE_ROWS + 1} to {(p.page - 1) * PAGE_ROWS + report.rows.length}</span>
@@ -119,7 +124,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
   );
 }
 
-function ReportTable({ r }: { r: Report }) {
+function ReportTable({ r, back }: { r: Report; back: string }) {
   if (!r.rows.length) return <Empty>{r.sub === "Choose an account" ? "Choose an account above." : "Nothing in this period."}</Empty>;
   const linkCol = Math.max(0, r.head.findIndex((x) => !x.right && x.label !== "" && x.label !== "Date" && x.label !== "Code"));
   return (
@@ -139,7 +144,7 @@ function ReportTable({ r }: { r: Report }) {
                 const text = c == null ? "" : typeof c === "number" ? (h?.money ? amt(c) : String(c)) : c;
                 const cls = `px-3 py-2 align-top first:pl-5 last:pr-5 ${h?.right ? "text-right tabular-nums" : ""} ${row.kind ? "" : "text-cx-text-2"}`;
                 const content = row.href && j === linkCol
-                  ? <Link href={row.href} className={row.kind ? "" : linkCls}>{text}</Link> : text;
+                  ? <Link href={withBack(row.href, back)} className={row.kind ? "" : linkCls}>{text}</Link> : text;
                 return <td key={j} className={cls} style={typeof c === "string" && /^ {2}/.test(c) ? { paddingLeft: 32, whiteSpace: "pre" } : undefined}>{content}</td>;
               })}
             </tr>

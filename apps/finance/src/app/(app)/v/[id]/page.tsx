@@ -10,15 +10,22 @@ import { ContraDraft, NoteDraft } from "@/components/ledger-pages";
 import { dimensions } from "@/lib/ledger";
 import { loose } from "@/lib/loose";
 import { saveDraft, postVoucher, cancelVoucher, deleteDraft, withdrawRequest } from "../../actions";
+import { VoucherOptions, type FxDoc } from "@/components/voucher-options";
+import { reverseNow } from "../../depth-actions";
+import { safeBack, withBack, backLabel } from "@/lib/back";
+import { todayIST, fyOf } from "@/lib/format";
 
 export const metadata = { title: "Document" };
 
-export default async function VoucherPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ problem?: string }> }) {
+export default async function VoucherPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ problem?: string; back?: string }> }) {
   const { db, org, canWrite } = await requireBooks();
   const { id: raw } = await params;
   if (!/^\d+$/.test(raw)) notFound();
   const id = Number(raw);
-  const problem = ((await searchParams).problem ?? "").slice(0, 300);
+  const spx = await searchParams;
+  const problem = (spx.problem ?? "").slice(0, 300);
+  const cameFrom = safeBack(spx.back);
+  const backLink = cameFrom ? <p className="no-print mb-2 text-[13px]"><Link href={cameFrom} className="text-cx-link hover:underline">&larr; {backLabel(cameFrom)}</Link></p> : null;
   const { data: v, error: loadError } = await db.from("voucher").select("*, party:party!voucher_org_id_party_id_fkey(id, name, gstin, state_code, address)").eq("org_id", org.id).eq("id", id).maybeSingle();
   if (loadError) throw new Error("Could not load this document: " + loadError.message);
   if (!v) notFound();
@@ -31,10 +38,12 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
     db.from("journal_line").select("line_no, account_id, party_id, debit, credit, memo, account:account!journal_line_org_id_account_id_fkey(code, name), party:party!journal_line_org_id_party_id_fkey(name)").eq("voucher_id", id).order("line_no"),
     db.from("allocation").select("against_id, amount, doc:voucher!allocation_org_id_against_id_fkey(number, date, total)").eq("voucher_id", id),
     db.from("allocation").select("voucher_id, amount, doc:voucher!allocation_org_id_voucher_id_fkey(number, date, status)").eq("against_id", id),
-    db.from("gl_entry").select("id, debit, credit, is_reversal, account:account!gl_entry_org_id_account_id_fkey(code, name), party:party!gl_entry_org_id_party_id_fkey(name)").eq("voucher_id", id).order("id"),
+    db.from("gl_entry").select("id, account_id, debit, credit, is_reversal, account:account!gl_entry_org_id_account_id_fkey(code, name), party:party!gl_entry_org_id_party_id_fkey(name)").eq("voucher_id", id).order("id"),
     db.from("settings").select("legal_name, gstin, state_code").eq("org_id", org.id).single(),
   ]);
 
+  const vx = v as unknown as { book_mode: string; reverse_on: string | null; reverses_id: number | null; currency: string; fx_rate: string | number; fc_amount: string | number | null; fc_total: string | number | null; is_interest: boolean };
+  const fxLine = vx.currency !== "INR" ? `${vx.currency} ${amt(vx.fc_total ?? vx.fc_amount)} at ${Number(vx.fx_rate)} rupees` : null;
   const title = `${KIND_LABEL[kind]} ${v.number ?? "(draft)"}`;
   const tone = v.status === "posted" ? "ok" : v.status === "draft" ? "warn" : "off";
   const statusText = v.status === "posted" ? "Posted" : v.status === "draft" ? "Draft, not in the books yet" : "Cancelled";
@@ -47,9 +56,14 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
     ? await loose(db).from("approval").select("id, status, amount, reason").eq("org_id", org.id).eq("ref", `voucher:${id}`).in("status", ["pending", "approved"]).order("id", { ascending: false }).limit(1).maybeSingle()
     : { data: null };
 
+  const fxDocs: FxDoc[] = v.status === "draft" && canWrite && (kind === "receipt" || kind === "payment") && vx.currency !== "INR" && v.party_id
+    ? (((await loose(db).rpc("rpt_forex_open", { p_org: org.id, p_as_on: todayIST(), p_kind: kind === "receipt" ? "receivable" : "payable" })).data ?? []) as (FxDoc & { party_id: number; currency: string })[]).filter((d) => d.party_id === v.party_id && d.currency === vx.currency)
+    : [];
+
   if (v.status === "draft" && canWrite && openReq?.status === "pending") {
     return (
       <div>
+        {backLink}
         <PageHeader title={title} sub={<Status tone="warn">Waiting for approval</Status>}>
           <ActionForm action={withdrawRequest}><input type="hidden" name="id" value={String(openReq.id)} /><input type="hidden" name="voucher" value={v.id} /><Submit className={btnGhost} pending="Withdrawing">Withdraw the request</Submit></ActionForm>
         </PageHeader>
@@ -98,6 +112,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
     };
     return (
       <div>
+        {backLink}
         <PageHeader title={title} sub={<Status tone="warn">{statusText}</Status>}>
           <ActionForm action={postVoucher}><input type="hidden" name="id" value={v.id} /><Submit className={btnPrimary} pending="Posting">Post</Submit></ActionForm>
           <ActionForm action={deleteDraft}><input type="hidden" name="id" value={v.id} /><input type="hidden" name="back" value={KIND_PATH[kind]} /><Submit className={btnDanger} pending="Deleting">Delete draft</Submit></ActionForm>
@@ -108,17 +123,20 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
             Approved. {openReq.reason ? `${String(openReq.reason).replace(/^Approved\.\s*/, "")} ` : ""}Press Post to put it in the books. If you change anything first, it has to be approved again.
           </p>
         )}
+        {vx.book_mode !== "regular" && <p role="status" className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text">This is a {vx.book_mode} voucher. It is not in the books and cannot be posted until you make it regular (Voucher options below).</p>}
         <Section title="Edit draft" desc="Posting checks it, gives it a number and writes it to the books.">
           {isContra && <ContraDraft v={v as never} />}
           {isNote && <NoteDraft v={v as never} items={(items.data ?? []).map((i) => ({ ...i, cost_centre_id: tag.get(i.line_no)?.cost_centre_id ?? null })) as never} />}
           {choices && <VoucherForm kind={kind} action={saveDraft} initial={initial} canPost {...choices} {...dims!} />}
         </Section>
+        {(kind === "journal" || ["sales_invoice", "purchase_bill", "receipt", "payment"].includes(kind)) && <div className="mt-4"><VoucherOptions v={vx as never} docs={fxDocs} matched={Object.fromEntries((allocs.data ?? []).map((a) => [a.against_id, String((a as unknown as { fc_amount?: string }).fc_amount ?? "")]))} /></div>}
       </div>
     );
   }
 
   return (
     <div>
+      {backLink}
       <PageHeader title={title} sub={<Status tone={tone}>{statusText}</Status>}>
         <Link href={KIND_PATH[kind]} className={btnGhost}>All {KIND_LABEL[kind].toLowerCase()}s</Link>
         {["sales_invoice", "purchase_bill", "receipt", "payment", "credit_note", "debit_note"].includes(v.kind) && <Link href={`/print/doc/${v.id}`} className={btnGhost}>Print</Link>}
@@ -147,6 +165,10 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
             )}
             <div><p className="text-[12.5px] text-cx-muted">Date</p><p className="text-cx-text">{fmtDate(v.date)}{v.due_date ? `, due ${fmtDate(v.due_date)}` : ""}</p></div>
             {v.reference && <div><p className="text-[12.5px] text-cx-muted">Reference</p><p className="text-cx-text">{v.reference}</p></div>}
+            {fxLine && <div><p className="text-[12.5px] text-cx-muted">Foreign currency</p><p className="text-cx-text">{fxLine}</p></div>}
+            {vx.is_interest && <div><p className="text-[12.5px] text-cx-muted">Kind</p><p className="text-cx-text">Interest note on overdue {kind === "sales_invoice" ? "invoices" : "bills"}</p></div>}
+            {vx.reverses_id && <div><p className="text-[12.5px] text-cx-muted">Reverses</p><Link href={`/v/${vx.reverses_id}`} className={linkCls}>the journal it mirrors</Link></div>}
+            {kind === "journal" && vx.reverse_on && !vx.reverses_id && <div><p className="text-[12.5px] text-cx-muted">Reverses itself on</p><p className="text-cx-text">{fmtDate(vx.reverse_on)}{canWrite && v.status === "posted" && <ActionForm action={reverseNow}><input type="hidden" name="id" value={v.id} /><Submit className={btnGhost} pending="Reversing">Reverse now</Submit></ActionForm>}</p></div>}
           </div>
 
           {(kind === "sales_invoice" || kind === "purchase_bill" || isNoteKind) && (
@@ -225,7 +247,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
             <Table head={[{ label: "Account" }, { label: "Dr", right: true }, { label: "Cr", right: true }]}>
               {(gl.data ?? []).map((g) => (
                 <tr key={g.id} className={g.is_reversal ? "text-cx-muted" : ""}>
-                  <td className={td}>{(g.account as unknown as { name: string })?.name}{g.is_reversal && <span className="ml-1 text-[12px]">(reversal)</span>}</td>
+                  <td className={td}><Link href={withBack(`/reports?r=ledger&account=${g.account_id}&from=${fyOf(v.date).start}&to=${v.date > todayIST() ? v.date : todayIST()}`, `/v/${v.id}${cameFrom ? `?back=${encodeURIComponent(cameFrom)}` : ""}`)} className={linkCls}>{(g.account as unknown as { name: string })?.name}</Link>{g.is_reversal && <span className="ml-1 text-[12px]">(reversal)</span>}</td>
                   <td className={`${td} text-right tabular-nums`}>{amt(g.debit, true)}</td>
                   <td className={`${td} text-right tabular-nums`}>{amt(g.credit, true)}</td>
                 </tr>
