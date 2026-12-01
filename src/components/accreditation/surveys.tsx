@@ -6,6 +6,7 @@ import { Input, Select, Textarea } from "@/components/ui/field";
 import { listSurveys, saveSurvey, setSurveyStatus, deleteSurvey, makeInvites, importResponses, surveyResults, surveyItems,
   type SurveyKind, type SurveyRow, type SurveyResult, type SurveyItem } from "@/app/dashboard/accreditation/obe-actions";
 import { saveCsv } from "@/components/accreditation/csv";
+import { AlumniSend } from "@/components/linkd/alumni-send";
 import { Note, useRun, Qr, parseCsv, lv, th } from "@/components/accreditation/obe-ui";
 
 const KIND: Record<SurveyKind, string> = { course_exit: "Course exit", programme_exit: "Programme exit", alumni: "Alumni", employer: "Employer" };
@@ -124,6 +125,7 @@ function SurveyDetail({ s, onChange }: { s: SurveyRow; onChange: () => Promise<v
           <label className="block">Single-use links: one name or address per line (kept only to know who was sent which link)
             <Textarea className="mt-1" rows={3} value={labels} onChange={(e) => setLabels(e.target.value)} placeholder={"Alumnus, batch 2022\nHR, Acme Ltd"} /></label>
           <Button size="sm" variant="subtle" disabled={pending || !labels.trim()} onClick={makeLinks}>Make links (CSV)</Button>
+          {s.kind === "alumni" && <AlumniSend survey={s.id} open={s.status === "open"} />}
         </div>}
         {s.can_edit && <details><summary className="cursor-pointer text-[#0F6CBD]">Import answers collected elsewhere (Google Forms, paper)</summary>
           <div className="mt-2 space-y-2">

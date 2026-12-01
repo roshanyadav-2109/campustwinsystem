@@ -12,7 +12,9 @@ import { ProgrammeObe } from "@/components/accreditation/programme-obe";
 import { NaacExport, type ObeSummary } from "@/components/accreditation/naac-export";
 
 export type Summary = Stats & { phd_students: number; library_books: number; programmes_with_pos: number; courses: number; courses_with_cos: number; courses_tagged: number;
-  obe_target_percent: number; registrar_does: boolean; can_edit: boolean };
+  obe_target_percent: number; registrar_does: boolean; can_edit: boolean;
+  /** LINK-D (0591): placement figures from Eternity Placement when that link is on. */
+  placement?: { source: string; placed: string; higher: string; exams: string; nirf: string } | null };
 type Opt = { id: number; label: string };
 type Row = [string, string, string | number, string];
 const TABS = [["naac", "NAAC"], ["nba", "NBA (outcomes)"], ["nirf", "NIRF"], ["outcomes", "Course outcomes"]] as const;
@@ -43,7 +45,7 @@ function naacRows(s: Summary): Row[] {
     ["4 Infrastructure", "Classrooms, labs, ICT", "-", "Not kept in CampusTwin: from the estate office"],
     ["5 Student support", "Outgoing students passed", outgoing.ap ? `${outgoing.pa} of ${outgoing.ap}` : "-", "CampusTwin"],
     ["5 Student support", "Students with disability", s.pwd ?? 0, "CampusTwin"],
-    ["5 Student support", "Placements and higher studies", "-", "Comes from the Placement product later"],
+    ["5 Student support", "Placements and higher studies", s.placement ? `Placed ${s.placement.placed}; higher studies ${s.placement.higher}` : "-", s.placement?.source ?? "Comes from the Placement product (link it in Settings, Linked products)"],
     ["6 Governance", "Staff by position", Object.entries(s.staff_by_title).map(([k, v]) => `${k} ${v}`).join(", ") || "-", "CampusTwin"],
     ["6 Governance", "Finance, audit, staff development", "-", "From the Finance and HR products"],
     ["7 Institutional values", "Students by category", Object.entries(s.by_category ?? {}).map(([k, v]) => `${k.toUpperCase()} ${v}`).join(", ") || "-", "CampusTwin"],
@@ -65,7 +67,7 @@ function nirfRows(s: Summary): Row[] {
     ["TLR Teaching, learning, resources", "Financial resources (capital, operational spend)", "-", "From the Finance product"],
     ["RP Research and professional practice", "Publications, citations, IPR, projects", "-", "Not kept in CampusTwin"],
     ["GO Graduation outcomes", "Final-year students passed", fy.ap ? `${fy.pa} of ${fy.ap} (${pct(fy.pa, fy.ap)})` : "-", "CampusTwin"],
-    ["GO Graduation outcomes", "Median salary, placed, higher studies", "-", "Comes from the Placement product later"],
+    ["GO Graduation outcomes", "Median salary, placed, higher studies", s.placement?.nirf ?? "-", s.placement?.source ?? "Comes from the Placement product (link it in Settings, Linked products)"],
     ["OI Outreach and inclusivity", "Female students", `${female} (${pct(female, s.students)})`, "CampusTwin"],
     ["OI Outreach and inclusivity", "States students come from", topState ? `${states} (most from ${topState[0]})` : "-", topState ? "CampusTwin" : "Missing: fill students' state of residence"],
     ["OI Outreach and inclusivity", "Students with disability", s.pwd ?? 0, "CampusTwin"],

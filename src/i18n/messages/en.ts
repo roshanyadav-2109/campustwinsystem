@@ -63,6 +63,8 @@ const en = {
     courses: "Courses",
     hostel: "Hostel",
     facilities: "Facilities",
+    requests: "Requests",
+    myRequests: "My requests",
     inventory: "Inventory",
     frontDesk: "Front desk",
     discipline: "Discipline",

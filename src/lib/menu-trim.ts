@@ -1,6 +1,7 @@
 import "server-only";
 import type { Session } from "@/lib/session";
 import type { MenuTrim } from "@/lib/nav";
+import { linkdHidden } from "@/lib/linkd-menu";
 
 // What a college or university person's side menu leaves out because it doesn't apply to them right now.
 // The pages stay openable (links from dashboards keep working); only the menu gets shorter.
@@ -45,7 +46,7 @@ function opsHidden(session: Session): string[] {
 }
 
 export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTrim> {
-  const ops = opsHidden(session);
+  const ops = [...opsHidden(session), ...(await linkdHidden(session, supabase as never))];
   if (!session.school.higherEd) return ops.length ? { hide: ops } : {};
   const role = session.navRole;
   const types = session.accessTypes;

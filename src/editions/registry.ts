@@ -5,6 +5,7 @@ import type { RouteDef } from "@/core/routes";
 import type { EditionWords } from "@/core/words";
 import { SHARED_ROUTES } from "@/core/shared-routes";
 import { FACILITIES_ROUTES } from "@/lib/nav-facilities";
+import { LINKD_ROUTES } from "@/lib/nav-linkd";
 import * as school from "@/editions/school";
 import * as college from "@/editions/college";
 import * as university from "@/editions/university";
@@ -15,6 +16,7 @@ const EDITION_MODULES: Record<Edition, { routes: RouteDef[]; words: EditionWords
 export const ROUTES: RouteDef[] = [
   ...SHARED_ROUTES,
   ...FACILITIES_ROUTES,
+  ...LINKD_ROUTES,
   ...(Object.entries(EDITION_MODULES) as [Edition, { routes: RouteDef[] }][])
     .flatMap(([e, m]) => m.routes.map((r) => ({ ...r, editions: r.editions ?? [e] }))),
 ];

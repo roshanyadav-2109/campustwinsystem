@@ -4,6 +4,7 @@ import { navB } from "@/lib/nav-b";
 import { navC } from "@/lib/nav-c";
 import { navD } from "@/lib/nav-d";
 import { navE } from "@/lib/nav-e";
+import { navLinkD } from "@/lib/nav-linkd";
 
 // The sidebar. Package A owns this file; every other package puts its own lines in src/lib/nav-<pkg>.ts (an array of
 // NavEntry). A line shows when `show` says so for the signed-in person. `group` decides the heading; order inside a group is
@@ -30,5 +31,5 @@ const tailNav: NavEntry[] = [
 
 export const NAV: NavEntry[] = (() => {
   const seen = new Set<string>();
-  return [...coreNav, ...navB, ...navC, ...navD, ...navE, ...tailNav].filter((e) => !seen.has(e.href) && !!seen.add(e.href));
+  return [...coreNav, ...navB, ...navC, ...navD, ...navE, ...navLinkD, ...tailNav].filter((e) => !seen.has(e.href) && !!seen.add(e.href));
 })();

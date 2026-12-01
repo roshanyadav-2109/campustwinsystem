@@ -18,7 +18,8 @@ import { saveCsv } from "@/components/accreditation/csv";
 export type ObeSummary = { year: string | null; direct_weight: number; target_level: number; tests_with_questions: number; courses_with_questions: number;
   rubrics: number; courses_with_rubrics: number; surveys: Record<string, { surveys: number; answers: number }>; courses_with_exit_survey: number;
   actions: number; actions_open: number; actions_done: number; pos_with_target: number; cos_mapped: number; cos: number } | null;
-type S = Stats & { phd_students: number; library_books: number; programmes_with_pos: number; courses: number; courses_with_cos: number; courses_tagged: number };
+type S = Stats & { phd_students: number; library_books: number; programmes_with_pos: number; courses: number; courses_with_cos: number; courses_tagged: number;
+  placement?: { source: string; placed: string; higher: string; exams: string; nirf: string } | null };
 type Metric = { uni: string; col: string; colChecked: boolean; title: string; value: string | number; source: string; missing?: boolean };
 
 const sum = (o?: Record<string, number>, test?: (k: string) => boolean) => Object.entries(o ?? {}).filter(([k]) => !test || test(k)).reduce((a, [, v]) => a + v, 0);
@@ -60,9 +61,9 @@ function metrics(s: S, o: ObeSummary): Metric[] {
     { uni: "3.4.x", col: "3.x", colChecked: false, title: "Publications, patents, PhDs awarded, research guides", value: `${s.phd_students} PhD scholars enrolled`, source: "Missing: research output is not kept in CampusTwin", missing: true },
     { uni: "4.2.x", col: "4.2.x", colChecked: false, title: "Library (books, e-resources, spending)", value: `${s.library_books} books`, source: "CampusTwin library (count only); spending from Finance", missing: false },
     { uni: "5.1.1", col: "5.1.1", colChecked: true, title: "Students benefited by scholarships and freeships", value: "-", source: "Missing: scholarship beneficiaries are not reported yet (Fees concessions hold part of it)", missing: true },
-    { uni: "5.2.1", col: "5.2.1", colChecked: true, title: "Placement of outgoing students (college manual: and progression to higher education)", value: "-", source: "Comes from the Placement product" },
-    { uni: "5.2.2", col: "5.2.1", colChecked: true, title: "Progression to higher education", value: "-", source: "Comes from the Placement product" },
-    { uni: "5.2.3", col: "5.2.2", colChecked: true, title: "Students qualifying in state / national / international examinations", value: "-", source: "Missing: not kept in CampusTwin", missing: true },
+    { uni: "5.2.1", col: "5.2.1", colChecked: true, title: "Placement of outgoing students (college manual: and progression to higher education)", value: s.placement?.placed ?? "-", source: s.placement?.source ?? "Comes from the Placement product" },
+    { uni: "5.2.2", col: "5.2.1", colChecked: true, title: "Progression to higher education", value: s.placement?.higher ?? "-", source: s.placement?.source ?? "Comes from the Placement product" },
+    { uni: "5.2.3", col: "5.2.2", colChecked: true, title: "Students qualifying in state / national / international examinations", value: s.placement?.exams ?? "-", source: s.placement?.source ?? "Missing: not kept in CampusTwin", missing: !s.placement },
     { uni: "5.4.1", col: "5.4.1", colChecked: false, title: "Alumni association contributes to the institution", value: `${sv("alumni").answers} alumni survey answers`,
       source: "Template owed by the owner (NAAC 5.4); alumni records are in the Alumni product", missing: true },
     { uni: "5.4.2", col: "-", colChecked: false, title: "Alumni contribution (amount)", value: "-", source: "Comes from the Alumni product later" },

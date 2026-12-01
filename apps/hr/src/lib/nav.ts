@@ -53,6 +53,9 @@ export const NAV: NavEntry[] = [
   { href: "/archive", icon: "exams", label: "Earlier payslips", show: (c) => c.canSeePay },
   // Phase 7
   { href: "/reports", icon: "overview", label: "Reports", show: (c) => hrEditor(c) || c.canSeePay || c.isOwner },
+  // Eternity Desk link (0590): the office's Requests inbox and everyone's own requests; the pages explain when the link is off
+  { href: "/requests", icon: "announcements", label: "Requests", show: (c) => c.isAdmin },
+  { href: "/my-requests", icon: "exams", label: "My requests", show: (c) => !!c.employeeId },
   { href: "/notifications", icon: "announcements", label: "Notifications", show: () => true },
   { href: "/help", icon: "info", label: "Help", show: () => true },
   // Phase 0

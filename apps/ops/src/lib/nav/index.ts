@@ -9,6 +9,7 @@ import { nav as gate } from "@/lib/nav/gate";
 import { nav as facilities } from "@/lib/nav/facilities";
 import { nav as maintenance } from "@/lib/nav/maintenance";
 import { nav as assets } from "@/lib/nav/assets";
+import { nav as linkd } from "@/lib/nav/linkd";
 
 // Every area package's menu lines (package A owns this file; each package owns its own nav/<area>.ts).
-export const AREA_NAV: NavEntry[] = [...hostel, ...mess, ...transport, ...library, ...inventory, ...frontDesk, ...gate, ...facilities, ...maintenance, ...assets];
+export const AREA_NAV: NavEntry[] = [...hostel, ...mess, ...transport, ...library, ...inventory, ...frontDesk, ...gate, ...facilities, ...maintenance, ...assets, ...linkd];
