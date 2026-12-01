@@ -26,13 +26,16 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   const units = ctx.units.filter((u) => (u.kind === "asset_store" || u.kind === "facility_zone") && u.active);
   const canEdit = !ctx.readOnly && !!unit && unit.myRole !== "viewer";
   const editing = canEdit && !!sp.edit;
-  const [{ data: ev }, { data: wos }, { data: reqs }, facRes, staffRes] = await Promise.all([
+  const [{ data: ev }, { data: wos }, { data: reqs }, facRes, staffRes, { data: finData }] = await Promise.all([
     withPeople(db, db.schema("ops").from("asset_event").select("id, kind, on_date, cost, note, work_order_id, from_unit_id, to_unit_id, by_staff_id").eq("asset_id", id).order("on_date", { ascending: false }).order("id", { ascending: false }).limit(200), [staffLink("by_staff_id", "by")]),
     db.schema("ops").from("work_order").select("id, title, status, request_id, finished_at, created_at").eq("asset_id", id).order("id", { ascending: false }).limit(50),
     db.schema("ops").from("maintenance_request").select("id, title, status, created_at").eq("asset_id", id).order("id", { ascending: false }).limit(50),
     canEdit ? db.schema("ops").from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
     canEdit ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
+    // Finance's part of this asset (cost, depreciation), when the institution links Operations and Finance (0584)
+    db.rpc("ops_asset_finance", { p_asset: id }),
   ]);
+  const fin = finData as { status: string; books: string; tag: string | null; cost: number | null; depreciation: number | null } | null;
   const staff = ((staffRes.data ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }));
   const unitName = new Map(ctx.units.map((u) => [u.id, u.name]));
   const today = todayIST();
@@ -61,6 +64,9 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
                 <dt className="text-cx-muted">Warranty</dt><dd>{a.warranty_to ? <Status tone={a.warranty_to < today ? "off" : a.warranty_to <= addDays(today, 30) ? "warn" : "ok"}>{a.warranty_to < today ? "Ended " : "Until "}{fmtDate(a.warranty_to)}</Status> : "None recorded"}</dd>
                 <dt className="text-cx-muted">AMC</dt><dd>{a.amc_to ? <><Status tone={amcTone}>{fmtDate(a.amc_from)} to {fmtDate(a.amc_to)}{a.amc_to < today ? " (lapsed)" : ""}</Status>
                   <span className="block text-cx-text-2">{[a.amc_vendor, a.amc_contact, a.amc_cost != null && money(a.amc_cost), a.amc_visits_per_year && `${a.amc_visits_per_year} visits a year`].filter(Boolean).join(" · ")}</span></> : "No AMC"}</dd>
+                {fin && <><dt className="text-cx-muted">In the accounts</dt><dd>{fin.status === "linked" && fin.tag
+                  ? <>{fin.books}: asset {fin.tag} · cost {money(fin.cost)} · depreciation so far {money(fin.depreciation)}</>
+                  : <span className="text-cx-muted">Waiting for {fin.books} to add it to the asset register</span>}</dd></>}
                 <dt className="text-cx-muted">Spent on it</dt><dd>{money(spent)} <span className="text-cx-muted">(service and repairs recorded)</span></dd>
                 {a.notes && <><dt className="text-cx-muted">Notes</dt><dd className="whitespace-pre-line">{a.notes}</dd></>}
               </dl>
