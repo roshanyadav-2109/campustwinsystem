@@ -850,5 +850,14 @@ $$;
 revoke all on function public.ops_lib_books(bigint, text, int, boolean) from public, anon;
 grant execute on function public.ops_lib_books(bigint, text, int, boolean) to authenticated;
 
+-- The loan rules that apply at a branch (for the overview page; app.opsd_lib_rule is not reachable from the API).
+create or replace function public.ops_lib_rule_of(p_branch bigint)
+returns table (loan_days_student int, loan_days_staff int, max_books_student int, max_books_staff int, fine_per_day numeric, fine_cap numeric, renewals_max int)
+language sql stable security definer set search_path = '' as $$
+  select r.* from app.opsd_lib_rule(p_branch) r where app.ops_in_unit(p_branch, 'viewer');
+$$;
+revoke all on function public.ops_lib_rule_of(bigint) from public, anon;
+grant execute on function public.ops_lib_rule_of(bigint) to authenticated;
+
 notify pgrst, 'reload schema';
 commit;

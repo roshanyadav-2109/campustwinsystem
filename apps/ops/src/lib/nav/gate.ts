@@ -1,5 +1,8 @@
 import type { NavEntry } from "@/lib/nav/types";
+import { seesGate } from "@/lib/frontdesk/scope";
 
-// Menu lines for gate (owned by package D). Add entries here only; package A's nav/index.ts already includes this file.
-// Example: { href: "/gate", icon: "home", label: "...", group: "Front desk and gate", show: (c) => seesArea(c, "...") }  (seesArea from @/lib/context)
-export const nav: NavEntry[] = [];
+// Menu lines for the gate (owned by package D).
+export const nav: NavEntry[] = [
+  { href: "/gate", icon: "search", label: "Gate scan", group: "Front desk and gate", order: 5, exact: true, show: seesGate },
+  { href: "/gate/log", icon: "attendance", label: "Gate log", group: "Front desk and gate", order: 6, show: seesGate },
+];

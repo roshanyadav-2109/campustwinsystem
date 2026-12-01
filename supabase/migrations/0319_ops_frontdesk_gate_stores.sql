@@ -376,7 +376,7 @@ begin
   if not app.ops_in_unit(p_unit, 'staff') then raise exception 'You do not work at this gate'; end if;
   v_me := app.my_staff_id();
   if c = '' or char_length(c) > 300 then return jsonb_build_object('ok', false, 'message', 'Nothing scanned'); end if;
-  select coalesce(sc.institution_type, 'school') <> 'school', sc.late_after into v_higher, v_late from public.school sc where sc.id = v_school;
+  select coalesce(sc.institution_type, 'school') in ('college', 'university') or sc.university_id is not null, sc.late_after into v_higher, v_late from public.school sc where sc.id = v_school;
   v_tok := lower(regexp_replace(c, '^.*/verify/', ''));
 
   -- a student (card or admission number)

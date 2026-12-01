@@ -201,6 +201,7 @@ begin
   if (public.ops_lib_member(br_a, 'student', v_stu) ->> 'fines_due')::numeric <> 0 then raise exception 'FAIL member status'; end if;
   if (select count(*) from public.ops_lib_books(null)) <> 1 or (select count(*) from public.ops_lib_visits(br_a)) <> 2 then raise exception 'FAIL A books/visits %', (select count(*) from public.ops_lib_books(null)); end if;
   if exists (select 1 from public.ops_lib_visits(br_b)) then raise exception 'FAIL A sees B visits'; end if;
+  if (select loan_days_student from public.ops_lib_rule_of(br_a)) <> 10 or exists (select 1 from public.ops_lib_rule_of(br_b)) then raise exception 'FAIL rule_of'; end if;
   reset role;
   perform pg_temp.act_as(u_teacher, 'qa-opsd-t@example.com', v_slug); set local role authenticated;
   begin perform public.ops_find_member('QA'); raise exception 'FAIL teacher searched members';

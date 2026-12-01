@@ -1,0 +1,70 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { gateScope, DESK_TABS, startOfTodayIso } from "@/lib/frontdesk/data";
+import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
+import { ActBtn } from "@/lib/library/buttons";
+import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, inputCls, labelCls, btnPrimary } from "@/components/ui";
+import { ActionForm, Submit } from "@/components/action-form";
+import { fmtTime } from "@/lib/format";
+import { visitorIn, visitorOut } from "./actions";
+
+export const metadata = { title: "Front desk" };
+
+const COLS = "id, name, phone, purpose, meeting, badge_no, vehicle, in_at, out_at";
+
+// Visitors in and out at the chosen desk or gate. The health room and medicines stay in CampusTwin (school nurse).
+export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ u?: string }> }) {
+  const s = await gateScope(await searchParams, "desk");
+  if (!s.unit) return (<><PageHeader title="Front desk" /><Section><Empty>No front desk or gate is assigned to you yet. The office adds you to one under Units.</Empty></Section></>);
+  const t0 = startOfTodayIso();
+  const [today, still, sum] = await Promise.all([
+    s.ldb.from("visitor").select(COLS).eq("ops_unit_id", s.unit.id).gte("in_at", t0).order("in_at", { ascending: false }).limit(500),
+    s.ldb.from("visitor").select(COLS).eq("ops_unit_id", s.unit.id).is("out_at", null).lt("in_at", t0).order("in_at", { ascending: false }).limit(100),
+    s.ldb.rpc("ops_fd_summary", { p_unit: s.unit.id }),
+  ]);
+  const k = (sum.data ?? {}) as Record<string, number>;
+  const rows = [...((still.data ?? []) as any[]), ...((today.data ?? []) as any[])];
+  const field = (n: string, l: string, p = "", max = 80) => (
+    <div><label className={labelCls} htmlFor={`v-${n}`}>{l}</label><input id={`v-${n}`} name={n} placeholder={p} maxLength={max} className={inputCls} /></div>
+  );
+  return (
+    <>
+      <PageHeader title="Front desk" sub="Visitors in and out. Health room visits and medicines stay with the school nurse in CampusTwin." />
+      <UnitSwitch units={s.units} current={s.unit.id} base="/front-desk" label="Desk" />
+      <SectionTabs items={DESK_TABS(s.ctx.school.higherEd)} at="/front-desk" qs={s.qs} />
+      <div className={kpiStrip}>
+        <Kpi label="Visitors today" value={k.visitors_today ?? 0} sub={`${k.visitors_inside ?? 0} still inside`} />
+        {!s.ctx.school.higherEd && <Kpi label="Passes waiting" value={k.passes_waiting ?? 0} sub={`${k.passes_today ?? 0} for today`} />}
+        <Kpi label="Open desk items" value={k.open_items ?? 0} sub={`${k.keys_out ?? 0} keys out`} />
+        <Kpi label="Gate movements today" value={k.moves_today ?? 0} sub={`${k.flagged_today ?? 0} flagged`} />
+      </div>
+      {s.canAct && (
+        <div className="mb-4">
+          <Section title="Sign a visitor in">
+            <ActionForm action={visitorIn} reset className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
+              <input type="hidden" name="unit" value={s.unit.id} />
+              {field("name", "Name")}{field("phone", "Phone", "", 16)}{field("purpose", "Purpose", "Admission enquiry", 120)}{field("meeting", "To meet", "Principal")}
+              {field("id_proof", "ID seen", "Driving licence", 60)}{field("vehicle", "Vehicle number", "", 20)}{field("badge", "Badge number", "V-12", 20)}
+              <div className="flex items-end"><Submit className={btnPrimary}>Sign in</Submit></div>
+            </ActionForm>
+          </Section>
+        </div>
+      )}
+      <Section flush title="Visitors" desc="Today, plus anyone from an earlier day who never signed out. Phone and ID details are cleared after 180 days.">
+        {!rows.length ? <Empty>No visitors today.</Empty> : (
+          <Table head={[{ label: "Visitor" }, { label: "Purpose" }, { label: "Badge" }, { label: "In" }, { label: "Out" }, { label: "" }]}>
+            {rows.map((v) => (
+              <tr key={v.id}>
+                <td className={td}><span className="font-medium text-cx-text">{v.name}</span> <span className="text-[12.5px] text-cx-muted">{[v.phone, v.vehicle].filter(Boolean).join(" · ")}</span></td>
+                <td className={td}>{[v.purpose, v.meeting ? `to meet ${v.meeting}` : null].filter(Boolean).join(", ") || "—"}</td>
+                <td className={td}>{v.badge_no ?? "—"}</td>
+                <td className={td}>{v.in_at < t0 ? new Date(v.in_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) + " " : ""}{fmtTime(v.in_at)}</td>
+                <td className={td}>{v.out_at ? fmtTime(v.out_at) : <span className="text-cx-muted">inside</span>}</td>
+                <td className={`${td} text-right`}>{s.canAct && !v.out_at && <ActBtn action={visitorOut} fields={{ id: v.id }} label="Sign out" />}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Section>
+    </>
+  );
+}
