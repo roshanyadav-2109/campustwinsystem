@@ -49,7 +49,7 @@ begin
   v_att := (j ->> 'attempt')::bigint;
   -- answer every given question right (choices by their original number, whatever the shown order)
   for x in select * from jsonb_array_elements(j -> 'questions') loop
-    select * into v_q from public.test_question where id = (x ->> 'id')::bigint;
+    select * into v_q from exam.test_question where id = (x ->> 'id')::bigint;
     if v_q.kind in ('dropdown', 'single') and jsonb_array_length(x -> 'order') <> jsonb_array_length(v_q.options) then raise exception 'FAIL choice order missing'; end if;
     perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
     perform public.save_test_answer(v_att, v_q.id, case v_q.prompt when 'QA chemical symbol of gold' then '"  au "'::jsonb when 'QA author of Gitanjali' then '"rabindranath   TAGORE"'::jsonb else v_q.answer end);
@@ -73,7 +73,7 @@ begin
   if (select score from public.test_results(v_test) where attempt_id = v_att) <> 6 then raise exception 'FAIL results'; end if;
   v_copy := public.copy_test(v_test);
   reset role;
-  if (select count(*) from public.test_question where test_id = v_copy) <> 4 or (select published from public.test_paper where id = v_copy) then raise exception 'FAIL copy'; end if;
+  if (select count(*) from exam.test_question where test_id = v_copy) <> 4 or (select published from exam.test_paper where id = v_copy) then raise exception 'FAIL copy'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
 
   -- test 2: one at a time, no going back, submitted after leaving the page 3 times (limit 2)
@@ -87,7 +87,7 @@ begin
   v_att := (j ->> 'attempt')::bigint;
   select array_agg((q ->> 'id')::bigint order by o) into v_ids from jsonb_array_elements(j -> 'questions') with ordinality t(q, o);
   if jsonb_array_length(j -> 'questions') <> 1 or (j ->> 'count')::int <> 2 then raise exception 'FAIL no going back sent more than the first question'; end if;
-  begin perform public.save_test_answer(v_att, (select id from public.test_question where test_id = v_t2 and id <> v_ids[1]), 'false'::jsonb); raise exception 'FAIL answered ahead'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  begin perform public.save_test_answer(v_att, (select id from exam.test_question where test_id = v_t2 and id <> v_ids[1]), 'false'::jsonb); raise exception 'FAIL answered ahead'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   perform public.save_test_answer(v_att, v_ids[1], 'true'::jsonb);
   perform public.test_advance(v_att, 2);
   j := public.start_test(v_t2);
@@ -99,7 +99,7 @@ begin
   j := public.report_test_leave(v_att);
   if not (j ->> 'submitted')::boolean then raise exception 'FAIL not submitted after 3 leaves: %', j; end if;
   reset role;
-  if (select score from public.test_attempt where id = v_att) <> 2 or (select leaves from public.test_attempt where id = v_att) <> 3 then raise exception 'FAIL strict test marks'; end if;
+  if (select score from exam.test_attempt where id = v_att) <> 2 or (select leaves from exam.test_attempt where id = v_att) <> 3 then raise exception 'FAIL strict test marks'; end if;
   raise notice 'test forms ok';
 end $$;
 rollback;

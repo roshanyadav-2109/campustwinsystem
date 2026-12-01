@@ -1,5 +1,5 @@
 import Link from "@/components/ui/hover-link";
-import { exam } from "@/lib/exam-db";
+import { attachRows, exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { isExams, isExamsLead } from "@/lib/roles";
@@ -24,12 +24,14 @@ export default async function SeatingPage({ searchParams }: { searchParams: SP }
   ]);
   const sessions = (ses ?? []) as unknown as { id: number; name: string }[];
   const sessionId = Number(one(sp.session)) || sessions[0]?.id || 0;
-  const { data: duties } = sessionId ? await supabase.from("exam_duty" as never).select("id, exam_date, starts_at, role, room:exam_room!room_id(name), staff:staff_id(id, full_name)").eq("session_id", sessionId).order("exam_date").order("starts_at").limit(2000) : { data: [] };
+  const { data: duties } = sessionId ? await exam(supabase).from("exam_duty" as never).select("id, exam_date, starts_at, role, room:exam_room!room_id(name), staff_id").eq("session_id", sessionId).order("exam_date").order("starts_at").limit(2000) : { data: [] };
   const [{ data: teachers }, { data: acc }, { data: rates }] = await Promise.all([
     supabase.from("staff").select("id, full_name").in("role", ["subject_teacher", "class_teacher"]).order("full_name"),
-    supabase.from("exam_accommodation" as never).select("id, session_id, scribe, scribe_name, extra_minutes, note, student:student_id(full_name, admission_no)").or(sessionId ? `session_id.is.null,session_id.eq.${sessionId}` : "session_id.is.null").limit(500),
+    exam(supabase).from("exam_accommodation" as never).select("id, session_id, scribe, scribe_name, extra_minutes, note, student_id").or(sessionId ? `session_id.is.null,session_id.eq.${sessionId}` : "session_id.is.null").limit(500),
     exam(supabase).from("exam_rate" as never).select("kind, amount, session_id"),
   ]);
+  await Promise.all([attachRows(supabase, duties ?? [], "staff_id", "staff", "staff", "full_name"),
+    attachRows(supabase, acc ?? [], "student_id", "student", "student", "full_name, admission_no")]);
   const { data: leaveClash } = sessionId ? await supabase.rpc("duties_on_leave" as never, { p_session: sessionId } as never) : { data: [] };
   const rr = (rates ?? []) as unknown as { kind: string; amount: number; session_id: number | null }[];
   const rateOf = (k: string) => Number(rr.find((x) => x.kind === k && x.session_id == null)?.amount ?? 0);

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+import { attachRows, exam } from "@/lib/exam-db";
 import { Incidents, type Incident } from "@/components/exams/incidents";
 
 type Overview = {
@@ -21,7 +22,8 @@ export default async function ExamCellPage() {
   const supabase = await createClient();
   const { data } = await supabase.rpc("exam_cell_overview" as never);
   const o = data as unknown as Overview | null;
-  const { data: inc } = await supabase.from("exam_incident" as never).select("id, exam_date, description, status, penalty, student:student_id(full_name, admission_no), session:exam_session!session_id(name)").order("created_at", { ascending: false }).limit(50);
+  const { data: inc } = await exam(supabase).from("exam_incident" as never).select("id, exam_date, description, status, penalty, student_id, session:exam_session!session_id(name)").order("created_at", { ascending: false }).limit(50);
+  await attachRows(supabase, inc ?? [], "student_id", "student", "student", "full_name, admission_no");
   if (!session || !o) return (<div><PageHeader title="Exam cell" /><EmptyState art="no-results" title="For the exam cell" /></div>);
   const alerts = [
     o.reval_waiting ? [`${o.reval_waiting} revaluation request${o.reval_waiting > 1 ? "s" : ""} waiting${o.reval_fee_pending ? ` (${o.reval_fee_pending} with the fee unpaid)` : ""}`, "/dashboard/revaluation"] : null,

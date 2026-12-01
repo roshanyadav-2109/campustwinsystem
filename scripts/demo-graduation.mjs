@@ -41,7 +41,7 @@ delete from public.convocation where school_id = ${WB} and title = 'Demo Convoca
 delete from public.external_credit where student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%');
 delete from ops.library_issue where student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%');
 delete from fees.fee_invoice where student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%');
-delete from public.course_result where student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%');
+delete from exam.course_result where student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%');
 delete from public.programme where school_id = ${WB} and code = 'DEMOPGDS';
 delete from public.person_membership where student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%');
 delete from public.profile where student_id in (select id from public.student where school_id = ${WB} and admission_no like 'DGR-%');
@@ -90,7 +90,7 @@ begin
   -- results: every student takes the four core courses, one elective (Deep Learning for odd, Business Analytics for even), the project and the open elective
   for i in 1..12 loop
     foreach k in array array[1, 2, 3, 4, case when i % 2 = 1 then 5 else 6 end, 7, 8] loop
-      insert into public.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed, kind, published_at)
+      insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed, kind, published_at)
       select ${WB}, case when k <= 2 then v_s1 else v_s2 end, s[i], c[k], 1, (select credits from public.course where id = c[k]),
              x.g, x.p, x.p >= 4, 'regular', now() - interval '20 days'
       from (select case when (i = 8 and k = 3) or (i = 4 and k = 2) then 0 else pts[i] + case when k = 7 and pts[i] < 10 then 1 else 0 end end p) y
@@ -98,7 +98,7 @@ begin
     end loop;
   end loop;
   -- Meera (4) failed Python and passed it at the supplementary (no medal: not a first-attempt pass)
-  insert into public.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed, kind, published_at)
+  insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed, kind, published_at)
   values (${WB}, v_s2, s[4], c[2], 2, 4, 'B', 6, true, 'supplementary', now() - interval '5 days');
   -- Diya (2) also has an approved NPTEL course
   insert into public.external_credit (school_id, student_id, platform, course_name, provider, credits, grade, completed_on, status, decided_at)

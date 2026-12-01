@@ -22,17 +22,17 @@ begin
 
   -- a North exam with one paper in a subject both campuses teach; copied to City
   insert into public.subject (school_id, name, code) values (14, 'QA Common Subject', 'QACS'), (15, 'QA Common Subject', 'QACS');
-  insert into public.exam_session (school_id, academic_year_id, name, term, assessment_type_id)
+  insert into exam.exam_session (school_id, academic_year_id, name, term, assessment_type_id)
   select 14, (select id from public.academic_year where school_id = 14 and is_current), 'QA Common Exam', 1, t1.id
-  from public.assessment_type t1 join public.assessment_type t2 on t2.school_id = 15 and t2.code = t1.code where t1.school_id = 14 limit 1 returning id into v_sess;
+  from exam.assessment_type t1 join exam.assessment_type t2 on t2.school_id = 15 and t2.code = t1.code where t1.school_id = 14 limit 1 returning id into v_sess;
   insert into public.class (school_id, name, level, stage) select sc, 'QA Common Class', 99, (select stage from public.class where school_id = 14 limit 1) from unnest(array[14, 15]) sc;
-  insert into public.exam_paper (school_id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks)
+  insert into exam.exam_paper (school_id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks)
   values (14, v_sess, (select id from public.class where school_id = 14 and name = 'QA Common Class'), (select id from public.subject where school_id = 14 and code = 'QACS'), (now() at time zone 'Asia/Kolkata')::date + 5, '10:00', '13:00', 100) returning id into v_paper;
   perform set_config('request.jwt.claims', json_build_object('sub', cu, 'role', 'authenticated')::text, true); set local role authenticated;
   j := public.copy_exam_session(v_sess, 15);
   reset role;
   v_copy := (j ->> 'session_id')::bigint;
-  select id into v_cpaper from public.exam_paper where session_id = v_copy and source_paper_id = v_paper;
+  select id into v_cpaper from exam.exam_paper where session_id = v_copy and source_paper_id = v_paper;
   if v_cpaper is null then raise exception 'FAIL the copied paper does not remember its source'; end if;
 
   -- central administration names the setter (City) and moderator (North)
@@ -68,36 +68,36 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', mu, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.moderate_question_paper(v_qp, true, null);
   reset role;
-  if (select status from public.question_paper where id = v_qp) <> 'approved' then raise exception 'FAIL not approved'; end if;
+  if (select status from exam.question_paper where id = v_qp) <> 'approved' then raise exception 'FAIL not approved'; end if;
 
   -- City's exam cell: closed two days ahead; open 30 minutes before the start; the opening is logged
   perform set_config('request.jwt.claims', '', true);
-  update public.exam_paper set exam_date = (now() at time zone 'Asia/Kolkata')::date + 2 where id in (v_paper, v_cpaper);
+  update exam.exam_paper set exam_date = (now() at time zone 'Asia/Kolkata')::date + 2 where id in (v_paper, v_cpaper);
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   begin perform public.question_paper_key(v_qp, v_cpaper); raise exception 'FAIL opened two days early'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
   perform set_config('request.jwt.claims', '', true);
-  update public.exam_paper set exam_date = (now() at time zone 'Asia/Kolkata')::date, starts_at = ((now() at time zone 'Asia/Kolkata') + interval '30 minutes')::time,
+  update exam.exam_paper set exam_date = (now() at time zone 'Asia/Kolkata')::date, starts_at = ((now() at time zone 'Asia/Kolkata') + interval '30 minutes')::time,
     ends_at = ((now() at time zone 'Asia/Kolkata') + interval '150 minutes')::time where id in (v_paper, v_cpaper);
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  begin update public.exam_paper set source_paper_id = null where id = v_cpaper; raise exception 'FAIL the exam cell changed a paper''s source'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  begin update exam.exam_paper set source_paper_id = null where id = v_cpaper; raise exception 'FAIL the exam cell changed a paper''s source'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   if public.question_paper_key(v_qp, v_cpaper) is distinct from k then raise exception 'FAIL City could not open the paper in time'; end if;
   if (select count(*) from public.session_question_papers(v_copy) where paper_id = v_cpaper and central and status = 'approved') <> 1 then raise exception 'FAIL City does not see the central paper state'; end if;
   reset role;
-  if not exists (select 1 from public.question_paper_access where qp_id = v_qp and school_id = 15) then raise exception 'FAIL the opening was not logged'; end if;
+  if not exists (select 1 from exam.question_paper_access where qp_id = v_qp and school_id = 15) then raise exception 'FAIL the opening was not logged'; end if;
 
   -- scripts at both campuses, allotted centrally to the other campus's evaluator
   select array_agg(id) into v_s14 from (select id from public.student where school_id = 14 and status = 'active' limit 3) a;
   select array_agg(id) into v_s15 from (select id from public.student where school_id = 15 and status = 'active' limit 3) a;
-  insert into public.exam_script (school_id, paper_id, student_id, code) select 14, v_paper, x, 'QAN' || x from unnest(v_s14) x on conflict do nothing;
-  insert into public.exam_script (school_id, paper_id, student_id, code) select 15, v_cpaper, x, 'QAC' || x from unnest(v_s15) x on conflict do nothing;
-  update public.exam_script set evaluator_id = null, status = 'pending', is_absent = false, marks = null where paper_id in (v_paper, v_cpaper);
+  insert into exam.exam_script (school_id, paper_id, student_id, code) select 14, v_paper, x, 'QAN' || x from unnest(v_s14) x on conflict do nothing;
+  insert into exam.exam_script (school_id, paper_id, student_id, code) select 15, v_cpaper, x, 'QAC' || x from unnest(v_s15) x on conflict do nothing;
+  update exam.exam_script set evaluator_id = null, status = 'pending', is_absent = false, marks = null where paper_id in (v_paper, v_cpaper);
   perform set_config('request.jwt.claims', json_build_object('sub', cu, 'role', 'authenticated')::text, true); set local role authenticated;
   n := public.central_allot(v_paper, array[v_mod, v_ev]);
   if (select unassigned from public.central_valuation(v_sess) where paper_id = v_paper) <> 0 then raise exception 'FAIL scripts left unassigned'; end if;
   reset role;
   if n < 2 then raise exception 'FAIL only % scripts allotted', n; end if;
-  if exists (select 1 from public.exam_script x join public.staff s on s.id = x.evaluator_id where x.paper_id in (v_paper, v_cpaper) and s.school_id = x.school_id) then
+  if exists (select 1 from exam.exam_script x join public.staff s on s.id = x.evaluator_id where x.paper_id in (v_paper, v_cpaper) and s.school_id = x.school_id) then
     raise exception 'FAIL a script went to an evaluator of its own campus';
   end if;
   -- the City evaluator sees North's scripts (codes only) and marks one

@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { exam } from "@/lib/exam-db";
+import { attachRows, exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 
@@ -12,12 +12,13 @@ const TAG = /\[#(\d+)\]\s*$/;
 
 async function load(sectionId: number, yearId: number, term: number) {
   const supabase = await createClient();
-  const { data: aData, error } = await supabase.from("assessment")
-    .select("id, name, max_marks, assessed_on, subject:subject_id(name)")
+  const { data: aData, error } = await exam(supabase).from("assessment")
+    .select("id, name, max_marks, assessed_on, subject_id")
     .eq("section_id", sectionId).eq("academic_year_id", yearId).eq("term", term)
     .order("subject_id").order("assessed_on").limit(500);
   if (error) return null;
   const assessments = (aData ?? []) as unknown as Assess[];
+  await attachRows(supabase, assessments, "subject_id", "subject", "subject", "name");
   const { data: kids } = await supabase.from("student_enrollment")
     .select("roll_no, student:student_id(id, full_name, admission_no)").eq("section_id", sectionId).eq("academic_year_id", yearId).limit(1000);
   const students = ((kids ?? []) as unknown as { roll_no: number | null; student: { id: number; full_name: string; admission_no: string } }[])

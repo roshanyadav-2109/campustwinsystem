@@ -46,7 +46,7 @@ end $$;
 do $$
 declare v_stu_user uuid := (select id from auth.users where email = 'student@westbridge.kv.demo');
   s1 uuid := gen_random_uuid(); s2 uuid := gen_random_uuid(); d1 uuid; d2 uuid; v_test bigint; v_late bigint; v_exam bigint; v_paper bigint; v_sess bigint;
-  j jsonb; a public.test_attempt; v_att bigint; q jsonb; v_long bigint; v_file bigint; v_single bigint; n int; v_dl timestamptz; v_susp int; v_prefix text; v_type bigint;
+  j jsonb; a exam.test_attempt; v_att bigint; q jsonb; v_long bigint; v_file bigint; v_single bigint; n int; v_dl timestamptz; v_susp int; v_prefix text; v_type bigint;
 begin
   -- fixtures: two sign-in sessions of the student, each on its own named device (0298)
   insert into auth.sessions (id, user_id, created_at, updated_at) values (s1, v_stu_user, now(), now()), (s2, v_stu_user, now(), now());
@@ -68,7 +68,7 @@ begin
       jsonb_build_object('kind', 'long', 'prompt', 'Explain', 'marks', 5),
       jsonb_build_object('kind', 'file', 'prompt', 'Upload your working', 'marks', 3))));
   perform public.publish_test(v_test, true);
-  if (select count(*) from public.test_question where test_id = v_test and kind in ('long', 'file') and answer is null) <> 2 then raise exception 'FAIL long/file kinds'; end if;
+  if (select count(*) from exam.test_question where test_id = v_test and kind in ('long', 'file') and answer is null) <> 2 then raise exception 'FAIL long/file kinds'; end if;
   perform pg_temp.fails(format('select public.save_test(%s, %L)', v_test, jsonb_build_object('subject_id', 93, 'section_ids', jsonb_build_array(151), 'title', 'x', 'opens_at', now(), 'closes_at', now() + interval '1 hour', 'minutes', 5,
     'pool_picks', jsonb_build_object('A', 9), 'questions', jsonb_build_array(jsonb_build_object('kind', 'truefalse', 'prompt', 'p', 'answer', true, 'pool', 'A')))), '%Pool "A" has 1%');
 
@@ -98,12 +98,12 @@ begin
   end loop;
   if jsonb_array_length(j -> 'questions') <> 5 then raise exception 'FAIL pool picks gave % questions', jsonb_array_length(j -> 'questions'); end if;
   if not (j -> 'proctor' ->> 'fullscreen_required')::boolean then raise exception 'FAIL proctor info %', j -> 'proctor'; end if;
-  select * into a from public.test_attempt where id = v_att;
+  select * into a from exam.test_attempt where id = v_att;
   if a.session_id <> s1 or a.device_id <> d1 or host(a.ip_last) <> '10.20.30.40' or a.ack_at is null then raise exception 'FAIL binding % % % %', a.session_id, a.device_id, a.ip_last, a.ack_at; end if;
-  if not exists (select 1 from public.test_event where attempt_id = v_att and kind = 'ack') then raise exception 'FAIL consent not logged'; end if;
-  select id into v_single from public.test_question where test_id = v_test and kind = 'number';
-  select id into v_long from public.test_question where test_id = v_test and kind = 'long';
-  select id into v_file from public.test_question where test_id = v_test and kind = 'file';
+  if not exists (select 1 from exam.test_event where attempt_id = v_att and kind = 'ack') then raise exception 'FAIL consent not logged'; end if;
+  select id into v_single from exam.test_question where test_id = v_test and kind = 'number';
+  select id into v_long from exam.test_question where test_id = v_test and kind = 'long';
+  select id into v_file from exam.test_question where test_id = v_test and kind = 'file';
   perform public.save_test_answer(v_att, v_single, '3.14');
   perform public.save_test_answer(v_att, v_long, to_jsonb(repeat('word ', 2000)));   -- 10,000 characters: a long answer
   perform pg_temp.fails(format('select public.save_test_answer(%s, %s, %L)', v_att, v_file, '{"key": "x"}'), '%upload button%');
@@ -113,12 +113,12 @@ begin
 
   -- ---------------------------------------------------------------- network change and a second device
   perform pg_temp.su();
-  update public.test_admission set at = now() - interval '8 minutes' where test_id = v_test;
+  update exam.test_admission set at = now() - interval '8 minutes' where test_id = v_test;
   perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s1);
   perform pg_temp.fails(format('select public.save_test_answer(%s, %s, %L)', v_att, v_single, '3'), '%network again%');
   perform pg_temp.su();
   perform public.test_admit(v_stu_user, s1, v_test, '198.51.100.9', null);   -- moved to a home network mid-exam
-  if not exists (select 1 from public.test_event where attempt_id = v_att and kind = 'ip_outside') or not exists (select 1 from public.test_event where attempt_id = v_att and kind = 'ip_change') then
+  if not exists (select 1 from exam.test_event where attempt_id = v_att and kind = 'ip_outside') or not exists (select 1 from exam.test_event where attempt_id = v_att and kind = 'ip_change') then
     raise exception 'FAIL network change not flagged';
   end if;
   perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s1);
@@ -129,8 +129,8 @@ begin
   perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s2);
   j := public.start_test(v_test, null, '{}');
   if (j ->> 'attempt')::bigint is distinct from v_att then raise exception 'FAIL second device did not resume: %', j; end if;
-  select * into a from public.test_attempt where id = v_att;
-  if a.session_id <> s2 or a.takeovers <> 1 or not exists (select 1 from public.test_event where attempt_id = v_att and kind = 'second_device') then raise exception 'FAIL takeover not recorded'; end if;
+  select * into a from exam.test_attempt where id = v_att;
+  if a.session_id <> s2 or a.takeovers <> 1 or not exists (select 1 from exam.test_event where attempt_id = v_att and kind = 'second_device') then raise exception 'FAIL takeover not recorded'; end if;
   perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s1);
   perform pg_temp.fails(format('select public.save_test_answer(%s, %s, %L)', v_att, v_single, '3'), '%another device%');
   perform pg_temp.fails(format('select public.submit_test(%s)', v_att), '%another device%');
@@ -139,22 +139,22 @@ begin
 
   -- ---------------------------------------------------------------- events only add; weights are the server's
   perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s2);
-  v_susp := (select suspicion from public.test_attempt where id = v_att);
+  v_susp := (select suspicion from exam.test_attempt where id = v_att);
   if v_susp < 10 + 10 + 2 then raise exception 'FAIL suspicion % after ip_outside + second device', v_susp; end if;
   perform public.proctor_event(v_att, 'fullscreen_exit', 2);
   perform public.proctor_event(v_att, 'paste');
   perform public.proctor_event(v_att, 'paste');   -- the same kind within 3 seconds counts once
   perform public.proctor_event(v_att, 'fullscreen_enter');
   perform public.proctor_event(v_att, 'focus');
-  if (select suspicion from public.test_attempt where id = v_att) <> v_susp + 3 + 3 then raise exception 'FAIL suspicion % (expected %)', (select suspicion from public.test_attempt where id = v_att), v_susp + 6; end if;
+  if (select suspicion from exam.test_attempt where id = v_att) <> v_susp + 3 + 3 then raise exception 'FAIL suspicion % (expected %)', (select suspicion from exam.test_attempt where id = v_att), v_susp + 6; end if;
   perform pg_temp.fails(format('select public.proctor_event(%s, %L)', v_att, 'reviewed'), '%Unknown event%');
-  perform pg_temp.fails(format('insert into public.test_event (school_id, attempt_id, kind, weight) values (14, %s, %L, -50)', v_att, 'focus'), '%permission denied%');
-  perform pg_temp.fails(format('update public.test_attempt set suspicion = 0 where id = %s', v_att), '%permission denied%');
+  perform pg_temp.fails(format('insert into exam.test_event (school_id, attempt_id, kind, weight) values (14, %s, %L, -50)', v_att, 'focus'), '%permission denied%');
+  perform pg_temp.fails(format('update exam.test_attempt set suspicion = 0 where id = %s', v_att), '%permission denied%');
   perform pg_temp.su();
-  perform pg_temp.fails_owner(format('update public.test_event set weight = 0 where attempt_id = %s', v_att), '%cannot be changed%');
-  perform pg_temp.fails_owner(format('delete from public.test_event where attempt_id = %s', v_att), '%cannot be removed%');
-  insert into public.test_event (school_id, attempt_id, kind, weight) values (14, v_att, 'paste', -100);   -- even the database owner cannot set a weight
-  if (select weight from public.test_event where attempt_id = v_att order by id desc limit 1) <> 3 then raise exception 'FAIL weight from the caller'; end if;
+  perform pg_temp.fails_owner(format('update exam.test_event set weight = 0 where attempt_id = %s', v_att), '%cannot be changed%');
+  perform pg_temp.fails_owner(format('delete from exam.test_event where attempt_id = %s', v_att), '%cannot be removed%');
+  insert into exam.test_event (school_id, attempt_id, kind, weight) values (14, v_att, 'paste', -100);   -- even the database owner cannot set a weight
+  if (select weight from exam.test_event where attempt_id = v_att order by id desc limit 1) <> 3 then raise exception 'FAIL weight from the caller'; end if;
 
   -- ---------------------------------------------------------------- invigilator actions
   perform pg_temp.act('invigilator@westbridge.kv.demo', 'westbridge-north');
@@ -170,11 +170,11 @@ begin
   if exists (select 1 from jsonb_array_elements(j -> 'rows') r where r ? 'answers') then raise exception 'FAIL monitor shows answers'; end if;
   perform public.proctor_action(v_att, 'warn', null, 'Stay in full screen');
   perform pg_temp.fails(format('select public.proctor_action(%s, %L, 10, null)', v_att, 'add_time'), '%reason%');
-  v_dl := (select deadline from public.test_attempt where id = v_att);
+  v_dl := (select deadline from exam.test_attempt where id = v_att);
   perform public.proctor_action(v_att, 'add_time', 10, 'Power cut in the lab');
-  if (select deadline from public.test_attempt where id = v_att) <> v_dl + interval '10 minutes' then raise exception 'FAIL add time'; end if;
+  if (select deadline from exam.test_attempt where id = v_att) <> v_dl + interval '10 minutes' then raise exception 'FAIL add time'; end if;
   perform public.proctor_action(v_att, 'review', null, 'Phone takeover: student says the lab PC froze');
-  if (select count(*) from public.test_event where attempt_id = v_att and kind in ('warn', 'add_time', 'reviewed') and staff_id is not null) <> 3 then raise exception 'FAIL actions not logged with staff'; end if;
+  if (select count(*) from exam.test_event where attempt_id = v_att and kind in ('warn', 'add_time', 'reviewed') and staff_id is not null) <> 3 then raise exception 'FAIL actions not logged with staff'; end if;
   if not exists (select 1 from audit.access_event where entity = 'test_attempt' and entity_id = v_att::text) then raise exception 'FAIL actions not in the access log'; end if;
   perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s2);
   j := public.test_ping(v_att, 1, true);
@@ -183,11 +183,11 @@ begin
 
   -- ---------------------------------------------------------------- the server keeps the time; held results
   perform pg_temp.su();
-  update public.test_attempt set deadline = now() - interval '1 second' where id = v_att;
+  update exam.test_attempt set deadline = now() - interval '1 second' where id = v_att;
   perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s2);
   perform pg_temp.fails(format('select public.save_test_answer(%s, %s, %L)', v_att, v_single, '3'), '%Time is up%');
   perform public.my_tests();   -- closes overdue attempts
-  select * into a from public.test_attempt where id = v_att;
+  select * into a from exam.test_attempt where id = v_att;
   if a.submitted_at is null or a.auto_reason <> 'time' then raise exception 'FAIL not auto-submitted'; end if;
   if (select best from public.my_tests() x where x.id = v_test) is not null then raise exception 'FAIL score shown before release'; end if;
   j := public.review_attempt(v_att);
@@ -198,17 +198,17 @@ begin
   -- marking by hand, release, marks
   perform pg_temp.act('professor@westbridge.kv.demo', 'westbridge-north');
   perform pg_temp.su();
-  update public.test_paper set closes_at = now() - interval '1 second', opens_at = now() - interval '2 hours' where id = v_test;
+  update exam.test_paper set closes_at = now() - interval '1 second', opens_at = now() - interval '2 hours' where id = v_test;
   perform pg_temp.act('professor@westbridge.kv.demo', 'westbridge-north');
   perform pg_temp.fails(format('select public.release_test_results(%s, true)', v_test), '%Mark the written answers first%');
   perform public.mark_short_answer(v_att, v_long, 4);
   perform public.mark_short_answer(v_att, v_file, 2);
   if public.test_file_key(v_att, v_file) ->> 'key' not like v_prefix || '%' then raise exception 'FAIL teacher file key'; end if;
   perform public.release_test_results(v_test, true);
-  select id into v_type from public.assessment_type where school_id = 14 and code = 'periodic_test' limit 1;
+  select id into v_type from exam.assessment_type where school_id = 14 and code = 'periodic_test' limit 1;
   j := public.test_send_marks(v_test, v_type, 20, 'Online quiz 1');
   if (j ->> 'assessments')::int <> 1 then raise exception 'FAIL marks %', j; end if;
-  if not exists (select 1 from public.mark m where m.assessment_id = (select marks_assessment_ids[1] from public.test_paper where id = v_test) and m.student_id = 3736 and m.marks_obtained is not null) then raise exception 'FAIL mark row'; end if;
+  if not exists (select 1 from exam.mark m where m.assessment_id = (select marks_assessment_ids[1] from exam.test_paper where id = v_test) and m.student_id = 3736 and m.marks_obtained is not null) then raise exception 'FAIL mark row'; end if;
   perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s2);
   if (select best from public.my_tests() x where x.id = v_test) is null then raise exception 'FAIL score not shown after release'; end if;
 
@@ -222,8 +222,8 @@ begin
 
   -- ---------------------------------------------------------------- exam-cell online exam
   perform pg_temp.su();
-  insert into public.exam_session (school_id, academic_year_id, name, term, assessment_type_id) values (14, 12, 'CT-D End Semester', 1, (select id from public.assessment_type where school_id = 14 and code = 'annual' limit 1)) returning id into v_sess;
-  insert into public.exam_paper (school_id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks) values (14, v_sess, (select class_id from public.section where id = 151), 93, current_date, '00:00', '23:59', 50)
+  insert into exam.exam_session (school_id, academic_year_id, name, term, assessment_type_id) values (14, 12, 'CT-D End Semester', 1, (select id from exam.assessment_type where school_id = 14 and code = 'annual' limit 1)) returning id into v_sess;
+  insert into exam.exam_paper (school_id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks) values (14, v_sess, (select class_id from public.section where id = 151), 93, current_date, '00:00', '23:59', 50)
     returning id into v_paper;
   perform pg_temp.act('professor@westbridge.kv.demo', 'westbridge-north');
   perform pg_temp.fails(format('select public.create_online_exam(%s)', v_paper), '%examinations department%');
@@ -232,7 +232,7 @@ begin
   if public.create_online_exam(v_paper) <> v_exam then raise exception 'FAIL exam made twice'; end if;
   perform public.save_test(v_exam, jsonb_build_object('subject_id', 1, 'section_ids', jsonb_build_array(1), 'title', 'End semester online', 'opens_at', now() - interval '1 minute', 'closes_at', now() + interval '2 hours', 'minutes', 60,
     'questions', jsonb_build_array(jsonb_build_object('kind', 'single', 'prompt', 'Q', 'options', jsonb_build_array('a', 'b'), 'answer', 0, 'marks', 5))));
-  if (select subject_id from public.test_paper where id = v_exam) <> 93 then raise exception 'FAIL exam subject changed'; end if;
+  if (select subject_id from exam.test_paper where id = v_exam) <> 93 then raise exception 'FAIL exam subject changed'; end if;
   if public.test_for_teacher(v_exam) is null then raise exception 'FAIL exam cell cannot read its exam'; end if;
   perform pg_temp.act('professor@westbridge.kv.demo', 'westbridge-north');
   if public.test_for_teacher(v_exam) is not null then raise exception 'FAIL the subject teacher reads the exam paper'; end if;
@@ -272,13 +272,13 @@ begin
   v_att := (public.start_test(v_late, null, '{"ack": true}') ->> 'attempt')::bigint;
   perform public.proctor_event(v_att, 'paste');
   perform public.proctor_event(v_att, 'fullscreen_exit');
-  select * into a from public.test_attempt where id = v_att;
+  select * into a from exam.test_attempt where id = v_att;
   if a.submitted_at is null or a.auto_reason <> 'flags' then raise exception 'FAIL auto end at the score (% %)', a.suspicion, a.auto_reason; end if;
 
   -- events go only with their test (cascade), never on their own
   perform pg_temp.su();
-  delete from public.test_paper where id = v_late;
-  if exists (select 1 from public.test_event where attempt_id = v_att) then raise exception 'FAIL events left behind'; end if;
+  delete from exam.test_paper where id = v_late;
+  if exists (select 1 from exam.test_event where attempt_id = v_att) then raise exception 'FAIL events left behind'; end if;
 
   raise notice 'test-0500 OK';
 end $$;

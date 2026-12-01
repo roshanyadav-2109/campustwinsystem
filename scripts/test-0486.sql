@@ -18,7 +18,7 @@ begin
   for i in 1..3 loop
     insert into public.student (school_id, admission_no, full_name, status) values (14, 'QR-' || i, 'QA Review ' || i, 'active') returning id into v;
     insert into public.student_enrollment (school_id, student_id, academic_year_id, section_id, roll_no, status) values (14, v, v_year, v_sec, i, 'active');
-    insert into public.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed) values (14, v_s1, v, c1, 1, 4, 'A', 10 - i, true);
+    insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed) values (14, v_s1, v, c1, 1, 4, 'A', 10 - i, true);
     s := s || v;
   end loop;
   insert into fees.fee_invoice (school_id, student_id, academic_year_id, title, amount, paid_amount, due_date, status) values (14, s[3], v_year, 'QA fees', 700, 0, current_date, 'due');

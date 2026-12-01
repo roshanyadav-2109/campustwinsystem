@@ -18,7 +18,7 @@ begin
   select id, course_id into pc3, c3 from public.programme_course where programme_id = v_prog and semester_no = v_no and id not in (pc1, pc2) and elective_group is null
     and exists (select 1 from public.subject sb where sb.course_id = programme_course.course_id and sb.school_id = 11) order by id limit 1;
   if pc2 is null or pc3 is null then raise exception 'FAIL not enough semester-1 courses to test with'; end if;
-  select id into v_type from public.assessment_type where school_id = 11 and code = 'annual';
+  select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   select e.section_id into v_sec2 from public.student_enrollment e join public.section sec on sec.id = e.section_id
    where sec.class_id = 54 and e.academic_year_id = 10 and e.status = 'active'
      and exists (select 1 from public.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped')
@@ -32,7 +32,7 @@ begin
   update public.semester_registration set status = 'registered' where semester_id = v_sem and student_id = k;
   insert into public.academic_year (school_id, name, start_date, end_date, is_current) values (11, 'QA 2025-26', '2025-04-01', '2026-03-31', false) returning id into v_old_year;
   insert into public.semester (school_id, academic_year_id, kind, starts_on, ends_on) values (11, v_old_year, 'odd', '2025-07-01', '2025-11-30') returning id into v_old;
-  insert into public.course_result (school_id, semester_id, student_id, course_id, attempt, credits, cia, cia_max, ese, ese_max, percent, grade, point, passed)
+  insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, cia, cia_max, ese, ese_max, percent, grade, point, passed)
   select 11, v_old, k, c, 1, 4, 10, 40, 10, 60, 20, 'F', 0, false from unnest(array[c1, c2, c3]) c;
 
   insert into auth.users (id, email, aud, role) select x, 'qa-bx-' || x || '@example.com', 'authenticated', 'authenticated' from unnest(array[ou, su, tu, xu, cu]) x;
@@ -72,8 +72,8 @@ begin
   update public.course set backlog_mode = 'separate' where id = c1;
 
   -- two backlog classes in the same hour
-  if not exists (select 1 from public.backlog_batch_member where batch_id = b1 and student_id = k)
-     or not exists (select 1 from public.backlog_batch_member where batch_id = b2 and student_id = k) then raise exception 'FAIL not put in both backlog classes'; end if;
+  if not exists (select 1 from exam.backlog_batch_member where batch_id = b1 and student_id = k)
+     or not exists (select 1 from exam.backlog_batch_member where batch_id = b2 and student_id = k) then raise exception 'FAIL not put in both backlog classes'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   if public.mark_backlog_lecture(b1, current_date, '18:00', '{}') <> 1 then raise exception 'FAIL marking the first class'; end if;
   ok := false; begin perform public.mark_backlog_lecture(b2, current_date, '18:30', '{}'); exception when others then ok := sqlerrm like '%already have another backlog class%'; end;
@@ -86,9 +86,9 @@ begin
    where r.semester_id = v_sem and r.student_id = k and r.programme_course_id = pc3;
   if v_cls is null then raise exception 'FAIL no junior section for the course taken with juniors'; end if;
   select id into v_sub3 from public.subject where course_id = c3 and school_id = 11 order by id limit 1;
-  insert into public.exam_session (school_id, academic_year_id, name, term, assessment_type_id, kind, published_at)
+  insert into exam.exam_session (school_id, academic_year_id, name, term, assessment_type_id, kind, published_at)
   values (11, 10, 'QA End semester repeat papers', 1, v_type, 'regular', now()) returning id into v_sess;
-  insert into public.exam_paper (school_id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks)
+  insert into exam.exam_paper (school_id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks)
   values (11, v_sess, v_cls, v_sub3, current_date + 20, '10:00', '13:00', 100) returning id into v_paper;
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
   if not exists (select 1 from public.my_repeat_papers(k) where id = v_paper) then raise exception 'FAIL the repeat paper is not listed for the student'; end if;
@@ -100,7 +100,7 @@ begin
   if exists (select 1 from public.my_repeat_papers(k)) then raise exception 'FAIL another institution read the repeat papers'; end if;
   reset role;
   -- not yet published: not listed
-  update public.exam_session set published_at = null where id = v_sess;
+  update exam.exam_session set published_at = null where id = v_sess;
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
   if exists (select 1 from public.my_repeat_papers(k) where id = v_paper) then raise exception 'FAIL an unpublished paper is listed'; end if;
   reset role;

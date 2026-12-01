@@ -30,8 +30,8 @@ begin
 
   -- a marks sheet edit is one entry for the whole statement
   select coalesce(max(id), 0) into v_before from audit.access_event;
-  update public.mark set marks_obtained = coalesce(marks_obtained, 0) + 1
-   where id in (select id from public.mark where school_id = 8 and marks_obtained is not null order by id limit 3);
+  update exam.mark set marks_obtained = coalesce(marks_obtained, 0) + 1
+   where id in (select id from exam.mark where school_id = 8 and marks_obtained is not null order by id limit 3);
   select count(*) into n from audit.access_event where id > v_before and entity = 'Marks';
   if n <> 1 then raise exception 'FAIL marks batch gave % entries', n; end if;
   select * into e from audit.access_event where id > v_before and entity = 'Marks';

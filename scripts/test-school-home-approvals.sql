@@ -27,8 +27,8 @@ begin
   insert into public.profile (id, role, full_name, school_id, staff_id) values (ctu, 'staff', 'QA CT', 8, v_ct), (pu, 'staff', 'QA Principal', 8, v_p), (ou, 'staff', 'QA Office', 8, v_o);
   insert into public.profile (id, role, full_name, school_id, student_id) values (su, 'student', 'QA S', 8, k);
   insert into public.profile (id, role, full_name, school_id, guardian_id) values (gu, 'guardian', 'QA Parent', 8, v_g);
-  insert into public.assessment (school_id, assessment_type_id, subject_id, section_id, academic_year_id, name, assessed_on, max_marks)
-    values (8, (select id from public.assessment_type limit 1), v_subj, v_sec, v_year, 'QA Unit Test', current_date, 20) returning id into v_a;
+  insert into exam.assessment (school_id, assessment_type_id, subject_id, section_id, academic_year_id, name, assessed_on, max_marks)
+    values (8, (select id from exam.assessment_type limit 1), v_subj, v_sec, v_year, 'QA Unit Test', current_date, 20) returning id into v_a;
 
   -- class teacher: panels
   perform set_config('request.jwt.claims', json_build_object('sub', ctu, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -39,10 +39,10 @@ begin
   if r is null or (r->>'size')::int < 2 then raise exception 'FAIL class summary: %', r; end if;
   if public.class_summary(v_sec2) is not null then raise exception 'FAIL class summary for another class'; end if;
   -- marks: teacher cannot release, can submit
-  ok := false; begin update public.assessment set is_published = true where id = v_a; exception when others then ok := true; msg := sqlerrm; end;
+  ok := false; begin update exam.assessment set is_published = true where id = v_a; exception when others then ok := true; msg := sqlerrm; end;
   if not ok then raise exception 'FAIL a teacher released marks'; end if;
   perform public.submit_marks_for_approval(v_a, true);
-  if (select approval from public.assessment where id = v_a) <> 'submitted' then raise exception 'FAIL submit'; end if;
+  if (select approval from exam.assessment where id = v_a) <> 'submitted' then raise exception 'FAIL submit'; end if;
   ok := false; begin perform public.decide_marks(v_a, true); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a teacher approved marks'; end if;
   -- promotion: recommend for own class only
@@ -68,9 +68,9 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', pu, 'role', 'authenticated')::text, true); set local role authenticated;
   if not exists (select 1 from jsonb_array_elements(public.marks_for_approval()) x where (x->>'id')::bigint = v_a) then raise exception 'FAIL principal does not see submitted marks'; end if;
   perform public.decide_marks(v_a, false, 'Recheck roll 3');
-  if (select approval from public.assessment where id = v_a) <> 'returned' then raise exception 'FAIL return'; end if;
+  if (select approval from exam.assessment where id = v_a) <> 'returned' then raise exception 'FAIL return'; end if;
   perform public.decide_marks(v_a, true);
-  if not (select is_published from public.assessment where id = v_a) then raise exception 'FAIL release'; end if;
+  if not (select is_published from exam.assessment where id = v_a) then raise exception 'FAIL release'; end if;
   select id into v_rec from public.promotion_recommendation where student_id = k and to_year_id = v_next;
   perform public.decide_promotion(array[v_rec], true);
   perform public.set_student_views(true, false);

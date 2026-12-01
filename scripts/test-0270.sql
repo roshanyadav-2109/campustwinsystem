@@ -11,8 +11,8 @@ begin
   select id into v_year from public.academic_year where school_id = 11 and is_current;
   -- a course of a programme with marked tests this year
   select sb.course_id, pc.programme_id, sb.id, a.section_id, a.id into v_course, v_prog, v_subj, v_sec, v_aid
-  from public.assessment a join public.subject sb on sb.id = a.subject_id join public.programme_course pc on pc.course_id = sb.course_id
-  where a.school_id = 11 and a.academic_year_id = v_year and a.max_marks > 0 and exists (select 1 from public.mark m where m.assessment_id = a.id)
+  from exam.assessment a join public.subject sb on sb.id = a.subject_id join public.programme_course pc on pc.course_id = sb.course_id
+  where a.school_id = 11 and a.academic_year_id = v_year and a.max_marks > 0 and exists (select 1 from exam.mark m where m.assessment_id = a.id)
   order by a.id limit 1;
   if v_course is null then raise exception 'SETUP no marked course at Meridian'; end if;
   select c.id into v_other from public.course c where c.school_id = 11 and c.id <> v_course limit 1;
@@ -42,7 +42,7 @@ begin
   insert into public.programme_outcome (programme_id, kind, code, statement) values (v_prog, 'po', 'QPO1', 'Apply knowledge of engineering fundamentals') returning id into v_po;
   insert into public.course_outcome (course_id, code, statement, bloom) values (v_course, 'QCO1', 'Explain the core ideas of the course', 'understand') returning id into v_co;
   insert into public.co_po_map (co_id, po_id, level) values (v_co, v_po, 3);
-  insert into public.assessment_co (assessment_id, co_id) values (v_aid, v_co);
+  insert into exam.assessment_co (assessment_id, co_id) values (v_aid, v_co);
   select * into rec from public.course_co_attainment(v_course) where co_id = v_co;
   if rec.tests <> 1 or rec.students = 0 or rec.level is null then raise exception 'FAIL CO attainment not computed: %', row_to_json(rec); end if;
   select * into rec from public.programme_po_attainment(v_prog) where po_id = v_po;
@@ -52,7 +52,7 @@ begin
   -- a CO of one course cannot be mapped to a PO of a programme it isn't in, nor tag another course's test
   ok := false; begin
     insert into public.course_outcome (course_id, code, statement) values (v_other, 'QCOX', 'Another course outcome') returning id into v_co2;
-    insert into public.assessment_co (assessment_id, co_id) values (v_aid, v_co2);
+    insert into exam.assessment_co (assessment_id, co_id) values (v_aid, v_co2);
   exception when others then ok := true; end;
   if not ok then raise exception 'FAIL tagged a test with another course''s CO'; end if;
   -- the IQAC can't move the work to the Registrar
@@ -65,7 +65,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   if app.does_accreditation() then raise exception 'FAIL teacher does accreditation'; end if;
   insert into public.course_outcome (course_id, code, statement) values (v_course, 'QCO2', 'Solve standard problems') returning id into v_co2;
-  insert into public.assessment_co (assessment_id, co_id) values (v_aid, v_co2);
+  insert into exam.assessment_co (assessment_id, co_id) values (v_aid, v_co2);
   select count(*) into n from public.course_co_attainment(v_course); if n < 2 then raise exception 'FAIL teacher sees % COs', n; end if;
   ok := false; begin perform * from public.programme_po_attainment(v_prog); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL teacher saw programme attainment'; end if;
@@ -78,7 +78,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', xu, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin insert into public.course_outcome (course_id, code, statement) values (v_course, 'QCO3', 'Not my course'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another teacher wrote a CO'; end if;
-  ok := false; begin insert into public.assessment_co (assessment_id, co_id) values (v_aid, v_co); exception when others then ok := true; end;
+  ok := false; begin insert into exam.assessment_co (assessment_id, co_id) values (v_aid, v_co); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another teacher tagged a test'; end if;
   ok := false; begin perform * from public.course_co_attainment(v_course); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another teacher saw CO attainment'; end if;

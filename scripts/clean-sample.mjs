@@ -33,6 +33,9 @@ const TABLES = [
   "profile", "guardian", "staff", "student", "academic_year",
 ];
 
+// Tables that moved out of public live in their area schema (0536 exam); the rest are still in public.
+const AREA = Object.fromEntries(["mark", "observation", "hpc_input", "monthly_report", "slippage_flag", "assessment", "assessment_type"].map((t) => [t, "exam"]));
+
 async function emptyR2(prefix) {
   let token = null, removed = 0;
   do {
@@ -55,7 +58,7 @@ const uniSlug = new Map((unis ?? []).map((u) => [u.id, u.slug]));
 for (const s of schools ?? []) {
   process.stdout.write(`${s.name} (${s.slug}) … `);
   for (const t of TABLES) {
-    const { error: e } = await db.from(t).delete().eq("school_id", s.id);
+    const { error: e } = await (AREA[t] ? db.schema(AREA[t]) : db).from(t).delete().eq("school_id", s.id);
     if (e && !/does not exist|schema cache|column .*school_id/i.test(e.message)) throw new Error(`${t}: ${e.message}`);
   }
   const { error: e2 } = await db.from("school").delete().eq("id", s.id).eq("code", SAMPLE[s.slug]);

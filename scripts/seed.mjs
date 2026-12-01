@@ -77,14 +77,14 @@ const byId = Object.fromEntries(students.map((s) => [s.sid, s]));
 // =============================================================================
 const parts = [];
 parts.push(`
-delete from public.slippage_flag; delete from public.mark; delete from public.attendance_record;
-delete from public.observation; delete from public.hpc_input; delete from public.assessment;
+delete from exam.slippage_flag; delete from exam.mark; delete from public.attendance_record;
+delete from exam.observation; delete from exam.hpc_input; delete from exam.assessment;
 delete from comms.feedback; delete from public.leave_application; delete from comms.announcement;
-delete from public.event; delete from public.monthly_report;
+delete from public.event; delete from exam.monthly_report;
 delete from public.teacher_allotment; delete from public.student_enrollment;
 delete from public.guardian_student; delete from public.profile;
 delete from public.guardian; delete from public.student; delete from public.staff;
-delete from public.class_subject; delete from public.assessment_type;
+delete from public.class_subject; delete from exam.assessment_type;
 delete from public.section; delete from public.subject; delete from public.class;
 delete from public.academic_year; delete from public.school;
 
@@ -114,7 +114,7 @@ parts.push(`insert into public.class_subject (class_id, subject_id)
   select c.id, s.id from public.class c cross join public.subject s where c.level between 5 and 8;`);
 
 // assessment types
-parts.push(`insert into public.assessment_type (code, name, is_numeric, weightage) values
+parts.push(`insert into exam.assessment_type (code, name, is_numeric, weightage) values
   ('periodic_test','Periodic Test', true, null),
   ('half_yearly','Half-Yearly Examination', true, null),
   ('annual','Annual Examination', true, null),
@@ -271,18 +271,18 @@ for (const { level, section, year } of sectionYears.values()) {
     for (const a of ASSESSMENTS) {
       const yr = a.term === 2 && a.m.startsWith("02") ? yStart + 1 : yStart;
       const date = `${yr}-${a.m}`;
-      assessValues.push(`((select id from public.assessment_type where code=${q(a.type)}), ${subId}, ${secId}, ${yId}, ${a.term}, ${q(a.name)}, ${q(date)}, ${a.max})`);
+      assessValues.push(`((select id from exam.assessment_type where code=${q(a.type)}), ${subId}, ${secId}, ${yId}, ${a.term}, ${q(a.name)}, ${q(date)}, ${a.max})`);
     }
   }
 }
 // batch assessment inserts
 for (const batch of chunk(assessValues, 800))
   await applyPart(`assessments(${batch.length})`,
-    `insert into public.assessment (assessment_type_id, subject_id, section_id, academic_year_id, term, name, assessed_on, max_marks) values ${batch.join(",")};`);
+    `insert into exam.assessment (assessment_type_id, subject_id, section_id, academic_year_id, term, name, assessed_on, max_marks) values ${batch.join(",")};`);
 
 // read assessment ids keyed by section|subject|year|name
 const assessMap = {};
-for (const r of await runSql(`select id, section_id, subject_id, academic_year_id, name from public.assessment`))
+for (const r of await runSql(`select id, section_id, subject_id, academic_year_id, name from exam.assessment`))
   assessMap[`${r.section_id}|${r.subject_id}|${r.academic_year_id}|${r.name}`] = r.id;
 
 // =============================================================================
@@ -311,7 +311,7 @@ for (const e of enrollments) {
 }
 for (const batch of chunk(markValues, 3000))
   await applyPart(`marks(${batch.length})`,
-    `insert into public.mark (assessment_id, student_id, marks_obtained) values ${batch.join(",")};`);
+    `insert into exam.mark (assessment_id, student_id, marks_obtained) values ${batch.join(",")};`);
 
 // =============================================================================
 // 7. Attendance (current year, ~30 recent school days for VI/VII/VIII)
@@ -343,7 +343,7 @@ for (const batch of chunk(attValues, 3000))
 console.log("Adding observations & communications…");
 const misc = [];
 // observations from the VIII-A class teacher on a couple of students incl. a decliner
-misc.push(`insert into public.observation (student_id, staff_id, academic_year_id, subject_id, category, body, visible_to_guardian) values
+misc.push(`insert into exam.observation (student_id, staff_id, academic_year_id, subject_id, category, body, visible_to_guardian) values
   ((select id from public.student where admission_no='S0001'),
    (select id from public.staff where employee_code=${q(DEMO_CT)}), ${yCurId},
    null, 'progress', 'Consistent all-round performer; participates actively in class discussions.', true),
@@ -378,7 +378,7 @@ for (const sid of DECLINERS) {
   slip.push(`(${stuMap[s.admissionNo]}, ${secId}, ${yCurId}, (select id from public.subject where code='MATH'), 3, -18.0, 'Mathematics fell sharply across the last three assessments.')`);
 }
 await applyPart("slippage-flags",
-  `insert into public.slippage_flag (student_id, section_id, academic_year_id, subject_id, window_size, trend_delta, reason) values ${slip.join(",")};`);
+  `insert into exam.slippage_flag (student_id, section_id, academic_year_id, subject_id, window_size, trend_delta, reason) values ${slip.join(",")};`);
 
 // =============================================================================
 // 9. Demo auth users + profile links
@@ -428,7 +428,7 @@ for (const d of demos) {
 writeFileSync("supabase/seed.sql", seedSqlDump.join("\n\n"));
 const counts = await runSql(`select
   (select count(*) from public.student) students,
-  (select count(*) from public.mark) marks,
+  (select count(*) from exam.mark) marks,
   (select count(*) from public.attendance_record) attendance,
   (select count(*) from public.teacher_allotment) allotments,
   (select count(*) from public.profile) profiles;`);

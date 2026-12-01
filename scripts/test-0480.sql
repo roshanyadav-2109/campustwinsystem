@@ -33,7 +33,7 @@ begin
     s := s || v;
   end loop;
   -- results: (student, course, semester, attempt, credits, point, passed, counts, grade)
-  insert into public.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed, counts, kind, published_at)
+  insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed, counts, kind, published_at)
   select 14, x.sem, s[x.k], x.c, x.att, x.cr, x.g, x.p, x.pass, x.cnt, x.kind, now() - (10 - x.att) * interval '1 day' from (values
     -- A: everything, elective A grade, open elective
     (1, c1, v_s1, 1, 4, 'A', 8, true, true, 'regular'), (1, c2, v_s1, 1, 4, 'A', 8, true, true, 'regular'), (1, c3, v_s2, 1, 4, 'A', 8, true, true, 'regular'),

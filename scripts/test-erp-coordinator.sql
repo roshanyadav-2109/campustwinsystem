@@ -50,8 +50,8 @@ begin
   select count(*) into n from fees.fee_payment; if n > 0 then raise exception 'FAIL coordinator reads % fee payments', n; end if;
   ok := false; begin insert into fees.fee_invoice (student_id, academic_year_id, amount, due_date) values (v_stu, app.current_year_id(), 1, current_date); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL coordinator made a fee invoice'; end if;
-  select count(*) into n from public.mark; if n > 0 then raise exception 'FAIL coordinator reads % marks', n; end if;
-  update public.mark set marks_obtained = marks_obtained where true; get diagnostics n = row_count; if n > 0 then raise exception 'FAIL coordinator changed marks'; end if;
+  select count(*) into n from exam.mark; if n > 0 then raise exception 'FAIL coordinator reads % marks', n; end if;
+  update exam.mark set marks_obtained = marks_obtained where true; get diagnostics n = row_count; if n > 0 then raise exception 'FAIL coordinator changed marks'; end if;
   select count(*) into n from public.student_condition; if n > 0 then raise exception 'FAIL coordinator reads medical conditions'; end if;
   select count(*) into n from public.health_visit; if n > 0 then raise exception 'FAIL coordinator reads health visits'; end if;
   select count(*) into n from public.student_profile where medical_notes is not null; if n > 0 then raise exception 'FAIL coordinator reads medical notes'; end if;

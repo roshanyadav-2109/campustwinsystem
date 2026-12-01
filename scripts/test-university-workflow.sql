@@ -24,7 +24,7 @@ begin
   select id into v_sem from public.semester where school_id = 14 order by starts_on desc limit 1;
   insert into public.course (school_id, code, name, credits) values (14, 'QA-N101', 'QA Course North', 3) returning id into v_c1;
   insert into public.course (school_id, code, name, credits) values (15, 'QA-C101', 'QA Course City', 3) returning id into v_c2;
-  insert into public.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed) values (14, v_sem, k, v_c1, 1, 3, 'A', 9, true);
+  insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed) values (14, v_sem, k, v_c1, 1, 3, 'A', 9, true);
   -- the semester exists at City too (same year and kind)
   if not exists (select 1 from public.semester ts join public.academic_year ty on ty.id = ts.academic_year_id join public.semester fs on fs.id = v_sem join public.academic_year fy on fy.id = fs.academic_year_id
                  where ts.school_id = 15 and ts.kind = fs.kind and ty.name = fy.name) then
@@ -42,7 +42,7 @@ begin
   j := public.decide_transfer_request(v_req, true, v_sec, jsonb_build_array(jsonb_build_object('from_course_id', v_c1, 'to_course_id', v_c2)), 'QA approved', true);
   reset role;
   if (j ->> 'order_no') not like 'TO-%' then raise exception 'FAIL no transfer order %', j; end if;
-  if not exists (select 1 from public.course_result where student_id = (j ->> 'student_id')::bigint and course_id = v_c2) then raise exception 'FAIL the mapped course was not carried'; end if;
+  if not exists (select 1 from exam.course_result where student_id = (j ->> 'student_id')::bigint and course_id = v_c2) then raise exception 'FAIL the mapped course was not carried'; end if;
   if (select status from public.transfer_request where id = v_req) <> 'approved' then raise exception 'FAIL request not approved'; end if;
 
   -- the catalogue pushed with updates
@@ -54,13 +54,13 @@ begin
   if (select credits from public.course where id = v_c2) <> 4 or (select name from public.course where id = v_c2) <> 'QA Course City' then raise exception 'FAIL catalogue update %', j; end if;
 
   -- a common exam copied from North to City
-  select id into v_type from public.assessment_type where school_id = 14 and exists (select 1 from public.assessment_type t2 where t2.school_id = 15 and t2.code = assessment_type.code) limit 1;
+  select id into v_type from exam.assessment_type where school_id = 14 and exists (select 1 from exam.assessment_type t2 where t2.school_id = 15 and t2.code = assessment_type.code) limit 1;
   if v_type is not null then
-    insert into public.exam_session (school_id, academic_year_id, name, term, assessment_type_id) values (14, (select id from public.academic_year where school_id = 14 and is_current), 'QA Common Exam', 1, v_type) returning id into v_sess;
+    insert into exam.exam_session (school_id, academic_year_id, name, term, assessment_type_id) values (14, (select id from public.academic_year where school_id = 14 and is_current), 'QA Common Exam', 1, v_type) returning id into v_sess;
     perform set_config('request.jwt.claims', json_build_object('sub', cu, 'role', 'authenticated')::text, true); set local role authenticated;
     j := public.copy_exam_session(v_sess, 15);
     reset role;
-    if not exists (select 1 from public.exam_session where id = (j ->> 'session_id')::bigint and school_id = 15 and name = 'QA Common Exam') then raise exception 'FAIL exam not copied'; end if;
+    if not exists (select 1 from exam.exam_session where id = (j ->> 'session_id')::bigint and school_id = 15 and name = 'QA Common Exam') then raise exception 'FAIL exam not copied'; end if;
   end if;
 end $$;
 rollback;

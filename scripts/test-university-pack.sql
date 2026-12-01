@@ -14,7 +14,7 @@ begin
      and not exists (select 1 from fees.fee_invoice i where i.student_id = st.id and i.status in ('due', 'part')) limit 1;
   if k is null then raise exception 'SETUP no student'; end if;
   insert into public.profile (id, role, full_name, school_id, student_id) values (ot, 'student', 'QA Student', 14, k);
-  select count(*) into v_cr from public.course_result where student_id = k;
+  select count(*) into v_cr from exam.course_result where student_id = k;
   select sec.id into v_sec from public.section sec join public.class c on c.id = sec.class_id join public.programme g on g.id = c.programme_id
    where sec.school_id = 15 and g.code = (select g2.code from public.student_enrollment e join public.section s2 on s2.id = e.section_id join public.class c2 on c2.id = s2.class_id
      join public.programme g2 on g2.id = c2.programme_id where e.student_id = k and e.status = 'active' limit 1) limit 1;

@@ -87,7 +87,7 @@ begin
   if (select count(*) from public.relaxation_request where id = v_req) <> 1 or (select count(*) from public.relaxation_step where request_id = v_req) <> 2 then raise exception 'FAIL principal cannot read requests'; end if;
   reset role;
   -- fees: overdue holds the result live; an extension releases it
-  insert into public.semester_result (school_id, semester_id, student_id, credits_registered, credits_earned, sgpa, cgpa, backlogs) values (11, v_sem.id, k, 20, 20, 8, 8, 0);
+  insert into exam.semester_result (school_id, semester_id, student_id, credits_registered, credits_earned, sgpa, cgpa, backlogs) values (11, v_sem.id, k, 20, 20, 8, 8, 0);
   insert into fees.fee_invoice (student_id, section_id, academic_year_id, title, amount, paid_amount, due_date, status, school_id)
   values (k, v_sec, v_sem.academic_year_id, 'QA fee', 1000, 0, d - 10, 'due', 11);
   if public.result_hold_reason(k, v_sem.id) is distinct from 'Fees overdue' then raise exception 'FAIL fee hold: %', public.result_hold_reason(k, v_sem.id); end if;
@@ -99,9 +99,9 @@ begin
   reset role;
   if public.result_hold_reason(k, v_sem.id) is not null then raise exception 'FAIL extension did not release'; end if;
   -- hall ticket too
-  select id into v_type from public.assessment_type where school_id = 11 and code = 'annual';
+  select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   perform set_config('request.jwt.claims', as_off, true); set local role authenticated;
-  insert into public.exam_session (academic_year_id, name, term, assessment_type_id, withhold_fee_dues) values (v_sem.academic_year_id, 'QA Lock Exam', 1, v_type, true) returning id into v_sess;
+  insert into exam.exam_session (academic_year_id, name, term, assessment_type_id, withhold_fee_dues) values (v_sem.academic_year_id, 'QA Lock Exam', 1, v_type, true) returning id into v_sess;
   select * into r from public.prepare_admit_cards(v_sess, v_sec, k);
   if r.withheld then raise exception 'FAIL hall ticket held after relaxations: %', r.reason; end if;
   -- withdrawing the fee extension brings the hold back

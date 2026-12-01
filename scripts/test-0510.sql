@@ -90,14 +90,14 @@ begin
         jsonb_build_object('line', 4, 'admission_no', kv2, 'subject_code', 'ENG', 'exam', 'Test Z exam', 'max_marks', '50', 'marks', '60'),
         jsonb_build_object('line', 5, 'admission_no', kv1, 'subject_code', 'NOPE', 'exam', 'Test Z exam', 'max_marks', '50', 'marks', '1')), true);
   if pg_temp.acts(j) <> 'new,new,error,error' then raise exception 'FAIL marks %', j; end if;
-  if exists (select 1 from public.assessment where name = 'Test Z exam' and is_published) then raise exception 'FAIL imported marks were released'; end if;
+  if exists (select 1 from exam.assessment where name = 'Test Z exam' and is_published) then raise exception 'FAIL imported marks were released'; end if;
   j := public.ct_import('marks', jsonb_build_array(
         jsonb_build_object('line', 2, 'admission_no', kv1, 'subject_code', 'ENG', 'exam', 'Test Z exam', 'max_marks', '50', 'marks', '41'),
         jsonb_build_object('line', 3, 'admission_no', kv2, 'subject_code', 'ENG', 'exam', 'Test Z exam', 'max_marks', '50', 'marks', 'ab')), true);
   if pg_temp.acts(j) <> 'same,same' then raise exception 'FAIL marks re-run %', j; end if;
   perform set_config('role', 'postgres', true);
   perform set_config('request.jwt.claims', '', true);
-  update public.assessment set is_published = true where name = 'Test Z exam';
+  update exam.assessment set is_published = true where name = 'Test Z exam';
   perform pg_temp.act('office@kv.demo', 'snm');
   j := public.ct_import('marks', jsonb_build_array(jsonb_build_object('line', 2, 'admission_no', kv1, 'subject_code', 'ENG', 'exam', 'Test Z exam', 'max_marks', '50', 'marks', '42')), true);
   if pg_temp.errs(j, 2) !~ 'already released' then raise exception 'FAIL released marks changed %', j; end if;
@@ -176,7 +176,7 @@ begin
         jsonb_build_object('line', 3, 'admission_no', mit, 'course_code', 'TZC101', 'academic_year', (select name from public.academic_year where school_id = 11 and is_current), 'term', 'even', 'grade', 'B', 'grade_point', '7')), true);
   if pg_temp.acts(j) <> 'error,error' or pg_temp.errs(j, 2) !~ 'already on file' or pg_temp.errs(j, 3) !~ 'not ended' then raise exception 'FAIL results overwrite / open semester %', j; end if;
   perform set_config('role', 'postgres', true);
-  if (select grade from public.course_result cr join public.course c on c.id = cr.course_id where c.code = 'TZC101' and c.school_id = 11 limit 1) <> 'A' then raise exception 'FAIL grade rewritten'; end if;
+  if (select grade from exam.course_result cr join public.course c on c.id = cr.course_id where c.code = 'TZC101' and c.school_id = 11 limit 1) <> 'A' then raise exception 'FAIL grade rewritten'; end if;
   perform pg_temp.act('erp@meridian.kv.demo', 'meridian');
   begin perform public._ct_import_results('[{"line":2}]'::jsonb, false); raise exception 'FAIL ERP coordinator imported results';
   exception when insufficient_privilege then null; end;

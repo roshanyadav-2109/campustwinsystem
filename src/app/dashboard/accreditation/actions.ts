@@ -1,6 +1,6 @@
 "use server";
 import { createClient } from "@/lib/supabase/server";
-import { exam } from "@/lib/exam-db";
+import { attachRows, exam } from "@/lib/exam-db";
 import { getSession } from "@/lib/session";
 
 // Accreditation (0270): programme outcomes, course outcomes, the CO-PO mapping, CO tags on tests,
@@ -59,9 +59,10 @@ export async function loadCourse(courseId: number): Promise<({ ok: true } & Cour
   const subjIds = ((subj ?? []) as { id: number }[]).map((s) => s.id);
   const yearId = (year as { id: number } | null)?.id;
   const { data: tests } = subjIds.length && yearId
-    ? await supabase.from("assessment").select("id, name, max_marks, assessed_on, section:section_id(name, class:class_id(name))" as "id").in("subject_id", subjIds).eq("academic_year_id", yearId).order("assessed_on", { ascending: true }).limit(200)
+    ? await exam(supabase).from("assessment").select("id, name, max_marks, assessed_on, section_id").in("subject_id", subjIds).eq("academic_year_id", yearId).order("assessed_on", { ascending: true }).limit(200)
     : { data: [] };
   const testRows = (tests ?? []) as unknown as { id: number; name: string; max_marks: number; assessed_on: string | null; section: { name: string; class: { name: string } | null } | null }[];
+  await attachRows(supabase, testRows, "section_id", "section", "section", "name, class:class_id(name)");
   const { data: tags } = testRows.length ? await exam(supabase).from("assessment_co" as never).select("assessment_id, co_id").in("assessment_id", testRows.map((t) => t.id)) : { data: [] };
   const tagRows = (tags ?? []) as unknown as { assessment_id: number; co_id: number }[];
   const posRows = (pos ?? []) as unknown as (Po & { programme_id: number })[];

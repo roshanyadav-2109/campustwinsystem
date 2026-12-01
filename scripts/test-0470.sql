@@ -119,8 +119,8 @@ begin
 
   -- ===== 3. prerequisites with a minimum grade =====
   insert into public.course_prerequisite (school_id, course_id, needs_course_id, kind, min_point) values (11, c_e3, c_pre, 'passed', 7);
-  insert into public.course_result (school_id, semester_id, student_id, course_id, credits, grade, point, passed) values (11, v_sem, s4, c_pre, 3, 'B', 6, true);
-  insert into public.course_result (school_id, semester_id, student_id, course_id, credits, grade, point, passed) values (11, v_sem, s3, c_pre, 3, 'A', 8, true);
+  insert into exam.course_result (school_id, semester_id, student_id, course_id, credits, grade, point, passed) values (11, v_sem, s4, c_pre, 3, 'B', 6, true);
+  insert into exam.course_result (school_id, semester_id, student_id, course_id, credits, grade, point, passed) values (11, v_sem, s3, c_pre, 3, 'A', 8, true);
   if app.prereq_missing(s3, c_e3) is not null then raise exception 'FAIL grade 8 does not meet a 7 minimum'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u4, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.register_course(v_sem, s4, e3); exception when others then ok := sqlerrm like '%needs QAPRE%'; end;

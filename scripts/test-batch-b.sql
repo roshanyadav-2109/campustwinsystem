@@ -9,17 +9,17 @@ begin
   insert into public.staff (school_id, full_name, email, role) values (11, 'QA Elective Teacher', 'qa-b-t@example.com', 'subject_teacher') returning id into v_t;
   insert into public.profile (id, role, full_name, school_id, staff_id) values (of, 'staff', 'QA Office', 11, v_off), (te, 'staff', 'QA Teacher', 11, v_t);
   select * into v_sem from public.semester where school_id = 11 and is_current;
-  select id into v_type from public.assessment_type where school_id = 11 and code = 'annual';
+  select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   select id into v_subj from public.subject where school_id = 11 and course_id is not null limit 1;
 
   -- 1. a paper without a class: only in a supplementary exam
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
-  insert into public.exam_session (academic_year_id, name, term, assessment_type_id) values (v_sem.academic_year_id, 'QA Regular B', 1, v_type) returning id into v_reg;
-  insert into public.exam_session (academic_year_id, name, term, assessment_type_id, kind, for_semester_id) values (v_sem.academic_year_id, 'QA Supp B', 1, v_type, 'supplementary', v_sem.id) returning id into v_supp;
-  ok := false; begin insert into public.exam_paper (session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks) values (v_reg, null, v_subj, d + 5, '09:00', '12:00', 100); exception when others then ok := true; end;
+  insert into exam.exam_session (academic_year_id, name, term, assessment_type_id) values (v_sem.academic_year_id, 'QA Regular B', 1, v_type) returning id into v_reg;
+  insert into exam.exam_session (academic_year_id, name, term, assessment_type_id, kind, for_semester_id) values (v_sem.academic_year_id, 'QA Supp B', 1, v_type, 'supplementary', v_sem.id) returning id into v_supp;
+  ok := false; begin insert into exam.exam_paper (session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks) values (v_reg, null, v_subj, d + 5, '09:00', '12:00', 100); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a regular paper without a class'; end if;
-  insert into public.exam_paper (session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks) values (v_supp, null, v_subj, d + 5, '09:00', '12:00', 100);
-  if exists (select 1 from public.assessment a join public.exam_paper p on p.id = a.exam_paper_id where p.session_id = v_supp) then raise exception 'FAIL marks columns made for a course paper'; end if;
+  insert into exam.exam_paper (session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks) values (v_supp, null, v_subj, d + 5, '09:00', '12:00', 100);
+  if exists (select 1 from exam.assessment a join exam.exam_paper p on p.id = a.exam_paper_id where p.session_id = v_supp) then raise exception 'FAIL marks columns made for a course paper'; end if;
   -- 2. workload
   if not exists (select 1 from public.faculty_workload(v_sem.id) where planned_hours > 0) then raise exception 'FAIL workload empty'; end if;
   reset role;

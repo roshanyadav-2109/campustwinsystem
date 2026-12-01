@@ -16,7 +16,7 @@ begin
   insert into public.section (school_id, class_id, name) values (14, v_cls, 'M') returning id into v_sec;
   insert into public.student (school_id, admission_no, full_name, status) values (14, 'QM-1', 'QA MOOC 1', 'active') returning id into v;
   insert into public.student_enrollment (school_id, student_id, academic_year_id, section_id, roll_no, status) values (14, v, v_year, v_sec, 1, 'active');
-  insert into public.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed)
+  insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed)
   values (14, v_s1, v, c1, 1, 4, 'A', 8, true), (14, v_s1, v, oe, 1, 3, 'A', 8, true);
   insert into public.external_credit (school_id, student_id, platform, course_name, credits, completed_on, status) values
     (14, v, 'NPTEL', 'QA approved MOOC', 2, current_date - 10, 'approved'), (14, v, 'SWAYAM', 'QA pending MOOC', 3, current_date - 5, 'pending');

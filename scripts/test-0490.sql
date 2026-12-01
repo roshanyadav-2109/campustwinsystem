@@ -13,7 +13,7 @@ do $$ declare iu uuid := gen_random_uuid(); tu uuid := gen_random_uuid(); xu uui
   v_stu bigint[]; v_link text; v_inv text; v_items jsonb; ok boolean; n int; r jsonb; rec record; v_act bigint; msg text;
 begin
   select id into v_year from public.academic_year where school_id = 11 and is_current;
-  select id into v_type from public.assessment_type where school_id = 11 order by id limit 1;
+  select id into v_type from exam.assessment_type where school_id = 11 order by id limit 1;
   if v_year is null or v_type is null then raise exception 'SETUP Meridian has no current year or exam type'; end if;
   if not exists (select 1 from public.programme_course where programme_id = v_prog and course_id = v_course) then raise exception 'SETUP course 125 not in programme 25'; end if;
   update public.school set obe_target_percent = 60, obe_direct_weight = 80, obe_target_level = 2 where id = 11;
@@ -48,11 +48,11 @@ begin
                    and e.student_id in (select app.obe_survey_students(v_ce)) order by e.student_id limit 4);
   if cardinality(v_stu) < 4 then raise exception 'SETUP fewer than 4 surveyed students in section %', v_sec; end if;
   insert into public.profile (id, role, full_name, school_id, student_id) values (su, 'student', 'QA OBE Student', 11, v_stu[1]);
-  insert into public.assessment (assessment_type_id, subject_id, section_id, academic_year_id, name, assessed_on, max_marks, school_id)
+  insert into exam.assessment (assessment_type_id, subject_id, section_id, academic_year_id, name, assessed_on, max_marks, school_id)
     values (v_type, v_subj, v_sec, v_year, 'QA OBE test', current_date, 10, 11) returning id into v_a;
-  insert into public.mark (assessment_id, student_id, marks_obtained, is_absent, school_id)
+  insert into exam.mark (assessment_id, student_id, marks_obtained, is_absent, school_id)
     values (v_a, v_stu[1], 8, false, 11), (v_a, v_stu[2], 6, false, 11), (v_a, v_stu[3], 4, false, 11), (v_a, v_stu[4], null, true, 11);
-  insert into public.assessment_co (assessment_id, co_id, school_id) values (v_a, v_co1, 11);
+  insert into exam.assessment_co (assessment_id, co_id, school_id) values (v_a, v_co1, 11);
 
   -- ===== test-level tag: equals 0270 ================================================================
   perform set_config('request.jwt.claims', json_build_object('sub', iu, 'role', 'authenticated')::text, true);

@@ -13,7 +13,7 @@ begin
   select id into v_sem from public.semester where school_id = 11 and kind = 'odd' order by starts_on desc limit 1;
   select e.section_id into v_sec from public.course_registration r join public.student_enrollment e on e.student_id = r.student_id and e.status = 'active'
    where r.semester_id = v_sem group by e.section_id order by count(*) desc limit 1;
-  select id into v_type from public.assessment_type where school_id = 11 and code = 'annual';
+  select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   select id into v_year from public.academic_year where school_id = 11 and is_current;
 
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -25,22 +25,22 @@ begin
      and exists (select 1 from public.subject sb where sb.course_id = b.course_id and sb.school_id = 11) limit 1;
   if k1 is null then
     -- the published results may have no fails: make one
-    select cr.student_id, cr.course_id into k1, c1 from public.course_result cr
+    select cr.student_id, cr.course_id into k1, c1 from exam.course_result cr
      where cr.semester_id = v_sem and cr.school_id = 11 and exists (select 1 from public.subject sb where sb.course_id = cr.course_id and sb.school_id = 11)
        and exists (select 1 from public.student_enrollment e where e.student_id = cr.student_id and e.academic_year_id = v_year and e.status = 'active') limit 1;
-    update public.course_result set passed = false, grade = 'F', point = 0 where semester_id = v_sem and student_id = k1 and course_id = c1;
+    update exam.course_result set passed = false, grade = 'F', point = 0 where semester_id = v_sem and student_id = k1 and course_id = c1;
   end if;
   if k1 is null then raise exception 'FAIL no result to test with'; end if;
   select sec.class_id into v_cls from public.student_enrollment e join public.section sec on sec.id = e.section_id where e.student_id = k1 and e.academic_year_id = v_year and e.status = 'active';
   select id into v_subj from public.subject where course_id = c1 and school_id = 11 limit 1;
 
   -- a regular exam of the period with that course's paper for the student's class, taking registrations with a fee
-  insert into public.exam_session (school_id, academic_year_id, name, term, assessment_type_id, kind, needs_registration, exam_fee)
+  insert into exam.exam_session (school_id, academic_year_id, name, term, assessment_type_id, kind, needs_registration, exam_fee)
   values (11, v_year, 'QA End semester', 1, v_type, 'regular', true, 300) returning id into v_reg;
-  insert into public.exam_paper (school_id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks)
+  insert into exam.exam_paper (school_id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks)
   values (11, v_reg, v_cls, v_subj, current_date + 20, '10:00', '13:00', 100);
   -- a supplementary exam for every semester
-  insert into public.exam_session (school_id, academic_year_id, name, term, assessment_type_id, kind, for_semester_id, fee_per_course)
+  insert into exam.exam_session (school_id, academic_year_id, name, term, assessment_type_id, kind, for_semester_id, fee_per_course)
   values (11, v_year, 'QA Backlogs all semesters', 1, v_type, 'supplementary', null, 400) returning id into v_supp;
 
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -64,7 +64,7 @@ begin
   if public.register_backlogs(v_supp, k1, c1) <> 1 then raise exception 'FAIL could not apply'; end if;
   if (select mine from public.my_exam_offers(k1) where session_id = v_supp and course_id = c1) <> 'applied' then raise exception 'FAIL not shown as applied'; end if;
   reset role;
-  if (select semester_id from public.supp_registration where session_id = v_supp and student_id = k1 and course_id = c1) <> v_sem then raise exception 'FAIL wrong semester on the attempt'; end if;
+  if (select semester_id from exam.supp_registration where session_id = v_supp and student_id = k1 and course_id = c1) <> v_sem then raise exception 'FAIL wrong semester on the attempt'; end if;
 
   -- the regular exam: no hall ticket before registering
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -77,7 +77,7 @@ begin
   if public.register_for_exam(v_reg, k1) <> 1 then raise exception 'FAIL student could not register'; end if;
   if public.register_for_exam(v_reg, k1) <> 0 then raise exception 'FAIL registered twice'; end if;
   reset role;
-  select invoice_id into v_inv from public.exam_registration where session_id = v_reg and student_id = k1;
+  select invoice_id into v_inv from exam.exam_registration where session_id = v_reg and student_id = k1;
   if (select amount from fees.fee_invoice where id = v_inv) <> 300 then raise exception 'FAIL exam fee not billed'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
   select * into v_card from public.prepare_admit_cards(v_reg, (select e.section_id from public.student_enrollment e where e.student_id = k1 and e.academic_year_id = v_year and e.status = 'active'), k1);

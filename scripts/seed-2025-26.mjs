@@ -13,12 +13,15 @@ const env = Object.fromEntries(readFileSync(".env.local", "utf8").split(/\r?\n/)
   .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
 const BASE = `${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1`;
 const KEY = env.SUPABASE_SERVICE_ROLE_KEY;
-const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
+const H0 = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
+// Tables that moved out of public (0536 exam) are reached through their schema's profile headers.
+const SCHEMA = Object.fromEntries(["assessment", "assessment_type", "mark", "slippage_flag", "monthly_report"].map((t) => [t, "exam"]));
+const hdr = (path) => { const s = SCHEMA[path.split("?")[0]] ?? "public"; return { ...H0, "Accept-Profile": s, "Content-Profile": s }; };
 
 async function sel(path) {
   const out = [], step = 1000;
   for (let off = 0; ; off += step) {
-    const res = await fetch(`${BASE}/${path}${path.includes("?") ? "&" : "?"}limit=${step}&offset=${off}`, { headers: H });
+    const res = await fetch(`${BASE}/${path}${path.includes("?") ? "&" : "?"}limit=${step}&offset=${off}`, { headers: hdr(path) });
     if (!res.ok) throw new Error(`GET ${path} → ${res.status} ${await res.text()}`);
     const rows = await res.json(); out.push(...rows);
     if (rows.length < step) break;
@@ -27,25 +30,25 @@ async function sel(path) {
 }
 async function insert(table, rows, batch = 2000) {
   for (let i = 0; i < rows.length; i += batch) {
-    const res = await fetch(`${BASE}/${table}`, { method: "POST", headers: { ...H, Prefer: "return=minimal" }, body: JSON.stringify(rows.slice(i, i + batch)) });
+    const res = await fetch(`${BASE}/${table}`, { method: "POST", headers: { ...hdr(table), Prefer: "return=minimal" }, body: JSON.stringify(rows.slice(i, i + batch)) });
     if (!res.ok) throw new Error(`INSERT ${table} → ${res.status} ${(await res.text()).slice(0, 400)}`);
   }
 }
 async function insertReturning(table, rows, batch = 1000) {
   const out = [];
   for (let i = 0; i < rows.length; i += batch) {
-    const res = await fetch(`${BASE}/${table}`, { method: "POST", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(rows.slice(i, i + batch)) });
+    const res = await fetch(`${BASE}/${table}`, { method: "POST", headers: { ...hdr(table), Prefer: "return=representation" }, body: JSON.stringify(rows.slice(i, i + batch)) });
     if (!res.ok) throw new Error(`INSERT ${table} → ${res.status} ${(await res.text()).slice(0, 400)}`);
     out.push(...await res.json());
   }
   return out;
 }
 async function patch(table, query, body) {
-  const res = await fetch(`${BASE}/${table}?${query}`, { method: "PATCH", headers: { ...H, Prefer: "return=minimal" }, body: JSON.stringify(body) });
+  const res = await fetch(`${BASE}/${table}?${query}`, { method: "PATCH", headers: { ...hdr(table), Prefer: "return=minimal" }, body: JSON.stringify(body) });
   if (!res.ok) throw new Error(`PATCH ${table} → ${res.status} ${await res.text()}`);
 }
 async function del(table, query) {
-  const res = await fetch(`${BASE}/${table}?${query}`, { method: "DELETE", headers: { ...H, Prefer: "return=minimal" } });
+  const res = await fetch(`${BASE}/${table}?${query}`, { method: "DELETE", headers: { ...hdr(table), Prefer: "return=minimal" } });
   if (!res.ok) throw new Error(`DELETE ${table} → ${res.status} ${await res.text()}`);
 }
 

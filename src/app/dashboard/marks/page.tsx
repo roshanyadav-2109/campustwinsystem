@@ -10,6 +10,7 @@ import { NewExamButton } from "@/components/marks/new-exam-button";
 import { MarksSheet } from "@/components/marks/marks-sheet";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
+import { attachRows, exam } from "@/lib/exam-db";
 import { getAssessments, getAssessmentMarks } from "@/lib/data/marks";
 
 import { numParam } from "@/lib/utils";
@@ -99,9 +100,10 @@ async function pendingMarks(): Promise<PendingMarks[]> {
   const list = (data ?? []) as Omit<PendingMarks, "rows">[] & { section_id?: number }[];
   if (!list.length) return [];
   const ids = list.map((m) => m.id);
-  const { data: marks } = await supabase.from("mark")
-    .select("assessment_id, student_id, marks_obtained, grade, is_absent, student:student_id(full_name)")
+  const { data: marks } = await exam(supabase).from("mark")
+    .select("assessment_id, student_id, marks_obtained, grade, is_absent")
     .in("assessment_id", ids);
+  await attachRows(supabase, marks ?? [], "student_id", "student", "student", "full_name");
   const rowsBy = new Map<number, PendingMarks["rows"]>();
   for (const m of (marks ?? []) as unknown as { assessment_id: number; marks_obtained: number | null; grade: string | null; is_absent: boolean; student: { full_name: string } | null }[]) {
     const value = m.is_absent ? "Absent" : m.marks_obtained != null ? String(Number(m.marks_obtained)) : m.grade ?? "—";

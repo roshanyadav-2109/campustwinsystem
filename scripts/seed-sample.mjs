@@ -90,10 +90,12 @@ export const SAMPLE_SLUGS = [...TENANTS.map((t) => t.slug), ...UNIVERSITY.campus
 export const SAMPLE_UNIVERSITIES = [UNIVERSITY.slug];
 
 // ------------------------------------------------------------------ db helpers
+// Tables that moved out of public live in their area schema (0536 exam); the rest are still in public.
+const AREA = Object.fromEntries(["assessment_type", "assessment", "mark", "observation", "hpc_input", "monthly_report", "slippage_flag"].map((t) => [t, "exam"]));
 async function ins(table, rows, select = "id") {
   const out = [];
   for (let i = 0; i < rows.length; i += 500) {
-    const q = db.from(table).insert(rows.slice(i, i + 500));
+    const q = (AREA[table] ? db.schema(AREA[table]) : db).from(table).insert(rows.slice(i, i + 500));
     const { data, error } = select ? await q.select(select) : await q;
     if (error) throw new Error(`${table}: ${error.message}`);
     if (data) out.push(...data);

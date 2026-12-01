@@ -13,10 +13,10 @@ begin
   select class_id into v_class from public.section where id = v_sec;
   select sb.id into v_subj from public.course_registration r2 join public.programme_course pc on pc.id = r2.programme_course_id join public.subject sb on sb.course_id = pc.course_id
    join public.class_subject cs on cs.subject_id = sb.id and cs.class_id = v_class where r2.student_id = k and r2.semester_id = v_sem.id limit 1;
-  select id into v_type from public.assessment_type where school_id = 11 and code = 'annual';
+  select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  insert into public.exam_session (academic_year_id, name, term, assessment_type_id) values (v_sem.academic_year_id, 'QA End-Semester', 1, v_type) returning id into v_sess;
+  insert into exam.exam_session (academic_year_id, name, term, assessment_type_id) values (v_sem.academic_year_id, 'QA End-Semester', 1, v_type) returning id into v_sess;
   select * into r from public.prepare_admit_cards(v_sess, v_sec, k);
   if r.subject_ids is null or not (v_subj = any(r.subject_ids)) then raise exception 'FAIL hall ticket courses %', r.subject_ids; end if;
   if r.withheld then raise exception 'FAIL held without reason: %', r.reason; end if;

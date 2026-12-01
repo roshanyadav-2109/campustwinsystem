@@ -12,7 +12,7 @@ begin
   insert into public.staff_position (school_id, staff_id, title_id) select 11, v_coe, id from public.position_title where school_id = 11 and access_type = 'exams_head' and scope_level in ('campus', 'university') limit 1;
   select * into v_sem from public.semester where school_id = 11 and is_current;
   select id into v_year from public.academic_year where school_id = 11 and is_current;
-  select id into v_type from public.assessment_type where school_id = 11 and code = 'annual';
+  select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   -- a student on the rolls, absent from every lecture of one subject this semester
   select e.student_id, e.section_id, sec.class_id into k, v_sec, v_cls from public.student_enrollment e join public.section sec on sec.id = e.section_id
    where e.school_id = 11 and e.academic_year_id = v_year and e.status = 'active' and exists (select 1 from public.class_subject cs where cs.class_id = sec.class_id) limit 1;
@@ -24,9 +24,9 @@ begin
   update public.attendance_record set status = 'absent' where student_id = k and period is not null and on_date between v_sem.starts_on and v_sem.ends_on;
   delete from public.attendance_condonation where student_id = k and semester_id = v_sem.id;
   select subject_id into v_subj from public.class_subject where class_id = v_cls limit 1;
-  insert into public.exam_session (school_id, academic_year_id, name, term, assessment_type_id, kind)
+  insert into exam.exam_session (school_id, academic_year_id, name, term, assessment_type_id, kind)
   values (11, v_year, 'QA Shortage exam', case when v_sem.kind = 'odd' then 1 else 2 end, v_type, 'regular') returning id into v_sess;
-  insert into public.exam_paper (school_id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks) values (11, v_sess, v_cls, v_subj, v_d, '10:00', '13:00', 100);
+  insert into exam.exam_paper (school_id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks) values (11, v_sess, v_cls, v_subj, v_d, '10:00', '13:00', 100);
 
   if public.attendance_shortage(k, v_sem.id) is null then raise exception 'FAIL the student is not short'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;

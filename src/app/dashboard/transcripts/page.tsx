@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { isExamsLead } from "@/lib/roles";
 import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
+import { attachRows, exam } from "@/lib/exam-db";
 import { Transcripts, type Issued, type TRequest } from "@/components/courses/transcripts";
 
 // Transcripts: the consolidated record of every semester, with a QR check anyone can scan.
@@ -14,11 +15,13 @@ export default async function TranscriptsPage() {
   if (!session) return null;
   const supabase = await createClient();
   const [{ data }, { data: coe }, { data: reg }] = await Promise.all([
-    supabase.from("transcript_issue" as never).select("id, serial, issued_at, revoked_at, cgpa, student:student_id(full_name, admission_no)").order("issued_at", { ascending: false }).limit(50),
+    exam(supabase).from("transcript_issue" as never).select("id, serial, issued_at, revoked_at, cgpa, student_id").order("issued_at", { ascending: false }).limit(50),
     supabase.rpc("signatory" as never, { p_type: "exams_head" } as never), supabase.rpc("signatory" as never, { p_type: "registrar" } as never)]);
   const [{ data: reqs }, { data: feeRow }] = await Promise.all([
-    supabase.from("transcript_request" as never).select("id, copies, purpose, sealed, status, created_at, delivery, address, note, student:student_id(full_name, admission_no), invoice_id").order("created_at", { ascending: false }).limit(100),
+    exam(supabase).from("transcript_request" as never).select("id, copies, purpose, sealed, status, created_at, delivery, address, note, student_id, invoice_id").order("created_at", { ascending: false }).limit(100),
     supabase.from("school").select("transcript_fee" as "id").eq("id", session.schoolId).maybeSingle()]);
+  await Promise.all([attachRows(supabase, data ?? [], "student_id", "student", "student", "full_name, admission_no"),
+    attachRows(supabase, reqs ?? [], "student_id", "student", "student", "full_name, admission_no")]);
   const signers = [((coe ?? []) as unknown as { title: string }[])[0]?.title ?? "Controller of Examinations", ((reg ?? []) as unknown as { title: string }[])[0]?.title ?? "Registrar"];
   return (
     <div className="space-y-4">

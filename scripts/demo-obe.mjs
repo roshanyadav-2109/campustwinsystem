@@ -56,7 +56,7 @@ delete from public.obe_action a using public.course_outcome co where a.co_id = c
 delete from public.obe_action a using public.programme_outcome po where a.po_id = po.id and po.programme_id = ${PROG} and a.action like 'Demo:%';
 delete from public.obe_survey where school_id = ${SCHOOL} and title like 'Demo%';
 delete from public.obe_rubric where school_id = ${SCHOOL} and title like 'Demo%';
-delete from public.obe_part p using public.assessment a where p.assessment_id = a.id and a.school_id = ${SCHOOL} and p.description = 'Demo';
+delete from public.obe_part p using exam.assessment a where p.assessment_id = a.id and a.school_id = ${SCHOOL} and p.description = 'Demo';
 delete from public.course_outcome where course_id = ${COURSE} and (code, statement) in (${COS.map(([c, s]) => `(${q(c)}, ${q(s)})`).join(", ")});
 update public.school set obe_target_percent = 60 where id = ${SCHOOL} and obe_target_percent = 50;
 delete from public.programme_outcome where programme_id = ${PROG} and (code, statement) in (${POS.map(([, c, s]) => `(${q(c)}, ${q(s)})`).join(", ")});
@@ -71,9 +71,9 @@ declare v_year bigint := (select id from public.academic_year where school_id = 
 begin
   if v_year is null then raise exception 'Meridian has no current year'; end if;
   select id into v_iqac from public.staff where school_id = ${SCHOOL} and email = 'iqac@meridian.kv.demo';
-  select id into v_t1 from public.assessment where section_id = ${SEC} and subject_id = ${SUBJ} and academic_year_id = v_year and name = 'Internal Test 1';
-  select id into v_mid from public.assessment where section_id = ${SEC} and subject_id = ${SUBJ} and academic_year_id = v_year and name = 'Mid-Semester Examination';
-  select id into v_t2 from public.assessment where section_id = ${SEC} and subject_id = ${SUBJ} and academic_year_id = v_year and name = 'Internal Test 2';
+  select id into v_t1 from exam.assessment where section_id = ${SEC} and subject_id = ${SUBJ} and academic_year_id = v_year and name = 'Internal Test 1';
+  select id into v_mid from exam.assessment where section_id = ${SEC} and subject_id = ${SUBJ} and academic_year_id = v_year and name = 'Mid-Semester Examination';
+  select id into v_t2 from exam.assessment where section_id = ${SEC} and subject_id = ${SUBJ} and academic_year_id = v_year and name = 'Internal Test 2';
   if v_t2 is null then raise exception 'CSE102 tests not found in section ${SEC}'; end if;
 
   insert into public.programme_outcome (school_id, programme_id, kind, code, statement, sort)
@@ -92,7 +92,7 @@ begin
   on conflict (co_id, po_id) do update set level = excluded.level;
 
   -- test-level tags: Internal Test 1 measures CO1, CO2; the mid-semester CO1-CO4; Internal Test 2 is split into questions below
-  insert into public.assessment_co (school_id, assessment_id, co_id)
+  insert into exam.assessment_co (school_id, assessment_id, co_id)
   select ${SCHOOL}, x.a, co.id from (values (v_t1, 'CO1'), (v_t1, 'CO2'), (v_mid, 'CO1'), (v_mid, 'CO2'), (v_mid, 'CO3'), (v_mid, 'CO4'), (v_t2, 'CO3'), (v_t2, 'CO4')) x(a, c)
   join public.course_outcome co on co.course_id = ${COURSE} and co.code = x.c where x.a is not null
   on conflict do nothing;
@@ -104,7 +104,7 @@ begin
   insert into public.obe_part_mark (school_id, part_id, student_id, marks, entered_by)
   select ${SCHOOL}, p.id, m.student_id,
          least(p.max_marks, round(p.max_marks * (m.marks_obtained / 40.0) * (0.75 + ((m.student_id + p.seq * 7) % 5) * 0.1), 1)), v_prof
-  from public.obe_part p join public.mark m on m.assessment_id = p.assessment_id and not m.is_absent and m.marks_obtained is not null
+  from public.obe_part p join exam.mark m on m.assessment_id = p.assessment_id and not m.is_absent and m.marks_obtained is not null
   where p.assessment_id = v_t2 and p.description = 'Demo';
 
   -- a lab rubric, scored for the section

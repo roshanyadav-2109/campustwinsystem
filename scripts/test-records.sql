@@ -9,7 +9,7 @@ begin
   update public.school set transcript_fee = 200 where id = 11;
   -- a student with results and nothing else due
   select e.student_id into k from public.student_enrollment e join public.academic_year y on y.id = e.academic_year_id and y.is_current where e.school_id = 11 and e.status = 'active' limit 1;
-  insert into public.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed)
+  insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed)
   values (11, (select id from public.semester where school_id = 11 order by starts_on desc limit 1), k, (select id from public.course where school_id = 11 limit 1), 1, 3, 'A', 9, true);
   if k is null then raise exception 'SETUP no student'; end if;
   update fees.fee_invoice set status = 'paid' where student_id = k and status in ('due', 'part');
@@ -17,7 +17,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
   v_req := public.request_transcript(k, 2, 'Higher studies', true);
   reset role;
-  select invoice_id into v_inv from public.transcript_request where id = v_req;
+  select invoice_id into v_inv from exam.transcript_request where id = v_req;
   if (select amount from fees.fee_invoice where id = v_inv) <> 400 then raise exception 'FAIL fee for two copies'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.decide_transcript_request(v_req, true); exception when others then ok := sqlerrm like '%transcript fee%'; end;
@@ -28,7 +28,7 @@ begin
   tok := public.decide_transcript_request(v_req, true);
   j := public.institution_statistics();
   reset role;
-  if tok is null or (select status from public.transcript_request where id = v_req) <> 'issued' then raise exception 'FAIL not issued'; end if;
+  if tok is null or (select status from exam.transcript_request where id = v_req) <> 'issued' then raise exception 'FAIL not issued'; end if;
   if not (j ? 'by_category' and j ? 'intake' and j ? 'final_year' and j ? 'staff_by_qualification' and j ? 'pwd') then raise exception 'FAIL statistics keys %', left(j::text, 300); end if;
 end $$;
 rollback;

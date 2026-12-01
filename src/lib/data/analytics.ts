@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { exam } from "@/lib/exam-db";
+import { attachRows, exam } from "@/lib/exam-db";
 
 // Insight lines are returned as translation key + params so the UI renders them
 // with t() in the active locale (not pre-formatted English).
@@ -182,33 +182,36 @@ export async function getExamAnalytics(sectionIds: number[], subjectId: number |
   const empty = { distribution: gradeBands(), topPerformers: [] as ExamTop[], sectionComparison: [] as ExamSection[], average: null as number | null, count: 0 };
   if (!sectionIds.length) return empty;
 
-  let aq = supabase
+  let aq = exam(supabase)
     .from("assessment")
-    .select("id, max_marks, section:section_id(name)")
+    .select("id, max_marks, section_id")
     .in("section_id", sectionIds)
     .eq("academic_year_id", yearId)
     .eq("name", examName);
   if (subjectId) aq = aq.eq("subject_id", subjectId);
   const { data: asmts } = await aq;
-  const list = asmts ?? [];
+  const list = (asmts ?? []) as { id: number; max_marks: number; section_id: number; section?: { name: string } | null }[];
   if (!list.length) return empty;
+  await attachRows(supabase, list, "section_id", "section", "section", "name");
 
   const maxById = new Map(list.map((a) => [a.id, Number(a.max_marks) || 100]));
-  const secById = new Map(list.map((a) => [a.id, (a.section as unknown as { name: string } | null)?.name ?? "—"]));
+  const secById = new Map(list.map((a) => [a.id, a.section?.name ?? "—"]));
 
-  const { data: marks } = await supabase
+  const { data: markRows } = await exam(supabase)
     .from("mark")
-    .select("student_id, marks_obtained, is_absent, assessment_id, student:student_id(full_name)")
+    .select("student_id, marks_obtained, is_absent, assessment_id")
     .in("assessment_id", list.map((a) => a.id));
+  const marks = (markRows ?? []) as { student_id: number; marks_obtained: number | null; is_absent: boolean; assessment_id: number; student?: { full_name: string } | null }[];
+  await attachRows(supabase, marks, "student_id", "student", "student", "full_name");
 
   // Average each pupil's percentage across the exam (one subject → their single
   // paper; no subject → mean of all their papers in that exam).
   const perStudent = new Map<number, { name: string; section: string; sum: number; n: number }>();
-  for (const m of marks ?? []) {
+  for (const m of marks) {
     if (m.is_absent || m.marks_obtained == null) continue;
     const pct = (Number(m.marks_obtained) / (maxById.get(m.assessment_id) || 100)) * 100;
     const cur = perStudent.get(m.student_id) ?? {
-      name: (m.student as unknown as { full_name: string } | null)?.full_name ?? "—",
+      name: m.student?.full_name ?? "—",
       section: secById.get(m.assessment_id) ?? "—",
       sum: 0, n: 0,
     };
@@ -258,13 +261,16 @@ export async function getStudentProgress(studentId: number, yearId?: number | nu
       .select("subject_id, subject_name, subject_code, assessment_name, assessed_on, percent, delta, prev_percent, band, year_name, academic_year_id, is_current, term")
       .eq("student_id", studentId)
       .order("assessed_on", { ascending: true }),
-    supabase.from("observation")
-      .select("id, observed_on, category, body, subject:subject_id(name), staff:staff_id(full_name)")
+    exam(supabase).from("observation")
+      .select("id, observed_on, category, body, subject_id, staff_id")
       .eq("student_id", studentId)
       .order("observed_on", { ascending: false })
       .limit(12),
   ]);
 
+  const obsRows = (obs ?? []) as { id: number; observed_on: string; category: string; body: string; subject_id: number | null; staff_id: number | null; subject?: { name: string } | null; staff?: { full_name: string } | null }[];
+  await Promise.all([attachRows(supabase, obsRows, "subject_id", "subject", "subject", "name"),
+    attachRows(supabase, obsRows, "staff_id", "staff", "staff", "full_name")]);
   const allTrend = (rows ?? []) as TrendRow[];
 
   // All sessions (years) the pupil has records for — drives the session chooser.
@@ -330,13 +336,13 @@ export async function getStudentProgress(studentId: number, yearId?: number | nu
     .sort((a, b) => b.yearId - a.yearId)
     .map((s) => ({ yearId: s.yearId, yearName: s.yearName, isCurrent: s.isCurrent, assessments: s.assessments, subjects: [...s.subjects.values()].sort((a, b) => a.name.localeCompare(b.name)) }));
 
-  const observations = (obs ?? []).map((o) => ({
+  const observations = obsRows.map((o) => ({
     id: o.id,
     date: o.observed_on,
     category: o.category,
     body: o.body,
-    subject: (o.subject as unknown as { name: string } | null)?.name ?? null,
-    staff: (o.staff as unknown as { full_name: string } | null)?.full_name ?? "—",
+    subject: o.subject?.name ?? null,
+    staff: o.staff?.full_name ?? "—",
   }));
 
   return {

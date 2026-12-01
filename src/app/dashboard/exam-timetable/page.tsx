@@ -1,5 +1,5 @@
 import Link from "@/components/ui/hover-link";
-import { exam } from "@/lib/exam-db";
+import { attachRows, exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getCurrentYear, getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
@@ -37,8 +37,9 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
       .in("student_id", ids.length ? ids : [0]).eq("academic_year_id", year.id).eq("status", "active");
     const children = ((en ?? []) as unknown as { student_id: number; section_id: number; section: { class_id: number }; student: { full_name: string } }[])
       .map((e) => ({ id: e.student_id, name: e.student.full_name, sectionId: e.section_id, classId: e.section.class_id }));
-    const { data: pData } = await supabase.from("exam_paper" as never).select("id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks, note, component, optional_group, subject:subject_id(name)")
+    const { data: pData } = await exam(supabase).from("exam_paper" as never).select("id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks, note, component, optional_group")
       .in("class_id", children.length ? children.map((c) => c.classId) : [0]).order("exam_date").order("starts_at");
+    await attachRows(supabase, pData ?? [], "subject_id", "subject", "subject", "name");
     const suppP = (await Promise.all(children.map(async (c) => ((await supabase.rpc("my_supp_papers" as never, { p_student: c.id } as never)).data ?? []) as unknown as
       { id: number; session_id: number; subject_id: number; exam_date: string; starts_at: string; ends_at: string; max_marks: number; note: string | null; subject_name: string }[]))).flat();
     const offers = await Promise.all(children.map(async (c) => ((await supabase.rpc("my_exam_offers" as never, { p_student: c.id } as never)).data ?? []) as unknown as Offer[]));
@@ -68,8 +69,9 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
   ]);
   const sessionId = Number(one(sp.exam)) || sessions.at(-1)?.id || null;
   const { data: pData } = sessionId
-    ? await supabase.from("exam_paper" as never).select("id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks, note, component, optional_group, subject:subject_id(name)").eq("session_id", sessionId).order("exam_date").order("starts_at")
+    ? await exam(supabase).from("exam_paper" as never).select("id, session_id, class_id, subject_id, exam_date, starts_at, ends_at, max_marks, note, component, optional_group").eq("session_id", sessionId).order("exam_date").order("starts_at")
     : { data: [] };
+  await attachRows(supabase, pData ?? [], "subject_id", "subject", "subject", "name");
   const papers = (pData ?? []) as unknown as PaperView[];
   const cur = sessions.find((s) => s.id === sessionId) ?? null;
   // attendance shortage rule (colleges): read on its own so the page still loads if the column is not there yet

@@ -104,12 +104,12 @@ begin
   -- released results only
   perform set_config('role', 'postgres', true);
   perform set_config('request.jwt.claims', '', true);
-  insert into public.assessment (school_id, assessment_type_id, subject_id, section_id, academic_year_id, name, assessed_on, max_marks, is_published)
-  select 1, (select id from public.assessment_type where school_id = 1 order by id limit 1), (select id from public.subject where school_id = 1 order by id limit 1),
+  insert into exam.assessment (school_id, assessment_type_id, subject_id, section_id, academic_year_id, name, assessed_on, max_marks, is_published)
+  select 1, (select id from exam.assessment_type where school_id = 1 order by id limit 1), (select id from public.subject where school_id = 1 order by id limit 1),
          e.section_id, e.academic_year_id, 'CT-E unreleased', current_date, 10, false
     from public.student_enrollment e where e.student_id = kv and e.academic_year_id = (select id from public.academic_year where school_id = 1 and is_current)
   returning id into a_id;
-  insert into public.mark (school_id, assessment_id, student_id, marks_obtained) values (1, a_id, kv, 7);
+  insert into exam.mark (school_id, assessment_id, student_id, marks_obtained) values (1, a_id, kv, 7);
   j := pg_temp.call(k1, array['results'], jsonb_build_object('student_id', kv::text, 'limit', '200'));
   if (j ->> 'status')::int <> 200 or exists (select 1 from jsonb_array_elements(j #> '{body,data}') x where (x ->> 'assessment_id')::bigint = a_id) then
     raise exception 'FAIL unreleased marks served %', j; end if;
@@ -142,7 +142,7 @@ begin
   if exists (select 1 from public.ct_webhook_delivery where event = 'student.admitted' and (payload::text ~ '2015-01-01' or payload::text ~ '9999999999' or payload::text ~ 'x@example.test')) then
     raise exception 'FAIL webhook payload carries private fields'; end if;
   -- result.published: one event for the release
-  update public.assessment set is_published = true, published_at = now() where id = a_id;
+  update exam.assessment set is_published = true, published_at = now() where id = a_id;
   select count(*) into n from public.ct_webhook_delivery where school_id = 1 and event = 'result.published' and (payload #>> '{data,assessment,id}')::bigint = a_id;
   if n <> 1 then raise exception 'FAIL result.published queued % times', n; end if;
   -- attendance summary

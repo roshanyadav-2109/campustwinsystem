@@ -33,9 +33,9 @@ console.log("role          students  marks  attendance  slippage  announcements"
 for (const role of roles) {
   const t = await login(`${role}@kv.demo`);
   const s  = await count(t, "student?select=id");
-  const m  = await count(t, "mark?select=id");
+  const m  = await count(t, "mark?select=id", "exam");
   const a  = await count(t, "attendance_record?select=id");
-  const sl = await count(t, "slippage_flag?select=id");
+  const sl = await count(t, "slippage_flag?select=id", "exam");
   const an = await count(t, "announcement?select=id");
   console.log(`${role.padEnd(13)} ${String(s).padStart(7)} ${String(m).padStart(7)} ${String(a).padStart(9)} ${String(sl).padStart(9)} ${String(an).padStart(13)}`);
 }

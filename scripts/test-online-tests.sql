@@ -48,7 +48,7 @@ begin
   v_att := (j ->> 'attempt')::bigint;
   if j::text ~ '"answer"' then raise exception 'FAIL the answers reached the student'; end if;
   reset role;
-  select array_agg((x ->> 'id')::bigint order by (select seq from public.test_question where id = (x ->> 'id')::bigint)) into v_ids from jsonb_array_elements(j -> 'questions') x;
+  select array_agg((x ->> 'id')::bigint order by (select seq from exam.test_question where id = (x ->> 'id')::bigint)) into v_ids from jsonb_array_elements(j -> 'questions') x;
   -- answers: all right except the capital (wrong: -0.5); a short answer written
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.save_test_answer(v_att, v_ids[1], '1'::jsonb);
@@ -76,11 +76,11 @@ begin
   if not (public.test_for_teacher(v_test) ->> 'locked')::boolean then raise exception 'FAIL questions not locked'; end if;
   reset role;
   -- nothing saves after the deadline (a second test, already past its time)
-  update public.test_paper set attempts = 2 where id = v_test;
+  update exam.test_paper set attempts = 2 where id = v_test;
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
   v_att := (public.start_test(v_test) ->> 'attempt')::bigint;
   reset role;
-  update public.test_attempt set deadline = now() - interval '1 minute' where id = v_att;
+  update exam.test_attempt set deadline = now() - interval '1 minute' where id = v_att;
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
   begin perform public.save_test_answer(v_att, v_ids[1], '1'::jsonb); raise exception 'FAIL saved after the deadline'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;

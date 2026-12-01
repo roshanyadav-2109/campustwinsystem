@@ -1,5 +1,6 @@
 import Link from "@/components/ui/hover-link";
-import { exam } from "@/lib/exam-db";
+import { attachRows, exam } from "@/lib/exam-db";
+import { acad } from "@/lib/acad-db";
 import { attachInvoices } from "@/lib/data/fee-invoice-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
@@ -45,7 +46,8 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
     ]);
     const rules = rulesData as unknown as { reval_window_days: number; reval_fee: number | null; retotal_fee: number | null; photocopy_fee: number | null } | null;
     const backlogs = (blData ?? []) as unknown as { course_id: number; semester_id: number; course_code: string; course_name: string; semester_no: number | null; attempts: number; last_grade: string }[];
-    const { data: att } = ids.length ? await supabase.from("course_result" as never).select("attempt, grade, passed, course:course!course_id(code, name)").in("student_id", ids).gt("attempt", 1).order("attempt") : { data: [] };
+    const { data: att } = ids.length ? await exam(supabase).from("course_result" as never).select("attempt, grade, passed, course_id").in("student_id", ids).gt("attempt", 1).order("attempt") : { data: [] };
+    await attachRows(acad(supabase), att ?? [], "course_id", "course", "course", "code, name");
     const attempts = ((att ?? []) as unknown as { attempt: number; grade: string; passed: boolean; course: { code: string; name: string } }[]).map((a) => ({ code: a.course.code, name: a.course.name, attempt: a.attempt, grade: a.grade, passed: a.passed }));
     const [{ data: trIssued }, { data: trReq }, { data: trFee }] = sid ? await Promise.all([
       exam(supabase).from("transcript_issue" as never).select("id, serial, issued_at, revoked_at").eq("student_id", sid).order("issued_at", { ascending: false }),

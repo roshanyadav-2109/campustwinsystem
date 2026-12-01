@@ -23,7 +23,7 @@ begin
     insert into public.student_enrollment (school_id, student_id, academic_year_id, section_id, roll_no, status) values (14, v, v_year, v_sec, i, 'active');
     s := s || v;
   end loop;
-  insert into public.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed, kind, published_at)
+  insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed, kind, published_at)
   select 14, x.sem, s[x.k], x.c, x.att, 4, x.g, x.p, x.pass, x.kind, now() - (5 - x.att) * interval '1 day' from (values
     (1, c1, v_s1, 1, 'A+', 9, true, 'regular'), (1, c2, v_s2, 1, 'A+', 9, true, 'regular'),
     (2, c1, v_s1, 1, 'F', 0, false, 'regular'), (2, c1, v_s2, 2, 'O', 10, true, 'supplementary'), (2, c2, v_s2, 1, 'A+', 9, true, 'regular'),

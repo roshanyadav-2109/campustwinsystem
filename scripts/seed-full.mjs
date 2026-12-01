@@ -175,14 +175,14 @@ for (const [code] of SUBJECTS) {
 // =============================================================================
 const parts = [];
 parts.push(`
-delete from public.slippage_flag; delete from public.mark; delete from public.attendance_record;
-delete from public.observation; delete from public.hpc_input; delete from public.assessment;
+delete from exam.slippage_flag; delete from exam.mark; delete from public.attendance_record;
+delete from exam.observation; delete from exam.hpc_input; delete from exam.assessment;
 delete from comms.feedback; delete from public.absence_notice; delete from public.leave_application;
-delete from comms.announcement; delete from public.event; delete from public.monthly_report;
+delete from comms.announcement; delete from public.event; delete from exam.monthly_report;
 delete from public.teacher_allotment; delete from public.student_enrollment;
 delete from public.guardian_student; delete from public.profile;
 delete from public.guardian; delete from public.student; delete from public.staff;
-delete from public.class_subject; delete from public.assessment_type;
+delete from public.class_subject; delete from exam.assessment_type;
 delete from public.section; delete from public.subject; delete from public.class;
 delete from public.academic_year; delete from public.school;
 
@@ -207,7 +207,7 @@ const csRows = [];
 for (const lvl of Object.keys(classSubs)) for (const c of classSubs[lvl]) csRows.push(`((select id from public.class where level=${lvl}), (select id from public.subject where code=${q(c)}))`);
 parts.push(`insert into public.class_subject (class_id, subject_id) values ${csRows.join(",")};`);
 
-parts.push(`insert into public.assessment_type (code, name, is_numeric, weightage) values
+parts.push(`insert into exam.assessment_type (code, name, is_numeric, weightage) values
   ('periodic_test','Periodic Test', true, null),
   ('half_yearly','Half-Yearly Examination', true, null),
   ('annual','Final Examination', true, null),
@@ -281,13 +281,13 @@ for (const sec of allSections) {
   for (const code of subjectsFor(sec.level, sec.name)) {
     const subId = subMap[code];
     for (const e of examsFor(sec.level))
-      aVals.push(`((select id from public.assessment_type where code=${q(e.type)}), ${subId}, ${secId}, ${YID}, ${e.term}, ${q(e.name)}, ${q(e.date)}, ${e.max}, true, now())`);
+      aVals.push(`((select id from exam.assessment_type where code=${q(e.type)}), ${subId}, ${secId}, ${YID}, ${e.term}, ${q(e.name)}, ${q(e.date)}, ${e.max}, true, now())`);
   }
 }
-for (const b of chunk(aVals, 700)) await applyPart(`assessments(${b.length})`, `insert into public.assessment (assessment_type_id, subject_id, section_id, academic_year_id, term, name, assessed_on, max_marks, is_published, published_at) values ${b.join(",")};`);
+for (const b of chunk(aVals, 700)) await applyPart(`assessments(${b.length})`, `insert into exam.assessment (assessment_type_id, subject_id, section_id, academic_year_id, term, name, assessed_on, max_marks, is_published, published_at) values ${b.join(",")};`);
 
 const aMap = {};                    // "secId|subId|name" -> {id, max}
-for (const r of await runSql(`select a.id, a.section_id, a.subject_id, a.name, a.max_marks from public.assessment a where a.academic_year_id=${YID}`)) aMap[`${r.section_id}|${r.subject_id}|${r.name}`] = { id: r.id, max: r.max_marks };
+for (const r of await runSql(`select a.id, a.section_id, a.subject_id, a.name, a.max_marks from exam.assessment a where a.academic_year_id=${YID}`)) aMap[`${r.section_id}|${r.subject_id}|${r.name}`] = { id: r.id, max: r.max_marks };
 
 // =============================================================================
 // 6. Marks — per pupil, per subject, per exam (ability + subject offset + trend)
@@ -312,7 +312,7 @@ for (const s of students) {
   }
 }
 console.log(`  ${mVals.length} marks`);
-for (const b of chunk(mVals, 3000)) await applyPart(`marks(${b.length})`, `insert into public.mark (assessment_id, student_id, marks_obtained) values ${b.join(",")};`);
+for (const b of chunk(mVals, 3000)) await applyPart(`marks(${b.length})`, `insert into exam.mark (assessment_id, student_id, marks_obtained) values ${b.join(",")};`);
 
 // =============================================================================
 // 7. Attendance — full session (Mon & Thu school days, varied profiles)
@@ -357,7 +357,7 @@ insert into public.event (title, description, event_type, start_date, end_date, 
   ('Final Examinations', 'Session-end final examinations.', 'exam', '2025-02-24', '2025-03-12', 7, ${YID}, ${staffSel("P01")}),
   ('Republic Day', 'Flag hoisting and prize distribution.', 'holiday', '2025-01-26', '2025-01-26', 1, ${YID}, ${staffSel("P01")});
 
-insert into public.observation (student_id, staff_id, academic_year_id, subject_id, category, body, visible_to_guardian) values
+insert into exam.observation (student_id, staff_id, academic_year_id, subject_id, category, body, visible_to_guardian) values
   ((select id from public.student where admission_no=${q(byTag("STUDENT").admissionNo)}), ${staffSel(ctBySec["8-A"].code)}, ${YID}, null, 'progress', 'A consistent all-round performer who participates actively in class.', true),
   ((select id from public.student where admission_no=${q(byTag("SIBLING").admissionNo)}), ${staffSel(ctBySec["6-A"].code)}, ${YID}, ${subSel("MATH")}, 'strength', 'Strong number sense; enjoys problem solving.', true);
 `];
@@ -366,7 +366,7 @@ await applyPart("communications", misc.join("\n"));
 // slippage flags for declining pupils in Class VIII (Mathematics)
 const slip = students.filter((s) => s.tr === -1 && s.level === 8).slice(0, 12).map((s) =>
   `(${stuMap[s.admissionNo]}, ${secMap[`${s.level}-${s.secName}`]}, ${YID}, ${subSel("MATH")}, 3, -14.0, 'Mathematics declined across the last three assessments.')`);
-if (slip.length) await applyPart("slippage-flags", `insert into public.slippage_flag (student_id, section_id, academic_year_id, subject_id, window_size, trend_delta, reason) values ${slip.join(",")};`);
+if (slip.length) await applyPart("slippage-flags", `insert into exam.slippage_flag (student_id, section_id, academic_year_id, subject_id, window_size, trend_delta, reason) values ${slip.join(",")};`);
 
 // =============================================================================
 // 9. Demo auth users + profile links
@@ -404,7 +404,7 @@ for (const d of demos) {
 
 const counts = await runSql(`select
   (select count(*) from public.class) classes, (select count(*) from public.section) sections,
-  (select count(*) from public.student) students, (select count(*) from public.assessment) assessments,
-  (select count(*) from public.mark) marks, (select count(*) from public.attendance_record) attendance,
+  (select count(*) from public.student) students, (select count(*) from exam.assessment) assessments,
+  (select count(*) from exam.mark) marks, (select count(*) from public.attendance_record) attendance,
   (select count(*) from public.teacher_allotment) allotments, (select count(*) from public.staff) staff;`);
 console.log("\nDone. Row counts:", JSON.stringify(counts[0], null, 0));

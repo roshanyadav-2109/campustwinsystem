@@ -14,15 +14,15 @@ begin
   select * into v_sem from public.semester where school_id = 11 and kind = 'odd' order by starts_on desc limit 1;
   select e.section_id into v_sec from public.course_registration r join public.student_enrollment e on e.student_id = r.student_id and e.status = 'active'
    where r.semester_id = v_sem.id group by e.section_id order by count(*) desc limit 1;
-  select id into v_type from public.assessment_type where school_id = 11 and code = 'annual';
+  select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
 
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.publish_semester_results(v_sem.id, v_sec);
-  if (select count(*) from public.semester_result where semester_id = v_sem.id) = 0 then raise exception 'FAIL exam cell cannot see results'; end if;
+  if (select count(*) from exam.semester_result where semester_id = v_sem.id) = 0 then raise exception 'FAIL exam cell cannot see results'; end if;
   reset role;
   -- 1. a lecturer with no link to these students sees none of their results
   perform set_config('request.jwt.claims', json_build_object('sub', te, 'role', 'authenticated')::text, true); set local role authenticated;
-  if (select count(*) from public.semester_result where semester_id = v_sem.id) <> 0 then raise exception 'FAIL an unrelated lecturer reads results'; end if;
+  if (select count(*) from exam.semester_result where semester_id = v_sem.id) <> 0 then raise exception 'FAIL an unrelated lecturer reads results'; end if;
   reset role;
   -- 3. the cut-off must be inside the semester
   perform set_config('request.jwt.claims', json_build_object('sub', pr, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -32,16 +32,16 @@ begin
 
   -- 5. correct a published supplementary result
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
-  insert into public.exam_session (academic_year_id, name, term, assessment_type_id, kind, for_semester_id)
+  insert into exam.exam_session (academic_year_id, name, term, assessment_type_id, kind, for_semester_id)
   select (select id from public.academic_year where school_id = 11 and is_current), 'QA Supp C', 1, v_type, 'supplementary', v_sem.id returning id into v_sess;
   perform public.register_backlogs(v_sess);
-  select id into r1 from public.supp_registration where session_id = v_sess order by id limit 1;
+  select id into r1 from exam.supp_registration where session_id = v_sess order by id limit 1;
   perform public.save_supp_marks(array[r1], array[10]::numeric[], array[false]);
   perform public.publish_supplementary(v_sess);
   perform public.correct_supp_result(r1, 95, false, 'QA marks keyed wrongly');
   reset role;
-  if not (select cr.passed from public.supp_registration sr join public.course_result cr on cr.id = sr.result_id where sr.id = r1) then raise exception 'FAIL correction did not regrade'; end if;
-  if not exists (select 1 from public.course_result_revision where reason like 'Correction: QA marks keyed wrongly%') then raise exception 'FAIL correction not kept on record'; end if;
+  if not (select cr.passed from exam.supp_registration sr join exam.course_result cr on cr.id = sr.result_id where sr.id = r1) then raise exception 'FAIL correction did not regrade'; end if;
+  if not exists (select 1 from exam.course_result_revision where reason like 'Correction: QA marks keyed wrongly%') then raise exception 'FAIL correction not kept on record'; end if;
 
   -- 6. reject a course choice with a reason
   select r.id into v_reg from public.course_registration r where r.semester_id = (select id from public.semester where school_id = 11 and is_current) limit 1;
