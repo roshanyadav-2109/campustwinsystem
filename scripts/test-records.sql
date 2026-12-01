@@ -13,7 +13,7 @@ begin
   values (11, (select id from public.semester where school_id = 11 order by starts_on desc limit 1), k, (select id from public.course where school_id = 11 limit 1), 1, 3, 'A', 9, true);
   if k is null then raise exception 'SETUP no student'; end if;
   update public.fee_invoice set status = 'paid' where student_id = k and status in ('due', 'part');
-  update public.library_issue set returned_on = current_date where student_id = k and returned_on is null;
+  update ops.library_issue set returned_on = current_date where student_id = k and returned_on is null;
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
   v_req := public.request_transcript(k, 2, 'Higher studies', true);
   reset role;

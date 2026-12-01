@@ -113,7 +113,7 @@ begin
                                                                  jsonb_build_object('line', 4, 'admission_no', kv2, 'hostel', 'Test Z House', 'room', '101', 'bed', '3')), true);
   if pg_temp.acts(j) <> 'new,error,error' then raise exception 'FAIL allocations %', j; end if;
   j := public.ct_import('hostel_allocations', jsonb_build_array(jsonb_build_object('line', 2, 'admission_no', kv1, 'hostel', 'Test Z House', 'room', '101', 'bed', '1')), true);
-  if pg_temp.acts(j) <> 'same' or (select count(*) from public.hostel_allocation a join public.student s on s.id = a.student_id where s.admission_no = kv1 and a.to_date is null) <> 1 then
+  if pg_temp.acts(j) <> 'same' or (select count(*) from ops.hostel_allocation a join public.student s on s.id = a.student_id where s.admission_no = kv1 and a.to_date is null) <> 1 then
     raise exception 'FAIL allocation re-run %', j; end if;
   j := public.ct_import('hostel_allocations', jsonb_build_array(jsonb_build_object('line', 2, 'admission_no', kv2, 'hostel', 'Test Z House', 'room', '101', 'bed', '1')), false);
   if pg_temp.errs(j, 2) !~ 'taken' then raise exception 'FAIL taken bed %', j; end if;

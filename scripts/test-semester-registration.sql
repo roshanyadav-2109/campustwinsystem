@@ -12,7 +12,7 @@ begin
   from public.student_enrollment e join public.section sec on sec.id = e.section_id join public.class c on c.id = sec.class_id
   where e.academic_year_id = s.academic_year_id and e.status = 'active' and sec.school_id = 11 and c.programme_id is not null and c.year_no is not null
     and public.overdue_fees(e.student_id, (now() at time zone 'Asia/Kolkata')::date) = 0
-    and not exists (select 1 from public.library_issue i where i.student_id = e.student_id and i.returned_on is null and i.due_on < current_date)
+    and not exists (select 1 from ops.library_issue i where i.student_id = e.student_id and i.returned_on is null and i.due_on < current_date)
   limit 1;
   if v_stu is null then raise exception 'FAIL no student to test with'; end if;
   delete from public.course_registration where semester_id = s.id and student_id = v_stu;
@@ -84,7 +84,7 @@ begin
   -- a late registration is charged the late fee as a bill
   select r.student_id into v_stu2 from public.semester_registration r where r.semester_id = s.id and r.status = 'open' and r.student_id <> v_stu and not exists (select 1 from public.profile p where p.student_id = r.student_id)
     and public.overdue_fees(r.student_id, (now() at time zone 'Asia/Kolkata')::date) = 0
-    and not exists (select 1 from public.library_issue i where i.student_id = r.student_id and i.returned_on is null and i.due_on < current_date) limit 1;
+    and not exists (select 1 from ops.library_issue i where i.student_id = r.student_id and i.returned_on is null and i.due_on < current_date) limit 1;
   if v_stu2 is not null then
     update public.semester set registration_closes = current_date - 1, late_until = current_date + 2, late_fine = 500 where id = s.id;
     insert into auth.users (id, email, aud, role) values (s2u, 'qa-sr-s2@example.com', 'authenticated', 'authenticated');

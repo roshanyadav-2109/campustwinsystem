@@ -21,15 +21,15 @@ begin
   insert into public.graduation_batch (school_id, programme_id, class_id, academic_year_id, name) values (14, v_prog, v_cls, v_year, 'QA clearance batch') returning id into v_batch;
   -- dues: 1 owes fees; 2 has a book out and an unpaid fine; 3 has a room and an unpaid mess bill (posted to fees); 4 owes nothing
   insert into public.fee_invoice (school_id, student_id, academic_year_id, title, amount, paid_amount, due_date, status) values (14, s[1], v_year, 'QA tuition', 5000, 1000, current_date, 'part') returning id into v_inv;
-  insert into public.library_issue (school_id, book_id, student_id, issued_on, due_on) values (14, (select id from public.library_book where school_id = 14 limit 1), s[2], current_date - 30, current_date - 10);
-  insert into public.library_issue (school_id, book_id, student_id, issued_on, due_on, returned_on, fine_amount, fine_paid) values (14, (select id from public.library_book where school_id = 14 limit 1), s[2], current_date - 60, current_date - 40, current_date - 35, 50, false);
-  insert into public.hostel_allocation (school_id, room_id, bed_no, student_id, from_date)
-  select 14, rm.id, b, s[3], current_date - 100 from public.hostel_room rm cross join generate_series(1, rm.beds) b
-  where rm.school_id = 14 and not exists (select 1 from public.hostel_allocation h where h.room_id = rm.id and h.bed_no = b and (h.to_date is null or h.to_date >= current_date))
+  insert into ops.library_issue (school_id, book_id, student_id, issued_on, due_on) values (14, (select id from ops.library_book where school_id = 14 limit 1), s[2], current_date - 30, current_date - 10);
+  insert into ops.library_issue (school_id, book_id, student_id, issued_on, due_on, returned_on, fine_amount, fine_paid) values (14, (select id from ops.library_book where school_id = 14 limit 1), s[2], current_date - 60, current_date - 40, current_date - 35, 50, false);
+  insert into ops.hostel_allocation (school_id, room_id, bed_no, student_id, from_date)
+  select 14, rm.id, b, s[3], current_date - 100 from ops.hostel_room rm cross join generate_series(1, rm.beds) b
+  where rm.school_id = 14 and not exists (select 1 from ops.hostel_allocation h where h.room_id = rm.id and h.bed_no = b and (h.to_date is null or h.to_date >= current_date))
   order by rm.id, b limit 1;
   if not found then raise exception 'SETUP no free bed at 14'; end if;
   insert into public.fee_invoice (school_id, student_id, academic_year_id, title, amount, paid_amount, due_date, status) values (14, s[3], v_year, 'QA mess bill', 2400, 0, current_date, 'due') returning id into v_minv;
-  insert into public.mess_bill (school_id, mess_id, student_id, month, amount, status, fee_invoice_id) values (14, (select id from public.ops_unit where school_id = 14 order by (kind = 'mess') desc, id limit 1), s[3], date_trunc('month', current_date)::date, 2400, 'posted', v_minv);
+  insert into ops.mess_bill (school_id, mess_id, student_id, month, amount, status, fee_invoice_id) values (14, (select id from ops.ops_unit where school_id = 14 order by (kind = 'mess') desc, id limit 1), s[3], date_trunc('month', current_date)::date, 2400, 'posted', v_minv);
 
   insert into auth.users (id, email, aud, role) values (ou, 'qa-clr-o@example.com', 'authenticated', 'authenticated'), (lu, 'qa-clr-l@example.com', 'authenticated', 'authenticated'),
     (mu, 'qa-clr-m@example.com', 'authenticated', 'authenticated'), (su, 'qa-clr-s@example.com', 'authenticated', 'authenticated');

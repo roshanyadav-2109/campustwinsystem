@@ -9,8 +9,8 @@ begin
   select st.id, st.admission_no into k, v_adm from public.student st
    where st.school_id = 14 and st.status = 'active' and exists (select 1 from public.guardian_student gs where gs.student_id = st.id)
      and exists (select 1 from public.student_enrollment e join public.section s2 on s2.id = e.section_id join public.class c2 on c2.id = s2.class_id where e.student_id = st.id and e.status = 'active' and c2.programme_id is not null)
-     and not exists (select 1 from public.library_issue l where l.student_id = st.id and l.returned_on is null)
-     and not exists (select 1 from public.hostel_allocation h where h.student_id = st.id and (h.to_date is null or h.to_date >= current_date))
+     and not exists (select 1 from ops.library_issue l where l.student_id = st.id and l.returned_on is null)
+     and not exists (select 1 from ops.hostel_allocation h where h.student_id = st.id and (h.to_date is null or h.to_date >= current_date))
      and not exists (select 1 from public.fee_invoice i where i.student_id = st.id and i.status in ('due', 'part')) limit 1;
   if k is null then raise exception 'SETUP no student'; end if;
   insert into public.profile (id, role, full_name, school_id, student_id) values (ot, 'student', 'QA Student', 14, k);

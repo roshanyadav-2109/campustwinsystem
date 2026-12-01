@@ -92,7 +92,7 @@ begin
   if exists (select 1 from jsonb_array_elements(public.my_mess(st) -> 'skips') x where (x ->> 'day')::date = v_day and x ->> 'meal' = v_meal) then raise exception 'FAIL skip not undone'; end if;
   -- sick meals: ask, see own (row rule), cancel
   v_id := public.ops_mess_sick_request(st, app.opsb_today() + 1, app.opsb_today() + 2, 10, 'light_diet');
-  if not exists (select 1 from public.mess_sick_meal where id = v_id and student_id = st) then raise exception 'FAIL student cannot see own sick request'; end if;
+  if not exists (select 1 from ops.mess_sick_meal where id = v_id and student_id = st) then raise exception 'FAIL student cannot see own sick request'; end if;
   perform public.ops_mess_sick_step(v_id, 'cancel');
   -- hostel complaint to the warden, listed back
   v_id := public.ops_hostel_complaint_raise('complaint', 'plumbing', 'QA 0430 tap leaking', 'test', st, null);
@@ -100,12 +100,12 @@ begin
   begin perform public.ops_hostel_complaint_raise('discipline', 'conduct', 'QA 0430 no', null, st, null); raise exception 'FAIL student raised a discipline note';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   -- bus pass: the student reads their own
-  if not exists (select 1 from public.bus_pass where student_id = st and status = 'active') then raise exception 'FAIL student cannot read own bus pass'; end if;
+  if not exists (select 1 from ops.bus_pass where student_id = st and status = 'active') then raise exception 'FAIL student cannot read own bus pass'; end if;
   -- report a problem in the room, then the photo key (Ops bucket path under the request's zone)
   v_req := public.raise_maintenance('QA 0430 fan not working', 'electrical', 'normal', null, null, v_room, null, null);
-  select unit_id into v_unit from public.maintenance_request where id = v_req;
+  select unit_id into v_unit from ops.maintenance_request where id = v_req;
   v_old := public.maintenance_set_photo(v_req, 'ops/' || v_school || '/facilities/' || coalesce(v_unit, 0) || '/' || gen_random_uuid() || '.jpg');
-  if (select photo_path from public.maintenance_request where id = v_req) is null then raise exception 'FAIL photo not recorded'; end if;
+  if (select photo_path from ops.maintenance_request where id = v_req) is null then raise exception 'FAIL photo not recorded'; end if;
   begin perform public.maintenance_set_photo(v_req, 'ops/' || v_school || '/hostel/1/x.jpg'); raise exception 'FAIL foreign key accepted';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
 
@@ -113,7 +113,7 @@ begin
   perform pg_temp.act('student@meridian.kv.demo', 'meridian');
   if exists (select 1 from public.my_hostel_room()) or public.in_hostel() then raise exception 'FAIL non-resident shows as resident (Facilities menu)'; end if;
   perform pg_temp.act('professor@westbridge.kv.demo', 'westbridge-north');
-  if exists (select 1 from public.bus_pass where student_id = st) then raise exception 'FAIL professor reads a bus pass'; end if;
+  if exists (select 1 from ops.bus_pass where student_id = st) then raise exception 'FAIL professor reads a bus pass'; end if;
   if public.my_mess(st) is not null then raise exception 'FAIL professor reads my_mess'; end if;
   if exists (select 1 from public.my_hostel_complaints(st)) then raise exception 'FAIL professor reads complaints'; end if;
   begin perform public.maintenance_set_photo(v_req, 'ops/' || v_school || '/facilities/' || coalesce(v_unit, 0) || '/y.jpg'); raise exception 'FAIL other person set the photo';

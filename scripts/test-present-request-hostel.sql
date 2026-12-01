@@ -13,7 +13,7 @@ begin
     join public.guardian_student gs on gs.student_id = e.student_id
    where e.academic_year_id = v_year and e.status = 'active' and e.school_id = 8
      and not exists (select 1 from public.profile p where p.guardian_id = gs.guardian_id)
-     and not exists (select 1 from public.hostel_allocation a where a.student_id = e.student_id and a.to_date is null) limit 1;
+     and not exists (select 1 from ops.hostel_allocation a where a.student_id = e.student_id and a.to_date is null) limit 1;
   select gs.guardian_id into v_g2 from public.guardian_student gs join public.student st on st.id = gs.student_id
    where st.school_id = 8 and gs.guardian_id <> v_g and not exists (select 1 from public.guardian_student x where x.guardian_id = gs.guardian_id and x.student_id = v_kid)
      and not exists (select 1 from public.profile p where p.guardian_id = gs.guardian_id) limit 1;
@@ -53,9 +53,9 @@ begin
   if (select status from public.attendance_record where student_id = v_kid and on_date = v_day and period is null) <> 'present' then raise exception 'FAIL the day is not present'; end if;
 
   -- hostel: the child gets a bed in a hostel run by the warden
-  insert into public.hostel (school_id, name, kind, warden_staff_id) values (8, 'QA Pass Hostel', 'mixed', v_w) returning id into v_h;
-  insert into public.hostel_room (school_id, hostel_id, name, beds) values (8, v_h, 'QA-1', 1) returning id into v_room;
-  insert into public.hostel_allocation (school_id, room_id, bed_no, student_id, from_date) values (8, v_room, 1, v_kid, v_today - 5);
+  insert into ops.hostel (school_id, name, kind, warden_staff_id) values (8, 'QA Pass Hostel', 'mixed', v_w) returning id into v_h;
+  insert into ops.hostel_room (school_id, hostel_id, name, beds) values (8, v_h, 'QA-1', 1) returning id into v_room;
+  insert into ops.hostel_allocation (school_id, room_id, bed_no, student_id, from_date) values (8, v_room, 1, v_kid, v_today - 5);
   perform set_config('request.jwt.claims', json_build_object('sub', pu, 'role', 'authenticated')::text, true); set local role authenticated;
   if not public.in_hostel() then raise exception 'FAIL the resident''s parent has no Hostel menu'; end if;
   ok := false; begin perform public.ask_hostel_pass(v_kid, 'outing', 'QA overnight outing', ((v_today + 1) + time '18:00') at time zone 'Asia/Kolkata', ((v_today + 2) + time '10:00') at time zone 'Asia/Kolkata');
@@ -67,7 +67,7 @@ begin
   if public.in_hostel() then raise exception 'FAIL a teacher who is not a warden has the Hostel menu'; end if;
   reset role;
   -- out and overdue: the warden sees it
-  update public.hostel_pass set status = 'out', left_at = now() - interval '5 hours', out_at = now() - interval '5 hours', back_by = now() - interval '1 hour' where id = v_pass;
+  update ops.hostel_pass set status = 'out', left_at = now() - interval '5 hours', out_at = now() - interval '5 hours', back_by = now() - interval '1 hour' where id = v_pass;
   perform set_config('request.jwt.claims', json_build_object('sub', wu, 'role', 'authenticated')::text, true); set local role authenticated;
   if not public.in_hostel() then raise exception 'FAIL the warden has no Hostel menu'; end if;
   if not exists (select 1 from public.hostel_late_returns(v_h) where id = v_pass and what in ('not_back', 'not_back_overnight') and late_minutes >= 59) then raise exception 'FAIL late return not listed'; end if;

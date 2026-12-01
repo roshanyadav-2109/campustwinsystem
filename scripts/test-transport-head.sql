@@ -21,7 +21,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.set_transport_head(v_h, true); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a teacher chose the transport in-charge'; end if;
-  ok := false; begin insert into public.bus (code, registration_no, capacity) values ('QAT0', null, 20); exception when others then ok := true; end;
+  ok := false; begin insert into ops.bus (code, registration_no, capacity) values ('QAT0', null, 20); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a teacher added a bus'; end if;
   ok := false; begin r := public.transport_head_summary(); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a teacher saw the transport panel'; end if;
@@ -29,16 +29,16 @@ begin
 
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.set_transport_head(v_h, true);
-  insert into public.bus (code, registration_no, capacity) values ('QAT1', null, 30);      -- the office keeps transport
+  insert into ops.bus (code, registration_no, capacity) values ('QAT1', null, 30);      -- the office keeps transport
   r := public.transport_head_summary();
   reset role;
 
   -- the principal: no transport writes, no panel
   perform set_config('request.jwt.claims', json_build_object('sub', pu, 'role', 'authenticated')::text, true); set local role authenticated;
   if app.is_transport_admin() then raise exception 'FAIL principal counted as transport admin'; end if;
-  ok := false; begin insert into public.bus (code, registration_no, capacity) values ('QAT2', null, 30); exception when others then ok := true; end;
+  ok := false; begin insert into ops.bus (code, registration_no, capacity) values ('QAT2', null, 30); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL principal added a bus'; end if;
-  update public.route set notes = 'QA principal edit' where school_id = 8;
+  update ops.route set notes = 'QA principal edit' where school_id = 8;
   get diagnostics n = row_count; if n > 0 then raise exception 'FAIL principal edited % routes', n; end if;
   ok := false; begin r := public.transport_head_summary(); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL principal saw the transport panel'; end if;
@@ -48,8 +48,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', hu, 'role', 'authenticated')::text, true); set local role authenticated;
   if not app.is_transport_head() or not app.is_transport_admin() then raise exception 'FAIL school in-charge flags'; end if;
   if app.is_admin_scope() or app.is_office() then raise exception 'FAIL in-charge got office powers'; end if;
-  insert into public.bus (code, registration_no, capacity) values ('QAT3', null, 40);
-  select count(*) into n from public.bus where code = 'QAT3'; if n <> 1 then raise exception 'FAIL in-charge cannot see the bus it added'; end if;
+  insert into ops.bus (code, registration_no, capacity) values ('QAT3', null, 40);
+  select count(*) into n from ops.bus where code = 'QAT3'; if n <> 1 then raise exception 'FAIL in-charge cannot see the bus it added'; end if;
   select count(*) into n from public.student; if n = 0 then raise exception 'FAIL in-charge reads no pupils'; end if;
   select count(*) into n from app.my_transport_buses(); if n = 0 then raise exception 'FAIL in-charge sees no buses on the fleet'; end if;
   r := public.transport_head_summary();

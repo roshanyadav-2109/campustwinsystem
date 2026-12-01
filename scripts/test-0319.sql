@@ -36,14 +36,14 @@ begin
     (u_ga, 'staff', 'QA Gate A', v_school, s_ga), (u_gb, 'staff', 'QA Desk B', v_school, s_gb), (u_fdh, 'staff', 'QA Front Desk Head', v_school, s_fdh),
     (u_office, 'staff', 'QA Office', v_school, s_office), (u_mgmt, 'staff', 'QA Management', v_school, s_mgmt), (u_sa, 'staff', 'QA Store A', v_school, s_sa),
     (u_sah, 'staff', 'QA Store A Head', v_school, s_sah), (u_sb, 'staff', 'QA Store B', v_school, s_sb), (u_teacher, 'staff', 'QA Teacher', v_school, s_teacher);
-  insert into public.ops_unit (school_id, kind, name) values (v_school, 'gate', 'North Gate') returning id into g_a;
-  insert into public.ops_unit (school_id, kind, name) values (v_school, 'gate', 'Reception') returning id into g_b;
-  insert into public.ops_unit (school_id, kind, name) values (v_school, 'store', 'General Store') returning id into st_a;
-  insert into public.ops_unit (school_id, kind, name) values (v_school, 'store', 'Kitchen Store') returning id into st_b;
-  insert into public.ops_unit (school_id, kind, name) values (v_school, 'mess', 'QA Mess') returning id into v_mess;
-  insert into public.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values
+  insert into ops.ops_unit (school_id, kind, name) values (v_school, 'gate', 'North Gate') returning id into g_a;
+  insert into ops.ops_unit (school_id, kind, name) values (v_school, 'gate', 'Reception') returning id into g_b;
+  insert into ops.ops_unit (school_id, kind, name) values (v_school, 'store', 'General Store') returning id into st_a;
+  insert into ops.ops_unit (school_id, kind, name) values (v_school, 'store', 'Kitchen Store') returning id into st_b;
+  insert into ops.ops_unit (school_id, kind, name) values (v_school, 'mess', 'QA Mess') returning id into v_mess;
+  insert into ops.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values
     (v_school, g_a, s_ga, 'staff'), (v_school, g_b, s_gb, 'staff'), (v_school, st_a, s_sa, 'staff'), (v_school, st_a, s_sah, 'head'), (v_school, st_b, s_sb, 'staff');
-  insert into public.ops_role_grant (school_id, staff_id, role) values (v_school, s_fdh, 'front_desk_head');
+  insert into ops.ops_role_grant (school_id, staff_id, role) values (v_school, s_fdh, 'front_desk_head');
   -- a student with a class and an ID card
   insert into public.academic_year (school_id, name, start_date, end_date, is_current) values (v_school, 'QA year', current_date - 100, current_date + 200, true) returning id into v_year;
   insert into public.class (school_id, name, level, stage) values (v_school, 'QA 5', 5, (select stage from public.class limit 1)) returning id into v_class;
@@ -55,45 +55,45 @@ begin
 
   ---------------------------------------------------------------- the office (CampusTwin) keeps working; rows land at the Main Gate
   perform pg_temp.act_as(u_office, 'qa-opsd-go@example.com', v_slug); set local role authenticated;
-  insert into public.visitor (name, purpose) values ('QA Old Visitor', 'Meeting') returning id into v;
-  v_main_gate := (select ops_unit_id from public.visitor where id = v);
-  if v_main_gate is null or (select code from public.ops_unit where id = v_main_gate) <> 'MAIN' then raise exception 'FAIL CampusTwin visitor not at Main Gate'; end if;
-  insert into public.gate_pass (student_id, reason, pickup_name, leave_at) values (v_stu, 'Dentist', 'QA Father', now() + interval '1 hour') returning id into v;
-  update public.gate_pass set status = 'approved', decided_by = s_office where id = v;
-  if (select status from public.gate_pass where id = v) <> 'approved' then raise exception 'FAIL office approve'; end if;
-  insert into public.inventory_item (name, unit, min_stock) values ('QA chalk', 'box', 2) returning id into v;
-  if (select code from public.ops_unit where id = (select store_unit_id from public.inventory_item where id = v)) <> 'MAIN' then raise exception 'FAIL CampusTwin item not in Main Store'; end if;
+  insert into ops.visitor (name, purpose) values ('QA Old Visitor', 'Meeting') returning id into v;
+  v_main_gate := (select ops_unit_id from ops.visitor where id = v);
+  if v_main_gate is null or (select code from ops.ops_unit where id = v_main_gate) <> 'MAIN' then raise exception 'FAIL CampusTwin visitor not at Main Gate'; end if;
+  insert into ops.gate_pass (student_id, reason, pickup_name, leave_at) values (v_stu, 'Dentist', 'QA Father', now() + interval '1 hour') returning id into v;
+  update ops.gate_pass set status = 'approved', decided_by = s_office where id = v;
+  if (select status from ops.gate_pass where id = v) <> 'approved' then raise exception 'FAIL office approve'; end if;
+  insert into ops.inventory_item (name, unit, min_stock) values ('QA chalk', 'box', 2) returning id into v;
+  if (select code from ops.ops_unit where id = (select store_unit_id from ops.inventory_item where id = v)) <> 'MAIN' then raise exception 'FAIL CampusTwin item not in Main Store'; end if;
   reset role;
 
   ---------------------------------------------------------------- desk B: a visitor, a pass, a log entry (for A not to see)
   perform pg_temp.act_as(u_gb, 'qa-opsd-gb@example.com', v_slug); set local role authenticated;
-  insert into public.visitor (name, badge_no, ops_unit_id) values ('QA Visitor B', 'B-7', g_b) returning id into v_vis_b;
-  insert into public.gate_pass (student_id, reason, pickup_name, leave_at, ops_unit_id) values (v_stu2, 'Fever', 'QA Mother', now() + interval '1 hour', g_b) returning id into v_pass_b;
-  insert into public.front_desk_log (ops_unit_id, kind, name, subject) values (g_b, 'key', 'QA Lab Asst', 'Lab 3') returning id into v_log;
-  begin insert into public.visitor (name, ops_unit_id) values ('QA Rogue', g_a); raise exception 'FAIL B signed a visitor in at A';
+  insert into ops.visitor (name, badge_no, ops_unit_id) values ('QA Visitor B', 'B-7', g_b) returning id into v_vis_b;
+  insert into ops.gate_pass (student_id, reason, pickup_name, leave_at, ops_unit_id) values (v_stu2, 'Fever', 'QA Mother', now() + interval '1 hour', g_b) returning id into v_pass_b;
+  insert into ops.front_desk_log (ops_unit_id, kind, name, subject) values (g_b, 'key', 'QA Lab Asst', 'Lab 3') returning id into v_log;
+  begin insert into ops.visitor (name, ops_unit_id) values ('QA Rogue', g_a); raise exception 'FAIL B signed a visitor in at A';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
 
   ---------------------------------------------------------------- gate A: own gate only
   perform pg_temp.act_as(u_ga, 'qa-opsd-ga@example.com', v_slug); set local role authenticated;
-  if (select count(*) from public.visitor where id = v_vis_b) <> 0 or (select count(*) from public.gate_pass where id = v_pass_b) <> 0
-     or (select count(*) from public.front_desk_log where id = v_log) <> 0 then raise exception 'FAIL gate A reads desk B'; end if;
-  update public.visitor set out_at = now() where id = v_vis_b;
-  update public.front_desk_log set status = 'closed' where id = v_log;
-  begin update public.gate_pass set status = 'approved' where id = v_pass_b; exception when others then null; end;
+  if (select count(*) from ops.visitor where id = v_vis_b) <> 0 or (select count(*) from ops.gate_pass where id = v_pass_b) <> 0
+     or (select count(*) from ops.front_desk_log where id = v_log) <> 0 then raise exception 'FAIL gate A reads desk B'; end if;
+  update ops.visitor set out_at = now() where id = v_vis_b;
+  update ops.front_desk_log set status = 'closed' where id = v_log;
+  begin update ops.gate_pass set status = 'approved' where id = v_pass_b; exception when others then null; end;
   -- a pass at A, approved by A's staff (the extended rules)
-  insert into public.gate_pass (student_id, reason, pickup_name, pickup_relation, leave_at, ops_unit_id) values (v_stu, 'Wedding', 'QA Uncle', 'Uncle', now() + interval '30 minutes', g_a) returning id into v_pass;
+  insert into ops.gate_pass (student_id, reason, pickup_name, pickup_relation, leave_at, ops_unit_id) values (v_stu, 'Wedding', 'QA Uncle', 'Uncle', now() + interval '30 minutes', g_a) returning id into v_pass;
   -- 0422 (D-H1): A's staff raised it, so they cannot approve it; the front desk head does (decided_by comes from the session)
-  begin update public.gate_pass set status = 'approved' where id = v_pass; raise exception 'FAIL gate staff approved their own pass';
+  begin update ops.gate_pass set status = 'approved' where id = v_pass; raise exception 'FAIL gate staff approved their own pass';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
   perform pg_temp.act_as(u_fdh, 'qa-opsd-fh@example.com', v_slug); set local role authenticated;
-  update public.gate_pass set status = 'approved', decided_by = s_ga where id = v_pass;
+  update ops.gate_pass set status = 'approved', decided_by = s_ga where id = v_pass;
   reset role;
-  if (select decided_by from public.gate_pass where id = v_pass) <> s_fdh then raise exception 'FAIL decided_by not from the session'; end if;
+  if (select decided_by from ops.gate_pass where id = v_pass) <> s_fdh then raise exception 'FAIL decided_by not from the session'; end if;
   perform pg_temp.act_as(u_ga, 'qa-opsd-ga@example.com', v_slug); set local role authenticated;
-  if (select status from public.gate_pass where id = v_pass) <> 'approved' then raise exception 'FAIL head could not approve'; end if;
-  begin update public.gate_pass set ops_unit_id = g_b where id = v_pass; raise exception 'FAIL pass moved to a gate A does not work at';
+  if (select status from ops.gate_pass where id = v_pass) <> 'approved' then raise exception 'FAIL head could not approve'; end if;
+  begin update ops.gate_pass set ops_unit_id = g_b where id = v_pass; raise exception 'FAIL pass moved to a gate A does not work at';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   -- scans: card in (attendance), card out (pass -> left), stranger out (flagged), staff code, visitor badge, nonsense
   j := public.ops_gate_scan(g_a, 'https://x.campustwin.org/verify/' || v_tok, 'in');
@@ -102,73 +102,73 @@ begin
   j := public.ops_gate_scan(g_a, 'QA-G-1', 'out');
   if coalesce((j ->> 'need_reason')::boolean, false) is not true then raise exception 'FAIL typed number accepted %', j; end if;
   j := public.ops_gate_scan(g_a, 'https://x.campustwin.org/verify/' || v_tok, 'out');
-  if not (j ->> 'ok')::boolean or (select status from public.gate_pass where id = v_pass) <> 'left' then raise exception 'FAIL pass out %', j; end if;
+  if not (j ->> 'ok')::boolean or (select status from ops.gate_pass where id = v_pass) <> 'left' then raise exception 'FAIL pass out %', j; end if;
   j := public.ops_gate_scan(g_a, 'QA-G-2', 'out', true, 'No card');      -- pupil two: typed with a reason, a flagged hand entry (0422)
   if not coalesce((j ->> 'flagged')::boolean, false) then raise exception 'FAIL no-pass not flagged %', j; end if;
   if (public.ops_gate_scan(g_a, 'QAG-T', 'in') ->> 'ok')::boolean is not true then raise exception 'FAIL staff code'; end if;
   if (public.ops_gate_scan(g_a, 'nothing-here', 'in') ->> 'ok')::boolean then raise exception 'FAIL nonsense accepted'; end if;
   begin perform public.ops_gate_scan(g_b, 'QA-G-1', 'in'); raise exception 'FAIL A scanned at B';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  insert into public.gate_log (ops_unit_id, direction, subject, label, vehicle_no) values (g_a, 'in', 'vehicle', 'Water tanker', 'KA01AB1234');
-  begin insert into public.gate_log (ops_unit_id, direction, subject, label, source) values (g_a, 'in', 'other', 'Fake scan', 'scan'); raise exception 'FAIL manual row posed as a scan';
+  insert into ops.gate_log (ops_unit_id, direction, subject, label, vehicle_no) values (g_a, 'in', 'vehicle', 'Water tanker', 'KA01AB1234');
+  begin insert into ops.gate_log (ops_unit_id, direction, subject, label, source) values (g_a, 'in', 'other', 'Fake scan', 'scan'); raise exception 'FAIL manual row posed as a scan';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  if (select count(*) from public.gate_log where ops_unit_id = g_a) <> 5 or (select count(*) from public.gate_log where result = 'flagged') <> 1 then
-    raise exception 'FAIL gate log %', (select count(*) from public.gate_log where ops_unit_id = g_a);
+  if (select count(*) from ops.gate_log where ops_unit_id = g_a) <> 5 or (select count(*) from ops.gate_log where result = 'flagged') <> 1 then
+    raise exception 'FAIL gate log %', (select count(*) from ops.gate_log where ops_unit_id = g_a);
   end if;
   if (public.ops_fd_summary() ->> 'flagged_today')::int <> 1 or (public.ops_fd_summary() ->> 'keys_out')::int <> 0 then raise exception 'FAIL A summary %', public.ops_fd_summary(); end if;
   reset role;
-  if (select out_at from public.visitor where id = v_vis_b) is not null or (select status from public.front_desk_log where id = v_log) <> 'open'
-     or (select status from public.gate_pass where id = v_pass_b) <> 'requested' then raise exception 'FAIL gate A changed desk B rows'; end if;
+  if (select out_at from ops.visitor where id = v_vis_b) is not null or (select status from ops.front_desk_log where id = v_log) <> 'open'
+     or (select status from ops.gate_pass where id = v_pass_b) <> 'requested' then raise exception 'FAIL gate A changed desk B rows'; end if;
   if extract(isodow from (now() at time zone 'Asia/Kolkata')) <> 7
      and not exists (select 1 from public.attendance_record where student_id = v_stu and source = 'gate') then raise exception 'FAIL gate scan did not mark attendance'; end if;
 
   ---------------------------------------------------------------- desk B: badge scan signs the visitor out at any of B's gates
   perform pg_temp.act_as(u_gb, 'qa-opsd-gb@example.com', v_slug); set local role authenticated;
-  if (select count(*) from public.gate_log) <> 0 then raise exception 'FAIL B reads A movements'; end if;
+  if (select count(*) from ops.gate_log) <> 0 then raise exception 'FAIL B reads A movements'; end if;
   j := public.ops_gate_scan(g_b, 'B-7', 'out');
-  if (select out_at from public.visitor where id = v_vis_b) is null then raise exception 'FAIL badge sign-out %', j; end if;
+  if (select out_at from ops.visitor where id = v_vis_b) is null then raise exception 'FAIL badge sign-out %', j; end if;
   reset role;
 
   ---------------------------------------------------------------- front desk head: every gate; management reads only; teacher nothing
   perform pg_temp.act_as(u_fdh, 'qa-opsd-fh@example.com', v_slug); set local role authenticated;
-  if (select count(*) from public.gate_pass where id in (v_pass, v_pass_b)) <> 2 or (select count(*) from public.gate_log where school_id = v_school) < 6 then raise exception 'FAIL head reads all gates'; end if;
-  update public.gate_pass set status = 'rejected', decision_note = 'Call parent' where id = v_pass_b;
-  if (select status from public.gate_pass where id = v_pass_b) <> 'rejected' then raise exception 'FAIL head decided pass'; end if;
+  if (select count(*) from ops.gate_pass where id in (v_pass, v_pass_b)) <> 2 or (select count(*) from ops.gate_log where school_id = v_school) < 6 then raise exception 'FAIL head reads all gates'; end if;
+  update ops.gate_pass set status = 'rejected', decision_note = 'Call parent' where id = v_pass_b;
+  if (select status from ops.gate_pass where id = v_pass_b) <> 'rejected' then raise exception 'FAIL head decided pass'; end if;
   reset role;
   perform pg_temp.act_as(u_mgmt, 'qa-opsd-gm@example.com', v_slug); set local role authenticated;
-  if (select count(*) from public.front_desk_log where school_id = v_school) <> 1 then raise exception 'FAIL management reads desk log'; end if;
+  if (select count(*) from ops.front_desk_log where school_id = v_school) <> 1 then raise exception 'FAIL management reads desk log'; end if;
   begin perform public.ops_gate_scan(g_a, 'QA-G-1', 'in'); raise exception 'FAIL management scanned';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
   perform pg_temp.act_as(u_teacher, 'qa-opsd-gt@example.com', v_slug); set local role authenticated;
-  if (select count(*) from public.gate_log) + (select count(*) from public.front_desk_log) + (select count(*) from public.visitor) <> 0 then raise exception 'FAIL teacher reads gate rows'; end if;
+  if (select count(*) from ops.gate_log) + (select count(*) from ops.front_desk_log) + (select count(*) from ops.visitor) <> 0 then raise exception 'FAIL teacher reads gate rows'; end if;
   reset role;
 
   ---------------------------------------------------------------- stores
   perform pg_temp.act_as(u_sb, 'qa-opsd-sb@example.com', v_slug); set local role authenticated;
-  insert into public.inventory_item (name, unit, min_stock, store_unit_id) values ('Rice', 'kg', 50, st_b) returning id into it_b;
+  insert into ops.inventory_item (name, unit, min_stock, store_unit_id) values ('Rice', 'kg', 50, st_b) returning id into it_b;
   perform public.ops_inv_move(it_b, 'received', 100, 'Supplier');
   reset role;
   perform pg_temp.act_as(u_sa, 'qa-opsd-sa@example.com', v_slug); set local role authenticated;
-  if (select count(*) from public.inventory_item where id = it_b) <> 0 or (select count(*) from public.inventory_move where item_id = it_b) <> 0 then raise exception 'FAIL store A reads store B'; end if;
+  if (select count(*) from ops.inventory_item where id = it_b) <> 0 or (select count(*) from ops.inventory_move where item_id = it_b) <> 0 then raise exception 'FAIL store A reads store B'; end if;
   begin perform public.ops_inv_move(it_b, 'issued', 1); raise exception 'FAIL A issued B stock';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  begin insert into public.inventory_move (item_id, kind, qty) values (it_b, 'issued', 1); raise exception 'FAIL A moved B stock directly';
+  begin insert into ops.inventory_move (item_id, kind, qty) values (it_b, 'issued', 1); raise exception 'FAIL A moved B stock directly';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   -- same name in two stores is fine now
-  insert into public.inventory_item (name, unit, min_stock, reorder_qty, store_unit_id) values ('Rice', 'kg', 10, 40, st_a) returning id into it_a;
+  insert into ops.inventory_item (name, unit, min_stock, reorder_qty, store_unit_id) values ('Rice', 'kg', 10, 40, st_a) returning id into it_a;
   j := public.ops_inv_import(st_a, '[{"name":"Soap","unit":"bar","min_stock":"5","opening":"12"},{"name":"rice","unit":"kg","min_stock":"20"},{"name":""},{"name":"Soap"}]'::jsonb);
   if (j ->> 'added')::int <> 1 or (j ->> 'updated')::int <> 1 or (j ->> 'failed')::int <> 2 then raise exception 'FAIL item import %', j; end if;
-  if (select stock from public.inventory_item where store_unit_id = st_a and name = 'Soap') <> 12 or (select min_stock from public.inventory_item where id = it_a) <> 20 then raise exception 'FAIL import values'; end if;
+  if (select stock from ops.inventory_item where store_unit_id = st_a and name = 'Soap') <> 12 or (select min_stock from ops.inventory_item where id = it_a) <> 20 then raise exception 'FAIL import values'; end if;
   perform public.ops_inv_move(it_a, 'received', 30);
   perform public.ops_inv_move(it_a, 'issued', 15, 'Cook', 'Kitchen', v_mess);
-  if (select stock from public.inventory_item where id = it_a) <> 15 then raise exception 'FAIL stock after moves'; end if;
-  if (select store_unit_id from public.inventory_move where item_id = it_a and kind = 'issued') <> st_a then raise exception 'FAIL move store'; end if;
+  if (select stock from ops.inventory_item where id = it_a) <> 15 then raise exception 'FAIL stock after moves'; end if;
+  if (select store_unit_id from ops.inventory_move where item_id = it_a and kind = 'issued') <> st_a then raise exception 'FAIL move store'; end if;
   begin perform public.ops_inv_move(it_a, 'issued', 100); raise exception 'FAIL stock below zero';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   begin perform public.ops_inv_move(it_a, 'adjusted', -1); raise exception 'FAIL staff adjusted stock';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  begin insert into public.inventory_move (item_id, kind, qty) values (it_a, 'adjusted', -1); raise exception 'FAIL staff wrote off stock directly';
+  begin insert into ops.inventory_move (item_id, kind, qty) values (it_a, 'adjusted', -1); raise exception 'FAIL staff wrote off stock directly';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   if not exists (select 1 from public.ops_inv_targets() where id = v_mess) or not exists (select 1 from public.ops_inv_targets() where id = st_b) then raise exception 'FAIL store targets'; end if;
   if (select sum(qty) from public.ops_inv_consumption(st_a, current_date - 1, current_date) where to_unit = 'QA Mess') <> 15 then raise exception 'FAIL consumption'; end if;
@@ -185,39 +185,39 @@ begin
   perform pg_temp.act_as(u_sah, 'qa-opsd-sh@example.com', v_slug); set local role authenticated;
   j := public.ops_inv_count(st_a, jsonb_build_array(jsonb_build_object('item_id', it_a, 'counted', '16')));
   reset role;
-  if (select stock from public.inventory_item where id = it_a) <> 16 then raise exception 'FAIL head count surplus'; end if;
+  if (select stock from ops.inventory_item where id = it_a) <> 16 then raise exception 'FAIL head count surplus'; end if;
   perform pg_temp.act_as(u_office, 'qa-opsd-go@example.com', v_slug); set local role authenticated;
   perform public.ops_inv_transfer(it_a, st_b, 6);
   reset role;
-  if (select stock from public.inventory_item where id = it_a) <> 10 then raise exception 'FAIL transfer out'; end if;
+  if (select stock from ops.inventory_item where id = it_a) <> 10 then raise exception 'FAIL transfer out'; end if;
   perform pg_temp.act_as(u_sa, 'qa-opsd-sa@example.com', v_slug); set local role authenticated;
   -- purchase request: raise, cannot approve own as staff
-  insert into public.inventory_purchase_request (store_unit_id, item_id, item_name, qty, unit, est_cost) values (st_a, it_a, 'Rice', 50, 'kg', 2500) returning id into v_pr;
+  insert into ops.inventory_purchase_request (store_unit_id, item_id, item_name, qty, unit, est_cost) values (st_a, it_a, 'Rice', 50, 'kg', 2500) returning id into v_pr;
   begin perform public.ops_inv_pr_decide(v_pr, 'approved'); raise exception 'FAIL staff approved';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  begin update public.inventory_purchase_request set status = 'approved' where id = v_pr; raise exception 'FAIL direct approve';
+  begin update ops.inventory_purchase_request set status = 'approved' where id = v_pr; raise exception 'FAIL direct approve';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
-  if (select stock from public.inventory_item where id = it_b) <> 106 then raise exception 'FAIL transfer in (same name in B) %', (select stock from public.inventory_item where id = it_b); end if;
+  if (select stock from ops.inventory_item where id = it_b) <> 106 then raise exception 'FAIL transfer in (same name in B) %', (select stock from ops.inventory_item where id = it_b); end if;
 
   perform pg_temp.act_as(u_sah, 'qa-opsd-sh@example.com', v_slug); set local role authenticated;
   perform public.ops_inv_pr_decide(v_pr, 'approved', 'OK');
   perform public.ops_inv_pr_decide(v_pr, 'ordered', null, 'QA Traders');
   perform public.ops_inv_pr_receive(v_pr, 48);
-  if (select stock from public.inventory_item where id = it_a) <> 58 or (select status from public.inventory_purchase_request where id = v_pr) <> 'received' then raise exception 'FAIL receive'; end if;
+  if (select stock from ops.inventory_item where id = it_a) <> 58 or (select status from ops.inventory_purchase_request where id = v_pr) <> 'received' then raise exception 'FAIL receive'; end if;
   j := public.ops_inv_count(st_a, jsonb_build_array(jsonb_build_object('item_id', it_a, 'counted', '55', 'note', 'spilt')));
-  if (select stock from public.inventory_item where id = it_a) <> 55 then raise exception 'FAIL head shortfall'; end if;
-  if (select count(*) from public.inventory_count where store_unit_id = st_a) <> 2 then raise exception 'FAIL count lines'; end if;
+  if (select stock from ops.inventory_item where id = it_a) <> 55 then raise exception 'FAIL head shortfall'; end if;
+  if (select count(*) from ops.inventory_count where store_unit_id = st_a) <> 2 then raise exception 'FAIL count lines'; end if;
   if (public.ops_inv_summary(st_a) ->> 'items')::int <> 2 then raise exception 'FAIL store summary %', public.ops_inv_summary(st_a); end if;
   reset role;
-  if not exists (select 1 from public.ops_audit where action = 'purchase_approved' and entity_id = v_pr::text) or not exists (select 1 from public.ops_audit where action = 'stock_check_posted') then raise exception 'FAIL store audit'; end if;
+  if not exists (select 1 from ops.ops_audit where action = 'purchase_approved' and entity_id = v_pr::text) or not exists (select 1 from ops.ops_audit where action = 'stock_check_posted') then raise exception 'FAIL store audit'; end if;
 
-  select count(*) into n from pg_trigger where tgname = 'trg_log_change' and tgrelid in ('public.front_desk_log'::regclass, 'public.gate_log'::regclass,
-    'public.inventory_purchase_request'::regclass, 'public.inventory_count'::regclass, 'public.gate_pass'::regclass,
-    'public.inventory_item'::regclass, 'public.inventory_move'::regclass);
+  select count(*) into n from pg_trigger where tgname = 'trg_log_change' and tgrelid in ('ops.front_desk_log'::regclass, 'ops.gate_log'::regclass,
+    'ops.inventory_purchase_request'::regclass, 'ops.inventory_count'::regclass, 'ops.gate_pass'::regclass,
+    'ops.inventory_item'::regclass, 'ops.inventory_move'::regclass);
   if n <> 7 then raise exception 'FAIL audit triggers %', n; end if;
   -- 0425 (D-M8): the visitor change log is back; the retention job runs with audit.quiet so ID details are not copied
-  if not exists (select 1 from pg_trigger where tgname = 'trg_log_change' and tgrelid = 'public.visitor'::regclass) then raise exception 'FAIL visitor change log missing'; end if;
+  if not exists (select 1 from pg_trigger where tgname = 'trg_log_change' and tgrelid = 'ops.visitor'::regclass) then raise exception 'FAIL visitor change log missing'; end if;
   if exists (select 1 from cron.job where jobname = 'visitor-retention' and position('audit.quiet' in command) = 0) then raise exception 'FAIL visitor retention not quiet'; end if;
   if has_function_privilege('anon', 'public.ops_gate_scan(bigint, text, text, boolean, text)', 'execute')
      or has_function_privilege('authenticated', 'app._opsd_unit_of(bigint, bigint, text)', 'execute') then raise exception 'FAIL grants too wide'; end if;

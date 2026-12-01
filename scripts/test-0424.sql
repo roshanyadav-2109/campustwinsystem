@@ -25,17 +25,17 @@ begin
   select * into libb from pg_temp.mk(v_school, 'QA Branch Staff', 'qa-opsg-24-lb@example.com');
   select * into off from pg_temp.mk(v_school, 'QA Office', 'qa-opsg-24-of@example.com', 'office');
   select * into dem from pg_temp.mk(v_school, 'QA Demo Office', 'qa-opsg-24@x.kv.demo', 'office');
-  insert into public.ops_unit (school_id, kind, name) values (v_school, 'facility_zone', 'QA Zone') returning id into v_zone;
-  insert into public.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (v_school, v_zone, zs.s, 'staff');
+  insert into ops.ops_unit (school_id, kind, name) values (v_school, 'facility_zone', 'QA Zone') returning id into v_zone;
+  insert into ops.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (v_school, v_zone, zs.s, 'staff');
 
   ---------------------------------------------------------------- 6. respond within
-  insert into public.facility (school_id, zone_unit_id, name, kind) values (v_school, v_zone, 'QA Seminar Room', 'seminar') returning id into v_fac;
+  insert into ops.facility (school_id, zone_unit_id, name, kind) values (v_school, v_zone, 'QA Seminar Room', 'seminar') returning id into v_fac;
   perform pg_temp.act_as(rep.u, 'qa-opsg-24-te@example.com', v_slug); set local role authenticated;
   v_req := public.raise_maintenance('QA tap leaking', 'plumbing', 'high', null, v_fac);
   reset role;
-  if (select respond_due_at - created_at from public.maintenance_request where id = v_req) <> interval '4 hours' then raise exception 'FAIL respond_due_at for high'; end if;
-  if (select first_response_at from public.maintenance_request where id = v_req) is not null then raise exception 'FAIL reporter''s own log counted as a response'; end if;
-  update public.maintenance_request set respond_due_at = now() - interval '1 hour', created_at = now() - interval '5 hours' where id = v_req;
+  if (select respond_due_at - created_at from ops.maintenance_request where id = v_req) <> interval '4 hours' then raise exception 'FAIL respond_due_at for high'; end if;
+  if (select first_response_at from ops.maintenance_request where id = v_req) is not null then raise exception 'FAIL reporter''s own log counted as a response'; end if;
+  update ops.maintenance_request set respond_due_at = now() - interval '1 hour', created_at = now() - interval '5 hours' where id = v_req;
   perform pg_temp.act_as(zs.u, 'qa-opsg-24-zs@example.com', v_slug); set local role authenticated;
   if not exists (select 1 from public.opsg_response_late() where id = v_req) then raise exception 'FAIL late list'; end if;
   perform public.assign_work_order(v_req, zs.s);
@@ -48,16 +48,16 @@ begin
   perform pg_temp.act_as(rep.u, 'qa-opsg-24-te@example.com', v_slug); set local role authenticated;
   j := public.opsg_book_facility_monthly(v_fac, date_trunc('day', now()) + interval '2 days 10 hours', date_trunc('day', now()) + interval '2 days 11 hours', 'QA monthly review', 3);
   reset role;
-  if (j ->> 'count')::int <> 4 or (select count(distinct date_trunc('month', starts_at)) from public.facility_booking where series_id = (j ->> 'series')::uuid) <> 4 then raise exception 'FAIL monthly series %', j; end if;
+  if (j ->> 'count')::int <> 4 or (select count(distinct date_trunc('month', starts_at)) from ops.facility_booking where series_id = (j ->> 'series')::uuid) <> 4 then raise exception 'FAIL monthly series %', j; end if;
 
   ---------------------------------------------------------------- 7. library links and moving one copy
-  insert into public.ops_unit (school_id, kind, name, code) values (v_school, 'library', 'QA Main Library', 'ML') returning id into l1;
-  insert into public.ops_unit (school_id, kind, name, code) values (v_school, 'library', 'QA Branch', 'BR') returning id into l2;
-  insert into public.ops_role_grant (school_id, staff_id, role) values (v_school, libh.s, 'library_head');
-  insert into public.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (v_school, l2, libb.s, 'staff');
-  insert into public.library_book (school_id, accession_no, title, author, category, copies_total, library_branch_id) values (v_school, 'QA-1', 'QA Physics', 'QA Author', 'Science', 0, l1) returning id into v_book;
-  insert into public.library_copy (book_id, copy_no, barcode) values (v_book, 1, 'QA-BC-1') returning id into v_copy;
-  insert into public.library_copy (book_id, copy_no, barcode) values (v_book, 2, 'QA-BC-2') returning id into v_copy2;
+  insert into ops.ops_unit (school_id, kind, name, code) values (v_school, 'library', 'QA Main Library', 'ML') returning id into l1;
+  insert into ops.ops_unit (school_id, kind, name, code) values (v_school, 'library', 'QA Branch', 'BR') returning id into l2;
+  insert into ops.ops_role_grant (school_id, staff_id, role) values (v_school, libh.s, 'library_head');
+  insert into ops.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (v_school, l2, libb.s, 'staff');
+  insert into ops.library_book (school_id, accession_no, title, author, category, copies_total, library_branch_id) values (v_school, 'QA-1', 'QA Physics', 'QA Author', 'Science', 0, l1) returning id into v_book;
+  insert into ops.library_copy (book_id, copy_no, barcode) values (v_book, 1, 'QA-BC-1') returning id into v_copy;
+  insert into ops.library_copy (book_id, copy_no, barcode) values (v_book, 2, 'QA-BC-2') returning id into v_copy2;
   perform pg_temp.act_as(libb.u, 'qa-opsg-24-lb@example.com', v_slug); set local role authenticated;
   begin perform public.opsg_lib_link_save(v_book, 'E-book', 'https://example.org/b'); raise exception 'FAIL branch staff linked another branch''s title';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
@@ -70,11 +70,11 @@ begin
   perform public.opsg_lib_link_save(v_book, 'E-book', 'https://example.org/physics');
   j := public.opsg_lib_copy_move(v_copy, l2, 'More readers at the branch');
   reset role;
-  if (select branch_unit_id from public.library_copy where id = v_copy) <> l2 then raise exception 'FAIL copy not at the branch'; end if;
-  if (select copies_total from public.library_book where id = v_book) <> 1 or (select copies_total from public.library_book where id = (j ->> 'book')::bigint) <> 1 then raise exception 'FAIL copy counts after move'; end if;
-  if (select branch_unit_id from public.library_copy where id = v_copy2) <> l1 then raise exception 'FAIL other copy moved too'; end if;
-  if not exists (select 1 from public.ops_audit where school_id = v_school and action = 'copy_moved') then raise exception 'FAIL move not audited'; end if;
-  begin update public.library_copy set book_id = v_book where id = v_copy; raise exception 'FAIL copy moved title without the function';
+  if (select branch_unit_id from ops.library_copy where id = v_copy) <> l2 then raise exception 'FAIL copy not at the branch'; end if;
+  if (select copies_total from ops.library_book where id = v_book) <> 1 or (select copies_total from ops.library_book where id = (j ->> 'book')::bigint) <> 1 then raise exception 'FAIL copy counts after move'; end if;
+  if (select branch_unit_id from ops.library_copy where id = v_copy2) <> l1 then raise exception 'FAIL other copy moved too'; end if;
+  if not exists (select 1 from ops.ops_audit where school_id = v_school and action = 'copy_moved') then raise exception 'FAIL move not audited'; end if;
+  begin update ops.library_copy set book_id = v_book where id = v_copy; raise exception 'FAIL copy moved title without the function';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
 
   ---------------------------------------------------------------- 8. the demo rebuild runs only for the owner
@@ -102,8 +102,8 @@ begin
   j := public.opsg_set_area('facilities', true);
   reset role;
   if (select (modules ->> 'facilities')::boolean from public.school where id = v_school) is not true then raise exception 'FAIL facilities not back on'; end if;
-  if exists (select 1 from public.ops_area_switch where school_id = v_school) then raise exception 'FAIL switch kept when back to the plan'; end if;
-  if (select count(*) from public.ops_audit where school_id = v_school and action like 'area_switched_%') <> 2 then raise exception 'FAIL switches not audited'; end if;
+  if exists (select 1 from ops.ops_area_switch where school_id = v_school) then raise exception 'FAIL switch kept when back to the plan'; end if;
+  if (select count(*) from ops.ops_audit where school_id = v_school and action like 'area_switched_%') <> 2 then raise exception 'FAIL switches not audited'; end if;
   raise notice 'test-0424 passed';
 end $$;
 rollback;

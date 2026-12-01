@@ -12,27 +12,27 @@ begin
   -- a parent asks for an early pick-up for their own child only
   perform set_config('request.jwt.claims', json_build_object('sub', pa, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  insert into public.gate_pass (student_id, reason, pickup_name, pickup_relation, leave_at) values (v_kid, 'Doctor visit', 'QA Mother', 'Mother', now() + interval '2 hours') returning id into gp;
-  ok := false; begin insert into public.gate_pass (student_id, reason, pickup_name, leave_at) values (v_other, 'x', 'x', now()); exception when others then ok := true; end;
+  insert into ops.gate_pass (student_id, reason, pickup_name, pickup_relation, leave_at) values (v_kid, 'Doctor visit', 'QA Mother', 'Mother', now() + interval '2 hours') returning id into gp;
+  ok := false; begin insert into ops.gate_pass (student_id, reason, pickup_name, leave_at) values (v_other, 'x', 'x', now()); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL parent asked for another child'; end if;
-  ok := false; begin update public.gate_pass set status = 'approved' where id = gp; exception when others then ok := true; end;
-  if not ok and (select status from public.gate_pass where id = gp) = 'approved' then raise exception 'FAIL parent approved their own pass'; end if;
+  ok := false; begin update ops.gate_pass set status = 'approved' where id = gp; exception when others then ok := true; end;
+  if not ok and (select status from ops.gate_pass where id = gp) = 'approved' then raise exception 'FAIL parent approved their own pass'; end if;
   -- a parent cannot move the pass to another child or rewrite it
-  ok := false; begin update public.gate_pass set student_id = v_other, status = 'cancelled' where id = gp; exception when others then ok := true; end;
+  ok := false; begin update ops.gate_pass set student_id = v_other, status = 'cancelled' where id = gp; exception when others then ok := true; end;
   if not ok then raise exception 'FAIL parent moved the pass to another child'; end if;
-  ok := false; begin insert into public.visitor (name) values ('x'); exception when others then ok := true; end;
+  ok := false; begin insert into ops.visitor (name) values ('x'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL parent wrote the visitor log'; end if;
   reset role;
 
   -- the office approves and records the exit; the parent is told each time
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  update public.gate_pass set status = 'approved', decided_by = v_staff where id = gp;
-  update public.gate_pass set status = 'left', left_at = now() where id = gp;
-  ok := false; begin update public.gate_pass set status = 'approved' where id = gp; exception when others then ok := sqlerrm like '%cannot go from%'; end;
+  update ops.gate_pass set status = 'approved', decided_by = v_staff where id = gp;
+  update ops.gate_pass set status = 'left', left_at = now() where id = gp;
+  ok := false; begin update ops.gate_pass set status = 'approved' where id = gp; exception when others then ok := sqlerrm like '%cannot go from%'; end;
   if not ok then raise exception 'FAIL left went back to approved'; end if;
-  insert into public.visitor (name, phone, purpose, meeting) values ('QA Visitor', '9800000000', 'Meeting', 'Principal');
-  update public.visitor set out_at = now() where name = 'QA Visitor';
+  insert into ops.visitor (name, phone, purpose, meeting) values ('QA Visitor', '9800000000', 'Meeting', 'Principal');
+  update ops.visitor set out_at = now() where name = 'QA Visitor';
   insert into public.health_visit (student_id, complaint, action_taken, sent_home) values (v_kid, 'Headache', 'Rested, given water', true) returning id into hv;
   reset role;
   select count(*) into n from public.notification where student_id = v_kid and event_key = 'gate_pass';
@@ -46,7 +46,7 @@ begin
   set local role authenticated;
   if not exists (select 1 from public.health_visit where id = hv) then raise exception 'FAIL parent cannot see own child visit'; end if;
   if exists (select 1 from public.health_visit where student_id = v_other) then raise exception 'FAIL parent sees another child health visit'; end if;
-  if exists (select 1 from public.visitor) then raise exception 'FAIL parent reads visitors'; end if;
+  if exists (select 1 from ops.visitor) then raise exception 'FAIL parent reads visitors'; end if;
   reset role;
 end $$;
 rollback;

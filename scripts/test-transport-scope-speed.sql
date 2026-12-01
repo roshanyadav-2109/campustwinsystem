@@ -11,7 +11,7 @@ begin
     ms := extract(epoch from clock_timestamp() - t) * 1000;
     raise notice '% sees % buses in % ms', em, n, round(ms);
     if ms > 300 then raise exception '% took % ms', em, round(ms); end if;
-    if em in ('principal@kv.demo','office@kv.demo') and n <> (select count(*) from public.bus b join public.school s on s.id = b.school_id where s.slug = 'snm') and n < 1 then
+    if em in ('principal@kv.demo','office@kv.demo') and n <> (select count(*) from ops.bus b join public.school s on s.id = b.school_id where s.slug = 'snm') and n < 1 then
       raise exception 'admin sees no buses';
     end if;
   end loop;

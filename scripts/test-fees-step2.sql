@@ -46,11 +46,11 @@ begin
 
   -- ---------------------------------------------------------------- transport
   select t.route_id, t.student_id, s.class_id into v_route, v_rider, v_class
-    from public.student_transport t join public.student_enrollment e on e.student_id = t.student_id and e.academic_year_id = v_year
+    from ops.student_transport t join public.student_enrollment e on e.student_id = t.student_id and e.academic_year_id = v_year
     join public.section s on s.id = e.section_id
    where t.school_id = v_school and t.is_active and t.academic_year_id = v_year limit 1;
   if v_rider is null then raise exception 'FAIL setup: no bus rider'; end if;
-  update public.route set annual_fee = 12000 where id = v_route;
+  update ops.route set annual_fee = 12000 where id = v_route;
   delete from public.fee_instalment where academic_year_id = v_year;
   insert into public.fee_instalment (school_id, academic_year_id, seq, name, due_date, share_pct) values (v_school, v_year, 1, 'QA Half 1', '2027-04-10', 50) returning id into i1;
   insert into public.fee_concession_type (school_id, name, kind, value) values (v_school, 'QA Full', 'percent', 100);

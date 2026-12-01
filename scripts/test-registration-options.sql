@@ -14,13 +14,13 @@ begin
   from public.student_enrollment e join public.section sec on sec.id = e.section_id join public.class c on c.id = sec.class_id
   where e.academic_year_id = s.academic_year_id and e.status = 'active' and sec.school_id = 11 and c.programme_id is not null and c.year_no is not null
     and public.overdue_fees(e.student_id, (now() at time zone 'Asia/Kolkata')::date) = 0
-    and not exists (select 1 from public.library_issue i where i.student_id = e.student_id and i.returned_on is null and i.due_on < current_date)
+    and not exists (select 1 from ops.library_issue i where i.student_id = e.student_id and i.returned_on is null and i.due_on < current_date)
     and (select count(*) from public.student_enrollment e2 where e2.section_id = e.section_id and e2.academic_year_id = s.academic_year_id and e2.status = 'active'
            and public.overdue_fees(e2.student_id, (now() at time zone 'Asia/Kolkata')::date) = 0) >= 2
   limit 1;
   select e.student_id into v_stu2 from public.student_enrollment e where e.section_id = v_sec and e.academic_year_id = s.academic_year_id and e.status = 'active' and e.student_id <> v_stu
     and public.overdue_fees(e.student_id, (now() at time zone 'Asia/Kolkata')::date) = 0
-    and not exists (select 1 from public.library_issue i where i.student_id = e.student_id and i.returned_on is null and i.due_on < current_date) limit 1;
+    and not exists (select 1 from ops.library_issue i where i.student_id = e.student_id and i.returned_on is null and i.due_on < current_date) limit 1;
   if v_stu2 is null then raise exception 'FAIL no two students to test with'; end if;
   delete from public.course_registration where semester_id = s.id and student_id in (v_stu, v_stu2);
   -- real elective groups of that semester would keep the slips open: set them aside for the test

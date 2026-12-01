@@ -32,18 +32,18 @@ begin
     (u_wh, 'staff', 'QA Warden H1', v_a, s_wh), (u_co, 'staff', 'QA Co-warden H1', v_a, s_co), (u_x, 'staff', 'QA Helper X', v_a, s_x),
     (u_chief, 'staff', 'QA Chief Warden', v_a, s_chief), (u_uni, 'staff', 'QA University Facilities', v_a, s_uni), (u_plain, 'staff', 'QA Plain', v_a, s_plain);
   insert into public.profile (id, role, full_name, school_id, staff_id, university_id) values (u_central, 'staff', 'QA Central Admin', v_a, s_central, v_uni);
-  insert into public.ops_unit (school_id, kind, name) values (v_a, 'hostel', 'QA Hostel 1') returning id into h1;
-  insert into public.ops_unit (school_id, kind, name) values (v_a, 'hostel', 'QA Hostel 2') returning id into h2;
-  insert into public.ops_unit (school_id, kind, name, parent_id) values (v_a, 'block', 'QA Block 1A', h1) returning id into blk;
-  insert into public.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (v_a, h1, s_wh, 'head');
-  insert into public.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (v_a, h1, s_co, 'head') returning id into v_co_row;
-  insert into public.ops_role_grant (school_id, staff_id, role) values (v_a, s_chief, 'hostel_head');
+  insert into ops.ops_unit (school_id, kind, name) values (v_a, 'hostel', 'QA Hostel 1') returning id into h1;
+  insert into ops.ops_unit (school_id, kind, name) values (v_a, 'hostel', 'QA Hostel 2') returning id into h2;
+  insert into ops.ops_unit (school_id, kind, name, parent_id) values (v_a, 'block', 'QA Block 1A', h1) returning id into blk;
+  insert into ops.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (v_a, h1, s_wh, 'head');
+  insert into ops.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (v_a, h1, s_co, 'head') returning id into v_co_row;
+  insert into ops.ops_role_grant (school_id, staff_id, role) values (v_a, s_chief, 'hostel_head');
   -- maintenance on both campuses, for the roll-up
-  insert into public.ops_unit (school_id, kind, name) values (v_b, 'facility_zone', 'QA Zone B');
-  insert into public.maintenance_request (school_id, unit_id, category, title) values
+  insert into ops.ops_unit (school_id, kind, name) values (v_b, 'facility_zone', 'QA Zone B');
+  insert into ops.maintenance_request (school_id, unit_id, category, title) values
     (v_a, app.ops_main_unit(v_a, 'facility_zone'), 'electrical', 'QA light out'),
-    (v_b, (select id from public.ops_unit where school_id = v_b and name = 'QA Zone B'), 'plumbing', 'QA tap leaks'),
-    (v_b, (select id from public.ops_unit where school_id = v_b and name = 'QA Zone B'), 'plumbing', 'QA tap leaks again');
+    (v_b, (select id from ops.ops_unit where school_id = v_b and name = 'QA Zone B'), 'plumbing', 'QA tap leaks'),
+    (v_b, (select id from ops.ops_unit where school_id = v_b and name = 'QA Zone B'), 'plumbing', 'QA tap leaks again');
   -- a university-scope Facilities Manager position held at campus A
   insert into public.position_title (school_id, name, access_type, scope_level) values (v_a, 'QA University Facilities Manager', 'facilities_head', 'university') returning id into v_t;
   insert into public.staff_position (school_id, staff_id, title_id, starts_on) values (v_a, s_uni, v_t, current_date - 1);
@@ -69,8 +69,8 @@ begin
   perform public.opsg_unit_staff_end(v_row, true);
   if public.opsg_university_overview() is not null then raise exception 'FAIL a warden sees the university roll-up'; end if;
   reset role;
-  if exists (select 1 from public.ops_unit_staff where id = v_row) then raise exception 'FAIL row not removed'; end if;
-  if (select count(*) from public.ops_audit where school_id = v_a and action like 'unit_staff_%by_unit_head') <> 3 then raise exception 'FAIL unit head changes not audited'; end if;
+  if exists (select 1 from ops.ops_unit_staff where id = v_row) then raise exception 'FAIL row not removed'; end if;
+  if (select count(*) from ops.ops_audit where school_id = v_a and action like 'unit_staff_%by_unit_head') <> 3 then raise exception 'FAIL unit head changes not audited'; end if;
 
   ---------------------------------------------------------------- helper X (not in charge) cannot assign
   perform pg_temp.act_as(u_x, 'qa-opsg-x@example.com', v_slug); set local role authenticated;
@@ -83,7 +83,7 @@ begin
   perform public.opsg_unit_staff_set(h2, s_x, 'head');
   perform public.opsg_unit_staff_end(v_co_row, true);
   reset role;
-  if exists (select 1 from public.ops_unit_staff where id = v_co_row) then raise exception 'FAIL chief warden could not remove'; end if;
+  if exists (select 1 from ops.ops_unit_staff where id = v_co_row) then raise exception 'FAIL chief warden could not remove'; end if;
 
   ---------------------------------------------------------------- university-level facilities head: both campuses, facilities + assets only
   perform pg_temp.act_as(u_uni, 'qa-opsg-uf@example.com', v_slug); set local role authenticated;
