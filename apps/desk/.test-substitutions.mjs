@@ -24,13 +24,13 @@ try {
   const { data: secs } = await admin.from("section").select("id").eq("school_id", SCHOOL).order("id").limit(1);
   const { data: subj } = await admin.from("subject").select("id").eq("school_id", SCHOOL).order("id").limit(1).single();
   for (const n of [1, 2]) {
-    const { data: ex } = await admin.from("timetable_period").select("id").eq("school_id", SCHOOL).eq("period_no", n).maybeSingle();
-    if (!ex) { const { data: p } = await admin.from("timetable_period").insert({ school_id: SCHOOL, period_no: n, label: `Period ${n}`, start_time: n === 1 ? "08:00" : "08:45", end_time: n === 1 ? "08:40" : "09:25", is_break: false }).select("id").single(); made.periods.push(p.id); }
+    const { data: ex } = await admin.schema("acad").from("timetable_period").select("id").eq("school_id", SCHOOL).eq("period_no", n).maybeSingle();
+    if (!ex) { const { data: p } = await admin.schema("acad").from("timetable_period").insert({ school_id: SCHOOL, period_no: n, label: `Period ${n}`, start_time: n === 1 ? "08:00" : "08:45", end_time: n === 1 ? "08:40" : "09:25", is_break: false }).select("id").single(); made.periods.push(p.id); }
   }
   const { data: away } = await admin.from("staff").insert({ school_id: SCHOOL, full_name: `QA Away Teacher ${stamp}`, role: "subject_teacher" }).select("id").single();
   made.staff.push(away.id);
   for (const n of [1, 2]) {
-    const { data: sl } = await admin.from("timetable_slot").insert({ school_id: SCHOOL, academic_year_id: year.id, section_id: secs[0].id, day_of_week: dow(today), period_no: n, subject_id: subj.id, staff_id: away.id }).select("id").single();
+    const { data: sl } = await admin.schema("acad").from("timetable_slot").insert({ school_id: SCHOOL, academic_year_id: year.id, section_id: secs[0].id, day_of_week: dow(today), period_no: n, subject_id: subj.id, staff_id: away.id }).select("id").single();
     made.slots.push(sl.id);
   }
   await admin.from("staff_attendance").insert({ school_id: SCHOOL, staff_id: away.id, on_date: today, status: "absent" });
@@ -57,23 +57,23 @@ try {
   await p.getByRole("button", { name: "Assign" }).click();
   await p.getByText(`Taken by ${pickName}`).waitFor({ timeout: 20000 });
   check(true, "a substitute is assigned");
-  const { data: sub } = await admin.from("substitution").select("substitute_staff_id").eq("slot_id", made.slots[0]).single();
-  const { data: note } = await admin.from("notification").select("id").eq("staff_id", sub.substitute_staff_id).eq("event_key", "substitution").limit(1);
+  const { data: sub } = await admin.schema("acad").from("substitution").select("substitute_staff_id").eq("slot_id", made.slots[0]).single();
+  const { data: note } = await admin.schema("comms").from("notification").select("id").eq("staff_id", sub.substitute_staff_id).eq("event_key", "substitution").limit(1);
   check((note ?? []).length === 1, "the substitute is told");
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
   if (made.slots.length) {
-    const { data: subs } = await admin.from("substitution").select("id").in("slot_id", made.slots);
-    for (const s of subs ?? []) await admin.from("notification").delete().eq("event_key", "substitution").like("dedupe_key", `substitution:${s.id}:%`);
-    await admin.from("substitution").delete().in("slot_id", made.slots);
-    await admin.from("timetable_slot").delete().in("id", made.slots);
+    const { data: subs } = await admin.schema("acad").from("substitution").select("id").in("slot_id", made.slots);
+    for (const s of subs ?? []) await admin.schema("comms").from("notification").delete().eq("event_key", "substitution").like("dedupe_key", `substitution:${s.id}:%`);
+    await admin.schema("acad").from("substitution").delete().in("slot_id", made.slots);
+    await admin.schema("acad").from("timetable_slot").delete().in("id", made.slots);
   }
-  if (made.periods.length) await admin.from("timetable_period").delete().in("id", made.periods);
+  if (made.periods.length) await admin.schema("acad").from("timetable_period").delete().in("id", made.periods);
   await admin.from("staff_attendance").delete().in("staff_id", made.staff);
   if (made.user) { await admin.from("profile").delete().eq("id", made.user); await admin.auth.admin.deleteUser(made.user); }
   for (const s of made.staff) await admin.from("staff").delete().eq("id", s);
-  const { count } = await admin.from("timetable_slot").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL);
+  const { count } = await admin.schema("acad").from("timetable_slot").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL);
   console.log("restored: Greenfield lessons", count);
   await b.close();
   console.log(failures ? `${failures} FAILED` : "ALL PASSED");

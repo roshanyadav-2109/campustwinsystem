@@ -71,9 +71,9 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
-  await admin.from("attendance_record").delete().eq("school_id", S).eq("period", 9);
-  await admin.from("attendance_condonation").delete().eq("school_id", S).like("reason", "QA%");
-  await admin.from("relaxation_request").delete().eq("school_id", S).like("reason", "QA%");
+  await admin.schema("acad").from("attendance_record").delete().eq("school_id", S).eq("period", 9);
+  await admin.schema("acad").from("attendance_condonation").delete().eq("school_id", S).like("reason", "QA%");
+  await admin.schema("acad").from("relaxation_request").delete().eq("school_id", S).like("reason", "QA%");
   if (made.semester) await admin.from("semester").update({ ends_on: made.semester.ends_on }).eq("id", made.semester.id);
   if (made.chain) await admin.from("school").update({ relax_chain: made.chain }).eq("id", S);
   if (made.puser) { await admin.from("profile").delete().eq("id", made.puser); await admin.auth.admin.deleteUser(made.puser); }

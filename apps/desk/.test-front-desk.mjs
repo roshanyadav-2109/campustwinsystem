@@ -44,7 +44,7 @@ try {
   await op.getByText("Signed in.").waitFor({ timeout: 20000 });
   await op.locator("li", { hasText: `QA Visitor ${stamp}` }).getByRole("button", { name: "Sign out" }).click();
   await op.getByText("Signed out.").waitFor({ timeout: 20000 });
-  const { data: vis } = await admin.from("visitor").select("out_at").eq("name", `QA Visitor ${stamp}`).single();
+  const { data: vis } = await admin.schema("ops").from("visitor").select("out_at").eq("name", `QA Visitor ${stamp}`).single();
   check(!!vis?.out_at, "a visitor signed in and out");
 
   // 2. the parent asks for an early pick-up
@@ -64,7 +64,7 @@ try {
   await op.getByText("Approved. The parents are told.").waitFor({ timeout: 20000 });
   await op.locator("li", { hasText: `QA dentist ${stamp}` }).getByRole("button", { name: "Left now" }).click();
   await op.getByText("Recorded. The parents are told.").waitFor({ timeout: 20000 });
-  const { count: told } = await admin.from("notification").select("id", { count: "exact", head: true }).eq("guardian_id", gs.guardian_id).eq("event_key", "gate_pass");
+  const { count: told } = await admin.schema("comms").from("notification").select("id", { count: "exact", head: true }).eq("guardian_id", gs.guardian_id).eq("event_key", "gate_pass");
   check(told >= 2, `the parent was told about the approval and the exit (${told})`);
 
   // 4. health room
@@ -79,11 +79,11 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
-  await admin.from("visitor").delete().eq("school_id", SCHOOL).like("name", "QA Visitor%");
+  await admin.schema("ops").from("visitor").delete().eq("school_id", SCHOOL).like("name", "QA Visitor%");
   if (made.kid) {
-    await admin.from("gate_pass").delete().eq("student_id", made.kid).like("reason", "QA dentist%");
+    await admin.schema("ops").from("gate_pass").delete().eq("student_id", made.kid).like("reason", "QA dentist%");
     await admin.from("health_visit").delete().eq("student_id", made.kid).like("complaint", "QA stomach%");
-    await admin.from("notification").delete().eq("student_id", made.kid).in("event_key", ["gate_pass", "health_visit"]);
+    await admin.schema("comms").from("notification").delete().eq("student_id", made.kid).in("event_key", ["gate_pass", "health_visit"]);
   }
   for (const u of made.users) { await admin.from("profile").delete().eq("id", u); await admin.auth.admin.deleteUser(u); }
   if (made.staff) await admin.from("staff").delete().eq("id", made.staff);

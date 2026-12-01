@@ -31,8 +31,8 @@ Deno.serve(async (req) => {
   for (const sid of studentIds) {
     const [{ data: student }, { data: marks }, { data: att }] = await Promise.all([
       admin.from("student").select("full_name, admission_no, guardian_student(guardian:guardian_id(full_name, email))").eq("id", sid).single(),
-      admin.from("v_mark_detail").select("subject_name, assessment_name, percent, band").eq("student_id", sid).eq("academic_year_id", yearId).gte("assessed_on", start).lte("assessed_on", end),
-      admin.from("attendance_record").select("status").eq("student_id", sid).is("period", null).gte("on_date", start).lte("on_date", end),
+      admin.schema("exam").from("v_mark_detail").select("subject_name, assessment_name, percent, band").eq("student_id", sid).eq("academic_year_id", yearId).gte("assessed_on", start).lte("assessed_on", end),
+      admin.schema("acad").from("attendance_record").select("status").eq("student_id", sid).is("period", null).gte("on_date", start).lte("on_date", end),
     ]);
     if (!student) continue;
 
@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     const path = `${sid}/${month}.html`;
     await admin.storage.from("reports").upload(path, new Blob([html], { type: "text/html" }), { upsert: true, contentType: "text/html" });
 
-    await admin.from("monthly_report").upsert({
+    await admin.schema("exam").from("monthly_report").upsert({
       student_id: sid, section_id: sectionId ?? null, academic_year_id: yearId, month: start,
       summary: { attPct, present, total, marks }, pdf_path: path, generated_at: new Date().toISOString(),
     }, { onConflict: "student_id,month" });

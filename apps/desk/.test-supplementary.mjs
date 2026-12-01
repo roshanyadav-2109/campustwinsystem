@@ -28,10 +28,10 @@ async function login(email, profile) {
 const b = await chromium.launch({ executablePath: process.env.LOCALAPPDATA + "/ms-playwright/chromium-1243/chrome-win64/chrome.exe" });
 const errors = [];
 try {
-  const { count: before } = await admin.from("semester_result").select("id", { count: "exact", head: true }).eq("school_id", S);
+  const { count: before } = await admin.schema("exam").from("semester_result").select("id", { count: "exact", head: true }).eq("school_id", S);
   if (before) throw new Error("Meridian already has published results; refusing to touch them");
   const { data: sem } = await admin.from("semester").select("id").eq("school_id", S).eq("kind", "odd").order("starts_on", { ascending: false }).limit(1).single(); made.sem = sem.id;
-  const { data: regs } = await admin.from("course_registration").select("student_id").eq("semester_id", sem.id).limit(2000);
+  const { data: regs } = await admin.schema("acad").from("course_registration").select("student_id").eq("semester_id", sem.id).limit(2000);
   const { data: ens } = await admin.from("student_enrollment").select("section_id").in("student_id", [...new Set(regs.map((r) => r.student_id))].slice(0, 400)).eq("status", "active");
   const count = {}; for (const e of ens) count[e.section_id] = (count[e.section_id] ?? 0) + 1;
   const sectionId = Number(Object.entries(count).sort((a, b) => b[1] - a[1])[0][0]);
@@ -57,8 +57,9 @@ try {
   check(true, "the exam cell created a supplementary exam");
   await p.getByRole("button", { name: "Register all backlogs" }).click();
   await p.getByText(/(\d+ backlog courses registered|No new backlogs)/).waitFor({ timeout: 60000 }).catch(async () => { console.log("DEBUG", await p.locator("[role=alert],[role=status]").allInnerTexts()); throw new Error("no registration message"); }); await settle(p);
-  const { data: sess } = await admin.from("exam_session").select("id").eq("school_id", S).eq("name", `QA Supplementary ${stamp}`).single(); made.session = sess.id;
-  const { data: sr } = await admin.from("supp_registration").select("id, student_id, invoice_id, course_id, course:course_id(code)").eq("session_id", sess.id).order("id").limit(1).single();
+  const { data: sess } = await admin.schema("exam").from("exam_session").select("id").eq("school_id", S).eq("name", `QA Supplementary ${stamp}`).single(); made.session = sess.id;
+  const { data: sr } = await admin.schema("exam").from("supp_registration").select("id, student_id, invoice_id, course_id").eq("session_id", sess.id).order("id").limit(1).single();
+  if (sr) sr.course = (await admin.schema("acad").from("course").select("code").eq("id", sr.course_id).single()).data;
   check(!!sr && !!sr.invoice_id, "backlogs registered, with a fee invoice");
 
   const { data: stu } = await admin.from("student").select("full_name").eq("id", sr.student_id).single();
@@ -68,7 +69,7 @@ try {
   await p.getByText(/^Saved \d+\.$/).waitFor({ timeout: 60000 }); await settle(p);
   await p.getByRole("button", { name: "Publish results" }).click();
   await p.getByText(/^Published \d+ results\.$/).waitFor({ timeout: 60000 });
-  const { data: res } = await admin.from("course_result").select("attempt, passed").eq("student_id", sr.student_id).eq("semester_id", sem.id).gt("attempt", 1);
+  const { data: res } = await admin.schema("exam").from("course_result").select("attempt, passed").eq("student_id", sr.student_id).eq("semester_id", sem.id).gt("attempt", 1);
   check((res ?? []).some((r) => r.passed && r.attempt === 2), "the re-take was published as attempt 2, passed");
 
   const sl = await login(`qa-supp-s-${stamp}@example.com`, { role: "student", full_name: stu.full_name, school_id: S, student_id: sr.student_id });
@@ -77,7 +78,7 @@ try {
   await sp.goto(`${HOST}/dashboard/results`, { waitUntil: "load", timeout: 90000 }); await settle(sp);
   check(await sp.getByText(/attempt 2, passed with/).count() >= 1, "the student sees the re-take passed");
   // a second student, still waiting for their re-take, sees what they applied for
-  const { data: sr2 } = await admin.from("supp_registration").select("student_id").eq("session_id", sess.id).eq("status", "registered").neq("student_id", sr.student_id).limit(1).maybeSingle();
+  const { data: sr2 } = await admin.schema("exam").from("supp_registration").select("student_id").eq("session_id", sess.id).eq("status", "registered").neq("student_id", sr.student_id).limit(1).maybeSingle();
   if (sr2) {
     const { data: stu2 } = await admin.from("student").select("full_name").eq("id", sr2.student_id).single();
     const s2 = await login(`qa-supp-s2-${stamp}@example.com`, { role: "student", full_name: stu2.full_name, school_id: S, student_id: sr2.student_id });
@@ -90,15 +91,15 @@ try {
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
   if (made.session) {
-    const { data: inv } = await admin.from("supp_registration").select("invoice_id").eq("session_id", made.session);
-    await admin.from("supp_registration").delete().eq("session_id", made.session);
+    const { data: inv } = await admin.schema("exam").from("supp_registration").select("invoice_id").eq("session_id", made.session);
+    await admin.schema("exam").from("supp_registration").delete().eq("session_id", made.session);
     const ids = [...new Set((inv ?? []).map((x) => x.invoice_id).filter(Boolean))];
-    if (ids.length) await admin.from("fee_invoice").delete().in("id", ids);
-    await admin.from("fee_invoice").delete().eq("school_id", S).like("title", `Supplementary exam fee: QA Supplementary ${stamp}%`);
-    await admin.from("exam_admit_card").delete().eq("session_id", made.session);
-    await admin.from("exam_session").delete().eq("id", made.session);
+    if (ids.length) await admin.schema("fees").from("fee_invoice").delete().in("id", ids);
+    await admin.schema("fees").from("fee_invoice").delete().eq("school_id", S).like("title", `Supplementary exam fee: QA Supplementary ${stamp}%`);
+    await admin.schema("exam").from("exam_admit_card").delete().eq("session_id", made.session);
+    await admin.schema("exam").from("exam_session").delete().eq("id", made.session);
   }
-  if (made.sem) { await admin.from("semester_result").delete().eq("semester_id", made.sem); await admin.from("course_result").delete().eq("semester_id", made.sem); }
+  if (made.sem) { await admin.schema("exam").from("semester_result").delete().eq("semester_id", made.sem); await admin.schema("exam").from("course_result").delete().eq("semester_id", made.sem); }
   for (const u of made.users) { await admin.from("profile").delete().eq("id", u); await admin.auth.admin.deleteUser(u); }
   for (const s of made.staff) { await admin.from("staff_position").delete().eq("staff_id", s); await admin.from("staff").delete().eq("id", s); }
   await b.close();

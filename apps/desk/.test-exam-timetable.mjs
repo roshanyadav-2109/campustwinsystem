@@ -62,8 +62,8 @@ try {
   await p.getByLabel("Starts").fill("13:00"); await p.getByLabel("Ends").fill("15:00");
   await p.getByRole("button", { name: "Add paper" }).click();
   await p.getByRole("cell", { name: opts[2], exact: true }).waitFor({ timeout: 20000 });
-  const { data: sess } = await admin.from("exam_session").select("id").eq("school_id", SCHOOL).eq("name", NAME).single();
-  const { count: cols } = await admin.from("assessment").select("id", { count: "exact", head: true }).in("exam_paper_id", (await admin.from("exam_paper").select("id").eq("session_id", sess.id)).data.map((x) => x.id));
+  const { data: sess } = await admin.schema("exam").from("exam_session").select("id").eq("school_id", SCHOOL).eq("name", NAME).single();
+  const { count: cols } = await admin.schema("exam").from("assessment").select("id", { count: "exact", head: true }).in("exam_paper_id", (await admin.schema("exam").from("exam_paper").select("id").eq("session_id", sess.id)).data.map((x) => x.id));
   check(cols === 4, `marks columns created in both sections (${cols})`);
 
   await p.getByRole("button", { name: "Publish" }).click();
@@ -82,7 +82,7 @@ try {
   check(await pp.getByText(NAME, { exact: false }).count() >= 1 && await pp.getByRole("cell", { name: opts[1], exact: true }).count() >= 1, "the parent sees the date sheet");
   const [pdl] = await Promise.all([pp.waitForEvent("download", { timeout: 30000 }), pp.getByRole("button", { name: "Download admit card" }).first().click()]);
   check((await pdl.suggestedFilename()).includes("Admit card"), "the parent downloads the admit card");
-  const { data: ac } = await admin.from("exam_admit_card").select("verify_token").eq("session_id", sess.id).eq("student_id", gs.student_id).single();
+  const { data: ac } = await admin.schema("exam").from("exam_admit_card").select("verify_token").eq("session_id", sess.id).eq("student_id", gs.student_id).single();
   const html = await (await fetch(`https://verify.campustwin.org/verify/${ac.verify_token}`)).text();
   check(html.includes("Valid admit card"), "the QR check says the admit card is valid");
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
@@ -90,16 +90,16 @@ try {
   failures++; console.log("FAIL", e.message ?? e);
   if (page) console.log("ALERTS:", JSON.stringify(await page.locator("[role=alert]").allInnerTexts().catch(() => [])));
 } finally {
-  const { data: ss } = await admin.from("exam_session").select("id").eq("school_id", SCHOOL).like("name", "QA Exam%");
+  const { data: ss } = await admin.schema("exam").from("exam_session").select("id").eq("school_id", SCHOOL).like("name", "QA Exam%");
   for (const s of ss ?? []) {
-    const { data: ps } = await admin.from("exam_paper").select("id").eq("session_id", s.id);
-    for (const x of ps ?? []) await admin.from("exam_paper").delete().eq("id", x.id);
-    await admin.from("exam_session").delete().eq("id", s.id);
+    const { data: ps } = await admin.schema("exam").from("exam_paper").select("id").eq("session_id", s.id);
+    for (const x of ps ?? []) await admin.schema("exam").from("exam_paper").delete().eq("id", x.id);
+    await admin.schema("exam").from("exam_session").delete().eq("id", s.id);
   }
   for (const u of made.users) { await admin.from("profile").delete().eq("id", u); await admin.auth.admin.deleteUser(u); }
   if (made.staff) { const { error } = await admin.from("staff").delete().eq("id", made.staff); if (error) console.log("cleanup staff:", error.message); }
-  const { count } = await admin.from("exam_session").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL);
-  const { count: left } = await admin.from("assessment").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL).not("exam_paper_id", "is", null);
+  const { count } = await admin.schema("exam").from("exam_session").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL);
+  const { count: left } = await admin.schema("exam").from("assessment").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL).not("exam_paper_id", "is", null);
   console.log("restored: Greenfield exams", count, "exam marks columns", left);
   await b.close();
   console.log(failures ? `${failures} FAILED` : "ALL PASSED");

@@ -32,8 +32,8 @@ try {
 
   const { data: sem } = await admin.from("semester").select("id").eq("school_id", S).eq("is_current", true).single();
   const { data: yr } = await admin.from("academic_year").select("id").eq("school_id", S).eq("is_current", true).single();
-  const { data: t } = await admin.from("assessment_type").select("id").eq("school_id", S).eq("code", "annual").single();
-  const { data: ses } = await admin.from("exam_session").insert({ school_id: S, academic_year_id: yr.id, name: `QA Supp B ${stamp}`, term: 1, assessment_type_id: t.id, kind: "supplementary", for_semester_id: sem.id }).select("id").single(); made.session = ses.id;
+  const { data: t } = await admin.schema("exam").from("assessment_type").select("id").eq("school_id", S).eq("code", "annual").single();
+  const { data: ses } = await admin.schema("exam").from("exam_session").insert({ school_id: S, academic_year_id: yr.id, name: `QA Supp B ${stamp}`, term: 1, assessment_type_id: t.id, kind: "supplementary", for_semester_id: sem.id }).select("id").single(); made.session = ses.id;
   await p.goto(`${HOST}/dashboard/exam-timetable?session=${ses.id}`, { waitUntil: "load", timeout: 90000 }); await settle(p);
   const tab = p.getByRole("tab", { name: /^By course/ });
   if (!(await tab.count())) await p.getByText(`QA Supp B ${stamp}`).first().click().catch(() => {});
@@ -42,7 +42,7 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
-  if (made.session) await admin.from("exam_session").delete().eq("id", made.session);
+  if (made.session) await admin.schema("exam").from("exam_session").delete().eq("id", made.session);
   for (const u of made.users) { await admin.from("profile").delete().eq("id", u); await admin.auth.admin.deleteUser(u); }
   for (const s of made.staff) await admin.from("staff").delete().eq("id", s);
   await b.close();

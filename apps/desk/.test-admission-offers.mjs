@@ -18,8 +18,8 @@ const errors = [];
 try {
   const { data: sc } = await admin.from("school").select("application_fee, offer_days, auto_waitlist").eq("id", S).single(); made.school = sc;
   await admin.from("school").update({ application_fee: 300 }).eq("id", S);
-  const { data: gw } = await admin.from("payment_gateway").select("id").eq("school_id", S).eq("active", true).maybeSingle();
-  if (!gw) { const { data: g } = await admin.from("payment_gateway").insert({ school_id: S, provider: "test", label: "QA test", mode: "test", active: true }).select("id").single(); made.gateway = g.id; }
+  const { data: gw } = await admin.schema("fees").from("payment_gateway").select("id").eq("school_id", S).eq("active", true).maybeSingle();
+  if (!gw) { const { data: g } = await admin.schema("fees").from("payment_gateway").insert({ school_id: S, provider: "test", label: "QA test", mode: "test", active: true }).select("id").single(); made.gateway = g.id; }
   const { data: yr } = await admin.from("academic_year").select("id").eq("school_id", S).eq("is_current", true).single();
   const { data: cls } = await admin.from("class").select("id").eq("school_id", S).order("level").limit(1).single();
   const { data: enq } = await admin.from("admission_enquiry").insert({ school_id: S, child_name: `QA Offer ${stamp}`, class_id: cls.id, guardian_name: "QA Parent", phone: "9000012345",
@@ -59,18 +59,18 @@ try {
   check(await fam.getByText("Paid. Thank you.").count() === 1, "the application fee is paid on the test gateway");
   const { data: e2 } = await admin.from("admission_enquiry").select("status, app_fee_paid_on, app_fee_ref").eq("id", enq.id).single();
   check(e2.status === "accepted" && !!e2.app_fee_paid_on && /^TEST/.test(e2.app_fee_ref ?? ""), "the office sees the seat accepted and the fee paid");
-  const { count: msgs } = await admin.from("notification").select("id", { count: "exact", head: true }).eq("enquiry_id", enq.id);
+  const { count: msgs } = await admin.schema("comms").from("notification").select("id", { count: "exact", head: true }).eq("enquiry_id", enq.id);
   check((msgs ?? 0) >= 2, `the family was messaged at each step (${msgs})`);
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
   if (made.enquiry) {
-    const { data: orders } = await admin.from("payment_order").select("id").eq("enquiry_id", made.enquiry);
-    for (const o of orders ?? []) { await admin.from("payment_event").delete().eq("order_id", o.id); await admin.from("payment_order").delete().eq("id", o.id); }
+    const { data: orders } = await admin.schema("fees").from("payment_order").select("id").eq("enquiry_id", made.enquiry);
+    for (const o of orders ?? []) { await admin.schema("fees").from("payment_event").delete().eq("order_id", o.id); await admin.schema("fees").from("payment_order").delete().eq("id", o.id); }
     await admin.from("admission_enquiry").delete().eq("id", made.enquiry);
   }
   if (made.school) await admin.from("school").update(made.school).eq("id", S);
-  if (made.gateway) await admin.from("payment_gateway").delete().eq("id", made.gateway);
+  if (made.gateway) await admin.schema("fees").from("payment_gateway").delete().eq("id", made.gateway);
   for (const u of made.users) { await admin.from("profile").delete().eq("id", u); await admin.auth.admin.deleteUser(u); }
   for (const s of made.staff) { await admin.from("person_membership").delete().eq("staff_id", s); const { error } = await admin.from("staff").delete().eq("id", s); if (error) console.log("cleanup: staff", error.message); }
   await b.close();

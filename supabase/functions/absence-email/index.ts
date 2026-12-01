@@ -17,9 +17,12 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
+  // attendance_record lives in the acad schema (0530); pupils and guardians stay
+  // in public, so they are read in a second query and joined here.
   let q = admin
+    .schema("acad")
     .from("attendance_record")
-    .select("student_id, status, student:student_id(full_name, guardian_student(guardian:guardian_id(full_name, email)))")
+    .select("student_id, status")
     .eq("on_date", date)
     .is("period", null)
     .eq("status", "absent");
@@ -28,9 +31,21 @@ Deno.serve(async (req) => {
   const { data, error } = await q;
   if (error) return json({ error: error.message }, 500);
 
+  type Student = { id: number; full_name: string; guardian_student: { guardian: { full_name: string; email: string | null } }[] };
+  const ids = [...new Set((data ?? []).map((r) => r.student_id))];
+  const students = new Map<number, Student>();
+  if (ids.length) {
+    const { data: rows, error: sErr } = await admin
+      .from("student")
+      .select("id, full_name, guardian_student(guardian:guardian_id(full_name, email))")
+      .in("id", ids);
+    if (sErr) return json({ error: sErr.message }, 500);
+    for (const r of (rows ?? []) as unknown as Student[]) students.set(r.id, r);
+  }
+
   let sent = 0, skipped = 0;
   for (const rec of data ?? []) {
-    const student = rec.student as { full_name: string; guardian_student: { guardian: { full_name: string; email: string | null } }[] };
+    const student = students.get(rec.student_id);
     for (const gs of student?.guardian_student ?? []) {
       const email = gs.guardian?.email;
       if (!email) { skipped++; continue; }

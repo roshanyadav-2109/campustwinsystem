@@ -51,14 +51,14 @@ try {
 
   // 2. gate scan
   const { data: card } = await admin.from("id_card").select("verify_token, student_id").eq("school_id", SCHOOL).eq("status", "active").limit(1).single();
-  const { data: prev } = await admin.from("attendance_record").select("*").eq("student_id", card.student_id).eq("on_date", today).is("period", null).maybeSingle();
+  const { data: prev } = await admin.schema("acad").from("attendance_record").select("*").eq("student_id", card.student_id).eq("on_date", today).is("period", null).maybeSingle();
   made.attendance = { student: card.student_id, prev };
-  if (prev) await admin.from("attendance_record").delete().eq("id", prev.id);
+  if (prev) await admin.schema("acad").from("attendance_record").delete().eq("id", prev.id);
   await p.goto(`${HOST}/dashboard/gate-scan`, { waitUntil: "networkidle" });
   await p.getByLabel("Card code").fill(`https://verify.campustwin.org/verify/${card.verify_token}`);
   await p.getByRole("button", { name: "Mark" }).click();
   await p.getByText("1 marked", { exact: true }).waitFor({ timeout: 20000 });
-  const { data: recs, error: recErr } = await admin.from("attendance_record").select("status").eq("student_id", card.student_id).eq("on_date", today).is("period", null);
+  const { data: recs, error: recErr } = await admin.schema("acad").from("attendance_record").select("status").eq("student_id", card.student_id).eq("on_date", today).is("period", null);
   check(recs?.length === 1 && recs[0].status === "present", `scanning the card marks the student present${recErr ? " (" + recErr.message + ")" : ` (${JSON.stringify(recs)})`}`);
   await p.getByLabel("Card code").fill(card.verify_token);
   await p.getByRole("button", { name: "Mark" }).click();
@@ -73,9 +73,9 @@ try {
 finally {
   await admin.from("staff_attendance").delete().eq("school_id", SCHOOL).eq("on_date", today);
   if (made.attendance) {
-    await admin.from("attendance_record").delete().eq("student_id", made.attendance.student).eq("on_date", today).is("period", null);
-    await admin.from("notification_outbox").delete().eq("school_id", SCHOOL).in("event_key", ["absence", "attendance_corrected"]).is("processed_at", null);
-    if (made.attendance.prev) { const { id, ...r } = made.attendance.prev; await admin.from("attendance_record").insert(r); }
+    await admin.schema("acad").from("attendance_record").delete().eq("student_id", made.attendance.student).eq("on_date", today).is("period", null);
+    await admin.schema("comms").from("notification_outbox").delete().eq("school_id", SCHOOL).in("event_key", ["absence", "attendance_corrected"]).is("processed_at", null);
+    if (made.attendance.prev) { const { id, ...r } = made.attendance.prev; await admin.schema("acad").from("attendance_record").insert(r); }
   }
   if (made.user) { await admin.from("profile").delete().eq("id", made.user); await admin.auth.admin.deleteUser(made.user); }
   if (made.staff) await admin.from("staff").delete().eq("id", made.staff);

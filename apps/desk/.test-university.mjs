@@ -35,10 +35,10 @@ try {
   let kid = null;
   for (const c of cands ?? []) {
     if (!c.guardian_student?.length) continue;
-    const { count } = await admin.from("fee_invoice").select("id", { count: "exact", head: true }).eq("student_id", c.id).in("status", ["due", "part"]);
+    const { count } = await admin.schema("fees").from("fee_invoice").select("id", { count: "exact", head: true }).eq("student_id", c.id).in("status", ["due", "part"]);
     if (count) continue;
-    const { count: books } = await admin.from("library_issue").select("id", { count: "exact", head: true }).eq("student_id", c.id).is("returned_on", null);
-    const { count: beds } = await admin.from("hostel_allocation").select("id", { count: "exact", head: true }).eq("student_id", c.id).or(`to_date.is.null,to_date.gte.${new Date().toISOString().slice(0, 10)}`);
+    const { count: books } = await admin.schema("ops").from("library_issue").select("id", { count: "exact", head: true }).eq("student_id", c.id).is("returned_on", null);
+    const { count: beds } = await admin.schema("ops").from("hostel_allocation").select("id", { count: "exact", head: true }).eq("student_id", c.id).or(`to_date.is.null,to_date.gte.${new Date().toISOString().slice(0, 10)}`);
     const { data: pe } = await admin.from("student_enrollment").select("section:section_id(class:class_id(programme_id))").eq("student_id", c.id).eq("status", "active").limit(1).maybeSingle();
     if (!books && !beds && pe?.section?.class?.programme_id) { kid = c; break; }
   }

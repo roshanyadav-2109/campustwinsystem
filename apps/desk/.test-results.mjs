@@ -26,11 +26,11 @@ async function login(email, profile) {
 const b = await chromium.launch({ executablePath: process.env.LOCALAPPDATA + "/ms-playwright/chromium-1243/chrome-win64/chrome.exe" });
 const errors = [];
 try {
-  const { count: before } = await admin.from("semester_result").select("id", { count: "exact", head: true }).eq("school_id", S);
+  const { count: before } = await admin.schema("exam").from("semester_result").select("id", { count: "exact", head: true }).eq("school_id", S);
   if (before) throw new Error("Meridian already has published results; refusing to touch them");
   const { data: sem } = await admin.from("semester").select("id").eq("school_id", S).eq("kind", "odd").order("starts_on", { ascending: false }).limit(1).single(); made.sem = sem.id;
   // a registered student with an active enrolment
-  const { data: regs } = await admin.from("course_registration").select("student_id").eq("semester_id", sem.id).limit(200);
+  const { data: regs } = await admin.schema("acad").from("course_registration").select("student_id").eq("semester_id", sem.id).limit(200);
   const { data: ens } = await admin.from("student_enrollment").select("student_id, section_id, student:student_id(full_name)").in("student_id", [...new Set(regs.map((r) => r.student_id))]).eq("status", "active").limit(1);
   const en = ens[0]; const reg = { student_id: en.student_id };
   const email = `qa-res-${stamp}@example.com`;
@@ -54,7 +54,7 @@ try {
   check(await op.getByRole("cell", { name: en.student.full_name, exact: true }).count() === 1, "the section's students are previewed");
   await op.getByRole("button", { name: "Publish results" }).click();
   await op.getByText(/Results published for \d+ students\./).waitFor({ timeout: 60000 }).catch(async () => { console.log("DEBUG", await op.locator("[role=alert],[role=status]").allInnerTexts(), (await op.locator("main").innerText()).slice(0, 400)); throw new Error("no publish confirmation"); });
-  const { data: sr } = await admin.from("semester_result").select("sgpa, cgpa, verify_token").eq("semester_id", sem.id).eq("student_id", reg.student_id).single();
+  const { data: sr } = await admin.schema("exam").from("semester_result").select("sgpa, cgpa, verify_token").eq("semester_id", sem.id).eq("student_id", reg.student_id).single();
   check(sr && sr.sgpa != null && Number(sr.sgpa) === Number(sr.cgpa), `published with SGPA ${sr?.sgpa} (= CGPA after one semester)`);
   // the table refreshes after publishing (slow on the live site); the download button waits for it
   await op.getByText(/^SGPA [\d.]+ · CGPA/).first().waitFor({ timeout: 90000 });
@@ -75,7 +75,7 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
-  if (made.sem) { await admin.from("semester_result").delete().eq("semester_id", made.sem); await admin.from("course_result").delete().eq("semester_id", made.sem); }
+  if (made.sem) { await admin.schema("exam").from("semester_result").delete().eq("semester_id", made.sem); await admin.schema("exam").from("course_result").delete().eq("semester_id", made.sem); }
   for (const u of made.users) { await admin.from("profile").delete().eq("id", u); await admin.auth.admin.deleteUser(u); }
   for (const s of made.staff) { await admin.from("staff_position").delete().eq("staff_id", s); await admin.from("staff").delete().eq("id", s); }
   await b.close();

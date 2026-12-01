@@ -64,7 +64,7 @@ try {
   await p.getByLabel("Item", { exact: true }).selectOption({ label: `QA Chalk ${stamp}` });
   await p.getByLabel("What").selectOption("issued"); await p.getByLabel("How many").fill("6"); await p.getByLabel("To / from").fill("VI-A");
   await p.getByRole("button", { name: "Save" }).click(); await p.waitForTimeout(2500);
-  const { data: item } = await admin.from("inventory_item").select("stock").eq("school_id", SCHOOL).eq("name", `QA Chalk ${stamp}`).single();
+  const { data: item } = await admin.schema("ops").from("inventory_item").select("stock").eq("school_id", SCHOOL).eq("name", `QA Chalk ${stamp}`).single();
   check(Number(item.stock) === 4, `stock follows the movements (${item.stock})`);
   check(await p.getByText("Running low:", { exact: false }).count() === 1, "running low is shown");
   await p.getByLabel("Item", { exact: true }).selectOption({ label: `QA Chalk ${stamp}` });
@@ -75,14 +75,14 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
-  const { data: hs } = await admin.from("hostel").select("id").eq("school_id", SCHOOL).like("name", "QA House%");
+  const { data: hs } = await admin.schema("ops").from("hostel").select("id").eq("school_id", SCHOOL).like("name", "QA House%");
   for (const h of hs ?? []) {
-    const { data: rs } = await admin.from("hostel_room").select("id").eq("hostel_id", h.id);
-    for (const r of rs ?? []) await admin.from("hostel_allocation").delete().eq("room_id", r.id);
-    await admin.from("hostel").delete().eq("id", h.id);
+    const { data: rs } = await admin.schema("ops").from("hostel_room").select("id").eq("hostel_id", h.id);
+    for (const r of rs ?? []) await admin.schema("ops").from("hostel_allocation").delete().eq("room_id", r.id);
+    await admin.schema("ops").from("hostel").delete().eq("id", h.id);
   }
-  const { data: its } = await admin.from("inventory_item").select("id").eq("school_id", SCHOOL).like("name", "QA Chalk%");
-  for (const i of its ?? []) { await admin.from("inventory_move").delete().eq("item_id", i.id); await admin.from("inventory_item").delete().eq("id", i.id); }
+  const { data: its } = await admin.schema("ops").from("inventory_item").select("id").eq("school_id", SCHOOL).like("name", "QA Chalk%");
+  for (const i of its ?? []) { await admin.schema("ops").from("inventory_move").delete().eq("item_id", i.id); await admin.schema("ops").from("inventory_item").delete().eq("id", i.id); }
   if (made.user) { await admin.from("profile").delete().eq("id", made.user); await admin.auth.admin.deleteUser(made.user); }
   if (made.staff) await admin.from("staff").delete().eq("id", made.staff);
   await b.close();

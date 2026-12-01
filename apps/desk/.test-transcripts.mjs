@@ -41,22 +41,22 @@ try {
 
   // a student with no result yet in the latest semester; import two courses from the university
   const { data: sem } = await admin.from("semester").select("id").eq("school_id", S).in("kind", ["odd", "even"]).order("starts_on", { ascending: false }).limit(1).single(); made.sem = sem.id;
-  const { data: crs } = await admin.from("course").select("code").eq("school_id", S).not("code", "is", null).order("id").limit(2);
+  const { data: crs } = await admin.schema("acad").from("course").select("code").eq("school_id", S).not("code", "is", null).order("id").limit(2);
   const { data: enr } = await admin.from("student_enrollment").select("student_id, student:student_id(admission_no)").eq("school_id", S).eq("status", "active").limit(200);
-  const { data: had } = await admin.from("course_result").select("student_id").eq("semester_id", sem.id);
+  const { data: had } = await admin.schema("exam").from("course_result").select("student_id").eq("semester_id", sem.id);
   const busy = new Set((had ?? []).map((x) => x.student_id));
   const kid = enr.find((e) => !busy.has(e.student_id)); made.student = kid.student_id;
   const csv = `admission_no,course_code,grade,point,passed\n${kid.student.admission_no},${crs[0].code},A,9,yes\n${kid.student.admission_no},${crs[1].code},B+,8,yes\n`;
   await p.getByLabel("University results file").setInputFiles({ name: "results.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await p.getByText(/Imported \d+ course results/).waitFor({ timeout: 90000 });
-  const { data: sr } = await admin.from("semester_result").select("sgpa, published_as").eq("semester_id", sem.id).eq("student_id", kid.student_id).maybeSingle();
+  const { data: sr } = await admin.schema("exam").from("semester_result").select("sgpa, published_as").eq("semester_id", sem.id).eq("student_id", kid.student_id).maybeSingle();
   check(sr && Number(sr.sgpa) > 8 && sr.published_as === "Imported from the university", `the university's results are imported (SGPA ${sr?.sgpa})`);
 
   await go("/dashboard/transcripts");
-  await p.getByLabel("Admission number").fill(kid.student.admission_no);
+  await p.getByLabel("Admission number", { exact: true }).fill(kid.student.admission_no);
   const [dl2] = await Promise.all([p.waitForEvent("download", { timeout: 90000 }), p.getByRole("button", { name: "Issue and download" }).click()]);
   check((await dl2.suggestedFilename()).startsWith("Transcript"), "the transcript downloads");
-  const { data: ti } = await admin.from("transcript_issue").select("id, verify_token").eq("student_id", kid.student_id).order("id", { ascending: false }).limit(1).single();
+  const { data: ti } = await admin.schema("exam").from("transcript_issue").select("id, verify_token").eq("student_id", kid.student_id).order("id", { ascending: false }).limit(1).single();
   const v1 = await ctx.newPage(); await v1.goto(`https://verify.campustwin.org/verify/${ti.verify_token}`, { waitUntil: "load", timeout: 90000 });
   check(await v1.getByText("Transcript on record").count() === 1, "the QR check finds the transcript");
   await settle(p); await p.reload({ waitUntil: "load", timeout: 90000 }); await settle(p);
@@ -68,10 +68,10 @@ try {
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
   if (made.student) {
-    await admin.from("transcript_issue").delete().eq("student_id", made.student);
-    await admin.from("course_result_revision").delete().eq("old->>student_id", String(made.student));
-    await admin.from("course_result").delete().eq("student_id", made.student).eq("semester_id", made.sem);
-    await admin.from("semester_result").delete().eq("student_id", made.student).eq("semester_id", made.sem);
+    await admin.schema("exam").from("transcript_issue").delete().eq("student_id", made.student);
+    await admin.schema("exam").from("course_result_revision").delete().eq("old->>student_id", String(made.student));
+    await admin.schema("exam").from("course_result").delete().eq("student_id", made.student).eq("semester_id", made.sem);
+    await admin.schema("exam").from("semester_result").delete().eq("student_id", made.student).eq("semester_id", made.sem);
   }
   for (const u of made.users) { await admin.from("profile").delete().eq("id", u); await admin.auth.admin.deleteUser(u); }
   for (const s of made.staff) { await admin.from("staff_position").delete().eq("staff_id", s); const { error } = await admin.from("staff").delete().eq("id", s); if (error) console.log("cleanup: staff", s, error.message); }

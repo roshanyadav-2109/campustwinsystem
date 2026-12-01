@@ -51,7 +51,7 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
-  await admin.from("course").delete().eq("school_id", 11).like("code", "QA%");
+  await admin.schema("acad").from("course").delete().eq("school_id", 11).like("code", "QA%");
   for (const u of made.users) { await admin.from("profile").delete().eq("id", u); await admin.auth.admin.deleteUser(u); }
   for (const s of made.staff) await admin.from("staff").delete().eq("id", s);
   await b.close();

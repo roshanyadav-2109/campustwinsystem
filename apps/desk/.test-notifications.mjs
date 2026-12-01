@@ -26,7 +26,7 @@ const made = { user: null, staff: null };
 const b = await chromium.launch({ executablePath: process.env.LOCALAPPDATA + "/ms-playwright/chromium-1243/chrome-win64/chrome.exe" });
 const errors = [];
 try {
-  const { count: before } = await admin.from("notification_setting").select("channel", { count: "exact", head: true }).eq("school_id", SCHOOL);
+  const { count: before } = await admin.schema("comms").from("notification_setting").select("channel", { count: "exact", head: true }).eq("school_id", SCHOOL);
   if (before) throw new Error("Greenfield already has message settings; refusing to overwrite them");
   const email = `qa-ntf-${stamp}@example.com`;
   const { data: st } = await admin.from("staff").insert({ school_id: SCHOOL, full_name: "QA Messages Office (temporary)", email, role: "office" }).select("id").single();
@@ -77,14 +77,14 @@ try {
   await p.getByLabel("Homework by SMS").check();
   await p.getByRole("button", { name: "Save choices" }).click();
   await p.getByText("Saved.").first().waitFor({ timeout: 20000 });
-  const ch = await until(async () => (await admin.from("notification_event_channel").select("enabled").eq("school_id", SCHOOL).eq("event_key", "homework").eq("channel", "sms").maybeSingle()).data);
+  const ch = await until(async () => (await admin.schema("comms").from("notification_event_channel").select("enabled").eq("school_id", SCHOOL).eq("event_key", "homework").eq("channel", "sms").maybeSingle()).data);
   check(ch?.enabled === true, "homework switched on for SMS");
   await p.getByLabel("Message", { exact: true }).selectOption("absence");
   await p.getByLabel("Text").fill("Dear parent, {student} is absent today. {school}");
   await p.getByLabel("DLT template id").fill(`1207${stamp}`);
   await p.getByRole("button", { name: "Save wording" }).click();
   await p.getByText("Saved.").first().waitFor({ timeout: 20000 });
-  const tp = await until(async () => (await admin.from("notification_template").select("external_id").eq("school_id", SCHOOL).eq("event_key", "absence").eq("channel", "sms").maybeSingle()).data);
+  const tp = await until(async () => (await admin.schema("comms").from("notification_template").select("external_id").eq("school_id", SCHOOL).eq("event_key", "absence").eq("channel", "sms").maybeSingle()).data);
   check(tp?.external_id === `1207${stamp}`, "the SMS wording is saved with its DLT template id");
 
   // 3. a test message reaches the bell and the inbox
@@ -102,7 +102,7 @@ try {
   // 4. the database completes test-mode deliveries within a minute or so
   let status = null;
   for (let i = 0; i < 18 && status !== "sent"; i++) {
-    const { data } = await admin.from("notification_delivery").select("status, notification!inner(staff_id)").eq("notification.staff_id", st.id).eq("channel", "email").maybeSingle();
+    const { data } = await admin.schema("comms").from("notification_delivery").select("status, notification!inner(staff_id)").eq("notification.staff_id", st.id).eq("channel", "email").maybeSingle();
     status = data?.status ?? null;
     if (status !== "sent") await new Promise((r) => setTimeout(r, 5000));
   }
@@ -120,17 +120,17 @@ try {
 } catch (e) {
   failures++; console.log("FAIL", e.message ?? e);
 } finally {
-  const { data: setRows } = await admin.from("notification_setting").select("secret_id").eq("school_id", SCHOOL);
+  const { data: setRows } = await admin.schema("comms").from("notification_setting").select("secret_id").eq("school_id", SCHOOL);
   const secrets = (setRows ?? []).map((r) => r.secret_id).filter(Boolean);
-  await admin.from("notification_setting").delete().eq("school_id", SCHOOL);
-  await admin.from("notification_event_channel").delete().eq("school_id", SCHOOL);
-  await admin.from("notification_template").delete().eq("school_id", SCHOOL);
+  await admin.schema("comms").from("notification_setting").delete().eq("school_id", SCHOOL);
+  await admin.schema("comms").from("notification_event_channel").delete().eq("school_id", SCHOOL);
+  await admin.schema("comms").from("notification_template").delete().eq("school_id", SCHOOL);
   if (secrets.length) await sql(`delete from vault.secrets where id in (${secrets.map((s) => `'${s}'`).join(",")})`);
-  if (made.staff) await admin.from("notification").delete().eq("staff_id", made.staff);
+  if (made.staff) await admin.schema("comms").from("notification").delete().eq("staff_id", made.staff);
   if (made.user) { await admin.from("profile").delete().eq("id", made.user); await admin.auth.admin.deleteUser(made.user); }
   if (made.staff) { const { error } = await admin.from("staff").delete().eq("id", made.staff); if (error) console.log("cleanup staff:", error.message); }
-  const { count: n } = await admin.from("notification").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL);
-  const { count: s } = await admin.from("notification_setting").select("channel", { count: "exact", head: true }).eq("school_id", SCHOOL);
+  const { count: n } = await admin.schema("comms").from("notification").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL);
+  const { count: s } = await admin.schema("comms").from("notification_setting").select("channel", { count: "exact", head: true }).eq("school_id", SCHOOL);
   console.log("restored: Greenfield notifications", n, "settings", s);
   await b.close();
   console.log(failures ? `${failures} FAILED` : "ALL PASSED");

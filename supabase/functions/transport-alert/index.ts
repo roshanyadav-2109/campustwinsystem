@@ -22,23 +22,25 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
+  // The outbox and the bus tables live in the ops schema (0533); pupils and
+  // guardians stay in public, so they are read separately and joined here.
+  const ops = admin.schema("ops");
 
   // With no mail transport configured there is nothing this run can do EXCEPT
   // damage: draining the outbox would stamp every queued alert "skipped" and
   // throw away messages that would have been deliverable the moment a key is
   // set. Report and leave the queue untouched.
   if (!Deno.env.get("RESEND_API_KEY")) {
-    const { count } = await admin
+    const { count } = await ops
       .from("transport_alert")
       .select("id", { count: "exact", head: true })
       .is("sent_at", null);
     return json({ ok: true, held: count ?? 0, reason: "RESEND_API_KEY not set — queue left intact" });
   }
 
-  const { data: pending, error } = await admin
+  const { data: pending, error } = await ops
     .from("transport_alert")
-    .select(`id, kind, payload, created_at,
-             student:student_id(full_name, guardian_student(guardian:guardian_id(full_name, email))),
+    .select(`id, kind, payload, created_at, student_id,
              stop:route_stop_id(name, sched_am, sched_pm),
              trip:trip_id(shift, bus_assignment:bus_assignment_id(bus:bus_id(code)))`)
     .is("sent_at", null)
@@ -47,11 +49,23 @@ Deno.serve(async (req) => {
   if (error) return json({ error: error.message }, 500);
   if (!pending?.length) return json({ ok: true, pending: 0, sent: 0 });
 
+  type Student = { id: number; full_name: string; guardian_student: { guardian: { full_name: string; email: string | null } }[] };
+  const studentIds = [...new Set(pending.map((a) => a.student_id).filter(Boolean))];
+  const students = new Map<number, Student>();
+  if (studentIds.length) {
+    const { data: rows, error: sErr } = await admin
+      .from("student")
+      .select("id, full_name, guardian_student(guardian:guardian_id(full_name, email))")
+      .in("id", studentIds);
+    if (sErr) return json({ error: sErr.message }, 500);
+    for (const r of (rows ?? []) as unknown as Student[]) students.set(r.id, r);
+  }
+
   let sent = 0, skipped = 0;
   const done: { id: number; channel: string }[] = [];
 
   for (const a of pending) {
-    const student = a.student as { full_name: string; guardian_student: { guardian: { full_name: string; email: string | null } }[] } | null;
+    const student = a.student_id ? students.get(a.student_id) ?? null : null;
     const stop = a.stop as { name: string } | null;
     const trip = a.trip as { shift: string; bus_assignment: { bus: { code: string } | null } | null } | null;
     const bus = trip?.bus_assignment?.bus?.code ?? "the school bus";
@@ -87,7 +101,7 @@ Deno.serve(async (req) => {
   for (const channel of ["email", "skipped"]) {
     const ids = done.filter((d) => d.channel === channel).map((d) => d.id);
     if (ids.length) {
-      await admin.from("transport_alert").update({ sent_at: stamp, channel }).in("id", ids);
+      await ops.from("transport_alert").update({ sent_at: stamp, channel }).in("id", ids);
     }
   }
   return json({ ok: true, pending: pending.length, sent, skipped });

@@ -31,8 +31,8 @@ try {
   const semNo = 2 * cls.year_no - (sem.kind === "odd" ? 1 : 0);
   const { data: secs } = await admin.from("section").select("id").eq("class_id", cls.id);
   const { data: kids } = await admin.from("student_enrollment").select("student_id, student:student_id(full_name)").in("section_id", secs.map((x) => x.id)).eq("status", "active").limit(2);
-  const { data: c } = await admin.from("course").insert({ school_id: S, code: `QAE${stamp}`, name: `QA Elective ${stamp}`, kind: "elective", credits: 3 }).select("id").single(); made.course = c.id;
-  await admin.from("programme_course").insert({ school_id: S, programme_id: cls.programme_id, course_id: c.id, semester_no: semNo, elective_group: "QA choice", seat_limit: 1 });
+  const { data: c } = await admin.schema("acad").from("course").insert({ school_id: S, code: `QAE${stamp}`, name: `QA Elective ${stamp}`, kind: "elective", credits: 3 }).select("id").single(); made.course = c.id;
+  await admin.schema("acad").from("programme_course").insert({ school_id: S, programme_id: cls.programme_id, course_id: c.id, semester_no: semNo, elective_group: "QA choice", seat_limit: 1 });
 
   const email = `qa-crs-${stamp}@example.com`;
   const { data: st } = await admin.from("staff").insert({ school_id: S, full_name: "QA Courses (temporary)", email, role: "office" }).select("id").single(); made.staff.push(st.id);
@@ -42,7 +42,7 @@ try {
   await op.goto(`${HOST}/dashboard/courses`, { waitUntil: "networkidle" });
   await op.getByRole("button", { name: "Register core courses" }).click();
   await op.getByText(/\d+ core course registrations added\./).waitFor({ timeout: 30000 });
-  const { count: core } = await admin.from("course_registration").select("id", { count: "exact", head: true }).eq("school_id", S).eq("semester_id", sem.id);
+  const { count: core } = await admin.schema("acad").from("course_registration").select("id", { count: "exact", head: true }).eq("school_id", S).eq("semester_id", sem.id);
   check(core > 0, `core courses registered for every student (${core})`);
 
   const s1 = await b.newContext({ viewport: { width: 420, height: 900 } });
@@ -61,13 +61,13 @@ try {
   await op.reload({ waitUntil: "networkidle" });
   await op.getByRole("button", { name: "Approve all" }).click();
   await op.getByText(/\d+ approved\./).waitFor({ timeout: 20000 });
-  const { data: reg } = await admin.from("course_registration").select("status").eq("student_id", kids[0].student_id).eq("semester_id", sem.id).eq("status", "approved");
+  const { data: reg } = await admin.schema("acad").from("course_registration").select("status").eq("student_id", kids[0].student_id).eq("semester_id", sem.id).eq("status", "approved");
   check((reg ?? []).length > 0, "the office approved the choice");
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
-  if (made.started) await admin.from("course_registration").delete().eq("school_id", S).gte("created_at", made.started);
-  if (made.course) await admin.from("course").delete().eq("id", made.course);
+  if (made.started) await admin.schema("acad").from("course_registration").delete().eq("school_id", S).gte("created_at", made.started);
+  if (made.course) await admin.schema("acad").from("course").delete().eq("id", made.course);
   for (const u of made.users) { await admin.from("profile").delete().eq("id", u); await admin.auth.admin.deleteUser(u); }
   for (const s of made.staff) await admin.from("staff").delete().eq("id", s);
   await b.close();

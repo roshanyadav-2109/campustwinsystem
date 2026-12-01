@@ -33,23 +33,23 @@ try {
   check(await p.getByText("Exams this year", { exact: true }).count() === 1 && await p.getByText("Results by semester", { exact: true }).count() === 1, "the exam cell dashboard shows exams and results by semester");
 
   const { data: yr } = await admin.from("academic_year").select("id").eq("school_id", S).eq("is_current", true).single();
-  const { data: t } = await admin.from("assessment_type").select("id").eq("school_id", S).eq("code", "annual").single();
+  const { data: t } = await admin.schema("exam").from("assessment_type").select("id").eq("school_id", S).eq("code", "annual").single();
   const { data: cs } = await admin.from("class_subject").select("class_id, subject_id").eq("school_id", S).limit(5);
-  const { data: ses } = await admin.from("exam_session").insert({ school_id: S, academic_year_id: yr.id, name: `QA Seating ${stamp}`, term: 1, assessment_type_id: t.id }).select("id").single(); made.session = ses.id;
+  const { data: ses } = await admin.schema("exam").from("exam_session").insert({ school_id: S, academic_year_id: yr.id, name: `QA Seating ${stamp}`, term: 1, assessment_type_id: t.id }).select("id").single(); made.session = ses.id;
   const d = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10);
-  await admin.from("exam_paper").insert({ school_id: S, session_id: ses.id, class_id: cs[0].class_id, subject_id: cs[0].subject_id, exam_date: d, starts_at: "09:00", ends_at: "12:00", max_marks: 100 });
+  await admin.schema("exam").from("exam_paper").insert({ school_id: S, session_id: ses.id, class_id: cs[0].class_id, subject_id: cs[0].subject_id, exam_date: d, starts_at: "09:00", ends_at: "12:00", max_marks: 100 });
 
   await p.goto(`${HOST}/dashboard/seating?session=${ses.id}`, { waitUntil: "load", timeout: 90000 }); await settle(p);
   await p.getByLabel("Room name").fill(`QA Hall ${stamp}`); await p.getByLabel("Seats").fill("500");
   await p.getByRole("button", { name: "Add room" }).click();
   await p.getByText("Room added.").waitFor({ timeout: 60000 }); await settle(p);
-  const { data: rm } = await admin.from("exam_room").select("id").eq("school_id", S).eq("name", `QA Hall ${stamp}`).single(); made.rooms.push(rm.id);
-  const { data: others } = await admin.from("exam_room").select("id, active").eq("school_id", S).neq("id", rm.id); made.others = others ?? [];
-  if (made.others.length) await admin.from("exam_room").update({ active: false }).in("id", made.others.map((x) => x.id));
+  const { data: rm } = await admin.schema("exam").from("exam_room").select("id").eq("school_id", S).eq("name", `QA Hall ${stamp}`).single(); made.rooms.push(rm.id);
+  const { data: others } = await admin.schema("exam").from("exam_room").select("id, active").eq("school_id", S).neq("id", rm.id); made.others = others ?? [];
+  if (made.others.length) await admin.schema("exam").from("exam_room").update({ active: false }).in("id", made.others.map((x) => x.id));
   await p.reload({ waitUntil: "load", timeout: 90000 }); await settle(p);
   await p.getByRole("button", { name: "Plan seating" }).click();
   await p.getByText(/\d+ candidates seated\./).waitFor({ timeout: 60000 }); await settle(p);
-  const { count: seats } = await admin.from("exam_seat").select("id", { count: "exact", head: true }).eq("session_id", ses.id);
+  const { count: seats } = await admin.schema("exam").from("exam_seat").select("id", { count: "exact", head: true }).eq("session_id", ses.id);
   check((seats ?? 0) > 0, `seating planned (${seats} candidates)`);
   await p.getByRole("button", { name: "Assign duties" }).click();
   await p.getByText(/\d+ duties assigned\./).waitFor({ timeout: 60000 }); await settle(p);
@@ -61,11 +61,11 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
-  for (const o of made.others) await admin.from("exam_room").update({ active: o.active }).eq("id", o.id);
-  if (made.session) await admin.from("exam_session").delete().eq("id", made.session);
-  for (const r of made.rooms) await admin.from("exam_room").delete().eq("id", r);
+  for (const o of made.others) await admin.schema("exam").from("exam_room").update({ active: o.active }).eq("id", o.id);
+  if (made.session) await admin.schema("exam").from("exam_session").delete().eq("id", made.session);
+  for (const r of made.rooms) await admin.schema("exam").from("exam_room").delete().eq("id", r);
   for (const u of made.users) { await admin.from("profile").delete().eq("id", u); await admin.auth.admin.deleteUser(u); }
-  for (const s of made.staff) { await admin.from("exam_duty").delete().eq("staff_id", s); await admin.from("staff_position").delete().eq("staff_id", s); await admin.from("staff").delete().eq("id", s); }
+  for (const s of made.staff) { await admin.schema("exam").from("exam_duty").delete().eq("staff_id", s); await admin.from("staff_position").delete().eq("staff_id", s); await admin.from("staff").delete().eq("id", s); }
   await b.close();
   console.log(failures ? `${failures} FAILED` : "ALL PASSED");
 }

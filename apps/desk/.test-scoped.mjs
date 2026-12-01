@@ -24,8 +24,8 @@ try {
   const sec = secs.find((x) => x.class?.programme?.department_id);
   const dept = sec.class.programme.department_id;
   const { data: en } = await admin.from("student_enrollment").select("student_id").eq("section_id", sec.id).eq("status", "active").limit(50);
-  const { data: reg } = await admin.from("course_registration").select("id, status, student_id").eq("semester_id", sem.id).in("student_id", en.map((e) => e.student_id)).limit(1).single();
-  made.reg = reg; await admin.from("course_registration").update({ status: "registered" }).eq("id", reg.id);
+  const { data: reg } = await admin.schema("acad").from("course_registration").select("id, status, student_id").eq("semester_id", sem.id).in("student_id", en.map((e) => e.student_id)).limit(1).single();
+  made.reg = reg; await admin.schema("acad").from("course_registration").update({ status: "registered" }).eq("id", reg.id);
 
   const email = `qa-hod-${stamp}@example.com`;
   const { data: st } = await admin.from("staff").insert({ school_id: S, full_name: "QA HoD (temporary)", email, role: "subject_teacher" }).select("id").single(); made.staff.push(st.id);
@@ -48,8 +48,8 @@ try {
   await waiting.waitFor({ timeout: 60000 });
   check(Number((await waiting.innerText()).match(/\d+/)[0]) >= 1, "the HoD sees registrations waiting in their department");
   await p.getByRole("button", { name: "Approve all" }).click();
-  for (let t = 0; t < 30; t++) { const { data } = await admin.from("course_registration").select("status").eq("id", reg.id).single(); if (data.status === "approved") break; await new Promise((r) => setTimeout(r, 2000)); }
-  const { data: after } = await admin.from("course_registration").select("status").eq("id", reg.id).single();
+  for (let t = 0; t < 30; t++) { const { data } = await admin.schema("acad").from("course_registration").select("status").eq("id", reg.id).single(); if (data.status === "approved") break; await new Promise((r) => setTimeout(r, 2000)); }
+  const { data: after } = await admin.schema("acad").from("course_registration").select("status").eq("id", reg.id).single();
   check(after.status === "approved", "the HoD approved their department's registration");
   check(await p.getByRole("button", { name: "Register core courses" }).count() === 0, "registering core courses stays with the office");
 
@@ -61,7 +61,7 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 } catch (e) { failures++; console.log("FAIL", e.message ?? e); }
 finally {
-  if (made.reg) await admin.from("course_registration").update({ status: made.reg.status }).eq("id", made.reg.id);
+  if (made.reg) await admin.schema("acad").from("course_registration").update({ status: made.reg.status }).eq("id", made.reg.id);
   for (const u of made.users) { await admin.from("profile").delete().eq("id", u); await admin.auth.admin.deleteUser(u); }
   for (const s of made.staff) { await admin.from("staff_position").delete().eq("staff_id", s); await admin.from("staff").delete().eq("id", s); }
   await b.close();

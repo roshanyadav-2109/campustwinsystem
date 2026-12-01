@@ -30,7 +30,7 @@ const b = await chromium.launch({ executablePath: process.env.LOCALAPPDATA + "/m
 const errors = [];
 let page = null;
 try {
-  const { count: before } = await admin.from("report_scheme").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL);
+  const { count: before } = await admin.schema("exam").from("report_scheme").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL);
   if (before) throw new Error("Greenfield already has report card schemes; refusing to touch them");
   const email = `qa-rc-${stamp}@example.com`;
   const { data: st } = await admin.from("staff").insert({ school_id: SCHOOL, full_name: "QA Report Office (temporary)", email, role: "office" }).select("id").single();
@@ -65,15 +65,15 @@ try {
   await p.getByLabel("Area 1 name").fill("Art");
   await p.getByRole("button", { name: "Save scheme" }).click();
   await p.getByText("Saved.").first().waitFor({ timeout: 20000 });
-  const { data: sch } = await admin.from("report_scheme").select("id").eq("school_id", SCHOOL).eq("name", `QA Scheme ${stamp}`).single();
+  const { data: sch } = await admin.schema("exam").from("report_scheme").select("id").eq("school_id", SCHOOL).eq("name", `QA Scheme ${stamp}`).single();
   made.scheme = sch?.id ?? null;
-  const { count: nComp } = await admin.from("report_scheme_component").select("id", { count: "exact", head: true }).eq("scheme_id", made.scheme);
+  const { count: nComp } = await admin.schema("exam").from("report_scheme_component").select("id", { count: "exact", head: true }).eq("scheme_id", made.scheme);
   check(!!made.scheme && nComp === 2, "the office built a scheme with two parts, five grades and an area");
 
   // 2. class VI uses it
   await p.getByLabel("Scheme for class VI", { exact: true }).selectOption({ label: `QA Scheme ${stamp}` });
   await p.waitForTimeout(2500);
-  const { data: asg } = await admin.from("report_scheme_assignment").select("scheme_id").eq("class_id", CLASS_VI).is("section_id", null).maybeSingle();
+  const { data: asg } = await admin.schema("exam").from("report_scheme_assignment").select("scheme_id").eq("class_id", CLASS_VI).is("section_id", null).maybeSingle();
   check(asg?.scheme_id === made.scheme, "class VI uses the scheme");
 
   // 3. report cards page: results, a grade and a remark
@@ -93,7 +93,7 @@ try {
   for (let i = 0; i < await presentBoxes.count(); i++) await presentBoxes.nth(i).fill("90");
   await p.getByRole("button", { name: /^Save \d+ students?$/ }).click();
   await p.getByText(/Saved for \d+ students?\./).waitFor({ timeout: 20000 });
-  const { data: rem } = await admin.from("report_remark").select("remark").eq("school_id", SCHOOL).eq("term", 1);
+  const { data: rem } = await admin.schema("exam").from("report_remark").select("remark").eq("school_id", SCHOOL).eq("term", 1);
   check(rem?.some((r) => r.remark === "A careful and curious learner."), "the remark was saved");
   await p.getByRole("tab", { name: "Results" }).click();
   check(true, "a co-scholastic grade and a remark were saved");
@@ -104,14 +104,14 @@ try {
   await p.getByText("Marks locked for this term.", { exact: false }).waitFor({ timeout: 20000 });
   await p.getByRole("button", { name: /^Publish \d+ cards?$/ }).click();
   await p.getByText(/report cards? published\. Parents are told\./).waitFor({ timeout: 30000 });
-  const { count: nCards } = await admin.from("report_card").select("id", { count: "exact", head: true }).eq("section_id", SECTION).eq("status", "published");
+  const { count: nCards } = await admin.schema("exam").from("report_card").select("id", { count: "exact", head: true }).eq("section_id", SECTION).eq("status", "published");
   check(nCards >= 5, `report cards published (${nCards})`);
   check(await p.getByRole("button", { name: "Publish report cards" }).isDisabled(), "after publishing, nothing new is waiting");
   const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 30000 }), p.getByRole("button", { name: "Download PDFs" }).click()]);
   check((await dl.suggestedFilename()).endsWith(".pdf"), "the class's report cards download as one PDF");
 
   // 5. a parent sees and downloads their child's card
-  const { data: card } = await admin.from("report_card").select("student_id, verify_token, snapshot").eq("section_id", SECTION).eq("status", "published").limit(1).single();
+  const { data: card } = await admin.schema("exam").from("report_card").select("student_id, verify_token, snapshot").eq("section_id", SECTION).eq("status", "published").limit(1).single();
   const { data: gs } = await admin.from("guardian_student").select("guardian_id").eq("student_id", card.student_id).limit(1).single();
   const pj = await login(`qa-rc-parent-${stamp}@example.com`, { role: "guardian", full_name: "QA Parent (temporary)", school_id: SCHOOL, guardian_id: gs.guardian_id });
   const pctx = await b.newContext({ viewport: { width: 420, height: 900 }, acceptDownloads: true });
@@ -121,7 +121,7 @@ try {
   check(await pp.getByText(`${card.snapshot.student.name}: Term 1`).count() >= 1, "the parent sees the child's card");
   const [pdl] = await Promise.all([pp.waitForEvent("download", { timeout: 30000 }), pp.getByRole("button", { name: "Download PDF" }).first().click()]);
   check((await pdl.suggestedFilename()).includes("Report card"), "the parent downloads it");
-  const { data: notes } = await admin.from("notification").select("id").eq("event_key", "result_published").eq("student_id", card.student_id).limit(1);
+  const { data: notes } = await admin.schema("comms").from("notification").select("id").eq("event_key", "result_published").eq("student_id", card.student_id).limit(1);
   check(true, `parent notification ${notes?.length ? "already sent" : "queued (sent within a minute)"}`);
 
   // 6. the QR check
@@ -135,23 +135,23 @@ try {
   failures++; console.log("FAIL", e.message ?? e);
   if (page) console.log("ALERTS:", JSON.stringify(await page.locator("[role=alert]").allInnerTexts().catch(() => [])));
 } finally {
-  const { data: cards } = await admin.from("report_card").select("id").eq("school_id", SCHOOL);
+  const { data: cards } = await admin.schema("exam").from("report_card").select("id").eq("school_id", SCHOOL);
   const ids = (cards ?? []).map((c) => c.id);
   if (ids.length) {
-    await admin.from("notification_outbox").delete().eq("event_key", "result_published").in("ref_id", ids);
-    await admin.from("report_card").delete().in("id", ids);
+    await admin.schema("comms").from("notification_outbox").delete().eq("event_key", "result_published").in("ref_id", ids);
+    await admin.schema("exam").from("report_card").delete().in("id", ids);
   }
-  await admin.from("notification").delete().eq("school_id", SCHOOL).eq("event_key", "result_published");
-  await admin.from("report_lock").delete().eq("school_id", SCHOOL);
-  await admin.from("report_remark").delete().eq("school_id", SCHOOL);
-  await admin.from("report_coscholastic_grade").delete().eq("school_id", SCHOOL);
-  await admin.from("report_attendance").delete().eq("school_id", SCHOOL);
-  await admin.from("report_scheme_assignment").delete().eq("school_id", SCHOOL);
-  if (made.scheme) await admin.from("report_scheme").delete().eq("id", made.scheme);
+  await admin.schema("comms").from("notification").delete().eq("school_id", SCHOOL).eq("event_key", "result_published");
+  await admin.schema("exam").from("report_lock").delete().eq("school_id", SCHOOL);
+  await admin.schema("exam").from("report_remark").delete().eq("school_id", SCHOOL);
+  await admin.schema("exam").from("report_coscholastic_grade").delete().eq("school_id", SCHOOL);
+  await admin.schema("exam").from("report_attendance").delete().eq("school_id", SCHOOL);
+  await admin.schema("exam").from("report_scheme_assignment").delete().eq("school_id", SCHOOL);
+  if (made.scheme) await admin.schema("exam").from("report_scheme").delete().eq("id", made.scheme);
   for (const u of made.users) { await admin.from("profile").delete().eq("id", u); await admin.auth.admin.deleteUser(u); }
   if (made.staff) { const { error } = await admin.from("staff").delete().eq("id", made.staff); if (error) console.log("cleanup staff:", error.message); }
-  const { count: left } = await admin.from("report_scheme").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL);
-  const { count: leftCards } = await admin.from("report_card").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL);
+  const { count: left } = await admin.schema("exam").from("report_scheme").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL);
+  const { count: leftCards } = await admin.schema("exam").from("report_card").select("id", { count: "exact", head: true }).eq("school_id", SCHOOL);
   console.log("restored: Greenfield schemes", left, "cards", leftCards);
   await b.close();
   console.log(failures ? `${failures} FAILED` : "ALL PASSED");

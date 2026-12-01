@@ -21,10 +21,11 @@ const b = await chromium.launch({ executablePath: process.env.LOCALAPPDATA + "/m
 const errors = [];
 try {
   const { data: year } = await admin.from("academic_year").select("id").eq("school_id", SCHOOL).eq("is_current", true).single();
-  const { data: as } = await admin.from("assessment").select("id, name, max_marks, subject:subject_id(name)").eq("section_id", SECTION).eq("academic_year_id", year.id).eq("term", 1).order("subject_id").limit(2);
+  const { data: as } = await admin.schema("exam").from("assessment").select("id, name, max_marks, subject_id").eq("section_id", SECTION).eq("academic_year_id", year.id).eq("term", 1).order("subject_id").limit(2);
+  { const { data: subj } = await admin.from("subject").select("id, name").in("id", as.map((x) => x.subject_id)); for (const x of as) x.subject = subj.find((y) => y.id === x.subject_id); }
   const { data: kids } = await admin.from("student_enrollment").select("student:student_id(id, admission_no)").eq("section_id", SECTION).eq("academic_year_id", year.id).limit(3);
   const [a1, a2] = as; const k = kids.map((x) => x.student);
-  const { data: before } = await admin.from("mark").select("*").in("assessment_id", [a1.id, a2.id]).in("student_id", k.map((x) => x.id));
+  const { data: before } = await admin.schema("exam").from("mark").select("*").in("assessment_id", [a1.id, a2.id]).in("student_id", k.map((x) => x.id));
   backup = before ?? [];
 
   const email = `qa-msheet-${stamp}@example.com`;
@@ -55,7 +56,7 @@ try {
   writeFileSync("D:/tmp/qa-marks-good.csv", `Admission no,Roll,Name,"${h1}","${h2}"\n${k[0].admission_no},,X,${max1 - 1},AB\n${k[1].admission_no},,Y,EX,\n`);
   await p.getByLabel("Filled marks sheet").setInputFiles("D:/tmp/qa-marks-good.csv");
   await p.getByText("3 marks saved.", { exact: false }).waitFor({ timeout: 30000 });
-  const { data: after } = await admin.from("mark").select("assessment_id, student_id, marks_obtained, is_absent, is_exempt").in("assessment_id", [a1.id, a2.id]).in("student_id", [k[0].id, k[1].id]);
+  const { data: after } = await admin.schema("exam").from("mark").select("assessment_id, student_id, marks_obtained, is_absent, is_exempt").in("assessment_id", [a1.id, a2.id]).in("student_id", [k[0].id, k[1].id]);
   const get = (aid, sid) => after.find((m) => m.assessment_id === aid && m.student_id === sid);
   check(Number(get(a1.id, k[0].id)?.marks_obtained) === max1 - 1, "a number was saved");
   check(get(a2.id, k[0].id)?.is_absent === true, "AB saved as absent");
@@ -67,12 +68,12 @@ try {
   // put every touched mark back exactly
   try {
     const { data: year } = await admin.from("academic_year").select("id").eq("school_id", SCHOOL).eq("is_current", true).single();
-    const { data: as } = await admin.from("assessment").select("id").eq("section_id", SECTION).eq("academic_year_id", year.id).eq("term", 1).order("subject_id").limit(2);
+    const { data: as } = await admin.schema("exam").from("assessment").select("id").eq("section_id", SECTION).eq("academic_year_id", year.id).eq("term", 1).order("subject_id").limit(2);
     const { data: kids } = await admin.from("student_enrollment").select("student_id").eq("section_id", SECTION).eq("academic_year_id", year.id).limit(3);
     const aIds = as.map((a) => a.id), sIds = kids.map((x) => x.student_id);
-    await admin.from("mark").delete().in("assessment_id", aIds).in("student_id", sIds);
-    if (backup.length) { const { error } = await admin.from("mark").insert(backup.map(({ id, ...r }) => r)); if (error) console.log("restore marks:", error.message); }
-    const { count } = await admin.from("mark").select("id", { count: "exact", head: true }).in("assessment_id", aIds).in("student_id", sIds);
+    await admin.schema("exam").from("mark").delete().in("assessment_id", aIds).in("student_id", sIds);
+    if (backup.length) { const { error } = await admin.schema("exam").from("mark").insert(backup.map(({ id, ...r }) => r)); if (error) console.log("restore marks:", error.message); }
+    const { count } = await admin.schema("exam").from("mark").select("id", { count: "exact", head: true }).in("assessment_id", aIds).in("student_id", sIds);
     console.log("restored: marks", count, "of", backup.length);
   } catch (e) { console.log("restore failed", e.message); }
   if (made.user) { await admin.from("profile").delete().eq("id", made.user); await admin.auth.admin.deleteUser(made.user); }
