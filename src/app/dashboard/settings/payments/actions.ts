@@ -16,7 +16,7 @@ export async function addGateway(input: { provider: string; mode: "live" | "test
   if (!GATEWAY_CHOICES.some((g) => g.id === input.provider)) return { ok: false, error: "Choose a gateway." };
   const mode = input.provider === "test" ? "test" : input.mode === "test" ? "test" : "live";
   const supabase = await createClient();
-  const { error } = await supabase.from("payment_gateway" as never).insert({
+  const { error } = await supabase.schema("fees" as never).from("payment_gateway" as never).insert({
     provider: input.provider, mode, label: input.label.trim().slice(0, 60) || null,
     config: input.merchantId.trim() ? { merchant_id: input.merchantId.trim().slice(0, 80) } : {},
   } as never);
@@ -71,7 +71,7 @@ export async function saveRazorpayKeys(gatewayId: number, input: { keyId: string
   if (!/^rzp_(test|live)_[A-Za-z0-9]{8,32}$/.test(keyId)) return { ok: false, error: "The Key ID starts with rzp_live_ (or rzp_test_ in test mode). Copy it from Razorpay, Account & Settings, API keys." };
   if (keySecret.length < 10 || keySecret.length > 100) return { ok: false, error: "Paste the Key Secret shown when the key was made in Razorpay." };
   const supabase = await createClient();
-  const { data: g } = await supabase.from("payment_gateway" as never).select("id, provider, mode").eq("id", gatewayId).maybeSingle();
+  const { data: g } = await supabase.schema("fees" as never).from("payment_gateway" as never).select("id, provider, mode").eq("id", gatewayId).maybeSingle();
   const gw = g as unknown as { provider: string; mode: string } | null;
   if (!gw || gw.provider !== "razorpay") return { ok: false, error: "Unknown gateway." };
   if ((gw.mode === "test") !== keyId.startsWith("rzp_test_")) return { ok: false, error: gw.mode === "test" ? "This gateway is in test mode: use a key starting rzp_test_." : "This gateway is live: use a key starting rzp_live_." };
@@ -135,7 +135,7 @@ export async function saveHostedKeys(gatewayId: number, values: Record<string, s
   if (!(await office())) return { ok: false, error: "Only the office or the finance head can change payment settings." };
   const { GATEWAY_FIELDS } = await import("@/core/payments/choices");
   const supabase = await createClient();
-  const { data: g } = await supabase.from("payment_gateway" as never).select("id, provider").eq("id", gatewayId).maybeSingle();
+  const { data: g } = await supabase.schema("fees" as never).from("payment_gateway" as never).select("id, provider").eq("id", gatewayId).maybeSingle();
   const fields = g ? GATEWAY_FIELDS[(g as unknown as { provider: string }).provider] : undefined;
   if (!fields) return { ok: false, error: "Unknown gateway." };
   const config: Record<string, string> = {}, secret: Record<string, string> = {};

@@ -51,8 +51,8 @@ export async function saveFeeHead(input: { id?: number; name: string; isActive: 
   const db = await untyped();
   const row = { name, is_active: !!input.isActive };
   const { error } = input.id !== undefined
-    ? await db.from("fee_head").update(row).eq("id", input.id)
-    : await db.from("fee_head").insert(row);
+    ? await db.schema("fees").from("fee_head").update(row).eq("id", input.id)
+    : await db.schema("fees").from("fee_head").insert(row);
   if (error) return fail(error.code === "23505" ? "A fee head with this name already exists." : TRY_AGAIN);
   done();
   return { ok: true as const };
@@ -76,7 +76,7 @@ export async function saveFeeStructure(entries: { classId: number; headId: numbe
     rows.push({ academic_year_id: year.id, class_id: e.classId, fee_head_id: e.headId, amount });
   }
   const db = await untyped();
-  const { error } = await db.from("fee_structure").upsert(rows, { onConflict: "academic_year_id,class_id,fee_head_id" });
+  const { error } = await db.schema("fees").from("fee_structure").upsert(rows, { onConflict: "academic_year_id,class_id,fee_head_id" });
   if (error) return fail(TRY_AGAIN);
   done();
   return { ok: true as const };
@@ -109,7 +109,7 @@ export async function raiseFees(input: { classId: number; sectionId?: number | n
   if (!sectionIds.length) return fail("This class has no sections.");
 
   // The class's fee heads and amounts for this year.
-  const { data: struct, error: structErr } = await db.from("fee_structure")
+  const { data: struct, error: structErr } = await db.schema("fees").from("fee_structure")
     .select("fee_head_id, amount, fee_head(is_active)")
     .eq("academic_year_id", year.id).eq("class_id", input.classId);
   if (structErr) return fail(TRY_AGAIN);
@@ -127,7 +127,7 @@ export async function raiseFees(input: { classId: number; sectionId?: number | n
 
     // Students who already have this bill this year are left alone.
     const existing = await inChunks<{ student_id: number; title: string }>(enrolled.map((e) => e.student_id), (chunk) =>
-      db.from("fee_invoice").select("student_id, title").eq("academic_year_id", year.id)
+      db.schema("fees").from("fee_invoice").select("student_id, title").eq("academic_year_id", year.id)
         .neq("status", "cancelled").in("student_id", chunk).limit(5000));
     const want = title.toLowerCase();
     const has = new Set(existing.filter((r) => (r.title ?? "").trim().toLowerCase() === want).map((r) => r.student_id));
@@ -138,20 +138,20 @@ export async function raiseFees(input: { classId: number; sectionId?: number | n
 
     const createdIds: number[] = [];
     const undo = async () => {
-      for (let i = 0; i < createdIds.length; i += 200) await db.from("fee_invoice").delete().in("id", createdIds.slice(i, i + 200));
+      for (let i = 0; i < createdIds.length; i += 200) await db.schema("fees").from("fee_invoice").delete().in("id", createdIds.slice(i, i + 200));
     };
     for (let i = 0; i < fresh.length; i += 500) {
       const batch = fresh.slice(i, i + 500).map((e) => ({
         student_id: e.student_id, section_id: e.section_id, academic_year_id: year.id,
         title, amount: total, due_date: input.dueDate, status: "due", created_by: session.staffId,
       }));
-      const { data: made, error } = await db.from("fee_invoice").insert(batch).select("id");
+      const { data: made, error } = await db.schema("fees").from("fee_invoice").insert(batch).select("id");
       if (error || !made) { await undo(); return fail(TRY_AGAIN); }
       const ids = (made as { id: number }[]).map((m) => m.id);
       createdIds.push(...ids);
       const lineRows = ids.flatMap((id) => lines.map((l) => ({ invoice_id: id, fee_head_id: l.fee_head_id, amount: l.amount })));
       for (let j = 0; j < lineRows.length; j += 1000) {
-        const { error: lineErr } = await db.from("fee_invoice_line").insert(lineRows.slice(j, j + 1000));
+        const { error: lineErr } = await db.schema("fees").from("fee_invoice_line").insert(lineRows.slice(j, j + 1000));
         if (lineErr) { await undo(); return fail(TRY_AGAIN); }
       }
     }
@@ -170,7 +170,7 @@ type InvoiceCore = { id: number; amount: number | string; status: string };
 // Payments minus refunds for an invoice, straight from the payment rows.
 async function netPaid(invoiceId: number): Promise<number | null> {
   const db = await untyped();
-  const { data, error } = await db.from("fee_payment").select("amount, is_refund").eq("invoice_id", invoiceId).limit(5000);
+  const { data, error } = await db.schema("fees").from("fee_payment").select("amount, is_refund").eq("invoice_id", invoiceId).limit(5000);
   if (error) return null;
   let paise = 0;
   for (const p of (data ?? []) as { amount: number | string; is_refund: boolean }[]) {
@@ -185,7 +185,7 @@ async function settle(inv: InvoiceCore): Promise<boolean> {
   const paid = await netPaid(inv.id);
   if (paid === null) return false;
   const db = await untyped();
-  const { error } = await db.from("fee_invoice")
+  const { error } = await db.schema("fees").from("fee_invoice")
     .update({ paid_amount: paid, status: statusOf(Number(inv.amount), paid) })
     .eq("id", inv.id).neq("status", "cancelled");
   return !error;
@@ -209,7 +209,7 @@ export async function recordPayment(input: {
   const note = text(input.note, 300) || null;
 
   const db = await untyped();
-  const { data: invData, error: invErr } = await db.from("fee_invoice").select("id, amount, status").eq("id", input.invoiceId).maybeSingle();
+  const { data: invData, error: invErr } = await db.schema("fees").from("fee_invoice").select("id, amount, status").eq("id", input.invoiceId).maybeSingle();
   const inv = invData as InvoiceCore | null;
   if (invErr || !inv) return fail("That invoice could not be found.");
   if (inv.status === "cancelled") return fail("This invoice is cancelled.");
@@ -226,7 +226,7 @@ export async function recordPayment(input: {
   }
 
   // The receipt number and the student are filled in by the database.
-  const { data: made, error } = await db.from("fee_payment").insert({
+  const { data: made, error } = await db.schema("fees").from("fee_payment").insert({
     invoice_id: inv.id, amount, paid_on: input.paidOn, mode: input.mode,
     reference, note, is_refund: isRefund, received_by: session.staffId,
   }).select("receipt_no").single();
@@ -247,7 +247,7 @@ export async function cancelInvoice(invoiceId: number) {
   if (paid === null) return fail(TRY_AGAIN);
   if (paid > 0) return fail("Refund the amount paid before cancelling this invoice.");
   const db = await untyped();
-  const { error } = await db.from("fee_invoice").update({ status: "cancelled", paid_amount: 0 }).eq("id", invoiceId);
+  const { error } = await db.schema("fees").from("fee_invoice").update({ status: "cancelled", paid_amount: 0 }).eq("id", invoiceId);
   if (error) return fail(TRY_AGAIN);
   done();
   return { ok: true as const };
@@ -260,7 +260,7 @@ export async function saveFeeHeadOptions(input: { id: number; charge: string; is
   if (!(await office())) return fail(NOT_ALLOWED);
   if (!isId(input?.id) || (input.charge !== "split" && input.charge !== "once")) return fail(TRY_AGAIN);
   const db = await untyped();
-  const { error } = await db.from("fee_head").update({ charge: input.charge, is_tuition: !!input.isTuition }).eq("id", input.id);
+  const { error } = await db.schema("fees").from("fee_head").update({ charge: input.charge, is_tuition: !!input.isTuition }).eq("id", input.id);
   if (error) return fail(TRY_AGAIN);
   done();
   return { ok: true as const };
@@ -275,12 +275,12 @@ export async function saveInstalments(rows: { id?: number; name: string; dueDate
   if (!year) return fail("No academic year is set as current.");
   if (!Array.isArray(rows) || rows.length > 24) return fail("A year can have at most 24 instalments.");
   const db = await untyped();
-  const { data: cur, error: curErr } = await db.from("fee_instalment").select("id, seq, name, due_date, share_pct").eq("academic_year_id", year.id).order("seq");
+  const { data: cur, error: curErr } = await db.schema("fees").from("fee_instalment").select("id, seq, name, due_date, share_pct").eq("academic_year_id", year.id).order("seq");
   if (curErr) return fail(TRY_AGAIN);
   const existing = (cur ?? []) as { id: number; seq: number; name: string; due_date: string; share_pct: number | string }[];
   const raisedIds = new Set<number>();
   for (const e of existing) {
-    const { count } = await db.from("fee_invoice").select("id", { count: "exact", head: true }).eq("instalment_id", e.id).neq("status", "cancelled");
+    const { count } = await db.schema("fees").from("fee_invoice").select("id", { count: "exact", head: true }).eq("instalment_id", e.id).neq("status", "cancelled");
     if (count) raisedIds.add(e.id);
   }
   const raised = existing.filter((e) => raisedIds.has(e.id));
@@ -308,12 +308,12 @@ export async function saveInstalments(rows: { id?: number; name: string; dueDate
 
   const drop = existing.filter((e) => !raisedIds.has(e.id)).map((e) => e.id);
   if (drop.length) {
-    const { error } = await db.from("fee_instalment").delete().in("id", drop);
+    const { error } = await db.schema("fees").from("fee_instalment").delete().in("id", drop);
     if (error) return fail(TRY_AGAIN);
   }
   const start = (lastRaised?.seq ?? 0) + 1;
   if (fresh.length) {
-    const { error } = await db.from("fee_instalment").insert(fresh.map((f, i) => ({ ...f, seq: start + i, academic_year_id: year.id })));
+    const { error } = await db.schema("fees").from("fee_instalment").insert(fresh.map((f, i) => ({ ...f, seq: start + i, academic_year_id: year.id })));
     if (error) return fail(TRY_AGAIN);
   }
   done();
@@ -344,8 +344,8 @@ export async function saveConcessionType(input: { id?: number; name: string; kin
   const row = { name, kind: input.kind, value, head_ids: heads, auto_rule: input.sibling ? "sibling" : null, active: !!input.active };
   const db = await untyped();
   const { error } = input.id !== undefined
-    ? await db.from("fee_concession_type").update(row).eq("id", input.id)
-    : await db.from("fee_concession_type").insert(row);
+    ? await db.schema("fees").from("fee_concession_type").update(row).eq("id", input.id)
+    : await db.schema("fees").from("fee_concession_type").insert(row);
   if (error) return fail(error.code === "23505" ? "A concession with this name already exists." : TRY_AGAIN);
   done();
   return { ok: true as const };
@@ -361,7 +361,7 @@ export async function grantConcession(input: { studentId: number; typeId: number
   if (!isId(input?.studentId) || !isId(input?.typeId)) return fail("Choose a concession.");
   const note = text(input.note, 300) || null;
   const db = await untyped();
-  const { error } = await db.from("student_concession").upsert(
+  const { error } = await db.schema("fees").from("student_concession").upsert(
     { student_id: input.studentId, concession_type_id: input.typeId, academic_year_id: year.id, status: "active", is_auto: false, note, granted_by: session.staffId },
     { onConflict: "student_id,concession_type_id,academic_year_id" });
   if (error) return fail(TRY_AGAIN);
@@ -373,7 +373,7 @@ export async function removeConcession(id: number) {
   if (!(await office())) return fail(NOT_ALLOWED);
   if (!isId(id)) return fail(TRY_AGAIN);
   const db = await untyped();
-  const { error } = await db.from("student_concession").update({ status: "removed" }).eq("id", id);
+  const { error } = await db.schema("fees").from("student_concession").update({ status: "removed" }).eq("id", id);
   if (error) return fail(TRY_AGAIN);
   done();
   return { ok: true as const };
@@ -403,7 +403,7 @@ export async function previewLateRule(input: LateInput) {
   if ("error" in r) return fail(r.error);
   const supabase = await createClient();
   const db = await untyped();
-  const { data: cur } = await db.from("fee_late_rule").select("applies_from").maybeSingle();
+  const { data: cur } = await db.schema("fees").from("fee_late_rule").select("applies_from").maybeSingle();
   const from = input.includeOld ? null : ((cur as { applies_from: string | null } | null)?.applies_from ?? todayIST());
   const { data, error } = await supabase.rpc("late_fee_preview" as never, { p_grace: r.grace, p_kind: r.kind, p_amount: r.amount, p_max: r.max, p_from: from } as never);
   if (error) return fail(TRY_AGAIN);
@@ -417,10 +417,10 @@ export async function saveLateRule(input: LateInput) {
   const r = lateRow(input);
   if ("error" in r) return fail(r.error);
   const db = await untyped();
-  const { data: cur } = await db.from("fee_late_rule").select("applies_from").maybeSingle();
+  const { data: cur } = await db.schema("fees").from("fee_late_rule").select("applies_from").maybeSingle();
   // By default only bills due from the day late fees were first switched on.
   const appliesFrom = input.includeOld ? null : ((cur as { applies_from: string | null } | null)?.applies_from ?? todayIST());
-  const { error } = await db.from("fee_late_rule").upsert(
+  const { error } = await db.schema("fees").from("fee_late_rule").upsert(
     { school_id: session.schoolId, enabled: !!input.enabled, grace_days: r.grace, kind: r.kind, amount: r.amount, max_amount: r.max, applies_from: appliesFrom, updated_at: new Date().toISOString() },
     { onConflict: "school_id" });
   if (error) return fail(TRY_AGAIN);
@@ -441,7 +441,7 @@ export async function waiveLateFee(input: { invoiceId: number; reason: string })
   const reason = text(input.reason, 300);
   if (!reason) return fail("Enter the reason for waiving the late fee.");
   const db = await untyped();
-  const { error } = await db.from("fee_invoice_line").update({ waived: true, waive_reason: reason })
+  const { error } = await db.schema("fees").from("fee_invoice_line").update({ waived: true, waive_reason: reason })
     .eq("invoice_id", input.invoiceId).eq("kind", "late_fee").eq("waived", false);
   if (error) return fail(TRY_AGAIN);
   done();
@@ -495,7 +495,7 @@ export async function requestFeeLetter(input: { studentId: number; purpose: stri
   const addressedTo = text(input.addressedTo, 120) || null;
   if (input.purpose === "education_loan" && !addressedTo) return fail("Enter the name of the bank or loan company.");
   const db = await untyped();
-  const { error } = await db.from("fee_letter_request").insert({ student_id: input.studentId, academic_year_id: year.id, purpose: input.purpose, addressed_to: addressedTo, note: text(input.note, 500) || null });
+  const { error } = await db.schema("fees").from("fee_letter_request").insert({ student_id: input.studentId, academic_year_id: year.id, purpose: input.purpose, addressed_to: addressedTo, note: text(input.note, 500) || null });
   if (error) return fail(error.code === "23505" ? "A request for this child is already with the school office." : TRY_AGAIN);
   done();
   return { ok: true as const };
@@ -505,7 +505,7 @@ export async function previewFeeLetter(id: number) {
   if (!(await office())) return fail(NOT_ALLOWED);
   if (!isId(id)) return fail(TRY_AGAIN);
   const db = await untyped();
-  const { data } = await db.from("fee_letter_request").select("student_id, academic_year_id, status").eq("id", id).maybeSingle();
+  const { data } = await db.schema("fees").from("fee_letter_request").select("student_id, academic_year_id, status").eq("id", id).maybeSingle();
   const r = data as { student_id: number; academic_year_id: number; status: string } | null;
   if (!r) return fail("That request could not be found.");
   const content = await buildFeeLetter(r.student_id, r.academic_year_id);
@@ -520,7 +520,7 @@ export async function decideFeeLetter(input: { id: number; issue: boolean; offic
   const officeNote = text(input.officeNote, 500) || null;
   if (!input.issue && !officeNote) return fail("Say why, so the parent knows what to do.");
   const db = await untyped();
-  const { data } = await db.from("fee_letter_request").select("student_id, academic_year_id, status").eq("id", input.id).maybeSingle();
+  const { data } = await db.schema("fees").from("fee_letter_request").select("student_id, academic_year_id, status").eq("id", input.id).maybeSingle();
   const r = data as { student_id: number; academic_year_id: number; status: string } | null;
   if (!r) return fail("That request could not be found.");
   if (r.status !== "pending") return fail("This request has already been dealt with.");
@@ -531,7 +531,7 @@ export async function decideFeeLetter(input: { id: number; issue: boolean; offic
     if (!content.heads.length) return fail("Set this class's fees in Fee setup before issuing a letter.");
     patch.content = content;
   }
-  const { error } = await db.from("fee_letter_request").update(patch).eq("id", input.id).eq("status", "pending");
+  const { error } = await db.schema("fees").from("fee_letter_request").update(patch).eq("id", input.id).eq("status", "pending");
   if (error) return fail(TRY_AGAIN);
   done();
   return { ok: true as const };

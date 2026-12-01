@@ -67,7 +67,7 @@ export async function inChunks<T>(ids: number[], run: (chunk: number[]) => Promi
 // ---------------------------------------------------------------------------
 export async function getFeeHeads(): Promise<FeeHead[]> {
   const db = await untyped();
-  const { data, error } = await db.from("fee_head").select("id, name, is_active, charge, is_tuition").order("name");
+  const { data, error } = await db.schema("fees").from("fee_head").select("id, name, is_active, charge, is_tuition").order("name");
   check(error);
   return (data ?? []) as FeeHead[];
 }
@@ -75,24 +75,24 @@ export async function getFeeHeads(): Promise<FeeHead[]> {
 // The year's instalments, with how many invoices each has raised so far.
 export async function getInstalments(yearId: number): Promise<Instalment[]> {
   const db = await untyped();
-  const { data, error } = await db.from("fee_instalment").select("id, seq, name, due_date, share_pct").eq("academic_year_id", yearId).order("seq");
+  const { data, error } = await db.schema("fees").from("fee_instalment").select("id, seq, name, due_date, share_pct").eq("academic_year_id", yearId).order("seq");
   check(error);
   const rows = (data ?? []) as { id: number; seq: number; name: string; due_date: string; share_pct: number | string }[];
   const counts = await Promise.all(rows.map((r) =>
-    db.from("fee_invoice").select("id", { count: "exact", head: true }).eq("instalment_id", r.id).neq("status", "cancelled")));
+    db.schema("fees").from("fee_invoice").select("id", { count: "exact", head: true }).eq("instalment_id", r.id).neq("status", "cancelled")));
   return rows.map((r, i) => ({ ...r, share_pct: Number(r.share_pct), raised: counts[i].count ?? 0 }));
 }
 
 export async function getConcessionTypes(): Promise<ConcessionType[]> {
   const db = await untyped();
-  const { data, error } = await db.from("fee_concession_type").select("id, name, kind, value, head_ids, auto_rule, active").order("name");
+  const { data, error } = await db.schema("fees").from("fee_concession_type").select("id, name, kind, value, head_ids, auto_rule, active").order("name");
   check(error);
   return ((data ?? []) as (ConcessionType & { value: number | string })[]).map((t) => ({ ...t, value: Number(t.value) }));
 }
 
 export async function getLateRule(): Promise<LateRule | null> {
   const db = await untyped();
-  const { data, error } = await db.from("fee_late_rule").select("enabled, grace_days, kind, amount, max_amount, applies_from").maybeSingle();
+  const { data, error } = await db.schema("fees").from("fee_late_rule").select("enabled, grace_days, kind, amount, max_amount, applies_from").maybeSingle();
   check(error);
   const r = data as (Omit<LateRule, "amount" | "max_amount"> & { amount: number | string; max_amount: number | string | null }) | null;
   return r ? { ...r, amount: Number(r.amount), max_amount: r.max_amount == null ? null : Number(r.max_amount) } : null;
@@ -103,7 +103,7 @@ export const concessionDetail = (t: Pick<ConcessionType, "kind" | "value">) =>
 
 export async function getStudentConcessions(studentId: number, yearId: number): Promise<StudentConcession[]> {
   const db = await untyped();
-  const { data, error } = await db.from("student_concession")
+  const { data, error } = await db.schema("fees").from("student_concession")
     .select("id, concession_type_id, is_auto, note, fee_concession_type(name, kind, value)")
     .eq("student_id", studentId).eq("academic_year_id", yearId).eq("status", "active").order("id");
   check(error);
@@ -118,7 +118,7 @@ export async function getStudentConcessions(studentId: number, yearId: number): 
 export async function getFeeStructure(yearId: number): Promise<StructureRow[]> {
   const db = await untyped();
   const rows = await fetchAll<{ class_id: number; fee_head_id: number; amount: number | string }>((c) =>
-    db.from("fee_structure").select("class_id, fee_head_id, amount", countOpt(c)).eq("academic_year_id", yearId).order("id"));
+    db.schema("fees").from("fee_structure").select("class_id, fee_head_id, amount", countOpt(c)).eq("academic_year_id", yearId).order("id"));
   return rows.map((r) => ({ class_id: r.class_id, fee_head_id: r.fee_head_id, amount: Number(r.amount) }));
 }
 
@@ -147,7 +147,7 @@ function toInvoiceView(r: InvoiceRow, lines: FeeLine[], today: string): InvoiceV
 async function getLines(invoiceIds: number[]): Promise<Map<number, FeeLine[]>> {
   const db = await untyped();
   const rows = await inChunks<{ invoice_id: number; amount: number | string; kind: string; label: string | null; waived: boolean; fee_head: { name: string } | null }>(invoiceIds, (chunk) =>
-    db.from("fee_invoice_line").select("invoice_id, amount, kind, label, waived, fee_head(name)").in("invoice_id", chunk).order("id").limit(5000));
+    db.schema("fees").from("fee_invoice_line").select("invoice_id, amount, kind, label, waived, fee_head(name)").in("invoice_id", chunk).order("id").limit(5000));
   const map = new Map<number, FeeLine[]>();
   for (const r of rows) {
     const list = map.get(r.invoice_id) ?? [];
@@ -202,7 +202,7 @@ async function toPaymentViews(rows: PaymentRow[], known?: StudentBrief): Promise
 // The latest payments across the school (office / principal).
 export async function getRecentPayments(limit = 200): Promise<PaymentView[]> {
   const db = await untyped();
-  const { data, error } = await db.from("fee_payment").select(PAYMENT_COLS)
+  const { data, error } = await db.schema("fees").from("fee_payment").select(PAYMENT_COLS)
     .order("paid_on", { ascending: false }).order("id", { ascending: false }).limit(Math.min(limit, PAGE));
   check(error);
   return toPaymentViews((data ?? []) as unknown as PaymentRow[]);
@@ -212,7 +212,7 @@ export async function getRecentPayments(limit = 200): Promise<PaymentView[]> {
 export async function getLatestReceipts(studentIds: number[]): Promise<Record<number, PaymentView>> {
   if (!studentIds.length) return {};
   const db = await untyped();
-  const { data, error } = await db.from("fee_payment").select(PAYMENT_COLS).in("student_id", studentIds).eq("is_refund", false)
+  const { data, error } = await db.schema("fees").from("fee_payment").select(PAYMENT_COLS).in("student_id", studentIds).eq("is_refund", false)
     .order("paid_on", { ascending: false }).order("id", { ascending: false }).limit(20);
   check(error);
   const seen = new Set<number>();
@@ -224,7 +224,7 @@ export async function getLatestReceipts(studentIds: number[]): Promise<Record<nu
 /** Every payment and refund recorded on one day (the office's day-end count). */
 export async function getPaymentsOn(day: string): Promise<PaymentView[]> {
   const db = await untyped();
-  const { data, error } = await db.from("fee_payment").select(PAYMENT_COLS).eq("paid_on", day).order("id", { ascending: true }).limit(PAGE);
+  const { data, error } = await db.schema("fees").from("fee_payment").select(PAYMENT_COLS).eq("paid_on", day).order("id", { ascending: true }).limit(PAGE);
   check(error);
   return toPaymentViews((data ?? []) as unknown as PaymentRow[]);
 }
@@ -247,9 +247,9 @@ export async function getStudentBrief(studentId: number, yearId: number): Promis
 export async function getStudentLedger(student: StudentBrief, opts: { includeCancelled: boolean }): Promise<{ invoices: InvoiceView[]; payments: PaymentView[] }> {
   const db = await untyped();
   const [inv, pay] = await Promise.all([
-    db.from("fee_invoice").select(INVOICE_COLS).eq("student_id", student.id)
+    db.schema("fees").from("fee_invoice").select(INVOICE_COLS).eq("student_id", student.id)
       .order("due_date", { ascending: false }).order("id", { ascending: false }).limit(500),
-    db.from("fee_payment").select(PAYMENT_COLS).eq("student_id", student.id)
+    db.schema("fees").from("fee_payment").select(PAYMENT_COLS).eq("student_id", student.id)
       .order("paid_on", { ascending: false }).order("id", { ascending: false }).limit(500),
   ]);
   check(inv.error); check(pay.error);
@@ -293,9 +293,9 @@ export async function getFeeOverview(yearId: number, sections: SectionOpt[]): Pr
   const db = await untyped();
   const [invoices, payments] = await Promise.all([
     fetchAll<SlimInvoice>((c) =>
-      db.from("fee_invoice").select(SLIM_COLS, countOpt(c)).eq("academic_year_id", yearId).neq("status", "cancelled").order("id")),
+      db.schema("fees").from("fee_invoice").select(SLIM_COLS, countOpt(c)).eq("academic_year_id", yearId).neq("status", "cancelled").order("id")),
     fetchAll<{ amount: number | string; mode: FeeMode; is_refund: boolean }>((c) =>
-      db.from("fee_payment").select("amount, mode, is_refund, fee_invoice!inner(academic_year_id)", countOpt(c))
+      db.schema("fees").from("fee_payment").select("amount, mode, is_refund, fee_invoice!inner(academic_year_id)", countOpt(c))
         .eq("fee_invoice.academic_year_id", yearId).order("id")),
   ]);
 
@@ -342,7 +342,7 @@ export async function getDues(yearId: number, sectionIds: number[] | null): Prom
   const db = await untyped();
   const supabase = await createClient();
   const invoices = await fetchAll<SlimInvoice>((c) => {
-    let q = db.from("fee_invoice").select(SLIM_COLS, countOpt(c)).eq("academic_year_id", yearId).in("status", ["due", "part"]);
+    let q = db.schema("fees").from("fee_invoice").select(SLIM_COLS, countOpt(c)).eq("academic_year_id", yearId).in("status", ["due", "part"]);
     if (sectionIds) q = q.in("section_id", sectionIds);
     return q.order("id");
   });
@@ -389,15 +389,22 @@ type LetterRow = {
 // Fee letter requests: the office sees the school's; a family sees its own (row rules).
 export async function getFeeLetters(opts: { studentId?: number; limit?: number } = {}): Promise<FeeLetterRequest[]> {
   const db = await untyped();
-  let q = db.from("fee_letter_request").select("id, student_id, purpose, addressed_to, note, requested_name, status, office_note, letter_no, content, created_at, decided_at, student(full_name)")
+  let q = db.schema("fees").from("fee_letter_request").select("id, student_id, purpose, addressed_to, note, requested_name, status, office_note, letter_no, content, created_at, decided_at")
     .order("created_at", { ascending: false }).limit(opts.limit ?? 200);
   if (opts.studentId) q = q.eq("student_id", opts.studentId);
   const { data, error } = await q;
   check(error);
   const rows = (data ?? []) as unknown as LetterRow[];
-  const { data: en } = rows.length
-    ? await db.from("student_enrollment").select("student_id, section(name, class(name))").in("student_id", [...new Set(rows.map((r) => r.student_id))]).neq("status", "transferred")
-    : { data: [] };
+  const sids = [...new Set(rows.map((r) => r.student_id))];
+  // Letters live in the fees schema and students in public: names are read separately (no cross-schema embed).
+  const [{ data: en }, { data: st }] = rows.length
+    ? await Promise.all([
+      db.from("student_enrollment").select("student_id, section(name, class(name))").in("student_id", sids).neq("status", "transferred"),
+      db.from("student").select("id, full_name").in("id", sids),
+    ])
+    : [{ data: [] }, { data: [] }];
+  const nameOf = new Map(((st ?? []) as { id: number; full_name: string }[]).map((x) => [x.id, x.full_name]));
+  for (const r of rows) r.student = nameOf.has(r.student_id) ? { full_name: nameOf.get(r.student_id)! } : null;
   const cls = new Map(((en ?? []) as unknown as { student_id: number; section: { name: string; class: { name: string } | null } | null }[])
     .map((e) => [e.student_id, e.section ? `${e.section.class?.name ?? ""}-${e.section.name}` : ""]));
   return rows.map((r) => ({

@@ -21,11 +21,11 @@ export async function buildFeeLetter(studentId: number, yearId: number): Promise
   if (!sec) return null;
 
   const [{ data: fs }, { data: ins }, { data: tr }, { data: sc }, { data: invs }] = await Promise.all([
-    db.from("fee_structure").select("amount, fee_head(id, name, is_active, charge, is_tuition)").eq("academic_year_id", yearId).eq("class_id", sec.class_id),
-    db.from("fee_instalment").select("name, due_date, share_pct").eq("academic_year_id", yearId).order("seq"),
-    db.schema("ops").from("student_transport").select("route(code, name, annual_fee)").eq("student_id", studentId).eq("academic_year_id", yearId).eq("is_active", true).limit(1),
-    db.from("student_concession").select("fee_concession_type(name, kind, value, head_ids, active)").eq("student_id", studentId).eq("academic_year_id", yearId).eq("status", "active"),
-    db.from("fee_invoice").select("amount, paid_amount, status").eq("student_id", studentId).eq("academic_year_id", yearId).neq("status", "cancelled"),
+    db.schema("fees").from("fee_structure").select("amount, fee_head(id, name, is_active, charge, is_tuition)").eq("academic_year_id", yearId).eq("class_id", sec.class_id),
+    db.schema("fees").from("fee_instalment").select("name, due_date, share_pct").eq("academic_year_id", yearId).order("seq"),
+    db.from("student_transport").select("route(code, name, annual_fee)").eq("student_id", studentId).eq("academic_year_id", yearId).eq("is_active", true).limit(1),
+    db.schema("fees").from("student_concession").select("fee_concession_type(name, kind, value, head_ids, active)").eq("student_id", studentId).eq("academic_year_id", yearId).eq("status", "active"),
+    db.schema("fees").from("fee_invoice").select("amount, paid_amount, status").eq("student_id", studentId).eq("academic_year_id", yearId).neq("status", "cancelled"),
   ]);
 
   type Head = { id: number; name: string; is_active: boolean; charge: "split" | "once"; is_tuition: boolean };

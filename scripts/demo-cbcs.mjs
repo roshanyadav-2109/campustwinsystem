@@ -23,10 +23,10 @@ delete from public.course_waitlist w using public.programme_course pc join publi
 delete from public.registration_override o using public.programme_course pc join public.course c on c.id = pc.course_id
  where o.programme_course_id = pc.id and c.school_id = ${SCHOOL} and c.code like 'CB%';
 delete from public.prerequisite_waiver w using public.course c where w.course_id = c.id and c.school_id = ${SCHOOL} and w.reason like 'Demo:%';
-update public.fee_invoice set status = 'cancelled' where school_id = ${SCHOOL} and title like 'Course registration: CB%' and coalesce(paid_amount, 0) = 0;
+update fees.fee_invoice set status = 'cancelled' where school_id = ${SCHOOL} and title like 'Course registration: CB%' and coalesce(paid_amount, 0) = 0;
 delete from public.course_registration r using public.programme_course pc join public.course c on c.id = pc.course_id
  where r.programme_course_id = pc.id and c.school_id = ${SCHOOL} and c.code like 'CB%';
-delete from public.fee_invoice where school_id = ${SCHOOL} and title like 'Course registration: CB%' and coalesce(paid_amount, 0) = 0;
+delete from fees.fee_invoice where school_id = ${SCHOOL} and title like 'Course registration: CB%' and coalesce(paid_amount, 0) = 0;
 delete from public.timetable_slot t using public.subject sb where t.subject_id = sb.id and sb.school_id = ${SCHOOL} and sb.code like 'CB%';
 delete from public.subject where school_id = ${SCHOOL} and code like 'CB%';
 delete from public.timetable_period p where p.school_id = ${SCHOOL} and p.label like '% (demo)' and not exists (select 1 from public.timetable_slot t where t.school_id = p.school_id and t.period_no = p.period_no);

@@ -22,9 +22,9 @@ export async function getTodo(session: Session): Promise<TodoItem[]> {
     supabase.from("event").select("id, class_id, section_id").eq("event_type", "holiday").lte("start_date", today).gte("end_date", today),
     supabase.from("assessment").select("id", { count: "exact", head: true }).eq("academic_year_id", year.id).eq("is_published", false),
     moduleOn("admissions", mods) ? supabase.from("admission_enquiry").select("id", { count: "exact", head: true }).eq("status", "new") : Promise.resolve({ count: 0 }),
-    moduleOn("fees", mods) ? supabase.from("fee_invoice" as never).select("id", { count: "exact", head: true }).eq("academic_year_id", year.id).in("status", ["due", "part"]).lt("due_date", today) : Promise.resolve({ count: 0 }),
+    moduleOn("fees", mods) ? supabase.schema("fees" as never).from("fee_invoice" as never).select("id", { count: "exact", head: true }).eq("academic_year_id", year.id).in("status", ["due", "part"]).lt("due_date", today) : Promise.resolve({ count: 0 }),
     moduleOn("fees", mods) && session.school.higherEd && session.staffRole === "office"
-      ? supabase.from("fee_letter_request" as never).select("id", { count: "exact", head: true }).eq("status", "pending") : Promise.resolve({ count: 0 }),
+      ? supabase.schema("fees" as never).from("fee_letter_request" as never).select("id", { count: "exact", head: true }).eq("status", "pending") : Promise.resolve({ count: 0 }),
   ]);
 
   // Attendance: only on a working day that is not a whole-school holiday.

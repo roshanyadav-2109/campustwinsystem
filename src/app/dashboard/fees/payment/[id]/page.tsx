@@ -27,7 +27,7 @@ export default async function PaymentResultPage({ params }: { params: Promise<{ 
   const supabase = await createClient();
   if (/^[a-f0-9]{24}$/.test(id)) await recheck(id);
   const { data } = /^[a-f0-9]{24}$/.test(id)
-    ? await supabase.from("payment_order" as never).select("amount, status, mode, failure_reason, credited_amount, refund_due, fee_payment:fee_payment_id(receipt_no)").eq("public_id", id).maybeSingle()
+    ? await supabase.schema("fees" as never).from("payment_order" as never).select("amount, status, mode, failure_reason, credited_amount, refund_due, fee_payment:fee_payment_id(receipt_no)").eq("public_id", id).maybeSingle()
     : { data: null };
   const o = data as unknown as { amount: number; status: string; mode: string; failure_reason: string | null; credited_amount: number | null; refund_due: number; fee_payment: { receipt_no: string } | null } | null;
   const money = (v: number | null) => `Rs ${Number(v ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;

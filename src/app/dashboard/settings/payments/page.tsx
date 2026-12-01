@@ -22,19 +22,26 @@ export default async function PaymentSettingsPage() {
   // payment settings belong to the finance person (0272): the finance head; with none, the office. Not the head, not the ERP coordinator.
   const owner = await getOwnerSettings();
   const [gwRes, ordRes, attRes] = await Promise.all([
-    supabase.from("payment_gateway" as never).select("id, provider, label, mode, active, config, secret_id, updated_at").order("id"),
-    supabase.from("payment_order" as never).select("id, created_at, amount, status, mode, provider, failure_reason, refund_due, refunded_amount, method, student:student_id(full_name), fee_payment:fee_payment_id(receipt_no)")
+    supabase.schema("fees" as never).from("payment_gateway" as never).select("id, provider, label, mode, active, config, secret_id, updated_at").order("id"),
+    supabase.schema("fees" as never).from("payment_order" as never).select("id, created_at, amount, status, mode, provider, failure_reason, refund_due, refunded_amount, method, student_id, fee_payment:fee_payment_id(receipt_no)")
       .order("created_at", { ascending: false }).limit(100),
-    supabase.from("payment_order" as never).select("id, created_at, amount, status, mode, provider, failure_reason, refund_due, refunded_amount, method, student:student_id(full_name), fee_payment:fee_payment_id(receipt_no)")
+    supabase.schema("fees" as never).from("payment_order" as never).select("id, created_at, amount, status, mode, provider, failure_reason, refund_due, refunded_amount, method, student_id, fee_payment:fee_payment_id(receipt_no)")
       .or("status.eq.review,refund_due.gt.0").order("created_at").limit(500),
   ]);
   const gateways: GatewayRow[] = ((gwRes.data ?? []) as unknown as (Omit<GatewayRow, "hasKeys" | "merchantId"> & { secret_id: string | null; config: { merchant_id?: string; key_id?: string } })[])
     .map((g) => ({ id: g.id, provider: g.provider, label: g.label, mode: g.mode, active: g.active, hasKeys: !!g.secret_id, merchantId: g.config?.merchant_id ?? "", keyId: g.config?.key_id ?? "", config: g.config as Record<string, string>, updated_at: g.updated_at }));
   const host = (await headers()).get("host") ?? "";
   const site = `https://${host}`;
-  const { data: prof } = isFinance(session) ? await supabase.from("payment_profile" as never).select("legal_name, entity_type, registration_no, gstin, pan_last4, contact_name, contact_phone, contact_email, address, expected_monthly, bank_holder, bank_ifsc, bank_last4, admission_refundable, refund_days, hostel_rule, transport_rule, extra_terms, grievance_name").maybeSingle() : { data: null };
-  const orders = (ordRes.data ?? []) as unknown as OrderRow[];
-  const attention = (attRes.data ?? []) as unknown as OrderRow[];
+  const { data: prof } = isFinance(session) ? await supabase.schema("fees" as never).from("payment_profile" as never).select("legal_name, entity_type, registration_no, gstin, pan_last4, contact_name, contact_phone, contact_email, address, expected_monthly, bank_holder, bank_ifsc, bank_last4, admission_refundable, refund_days, hostel_rule, transport_rule, extra_terms, grievance_name").maybeSingle() : { data: null };
+  // Orders live in the fees schema and students in public: student names are read separately (no cross-schema embed).
+  type RawOrder = Omit<OrderRow, "student"> & { student_id: number | null };
+  const rawOrders = (ordRes.data ?? []) as unknown as RawOrder[], rawAttention = (attRes.data ?? []) as unknown as RawOrder[];
+  const sids = [...new Set([...rawOrders, ...rawAttention].map((o) => o.student_id).filter((x): x is number => x != null))];
+  const { data: names } = sids.length ? await supabase.from("student").select("id, full_name").in("id", sids) : { data: [] };
+  const nameOf = new Map(((names ?? []) as { id: number; full_name: string }[]).map((n) => [n.id, n.full_name]));
+  const withStudent = (o: RawOrder) => ({ ...o, student: o.student_id != null && nameOf.has(o.student_id) ? { full_name: nameOf.get(o.student_id)! } : null }) as unknown as OrderRow;
+  const orders = rawOrders.map(withStudent);
+  const attention = rawAttention.map(withStudent);
   const money = (v: number) => `Rs ${Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
 
   return (

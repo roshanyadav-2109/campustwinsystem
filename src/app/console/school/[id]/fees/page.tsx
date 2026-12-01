@@ -22,7 +22,7 @@ export default async function FeesZone({ params }: { params: Promise<{ id: strin
   const invoices: Inv[] = [];
   if (year) {
     for (let from = 0; ; from += 1000) {
-      const { data } = await admin.from("fee_invoice").select("student_id, section_id, title, amount, paid_amount, due_date").eq("school_id", s.id).eq("academic_year_id", year.id).neq("status", "cancelled").range(from, from + 999);
+      const { data } = await admin.schema("fees" as never).from("fee_invoice" as never).select("student_id, section_id, title, amount, paid_amount, due_date").eq("school_id", s.id).eq("academic_year_id", year.id).neq("status", "cancelled").range(from, from + 999);
       invoices.push(...((data ?? []) as Inv[]));
       if (!data || data.length < 1000) break;
     }
@@ -43,7 +43,7 @@ export default async function FeesZone({ params }: { params: Promise<{ id: strin
     );
   }
 
-  const { data: pays } = await admin.from("fee_payment").select("mode, amount").eq("school_id", s.id).eq("is_refund", false).limit(10000);
+  const { data: pays } = await admin.schema("fees" as never).from("fee_payment" as never).select("mode, amount").eq("school_id", s.id).eq("is_refund", false).limit(10000);
   const billed = invoices.reduce((t, i) => t + Number(i.amount), 0);
   const collected = invoices.reduce((t, i) => t + Number(i.paid_amount), 0);
   const outstanding = billed - collected;
@@ -56,7 +56,7 @@ export default async function FeesZone({ params }: { params: Promise<{ id: strin
   }).sort((a, b) => a.due.localeCompare(b.due));
 
   const modes = new Map<string, number>();
-  for (const p of pays ?? []) modes.set(p.mode, (modes.get(p.mode) ?? 0) + Number(p.amount));
+  for (const p of (pays ?? []) as unknown as { mode: string; amount: number }[]) modes.set(p.mode, (modes.get(p.mode) ?? 0) + Number(p.amount));
   const modeRows = [...modes.entries()].sort((a, b) => b[1] - a[1]).map(([m, v]) => ({ label: MODE[m] ?? m, value: v }));
 
   const owing = new Map<number, { section_id: number | null; amount: number; oldest: string }>();
