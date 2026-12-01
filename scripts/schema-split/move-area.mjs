@@ -5,6 +5,9 @@
 //                                                            transaction that is rolled back, print the report (changes nothing)
 //   node scripts/schema-split/move-area.mjs <area> --apply   the same, then (only if the dry run is clean) apply it for real,
 //                                                            write supabase/migrations/05xx_schema_<area>.sql, run check-area
+// Migration numbers are fixed per area: talk 0531, audit 0532, comms 0533, ops 0534, fees 0535, exam 0536, acad 0537.
+// Stale lock (a run was hard-killed): read $TEMP/schema-db.lock/owner.txt, make sure that pid is gone, then delete the folder.
+// Note: a dry run holds exclusive locks on the area's tables for its duration (about a minute).
 // Optional: --allow-new-errors (apply even if the dry run shows new compile errors; never use without reading them).
 //
 // What the generated SQL does, in one transaction:
@@ -54,7 +57,9 @@ export function rewriteDef(def, area, names, fnNames, { addSearchPath }) {
       if (items.some((x) => x.replace(/'/g, "") === area)) return line;
       const at = items.findIndex((x) => x.replace(/'/g, "") === "public");
       const pt = items.findIndex((x) => x.replace(/'/g, "") === "pg_temp");
-      const pos = at >= 0 ? at + 1 : pt >= 0 ? pt : items.length;
+      // the area goes BEFORE public: unqualified names must reach the moved table, not the public compat view
+      // (row types differ: a function taking <area>.x would not accept a public.x view row)
+      const pos = at >= 0 ? at : pt >= 0 ? pt : items.length;
       items.splice(pos, 0, `'${area}'`);
       return ` SET search_path TO ${items.join(", ")}`;
     });
@@ -84,11 +89,13 @@ async function build() {
     where c.relnamespace = 'public'::regnamespace and c.relname in (${moved.map(sqlLit).join(",")}) and at.attacl is not null`);
   const fnNames = new Set((await q(`select distinct lower(proname) p from pg_proc where proname in (${moved.map(sqlLit).join(",")})`)).map((r) => r.p));
 
-  const fns = await q(`select p.oid::regprocedure::text sig, pg_get_functiondef(p.oid) def, coalesce(array_to_string(p.proconfig, '|'), '') cfg
+  // search_path = pg_catalog so pg_get_functiondef schema-qualifies argument/return row types (e.g. RETURNS public.test_attempt);
+  // otherwise they print bare, the rewrite cannot move them and the recreate fails once the table has left public.
+  const fns = await q(`begin; set local search_path to pg_catalog; select p.oid::regprocedure::text sig, pg_get_functiondef(p.oid) def, coalesce(array_to_string(p.proconfig, '|'), '') cfg
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_language l on l.oid = p.prolang
     where n.nspname in (${SCAN_SCHEMAS.map(sqlLit).join(",")}) and p.prokind in ('f','p') and l.lanname in ('plpgsql','sql')
       and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
-      and p.prosrc ~* ${sqlLit(`\\m(${alt})\\M`)}`);
+      and p.prosrc ~* ${sqlLit(`\\m(${alt})\\M`)}; commit;`);
   const unq = new RegExp(`(^|[^.\\w"$])(${alt})(?![\\w$])`, "i");
   const changed = [], noPath = [];
   for (const f of fns) {
@@ -115,7 +122,7 @@ async function build() {
   for (const c of changed) L.push(`-- ${c.sig}`, c.def.trimEnd() + ";", "");
   if (cronNew.length) {
     L.push("-- 3. cron jobs");
-    for (const j of cronNew) L.push(`select cron.alter_job(${j.jobid}, command := ${sqlLit(j.newCommand)}); -- ${j.jobname}`);
+    for (const j of cronNew) L.push(`select cron.alter_job((select jobid from cron.job where jobname = ${sqlLit(j.jobname)}), command := ${sqlLit(j.newCommand)});`);
     L.push("");
   }
   L.push("-- 4. compatibility views (the caller's row security applies; same grants as the table)");
@@ -139,16 +146,19 @@ async function build() {
   for (const r of toMove) if (r.kind !== "partition") U.push(`drop view if exists public.${ident(r.table)};`);
   for (const r of toMove) { const kind = inPublic.get(r.table); U.push(`alter ${kind === "v" ? "view" : "table"} ${area}.${ident(r.table)} set schema public;`); }
   for (const c of changed) U.push(c.old.trimEnd() + ";");
-  for (const j of cronNew) U.push(`select cron.alter_job(${j.jobid}, command := ${sqlLit(j.command)});`);
+  for (const j of cronNew) U.push(`select cron.alter_job((select jobid from cron.job where jobname = ${sqlLit(j.jobname)}), command := ${sqlLit(j.command)});`);
   U.push("commit;", "notify pgrst, 'reload schema';");
 
   return { rows, toMove, moved, changed, cronNew, noPath, body, undo: U.join("\n") + "\n" };
 }
 
+// Each area has its own number (agreed order); the file must not exist yet.
+const AREA_NUMBER = { talk: "0531", audit: "0532", comms: "0533", ops: "0534", fees: "0535", exam: "0536", acad: "0537" };
 function nextMigrationNumber() {
-  const used = new Set(readdirSync(join(REPO, "supabase", "migrations")).map((f) => f.slice(0, 4)));
-  for (let n = 531; n <= 549; n++) if (!used.has(String(n).padStart(4, "0"))) return String(n).padStart(4, "0");
-  throw new Error("no free migration number in 0531-0549");
+  const num = AREA_NUMBER[area];
+  const taken = readdirSync(join(REPO, "supabase", "migrations")).filter((f) => f.startsWith(num + "_"));
+  if (!taken.length) return num;
+throw new Error(`migration number ${num} is already used: ${taken.join(", ")}`);
 }
 
 await withDbLock(`move-area ${area} ${mode}`, async () => {

@@ -177,12 +177,14 @@ export function codeUsage(area, names) {
   roots.forEach(walk);
   const re = new RegExp(`\\.from\\(\\s*["'\`](${reAlt(names)})["'\`]`, "g");
   const out = [];
+  // .schema("acad"), .schema('acad'), .schema("acad" as never)
+  const schemaCall = new RegExp(String.raw`\.schema\(\s*["'` + "`" + String.raw`]${area}["'` + "`" + String.raw`](\s+as\s+\w+)?\s*\)`);
   for (const f of files) {
     const lines = readFileSync(f, "utf8").split(/\r?\n/);
     lines.forEach((l, i) => {
       for (const m of l.matchAll(re)) {
-        const before = l.slice(Math.max(0, m.index - 40), m.index);
-        if (!before.includes(`.schema("${area}")`) && !before.includes(`.schema('${area}')`)) out.push(`${f.slice(REPO.length + 1)}:${i + 1}: ${m[1]}`);
+        const before = l.slice(Math.max(0, m.index - 60), m.index);
+        if (!schemaCall.test(before)) out.push(`${f.slice(REPO.length + 1)}:${i + 1}: ${m[1]}`);
       }
     });
   }
