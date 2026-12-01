@@ -120,7 +120,7 @@ begin
   if (select out_at from ops.visitor where id = v_vis_b) is not null or (select status from ops.front_desk_log where id = v_log) <> 'open'
      or (select status from ops.gate_pass where id = v_pass_b) <> 'requested' then raise exception 'FAIL gate A changed desk B rows'; end if;
   if extract(isodow from (now() at time zone 'Asia/Kolkata')) <> 7
-     and not exists (select 1 from public.attendance_record where student_id = v_stu and source = 'gate') then raise exception 'FAIL gate scan did not mark attendance'; end if;
+     and not exists (select 1 from acad.attendance_record where student_id = v_stu and source = 'gate') then raise exception 'FAIL gate scan did not mark attendance'; end if;
 
   ---------------------------------------------------------------- desk B: badge scan signs the visitor out at any of B's gates
   perform pg_temp.act_as(u_gb, 'qa-opsd-gb@example.com', v_slug); set local role authenticated;

@@ -11,7 +11,7 @@ begin
   select * into s from public.semester where school_id = 11 and is_current;
   -- a registered student, their section, and a subject of that course
   select r.student_id, pc.course_id, e.section_id, sb.id into v_stu, v_course, v_sec, v_subj
-  from public.course_registration r join public.programme_course pc on pc.id = r.programme_course_id
+  from acad.course_registration r join acad.programme_course pc on pc.id = r.programme_course_id
   join public.student_enrollment e on e.student_id = r.student_id and e.academic_year_id = s.academic_year_id and e.status = 'active'
   join public.subject sb on sb.course_id = pc.course_id and sb.school_id = 11
   where r.semester_id = s.id and r.status not in ('dropped', 'withdrawn')
@@ -22,7 +22,7 @@ begin
   select e.student_id into v_other from public.student_enrollment e
   where e.academic_year_id = s.academic_year_id and e.status = 'active' and e.school_id = 11 and e.student_id <> v_stu
     and not exists (select 1 from public.profile p where p.student_id = e.student_id)
-    and not exists (select 1 from public.course_registration r join public.programme_course pc on pc.id = r.programme_course_id
+    and not exists (select 1 from acad.course_registration r join acad.programme_course pc on pc.id = r.programme_course_id
                     where r.student_id = e.student_id and r.semester_id = s.id and pc.course_id = v_course and r.status not in ('dropped', 'withdrawn'))
   limit 1;
 
@@ -97,7 +97,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   v_lesson := public.log_lesson(v_sec, v_subj, current_date, 7::smallint, '{}'::bigint[], 'QA lesson', '[{"title": "QA Notes", "url": "https://example.com/qa-notes"}]'::jsonb);
   reset role;
-  select id into v_mat from public.lesson_material where lesson_id = v_lesson;
+  select id into v_mat from acad.lesson_material where lesson_id = v_lesson;
   perform set_config('request.jwt.claims', json_build_object('sub', xu, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.pin_lesson_material(v_mat, true); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another teacher pinned material'; end if;

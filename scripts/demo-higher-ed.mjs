@@ -125,7 +125,7 @@ for (const h of HOSTELS) {
 }
 for (const m of MENTEES) {
   for (const sid of m.students) {
-    must(await admin.from("student_mentor").upsert({ school_id: m.school, student_id: sid, staff_id: m.staffId }, { onConflict: "student_id" }), "mentor");
+    must(await admin.schema("acad").from("student_mentor").upsert({ school_id: m.school, student_id: sid, staff_id: m.staffId }, { onConflict: "student_id" }), "mentor");
   }
 }
 console.log("hostels and mentees ready");

@@ -20,8 +20,8 @@ begin
   if v_kid is null or v_g2 is null then raise exception 'FAIL no family to test with'; end if;
   -- a whole-day absence yesterday (or the latest weekday)
   v_day := v_today - 1;
-  delete from public.attendance_record where student_id = v_kid and on_date = v_day and period is null;
-  insert into public.attendance_record (school_id, student_id, section_id, academic_year_id, on_date, period, subject_id, status)
+  delete from acad.attendance_record where student_id = v_kid and on_date = v_day and period is null;
+  insert into acad.attendance_record (school_id, student_id, section_id, academic_year_id, on_date, period, subject_id, status)
   values (8, v_kid, v_sec, v_year, v_day, null, null, 'absent');
 
   insert into auth.users (id, email, aud, role) select x, 'qa-pr-' || x || '@example.com', 'authenticated', 'authenticated' from unnest(array[pu, xu, cu, tu, wu]) x;
@@ -37,7 +37,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', pu, 'role', 'authenticated')::text, true); set local role authenticated;
   v_corr := public.request_attendance_correction(v_kid, v_day, null, null, 'QA she was in school, the roll was taken early');
   reset role;
-  if not (select by_parent from public.attendance_correction where id = v_corr) then raise exception 'FAIL not marked as asked by the parent'; end if;
+  if not (select by_parent from acad.attendance_correction where id = v_corr) then raise exception 'FAIL not marked as asked by the parent'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', xu, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.request_attendance_correction(v_kid, v_day, null, null, 'QA not mine'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another parent asked'; end if;
@@ -50,7 +50,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', cu, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.decide_attendance_correction(v_corr, true, null);
   reset role;
-  if (select status from public.attendance_record where student_id = v_kid and on_date = v_day and period is null) <> 'present' then raise exception 'FAIL the day is not present'; end if;
+  if (select status from acad.attendance_record where student_id = v_kid and on_date = v_day and period is null) <> 'present' then raise exception 'FAIL the day is not present'; end if;
 
   -- hostel: the child gets a bed in a hostel run by the warden
   insert into ops.hostel (school_id, name, kind, warden_staff_id) values (8, 'QA Pass Hostel', 'mixed', v_w) returning id into v_h;

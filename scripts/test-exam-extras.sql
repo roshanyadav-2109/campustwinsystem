@@ -12,7 +12,7 @@ begin
   insert into public.staff_position (school_id, staff_id, title_id) select 11, v_coe, id from public.position_title where school_id = 11 and access_type = 'exams_head' and scope_level in ('campus', 'university') limit 1;
   select * into v_sem from public.semester where school_id = 11 and is_current;
   select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
-  select sec.class_id, sb.id into v_class, v_subj from public.course_registration rg join public.programme_course pc on pc.id = rg.programme_course_id
+  select sec.class_id, sb.id into v_class, v_subj from acad.course_registration rg join acad.programme_course pc on pc.id = rg.programme_course_id
     join public.subject sb on sb.course_id = pc.course_id and sb.school_id = 11
     join public.student_enrollment e on e.student_id = rg.student_id and e.academic_year_id = v_sem.academic_year_id and e.status = 'active'
     join public.section sec on sec.id = e.section_id join public.class_subject cs on cs.class_id = sec.class_id and cs.subject_id = sb.id
@@ -55,7 +55,7 @@ begin
   -- a failed result to work with
   select e.student_id into v_stu from public.student_enrollment e join public.academic_year y on y.id = e.academic_year_id and y.is_current where e.school_id = 11 and e.status = 'active' limit 1;
   select st.admission_no into v_adm from public.student st where st.id = v_stu;
-  select id, code into v_res, v_code from public.course where school_id = 11 limit 1;
+  select id, code into v_res, v_code from acad.course where school_id = 11 limit 1;
   insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed)
   values (11, (select id from public.semester where school_id = 11 order by starts_on desc limit 1), v_stu, v_res, 1, 3, 'F', 0, false) returning id into v_res;
   -- a photocopy: a file outside the student's own folder is refused; the right one is accepted

@@ -11,13 +11,13 @@ begin
   set local role authenticated;
   insert into public.department (code, name) values ('QAD', 'QA Department') returning id into d;
   insert into public.programme (department_id, code, name, years, semesters) values (d, 'QAP', 'QA Programme', 3, 6) returning id into p;
-  insert into public.course (department_id, code, name, credits) values (d, 'QA101', 'QA Course One', 4) returning id into c1;
-  insert into public.course (department_id, code, name, kind, credits) values (d, 'QA102', 'QA Elective', 'elective', 3) returning id into c2;
-  insert into public.programme_course (programme_id, course_id, semester_no) values (p, c1, 1);
-  insert into public.programme_course (programme_id, course_id, semester_no, elective_group) values (p, c2, 1, 'Open elective');
+  insert into acad.course (department_id, code, name, credits) values (d, 'QA101', 'QA Course One', 4) returning id into c1;
+  insert into acad.course (department_id, code, name, kind, credits) values (d, 'QA102', 'QA Elective', 'elective', 3) returning id into c2;
+  insert into acad.programme_course (programme_id, course_id, semester_no) values (p, c1, 1);
+  insert into acad.programme_course (programme_id, course_id, semester_no, elective_group) values (p, c2, 1, 'Open elective');
   select * into r from public.programme_credits(p) where semester_no = 1;
   if r.credits <> 7 then raise exception 'FAIL credits %', r.credits; end if;
-  ok := false; begin insert into public.programme_course (programme_id, course_id, semester_no) values (p, c1, 9); exception when others then ok := true; end;
+  ok := false; begin insert into acad.programme_course (programme_id, course_id, semester_no) values (p, c1, 9); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL semester beyond the programme'; end if;
   reset role;
   -- a school cannot have programmes

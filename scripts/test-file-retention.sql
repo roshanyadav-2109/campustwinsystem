@@ -67,19 +67,19 @@ begin
   reset role;
 
   -- ---------------- retention ----------------
-  insert into public.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)
+  insert into acad.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)
   values (8, v_year, v_sec, v_subj, 'QA old sheet', current_date - 30, v_t) returning id into v_hw;
-  insert into public.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)
+  insert into acad.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)
   values (8, v_year, v_sec, v_subj, 'QA new sheet', current_date + 30, v_t) returning id into v_hw2;
-  insert into public.homework_file (school_id, homework_id, student_id, provider, ref, name, mime, kind, declared_size, size, status, uploaded_by, ready_at)
+  insert into acad.homework_file (school_id, homework_id, student_id, provider, ref, name, mime, kind, declared_size, size, status, uploaded_by, ready_at)
   values (8, v_hw, null, 'r2', 'qa/t.pdf', 'teacher.pdf', 'application/pdf', 'pdf', 100, 100, 'ready', tu, now()) returning id into f_t;
-  insert into public.homework_file (school_id, homework_id, student_id, provider, ref, name, mime, kind, declared_size, size, status, uploaded_by, ready_at)
+  insert into acad.homework_file (school_id, homework_id, student_id, provider, ref, name, mime, kind, declared_size, size, status, uploaded_by, ready_at)
   values (8, v_hw, k1, 'r2', 'qa/s1.pdf', 's1.pdf', 'application/pdf', 'pdf', 100, 100, 'ready', s1u, now()) returning id into f_1;
-  insert into public.homework_file (school_id, homework_id, student_id, provider, ref, name, mime, kind, declared_size, size, status, uploaded_by, ready_at)
+  insert into acad.homework_file (school_id, homework_id, student_id, provider, ref, name, mime, kind, declared_size, size, status, uploaded_by, ready_at)
   values (8, v_hw, k2, 'r2', 'qa/s2.pdf', 's2.pdf', 'application/pdf', 'pdf', 100, 100, 'ready', s2u, now()) returning id into f_2;
-  insert into public.homework_file (school_id, homework_id, student_id, provider, ref, name, mime, kind, declared_size, size, status, uploaded_by, ready_at)
+  insert into acad.homework_file (school_id, homework_id, student_id, provider, ref, name, mime, kind, declared_size, size, status, uploaded_by, ready_at)
   values (8, v_hw2, null, 'r2', 'qa/n.pdf', 'new.pdf', 'application/pdf', 'pdf', 100, 100, 'ready', tu, now()) returning id into f_n;
-  insert into public.homework_file (school_id, homework_id, student_id, provider, ref, name, mime, kind, declared_size, status, uploaded_by, created_at)
+  insert into acad.homework_file (school_id, homework_id, student_id, provider, ref, name, mime, kind, declared_size, status, uploaded_by, created_at)
   values (8, v_hw2, k1, 'r2', 'qa/p.pdf', 'half.pdf', 'application/pdf', 'pdf', 100, 'pending', s1u, now() - interval '3 days') returning id into f_p;
 
   -- nothing falls due while every rule keeps files
@@ -122,11 +122,11 @@ begin
   select count(*) into n from public.files_due_for_deletion(500) where id in (f_t, f_1) and reason = 'retention' and f ->> 'ref' like 'qa/%';
   if n <> 2 then raise exception 'FAIL due for deletion: %', n; end if;
   n := public.files_mark_deleted(array[f_t, f_1, f_p]);
-  if n <> 3 or exists (select 1 from public.homework_file where id in (f_t, f_1, f_p)) then raise exception 'FAIL rows not removed (%)', n; end if;
-  if (select count(*) from public.homework_file_removed where id in (f_t, f_1)) <> 2 or exists (select 1 from public.homework_file_removed where id = f_p) then
+  if n <> 3 or exists (select 1 from acad.homework_file where id in (f_t, f_1, f_p)) then raise exception 'FAIL rows not removed (%)', n; end if;
+  if (select count(*) from acad.homework_file_removed where id in (f_t, f_1)) <> 2 or exists (select 1 from acad.homework_file_removed where id = f_p) then
     raise exception 'FAIL deletion record';
   end if;
-  if not exists (select 1 from public.homework_submission where homework_id = v_hw) then null; end if;  -- hand-ins are untouched by design
+  if not exists (select 1 from acad.homework_submission where homework_id = v_hw) then null; end if;  -- hand-ins are untouched by design
 
   perform set_config('request.jwt.claims', json_build_object('sub', s1u, 'role', 'authenticated')::text, true); set local role authenticated;
   if (select count(*) from public.homework_files_removed(v_hw, k1)) <> 2 then raise exception 'FAIL student does not see own + teacher deleted files'; end if;
@@ -137,7 +137,7 @@ begin
   reset role;
 
   -- holds and "keep forever" drop plans
-  update public.homework set due_date = current_date - 40 where id = v_hw2;
+  update acad.homework set due_date = current_date - 40 where id = v_hw2;
   perform public.plan_file_deletions();
   if not exists (select 1 from public.file_deletion_plan where file_id = f_n) then raise exception 'FAIL new file not planned after due date moved'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;

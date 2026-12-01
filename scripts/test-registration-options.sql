@@ -22,24 +22,24 @@ begin
     and public.overdue_fees(e.student_id, (now() at time zone 'Asia/Kolkata')::date) = 0
     and not exists (select 1 from ops.library_issue i where i.student_id = e.student_id and i.returned_on is null and i.due_on < current_date) limit 1;
   if v_stu2 is null then raise exception 'FAIL no two students to test with'; end if;
-  delete from public.course_registration where semester_id = s.id and student_id in (v_stu, v_stu2);
+  delete from acad.course_registration where semester_id = s.id and student_id in (v_stu, v_stu2);
   -- real elective groups of that semester would keep the slips open: set them aside for the test
-  update public.programme_course set elective_group = null where programme_id = v_prog and semester_no = v_no and elective_group is not null;
-  delete from public.programme_course where programme_id = v_prog and semester_no = v_no;
+  update acad.programme_course set elective_group = null where programme_id = v_prog and semester_no = v_no and elective_group is not null;
+  delete from acad.programme_course where programme_id = v_prog and semester_no = v_no;
   -- courses: QAP0 (never taken), core QAP1 needs QAP0; a preference group of A (1 seat) and B (needs QAP0); a shared course S
-  insert into public.course (school_id, code, name, credits) values (11, 'QAP0', 'QA Basics', 3) returning id into c0;
-  insert into public.course (school_id, code, name, credits) values (11, 'QAP1', 'QA Core', 4) returning id into c1;
-  insert into public.course (school_id, code, name, credits) values (11, 'QAPA', 'QA Elective A', 3) returning id into ca;
-  insert into public.course (school_id, code, name, credits) values (11, 'QAPB', 'QA Elective B', 3) returning id into cb;
-  insert into public.course (school_id, code, name, credits, shared_seat_limit) values (11, 'QAPS', 'QA Shared', 3, 1) returning id into cs;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no) values (11, v_prog, c1, v_no) returning id into p1;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no, elective_group, seat_limit) values (11, v_prog, ca, v_no, 'QA pref', 1) returning id into e1;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no, elective_group) values (11, v_prog, cb, v_no, 'QA pref') returning id into e2;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no, elective_group) values (11, v_prog, cs, v_no, 'QA shared') returning id into e3;
+  insert into acad.course (school_id, code, name, credits) values (11, 'QAP0', 'QA Basics', 3) returning id into c0;
+  insert into acad.course (school_id, code, name, credits) values (11, 'QAP1', 'QA Core', 4) returning id into c1;
+  insert into acad.course (school_id, code, name, credits) values (11, 'QAPA', 'QA Elective A', 3) returning id into ca;
+  insert into acad.course (school_id, code, name, credits) values (11, 'QAPB', 'QA Elective B', 3) returning id into cb;
+  insert into acad.course (school_id, code, name, credits, shared_seat_limit) values (11, 'QAPS', 'QA Shared', 3, 1) returning id into cs;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no) values (11, v_prog, c1, v_no) returning id into p1;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no, elective_group, seat_limit) values (11, v_prog, ca, v_no, 'QA pref', 1) returning id into e1;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no, elective_group) values (11, v_prog, cb, v_no, 'QA pref') returning id into e2;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no, elective_group) values (11, v_prog, cs, v_no, 'QA shared') returning id into e3;
   -- the shared course in a second programme too
   select id into v_prog2 from public.programme where school_id = 11 and id <> v_prog limit 1;
   if v_prog2 is null then insert into public.programme (school_id, code, name, years, semesters) values (11, 'QAPR', 'QA Programme', 3, 6) returning id into v_prog2; end if;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no, elective_group) values (11, v_prog2, cs, 1, 'QA shared') returning id into e4;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no, elective_group) values (11, v_prog2, cs, 1, 'QA shared') returning id into e4;
 
   insert into auth.users (id, email, aud, role) select x, 'qa-ro-' || x || '@example.com', 'authenticated', 'authenticated' from unnest(array[ou, cu, su, s2u]) x;
   insert into public.staff (school_id, full_name, email, role) values (11, 'QA Office', 'qa-ro-o@example.com', 'office') returning id into v_of;
@@ -95,18 +95,18 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   j := public.allot_electives(s.id, v_prog, 'first_come');
   reset role;
-  select count(*) into n from public.course_registration where semester_id = s.id and programme_course_id = e1 and status = 'registered' and allotted;
+  select count(*) into n from acad.course_registration where semester_id = s.id and programme_course_id = e1 and status = 'registered' and allotted;
   if n <> 1 then raise exception 'FAIL one seat, % allotted: %', n, j; end if;
-  if exists (select 1 from public.course_registration where semester_id = s.id and programme_course_id = e2 and status <> 'dropped') then raise exception 'FAIL allotted past a prerequisite'; end if;
-  select student_id into w from public.course_registration where semester_id = s.id and programme_course_id = e1 and status = 'registered';
+  if exists (select 1 from acad.course_registration where semester_id = s.id and programme_course_id = e2 and status <> 'dropped') then raise exception 'FAIL allotted past a prerequisite'; end if;
+  select student_id into w from acad.course_registration where semester_id = s.id and programme_course_id = e1 and status = 'registered';
   if not exists (select 1 from jsonb_array_elements(j -> 'unallotted') u where (u ->> 'student_id')::bigint in (v_stu, v_stu2) and (u ->> 'student_id')::bigint <> w and u ->> 'group' = 'QA pref' and (u ->> 'ranked')::boolean) then
     raise exception 'FAIL the student without a seat is not listed: %', j;
   end if;
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   j := public.allot_electives(s.id, v_prog, 'first_come');
   reset role;
-  if (select count(*) from public.course_registration where semester_id = s.id and programme_course_id = e1 and status = 'registered') <> 1
-     or not exists (select 1 from public.course_registration where semester_id = s.id and programme_course_id = e1 and student_id = w and status = 'registered') then raise exception 'FAIL re-run changed the allotment'; end if;
+  if (select count(*) from acad.course_registration where semester_id = s.id and programme_course_id = e1 and status = 'registered') <> 1
+     or not exists (select 1 from acad.course_registration where semester_id = s.id and programme_course_id = e1 and student_id = w and status = 'registered') then raise exception 'FAIL re-run changed the allotment'; end if;
 
   -- the slip of the student with a seat: prerequisite missing, so the class teacher cannot approve, the office can
   perform set_config('request.jwt.claims', json_build_object('sub', cu, 'role', 'authenticated')::text, true); set local role authenticated;

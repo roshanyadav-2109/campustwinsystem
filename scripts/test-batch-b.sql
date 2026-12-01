@@ -27,17 +27,17 @@ begin
   -- 3. an elective taught to two sections of one class: one roster, one lecture
   select c.id class_id, c.programme_id, c.year_no into v_pc from public.class c
    where c.school_id = 11 and c.programme_id is not null and (select count(*) from public.section sec where sec.class_id = c.id) >= 2 limit 1;
-  insert into public.course (school_id, code, name, kind, lecture, tutorial, practical, credits) values (11, 'QAEL1', 'QA Elective', 'elective', 3, 0, 0, 3) returning id into v_supp;
+  insert into acad.course (school_id, code, name, kind, lecture, tutorial, practical, credits) values (11, 'QAEL1', 'QA Elective', 'elective', 3, 0, 0, 3) returning id into v_supp;
   insert into public.subject (school_id, name, code, course_id) values (11, 'QA Elective', 'QAEL1', v_supp) returning id into v_subj;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no, elective_group)
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no, elective_group)
   values (11, v_pc.programme_id, v_supp, 2 * v_pc.year_no - case when v_sem.kind = 'odd' then 1 else 0 end, 'QA-E');
-  insert into public.course_registration (school_id, semester_id, student_id, programme_course_id, status)
-  select 11, v_sem.id, x.student_id, (select pc2.id from public.programme_course pc2 where pc2.course_id = v_supp), 'approved'
+  insert into acad.course_registration (school_id, semester_id, student_id, programme_course_id, status)
+  select 11, v_sem.id, x.student_id, (select pc2.id from acad.programme_course pc2 where pc2.course_id = v_supp), 'approved'
   from (select distinct on (e.section_id) e.student_id from public.student_enrollment e join public.section sec on sec.id = e.section_id
         where sec.class_id = v_pc.class_id and e.status = 'active' and e.academic_year_id = v_sem.academic_year_id order by e.section_id, e.student_id) x;
   v_pc := null;
   select v_supp course_id, v_subj subject_id into v_pc;
-  select array_agg(distinct e.section_id) into v_secs from public.course_registration r join public.programme_course pc on pc.id = r.programme_course_id
+  select array_agg(distinct e.section_id) into v_secs from acad.course_registration r join acad.programme_course pc on pc.id = r.programme_course_id
    join public.student_enrollment e on e.student_id = r.student_id and e.academic_year_id = v_sem.academic_year_id and e.status = 'active'
    where r.semester_id = v_sem.id and pc.course_id = v_pc.course_id and r.status <> 'dropped';
   insert into public.teacher_allotment (school_id, staff_id, section_id, subject_id, academic_year_id) select 11, v_t, unnest(v_secs), v_pc.subject_id, v_sem.academic_year_id;
@@ -48,16 +48,16 @@ begin
   n := public.mark_course_lecture(v_pc.subject_id, d, 7::smallint, '{}', null, 'QA change');
   if n <> v_roster then raise exception 'FAIL marked % of %', n, v_roster; end if;
   reset role;
-  if exists (select 1 from public.attendance_record a join public.student_enrollment e on e.student_id = a.student_id and e.academic_year_id = v_sem.academic_year_id and e.status = 'active'
+  if exists (select 1 from acad.attendance_record a join public.student_enrollment e on e.student_id = a.student_id and e.academic_year_id = v_sem.academic_year_id and e.status = 'active'
              where a.subject_id = v_pc.subject_id and a.on_date = d and a.period = 7 and a.section_id <> e.section_id) then raise exception 'FAIL record in the wrong section'; end if;
   -- re-marking is logged; a clash with another course in the same period names the student
   select r.student_id, r.section_id into v_first, v_sec1 from public.course_roster(v_pc.subject_id) r limit 1;
   perform set_config('request.jwt.claims', json_build_object('sub', te, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.mark_course_lecture(v_pc.subject_id, d, 7::smallint, array[v_first], null, 'QA change');
   reset role;
-  if not exists (select 1 from public.attendance_change_log where subject_id = v_pc.subject_id and on_date = d and period = 7 and section_id = v_sec1) then raise exception 'FAIL elective re-mark not logged'; end if;
+  if not exists (select 1 from acad.attendance_change_log where subject_id = v_pc.subject_id and on_date = d and period = 7 and section_id = v_sec1) then raise exception 'FAIL elective re-mark not logged'; end if;
   select id into v_other from public.subject where school_id = 11 and id <> v_pc.subject_id limit 1;
-  insert into public.attendance_record (student_id, section_id, academic_year_id, on_date, period, subject_id, status, school_id) values (v_first, v_sec1, v_sem.academic_year_id, d, 6, v_other, 'present', 11);
+  insert into acad.attendance_record (student_id, section_id, academic_year_id, on_date, period, subject_id, status, school_id) values (v_first, v_sec1, v_sem.academic_year_id, d, 6, v_other, 'present', 11);
   perform set_config('request.jwt.claims', json_build_object('sub', te, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.mark_course_lecture(v_pc.subject_id, d, 6::smallint, '{}', null, 'QA change'); exception when others then ok := sqlerrm like '%already marked for another course%'; end;
   if not ok then raise exception 'FAIL period clash not named'; end if;

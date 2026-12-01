@@ -12,7 +12,7 @@ begin
   insert into public.profile (id, role, full_name, school_id, staff_id) values (u, 'staff', 'QA CoE', 11, v_coe), (te, 'staff', 'QA Lecturer', 11, v_t), (pr, 'staff', 'QA Head', 11, v_pr), (of, 'staff', 'QA Office', 11, v_off);
   insert into public.staff_position (school_id, staff_id, title_id) select 11, v_coe, id from public.position_title where school_id = 11 and access_type = 'exams_head' and scope_level in ('campus', 'university') limit 1;
   select * into v_sem from public.semester where school_id = 11 and kind = 'odd' order by starts_on desc limit 1;
-  select e.section_id into v_sec from public.course_registration r join public.student_enrollment e on e.student_id = r.student_id and e.status = 'active'
+  select e.section_id into v_sec from acad.course_registration r join public.student_enrollment e on e.student_id = r.student_id and e.status = 'active'
    where r.semester_id = v_sem.id group by e.section_id order by count(*) desc limit 1;
   select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
 
@@ -44,26 +44,26 @@ begin
   if not exists (select 1 from exam.course_result_revision where reason like 'Correction: QA marks keyed wrongly%') then raise exception 'FAIL correction not kept on record'; end if;
 
   -- 6. reject a course choice with a reason
-  select r.id into v_reg from public.course_registration r where r.semester_id = (select id from public.semester where school_id = 11 and is_current) limit 1;
-  update public.course_registration set status = 'registered' where id = v_reg;
+  select r.id into v_reg from acad.course_registration r where r.semester_id = (select id from public.semester where school_id = 11 and is_current) limit 1;
+  update acad.course_registration set status = 'registered' where id = v_reg;
   -- a core course cannot be rejected
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
-  if public.reject_registrations((select semester_id from public.course_registration where id = v_reg), array[v_reg], 'QA core') <> 0
-     and not exists (select 1 from public.course_registration r join public.programme_course pc on pc.id = r.programme_course_id where r.id = v_reg and pc.elective_group is not null) then
+  if public.reject_registrations((select semester_id from acad.course_registration where id = v_reg), array[v_reg], 'QA core') <> 0
+     and not exists (select 1 from acad.course_registration r join acad.programme_course pc on pc.id = r.programme_course_id where r.id = v_reg and pc.elective_group is not null) then
     raise exception 'FAIL a core course was rejected';
   end if;
   reset role;
-  update public.programme_course set elective_group = 'QA-E' where id = (select programme_course_id from public.course_registration where id = v_reg);
+  update acad.programme_course set elective_group = 'QA-E' where id = (select programme_course_id from acad.course_registration where id = v_reg);
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
-  if public.reject_registrations((select semester_id from public.course_registration where id = v_reg), array[v_reg], 'QA no seats in the lab') <> 1 then raise exception 'FAIL reject'; end if;
+  if public.reject_registrations((select semester_id from acad.course_registration where id = v_reg), array[v_reg], 'QA no seats in the lab') <> 1 then raise exception 'FAIL reject'; end if;
   reset role;
-  if (select status || ':' || drop_reason from public.course_registration where id = v_reg) <> 'dropped:QA no seats in the lab' then raise exception 'FAIL reject reason'; end if;
+  if (select status || ':' || drop_reason from acad.course_registration where id = v_reg) <> 'dropped:QA no seats in the lab' then raise exception 'FAIL reject reason'; end if;
 
   -- 7. condonation fee on an approved attendance relaxation
   update public.school set condonation_fee = 250 where id = 11;
   select e.student_id into k from public.student_enrollment e where e.school_id = 11 and e.status = 'active' limit 1;
   select id into v_subj from public.subject where school_id = 11 limit 1;
-  insert into public.relaxation_request (school_id, kind, semester_id, student_id, subject_id, reason, chain, requested_by)
+  insert into acad.relaxation_request (school_id, kind, semester_id, student_id, subject_id, reason, chain, requested_by)
   values (11, 'attendance', (select id from public.semester where school_id = 11 and is_current), k, v_subj, 'QA condonation fee', array['head'], of) returning id into v_req;
   perform set_config('request.jwt.claims', json_build_object('sub', pr, 'role', 'authenticated')::text, true); set local role authenticated;
   if public.decide_relaxation(v_req, true) <> 'approved' then raise exception 'FAIL approve'; end if;

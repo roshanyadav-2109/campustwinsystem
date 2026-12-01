@@ -22,11 +22,11 @@ begin
   select 11, v_t, id, v_da from public.position_title where school_id = 11 and access_type = 'dept_head' limit 1;
 
   -- registrations waiting for approval, one in each department
-  insert into public.course_registration (school_id, semester_id, student_id, programme_course_id, status)
-  select 11, v_sem, ka, pc.id, 'registered' from public.student_semester(ka, v_sem) ss join public.programme_course pc on pc.programme_id = ss.programme_id and pc.semester_no = ss.semester_no
-   where not exists (select 1 from public.course_registration r where r.semester_id = v_sem and r.student_id = ka and r.programme_course_id = pc.id) limit 1 returning id into v_ra;
-  if v_ra is null then update public.course_registration set status = 'registered' where id = (select id from public.course_registration where semester_id = v_sem and student_id = ka limit 1) returning id into v_ra; end if;
-  update public.course_registration set status = 'registered' where id = (select id from public.course_registration where semester_id = v_sem and student_id = kb limit 1) returning id into v_rb;
+  insert into acad.course_registration (school_id, semester_id, student_id, programme_course_id, status)
+  select 11, v_sem, ka, pc.id, 'registered' from public.student_semester(ka, v_sem) ss join acad.programme_course pc on pc.programme_id = ss.programme_id and pc.semester_no = ss.semester_no
+   where not exists (select 1 from acad.course_registration r where r.semester_id = v_sem and r.student_id = ka and r.programme_course_id = pc.id) limit 1 returning id into v_ra;
+  if v_ra is null then update acad.course_registration set status = 'registered' where id = (select id from acad.course_registration where semester_id = v_sem and student_id = ka limit 1) returning id into v_ra; end if;
+  update acad.course_registration set status = 'registered' where id = (select id from acad.course_registration where semester_id = v_sem and student_id = kb limit 1) returning id into v_rb;
 
   perform set_config('request.jwt.claims', json_build_object('sub', te, 'role', 'authenticated')::text, true); set local role authenticated;
   if not (v_seca in (select app.my_scope_sections())) or v_secb in (select app.my_scope_sections()) then raise exception 'FAIL HoD sections'; end if;
@@ -41,9 +41,9 @@ begin
   reset role;
 
   -- approval step "hod": only for their own students
-  insert into public.relaxation_request (school_id, kind, semester_id, student_id, subject_id, reason, chain, requested_by)
+  insert into acad.relaxation_request (school_id, kind, semester_id, student_id, subject_id, reason, chain, requested_by)
   select 11, 'attendance', v_sem, ka, (select id from public.subject where school_id = 11 limit 1), 'QA hod step', array['hod'], of returning id into v_reg;
-  insert into public.relaxation_request (school_id, kind, semester_id, student_id, subject_id, reason, chain, requested_by)
+  insert into acad.relaxation_request (school_id, kind, semester_id, student_id, subject_id, reason, chain, requested_by)
   select 11, 'attendance', v_sem, kb, (select id from public.subject where school_id = 11 limit 1), 'QA hod step B', array['hod'], of returning id into v_rb;
   if not exists (select 1 from public.relax_step_staff(v_reg) x where x = v_t) then raise exception 'FAIL HoD not told'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', te, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -56,8 +56,8 @@ begin
   if not ok then raise exception 'FAIL HoD cannot see the attendance summary'; end if;
   -- the HoD cannot act on a request they raised
   reset role;
-  insert into public.relaxation_request (school_id, kind, semester_id, student_id, subject_id, reason, chain, requested_by)
-  select 11, 'attendance', v_sem, ka, (select id from public.subject where school_id = 11 and id <> (select subject_id from public.relaxation_request where id = v_reg) order by id limit 1), 'QA own request', array['hod'], te returning id into v_rq;
+  insert into acad.relaxation_request (school_id, kind, semester_id, student_id, subject_id, reason, chain, requested_by)
+  select 11, 'attendance', v_sem, ka, (select id from public.subject where school_id = 11 and id <> (select subject_id from acad.relaxation_request where id = v_reg) order by id limit 1), 'QA own request', array['hod'], te returning id into v_rq;
   perform set_config('request.jwt.claims', json_build_object('sub', te, 'role', 'authenticated')::text, true); set local role authenticated;
   if public.relax_can_act(v_rq) then raise exception 'FAIL HoD acted on own request'; end if;
   reset role;

@@ -12,24 +12,24 @@ do $$ declare ou uuid := gen_random_uuid(); su uuid := gen_random_uuid(); tu uui
   k bigint; k2 bigint; pc1 bigint := 121; pc2 bigint; pc3 bigint; c1 bigint; c2 bigint; c3 bigint; b1 bigint; b2 bigint; v_sess bigint; v_paper bigint; v_cls bigint; v_sub3 bigint;
   v_row acad.course_registration; ok boolean; t text; n0 int; n1 int;
 begin
-  select course_id, programme_id, semester_no into c1, v_prog, v_no from public.programme_course where id = pc1;
-  select id, course_id into pc2, c2 from public.programme_course where programme_id = v_prog and semester_no = v_no and id <> pc1 and elective_group is null
+  select course_id, programme_id, semester_no into c1, v_prog, v_no from acad.programme_course where id = pc1;
+  select id, course_id into pc2, c2 from acad.programme_course where programme_id = v_prog and semester_no = v_no and id <> pc1 and elective_group is null
     and exists (select 1 from public.subject sb where sb.course_id = programme_course.course_id and sb.school_id = 11) order by id limit 1;
-  select id, course_id into pc3, c3 from public.programme_course where programme_id = v_prog and semester_no = v_no and id not in (pc1, pc2) and elective_group is null
+  select id, course_id into pc3, c3 from acad.programme_course where programme_id = v_prog and semester_no = v_no and id not in (pc1, pc2) and elective_group is null
     and exists (select 1 from public.subject sb where sb.course_id = programme_course.course_id and sb.school_id = 11) order by id limit 1;
   if pc2 is null or pc3 is null then raise exception 'FAIL not enough semester-1 courses to test with'; end if;
   select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   select e.section_id into v_sec2 from public.student_enrollment e join public.section sec on sec.id = e.section_id
    where sec.class_id = 54 and e.academic_year_id = 10 and e.status = 'active'
-     and exists (select 1 from public.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped')
+     and exists (select 1 from acad.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped')
    group by e.section_id order by count(*) desc limit 1;
   select e.student_id into k from public.student_enrollment e where e.section_id = v_sec2 and e.academic_year_id = 10 and e.status = 'active'
-     and exists (select 1 from public.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped')
+     and exists (select 1 from acad.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped')
      and not exists (select 1 from public.profile p where p.student_id = e.student_id) order by e.student_id limit 1;
   select e.student_id into k2 from public.student_enrollment e where e.section_id = v_sec2 and e.academic_year_id = 10 and e.status = 'active' and e.student_id <> k
      and not exists (select 1 from public.profile p where p.student_id = e.student_id) order by e.student_id limit 1;
   if k is null or k2 is null then raise exception 'FAIL no students to test with'; end if;
-  update public.semester_registration set status = 'registered' where semester_id = v_sem and student_id = k;
+  update acad.semester_registration set status = 'registered' where semester_id = v_sem and student_id = k;
   insert into public.academic_year (school_id, name, start_date, end_date, is_current) values (11, 'QA 2025-26', '2025-04-01', '2026-03-31', false) returning id into v_old_year;
   insert into public.semester (school_id, academic_year_id, kind, starts_on, ends_on) values (11, v_old_year, 'odd', '2025-07-01', '2025-11-30') returning id into v_old;
   insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, cia, cia_max, ese, ese_max, percent, grade, point, passed)
@@ -67,9 +67,9 @@ begin
   if app.takes_seat(v_row) then raise exception 'FAIL a separate-class repeater takes a seat'; end if;
   n1 := app.seats_used(v_sem, pc1, null);
   if n1 <> n0 then raise exception 'FAIL seats used went from % to %', n0, n1; end if;
-  update public.course set backlog_mode = 'with_juniors' where id = c1;
+  update acad.course set backlog_mode = 'with_juniors' where id = c1;
   if not app.takes_seat(v_row) then raise exception 'FAIL a repeater with juniors takes no seat'; end if;
-  update public.course set backlog_mode = 'separate' where id = c1;
+  update acad.course set backlog_mode = 'separate' where id = c1;
 
   -- two backlog classes in the same hour
   if not exists (select 1 from exam.backlog_batch_member where batch_id = b1 and student_id = k)
@@ -82,7 +82,7 @@ begin
   reset role;
 
   -- hall ticket papers: the junior class's paper of c3, in a published exam of this year
-  select sec.class_id into v_cls from public.course_registration r join public.section sec on sec.id = r.attend_section_id
+  select sec.class_id into v_cls from acad.course_registration r join public.section sec on sec.id = r.attend_section_id
    where r.semester_id = v_sem and r.student_id = k and r.programme_course_id = pc3;
   if v_cls is null then raise exception 'FAIL no junior section for the course taken with juniors'; end if;
   select id into v_sub3 from public.subject where course_id = c3 and school_id = 11 order by id limit 1;

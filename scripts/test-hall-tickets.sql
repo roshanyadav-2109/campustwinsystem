@@ -8,10 +8,10 @@ begin
   select * into v_sem from public.semester where school_id = 11 and is_current;
   update public.semester set starts_on = least(starts_on, d - 10), ends_on = greatest(ends_on, d) where id = v_sem.id;
   select * into v_sem from public.semester where id = v_sem.id;
-  select r2.student_id, e.section_id into k, v_sec from public.course_registration r2 join public.student_enrollment e on e.student_id = r2.student_id and e.status = 'active'
+  select r2.student_id, e.section_id into k, v_sec from acad.course_registration r2 join public.student_enrollment e on e.student_id = r2.student_id and e.status = 'active'
    where r2.semester_id = v_sem.id and r2.status <> 'dropped' limit 1;
   select class_id into v_class from public.section where id = v_sec;
-  select sb.id into v_subj from public.course_registration r2 join public.programme_course pc on pc.id = r2.programme_course_id join public.subject sb on sb.course_id = pc.course_id
+  select sb.id into v_subj from acad.course_registration r2 join acad.programme_course pc on pc.id = r2.programme_course_id join public.subject sb on sb.course_id = pc.course_id
    join public.class_subject cs on cs.subject_id = sb.id and cs.class_id = v_class where r2.student_id = k and r2.semester_id = v_sem.id limit 1;
   select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true);
@@ -28,7 +28,7 @@ begin
   if not r.withheld or r.reason not like 'Attendance short in%' or r.verify_token is not null then raise exception 'FAIL shortage not held: %', r; end if;
   -- condoned: released
   reset role;
-  insert into public.attendance_condonation (school_id, semester_id, student_id, subject_id, reason) values (11, v_sem.id, k, v_subj, 'QA medical');
+  insert into acad.attendance_condonation (school_id, semester_id, student_id, subject_id, reason) values (11, v_sem.id, k, v_subj, 'QA medical');
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true);
   set local role authenticated;
   select * into r from public.prepare_admit_cards(v_sess, v_sec, k);

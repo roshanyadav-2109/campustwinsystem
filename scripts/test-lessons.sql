@@ -28,7 +28,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   n := public.save_syllabus(v_sub, v_cls, '[{"title":"QA Unit 1","topics":["QA Topic A","QA Topic B"]},{"title":"QA Unit 2","topics":["QA Topic C"]}]'::jsonb);
   if n <> 3 then raise exception 'FAIL syllabus saved % topics', n; end if;
-  select t.id into v_top from public.syllabus_topic t join public.syllabus_unit u on u.id = t.unit_id where u.subject_id = v_sub and u.class_id = v_cls and t.title = 'QA Topic A';
+  select t.id into v_top from acad.syllabus_topic t join acad.syllabus_unit u on u.id = t.unit_id where u.subject_id = v_sub and u.class_id = v_cls and t.title = 'QA Topic A';
   begin perform public.log_lesson(v_sec, v_sub, (now() at time zone 'Asia/Kolkata')::date + 1, 1::smallint, array[v_top], 'x'); raise exception 'FAIL a future lesson was logged'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   v_les := public.log_lesson(v_sec, v_sub, (now() at time zone 'Asia/Kolkata')::date, 1::smallint, array[v_top], 'QA introduced topic A', '[{"title":"QA notes","url":"https://example.com/notes"}]'::jsonb);
   -- logging the same lecture again updates it

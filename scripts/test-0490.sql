@@ -15,7 +15,7 @@ begin
   select id into v_year from public.academic_year where school_id = 11 and is_current;
   select id into v_type from exam.assessment_type where school_id = 11 order by id limit 1;
   if v_year is null or v_type is null then raise exception 'SETUP Meridian has no current year or exam type'; end if;
-  if not exists (select 1 from public.programme_course where programme_id = v_prog and course_id = v_course) then raise exception 'SETUP course 125 not in programme 25'; end if;
+  if not exists (select 1 from acad.programme_course where programme_id = v_prog and course_id = v_course) then raise exception 'SETUP course 125 not in programme 25'; end if;
   update public.school set obe_target_percent = 60, obe_direct_weight = 80, obe_target_level = 2 where id = 11;
 
   insert into auth.users (id, email, aud, role) values (iu, 'qa-obe-i@example.com', 'authenticated', 'authenticated'), (tu, 'qa-obe-t@example.com', 'authenticated', 'authenticated'),
@@ -36,10 +36,10 @@ begin
 
   -- ===== the IQAC: outcomes, a test, a course-exit survey ============================================
   perform set_config('request.jwt.claims', json_build_object('sub', iu, 'role', 'authenticated')::text, true); set local role authenticated;
-  insert into public.course_outcome (course_id, code, statement) values (v_course, 'QZ1', 'Explain the basic ideas') returning id into v_co1;
-  insert into public.course_outcome (course_id, code, statement) values (v_course, 'QZ2', 'Apply the ideas to problems') returning id into v_co2;
-  insert into public.programme_outcome (programme_id, code, statement) values (v_prog, 'QZPO', 'Engineering knowledge') returning id into v_po;
-  insert into public.co_po_map (co_id, po_id, level) values (v_co1, v_po, 1), (v_co2, v_po, 3);
+  insert into acad.course_outcome (course_id, code, statement) values (v_course, 'QZ1', 'Explain the basic ideas') returning id into v_co1;
+  insert into acad.course_outcome (course_id, code, statement) values (v_course, 'QZ2', 'Apply the ideas to problems') returning id into v_co2;
+  insert into acad.programme_outcome (programme_id, code, statement) values (v_prog, 'QZPO', 'Engineering knowledge') returning id into v_po;
+  insert into acad.co_po_map (co_id, po_id, level) values (v_co1, v_po, 1), (v_co2, v_po, 3);
   v_ce := public.obe_save_survey(null, jsonb_build_object('kind', 'course_exit', 'course_id', v_course, 'title', 'QA course exit'));
   reset role;
 
@@ -70,8 +70,8 @@ begin
   if not ok then raise exception 'FAIL parts adding up to less than the test were accepted'; end if;
   n := public.obe_save_parts(v_a, jsonb_build_array(jsonb_build_object('label', 'Q1', 'max_marks', 5, 'co_id', v_co1), jsonb_build_object('label', 'Q2', 'max_marks', 5, 'co_id', v_co2)));
   if n <> 2 then raise exception 'FAIL parts saved %', n; end if;
-  select id into v_q1 from public.obe_part where assessment_id = v_a and label = 'Q1';
-  select id into v_q2 from public.obe_part where assessment_id = v_a and label = 'Q2';
+  select id into v_q1 from acad.obe_part where assessment_id = v_a and label = 'Q1';
+  select id into v_q2 from acad.obe_part where assessment_id = v_a and label = 'Q2';
   ok := false; begin perform public.obe_save_part_marks(jsonb_build_array(jsonb_build_object('part_id', v_q1, 'student_id', v_stu[1], 'marks', 6))); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL marks above the part maximum'; end if;
   -- s1: 5 + 3; s2: 1 + 5; s3: none (falls back to the tag); s4: absent
@@ -95,7 +95,7 @@ begin
   v_rub := public.obe_save_rubric(null, jsonb_build_object('section_id', v_sec, 'subject_id', v_subj, 'title', 'QA lab rubric', 'kind', 'lab',
              'levels', jsonb_build_array('Beginning', 'Developing', 'Proficient', 'Exemplary'),
              'criteria', jsonb_build_array(jsonb_build_object('label', 'Procedure', 'max_marks', 10, 'co_id', v_co2))));
-  select id into v_r1 from public.obe_part where rubric_id = v_rub;
+  select id into v_r1 from acad.obe_part where rubric_id = v_rub;
   if not exists (select 1 from public.obe_course_pairs(v_course) where section_id = v_sec and subject_id = v_subj and mine) then raise exception 'FAIL teacher''s section not in course pairs'; end if;
   ok := false; begin perform public.obe_save_part_marks(jsonb_build_array(jsonb_build_object('part_id', v_r1, 'student_id', v_stu[1], 'level', 5))); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL rubric level off the scale accepted'; end if;
@@ -105,7 +105,7 @@ begin
   -- s1 Exemplary (10), s2 Exemplary (10), s4 Developing (5)
   n := public.obe_save_part_marks(jsonb_build_array(jsonb_build_object('part_id', v_r1, 'student_id', v_stu[1], 'level', 4),
          jsonb_build_object('part_id', v_r1, 'student_id', v_stu[2], 'level', 4), jsonb_build_object('part_id', v_r1, 'student_id', v_stu[4], 'level', 2)));
-  if (select marks from public.obe_part_mark where part_id = v_r1 and student_id = v_stu[4]) <> 5 then raise exception 'FAIL rubric level 2 of 4 is not half the weight'; end if;
+  if (select marks from acad.obe_part_mark where part_id = v_r1 and student_id = v_stu[4]) <> 5 then raise exception 'FAIL rubric level 2 of 4 is not half the weight'; end if;
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', iu, 'role', 'authenticated')::text, true);
   -- CO2: s1 3+10/15 yes; s2 5+10/15 yes; s4 0+5/15 no -> 2 of 3 -> level 2, measured by the test and the rubric
@@ -116,7 +116,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true);
   perform public.obe_save_rubric(v_rub, jsonb_build_object('title', 'QA lab rubric', 'levels', jsonb_build_array('B', 'D', 'P', 'E'),
             'criteria', jsonb_build_array(jsonb_build_object('id', v_r1, 'label', 'Procedure', 'max_marks', 20, 'co_id', v_co2))));
-  if (select marks from public.obe_part_mark where part_id = v_r1 and student_id = v_stu[4]) <> 10 then raise exception 'FAIL rubric reweight did not rescale'; end if;
+  if (select marks from acad.obe_part_mark where part_id = v_r1 and student_id = v_stu[4]) <> 10 then raise exception 'FAIL rubric reweight did not rescale'; end if;
   perform public.obe_save_rubric(v_rub, jsonb_build_object('title', 'QA lab rubric', 'levels', jsonb_build_array('B', 'D', 'P', 'E'),
             'criteria', jsonb_build_array(jsonb_build_object('id', v_r1, 'label', 'Procedure', 'max_marks', 10, 'co_id', v_co2))));
   -- the course-exit survey: the teacher may open it; students are told
@@ -126,7 +126,7 @@ begin
   if not ok then raise exception 'FAIL teacher made an alumni survey'; end if;
   ok := false; begin perform * from public.obe_programme_attainment(v_prog); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL teacher saw programme attainment'; end if;
-  ok := false; begin perform count(*) from public.obe_survey_response; exception when others then ok := true; end;
+  ok := false; begin perform count(*) from acad.obe_survey_response; exception when others then ok := true; end;
   if not ok then raise exception 'FAIL teacher read survey answers directly'; end if;
   -- a CO action plan for their course
   v_act := public.obe_save_action(null, jsonb_build_object('co_id', v_co1, 'attained', 0, 'target', 2, 'action', 'Extra tutorials on basics', 'owner_staff_id', v_t, 'due_on', current_date + 30));
@@ -144,7 +144,7 @@ begin
   if not ok then raise exception 'FAIL another teacher saw attainment'; end if;
   ok := false; begin perform public.obe_rubric_sheet(v_rub); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another teacher saw the rubric sheet'; end if;
-  if exists (select 1 from public.obe_part_mark where part_id in (v_q1, v_r1)) then raise exception 'FAIL another teacher reads part marks'; end if;
+  if exists (select 1 from acad.obe_part_mark where part_id in (v_q1, v_r1)) then raise exception 'FAIL another teacher reads part marks'; end if;
   ok := false; begin perform public.obe_survey_status(v_ce, 'closed'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another teacher closed the survey'; end if;
   ok := false; begin perform public.obe_save_action(v_act, jsonb_build_object('status', 'done', 'outcome', 'not mine')); exception when others then ok := true; end;
@@ -156,22 +156,22 @@ begin
   if not exists (select 1 from public.obe_my_surveys() where id = v_ce and not done) then raise exception 'FAIL student does not see the course-exit survey'; end if;
   select jsonb_object_agg(i ->> 'id', case when (i ->> 'prompt') like 'QZ2:%' then 5 else null end) into v_items
     from jsonb_array_elements(public.obe_student_survey(v_ce) -> 'items') i;
-  ok := false; begin perform public.obe_submit_student_survey(v_ce, jsonb_build_object((select id from public.obe_survey_item where survey_id = v_ce and co_id = v_co2)::text, 6)); exception when others then ok := true; end;
+  ok := false; begin perform public.obe_submit_student_survey(v_ce, jsonb_build_object((select id from acad.obe_survey_item where survey_id = v_ce and co_id = v_co2)::text, 6)); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL rating off the scale accepted'; end if;
   perform public.obe_submit_student_survey(v_ce, v_items);
   ok := false; begin perform public.obe_submit_student_survey(v_ce, v_items); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL student answered twice'; end if;
   if not exists (select 1 from public.obe_my_surveys() where id = v_ce and done) then raise exception 'FAIL survey not marked done'; end if;
-  if exists (select 1 from public.obe_part_mark) or exists (select 1 from public.obe_rubric) or exists (select 1 from public.obe_survey) then raise exception 'FAIL student reads OBE tables'; end if;
-  ok := false; begin perform count(*) from public.obe_survey_done; exception when others then ok := true; end;
+  if exists (select 1 from acad.obe_part_mark) or exists (select 1 from acad.obe_rubric) or exists (select 1 from acad.obe_survey) then raise exception 'FAIL student reads OBE tables'; end if;
+  ok := false; begin perform count(*) from acad.obe_survey_done; exception when others then ok := true; end;
   if not ok then raise exception 'FAIL student reads who answered'; end if;
   reset role;
 
   -- ===== IQAC: import, alumni link and invites, weights, attainment ===================================
   perform set_config('request.jwt.claims', json_build_object('sub', iu, 'role', 'authenticated')::text, true); set local role authenticated;
   n := public.obe_import_responses(v_ce, jsonb_build_array(
-         jsonb_build_object('ratings', jsonb_build_object((select id from public.obe_survey_item where survey_id = v_ce and co_id = v_co2)::text, 4)),
-         jsonb_build_object('ratings', jsonb_build_object((select id from public.obe_survey_item where survey_id = v_ce and co_id = v_co2)::text, 3))));
+         jsonb_build_object('ratings', jsonb_build_object((select id from acad.obe_survey_item where survey_id = v_ce and co_id = v_co2)::text, 4)),
+         jsonb_build_object('ratings', jsonb_build_object((select id from acad.obe_survey_item where survey_id = v_ce and co_id = v_co2)::text, 3))));
   if n <> 2 then raise exception 'FAIL import %', n; end if;
   ok := false; begin perform public.obe_import_responses(v_ce, jsonb_build_array(jsonb_build_object('ratings', jsonb_build_object('999999999', 4)))); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL import with an unknown question'; end if;
@@ -189,9 +189,9 @@ begin
   set local role service_role;
   r := public.obe_public_survey(v_link);
   if (r ->> 'ok')::boolean is not true or (r ->> 'kind') <> 'alumni' then raise exception 'FAIL public open: %', left(r::text, 200); end if;
-  perform public.obe_public_submit(v_link, jsonb_build_object((select id from public.obe_survey_item where survey_id = v_al and po_id = v_po)::text, 3), 'A. Alum', 'Acme', 'hash-aaaa-1');
-  perform public.obe_public_submit(v_inv, jsonb_build_object((select id from public.obe_survey_item where survey_id = v_al and po_id = v_po)::text, 5), null, null, 'hash-bbbb-1');
-  ok := false; begin perform public.obe_public_submit(v_inv, jsonb_build_object((select id from public.obe_survey_item where survey_id = v_al and po_id = v_po)::text, 5), null, null, 'hash-bbbb-2');
+  perform public.obe_public_submit(v_link, jsonb_build_object((select id from acad.obe_survey_item where survey_id = v_al and po_id = v_po)::text, 3), 'A. Alum', 'Acme', 'hash-aaaa-1');
+  perform public.obe_public_submit(v_inv, jsonb_build_object((select id from acad.obe_survey_item where survey_id = v_al and po_id = v_po)::text, 5), null, null, 'hash-bbbb-1');
+  ok := false; begin perform public.obe_public_submit(v_inv, jsonb_build_object((select id from acad.obe_survey_item where survey_id = v_al and po_id = v_po)::text, 5), null, null, 'hash-bbbb-2');
     exception when others then ok := sqlerrm like '%already been used%'; end;
   if not ok then raise exception 'FAIL invite used twice'; end if;
   if (public.obe_public_survey(v_inv) ->> 'reason') <> 'used' then raise exception 'FAIL used invite still opens'; end if;
@@ -228,24 +228,24 @@ begin
   -- the person given the action closes it with the outcome
   perform set_config('request.jwt.claims', json_build_object('sub', xu, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.obe_save_action(v_act, jsonb_build_object('status', 'done', 'outcome', 'Three talks held'));
-  if not exists (select 1 from public.obe_action where id = v_act and status = 'done' and closed_at is not null) then raise exception 'FAIL owner could not close the action'; end if;
+  if not exists (select 1 from acad.obe_action where id = v_act and status = 'done' and closed_at is not null) then raise exception 'FAIL owner could not close the action'; end if;
   reset role;
 
   -- ===== rate limit on the public link ========================================================
   set local role service_role;
   v_em := null;
   for n in 1..5 loop
-    begin perform public.obe_public_submit(v_link, jsonb_build_object((select id from public.obe_survey_item where survey_id = v_al and po_id = v_po)::text, 4), null, null, 'hash-rate-1');
+    begin perform public.obe_public_submit(v_link, jsonb_build_object((select id from acad.obe_survey_item where survey_id = v_al and po_id = v_po)::text, 4), null, null, 'hash-rate-1');
     exception when others then if n < 5 then raise exception 'FAIL rate limit too early at %: %', n, sqlerrm; end if; end;
   end loop;
-  ok := false; begin perform public.obe_public_submit(v_link, jsonb_build_object((select id from public.obe_survey_item where survey_id = v_al and po_id = v_po)::text, 4), null, null, 'hash-rate-1');
+  ok := false; begin perform public.obe_public_submit(v_link, jsonb_build_object((select id from acad.obe_survey_item where survey_id = v_al and po_id = v_po)::text, 4), null, null, 'hash-rate-1');
     exception when others then ok := sqlerrm like 'Too many%'; end;
   if not ok then raise exception 'FAIL no rate limit per address'; end if;
   reset role;
 
   -- ===== isolation: Lakeview's IQAC ===============================================================
   perform set_config('request.jwt.claims', json_build_object('sub', lu, 'role', 'authenticated')::text, true); set local role authenticated;
-  if exists (select 1 from public.obe_part) or exists (select 1 from public.obe_survey where id in (v_ce, v_al)) or exists (select 1 from public.obe_action where id = v_act) then
+  if exists (select 1 from acad.obe_part) or exists (select 1 from acad.obe_survey where id in (v_ce, v_al)) or exists (select 1 from acad.obe_action where id = v_act) then
     raise exception 'FAIL Lakeview sees Meridian OBE rows';
   end if;
   ok := false; begin perform * from public.obe_course_attainment(v_course); exception when others then ok := true; end;
@@ -269,7 +269,7 @@ begin
   -- ===== removing a question removes its marks; anon has nothing ======================================
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.obe_save_parts(v_a, jsonb_build_array(jsonb_build_object('id', v_q1, 'label', 'Q1', 'max_marks', 10, 'co_id', v_co1)));
-  if exists (select 1 from public.obe_part_mark where part_id = v_q2) then raise exception 'FAIL marks of a removed question kept'; end if;
+  if exists (select 1 from acad.obe_part_mark where part_id = v_q2) then raise exception 'FAIL marks of a removed question kept'; end if;
   reset role;
   set local role anon;
   ok := false; begin perform public.obe_public_survey(v_link); exception when others then ok := true; end;

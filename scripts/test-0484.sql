@@ -52,13 +52,13 @@ begin
   if not ok then raise exception 'FAIL a student verified their own item'; end if;
   if public.portfolio_file_key(i_shared) is null then raise exception 'FAIL student cannot open own file'; end if;
   v_tok := public.create_portfolio_share(v_a, 1, 'For the scholarship');
-  select count(*) into n from public.portfolio_share; if n <> 1 then raise exception 'FAIL share list'; end if;
+  select count(*) into n from acad.portfolio_share; if n <> 1 then raise exception 'FAIL share list'; end if;
   reset role;
 
   -- student B: nothing of A's
   perform set_config('request.jwt.claims', json_build_object('sub', bu, 'role', 'authenticated')::text, true); set local role authenticated;
-  select count(*) into n from public.portfolio_item where student_id = v_a; if n <> 0 then raise exception 'FAIL another student sees % items', n; end if;
-  select count(*) into n from public.portfolio_share where student_id = v_a; if n <> 0 then raise exception 'FAIL another student sees the share link'; end if;
+  select count(*) into n from acad.portfolio_item where student_id = v_a; if n <> 0 then raise exception 'FAIL another student sees % items', n; end if;
+  select count(*) into n from acad.portfolio_share where student_id = v_a; if n <> 0 then raise exception 'FAIL another student sees the share link'; end if;
   if public.portfolio_file_key(i_shared) is not null then raise exception 'FAIL another student opened a file'; end if;
   ok := false; begin perform public.save_portfolio_item(i_inst, v_a, 'project', 'Hacked', null, null, null, null, null, null, null, 'institution'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another student edited the item'; end if;
@@ -70,7 +70,7 @@ begin
 
   -- the school parent reads everything, writes nothing
   perform set_config('request.jwt.claims', json_build_object('sub', pu, 'role', 'authenticated')::text, true); set local role authenticated;
-  select count(*) into n from public.portfolio_item where student_id = v_a; if n <> 3 then raise exception 'FAIL school parent sees % items, expected 3', n; end if;
+  select count(*) into n from acad.portfolio_item where student_id = v_a; if n <> 3 then raise exception 'FAIL school parent sees % items, expected 3', n; end if;
   ok := false; begin perform public.save_portfolio_item(null, v_a, 'skill', 'Parent wrote', null, null, null, null, null, null, null, 'private'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a parent wrote to the portfolio'; end if;
   ok := false; begin perform public.create_portfolio_share(v_a, 5); exception when others then ok := true; end;
@@ -81,7 +81,7 @@ begin
 
   -- the office verifies; private stays hidden
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  select count(*) into n from public.portfolio_item where student_id = v_a; if n <> 2 then raise exception 'FAIL office sees % items, expected 2', n; end if;
+  select count(*) into n from acad.portfolio_item where student_id = v_a; if n <> 2 then raise exception 'FAIL office sees % items, expected 2', n; end if;
   select count(*) into n from public.portfolio_to_verify() where student_id = v_a; if n <> 2 then raise exception 'FAIL verify list has %', n; end if;
   perform public.verify_portfolio_item(i_inst, true, 'Seen at the fair');
   perform public.verify_portfolio_item(i_shared, true, null);
@@ -92,7 +92,7 @@ begin
 
   -- a teacher who doesn't teach the student: nothing
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
-  select count(*) into n from public.portfolio_item where student_id = v_a; if n <> 0 then raise exception 'FAIL an unrelated teacher sees % items', n; end if;
+  select count(*) into n from acad.portfolio_item where student_id = v_a; if n <> 0 then raise exception 'FAIL an unrelated teacher sees % items', n; end if;
   ok := false; begin perform public.verify_portfolio_item(i_inst, false, null); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL an unrelated teacher changed a verification'; end if;
   reset role;
@@ -101,11 +101,11 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', au, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.set_portfolio_visibility(array[i_shared], 'shared');
   perform public.save_portfolio_item(i_shared, v_a, 'certificate', 'Olympiad certificate', 'Olympiad board', current_date - 20, null, null, null, v_pre || 'abc.pdf', 'olympiad.pdf', 'shared');
-  if (select verified_at from public.portfolio_item where id = i_shared) is null then raise exception 'FAIL an unchanged save removed the verification'; end if;
+  if (select verified_at from acad.portfolio_item where id = i_shared) is null then raise exception 'FAIL an unchanged save removed the verification'; end if;
   perform public.save_portfolio_item(i_inst, v_a, 'project', 'Science fair robot (gold)', 'Greenfield', current_date - 60, current_date - 30, 'Line follower', 'https://example.org/robot', null, null, 'institution');
-  if (select verified_at from public.portfolio_item where id = i_inst) is not null then raise exception 'FAIL an edited item stayed verified'; end if;
+  if (select verified_at from acad.portfolio_item where id = i_inst) is not null then raise exception 'FAIL an edited item stayed verified'; end if;
   perform public.save_portfolio_item(i_shared, v_a, 'certificate', 'Olympiad certificate', 'Olympiad board', current_date - 20, null, null, null, v_pre || 'def.pdf', 'olympiad2.pdf', 'shared');
-  if (select verified_at from public.portfolio_item where id = i_shared) is not null then raise exception 'FAIL a new file stayed verified'; end if;
+  if (select verified_at from acad.portfolio_item where id = i_shared) is not null then raise exception 'FAIL a new file stayed verified'; end if;
   reset role;
 
   -- the share link, without signing in
@@ -115,17 +115,17 @@ begin
   if public.portfolio_shared_file_key(v_tok, i_shared) is null then raise exception 'FAIL shared file'; end if;
   if public.portfolio_shared_file_key(v_tok, i_inst) is not null then raise exception 'FAIL a non-shared file through the link'; end if;
   if public.portfolio_by_token(repeat('0', 48)) is not null then raise exception 'FAIL a made-up token worked'; end if;
-  ok := false; begin perform count(*) from public.portfolio_item; exception when others then ok := true; end;
+  ok := false; begin perform count(*) from acad.portfolio_item; exception when others then ok := true; end;
   if not ok then raise exception 'FAIL anon reads the portfolio table'; end if;
   reset role;
-  update public.portfolio_share set expires_at = now() - interval '1 minute' where token = v_tok;
+  update acad.portfolio_share set expires_at = now() - interval '1 minute' where token = v_tok;
   set local role anon;
   if public.portfolio_by_token(v_tok) is not null then raise exception 'FAIL an expired link still works'; end if;
   if public.portfolio_shared_file_key(v_tok, i_shared) is not null then raise exception 'FAIL an expired link still opens files'; end if;
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', au, 'role', 'authenticated')::text, true); set local role authenticated;
   v_tok := public.create_portfolio_share(v_a, 30);
-  select id into v_share from public.portfolio_share where token = v_tok;
+  select id into v_share from acad.portfolio_share where token = v_tok;
   perform public.revoke_portfolio_share(v_share);
   ok := false; begin perform public.create_portfolio_share(v_a, 365); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a link for a year'; end if;
@@ -139,12 +139,12 @@ begin
   perform public.save_portfolio_item(null, v_c, 'internship', 'Summer internship', 'QA Labs', current_date - 90, current_date - 30, null, null, null, null, 'institution');
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', cpu, 'role', 'authenticated')::text, true); set local role authenticated;
-  select count(*) into n from public.portfolio_item; if n <> 0 then raise exception 'FAIL a college parent reads the portfolio'; end if;
+  select count(*) into n from acad.portfolio_item; if n <> 0 then raise exception 'FAIL a college parent reads the portfolio'; end if;
   reset role;
 
   -- another campus: nothing
   perform set_config('request.jwt.claims', json_build_object('sub', mu, 'role', 'authenticated')::text, true); set local role authenticated;
-  select count(*) into n from public.portfolio_item where student_id in (v_a, v_c); if n <> 0 then raise exception 'FAIL another campus reads portfolios'; end if;
+  select count(*) into n from acad.portfolio_item where student_id in (v_a, v_c); if n <> 0 then raise exception 'FAIL another campus reads portfolios'; end if;
   ok := false; begin perform public.verify_portfolio_item(i_shared, true, null); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another campus verified'; end if;
   reset role;

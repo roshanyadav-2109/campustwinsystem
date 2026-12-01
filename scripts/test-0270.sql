@@ -11,11 +11,11 @@ begin
   select id into v_year from public.academic_year where school_id = 11 and is_current;
   -- a course of a programme with marked tests this year
   select sb.course_id, pc.programme_id, sb.id, a.section_id, a.id into v_course, v_prog, v_subj, v_sec, v_aid
-  from exam.assessment a join public.subject sb on sb.id = a.subject_id join public.programme_course pc on pc.course_id = sb.course_id
+  from exam.assessment a join public.subject sb on sb.id = a.subject_id join acad.programme_course pc on pc.course_id = sb.course_id
   where a.school_id = 11 and a.academic_year_id = v_year and a.max_marks > 0 and exists (select 1 from exam.mark m where m.assessment_id = a.id)
   order by a.id limit 1;
   if v_course is null then raise exception 'SETUP no marked course at Meridian'; end if;
-  select c.id into v_other from public.course c where c.school_id = 11 and c.id <> v_course limit 1;
+  select c.id into v_other from acad.course c where c.school_id = 11 and c.id <> v_course limit 1;
 
   insert into auth.users (id, email, aud, role) values (iu, 'qa-acc-i@example.com', 'authenticated', 'authenticated'), (ru, 'qa-acc-r@example.com', 'authenticated', 'authenticated'),
     (tu, 'qa-acc-t@example.com', 'authenticated', 'authenticated'), (xu, 'qa-acc-x@example.com', 'authenticated', 'authenticated'),
@@ -39,9 +39,9 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', iu, 'role', 'authenticated')::text, true); set local role authenticated;
   if not app.does_accreditation() then raise exception 'FAIL IQAC cannot do accreditation'; end if;
   if not ('accreditation' = any(public.my_access_types())) then raise exception 'FAIL IQAC type missing'; end if;
-  insert into public.programme_outcome (programme_id, kind, code, statement) values (v_prog, 'po', 'QPO1', 'Apply knowledge of engineering fundamentals') returning id into v_po;
-  insert into public.course_outcome (course_id, code, statement, bloom) values (v_course, 'QCO1', 'Explain the core ideas of the course', 'understand') returning id into v_co;
-  insert into public.co_po_map (co_id, po_id, level) values (v_co, v_po, 3);
+  insert into acad.programme_outcome (programme_id, kind, code, statement) values (v_prog, 'po', 'QPO1', 'Apply knowledge of engineering fundamentals') returning id into v_po;
+  insert into acad.course_outcome (course_id, code, statement, bloom) values (v_course, 'QCO1', 'Explain the core ideas of the course', 'understand') returning id into v_co;
+  insert into acad.co_po_map (co_id, po_id, level) values (v_co, v_po, 3);
   insert into exam.assessment_co (assessment_id, co_id) values (v_aid, v_co);
   select * into rec from public.course_co_attainment(v_course) where co_id = v_co;
   if rec.tests <> 1 or rec.students = 0 or rec.level is null then raise exception 'FAIL CO attainment not computed: %', row_to_json(rec); end if;
@@ -51,7 +51,7 @@ begin
   if r is null or (r ->> 'can_edit')::boolean is not true or (r ->> 'courses_tagged')::int < 1 then raise exception 'FAIL summary: %', left(r::text, 300); end if;
   -- a CO of one course cannot be mapped to a PO of a programme it isn't in, nor tag another course's test
   ok := false; begin
-    insert into public.course_outcome (course_id, code, statement) values (v_other, 'QCOX', 'Another course outcome') returning id into v_co2;
+    insert into acad.course_outcome (course_id, code, statement) values (v_other, 'QCOX', 'Another course outcome') returning id into v_co2;
     insert into exam.assessment_co (assessment_id, co_id) values (v_aid, v_co2);
   exception when others then ok := true; end;
   if not ok then raise exception 'FAIL tagged a test with another course''s CO'; end if;
@@ -64,19 +64,19 @@ begin
   -- the teacher of the course: COs and tags yes; programme attainment no
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   if app.does_accreditation() then raise exception 'FAIL teacher does accreditation'; end if;
-  insert into public.course_outcome (course_id, code, statement) values (v_course, 'QCO2', 'Solve standard problems') returning id into v_co2;
+  insert into acad.course_outcome (course_id, code, statement) values (v_course, 'QCO2', 'Solve standard problems') returning id into v_co2;
   insert into exam.assessment_co (assessment_id, co_id) values (v_aid, v_co2);
   select count(*) into n from public.course_co_attainment(v_course); if n < 2 then raise exception 'FAIL teacher sees % COs', n; end if;
   ok := false; begin perform * from public.programme_po_attainment(v_prog); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL teacher saw programme attainment'; end if;
   if public.accreditation_summary() is not null then raise exception 'FAIL teacher saw the summary'; end if;
-  ok := false; begin insert into public.programme_outcome (programme_id, code, statement) values (v_prog, 'QPOT', 'Teacher writing a PO'); exception when others then ok := true; end;
+  ok := false; begin insert into acad.programme_outcome (programme_id, code, statement) values (v_prog, 'QPOT', 'Teacher writing a PO'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL teacher wrote a programme outcome'; end if;
   reset role;
 
   -- another teacher: refused on this course
   perform set_config('request.jwt.claims', json_build_object('sub', xu, 'role', 'authenticated')::text, true); set local role authenticated;
-  ok := false; begin insert into public.course_outcome (course_id, code, statement) values (v_course, 'QCO3', 'Not my course'); exception when others then ok := true; end;
+  ok := false; begin insert into acad.course_outcome (course_id, code, statement) values (v_course, 'QCO3', 'Not my course'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another teacher wrote a CO'; end if;
   ok := false; begin insert into exam.assessment_co (assessment_id, co_id) values (v_aid, v_co); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another teacher tagged a test'; end if;
@@ -98,7 +98,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', ru, 'role', 'authenticated')::text, true); set local role authenticated;
   if not app.does_accreditation() then raise exception 'FAIL registrar ticked but no accreditation'; end if;
   if not ('accreditation' = any(public.my_access_types())) then raise exception 'FAIL registrar menu type missing'; end if;
-  update public.course_outcome set statement = statement where id = v_co; get diagnostics n = row_count;
+  update acad.course_outcome set statement = statement where id = v_co; get diagnostics n = row_count;
   if n <> 1 then raise exception 'FAIL ticked registrar cannot edit a CO'; end if;
   reset role;
 

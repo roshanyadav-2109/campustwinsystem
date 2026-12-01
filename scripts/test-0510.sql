@@ -176,7 +176,7 @@ begin
         jsonb_build_object('line', 3, 'admission_no', mit, 'course_code', 'TZC101', 'academic_year', (select name from public.academic_year where school_id = 11 and is_current), 'term', 'even', 'grade', 'B', 'grade_point', '7')), true);
   if pg_temp.acts(j) <> 'error,error' or pg_temp.errs(j, 2) !~ 'already on file' or pg_temp.errs(j, 3) !~ 'not ended' then raise exception 'FAIL results overwrite / open semester %', j; end if;
   perform set_config('role', 'postgres', true);
-  if (select grade from exam.course_result cr join public.course c on c.id = cr.course_id where c.code = 'TZC101' and c.school_id = 11 limit 1) <> 'A' then raise exception 'FAIL grade rewritten'; end if;
+  if (select grade from exam.course_result cr join acad.course c on c.id = cr.course_id where c.code = 'TZC101' and c.school_id = 11 limit 1) <> 'A' then raise exception 'FAIL grade rewritten'; end if;
   perform pg_temp.act('erp@meridian.kv.demo', 'meridian');
   begin perform public._ct_import_results('[{"line":2}]'::jsonb, false); raise exception 'FAIL ERP coordinator imported results';
   exception when insufficient_privilege then null; end;

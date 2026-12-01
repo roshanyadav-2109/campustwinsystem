@@ -91,7 +91,7 @@ begin
   perform pg_temp.act_as(ga.u, 'qa-opsg-h-ga@example.com', v_slug); set local role authenticated;
   j := public.ops_gate_scan(g, 'QA-H-1', 'in', true, 'Card left at home');
   reset role;
-  if exists (select 1 from public.attendance_record where student_id = v_stu) then raise exception 'FAIL D-H2 typed number marked attendance'; end if;
+  if exists (select 1 from acad.attendance_record where student_id = v_stu) then raise exception 'FAIL D-H2 typed number marked attendance'; end if;
   perform pg_temp.act_as(ga.u, 'qa-opsg-h-ga@example.com', v_slug); set local role authenticated;
   j := public.ops_gate_scan(g, 'https://x.example/verify/' || v_tok, 'out', true);
   reset role;

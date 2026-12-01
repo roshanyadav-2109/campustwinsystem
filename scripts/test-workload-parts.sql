@@ -8,11 +8,11 @@ begin
   -- a section and a subject whose course is in that section's semester of the programme
   select sec.id, sb.id, c.id into v_sec, v_subj, v_course
   from public.section sec join public.class cl on cl.id = sec.class_id
-  join public.programme_course pc on pc.programme_id = cl.programme_id and pc.semester_no = 2 * cl.year_no - case when s.kind = 'odd' then 1 else 0 end and pc.elective_group is null
-  join public.course c on c.id = pc.course_id join public.subject sb on sb.course_id = c.id and sb.school_id = 11
+  join acad.programme_course pc on pc.programme_id = cl.programme_id and pc.semester_no = 2 * cl.year_no - case when s.kind = 'odd' then 1 else 0 end and pc.elective_group is null
+  join acad.course c on c.id = pc.course_id join public.subject sb on sb.course_id = c.id and sb.school_id = 11
   where sec.school_id = 11 limit 1;
   if v_sec is null then raise exception 'FAIL no course to test with'; end if;
-  update public.course set lecture = 3, tutorial = 1, practical = 2 where id = v_course;
+  update acad.course set lecture = 3, tutorial = 1, practical = 2 where id = v_course;
   insert into auth.users (id, email, aud, role) values (u, 'qa-wl-o@example.com', 'authenticated', 'authenticated');
   insert into public.staff (school_id, full_name, email, role) values (11, 'QA WL Office', 'qa-wl-o@example.com', 'office') returning id into v_of;
   insert into public.profile (id, role, full_name, school_id, staff_id) values (u, 'staff', 'QA WL Office', 11, v_of);

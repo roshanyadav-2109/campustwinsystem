@@ -12,7 +12,7 @@ begin
   select * into v_sem from public.semester where school_id = 11 and is_current;
   select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   -- a class with registered students and a subject of its courses
-  select sec.class_id, sb.id into v_class, v_subj from public.course_registration r join public.programme_course pc on pc.id = r.programme_course_id
+  select sec.class_id, sb.id into v_class, v_subj from acad.course_registration r join acad.programme_course pc on pc.id = r.programme_course_id
     join public.subject sb on sb.course_id = pc.course_id and sb.school_id = 11
     join public.student_enrollment e on e.student_id = r.student_id and e.academic_year_id = v_sem.academic_year_id and e.status = 'active'
     join public.section sec on sec.id = e.section_id join public.class_subject cs on cs.class_id = sec.class_id and cs.subject_id = sb.id
@@ -74,7 +74,7 @@ begin
 
   -- internal-marks sign-off holds publishing when required (on the odd semester, which has results to publish)
   select * into v_odd from public.semester where school_id = 11 and kind = 'odd' order by starts_on desc limit 1;
-  select e.section_id into v_osec from public.course_registration r join public.student_enrollment e on e.student_id = r.student_id and e.status = 'active' where r.semester_id = v_odd.id limit 1;
+  select e.section_id into v_osec from acad.course_registration r join public.student_enrollment e on e.student_id = r.student_id and e.status = 'active' where r.semester_id = v_odd.id limit 1;
   update public.school set require_cia_signoff = true where id = 11;
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.publish_semester_results(v_odd.id, v_osec); exception when others then ok := sqlerrm like 'Internal marks are not signed off%'; end;

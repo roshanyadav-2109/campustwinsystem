@@ -15,12 +15,12 @@ do $$ declare
 begin
   select id, academic_year_id into v_sem, v_year from public.semester where school_id = 11 and is_current;
   if v_sem is null then raise exception 'SETUP Meridian has no current semester'; end if;
-  if exists (select 1 from public.semester_registration where semester_id = v_sem) then raise exception 'SETUP expected no semester registration list'; end if;
+  if exists (select 1 from acad.semester_registration where semester_id = v_sem) then raise exception 'SETUP expected no semester registration list'; end if;
   -- four students of one section with core registrations this semester
-  select e.section_id into v_sec from public.course_registration r join public.student_enrollment e on e.student_id = r.student_id and e.academic_year_id = v_year and e.status = 'active'
+  select e.section_id into v_sec from acad.course_registration r join public.student_enrollment e on e.student_id = r.student_id and e.academic_year_id = v_year and e.status = 'active'
    where r.semester_id = v_sem and r.school_id = 11 and not exists (select 1 from public.profile p where p.student_id = r.student_id) group by e.section_id having count(distinct r.student_id) >= 4 order by e.section_id limit 1;
   select (array_agg(x))[1], (array_agg(x))[2], (array_agg(x))[3], (array_agg(x))[4] into s1, s2, s3, s4
-    from (select distinct e.student_id x from public.student_enrollment e join public.course_registration r on r.student_id = e.student_id and r.semester_id = v_sem
+    from (select distinct e.student_id x from public.student_enrollment e join acad.course_registration r on r.student_id = e.student_id and r.semester_id = v_sem
           where e.section_id = v_sec and e.academic_year_id = v_year and e.status = 'active' and not exists (select 1 from public.profile p where p.student_id = e.student_id) order by 1 limit 4) q;
   select c.programme_id, (2 * c.year_no - case when sm.kind = 'odd' then 1 else 0 end)::int into v_prog, v_semno
     from public.semester sm join public.section sec on sec.id = v_sec join public.class c on c.id = sec.class_id where sm.id = v_sem;
@@ -30,15 +30,15 @@ begin
   update public.programme set max_credits_per_semester = null where id = v_prog;
   update public.school set cbcs_clash_mode = 'off', cbcs_pay_to_confirm = false, cbcs_oe_other_dept = false where id = 11;
 
-  insert into public.course (school_id, code, name, credits, kind) values (11, 'QAE1', 'QA Elective One', 3, 'elective') returning id into c_e1;
-  insert into public.course (school_id, code, name, credits, kind) values (11, 'QAE2', 'QA Elective Two', 3, 'elective') returning id into c_e2;
-  insert into public.course (school_id, code, name, credits, kind) values (11, 'QAE3', 'QA Elective Three', 3, 'elective') returning id into c_e3;
-  insert into public.course (school_id, code, name, credits, kind) values (11, 'QAC1', 'QA Clash Course', 3, 'elective') returning id into c_c1;
-  insert into public.course (school_id, code, name, credits) values (11, 'QAPRE', 'QA Foundations', 3) returning id into c_pre;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no, elective_group, seat_limit) values (11, v_prog, c_e1, v_semno, 'QAG1', 1) returning id into e1;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no, elective_group, seat_limit) values (11, v_prog, c_e2, v_semno, 'QAG1', null) returning id into e2;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no, elective_group, seat_limit) values (11, v_prog, c_e3, v_semno, 'QAG1', null) returning id into e3;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no, elective_group, seat_limit) values (11, v_prog, c_c1, v_semno, 'QAG2', null) returning id into c1;
+  insert into acad.course (school_id, code, name, credits, kind) values (11, 'QAE1', 'QA Elective One', 3, 'elective') returning id into c_e1;
+  insert into acad.course (school_id, code, name, credits, kind) values (11, 'QAE2', 'QA Elective Two', 3, 'elective') returning id into c_e2;
+  insert into acad.course (school_id, code, name, credits, kind) values (11, 'QAE3', 'QA Elective Three', 3, 'elective') returning id into c_e3;
+  insert into acad.course (school_id, code, name, credits, kind) values (11, 'QAC1', 'QA Clash Course', 3, 'elective') returning id into c_c1;
+  insert into acad.course (school_id, code, name, credits) values (11, 'QAPRE', 'QA Foundations', 3) returning id into c_pre;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no, elective_group, seat_limit) values (11, v_prog, c_e1, v_semno, 'QAG1', 1) returning id into e1;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no, elective_group, seat_limit) values (11, v_prog, c_e2, v_semno, 'QAG1', null) returning id into e2;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no, elective_group, seat_limit) values (11, v_prog, c_e3, v_semno, 'QAG1', null) returning id into e3;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no, elective_group, seat_limit) values (11, v_prog, c_c1, v_semno, 'QAG2', null) returning id into c1;
 
   insert into auth.users (id, email, aud, role) values (ou, 'qa-cbcs-o@example.com', 'authenticated', 'authenticated'), (xu, 'qa-cbcs-x@example.com', 'authenticated', 'authenticated'),
     (gu, 'qa-cbcs-g@example.com', 'authenticated', 'authenticated'), (u1, 'qa-cbcs-1@example.com', 'authenticated', 'authenticated'), (u2, 'qa-cbcs-2@example.com', 'authenticated', 'authenticated'),
@@ -63,7 +63,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.register_course(v_sem, s1, e1);                     -- the only seat; s1's E2 gives way
   reset role;
-  if exists (select 1 from public.course_registration where semester_id = v_sem and student_id = s1 and programme_course_id = e2 and status <> 'dropped') then raise exception 'FAIL group swap'; end if;
+  if exists (select 1 from acad.course_registration where semester_id = v_sem and student_id = s1 and programme_course_id = e2 and status <> 'dropped') then raise exception 'FAIL group swap'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.register_course(v_sem, s2, e1); exception when others then ok := sqlerrm like '%full%'; end;
   if not ok then raise exception 'FAIL a full course registered'; end if;
@@ -74,11 +74,11 @@ begin
   select place into n from public.my_waitlist(v_sem, s3) where programme_course_id = e1 and status = 'waiting';
   if n <> 2 then raise exception 'FAIL s3 sees place %', n; end if;
   -- a student sees only self
-  select count(*) into n from public.course_waitlist; if n <> 1 then raise exception 'FAIL s3 sees % waiting rows', n; end if;
+  select count(*) into n from acad.course_waitlist; if n <> 1 then raise exception 'FAIL s3 sees % waiting rows', n; end if;
   select count(*) into n from public.my_waitlist(v_sem, s2); if n <> 0 then raise exception 'FAIL s3 sees s2''s waiting list'; end if;
   ok := false; begin perform public.join_waitlist(v_sem, s2, e1); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL s3 queued for s2'; end if;
-  ok := false; begin perform public.move_waitlist_entry((select id from public.course_waitlist limit 1), 1, 'jump'); exception when others then ok := true; end;
+  ok := false; begin perform public.move_waitlist_entry((select id from acad.course_waitlist limit 1), 1, 'jump'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a student moved the queue'; end if;
   reset role;
   -- s1 drops: exactly s2 (first) gets the seat
@@ -86,17 +86,17 @@ begin
   perform public.drop_course(v_sem, s1, e1);
   reset role;
   if app.seats_used(v_sem, e1) <> 1 then raise exception 'FAIL % seats used after promotion', app.seats_used(v_sem, e1); end if;
-  if not exists (select 1 from public.course_registration where semester_id = v_sem and student_id = s2 and programme_course_id = e1 and status = 'registered') then raise exception 'FAIL s2 not promoted'; end if;
-  if exists (select 1 from public.course_registration where semester_id = v_sem and student_id = s2 and programme_course_id = e2 and status <> 'dropped') then raise exception 'FAIL s2 kept the other choice'; end if;
-  if (select status from public.course_waitlist where student_id = s3 and programme_course_id = e1) <> 'waiting' then raise exception 'FAIL s3 promoted too'; end if;
+  if not exists (select 1 from acad.course_registration where semester_id = v_sem and student_id = s2 and programme_course_id = e1 and status = 'registered') then raise exception 'FAIL s2 not promoted'; end if;
+  if exists (select 1 from acad.course_registration where semester_id = v_sem and student_id = s2 and programme_course_id = e2 and status <> 'dropped') then raise exception 'FAIL s2 kept the other choice'; end if;
+  if (select status from acad.course_waitlist where student_id = s3 and programme_course_id = e1) <> 'waiting' then raise exception 'FAIL s3 promoted too'; end if;
   if (select count(*) from comms.notification where student_id = s2 and title like 'You got a seat%') < 1 then raise exception 'FAIL no notice to s2'; end if;
   -- a second run gives nothing (the seat is taken)
   if app.promote_waitlist(v_sem, c_e1) <> 0 or app.seats_used(v_sem, e1) <> 1 then raise exception 'FAIL repeated promotion overfilled'; end if;
   -- a higher limit lets s3 in, and only s3
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  update public.programme_course set seat_limit = 2 where id = e1;
+  update acad.programme_course set seat_limit = 2 where id = e1;
   reset role;
-  if app.seats_used(v_sem, e1) <> 2 or (select status from public.course_waitlist where student_id = s3 and programme_course_id = e1) <> 'promoted' then raise exception 'FAIL raised limit did not promote s3'; end if;
+  if app.seats_used(v_sem, e1) <> 2 or (select status from acad.course_waitlist where student_id = s3 and programme_course_id = e1) <> 'promoted' then raise exception 'FAIL raised limit did not promote s3'; end if;
   -- office: move and remove with reasons
   perform set_config('request.jwt.claims', json_build_object('sub', u4, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.join_waitlist(v_sem, s4, e1);
@@ -118,7 +118,7 @@ begin
   reset role;
 
   -- ===== 3. prerequisites with a minimum grade =====
-  insert into public.course_prerequisite (school_id, course_id, needs_course_id, kind, min_point) values (11, c_e3, c_pre, 'passed', 7);
+  insert into acad.course_prerequisite (school_id, course_id, needs_course_id, kind, min_point) values (11, c_e3, c_pre, 'passed', 7);
   insert into exam.course_result (school_id, semester_id, student_id, course_id, credits, grade, point, passed) values (11, v_sem, s4, c_pre, 3, 'B', 6, true);
   insert into exam.course_result (school_id, semester_id, student_id, course_id, credits, grade, point, passed) values (11, v_sem, s3, c_pre, 3, 'A', 8, true);
   if app.prereq_missing(s3, c_e3) is not null then raise exception 'FAIL grade 8 does not meet a 7 minimum'; end if;
@@ -133,19 +133,19 @@ begin
   if not ok then raise exception 'FAIL override without a reason'; end if;
   perform public.register_course_override(v_sem, s4, e3, 'Lateral entry: equivalent course at diploma', array['prerequisite']);
   reset role;
-  if not exists (select 1 from public.course_registration where semester_id = v_sem and student_id = s4 and programme_course_id = e3 and status = 'registered') then raise exception 'FAIL override did not register'; end if;
-  if not exists (select 1 from public.prerequisite_waiver where student_id = s4 and course_id = c_pre) then raise exception 'FAIL no waiver'; end if;
-  if not exists (select 1 from public.registration_override where student_id = s4 and kind = 'prerequisite') then raise exception 'FAIL override not recorded'; end if;
+  if not exists (select 1 from acad.course_registration where semester_id = v_sem and student_id = s4 and programme_course_id = e3 and status = 'registered') then raise exception 'FAIL override did not register'; end if;
+  if not exists (select 1 from acad.prerequisite_waiver where student_id = s4 and course_id = c_pre) then raise exception 'FAIL no waiver'; end if;
+  if not exists (select 1 from acad.registration_override where student_id = s4 and kind = 'prerequisite') then raise exception 'FAIL override not recorded'; end if;
   if not exists (select 1 from audit.audit_log where entity = 'Registration override' and school_id = 11 and at > now() - interval '1 minute') then raise exception 'FAIL override not on the change log'; end if;
 
   -- ===== 4. timetable clash =====
   insert into public.subject (school_id, name, code, course_id) values (11, 'QA Elective One', 'QAE1', c_e1) returning id into sb_e1;
   insert into public.subject (school_id, name, code, course_id) values (11, 'QA Clash Course', 'QAC1', c_c1) returning id into sb_c1;
-  delete from public.timetable_slot where academic_year_id = v_year and ((section_id = v_sec and day_of_week = 1 and period_no = 1) or (section_id = v_sec2 and day_of_week = 1 and period_no = 1));
-  if not exists (select 1 from public.timetable_period where school_id = 11 and period_no = 1) then
-    insert into public.timetable_period (school_id, period_no, label, start_time, end_time) values (11, 1, 'Period 1', '09:00', '10:00');
+  delete from acad.timetable_slot where academic_year_id = v_year and ((section_id = v_sec and day_of_week = 1 and period_no = 1) or (section_id = v_sec2 and day_of_week = 1 and period_no = 1));
+  if not exists (select 1 from acad.timetable_period where school_id = 11 and period_no = 1) then
+    insert into acad.timetable_period (school_id, period_no, label, start_time, end_time) values (11, 1, 'Period 1', '09:00', '10:00');
   end if;
-  insert into public.timetable_slot (school_id, academic_year_id, section_id, day_of_week, period_no, subject_id) values (11, v_year, v_sec, 1, 1, sb_e1), (11, v_year, v_sec2, 1, 1, sb_c1);
+  insert into acad.timetable_slot (school_id, academic_year_id, section_id, day_of_week, period_no, subject_id) values (11, v_year, v_sec, 1, 1, sb_e1), (11, v_year, v_sec2, 1, 1, sb_c1);
   update public.school set cbcs_clash_mode = 'block' where id = 11;
   perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true); set local role authenticated;
   if not exists (select 1 from public.course_clashes(v_sem, s2) where programme_course_id = c1 and clashes like 'QAE1 (Mon period 1)%') then raise exception 'FAIL clash not listed'; end if;
@@ -193,20 +193,20 @@ begin
   if rec.pay_state is distinct from 'provisional' or rec.amount <> 3000 or rec.invoice_status <> 'due' then raise exception 'FAIL not provisional with a 3000 bill: %', row_to_json(rec); end if;
   reset role;
   update fees.fee_invoice set paid_amount = amount, status = 'paid' where id = rec.invoice_id;
-  if (select pay_state from public.course_registration where semester_id = v_sem and student_id = s4 and programme_course_id = c1) <> 'confirmed' then raise exception 'FAIL payment did not confirm'; end if;
+  if (select pay_state from acad.course_registration where semester_id = v_sem and student_id = s4 and programme_course_id = c1) <> 'confirmed' then raise exception 'FAIL payment did not confirm'; end if;
   -- an unpaid seat past its due date is released and its bill cancelled
   perform set_config('request.jwt.claims', json_build_object('sub', u3, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.register_course(v_sem, s3, c1);
   reset role;
-  select invoice_id into v_id from public.course_registration where semester_id = v_sem and student_id = s3 and programme_course_id = c1;
+  select invoice_id into v_id from acad.course_registration where semester_id = v_sem and student_id = s3 and programme_course_id = c1;
   update fees.fee_invoice set due_date = v_today - 1 where id = v_id;
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   n := public.release_unpaid_registrations(v_sem); if n <> 1 then raise exception 'FAIL released %', n; end if;
   reset role;
-  if (select status from public.course_registration where semester_id = v_sem and student_id = s3 and programme_course_id = c1) <> 'dropped'
+  if (select status from acad.course_registration where semester_id = v_sem and student_id = s3 and programme_course_id = c1) <> 'dropped'
      or (select status from fees.fee_invoice where id = v_id) <> 'cancelled' then raise exception 'FAIL release'; end if;
   -- core courses are never billed
-  if exists (select 1 from public.course_registration r join public.programme_course pc on pc.id = r.programme_course_id where pc.elective_group is null and r.pay_state is not null and r.semester_id = v_sem) then
+  if exists (select 1 from acad.course_registration r join acad.programme_course pc on pc.id = r.programme_course_id where pc.elective_group is null and r.pay_state is not null and r.semester_id = v_sem) then
     raise exception 'FAIL a core course was billed'; end if;
   update public.school set cbcs_pay_to_confirm = false where id = 11;
 
@@ -223,7 +223,7 @@ begin
   if not ok then raise exception 'FAIL a student approved own credits'; end if;
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true); set local role authenticated;
-  if exists (select 1 from public.external_credit) then raise exception 'FAIL s2 sees s1''s credits'; end if;
+  if exists (select 1 from acad.external_credit) then raise exception 'FAIL s2 sees s1''s credits'; end if;
   if public.external_credit_file_key(v_ext) is not null then raise exception 'FAIL s2 opened s1''s certificate'; end if;
   if exists (select 1 from public.student_credit_summary(s1)) then raise exception 'FAIL s2 sees s1''s credit total'; end if;
   reset role;
@@ -238,7 +238,7 @@ begin
   reset role;
 
   -- ===== 8. open electives =====
-  update public.course set department_id = (select department_id from public.programme where id = v_other_prog) where id = c_c1;
+  update acad.course set department_id = (select department_id from public.programme where id = v_other_prog) where id = c_c1;
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   n := public.offer_open_elective(c_c1, array[v_other_prog], 1, 'Open elective', 30);
   if n <> 1 or not exists (select 1 from public.open_elective_list(v_sem) where course_id = c_c1 and seat_limit = 30) then raise exception 'FAIL open elective offer'; end if;
@@ -251,7 +251,7 @@ begin
 
   -- ===== 9. another institution sees and changes nothing =====
   perform set_config('request.jwt.claims', json_build_object('sub', xu, 'role', 'authenticated')::text, true); set local role authenticated;
-  if exists (select 1 from public.waitlist_board(v_sem)) or exists (select 1 from public.course_waitlist) or exists (select 1 from public.external_credit where student_id = s1) then
+  if exists (select 1 from public.waitlist_board(v_sem)) or exists (select 1 from acad.course_waitlist) or exists (select 1 from acad.external_credit where student_id = s1) then
     raise exception 'FAIL Lakeview sees Meridian''s registration'; end if;
   ok := false; begin perform public.decide_external_credit(v_ext, false, 'not ours'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL Lakeview decided Meridian credits'; end if;

@@ -43,10 +43,10 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', p2u, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.mark_lecture(v_sec, v_sub, v_today, 41::smallint, null, 'practical', 'B2', null);
   reset role;
-  if (select count(*) from public.attendance_record where section_id = v_sec and subject_id = v_sub and on_date = v_today and period = 41 and component = 'practical') <> cardinality(v_roster) then
+  if (select count(*) from acad.attendance_record where section_id = v_sec and subject_id = v_sub and on_date = v_today and period = 41 and component = 'practical') <> cardinality(v_roster) then
     raise exception 'FAIL one batch wiped the other';
   end if;
-  if (select status::text from public.attendance_record where student_id = v_stu and on_date = v_today and period = 41) <> 'absent' then raise exception 'FAIL B1''s absence was lost'; end if;
+  if (select status::text from acad.attendance_record where student_id = v_stu and on_date = v_today and period = 41) <> 'absent' then raise exception 'FAIL B1''s absence was lost'; end if;
 
   -- changing B1 again needs a reason
   perform set_config('request.jwt.claims', json_build_object('sub', p1u, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -54,7 +54,7 @@ begin
   perform public.mark_lecture(v_sec, v_sub, v_today, 41::smallint, null, 'practical', 'B1', 'QA came late from the library, was present');
   perform public.mark_lecture(v_sec, v_sub, v_today, 41::smallint, array[v_stu], 'practical', 'B1', 'QA re-checked: absent');
   reset role;
-  if not exists (select 1 from public.attendance_change_log where subject_id = v_sub and period = 41 and reason like 'QA came late%') then raise exception 'FAIL the reason was not kept'; end if;
+  if not exists (select 1 from acad.attendance_change_log where subject_id = v_sub and period = 41 and reason like 'QA came late%') then raise exception 'FAIL the reason was not kept'; end if;
 
   -- theory by the theory teacher
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -74,11 +74,11 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', p1u, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.decide_attendance_correction(v_corr, true, null);
   reset role;
-  if (select status::text from public.attendance_record where student_id = v_stu and on_date = v_today and period = 41) <> 'present' then raise exception 'FAIL the correction did not apply'; end if;
+  if (select status::text from acad.attendance_record where student_id = v_stu and on_date = v_today and period = 41) <> 'present' then raise exception 'FAIL the correction did not apply'; end if;
 
   -- a practical-only subject: no phantom theory part
   update public.subject set components = '{practical}' where id = v_sub;
-  delete from public.attendance_record where subject_id = v_sub and period = 40;
+  delete from acad.attendance_record where subject_id = v_sub and period = 40;
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
   if exists (select 1 from public.course_attendance_parts(null, v_stu) where subject_id = v_sub and component = 'theory') then raise exception 'FAIL a phantom theory part'; end if;
   reset role;
@@ -94,8 +94,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
   v_leave := public.apply_student_leave(v_stu, v_today, v_today, 'QA fever', 'medical', v_key);
   reset role;
-  update public.leave_application set status = 'approved', decided_by = v_of, decided_at = now() where id = v_leave;
-  if (select status::text from public.attendance_record where student_id = v_stu and on_date = v_today and period = 41) <> 'leave' then raise exception 'FAIL approved medical leave did not apply'; end if;
+  update acad.leave_application set status = 'approved', decided_by = v_of, decided_at = now() where id = v_leave;
+  if (select status::text from acad.attendance_record where student_id = v_stu and on_date = v_today and period = 41) <> 'leave' then raise exception 'FAIL approved medical leave did not apply'; end if;
   raise notice 'attendance parts ok';
 end $$;
 rollback;

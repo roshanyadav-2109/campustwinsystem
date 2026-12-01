@@ -11,8 +11,8 @@ begin
   select id into v_year from public.academic_year where school_id = 14 and is_current;
   select id into v_s1 from public.semester where academic_year_id = v_year and kind = 'odd';
   insert into public.programme (school_id, code, name, years, semesters) values (14, 'QREV', 'QA Review Programme', 1, 2) returning id into v_prog;
-  insert into public.course (school_id, code, name, kind, credits) values (14, 'QRV1', 'QA Review 1', 'core', 4) returning id into c1;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no) values (14, v_prog, c1, 1);
+  insert into acad.course (school_id, code, name, kind, credits) values (14, 'QRV1', 'QA Review 1', 'core', 4) returning id into c1;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no) values (14, v_prog, c1, 1);
   insert into public.class (school_id, name, level, stage, programme_id, year_no) values (14, 'QA Review Year 1', 92, 'senior', v_prog, 1) returning id into v_cls;
   insert into public.section (school_id, class_id, name) values (14, v_cls, 'R') returning id into v_sec;
   for i in 1..3 loop
@@ -30,25 +30,25 @@ begin
     select 14, v_l, t.id, current_date - 1 from public.position_title t where t.school_id = 14 and t.access_type = 'librarian' order by t.id limit 1;
 
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  insert into public.graduation_rule (programme_id, total_credits) values (v_prog, 4);
-  insert into public.graduation_batch (programme_id, class_id, academic_year_id, name) values (v_prog, v_cls, v_year, 'QA review batch') returning id into v_batch;
+  insert into acad.graduation_rule (programme_id, total_credits) values (v_prog, 4);
+  insert into acad.graduation_batch (programme_id, class_id, academic_year_id, name) values (v_prog, v_cls, v_year, 'QA review batch') returning id into v_batch;
   v_run := public.open_clearance(v_batch);
-  select array_agg(i2.id) into v_ids from public.clearance_item i2 join public.clearance_dept d on d.id = i2.dept_id where i2.run_id = v_run and d.source = 'none';
+  select array_agg(i2.id) into v_ids from acad.clearance_item i2 join acad.clearance_dept d on d.id = i2.dept_id where i2.run_id = v_run and d.source = 'none';
   perform public.mark_clearance(v_ids, 'clear');
   reset role;
   -- a fee raised after the last check, for student 2
   insert into fees.fee_invoice (school_id, student_id, academic_year_id, title, amount, paid_amount, due_date, status) values (14, s[2], v_year, 'QA late fee', 500, 0, current_date, 'due');
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
-  insert into public.convocation (title, held_on) values ('QA review convocation', current_date + 10) returning id into v_conv;
+  insert into acad.convocation (title, held_on) values ('QA review convocation', current_date + 10) returning id into v_conv;
   j := public.build_convocation_roll(v_conv, v_batch);
-  if (j ->> 'added')::int <> 1 or not exists (select 1 from public.convocation_entry where student_id = s[1]) then raise exception 'FAIL roll used stale clearance: %', j; end if;
+  if (j ->> 'added')::int <> 1 or not exists (select 1 from acad.convocation_entry where student_id = s[1]) then raise exception 'FAIL roll used stale clearance: %', j; end if;
   -- the Registrar sees the fees amount on the board
   select (x -> 'amount')::text into j from public.clearance_board(v_run) b, jsonb_array_elements(b.items) x where b.student_id = s[3] and x ->> 'dept' like 'Accounts%';
   if j is null or j::text = 'null' then raise exception 'FAIL registrar does not see the fees amount'; end if;
   -- the medal count changes the medals at once; "done" by hand is refused
-  update public.convocation set medals = 0 where id = v_conv;
-  if exists (select 1 from public.convocation_entry where convocation_id = v_conv and medal is not null) then raise exception 'FAIL medals kept after the count went to 0'; end if;
-  ok := false; begin update public.convocation set status = 'done' where id = v_conv; exception when others then ok := true; end;
+  update acad.convocation set medals = 0 where id = v_conv;
+  if exists (select 1 from acad.convocation_entry where convocation_id = v_conv and medal is not null) then raise exception 'FAIL medals kept after the count went to 0'; end if;
+  ok := false; begin update acad.convocation set status = 'done' where id = v_conv; exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a convocation set to done by hand'; end if;
   reset role;
 
@@ -73,11 +73,11 @@ begin
   v_item := public.save_portfolio_item(null, v_pstu, 'project', 'QA review project', null, null, null, null, null, null, null, 'institution');
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
-  select count(*) into n from public.portfolio_item where id = v_item; if n <> 1 then raise exception 'FAIL the section''s teacher cannot read the item'; end if;
+  select count(*) into n from acad.portfolio_item where id = v_item; if n <> 1 then raise exception 'FAIL the section''s teacher cannot read the item'; end if;
   perform public.verify_portfolio_item(v_item, true, 'Seen in class');
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', xu, 'role', 'authenticated')::text, true); set local role authenticated;
-  select count(*) into n from public.portfolio_item where id = v_item; if n <> 0 then raise exception 'FAIL an unrelated teacher reads the item'; end if;
+  select count(*) into n from acad.portfolio_item where id = v_item; if n <> 0 then raise exception 'FAIL an unrelated teacher reads the item'; end if;
   reset role;
   raise notice 'test-0486 OK';
 end $$;

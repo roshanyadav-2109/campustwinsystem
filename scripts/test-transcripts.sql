@@ -8,8 +8,8 @@ begin
   insert into public.staff_position (school_id, staff_id, title_id) select 11, v_off, id from public.position_title where school_id = 11 and access_type = 'exams_head' and scope_level in ('campus', 'university') limit 1;
   select id into v_sem from public.semester where school_id = 11 order by starts_on desc limit 1;
   select st.id, st.admission_no into k, v_adm from public.student st join public.student_enrollment e on e.student_id = st.id and e.status = 'active' where st.school_id = 11 limit 1;
-  select code into v_c1 from public.course where school_id = 11 and code is not null order by id limit 1;
-  select code into v_c2 from public.course where school_id = 11 and code is not null order by id offset 1 limit 1;
+  select code into v_c1 from acad.course where school_id = 11 and code is not null order by id limit 1;
+  select code into v_c2 from acad.course where school_id = 11 and code is not null order by id offset 1 limit 1;
   delete from exam.course_result where student_id = k and semester_id = v_sem;
   delete from exam.semester_result where student_id = k and semester_id = v_sem;
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -40,7 +40,7 @@ begin
   exception when others then ok := sqlerrm like '%appear twice%'; end;
   if not ok then raise exception 'FAIL duplicate rows accepted'; end if;
   reset role;
-  if (select grade from exam.course_result c join public.course cc on cc.id = c.course_id where c.student_id = k and c.semester_id = v_sem and cc.code = v_c2) <> 'A' then raise exception 'FAIL register-number import'; end if;
+  if (select grade from exam.course_result c join acad.course cc on cc.id = c.course_id where c.student_id = k and c.semester_id = v_sem and cc.code = v_c2) <> 'A' then raise exception 'FAIL register-number import'; end if;
   if not exists (select 1 from exam.course_result_revision where reason = 'Imported from the university' and (old ->> 'student_id')::bigint = k) then raise exception 'FAIL no revision trail'; end if;
   -- transcript issued and verified publicly
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;

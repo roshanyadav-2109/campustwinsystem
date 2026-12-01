@@ -9,17 +9,17 @@ do $$ declare u uuid := gen_random_uuid(); ou uuid := gen_random_uuid(); su uuid
   v_coe bigint; v_of bigint; v_t bigint; v_x bigint; v_sem bigint := 9; v_old_year bigint; v_old bigint; v_type bigint; v_sec2 bigint;
   k bigint; c101 bigint; v_sub101 bigint; v_batch bigint; v_sch bigint; v_rec record; ok boolean; t text; n int; v_cr exam.course_result; v_inv bigint; v_reg bigint; v_subj54 bigint;
 begin
-  select course_id into c101 from public.programme_course where id = 121;
+  select course_id into c101 from acad.programme_course where id = 121;
   select id into v_sub101 from public.subject where course_id = c101 and school_id = 11 order by id limit 1;
   select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   select e.section_id into v_sec2 from public.student_enrollment e join public.section sec on sec.id = e.section_id
    where sec.class_id = 54 and e.academic_year_id = 10 and e.status = 'active'
-     and exists (select 1 from public.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped')
+     and exists (select 1 from acad.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped')
    group by e.section_id order by count(*) desc limit 1;
   select e.student_id into k from public.student_enrollment e where e.section_id = v_sec2 and e.academic_year_id = 10 and e.status = 'active'
-     and exists (select 1 from public.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped') order by e.student_id limit 1;
+     and exists (select 1 from acad.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped') order by e.student_id limit 1;
   if k is null then raise exception 'FAIL no student to test with'; end if;
-  update public.semester_registration set status = 'registered' where semester_id = v_sem and student_id = k;
+  update acad.semester_registration set status = 'registered' where semester_id = v_sem and student_id = k;
   insert into public.academic_year (school_id, name, start_date, end_date, is_current) values (11, 'QA 2025-26', '2025-04-01', '2026-03-31', false) returning id into v_old_year;
   insert into public.semester (school_id, academic_year_id, kind, starts_on, ends_on) values (11, v_old_year, 'odd', '2025-07-01', '2025-11-30') returning id into v_old;
   insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, cia, cia_max, ese, ese_max, percent, grade, point, passed)
@@ -55,9 +55,9 @@ begin
   t := public.register_repeat_course(v_sem, k, 121);
   if t <> 'registered:separate' then raise exception 'FAIL register: %', t; end if;
   reset role;
-  if (select attend_section_id from public.course_registration where semester_id = v_sem and student_id = k and programme_course_id = 121) is not null then raise exception 'FAIL a junior section was given'; end if;
+  if (select attend_section_id from acad.course_registration where semester_id = v_sem and student_id = k and programme_course_id = 121) is not null then raise exception 'FAIL a junior section was given'; end if;
   if not exists (select 1 from exam.backlog_batch_member where batch_id = v_batch and student_id = k) then raise exception 'FAIL not put in the backlog class'; end if;
-  select invoice_id into v_inv from public.course_registration where semester_id = v_sem and student_id = k and programme_course_id = 121;
+  select invoice_id into v_inv from acad.course_registration where semester_id = v_sem and student_id = k and programme_course_id = 121;
   if v_inv is null then raise exception 'FAIL repeat fee not billed'; end if;
   update fees.fee_invoice set paid_amount = 500, status = 'paid' where id = v_inv;
   -- cancel and register again: the paid fee is used again
@@ -65,13 +65,13 @@ begin
   perform public.cancel_repeat_course(v_sem, k, 121);
   if public.register_repeat_course(v_sem, k, 121) <> 'registered:separate' then raise exception 'FAIL register again'; end if;
   reset role;
-  if (select invoice_id from public.course_registration where semester_id = v_sem and student_id = k and programme_course_id = 121) <> v_inv
+  if (select invoice_id from acad.course_registration where semester_id = v_sem and student_id = k and programme_course_id = 121) <> v_inv
      or (select count(*) from fees.fee_invoice where student_id = k and title like 'Re-registration fee%') <> 1 then raise exception 'FAIL repeat fee billed twice'; end if;
   -- another institution cannot cancel it
   perform set_config('request.jwt.claims', json_build_object('sub', xu, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.cancel_repeat_course(v_sem, k, 121); exception when others then ok := true; end;
   reset role;
-  if not ok or not exists (select 1 from public.course_registration where semester_id = v_sem and student_id = k and programme_course_id = 121 and status = 'registered') then raise exception 'FAIL another institution cancelled the repeat'; end if;
+  if not ok or not exists (select 1 from acad.course_registration where semester_id = v_sem and student_id = k and programme_course_id = 121 and status = 'registered') then raise exception 'FAIL another institution cancelled the repeat'; end if;
 
   -- the teacher marks a backlog lecture in the evening, and the marks
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -79,7 +79,7 @@ begin
   if public.mark_backlog_lecture(v_batch, current_date, '18:30', '{}') <> 1 then raise exception 'FAIL marking'; end if;
   if not exists (select 1 from public.backlog_batch_roster(v_batch) where student_id = k and held = 1 and attended = 1) then raise exception 'FAIL roster attendance'; end if;
   if (select count(*) from public.backlog_lectures(v_batch) where hour = 18) <> 1 then raise exception 'FAIL lecture list'; end if;
-  select p.eval_scheme_id into v_sch from public.programme_course pc join public.programme p on p.id = pc.programme_id where pc.id = 121;
+  select p.eval_scheme_id into v_sch from acad.programme_course pc join public.programme p on p.id = pc.programme_id where pc.id = 121;
   for v_rec in select distinct ec.assessment_type_id from exam.eval_component ec where ec.scheme_id = v_sch loop
     n := public.save_backlog_marks(v_batch, 'QA test ' || v_rec.assessment_type_id, v_rec.assessment_type_id, 100, current_date, array[k], array[92]::numeric[], array[false]);
     if n <> 1 then raise exception 'FAIL saving marks'; end if;

@@ -22,8 +22,8 @@ begin
   update public.class set programme_id = (select id from public.programme where school_id = 15 and code = v_prog limit 1) where id = (select class_id from public.section where id = v_sec);
   -- a result at North in a course whose City equivalent has a different code
   select id into v_sem from public.semester where school_id = 14 order by starts_on desc limit 1;
-  insert into public.course (school_id, code, name, credits) values (14, 'QA-N101', 'QA Course North', 3) returning id into v_c1;
-  insert into public.course (school_id, code, name, credits) values (15, 'QA-C101', 'QA Course City', 3) returning id into v_c2;
+  insert into acad.course (school_id, code, name, credits) values (14, 'QA-N101', 'QA Course North', 3) returning id into v_c1;
+  insert into acad.course (school_id, code, name, credits) values (15, 'QA-C101', 'QA Course City', 3) returning id into v_c2;
   insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed) values (14, v_sem, k, v_c1, 1, 3, 'A', 9, true);
   -- the semester exists at City too (same year and kind)
   if not exists (select 1 from public.semester ts join public.academic_year ty on ty.id = ts.academic_year_id join public.semester fs on fs.id = v_sem join public.academic_year fy on fy.id = fs.academic_year_id
@@ -46,12 +46,12 @@ begin
   if (select status from public.transfer_request where id = v_req) <> 'approved' then raise exception 'FAIL request not approved'; end if;
 
   -- the catalogue pushed with updates
-  update public.course set name = 'QA Course City (old name)' where id = v_c2;
-  insert into public.course (school_id, code, name, credits) values (14, 'QA-C101', 'QA Course City', 4);
+  update acad.course set name = 'QA Course City (old name)' where id = v_c2;
+  insert into acad.course (school_id, code, name, credits) values (14, 'QA-C101', 'QA Course City', 4);
   perform set_config('request.jwt.claims', json_build_object('sub', cu, 'role', 'authenticated')::text, true); set local role authenticated;
   j := public.copy_catalogue(14, 15, true);
   reset role;
-  if (select credits from public.course where id = v_c2) <> 4 or (select name from public.course where id = v_c2) <> 'QA Course City' then raise exception 'FAIL catalogue update %', j; end if;
+  if (select credits from acad.course where id = v_c2) <> 4 or (select name from acad.course where id = v_c2) <> 'QA Course City' then raise exception 'FAIL catalogue update %', j; end if;
 
   -- a common exam copied from North to City
   select id into v_type from exam.assessment_type where school_id = 14 and exists (select 1 from exam.assessment_type t2 where t2.school_id = 15 and t2.code = assessment_type.code) limit 1;

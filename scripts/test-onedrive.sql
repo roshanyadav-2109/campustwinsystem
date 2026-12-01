@@ -22,7 +22,7 @@ begin
   select id into v_subj from public.subject where school_id = 8 limit 1;
   insert into public.profile (id, role, full_name, school_id, staff_id) values (tu, 'staff', 'QA OD Teacher', 8, v_t), (ou, 'staff', 'QA OD Office', 8, v_o);
   insert into public.profile (id, role, full_name, school_id, student_id) values (su, 'student', 'QA OD S1', 8, k);
-  insert into public.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)
+  insert into acad.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)
   values (8, v_year, v_sec, v_subj, 'QA OneDrive', current_date + 3, v_t) returning id into v_hw;
   delete from public.file_policy where school_id = 8;
   delete from public.ms_drive_connection where school_id = 8;
@@ -102,7 +102,7 @@ begin
   if r ->> 'provider' <> 'onedrive_personal' then raise exception 'FAIL Microsoft sign-in should use own OneDrive: %', r; end if;
   if r -> 'path' -> 0 ->> 'key' not like k || '-%' then raise exception 'FAIL personal OneDrive path should start with the child: %', r -> 'path'; end if;
   reset role;
-  if (select owner_user from public.homework_file where id = (r ->> 'id')::bigint) is distinct from su then raise exception 'FAIL owner not recorded'; end if;
+  if (select owner_user from acad.homework_file where id = (r ->> 'id')::bigint) is distinct from su then raise exception 'FAIL owner not recorded'; end if;
   -- also connected to Google, still signed in with Microsoft -> OneDrive
   perform public.pdrive_save_connection(su, 'kid@gmail.com', 'g-refresh', 'g-root');
   if app.personal_provider_for(su) <> 'microsoft' then raise exception 'FAIL Microsoft sign-in should prefer OneDrive'; end if;
@@ -131,7 +131,7 @@ begin
   reset role;
 
   -- removing the person removes their connection and secret; disconnect removes the institution's
-  delete from public.homework_file where uploaded_by in (su, tu) or owner_user = su;
+  delete from acad.homework_file where uploaded_by in (su, tu) or owner_user = su;
   delete from public.profile where id = su;
   delete from auth.identities where user_id = su;
   delete from auth.users where id = su;

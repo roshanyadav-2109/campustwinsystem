@@ -175,9 +175,9 @@ for (const [code] of SUBJECTS) {
 // =============================================================================
 const parts = [];
 parts.push(`
-delete from exam.slippage_flag; delete from exam.mark; delete from public.attendance_record;
+delete from exam.slippage_flag; delete from exam.mark; delete from acad.attendance_record;
 delete from exam.observation; delete from exam.hpc_input; delete from exam.assessment;
-delete from comms.feedback; delete from public.absence_notice; delete from public.leave_application;
+delete from comms.feedback; delete from acad.absence_notice; delete from acad.leave_application;
 delete from comms.announcement; delete from public.event; delete from exam.monthly_report;
 delete from public.teacher_allotment; delete from public.student_enrollment;
 delete from public.guardian_student; delete from public.profile;
@@ -336,7 +336,7 @@ for (const s of students) {
     atVals.push(`(${stuMap[s.admissionNo]}, ${secId}, ${YID}, ${q(day)}, null, null, ${q(status)})`);
   }
 }
-for (const b of chunk(atVals, 4000)) await applyPart(`attendance(${b.length})`, `insert into public.attendance_record (student_id, section_id, academic_year_id, on_date, period, subject_id, status) values ${b.join(",")};`);
+for (const b of chunk(atVals, 4000)) await applyPart(`attendance(${b.length})`, `insert into acad.attendance_record (student_id, section_id, academic_year_id, on_date, period, subject_id, status) values ${b.join(",")};`);
 
 // =============================================================================
 // 8. Announcements, events, observations, slippage flags (demo context)
@@ -405,6 +405,6 @@ for (const d of demos) {
 const counts = await runSql(`select
   (select count(*) from public.class) classes, (select count(*) from public.section) sections,
   (select count(*) from public.student) students, (select count(*) from exam.assessment) assessments,
-  (select count(*) from exam.mark) marks, (select count(*) from public.attendance_record) attendance,
+  (select count(*) from exam.mark) marks, (select count(*) from acad.attendance_record) attendance,
   (select count(*) from public.teacher_allotment) allotments, (select count(*) from public.staff) staff;`);
 console.log("\nDone. Row counts:", JSON.stringify(counts[0], null, 0));

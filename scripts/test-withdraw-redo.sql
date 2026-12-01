@@ -11,23 +11,23 @@ do $$ declare u uuid := gen_random_uuid(); ou uuid := gen_random_uuid(); su uuid
   k bigint; k2 bigint; c101 bigint; c103 bigint; c105 bigint; c201 bigint; v_sub101 bigint; v_donor bigint; v_supp bigint; v_supp2 bigint; ok boolean; j jsonb; n int;
   v_cr exam.course_result; v_line exam.semester_result; v_exp numeric;
 begin
-  select course_id into c101 from public.programme_course where id = 121;
-  select course_id into c103 from public.programme_course where id = 123;
-  select course_id into c105 from public.programme_course where id = 125;
-  select course_id into c201 from public.programme_course where id = 126;
+  select course_id into c101 from acad.programme_course where id = 121;
+  select course_id into c103 from acad.programme_course where id = 123;
+  select course_id into c105 from acad.programme_course where id = 125;
+  select course_id into c201 from acad.programme_course where id = 126;
   select id into v_sub101 from public.subject where course_id = c101 and school_id = 11 limit 1;
   select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   -- two Year 2 CSE students of one section, registered this semester
   select e.section_id into v_sec2 from public.student_enrollment e join public.section sec on sec.id = e.section_id
    where sec.class_id = 54 and e.academic_year_id = 10 and e.status = 'active'
-     and exists (select 1 from public.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped')
+     and exists (select 1 from acad.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped')
    group by e.section_id order by count(*) desc limit 1;
   select e.student_id into k from public.student_enrollment e where e.section_id = v_sec2 and e.academic_year_id = 10 and e.status = 'active'
-     and exists (select 1 from public.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped') order by e.student_id limit 1;
+     and exists (select 1 from acad.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped') order by e.student_id limit 1;
   select e.student_id into k2 from public.student_enrollment e where e.section_id = v_sec2 and e.academic_year_id = 10 and e.status = 'active' and e.student_id <> k
-     and exists (select 1 from public.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped') order by e.student_id limit 1;
+     and exists (select 1 from acad.course_registration r where r.student_id = e.student_id and r.semester_id = v_sem and r.programme_course_id = 126 and r.status <> 'dropped') order by e.student_id limit 1;
   if k is null or k2 is null then raise exception 'FAIL no students to test with'; end if;
-  update public.semester_registration set status = 'registered' where semester_id = v_sem and student_id in (k, k2);
+  update acad.semester_registration set status = 'registered' where semester_id = v_sem and student_id in (k, k2);
 
   -- last year's odd semester: k failed CSE101, passed CSE103, failed CSE105
   insert into public.academic_year (school_id, name, start_date, end_date, is_current) values (11, 'QA 2025-26', '2025-04-01', '2026-03-31', false) returning id into v_old_year;
@@ -66,7 +66,7 @@ begin
   if not exists (select 1 from jsonb_array_elements(j -> 'options') x where (x ->> 'pc')::bigint = 121 and (x ->> 'this_half')::boolean) then raise exception 'FAIL options: %', j -> 'options'; end if;
   if public.register_repeat_course(v_sem, k, 121) <> 'registered' then raise exception 'FAIL could not re-register'; end if;
   reset role;
-  select attend_section_id into v_sec1 from public.course_registration where semester_id = v_sem and student_id = k and programme_course_id = 121 and is_repeat;
+  select attend_section_id into v_sec1 from acad.course_registration where semester_id = v_sem and student_id = k and programme_course_id = 121 and is_repeat;
   if v_sec1 is null or not exists (select 1 from public.section where id = v_sec1 and class_id = 53) then raise exception 'FAIL no Year 1 section to attend'; end if;
 
   -- a supplementary exam cannot take CSE101 now

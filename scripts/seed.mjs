@@ -77,9 +77,9 @@ const byId = Object.fromEntries(students.map((s) => [s.sid, s]));
 // =============================================================================
 const parts = [];
 parts.push(`
-delete from exam.slippage_flag; delete from exam.mark; delete from public.attendance_record;
+delete from exam.slippage_flag; delete from exam.mark; delete from acad.attendance_record;
 delete from exam.observation; delete from exam.hpc_input; delete from exam.assessment;
-delete from comms.feedback; delete from public.leave_application; delete from comms.announcement;
+delete from comms.feedback; delete from acad.leave_application; delete from comms.announcement;
 delete from public.event; delete from exam.monthly_report;
 delete from public.teacher_allotment; delete from public.student_enrollment;
 delete from public.guardian_student; delete from public.profile;
@@ -335,7 +335,7 @@ for (const s of students) {
 }
 for (const batch of chunk(attValues, 3000))
   await applyPart(`attendance(${batch.length})`,
-    `insert into public.attendance_record (student_id, section_id, academic_year_id, on_date, period, subject_id, status) values ${batch.join(",")};`);
+    `insert into acad.attendance_record (student_id, section_id, academic_year_id, on_date, period, subject_id, status) values ${batch.join(",")};`);
 
 // =============================================================================
 // 8. Observations, announcements, events, leave, feedback, slippage
@@ -429,7 +429,7 @@ writeFileSync("supabase/seed.sql", seedSqlDump.join("\n\n"));
 const counts = await runSql(`select
   (select count(*) from public.student) students,
   (select count(*) from exam.mark) marks,
-  (select count(*) from public.attendance_record) attendance,
+  (select count(*) from acad.attendance_record) attendance,
   (select count(*) from public.teacher_allotment) allotments,
   (select count(*) from public.profile) profiles;`);
 console.log("\nDone. Row counts:", JSON.stringify(counts[0]));

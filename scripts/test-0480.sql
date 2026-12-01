@@ -15,15 +15,15 @@ begin
   select id into v_s2 from public.semester where academic_year_id = v_year and kind = 'even';
   if v_s1 is null or v_s2 is null then raise exception 'SETUP no semesters at 14'; end if;
   insert into public.programme (school_id, code, name, years, semesters, eval_scheme_id) values (14, 'QGRAD', 'QA Graduation Programme', 1, 2, (select eval_scheme_id from public.programme where id = 1)) returning id into v_prog;
-  insert into public.course (school_id, code, name, kind, credits) values (14, 'QGC1', 'QA Core 1', 'core', 4) returning id into c1;
-  insert into public.course (school_id, code, name, kind, credits) values (14, 'QGC2', 'QA Core 2', 'core', 4) returning id into c2;
-  insert into public.course (school_id, code, name, kind, credits) values (14, 'QGC3', 'QA Core 3', 'core', 4) returning id into c3;
-  insert into public.course (school_id, code, name, kind, credits) values (14, 'QGC4', 'QA Core 4', 'core', 4) returning id into c4;
-  insert into public.course (school_id, code, name, kind, credits) values (14, 'QGE1', 'QA Elective 1', 'elective', 3) returning id into e1;
-  insert into public.course (school_id, code, name, kind, credits) values (14, 'QGE2', 'QA Elective 2', 'elective', 3) returning id into e2;
-  insert into public.course (school_id, code, name, kind, credits) values (14, 'QGX1', 'QA Open Elective', 'elective', 2) returning id into x1;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no) values (14, v_prog, c1, 1), (14, v_prog, c2, 1), (14, v_prog, c3, 2), (14, v_prog, c4, 2);
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no, elective_group) values (14, v_prog, e1, 2, 'E'), (14, v_prog, e2, 2, 'E');
+  insert into acad.course (school_id, code, name, kind, credits) values (14, 'QGC1', 'QA Core 1', 'core', 4) returning id into c1;
+  insert into acad.course (school_id, code, name, kind, credits) values (14, 'QGC2', 'QA Core 2', 'core', 4) returning id into c2;
+  insert into acad.course (school_id, code, name, kind, credits) values (14, 'QGC3', 'QA Core 3', 'core', 4) returning id into c3;
+  insert into acad.course (school_id, code, name, kind, credits) values (14, 'QGC4', 'QA Core 4', 'core', 4) returning id into c4;
+  insert into acad.course (school_id, code, name, kind, credits) values (14, 'QGE1', 'QA Elective 1', 'elective', 3) returning id into e1;
+  insert into acad.course (school_id, code, name, kind, credits) values (14, 'QGE2', 'QA Elective 2', 'elective', 3) returning id into e2;
+  insert into acad.course (school_id, code, name, kind, credits) values (14, 'QGX1', 'QA Open Elective', 'elective', 2) returning id into x1;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no) values (14, v_prog, c1, 1), (14, v_prog, c2, 1), (14, v_prog, c3, 2), (14, v_prog, c4, 2);
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no, elective_group) values (14, v_prog, e1, 2, 'E'), (14, v_prog, e2, 2, 'E');
   insert into public.class (school_id, name, level, stage, programme_id, year_no) values (14, 'QA Grad Year 1', 97, 'senior', v_prog, 1) returning id into v_cls;
   insert into public.section (school_id, class_id, name) values (14, v_cls, 'Q') returning id into v_sec;
   -- eight students A..H
@@ -72,12 +72,12 @@ begin
   -- the office sets the rules and the batch
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   if not app.grad_admin() then raise exception 'FAIL office is not a graduation admin'; end if;
-  insert into public.graduation_rule (programme_id, degree_title, total_credits, min_cgpa, no_backlogs, core_mandatory) values (v_prog, 'Bachelor of QA', 21, 6, true, true);
-  insert into public.graduation_rule_category (programme_id, name, match, kinds, min_credits) values (v_prog, 'Core', 'kinds', '{core}', 16), (v_prog, 'Elective', 'kinds', '{elective}', 3);
-  insert into public.graduation_rule_category (programme_id, name, match, min_credits) values (v_prog, 'Open elective', 'open', 2);
-  insert into public.graduation_rule_extra (programme_id, label) values (v_prog, 'Internship') returning id into v_ext;
-  insert into public.graduation_batch (programme_id, class_id, academic_year_id, name) values (v_prog, v_cls, v_year, 'QA batch') returning id into v_batch;
-  ok := false; begin insert into public.graduation_rule_category (programme_id, name, match, kinds, min_credits) values (v_prog, 'Bad', 'kinds', '{mooc}', 1); exception when others then ok := true; end;
+  insert into acad.graduation_rule (programme_id, degree_title, total_credits, min_cgpa, no_backlogs, core_mandatory) values (v_prog, 'Bachelor of QA', 21, 6, true, true);
+  insert into acad.graduation_rule_category (programme_id, name, match, kinds, min_credits) values (v_prog, 'Core', 'kinds', '{core}', 16), (v_prog, 'Elective', 'kinds', '{elective}', 3);
+  insert into acad.graduation_rule_category (programme_id, name, match, min_credits) values (v_prog, 'Open elective', 'open', 2);
+  insert into acad.graduation_rule_extra (programme_id, label) values (v_prog, 'Internship') returning id into v_ext;
+  insert into acad.graduation_batch (programme_id, class_id, academic_year_id, name) values (v_prog, v_cls, v_year, 'QA batch') returning id into v_batch;
+  ok := false; begin insert into acad.graduation_rule_category (programme_id, name, match, kinds, min_credits) values (v_prog, 'Bad', 'kinds', '{mooc}', 1); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a category accepted an unknown course type'; end if;
 
   select count(*) into n from public.degree_audit(v_batch);
@@ -142,8 +142,8 @@ begin
   if public.my_graduation_batch(s[1]) is distinct from v_batch then raise exception 'FAIL student batch lookup'; end if;
   ok := false; begin perform * from public.degree_audit(v_batch); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL student read the batch audit'; end if;
-  select count(*) into n from public.graduation_extra_status where student_id <> s[1]; if n <> 0 then raise exception 'FAIL student sees others'' conditions'; end if;
-  ok := false; begin insert into public.graduation_rule_extra (programme_id, label) values (v_prog, 'Student wrote'); exception when others then ok := true; end;
+  select count(*) into n from acad.graduation_extra_status where student_id <> s[1]; if n <> 0 then raise exception 'FAIL student sees others'' conditions'; end if;
+  ok := false; begin insert into acad.graduation_rule_extra (programme_id, label) values (v_prog, 'Student wrote'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL student wrote a rule'; end if;
   ok := false; begin perform public.set_grad_extra(v_ext, array[s[1]], true, null); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL student ticked a condition'; end if;
@@ -153,9 +153,9 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', mu, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform * from public.degree_audit(v_batch); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another campus read the batch'; end if;
-  select count(*) into n from public.graduation_rule where programme_id = v_prog; if n <> 0 then raise exception 'FAIL another campus reads the rules'; end if;
+  select count(*) into n from acad.graduation_rule where programme_id = v_prog; if n <> 0 then raise exception 'FAIL another campus reads the rules'; end if;
   select count(*) into n from public.student_degree_audit(s[1]); if n <> 0 then raise exception 'FAIL another campus reads a student audit'; end if;
-  ok := false; begin insert into public.graduation_rule (school_id, programme_id, total_credits) values (14, v_prog, 1); exception when others then ok := true; end;
+  ok := false; begin insert into acad.graduation_rule (school_id, programme_id, total_credits) values (14, v_prog, 1); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another campus wrote a rule here'; end if;
   reset role;
 

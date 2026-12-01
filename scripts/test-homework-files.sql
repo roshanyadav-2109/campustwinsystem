@@ -22,7 +22,7 @@ begin
   select id into v_subj from public.subject where school_id = 11 limit 1;
   insert into public.profile (id, role, full_name, school_id, staff_id) values (tu, 'staff', 'QA HF Teacher', 11, v_t), (ou, 'staff', 'QA HF Office', 11, v_o);
   insert into public.profile (id, role, full_name, school_id, student_id) values (su, 'student', 'QA S1', 11, k), (s2u, 'student', 'QA S2', 11, k2);
-  insert into public.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)
+  insert into acad.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)
   values (11, v_year, v_sec, v_subj, 'QA Fractions sheet', current_date + 3, v_t) returning id into v_hw;
   delete from public.file_policy where school_id = 11;
 
@@ -109,7 +109,7 @@ begin
   reset role;
 
   -- checked: locked
-  insert into public.homework_submission (school_id, homework_id, student_id, checked_at) values (11, v_hw, k, now());
+  insert into acad.homework_submission (school_id, homework_id, student_id, checked_at) values (11, v_hw, k, now());
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.homework_file_begin(v_hw, k, 'p.jpg', 'image/jpeg', 100); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL added a file after checking'; end if;

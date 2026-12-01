@@ -50,7 +50,7 @@ begin
   ok := false; begin perform public.recommend_promotion(v_year, v_next, jsonb_build_array(jsonb_build_object('student_id',
       (select student_id from public.student_enrollment where section_id = v_sec2 and academic_year_id = v_year limit 1), 'outcome', 'promoted'))); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL recommended for another class'; end if;
-  ok := false; begin perform public.decide_promotion(array[(select id from public.promotion_recommendation where student_id = k and to_year_id = v_next)], true); exception when others then ok := true; end;
+  ok := false; begin perform public.decide_promotion(array[(select id from acad.promotion_recommendation where student_id = k and to_year_id = v_next)], true); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a class teacher approved a promotion'; end if;
   ok := false; begin perform public.set_student_views(true, true); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a teacher changed student menu choices'; end if;
@@ -71,7 +71,7 @@ begin
   if (select approval from exam.assessment where id = v_a) <> 'returned' then raise exception 'FAIL return'; end if;
   perform public.decide_marks(v_a, true);
   if not (select is_published from exam.assessment where id = v_a) then raise exception 'FAIL release'; end if;
-  select id into v_rec from public.promotion_recommendation where student_id = k and to_year_id = v_next;
+  select id into v_rec from acad.promotion_recommendation where student_id = k and to_year_id = v_next;
   perform public.decide_promotion(array[v_rec], true);
   perform public.set_student_views(true, false);
   reset role;

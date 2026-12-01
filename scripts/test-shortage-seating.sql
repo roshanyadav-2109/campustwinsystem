@@ -18,11 +18,11 @@ begin
    where e.school_id = 11 and e.academic_year_id = v_year and e.status = 'active' and exists (select 1 from public.class_subject cs where cs.class_id = sec.class_id) limit 1;
   if k is null then raise exception 'FAIL no student to test with'; end if;
   select subject_id into v_subj from public.class_subject where class_id = v_cls limit 1;
-  insert into public.attendance_record (school_id, student_id, section_id, academic_year_id, on_date, period, subject_id, status)
+  insert into acad.attendance_record (school_id, student_id, section_id, academic_year_id, on_date, period, subject_id, status)
   select 11, k, v_sec, v_year, v_sem.starts_on + 1, g, v_subj, 'absent' from generate_series(1, 5) g
   on conflict (student_id, on_date, period) do update set status = 'absent', subject_id = excluded.subject_id;
-  update public.attendance_record set status = 'absent' where student_id = k and period is not null and on_date between v_sem.starts_on and v_sem.ends_on;
-  delete from public.attendance_condonation where student_id = k and semester_id = v_sem.id;
+  update acad.attendance_record set status = 'absent' where student_id = k and period is not null and on_date between v_sem.starts_on and v_sem.ends_on;
+  delete from acad.attendance_condonation where student_id = k and semester_id = v_sem.id;
   select subject_id into v_subj from public.class_subject where class_id = v_cls limit 1;
   insert into exam.exam_session (school_id, academic_year_id, name, term, assessment_type_id, kind)
   values (11, v_year, 'QA Shortage exam', case when v_sem.kind = 'odd' then 1 else 2 end, v_type, 'regular') returning id into v_sess;

@@ -18,7 +18,7 @@ begin
     insert into public.student_enrollment (school_id, student_id, academic_year_id, section_id, roll_no, status) values (14, v, v_year, v_sec, i, 'active');
     s := s || v;
   end loop;
-  insert into public.graduation_batch (school_id, programme_id, class_id, academic_year_id, name) values (14, v_prog, v_cls, v_year, 'QA clearance batch') returning id into v_batch;
+  insert into acad.graduation_batch (school_id, programme_id, class_id, academic_year_id, name) values (14, v_prog, v_cls, v_year, 'QA clearance batch') returning id into v_batch;
   -- dues: 1 owes fees; 2 has a book out and an unpaid fine; 3 has a room and an unpaid mess bill (posted to fees); 4 owes nothing
   insert into fees.fee_invoice (school_id, student_id, academic_year_id, title, amount, paid_amount, due_date, status) values (14, s[1], v_year, 'QA tuition', 5000, 1000, current_date, 'part') returning id into v_inv;
   insert into ops.library_issue (school_id, book_id, student_id, issued_on, due_on) values (14, (select id from ops.library_book where school_id = 14 limit 1), s[2], current_date - 30, current_date - 10);
@@ -44,27 +44,27 @@ begin
   -- the office opens the clearance
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   v_run := public.open_clearance(v_batch, current_date + 30, 'Final-year clearance');
-  select count(*) into n from public.clearance_item where run_id = v_run;
-  if n <> 4 * (select count(*) from public.clearance_dept where active) then raise exception 'FAIL % rows for 4 students', n; end if;
+  select count(*) into n from acad.clearance_item where run_id = v_run;
+  if n <> 4 * (select count(*) from acad.clearance_dept where active) then raise exception 'FAIL % rows for 4 students', n; end if;
   ok := false; begin perform public.open_clearance(v_batch); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL a second clearance for the same batch'; end if;
   -- automatic dues
-  select i.status, i.auto_amount, i.auto_note into r from public.clearance_item i join public.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[1] and d.code = 'fees';
+  select i.status, i.auto_amount, i.auto_note into r from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[1] and d.code = 'fees';
   if r.status <> 'due' or r.auto_amount <> 4000 or r.auto_note <> '1 unpaid fee invoice' then raise exception 'FAIL fees due: %', row_to_json(r); end if;
-  select i.status, i.auto_amount, i.auto_note into r from public.clearance_item i join public.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[2] and d.code = 'library';
+  select i.status, i.auto_amount, i.auto_note into r from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[2] and d.code = 'library';
   if r.status <> 'due' or r.auto_amount <> 50 or r.auto_note <> '1 book not returned; unpaid fines' then raise exception 'FAIL library due: %', row_to_json(r); end if;
-  select i.status, i.auto_amount, i.auto_note into r from public.clearance_item i join public.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[3] and d.code = 'hostel';
+  select i.status, i.auto_amount, i.auto_note into r from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[3] and d.code = 'hostel';
   if r.status <> 'due' or r.auto_amount <> 2400 or r.auto_note <> 'room not vacated; mess bills unpaid' then raise exception 'FAIL hostel due: %', row_to_json(r); end if;
-  if (select i.status from public.clearance_item i join public.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[3] and d.code = 'fees') <> 'clear' then
+  if (select i.status from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[3] and d.code = 'fees') <> 'clear' then
     raise exception 'FAIL the mess bill was counted under fees too';
   end if;
-  select count(*) into n from public.clearance_item i join public.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[4] and d.source <> 'none' and i.status <> 'clear';
+  select count(*) into n from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[4] and d.source <> 'none' and i.status <> 'clear';
   if n <> 0 then raise exception 'FAIL student 4 has % automatic rows not clear', n; end if;
-  select count(*) into n from public.clearance_item i join public.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and d.source = 'none' and i.status <> 'pending';
+  select count(*) into n from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and d.source = 'none' and i.status <> 'pending';
   if n <> 0 then raise exception 'FAIL manual departments were decided automatically'; end if;
   select count(*) into n from public.clearance_board(v_run) where all_clear; if n <> 0 then raise exception 'FAIL someone all clear before labs and sports'; end if;
   -- the office clears labs and sports for everyone
-  select array_agg(i.id) into v_ids from public.clearance_item i join public.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and d.source = 'none';
+  select array_agg(i.id) into v_ids from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and d.source = 'none';
   perform public.mark_clearance(v_ids, 'clear', null, 'No dues');
   select count(*) into n from public.clearance_board(v_run) where all_clear; if n <> 1 then raise exception 'FAIL % all clear, expected 1 (student 4)', n; end if;
   ok := false; begin perform public.mark_clearance(v_ids, 'due', null, null); exception when others then ok := true; end;
@@ -77,21 +77,21 @@ begin
   -- the librarian: marks library rows only
   perform set_config('request.jwt.claims', json_build_object('sub', lu, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.refresh_clearance(v_run);
-  if (select i.status from public.clearance_item i join public.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[1] and d.code = 'fees') <> 'clear' then
+  if (select i.status from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[1] and d.code = 'fees') <> 'clear' then
     raise exception 'FAIL fees still due after payment';
   end if;
-  select i.id into v_item from public.clearance_item i join public.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[2] and d.code = 'library';
+  select i.id into v_item from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[2] and d.code = 'library';
   perform public.mark_clearance(array[v_item], 'clear', null, 'Fine waived by the librarian, book returned at the desk');
   ok := false; begin
-    perform public.mark_clearance(array[(select i.id from public.clearance_item i join public.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[3] and d.code = 'hostel')], 'clear', null, null);
+    perform public.mark_clearance(array[(select i.id from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[3] and d.code = 'hostel')], 'clear', null, null);
   exception when others then ok := true; end;
   if not ok then raise exception 'FAIL the librarian marked the hostel row'; end if;
   -- the manual clear stands when checked again
   perform public.refresh_clearance(v_run);
-  if (select status from public.clearance_item where id = v_item) <> 'clear' then raise exception 'FAIL a manual clear was overwritten'; end if;
+  if (select status from acad.clearance_item where id = v_item) <> 'clear' then raise exception 'FAIL a manual clear was overwritten'; end if;
   -- reset to automatic: due again (the book is still out in the data)
   perform public.mark_clearance(array[v_item], 'automatic');
-  if (select status from public.clearance_item where id = v_item) <> 'due' then raise exception 'FAIL reset to automatic did not follow the data'; end if;
+  if (select status from acad.clearance_item where id = v_item) <> 'due' then raise exception 'FAIL reset to automatic did not follow the data'; end if;
   perform public.mark_clearance(array[v_item], 'clear', null, 'Waived');
   reset role;
 
@@ -99,10 +99,10 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
   select count(*) into n from public.student_clearance(s[4]); if n = 0 then raise exception 'FAIL student does not see own clearance'; end if;
   select count(*) into n from public.student_clearance(s[1]); if n <> 0 then raise exception 'FAIL student sees another student''s clearance'; end if;
-  select count(*) into n from public.clearance_item where student_id <> s[4]; if n <> 0 then raise exception 'FAIL student reads others'' rows'; end if;
+  select count(*) into n from acad.clearance_item where student_id <> s[4]; if n <> 0 then raise exception 'FAIL student reads others'' rows'; end if;
   ok := false; begin perform * from public.clearance_board(v_run); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL student read the board'; end if;
-  ok := false; begin perform public.mark_clearance(array[(select id from public.clearance_item where student_id = s[4] limit 1)], 'clear'); exception when others then ok := true; end;
+  ok := false; begin perform public.mark_clearance(array[(select id from acad.clearance_item where student_id = s[4] limit 1)], 'clear'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL student marked a row'; end if;
   reset role;
 
@@ -110,7 +110,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', mu, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform * from public.clearance_board(v_run); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another campus read the board'; end if;
-  select count(*) into n from public.clearance_item where run_id = v_run; if n <> 0 then raise exception 'FAIL another campus reads rows'; end if;
+  select count(*) into n from acad.clearance_item where run_id = v_run; if n <> 0 then raise exception 'FAIL another campus reads rows'; end if;
   ok := false; begin perform public.mark_clearance(array[v_item], 'due', 10, 'x'); exception when others then ok := true; end;
   if not ok then raise exception 'FAIL another campus marked a row'; end if;
   reset role;

@@ -56,7 +56,7 @@ for (const h of HOSTELS) {
   }
   await admin.schema("ops").from("hostel").delete().eq("school_id", h.school).eq("name", h.name);
 }
-for (const m of MENTEES) await admin.from("student_mentor").delete().eq("staff_id", m.staffId).in("student_id", m.students);
+for (const m of MENTEES) await admin.schema("acad").from("student_mentor").delete().eq("staff_id", m.staffId).in("student_id", m.students);
 
 for (const s of SPECS) {
   if (s.kind === "staff") {

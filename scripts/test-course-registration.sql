@@ -17,13 +17,13 @@ begin
      and (select semester_no from public.student_semester(e.student_id, v_sem)) = v_semno order by e.student_id limit 1;
   -- core courses for everyone
   n := public.register_core_courses(v_sem);
-  if not exists (select 1 from public.course_registration where student_id = k1 and semester_id = v_sem) then raise exception 'FAIL core registration %', n; end if;
+  if not exists (select 1 from acad.course_registration where student_id = k1 and semester_id = v_sem) then raise exception 'FAIL core registration %', n; end if;
   if public.register_core_courses(v_sem) <> 0 then raise exception 'FAIL core registered twice'; end if;
   -- an elective group of two courses, one seat each
-  insert into public.course (code, name, kind, credits) values ('QAE1', 'QA Elective One', 'elective', 3) returning id into c1;
-  insert into public.course (code, name, kind, credits) values ('QAE2', 'QA Elective Two', 'elective', 3) returning id into c2;
-  insert into public.programme_course (programme_id, course_id, semester_no, elective_group, seat_limit) values (v_prog, c1, v_semno, 'QA open', 1) returning id into e1;
-  insert into public.programme_course (programme_id, course_id, semester_no, elective_group, seat_limit) values (v_prog, c2, v_semno, 'QA open', 1) returning id into e2;
+  insert into acad.course (code, name, kind, credits) values ('QAE1', 'QA Elective One', 'elective', 3) returning id into c1;
+  insert into acad.course (code, name, kind, credits) values ('QAE2', 'QA Elective Two', 'elective', 3) returning id into c2;
+  insert into acad.programme_course (programme_id, course_id, semester_no, elective_group, seat_limit) values (v_prog, c1, v_semno, 'QA open', 1) returning id into e1;
+  insert into acad.programme_course (programme_id, course_id, semester_no, elective_group, seat_limit) values (v_prog, c2, v_semno, 'QA open', 1) returning id into e2;
   perform public.register_course(v_sem, k1, e1);
   ok := false; begin perform public.register_course(v_sem, k2, e1); exception when others then ok := sqlerrm like '%full%'; end;
   if not ok then raise exception 'FAIL elective over its seats'; end if;
@@ -33,7 +33,7 @@ begin
   if not ok then raise exception 'FAIL second elective seat taken twice'; end if;
   perform public.drop_course(v_sem, k2, e2);
   perform public.register_course(v_sem, k1, e2);
-  if (select count(*) from public.course_registration r join public.programme_course x on x.id = r.programme_course_id where r.student_id = k1 and x.elective_group = 'QA open' and r.status <> 'dropped') <> 1 then
+  if (select count(*) from acad.course_registration r join acad.programme_course x on x.id = r.programme_course_id where r.student_id = k1 and x.elective_group = 'QA open' and r.status <> 'dropped') <> 1 then
     raise exception 'FAIL more than one choice in a group'; end if;
   -- credit limit
   update public.programme set max_credits_per_semester = 1 where id = v_prog;

@@ -17,7 +17,7 @@ begin
   insert into public.profile (id, role, full_name, school_id, staff_id) values (ou, 'staff', 'QA Office', 11, v_of), (tu, 'staff', 'QA Teacher', 11, v_t);
   insert into public.teacher_allotment (school_id, staff_id, section_id, subject_id, academic_year_id) values (11, v_t, v_sec, v_sub, v_year);
   -- theory 3 of 3, practical 1 of 2
-  insert into public.attendance_record (school_id, student_id, section_id, academic_year_id, on_date, period, subject_id, status, component) values
+  insert into acad.attendance_record (school_id, student_id, section_id, academic_year_id, on_date, period, subject_id, status, component) values
     (11, v_stu, v_sec, v_year, v_day, 41, v_sub, 'present', 'theory'), (11, v_stu, v_sec, v_year, v_day, 42, v_sub, 'present', 'theory'),
     (11, v_stu, v_sec, v_year, v_day, 43, v_sub, 'present', 'theory'), (11, v_stu, v_sec, v_year, v_day, 44, v_sub, 'present', 'practical'),
     (11, v_stu, v_sec, v_year, v_day, 45, v_sub, 'absent', 'practical');
@@ -68,7 +68,7 @@ begin
   reset role;
 
   -- condonation of the course clears its parts too
-  insert into public.attendance_condonation (school_id, semester_id, student_id, subject_id, reason) values (11, v_sem.id, v_stu, v_sub, 'QA');
+  insert into acad.attendance_condonation (school_id, semester_id, student_id, subject_id, reason) values (11, v_sem.id, v_stu, v_sub, 'QA');
   if exists (select 1 from app.short_items(v_sem.id, array[v_stu]) where subject_id = v_sub) then raise exception 'FAIL condoned course still short'; end if;
   if public.attendance_shortage(v_stu, v_sem.id) like '%QA Optics%' then raise exception 'FAIL shortage text after condonation'; end if;
   raise notice 'attendance rules ok';

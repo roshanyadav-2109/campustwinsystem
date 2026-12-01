@@ -11,10 +11,10 @@ begin
   insert into public.profile (id, role, full_name, school_id, staff_id) values (te, 'staff', 'QA SA Teacher', 8, v_teacher);
   -- a student with an active card and no attendance today
   select k.verify_token, k.student_id into v_tok, v_kid from public.id_card k where k.school_id = 8 and k.status = 'active'
-    and not exists (select 1 from public.attendance_record a where a.student_id = k.student_id and a.on_date = v_today and a.period is null) limit 1;
+    and not exists (select 1 from acad.attendance_record a where a.student_id = k.student_id and a.on_date = v_today and a.period is null) limit 1;
   if v_tok is null then
     select e.student_id into v_kid from public.student_enrollment e join public.academic_year y on y.id = e.academic_year_id and y.is_current
-      where e.school_id = 8 and e.status = 'active' and not exists (select 1 from public.attendance_record a where a.student_id = e.student_id and a.on_date = v_today and a.period is null)
+      where e.school_id = 8 and e.status = 'active' and not exists (select 1 from acad.attendance_record a where a.student_id = e.student_id and a.on_date = v_today and a.period is null)
         and not exists (select 1 from public.id_card k where k.student_id = e.student_id and k.status = 'active') limit 1;
     insert into public.id_card (school_id, student_id, academic_year_id) select 8, v_kid, y.id from public.academic_year y where y.school_id = 8 and y.is_current returning verify_token into v_tok;
   end if;
@@ -36,10 +36,10 @@ begin
   if not r.ok or r.status <> 'present' then raise exception 'FAIL scan: %', r; end if;
   select * into r from public.scan_student_card(v_tok);
   if not r.ok or r.message not like 'Already marked%' then raise exception 'FAIL second scan: %', r; end if;
-  if (select count(*) from public.attendance_record where student_id = v_kid and on_date = v_today and period is null) <> 1 then raise exception 'FAIL duplicate attendance'; end if;
+  if (select count(*) from acad.attendance_record where student_id = v_kid and on_date = v_today and period is null) <> 1 then raise exception 'FAIL duplicate attendance'; end if;
   -- marked absent by the teacher, then scanned: late
   reset role;
-  update public.attendance_record set status = 'absent' where student_id = v_kid and on_date = v_today and period is null;
+  update acad.attendance_record set status = 'absent' where student_id = v_kid and on_date = v_today and period is null;
   set local role authenticated;
   select * into r from public.scan_student_card(v_tok);
   if r.status <> 'late' then raise exception 'FAIL absent then scanned: %', r; end if;

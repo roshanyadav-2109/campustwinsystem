@@ -10,7 +10,7 @@ begin
   -- a student with results and nothing else due
   select e.student_id into k from public.student_enrollment e join public.academic_year y on y.id = e.academic_year_id and y.is_current where e.school_id = 11 and e.status = 'active' limit 1;
   insert into exam.course_result (school_id, semester_id, student_id, course_id, attempt, credits, grade, point, passed)
-  values (11, (select id from public.semester where school_id = 11 order by starts_on desc limit 1), k, (select id from public.course where school_id = 11 limit 1), 1, 3, 'A', 9, true);
+  values (11, (select id from public.semester where school_id = 11 order by starts_on desc limit 1), k, (select id from acad.course where school_id = 11 limit 1), 1, 3, 'A', 9, true);
   if k is null then raise exception 'SETUP no student'; end if;
   update fees.fee_invoice set status = 'paid' where student_id = k and status in ('due', 'part');
   update ops.library_issue set returned_on = current_date where student_id = k and returned_on is null;

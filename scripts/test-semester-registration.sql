@@ -15,12 +15,12 @@ begin
     and not exists (select 1 from ops.library_issue i where i.student_id = e.student_id and i.returned_on is null and i.due_on < current_date)
   limit 1;
   if v_stu is null then raise exception 'FAIL no student to test with'; end if;
-  delete from public.course_registration where semester_id = s.id and student_id = v_stu;
+  delete from acad.course_registration where semester_id = s.id and student_id = v_stu;
   -- one core and one elective course in the student's semester
-  insert into public.course (school_id, code, name, credits) values (11, 'QASR1', 'QA Core Course', 4) returning id into v_core;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no) values (11, v_prog, v_core, v_no) returning id into v_core;
-  insert into public.course (school_id, code, name, credits) values (11, 'QASR2', 'QA Elective Course', 3) returning id into v_el;
-  insert into public.programme_course (school_id, programme_id, course_id, semester_no, elective_group) values (11, v_prog, v_el, v_no, 'QA group') returning id into v_el;
+  insert into acad.course (school_id, code, name, credits) values (11, 'QASR1', 'QA Core Course', 4) returning id into v_core;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no) values (11, v_prog, v_core, v_no) returning id into v_core;
+  insert into acad.course (school_id, code, name, credits) values (11, 'QASR2', 'QA Elective Course', 3) returning id into v_el;
+  insert into acad.programme_course (school_id, programme_id, course_id, semester_no, elective_group) values (11, v_prog, v_el, v_no, 'QA group') returning id into v_el;
 
   insert into auth.users (id, email, aud, role) select x, 'qa-sr-' || x || '@example.com', 'authenticated', 'authenticated' from unnest(array[ou, cu, tu, su]) x;
   insert into public.staff (school_id, full_name, email, role) values (11, 'QA Office', 'qa-sr-o@example.com', 'office') returning id into v_of;
@@ -64,7 +64,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', xu, 'role', 'authenticated')::text, true); set local role authenticated;
   if public.semester_reg_blockers(v_stu, s.id) is not null or public.my_semester_registration(v_stu, s.id) is not null then raise exception 'FAIL another campus read the registration'; end if;
   reset role;
-  if not exists (select 1 from public.course_registration where semester_id = s.id and student_id = v_stu and programme_course_id = v_core and status = 'registered') then raise exception 'FAIL core course not added'; end if;
+  if not exists (select 1 from acad.course_registration where semester_id = s.id and student_id = v_stu and programme_course_id = v_core and status = 'registered') then raise exception 'FAIL core course not added'; end if;
 
   -- a plain teacher cannot approve; the class teacher approves the whole slip
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -77,12 +77,12 @@ begin
   select status into v_status from public.semester_registration_board(s.id, v_sec) b where b.student_id = v_stu;
   reset role;
   if v_status <> 'approved' then raise exception 'FAIL board after: %', v_status; end if;
-  if exists (select 1 from public.course_registration where semester_id = s.id and student_id = v_stu and status = 'registered') then raise exception 'FAIL courses not approved with the slip'; end if;
+  if exists (select 1 from acad.course_registration where semester_id = s.id and student_id = v_stu and status = 'registered') then raise exception 'FAIL courses not approved with the slip'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
   begin perform public.register_course(s.id, v_stu, v_el); raise exception 'FAIL changed after approval'; exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
   -- a late registration is charged the late fee as a bill
-  select r.student_id into v_stu2 from public.semester_registration r where r.semester_id = s.id and r.status = 'open' and r.student_id <> v_stu and not exists (select 1 from public.profile p where p.student_id = r.student_id)
+  select r.student_id into v_stu2 from acad.semester_registration r where r.semester_id = s.id and r.status = 'open' and r.student_id <> v_stu and not exists (select 1 from public.profile p where p.student_id = r.student_id)
     and public.overdue_fees(r.student_id, (now() at time zone 'Asia/Kolkata')::date) = 0
     and not exists (select 1 from ops.library_issue i where i.student_id = r.student_id and i.returned_on is null and i.due_on < current_date) limit 1;
   if v_stu2 is not null then
@@ -93,7 +93,7 @@ begin
     j := public.register_for_semester(v_stu2, s.id);
     reset role;
     if j ->> 'status' <> 'registered' or not (j ->> 'late')::boolean then raise exception 'FAIL late registration: %', j; end if;
-    if not exists (select 1 from fees.fee_invoice i join public.semester_registration r on r.fine_invoice_id = i.id where r.semester_id = s.id and r.student_id = v_stu2 and i.amount = 500) then
+    if not exists (select 1 from fees.fee_invoice i join acad.semester_registration r on r.fine_invoice_id = i.id where r.semester_id = s.id and r.student_id = v_stu2 and i.amount = 500) then
       raise exception 'FAIL the late fee was not billed';
     end if;
   end if;

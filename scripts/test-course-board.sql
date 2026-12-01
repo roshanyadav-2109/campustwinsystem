@@ -11,23 +11,23 @@ begin
   select * into s from public.semester where school_id = 11 and is_current;
   -- a course with a subject and two registered students without a login
   select pc.course_id, min(sb.id) into v_course, v_subj
-  from public.course_registration r join public.programme_course pc on pc.id = r.programme_course_id join public.subject sb on sb.course_id = pc.course_id and sb.school_id = 11
+  from acad.course_registration r join acad.programme_course pc on pc.id = r.programme_course_id join public.subject sb on sb.course_id = pc.course_id and sb.school_id = 11
   where r.semester_id = s.id and r.status not in ('dropped', 'withdrawn') and not exists (select 1 from public.profile p where p.student_id = r.student_id)
     and (select e.section_id from public.student_enrollment e where e.student_id = r.student_id and e.academic_year_id = s.academic_year_id order by (e.status = 'active') desc limit 1) is not null
   group by pc.course_id having count(distinct r.student_id) >= 2 order by count(distinct (select e.section_id from public.student_enrollment e where e.student_id = r.student_id and e.academic_year_id = s.academic_year_id order by (e.status = 'active') desc limit 1)) desc limit 1;
   if v_course is null then raise exception 'FAIL no course to test with'; end if;
-  select r.student_id into k1 from public.course_registration r join public.programme_course pc on pc.id = r.programme_course_id
+  select r.student_id into k1 from acad.course_registration r join acad.programme_course pc on pc.id = r.programme_course_id
    where r.semester_id = s.id and pc.course_id = v_course and r.status not in ('dropped', 'withdrawn') and not exists (select 1 from public.profile p where p.student_id = r.student_id)
      and (select e.section_id from public.student_enrollment e where e.student_id = r.student_id and e.academic_year_id = s.academic_year_id order by (e.status = 'active') desc limit 1) is not null
    order by r.student_id limit 1;
   sec1 := (select e.section_id from public.student_enrollment e where e.student_id = k1 and e.academic_year_id = s.academic_year_id order by (e.status = 'active') desc limit 1);
-  select r.student_id into k2 from public.course_registration r join public.programme_course pc on pc.id = r.programme_course_id
+  select r.student_id into k2 from acad.course_registration r join acad.programme_course pc on pc.id = r.programme_course_id
    where r.semester_id = s.id and pc.course_id = v_course and r.status not in ('dropped', 'withdrawn') and r.student_id <> k1 and not exists (select 1 from public.profile p where p.student_id = r.student_id)
      and (select e.section_id from public.student_enrollment e where e.student_id = r.student_id and e.academic_year_id = s.academic_year_id order by (e.status = 'active') desc limit 1) is not null
    order by ((select e.section_id from public.student_enrollment e where e.student_id = r.student_id and e.academic_year_id = s.academic_year_id order by (e.status = 'active') desc limit 1) is distinct from sec1) desc, r.student_id limit 1;
   sec2 := (select e.section_id from public.student_enrollment e where e.student_id = k2 and e.academic_year_id = s.academic_year_id order by (e.status = 'active') desc limit 1);
   select st.id into k3 from public.student st where st.school_id = 11 and not exists (select 1 from public.profile p where p.student_id = st.id)
-   and not exists (select 1 from public.course_registration r join public.programme_course pc on pc.id = r.programme_course_id where r.student_id = st.id and r.semester_id = s.id and pc.course_id = v_course)
+   and not exists (select 1 from acad.course_registration r join acad.programme_course pc on pc.id = r.programme_course_id where r.student_id = st.id and r.semester_id = s.id and pc.course_id = v_course)
    limit 1;
 
   insert into auth.users (id, email, aud, role) select x, 'qa-cb-' || x || '@example.com', 'authenticated', 'authenticated' from unnest(array[su1, su2, su3, tu, ou]) x;
@@ -74,7 +74,7 @@ begin
   if not ok then raise exception 'FAIL a classmate accepted an answer'; end if;
   reset role;
 
-  if (select anonymous from public.course_thread where id = th1) then raise exception 'FAIL an anonymous thread was stored'; end if;
+  if (select anonymous from acad.course_thread where id = th1) then raise exception 'FAIL an anonymous thread was stored'; end if;
   -- the teacher sees the name; replies; the asker accepts
   perform set_config('request.jwt.claims', json_build_object('sub', tu, 'role', 'authenticated')::text, true); set local role authenticated;
   select author into v_name from public.course_threads(s.id, v_course) where id = th1;
@@ -130,7 +130,7 @@ begin
   -- now a TA: accepts the teacher's reply
   if not public.accept_reply(rp2) then raise exception 'FAIL the TA could not accept'; end if;
   reset role;
-  select count(*) into n from public.course_thread where course_id = v_course and semester_id = s.id and title like 'QA %';
+  select count(*) into n from acad.course_thread where course_id = v_course and semester_id = s.id and title like 'QA %';
   if n <> 3 then raise exception 'FAIL thread count %', n; end if;
   raise notice 'course board ok';
 end $$;

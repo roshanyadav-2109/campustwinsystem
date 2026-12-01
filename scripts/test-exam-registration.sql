@@ -11,7 +11,7 @@ begin
   insert into public.profile (id, role, full_name, school_id, staff_id) values (u, 'staff', 'QA CoE', 11, v_coe);
   insert into public.staff_position (school_id, staff_id, title_id) select 11, v_coe, id from public.position_title where school_id = 11 and access_type = 'exams_head' and scope_level in ('campus', 'university') limit 1;
   select id into v_sem from public.semester where school_id = 11 and kind = 'odd' order by starts_on desc limit 1;
-  select e.section_id into v_sec from public.course_registration r join public.student_enrollment e on e.student_id = r.student_id and e.status = 'active'
+  select e.section_id into v_sec from acad.course_registration r join public.student_enrollment e on e.student_id = r.student_id and e.status = 'active'
    where r.semester_id = v_sem group by e.section_id order by count(*) desc limit 1;
   select id into v_type from exam.assessment_type where school_id = 11 and code = 'annual';
   select id into v_year from public.academic_year where school_id = 11 and is_current;

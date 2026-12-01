@@ -23,7 +23,7 @@ begin
   select id into v_subj from public.subject where school_id = 8 limit 1;
   insert into public.profile (id, role, full_name, school_id, staff_id) values (tu, 'staff', 'QA PD Teacher', 8, v_t), (ou, 'staff', 'QA PD Office', 8, v_o);
   insert into public.profile (id, role, full_name, school_id, student_id) values (su, 'student', 'QA PD S1', 8, k);
-  insert into public.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)
+  insert into acad.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)
   values (8, v_year, v_sec, v_subj, 'QA Plants', current_date + 3, v_t) returning id into v_hw;
   delete from public.file_policy where school_id in (8, 11);
 
@@ -64,12 +64,12 @@ begin
   end if;
   if exists (select 1 from jsonb_array_elements(r -> 'path') p where p ->> 'label' = 'Submissions') then raise exception 'FAIL personal path has Submissions'; end if;
   reset role;
-  if (select owner_user from public.homework_file where id = v_f) is distinct from su then raise exception 'FAIL owner not recorded'; end if;
+  if (select owner_user from acad.homework_file where id = v_f) is distinct from su then raise exception 'FAIL owner not recorded'; end if;
   if public.homework_file_ready(v_f, '', 2000, 'application/pdf') is null then raise exception 'FAIL personal ready without a Drive id'; end if;
   if public.homework_file_ready(v_f, 'driveFileId_123', 2000, 'application/pdf') is not null then raise exception 'FAIL personal file not ready'; end if;
 
   -- usage: personal files apart; a school copy counts with ours
-  update public.homework_file set copy_ref = 'k/copy.pdf' where id = v_f;
+  update acad.homework_file set copy_ref = 'k/copy.pdf' where id = v_f;
   select bytes into v_bytes from public.storage_usage(8) where provider = 'r2';
   if coalesce(v_bytes, 0) < 2000 then raise exception 'FAIL copy not counted with our storage'; end if;
   if not exists (select 1 from public.storage_usage(8) where provider = 'gdrive_personal') then raise exception 'FAIL personal files not metered'; end if;
@@ -112,7 +112,7 @@ begin
   select id into m_t from public.staff where school_id = 11 limit 1;
   if m_sec is not null then
     insert into public.profile (id, role, full_name, school_id, student_id) values (mu, 'student', 'QA PD M1', 11, mk);
-    insert into public.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)
+    insert into acad.homework (school_id, academic_year_id, section_id, subject_id, title, due_date, created_by)
     values (11, m_year, m_sec, m_subj, 'QA College', current_date + 3, m_t) returning id into m_hw;
     perform public.pdrive_save_connection(mu, 'col@example.com', 'refresh-m', 'root-m');
     perform set_config('request.jwt.claims', json_build_object('sub', mu, 'role', 'authenticated')::text, true); set local role authenticated;
@@ -122,7 +122,7 @@ begin
 
   -- removing the person removes the connection and its secret
   select secret_id into v_sid from public.personal_drive_connection where user_id = su;
-  delete from public.homework_file where uploaded_by = su or owner_user = su;
+  delete from acad.homework_file where uploaded_by = su or owner_user = su;
   delete from public.profile where id = su;
   delete from auth.users where id = su;
   if exists (select 1 from public.personal_drive_connection where user_id = su) or exists (select 1 from vault.secrets where id = v_sid) then
