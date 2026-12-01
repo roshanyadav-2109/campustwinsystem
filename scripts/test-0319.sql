@@ -193,6 +193,12 @@ begin
   if n <> 8 then raise exception 'FAIL audit triggers %', n; end if;
   if has_function_privilege('anon', 'public.ops_gate_scan(bigint, text, text, boolean)', 'execute')
      or has_function_privilege('authenticated', 'app._opsd_unit_of(bigint, bigint, text)', 'execute') then raise exception 'FAIL grants too wide'; end if;
+  perform pg_temp.act_as(u_ga, 'qa-opsd-ga@example.com', v_slug); set local role authenticated;
+  if exists (select 1 from public.ops_fd_passes(null, 'recent') where unit_id <> g_a) or not exists (select 1 from public.ops_fd_passes(g_a, 'recent') where id = v_pass) then raise exception 'FAIL pass list scope'; end if;
+  reset role;
+  perform pg_temp.act_as(u_fdh, 'qa-opsd-fh@example.com', v_slug); set local role authenticated;
+  if (select count(*) from public.ops_fd_passes(null, 'recent')) <> 3 then raise exception 'FAIL head pass list'; end if;
+  reset role;
   raise notice '0319 gate and stores ok';
 end $$;
 rollback;

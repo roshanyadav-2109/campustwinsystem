@@ -717,5 +717,32 @@ do $$ declare f text; begin
   end loop;
 end $$;
 
+-- ============================================================ lists with names (gate staff cannot read student rows directly)
+-- Gate passes of a gate / desk (or every one the caller sees): waiting for a decision, today's, or the last 7 days.
+create or replace function public.ops_fd_passes(p_unit bigint, p_view text default 'today')
+returns table (id bigint, student_id bigint, student_name text, admission_no text, class_label text, reason text, pickup_name text, pickup_relation text,
+               pickup_phone text, leave_at timestamptz, status text, decision_note text, left_at timestamptz, decided_by_name text, unit_id bigint, unit_name text)
+language sql stable security definer set search_path = '' as $$
+  with d as (select ((now() at time zone 'Asia/Kolkata')::date)::timestamp at time zone 'Asia/Kolkata' t0)
+  select g.id, g.student_id, s.full_name, s.admission_no,
+         (select cl.name || '-' || sec.name from public.student_enrollment e join public.section sec on sec.id = e.section_id join public.class cl on cl.id = sec.class_id
+           where e.student_id = s.id and e.status = 'active' order by e.id desc limit 1),
+         g.reason, g.pickup_name, g.pickup_relation, g.pickup_phone, g.leave_at, g.status, g.decision_note, g.left_at, sf.full_name, g.ops_unit_id, u.name
+    from public.gate_pass g cross join d
+    join public.student s on s.id = g.student_id
+    left join public.staff sf on sf.id = g.decided_by
+    left join public.ops_unit u on u.id = g.ops_unit_id
+   where g.school_id = public.current_school_id() and g.ops_unit_id = any(app.my_ops_unit_ids('viewer'))
+     and (p_unit is null or g.ops_unit_id = p_unit)
+     and case coalesce(p_view, 'today')
+           when 'waiting' then g.status = 'requested'
+           when 'today' then g.leave_at >= d.t0 and g.leave_at < d.t0 + interval '1 day'
+           when 'recent' then g.leave_at >= d.t0 - interval '7 days'
+           else false end
+   order by case when g.status = 'requested' then 0 else 1 end, g.leave_at desc limit 500;
+$$;
+revoke all on function public.ops_fd_passes(bigint, text) from public, anon;
+grant execute on function public.ops_fd_passes(bigint, text) to authenticated;
+
 notify pgrst, 'reload schema';
 commit;

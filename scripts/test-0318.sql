@@ -193,6 +193,20 @@ begin
   if n <> 6 then raise exception 'FAIL audit triggers %', n; end if;
   if has_function_privilege('anon', 'public.ops_lib_issue(bigint, text, bigint, text, text)', 'execute')
      or has_function_privilege('authenticated', 'app._opsd_me()', 'execute') then raise exception 'FAIL grants too wide'; end if;
+  -- named lists stay scoped
+  perform pg_temp.act_as(u_a, 'qa-opsd-la@example.com', v_slug); set local role authenticated;
+  if exists (select 1 from public.ops_lib_loans(null, 'returned') where branch_id <> br_a) or not exists (select 1 from public.ops_lib_loans(br_a, 'returned')) then raise exception 'FAIL A loans list scope'; end if;
+  if exists (select 1 from public.ops_lib_holds(null)) then raise exception 'FAIL A sees B holds list'; end if;
+  if not exists (select 1 from public.ops_find_member('QA Reader') where kind = 'student') then raise exception 'FAIL member search'; end if;
+  if (public.ops_lib_member(br_a, 'student', v_stu) ->> 'fines_due')::numeric <> 0 then raise exception 'FAIL member status'; end if;
+  if (select count(*) from public.ops_lib_books(null)) <> 1 or (select count(*) from public.ops_lib_visits(br_a)) <> 2 then raise exception 'FAIL A books/visits %', (select count(*) from public.ops_lib_books(null)); end if;
+  if exists (select 1 from public.ops_lib_visits(br_b)) then raise exception 'FAIL A sees B visits'; end if;
+  reset role;
+  perform pg_temp.act_as(u_teacher, 'qa-opsd-t@example.com', v_slug); set local role authenticated;
+  begin perform public.ops_find_member('QA'); raise exception 'FAIL teacher searched members';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  if exists (select 1 from public.ops_lib_loans(null, 'returned')) then raise exception 'FAIL teacher sees loans'; end if;
+  reset role;
   raise notice '0318 library ok';
 end $$;
 rollback;

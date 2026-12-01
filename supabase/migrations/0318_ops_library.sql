@@ -711,5 +711,144 @@ revoke all on function public.opsd_library_issue_branch() from public, anon, aut
 revoke all on function public.opsd_library_copy_fill() from public, anon, authenticated;
 revoke all on function public.opsd_library_copy_total() from public, anon, authenticated;
 
+-- ============================================================ lists with names (branch staff cannot read student rows directly)
+-- Members to pick at a desk: students (active) and staff of this campus, by name / admission number / employee code.
+-- Library or gate / front desk staff only.
+create or replace function public.ops_find_member(p_q text, p_students boolean default true, p_staff boolean default true)
+returns table (kind text, id bigint, name text, detail text)
+language plpgsql stable security definer set search_path = '' as $$
+declare v_school bigint := public.current_school_id(); t text := trim(translate(coalesce(p_q, ''), '%_\', ''));
+begin
+  if not exists (select 1 from public.ops_unit u where u.kind in ('library', 'gate') and u.school_id = v_school and u.id = any(app.my_ops_unit_ids('staff'))) then
+    raise exception 'Only library, front desk or gate staff can look people up here';
+  end if;
+  if char_length(t) < 2 then return; end if;
+  t := left(t, 60);
+  return query
+  (select 'student'::text, s.id, s.full_name,
+          concat_ws(' · ', 'Adm. no ' || s.admission_no,
+            (select cl.name || '-' || sec.name from public.student_enrollment e join public.section sec on sec.id = e.section_id join public.class cl on cl.id = sec.class_id
+              where e.student_id = s.id and e.status = 'active' order by e.id desc limit 1))
+     from public.student s
+    where p_students and s.school_id = v_school and s.status = 'active' and (s.full_name ilike '%' || t || '%' or s.admission_no ilike t || '%')
+    order by s.full_name limit 10)
+  union all
+  (select 'staff'::text, s.id, s.full_name, concat_ws(' · ', 'Staff', s.employee_code)
+     from public.staff s
+    where p_staff and s.school_id = v_school and s.left_on is null and (s.full_name ilike '%' || t || '%' or s.employee_code ilike t || '%')
+    order by s.full_name limit 6);
+end $$;
+
+-- Loans of a branch (or every branch the caller sees): open, overdue, fines due, returned (last 60 days), or one member's.
+create or replace function public.ops_lib_loans(p_branch bigint, p_view text default 'open', p_member_kind text default null, p_member_id bigint default null)
+returns table (id bigint, book_id bigint, title text, accession_no text, copy_no int, member_kind text, member_id bigint, member_name text, member_detail text,
+               issued_on date, due_on date, returned_on date, days_late int, fine_amount numeric, fine_paid boolean, fine_waived boolean, renewals int,
+               branch_id bigint, branch text)
+language sql stable security definer set search_path = '' as $$
+  with today as (select (now() at time zone 'Asia/Kolkata')::date d)
+  select i.id, i.book_id, b.title, b.accession_no, c.copy_no,
+         case when i.student_id is not null then 'student' else 'staff' end, coalesce(i.student_id, i.staff_id),
+         coalesce(st.full_name, sf.full_name), coalesce('Adm. no ' || st.admission_no, 'Staff'),
+         i.issued_on, i.due_on, i.returned_on, greatest(coalesce(i.returned_on, today.d) - i.due_on, 0), i.fine_amount, i.fine_paid, i.fine_waived, i.renewals,
+         i.library_branch_id, u.name
+    from public.library_issue i cross join today
+    join public.library_book b on b.id = i.book_id
+    left join public.library_copy c on c.id = i.copy_id
+    left join public.student st on st.id = i.student_id
+    left join public.staff sf on sf.id = i.staff_id
+    left join public.ops_unit u on u.id = i.library_branch_id
+   where i.school_id = public.current_school_id()
+     and i.library_branch_id = any(app.my_ops_unit_ids('viewer'))
+     and (p_branch is null or i.library_branch_id = p_branch)
+     and case coalesce(p_view, 'open')
+           when 'open' then i.returned_on is null
+           when 'overdue' then i.returned_on is null and i.due_on < today.d
+           when 'fines' then i.returned_on is not null and i.fine_amount > 0 and not i.fine_paid
+           when 'returned' then i.returned_on >= today.d - 60
+           when 'member' then i.returned_on is null and ((p_member_kind = 'student' and i.student_id = p_member_id) or (p_member_kind = 'staff' and i.staff_id = p_member_id))
+           else false end
+   order by case when coalesce(p_view, 'open') = 'returned' then i.returned_on end desc nulls last, i.due_on, i.id
+   limit 500;
+$$;
+
+-- One member at the issue desk: open loans at every branch (numbers only), overdue, fines due, the branch's limits.
+create or replace function public.ops_lib_member(p_branch bigint, p_kind text, p_id bigint) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare v_school bigint := public.current_school_id(); rl record; v_name text; v_detail text; v_today date := (now() at time zone 'Asia/Kolkata')::date;
+begin
+  if not app.ops_in_unit(p_branch, 'staff') then raise exception 'You do not work at this library branch'; end if;
+  if p_kind = 'student' then
+    select s.full_name, 'Adm. no ' || s.admission_no into v_name, v_detail from public.student s where s.id = p_id and s.school_id = v_school;
+  elsif p_kind = 'staff' then
+    select s.full_name, concat_ws(' · ', 'Staff', s.employee_code) into v_name, v_detail from public.staff s where s.id = p_id and s.school_id = v_school;
+  end if;
+  if v_name is null then raise exception 'Unknown member'; end if;
+  select * into rl from app.opsd_lib_rule(p_branch);
+  return jsonb_build_object('kind', p_kind, 'id', p_id, 'name', v_name, 'detail', v_detail,
+    'limit', case p_kind when 'student' then rl.max_books_student else rl.max_books_staff end,
+    'loan_days', case p_kind when 'student' then rl.loan_days_student else rl.loan_days_staff end,
+    'open', (select count(*) from public.library_issue i where i.school_id = v_school and i.returned_on is null and (case p_kind when 'student' then i.student_id else i.staff_id end) = p_id),
+    'overdue', (select count(*) from public.library_issue i where i.school_id = v_school and i.returned_on is null and i.due_on < v_today and (case p_kind when 'student' then i.student_id else i.staff_id end) = p_id),
+    'fines_due', (select coalesce(sum(i.fine_amount), 0) from public.library_issue i where i.school_id = v_school and i.returned_on is not null and i.fine_amount > 0 and not i.fine_paid
+                    and (case p_kind when 'student' then i.student_id else i.staff_id end) = p_id),
+    'ready_holds', (select coalesce(jsonb_agg(b.title), '[]'::jsonb) from public.library_hold h join public.library_book b on b.id = h.book_id
+                     where p_kind = 'student' and h.student_id = p_id and h.status = 'ready' and b.library_branch_id = p_branch));
+end $$;
+
+-- Reservation queue of a branch, with the student's name.
+create or replace function public.ops_lib_holds(p_branch bigint)
+returns table (id bigint, book_id bigint, title text, accession_no text, student_id bigint, student_name text, admission_no text, status text, ready_at timestamptz, created_at timestamptz, place int)
+language sql stable security definer set search_path = '' as $$
+  select h.id, h.book_id, b.title, b.accession_no, h.student_id, s.full_name, s.admission_no, h.status, h.ready_at, h.created_at,
+         (row_number() over (partition by h.book_id, h.status order by h.created_at))::int
+    from public.library_hold h join public.library_book b on b.id = h.book_id join public.student s on s.id = h.student_id
+   where h.school_id = public.current_school_id() and h.status in ('waiting', 'ready')
+     and b.library_branch_id = any(app.my_ops_unit_ids('viewer')) and (p_branch is null or b.library_branch_id = p_branch)
+   order by h.status desc, b.title, h.created_at limit 500;
+$$;
+
+-- Door log of a branch for a day, with names.
+create or replace function public.ops_lib_visits(p_branch bigint, p_day date default null)
+returns table (id bigint, name text, detail text, in_at timestamptz, out_at timestamptz, source text)
+language sql stable security definer set search_path = '' as $$
+  select v.id, coalesce(st.full_name, sf.full_name, v.guest_name),
+         case when v.student_id is not null then 'Adm. no ' || st.admission_no when v.staff_id is not null then 'Staff' else 'Guest' end,
+         v.in_at, v.out_at, v.source
+    from public.library_visit v left join public.student st on st.id = v.student_id left join public.staff sf on sf.id = v.staff_id
+   where v.school_id = public.current_school_id() and v.branch_unit_id = p_branch and v.branch_unit_id = any(app.my_ops_unit_ids('viewer'))
+     and (v.in_at at time zone 'Asia/Kolkata')::date = coalesce(p_day, (now() at time zone 'Asia/Kolkata')::date)
+   order by v.out_at is null desc, v.in_at desc limit 1000;
+$$;
+
+do $$ declare f text; begin
+  foreach f in array array['public.ops_find_member(text, boolean, boolean)', 'public.ops_lib_loans(bigint, text, text, bigint)',
+    'public.ops_lib_member(bigint, text, bigint)', 'public.ops_lib_holds(bigint)', 'public.ops_lib_visits(bigint, date)'] loop
+    execute format('revoke all on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;
+
+-- Catalogue of a branch with copies out / free and how many copies are tagged; p_q searches title, author, accession,
+-- ISBN. 50 a page; total in every row.
+create or replace function public.ops_lib_books(p_branch bigint, p_q text default null, p_offset int default 0, p_inactive boolean default false)
+returns table (id bigint, accession_no text, title text, author text, publisher text, isbn text, category text, language text, shelf text,
+               copies_total int, is_active boolean, copies_out int, copies_free int, copies_tagged int, branch_id bigint, total bigint)
+language sql stable security definer set search_path = '' as $$
+  with t as (select left(trim(translate(coalesce(p_q, ''), '%_\', '')), 60) q),
+       f as (select b.* from public.library_book b, t
+              where b.school_id = public.current_school_id() and b.library_branch_id = any(app.my_ops_unit_ids('viewer'))
+                and (p_branch is null or b.library_branch_id = p_branch) and (p_inactive or b.is_active)
+                and (t.q = '' or b.title ilike '%' || t.q || '%' or b.author ilike '%' || t.q || '%' or b.accession_no ilike t.q || '%' or b.isbn = t.q))
+  select f.id, f.accession_no, f.title, f.author, f.publisher, f.isbn, f.category, f.language, f.shelf, f.copies_total, f.is_active,
+         o.n::int, greatest(f.copies_total - o.n, 0)::int,
+         (select count(*) from public.library_copy c where c.book_id = f.id and (c.rfid_tag is not null or c.barcode is not null))::int,
+         f.library_branch_id, count(*) over ()
+    from f cross join lateral (select count(*) n from public.library_issue i where i.book_id = f.id and i.returned_on is null) o
+   order by f.title, f.accession_no
+   offset greatest(coalesce(p_offset, 0), 0) limit 50;
+$$;
+revoke all on function public.ops_lib_books(bigint, text, int, boolean) from public, anon;
+grant execute on function public.ops_lib_books(bigint, text, int, boolean) to authenticated;
+
 notify pgrst, 'reload schema';
 commit;
