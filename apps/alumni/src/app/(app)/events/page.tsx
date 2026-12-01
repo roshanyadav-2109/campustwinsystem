@@ -1,56 +1,52 @@
 import Link from "next/link";
 import { requireSetUp } from "@/lib/context";
-import { fmtWhen, todayIST } from "@/lib/format";
-import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, linkCls } from "@/components/ui";
-import { ActionForm, Submit } from "@/components/action-form";
-import { saveEvent } from "../actions";
+import { loose } from "@/lib/loose";
+import { fmtWhen, inr } from "@/lib/format";
+import { KIND_LABEL, REG_LABEL, seatsLeft } from "@/lib/events";
+import { PageHeader, Section, Empty, Status, linkCls, btnGhost, btnPrimary } from "@/components/ui";
 
 export const metadata = { title: "Events" };
 
-export default async function Events() {
-  const { db, org, isStaff } = await requireSetUp();
-  const now = new Date().toISOString();
-  const [upcoming, past] = await Promise.all([
-    db.from("event").select("id, title, starts_at, venue, status").eq("org_id", org.id).gte("starts_at", now).order("starts_at").limit(50),
-    db.from("event").select("id, title, starts_at, venue, status").eq("org_id", org.id).lt("starts_at", now).order("starts_at", { ascending: false }).limit(10),
-  ]);
-  const list = (rows: typeof upcoming.data) => (
-    <ul className="divide-y divide-cx-line">
-      {(rows ?? []).map((e) => (
-        <li key={e.id} className="px-5 py-3">
-          <Link href={`/events/${e.id}`} className="text-[14.5px] font-medium text-cx-text hover:underline">{e.title}</Link>
-          {e.status === "cancelled" && <span className="ml-2 text-[12px] text-cx-bad">cancelled</span>}
-          <p className="text-[13px] text-cx-muted">{fmtWhen(e.starts_at)}{e.venue ? `, ${e.venue}` : ""}</p>
-        </li>
-      ))}
-    </ul>
-  );
+type Row = { id: number; title: string; kind: string; starts_at: string; venue: string | null; online: boolean; status: string; chapter_name: string | null; capacity: number | null; seats_taken: number; my_status: string | null; from_price: number | null };
+
+export default async function EventsPage({ searchParams }: { searchParams: Promise<{ when?: string }> }) {
+  const { db, org, isOffice, memberId, hasAny } = await requireSetUp();
+  const past = (await searchParams).when === "past";
+  const { data } = await loose(db).rpc("event_overview", { p_org: org.id, p_when: past ? "past" : "upcoming", p_limit: 100 });
+  const rows = (data ?? []) as Row[];
+  const manage = isOffice && hasAny(["owner", "office_admin", "chapter_admin"]);
   return (
     <div>
-      <PageHeader title="Events" sub="Reunions, talks and meet-ups" />
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-4">
-          <Section title="Coming up" flush>{upcoming.data?.length ? list(upcoming.data) : <Empty>No events planned yet.</Empty>}</Section>
-          {!!past.data?.length && <Section title="Past" flush>{list(past.data)}</Section>}
-        </div>
-        {isStaff && (
-          <Section title="New event">
-            <ActionForm action={saveEvent} className="space-y-3">
-              <div><label htmlFor="title" className={labelCls}>Title</label><input id="title" name="title" required maxLength={160} placeholder="Batch of 2016 reunion" className={inputCls} /></div>
-              <div className="grid grid-cols-2 gap-3">
-                <div><label htmlFor="day" className={labelCls}>Date</label><input id="day" name="day" type="date" required min={todayIST()} className={inputCls} /></div>
-                <div><label htmlFor="time" className={labelCls}>Time</label><input id="time" name="time" type="time" defaultValue="18:00" className={inputCls} /></div>
-              </div>
-              <div><label htmlFor="venue" className={labelCls}>Venue</label><input id="venue" name="venue" maxLength={200} className={inputCls} /></div>
-              <div><label htmlFor="online_url" className={labelCls}>Online link (optional)</label><input id="online_url" name="online_url" placeholder="https://" className={inputCls} /></div>
-              <div><label htmlFor="capacity" className={labelCls}>Seats (optional)</label><input id="capacity" name="capacity" type="number" min={1} className={inputCls} /></div>
-              <div><label htmlFor="description" className={labelCls}>Details</label><textarea id="description" name="description" rows={3} maxLength={4000} className={inputCls} /></div>
-              <Submit className={btnPrimary} pending="Publishing">Publish event</Submit>
-            </ActionForm>
-            <p className="mt-3 text-[12.5px] text-cx-muted">Alumni see it straight away and can say whether they are coming. <Link href="/news" className={linkCls}>Post news</Link> to tell them.</p>
-          </Section>
-        )}
-      </div>
+      <PageHeader title="Events" sub="Meetups, reunions, webinars and campus visits.">
+        <Link href={past ? "/events" : "/events?when=past"} className={btnGhost}>{past ? "Upcoming events" : "Past events"}</Link>
+        {manage && <Link href="/office/events" className={btnPrimary}>Manage events</Link>}
+      </PageHeader>
+      <Section flush>
+        {rows.length ? (
+          <ul className="divide-y divide-cx-line">
+            {rows.map((e) => {
+              const left = seatsLeft(e.capacity, e.seats_taken);
+              return (
+                <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                  <div className="min-w-0">
+                    <Link href={`/events/${e.id}`} className={`${linkCls} text-[15px]`}>{e.title}</Link>
+                    <p className="mt-0.5 text-[13px] text-cx-muted">
+                      {fmtWhen(e.starts_at)}{e.venue ? `, ${e.venue}` : ""}{e.online ? (e.venue ? " and online" : ", online") : ""} · {KIND_LABEL[e.kind] ?? e.kind}
+                      {e.chapter_name ? ` · ${e.chapter_name}` : ""}{e.from_price != null ? ` · ${Number(e.from_price) > 0 ? `from ${inr(e.from_price)}` : "free"}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 text-[13px] text-cx-text-2">
+                    {e.status === "cancelled" && <Status tone="bad">Cancelled</Status>}
+                    {e.status === "draft" && <Status tone="off">Draft</Status>}
+                    {e.my_status && <Status tone={e.my_status === "confirmed" ? "ok" : "warn"}>{REG_LABEL[e.my_status] ?? e.my_status}</Status>}
+                    {!past && left != null && e.status === "published" && <span>{left === 0 ? "Full" : `${left} seats left`}</span>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <Empty>{past ? "No past events." : memberId || isOffice ? "No upcoming events yet." : "Events appear here once your record is verified."}</Empty>}
+      </Section>
     </div>
   );
 }
