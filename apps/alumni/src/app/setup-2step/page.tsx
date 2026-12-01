@@ -17,8 +17,8 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   if (!pending && !usesPassword(claims)) redirect(next); // nothing owed (Google / Microsoft)
   // Not redirected once set up: the page stays mounted so the backup codes can be shown (and a password person may add another step).
   const { data: m } = await coreService().rpc("second_step_methods", { p_user: claims.sub });
-  const x = (m ?? {}) as { totp?: number; passkeys?: number };
-  if (pending && (Number(x.totp ?? 0) || Number(x.passkeys ?? 0))) redirect("/verify-2step?next=" + encodeURIComponent(next));
+  const x = (m ?? {}) as { totp?: number };
+  if (pending && Number(x.totp ?? 0)) redirect("/verify-2step?next=" + encodeURIComponent(next));
   return (
     <AuthFrame wide title="Set up your second step" sub="Signing in with a password needs a second step, so a stolen password alone opens nothing. You do this once.">
       <SetupForm next={next} />
