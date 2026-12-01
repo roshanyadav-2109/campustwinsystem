@@ -5,7 +5,7 @@ import { DEVICE_COOKIE, DEVICE_OK_COOKIE, KEY_RE, NAME_PATH, newDeviceKey, devic
 
 // Next 16 `proxy` (formerly middleware): refreshes the session cookie on every
 // request and sends signed-out visitors to the sign-in page.
-const PUBLIC = ["/login", "/auth", "/set-password", "/signup", "/api/bank/razorpay"];
+const PUBLIC = ["/login", "/auth", "/set-password", "/signup", "/api/bank/razorpay", "/api/v1", "/tally-sync"];
 // Signed in with a password but the second step is still owed: only these pages open.
 const SECOND_STEP = ["/verify-2step", "/setup-2step"];
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
