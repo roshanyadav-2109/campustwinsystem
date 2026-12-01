@@ -61,6 +61,13 @@ export async function submitExternalCredit(studentId: number, f: ExternalInput):
   revalidatePath(PATH);
   return { ok: true, message: "Sent to the office for approval." };
 }
+// the office records a course for a student (by admission number); the certificate can be seen at the desk
+export async function recordExternalCreditFor(admissionNo: string, f: ExternalInput): Promise<R> {
+  const supabase = await createClient();
+  const { data: st } = await supabase.from("student").select("id").eq("admission_no", admissionNo.trim()).maybeSingle();
+  if (!st) return { ok: false, error: "No student with that admission number." };
+  return submitExternalCredit(st.id, f);
+}
 export async function withdrawExternalCredit(id: number): Promise<R> {
   const { error } = await rpc("withdraw_external_credit", { p_id: id });
   if (error) return { ok: false, error: clean(error, "Could not withdraw it.") };

@@ -7,7 +7,7 @@ import { Input, Select } from "@/components/ui/field";
 import { CsvButton } from "@/components/courses/csv-button";
 import {
   leaveWaitlist, signCreditCertificate, submitExternalCredit, withdrawExternalCredit, creditCertificateLink, moveWaitlist, removeWaitlist, promoteWaitlist,
-  registerWithOverride, releaseUnpaid, saveCbcsRules, saveAddDrop, saveCourseFee, offerOpenElective, savePrereqGrade, decideExternalCredit, abcExport, type AbcRow,
+  registerWithOverride, releaseUnpaid, recordExternalCreditFor, saveCbcsRules, saveAddDrop, saveCourseFee, offerOpenElective, savePrereqGrade, decideExternalCredit, abcExport, type AbcRow,
 } from "@/app/dashboard/courses/cbcs-actions";
 
 // CBCS registration depth (0470): the student's waiting lists and outside credits; the desk's waiting lists,
@@ -290,11 +290,29 @@ export type DeskExternal = { id: number; student_id: number; student_name: strin
 const ABC_HEADERS = ["APAAR_ID", "ADMISSION_NO", "UNIVERSITY_REG_NO", "STUDENT_NAME", "PROGRAMME", "COURSE_CODE", "COURSE_NAME", "CREDITS", "GRADE", "GRADE_POINT", "DATE_EARNED", "SOURCE"];
 
 export function ExternalCreditDesk({ rows }: { rows: DeskExternal[] }) {
-  const { msg, setMsg, pending, start } = useAct();
+  const { msg, setMsg, pending, run, start } = useAct();
   const [dates, setDates] = useState(() => { const t = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); return { from: `${t.slice(0, 4)}-01-01`, to: t }; });
   const [abc, setAbc] = useState<AbcRow[] | null>(null);
+  const blank = { adm: "", platform: "SWAYAM", courseName: "", provider: "", courseCode: "", credits: "", grade: "", completedOn: "" };
+  const [f, setF] = useState(blank);
   return (
     <div className="space-y-4">
+      <Card>
+        <CardHeader title="Record a course for a student" />
+        <CardBody className="flex flex-wrap items-end gap-2 text-[13px]">
+          <label>Admission no.<Input className="mt-1 h-8 w-32" value={f.adm} onChange={(e) => setF({ ...f, adm: e.target.value })} /></label>
+          <label>Platform<Select className="mt-1 h-8" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })}>{["SWAYAM", "NPTEL", "MOOC", "Other"].map((p) => <option key={p}>{p}</option>)}</Select></label>
+          <label>Course name<Input className="mt-1 h-8 w-56" value={f.courseName} onChange={(e) => setF({ ...f, courseName: e.target.value })} /></label>
+          <label>Offered by<Input className="mt-1 h-8 w-36" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} /></label>
+          <label>Code<Input className="mt-1 h-8 w-28" value={f.courseCode} onChange={(e) => setF({ ...f, courseCode: e.target.value })} /></label>
+          <label>Credits<Input className="mt-1 h-8 w-16" inputMode="decimal" value={f.credits} onChange={(e) => setF({ ...f, credits: e.target.value })} /></label>
+          <label>Grade<Input className="mt-1 h-8 w-16" value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value })} /></label>
+          <label>Completed on<Input className="mt-1 h-8" type="date" value={f.completedOn} onChange={(e) => setF({ ...f, completedOn: e.target.value })} /></label>
+          <Button size="sm" disabled={pending || !f.adm.trim() || !f.courseName.trim() || !f.credits || !f.completedOn} onClick={() => { run(() => recordExternalCreditFor(f.adm, { ...f, fileKey: null })); }}>Record</Button>
+          <Button size="sm" variant="ghost" onClick={() => setF(blank)}>Clear</Button>
+          <p className="w-full text-[12px] text-ink-500">For a certificate the office has seen. Students add their own with the certificate file on My courses.</p>
+        </CardBody>
+      </Card>
       <Card>
         <CardHeader title={`Outside credits waiting (${rows.length})`} action={<Note m={msg} />} />
         <CardBody className="p-0">
