@@ -1,0 +1,93 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getOpsCtx, seesArea } from "@/lib/context";
+import { loose } from "@/lib/loose";
+import { fmtDate, todayIST, addDays } from "@/lib/format";
+import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, btnGhost, Status } from "@/components/ui";
+import { AssetForm } from "@/lib/facilities/asset-form";
+import { assetStatusLabel, money } from "@/lib/facilities/labels";
+
+export const metadata = { title: "Assets" };
+
+type Row = { id: number; unit_id: number; code: string; name: string; category: string | null; status: string; warranty_to: string | null; amc_to: string | null; amc_vendor: string | null;
+  purchase_value: number | null; facility: { name: string } | null; holder: { full_name: string } | null };
+
+const SHOW: [string, string][] = [["all", "In the register"], ["warranty", "Warranty ending (60 days)"], ["amc", "AMC ending or lapsed"], ["repair", "Under repair"], ["gone", "Written off, disposed, lost"]];
+
+// The asset register: what the campus owns, where it is, who has it, and when warranty and AMC run out.
+export default async function Assets({ searchParams }: { searchParams: Promise<{ show?: string; q?: string; unit?: string; add?: string }> }) {
+  const ctx = await getOpsCtx();
+  if (!seesArea(ctx, "assets") && !seesArea(ctx, "facilities")) redirect("/home");
+  const sp = await searchParams;
+  const show = SHOW.some(([k]) => k === sp.show) ? sp.show! : "all";
+  const units = ctx.units.filter((u) => (u.kind === "asset_store" || u.kind === "facility_zone") && u.active);
+  const writable = ctx.readOnly ? [] : units.filter((u) => u.myRole !== "viewer");
+  const today = todayIST();
+  const db = loose(ctx.db);
+  let q = db.from("asset").select("id, unit_id, code, name, category, status, warranty_to, amc_to, amc_vendor, purchase_value, facility:facility_id(name), holder:assigned_staff_id(full_name)");
+  const gone = "(written_off,disposed,lost)";
+  if (show === "gone") q = q.in("status", ["written_off", "disposed", "lost"]); else q = q.not("status", "in", gone);
+  if (show === "warranty") q = q.gte("warranty_to", today).lte("warranty_to", addDays(today, 60));
+  if (show === "amc") q = q.not("amc_to", "is", null).lte("amc_to", addDays(today, 60)).gte("amc_to", addDays(today, -365));
+  if (show === "repair") q = q.eq("status", "under_repair");
+  if (Number(sp.unit)) q = q.eq("unit_id", Number(sp.unit));
+  const term = (sp.q ?? "").trim().slice(0, 60).replace(/[%,()*]/g, " ");
+  if (term) q = q.or(`code.ilike.%${term}%,name.ilike.%${term}%,serial_no.ilike.%${term}%,category.ilike.%${term}%`);
+  const adding = !!sp.add && writable.length > 0;
+  const [{ data }, { data: sum }, facRes, staffRes] = await Promise.all([
+    q.order("code").limit(500),
+    db.rpc("facilities_summary"),
+    adding ? db.from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
+    adding ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
+  ]);
+  const rows = (data ?? []) as Row[];
+  const s = (sum ?? {}) as Record<string, number>;
+  const unitName = new Map(units.map((u) => [u.id, u.name]));
+  const soon = (d: string | null, days: number) => !!d && d >= today && d <= addDays(today, days);
+
+  return (
+    <>
+      <PageHeader title="Assets" sub="Everything the campus owns that needs looking after: where it is, who has it, warranty and AMC.">
+        {writable.length > 0 && !adding && <Link className={btnGhost} href="?add=1">Add an asset</Link>}
+      </PageHeader>
+      <div className={kpiStrip}>
+        <Kpi label="Assets" value={s.assets ?? 0} />
+        <Kpi label="Warranty ends in 30 days" value={s.warranty_30d ?? 0} />
+        <Kpi label="AMC ends in 30 days" value={s.amc_30d ?? 0} />
+        <Kpi label="AMC lapsed (90 days)" value={s.amc_lapsed ?? 0} />
+      </div>
+      <div className={adding ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : ""}>
+        <Section flush title={`${rows.length}${rows.length === 500 ? "+" : ""} asset${rows.length === 1 ? "" : "s"}`} right={
+          <form className="flex flex-wrap items-center gap-2 text-[13px]">
+            <input name="q" defaultValue={sp.q ?? ""} placeholder="Tag, name, serial" aria-label="Search" className="w-40 rounded-md border border-cx-line-strong bg-cx-card px-2 py-1" />
+            <select name="show" defaultValue={show} aria-label="Show" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1">{SHOW.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            {units.length > 1 && <select name="unit" defaultValue={sp.unit ?? ""} aria-label="Where" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1"><option value="">Everywhere</option>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>}
+            <button type="submit" className={btnGhost}>Show</button>
+          </form>}>
+          {rows.length ? (
+            <Table head={[{ label: "Tag" }, { label: "Asset" }, { label: "Where" }, { label: "Status" }, { label: "Warranty" }, { label: "AMC" }, { label: "Cost", right: true }]}>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td className={`${td} whitespace-nowrap font-medium`}><Link className="text-cx-text hover:underline" href={`/assets/${r.id}`}>{r.code}</Link></td>
+                  <td className={td}>{r.name}{r.category ? <span className="block text-[12px] text-cx-muted">{r.category}</span> : null}</td>
+                  <td className={td}>{r.facility?.name ?? unitName.get(r.unit_id) ?? ""}{r.holder ? <span className="block text-[12px] text-cx-muted">with {r.holder.full_name}</span> : null}</td>
+                  <td className={td}><Status tone={r.status === "in_use" || r.status === "in_store" ? "ok" : r.status === "under_repair" ? "warn" : "off"}>{assetStatusLabel(r.status)}</Status></td>
+                  <td className={td}>{r.warranty_to ? <Status tone={r.warranty_to < today ? "off" : soon(r.warranty_to, 30) ? "warn" : "ok"}>{fmtDate(r.warranty_to)}</Status> : ""}</td>
+                  <td className={td}>{r.amc_to ? <Status tone={r.amc_to < today ? "bad" : soon(r.amc_to, 30) ? "warn" : "ok"}>{fmtDate(r.amc_to)}</Status> : ""}{r.amc_vendor ? <span className="block text-[12px] text-cx-muted">{r.amc_vendor}</span> : null}</td>
+                  <td className={`${td} text-right tabular-nums`}>{money(r.purchase_value)}</td>
+                </tr>
+              ))}
+            </Table>
+          ) : <Empty>{writable.length ? "No assets here yet. Add one to start the register." : "No assets here."}</Empty>}
+        </Section>
+        {adding && (
+          <section className="rounded-[10px] border border-cx-line bg-cx-card p-5">
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-[16px] font-semibold">Add an asset</h2><Link className="text-[13px] text-cx-link hover:underline" href="/assets">Close</Link></div>
+            <AssetForm units={writable.map((u) => ({ id: u.id, name: u.name }))} facilities={(facRes.data ?? []) as { id: number; name: string }[]}
+              staff={((staffRes.data ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} />
+          </section>
+        )}
+      </div>
+    </>
+  );
+}

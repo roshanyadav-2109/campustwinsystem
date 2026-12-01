@@ -57,6 +57,7 @@ const en = {
     talk: "TALK",
     courses: "Courses",
     hostel: "Hostel",
+    facilities: "Facilities",
     inventory: "Inventory",
     frontDesk: "Front desk",
     discipline: "Discipline",

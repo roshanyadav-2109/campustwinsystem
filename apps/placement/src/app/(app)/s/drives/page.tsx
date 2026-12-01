@@ -61,12 +61,21 @@ export default async function StudentDrives({ searchParams }: { searchParams: Pr
                 {j.can_apply && j.open && (
                   <ActionForm action={applyJob} className="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="job" value={j.job_id} />
+                    {j.drive_id && <input type="hidden" name="drive" value={j.drive_id} />}
                     {resumes.length > 0 ? (
                       <select name="resume" defaultValue={def} className={inputBase + " max-w-64"} aria-label="Resume to send">
                         {!needApproved && <option value="">No resume</option>}
                         {resumes.map((r) => <option key={r.v} value={r.v}>{r.label}</option>)}
                       </select>
                     ) : <input type="hidden" name="resume" value="" />}
+                    {j.drive_id && (
+                      <span className="flex basis-full flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-cx-text-2">
+                        <span>Share with {j.company} for this drive:</span>
+                        <label className="flex items-center gap-1.5"><input type="checkbox" name="share" value="profile_share" /> Profile and marks</label>
+                        <label className="flex items-center gap-1.5"><input type="checkbox" name="share" value="resume_share" /> Resume</label>
+                        <label className="flex items-center gap-1.5"><input type="checkbox" name="share" value="contact_share" /> Phone and email (after shortlisting)</label>
+                      </span>
+                    )}
                     <Submit className={btnPrimary} pending="Applying">{j.application_status === "withdrawn" ? "Apply again" : "Apply"}</Submit>
                   </ActionForm>
                 )}

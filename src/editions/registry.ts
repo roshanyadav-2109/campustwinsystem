@@ -4,6 +4,7 @@ import type { Edition } from "@/core/edition";
 import type { RouteDef } from "@/core/routes";
 import type { EditionWords } from "@/core/words";
 import { SHARED_ROUTES } from "@/core/shared-routes";
+import { FACILITIES_ROUTES } from "@/lib/nav-facilities";
 import * as school from "@/editions/school";
 import * as college from "@/editions/college";
 import * as university from "@/editions/university";
@@ -13,6 +14,7 @@ const EDITION_MODULES: Record<Edition, { routes: RouteDef[]; words: EditionWords
 /** Every page: shared ones plus each edition's own, tagged with that edition. */
 export const ROUTES: RouteDef[] = [
   ...SHARED_ROUTES,
+  ...FACILITIES_ROUTES,
   ...(Object.entries(EDITION_MODULES) as [Edition, { routes: RouteDef[] }][])
     .flatMap(([e, m]) => m.routes.map((r) => ({ ...r, editions: r.editions ?? [e] }))),
 ];

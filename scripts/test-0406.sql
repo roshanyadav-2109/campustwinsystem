@@ -100,7 +100,13 @@ begin
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
   update plc.application set status = 'registered' where id = a1;
+  -- an organisation whose plan ended must not stop the run for everyone
+  insert into plc.company (org_id, name) values (o2, 'Ended org co');
+  insert into plc.drive (org_id, company_id, status, registration_deadline) select o2, id, 'registration_open', now() - interval '1 hour' from plc.company where org_id = o2;
+  update core.subscription set status = 'trial', trial_ends_at = now() - interval '1 day' where org_id = o2;
   n := plc.drive_close_deadlines();
+  if (select status from plc.drive where org_id = o2) <> 'registration_open' then raise exception 'FAIL 2: ended org changed'; end if;
+  update core.subscription set status = 'active' where org_id = o2;
   if n < 1 or (select status from plc.drive where id = d1) <> 'in_progress' then raise exception 'FAIL 2: deadline close % % % %', n, (select status from plc.drive where id = d1), (select registration_deadline from plc.drive where id = d1), now(); end if;
 
   -- 3. office: register on behalf, shortlist sheet, rounds, results and advance

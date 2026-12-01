@@ -10,7 +10,7 @@ export type NavRole = "student" | "guardian" | "subject_teacher" | "class_teache
 // Paid modules an institution can switch on or off. Pages with no module are
 // always available.
 // student_fees / student_leave: a school's choice to show Fees and Leave to students (0252; parents handle them by default).
-export type GateModule = "twin" | "fees" | "library" | "homework" | "admissions" | "hr" | "transport" | "hostel" | "student_fees" | "student_leave";
+export type GateModule = "twin" | "fees" | "library" | "homework" | "admissions" | "hr" | "transport" | "hostel" | "student_fees" | "student_leave" | "facilities";
 
 /** The fixed places of the menu, the same for every edition. */
 // "duties": pages a teacher has because of a position they hold (exam cell, HoD...), listed under their own heading

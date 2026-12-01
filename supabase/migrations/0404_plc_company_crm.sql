@@ -428,8 +428,10 @@ revoke all on function plc._c_office_write(uuid), plc._c_office_read(uuid), plc.
   plc._c_scoped_coord(uuid), plc._c_in_scope(uuid, bigint), plc._c_company_drives(uuid, bigint), plc._c_company_open_jobs(uuid, bigint) from public, anon;
 -- used by row policies, so the signed-in role must be able to run them
 grant execute on function plc._c_company_ok(uuid, bigint) to authenticated;
-revoke all on function plc._c_office_write(uuid), plc._c_office_read(uuid), plc._c_company_write(uuid, bigint),
+revoke all on function plc._c_company_write(uuid, bigint),
   plc._c_scoped_coord(uuid), plc._c_in_scope(uuid, bigint), plc._c_company_drives(uuid, bigint), plc._c_company_open_jobs(uuid, bigint) from authenticated;
+-- 0405's row policies (flag_def, eligibility_override) call these two directly
+grant execute on function plc._c_office_read(uuid), plc._c_office_write(uuid) to authenticated;
 revoke all on function plc.company_save(uuid, bigint, jsonb), plc.company_blacklist(bigint, boolean, text), plc.contact_save(bigint, jsonb),
   plc.contact_delete(bigint), plc.interaction_add(bigint, text, text, date, date), plc.followup_done(bigint), plc.followups_due(uuid, int),
   plc.company_file_add(bigint, text, text, text, text, bigint, date), plc.company_file_remove(bigint), plc.company_file_key(bigint),

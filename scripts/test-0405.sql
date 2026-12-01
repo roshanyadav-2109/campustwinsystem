@@ -95,6 +95,41 @@ begin
   begin update plc.eligibility set rules = '{"gender":"m"}' where job_id = j1; raise exception 'FAIL 2: table check missing';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
 
+  -- 3a. the office reads flags and exceptions straight from the tables (row policies call _c_office_read / _c_office_write)
+  perform set_config('request.jwt.claims', json_build_object('sub', uh, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from plc.flag_def where org_id = o1;
+  if n <> 1 then raise exception 'FAIL 3a: head cannot read flags directly (%)', n; end if;
+  select count(*) into n from plc.eligibility_override where org_id = o1;
+  if n <> 1 then raise exception 'FAIL 3a: head cannot read exceptions directly (%)', n; end if;
+  reset role;
+
+  -- 3b. the placement policy hook (package D): placed students pass only with apply_policy, and a held accepted offer blocks
+  if to_regprocedure('plc.policy_check(bigint,numeric,text,bigint,bigint)') is not null then
+    perform set_config('request.jwt.claims', json_build_object('sub', uh, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    perform plc.eligibility_save(j1, '{"apply_policy":true}');
+    select * into r from plc.eligible(j1) where student_id = s_pl;
+    if not r.ok then raise exception 'FAIL 3b: placed student without offers blocked under policy %', r.failed_rules; end if;
+    reset role;
+    insert into plc.offer (org_id, student_id, company_id, title, ctc_total, status) values (o1, s_pl, c1, 'Held offer', 500000, 'accepted');
+    insert into plc.offer (org_id, student_id, company_id, title, ctc_total, status) values (o1, s_ok, c1, 'Held offer', 500000, 'accepted');
+    perform set_config('request.jwt.claims', json_build_object('sub', uh, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    select * into r from plc.eligible(j1) where student_id = s_pl;
+    if r.ok or not 'policy' = any (r.failed_rules) then raise exception 'FAIL 3b: second offer not blocked by policy %', r.failed_rules; end if;
+    reset role;
+    perform set_config('request.jwt.claims', json_build_object('sub', us, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    select * into r from plc.eligible_one(j1, s_ok);
+    if r.ok or not 'policy' = any (r.failed_rules) then raise exception 'FAIL 3b: student path ignores policy %', r.failed_rules; end if;
+    reset role;
+    perform set_config('request.jwt.claims', json_build_object('sub', uh, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    perform plc.eligibility_save(j1, '{}');
+    reset role;
+  end if;
+
   -- 4. role matrix
   perform set_config('request.jwt.claims', json_build_object('sub', uc, 'role', 'authenticated')::text, true);
   set local role authenticated;

@@ -1,0 +1,76 @@
+import { guardTab } from "@/lib/access";
+import { getSession } from "@/lib/session";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty";
+import { createClient } from "@/lib/supabase/server";
+import { BookRoom, MyBookings, MyReports, ReportProblem, type Busy, type FacilityOpt, type MyBooking, type MyRequest } from "./facilities-client";
+
+// Facilities (Eternity Operations package E, 0320). Staff (teachers, office...): book a room or hall and report problems.
+// Students: report problems in the hostel room they are allocated to. Approving bookings and fixing problems happen in
+// Eternity Operations (the facilities team); this page only shows the person their own bookings and reports.
+type SP = Promise<Record<string, string | string[] | undefined>>;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+const today = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+const dayAgo = () => new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+const REQ_COLS = "id, title, category, priority, status, location, created_at, done_at";
+
+export default async function FacilitiesPage({ searchParams }: { searchParams: SP }) {
+  const denied = await guardTab("/dashboard/facilities");
+  if (denied) return denied;
+  const [session, sp] = await Promise.all([getSession(), searchParams]);
+  if (!session) return null;
+  const supabase = await createClient();
+
+  async function myReports(): Promise<MyRequest[]> {
+    const { data } = await supabase.from("maintenance_request" as never).select(REQ_COLS).eq("raised_by" as never, session!.userId as never)
+      .order("created_at", { ascending: false }).limit(30);
+    const rows = (data ?? []) as unknown as Omit<MyRequest, "log">[];
+    if (!rows.length) return [];
+    const { data: logs } = await supabase.from("maintenance_log" as never).select("request_id, at, action, note, by_name")
+      .in("request_id" as never, rows.map((r) => r.id) as never).order("at").limit(600);
+    const byReq = new Map<number, MyRequest["log"]>();
+    for (const l of (logs ?? []) as unknown as (MyRequest["log"][number] & { request_id: number })[]) {
+      byReq.set(l.request_id, [...(byReq.get(l.request_id) ?? []), { at: l.at, action: l.action, note: l.note, by_name: l.by_name }]);
+    }
+    return rows.map((r) => ({ ...r, log: byReq.get(r.id) ?? [] }));
+  }
+
+  if (session.role === "student") {
+    const [{ data: room }, reports] = await Promise.all([supabase.rpc("my_hostel_room" as never), myReports()]);
+    const rm = ((room ?? []) as unknown as { room_id: number; room: string; hostel: string }[])[0];
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Facilities" description="Report a problem in your hostel room. The facilities team is told and you can follow the repair here." />
+        {rm ? <ReportProblem facilities={[]} room={{ id: rm.room_id, label: `${rm.hostel}, room ${rm.room}` }} />
+          : <EmptyState art="nothing-yet" title="You have no hostel room" hint="Problems in classrooms and other places are reported by your teachers or the office." />}
+        {(rm || reports.length > 0) && <MyReports rows={reports} />}
+      </div>
+    );
+  }
+  if (!session.staffId) return <EmptyState art="no-access" title="Facilities is for staff and hostel students" />;
+
+  const { data: fac } = await supabase.from("facility" as never).select("id, name, kind, capacity, needs_approval, building, bookable")
+    .eq("active" as never, true as never).order("name").limit(1000);
+  const all = (fac ?? []) as unknown as (FacilityOpt & { bookable: boolean })[];
+  const bookable = all.filter((f) => f.bookable);
+  const askedFac = Number(one(sp.facility)) || 0;
+  const facilityId = bookable.some((f) => f.id === askedFac) ? askedFac : 0;
+  const askedDay = one(sp.day) ?? "";
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(askedDay) && !Number.isNaN(Date.parse(askedDay)) ? askedDay : today();
+  const since = dayAgo();
+  const [busyRes, mine, reports] = await Promise.all([
+    facilityId ? supabase.rpc("facility_busy" as never, { p_facility: facilityId, p_from: day, p_days: 1 } as never) : Promise.resolve({ data: [] }),
+    supabase.from("facility_booking" as never).select("id, series_id, starts_at, ends_at, status, purpose, decision_note, facility:facility_id(name)")
+      .eq("by_staff_id" as never, session.staffId as never).gte("ends_at" as never, since as never).order("starts_at").limit(100),
+    myReports(),
+  ]);
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Facilities" description="Book a classroom, lab or hall, and report anything that needs fixing. Halls need the facilities desk's approval; you are told the decision." />
+      <BookRoom facilities={bookable} facilityId={facilityId} day={day} busy={(busyRes.data ?? []) as unknown as Busy[]} />
+      <MyBookings rows={(mine.data ?? []) as unknown as MyBooking[]} />
+      <ReportProblem facilities={all} room={null} />
+      <MyReports rows={reports} />
+    </div>
+  );
+}

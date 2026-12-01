@@ -296,7 +296,8 @@ language plpgsql security definer set search_path = '' as $$
 declare v_n int;
 begin
   perform set_config('plc.quiet', 'on', true);
-  update plc.drive set status = 'in_progress', updated_at = now() where status = 'registration_open' and registration_deadline < now();
+  -- organisations whose plan has ended are read-only (the write guard would stop the whole run), so they are skipped
+  update plc.drive set status = 'in_progress', updated_at = now() where status = 'registration_open' and registration_deadline < now() and plc.writable(org_id);
   get diagnostics v_n = row_count;
   return v_n;
 end $$;
@@ -433,7 +434,7 @@ end $$;
 -- the student applies (eligible, before the deadline, drive open, company not blacklisted, approved resume when required)
 create or replace function plc.apply(p_job bigint, p_resume_kind text default null, p_resume_id bigint default null) returns bigint
 language plpgsql security definer set search_path = '' as $$
-declare j plc.job; d plc.drive; v_me bigint; a plc.application; v_ok boolean; v_failed text[]; v_need boolean; v_id bigint;
+declare j plc.job; d plc.drive; v_me bigint; a plc.application; v_ok boolean; v_failed text[]; v_id bigint;
 begin
   select * into j from plc.job where id = p_job;
   if j.id is null then raise exception 'Job not found'; end if;
@@ -450,16 +451,13 @@ begin
   if not coalesce(v_ok, false) then
     raise exception 'You are not eligible for this job (%)', array_to_string(v_failed, ', ') using errcode = 'P0001';
   end if;
-  -- resume: own, and approved when the office requires approval
+  -- resume: own, and approved when the office requires approval (package B's plc.resume_usable decides both)
   if p_resume_kind is not null or p_resume_id is not null then
-    if p_resume_kind = 'built' and not exists (select 1 from plc.resume x where x.id = p_resume_id and x.student_id = v_me) then raise exception 'Resume not found'; end if;
-    if p_resume_kind = 'file' and not exists (select 1 from plc.resume_file x where x.id = p_resume_id and x.student_id = v_me) then raise exception 'Resume not found'; end if;
-    if p_resume_kind not in ('built', 'file') or p_resume_id is null then raise exception 'Resume not found'; end if;
-  end if;
-  select coalesce((select st.require_resume_approval from plc.student_settings st where st.org_id = j.org_id), false) into v_need;
-  if v_need and not (
-       (p_resume_kind = 'built' and exists (select 1 from plc.resume x where x.id = p_resume_id and x.approval = 'approved'))
-    or (p_resume_kind = 'file' and exists (select 1 from plc.resume_file x where x.id = p_resume_id and x.approval = 'approved'))) then
+    if not coalesce(plc.resume_usable(j.org_id, v_me, p_resume_kind, p_resume_id), false) then
+      raise exception 'Choose one of your own resumes%', case when coalesce((select st.require_resume_approval from plc.student_settings st where st.org_id = j.org_id), false)
+        then ' that the placement office has approved' else '' end;
+    end if;
+  elsif coalesce((select st.require_resume_approval from plc.student_settings st where st.org_id = j.org_id), false) then
     raise exception 'Choose a resume the placement office has approved';
   end if;
   select * into a from plc.application where job_id = j.id and student_id = v_me for update;
@@ -557,8 +555,9 @@ begin
     'unknown', count(*) filter (where roll_number is null),
     'problems', coalesce(jsonb_agg(jsonb_build_object('row', ord, 'key', k,
         'issue', case when roll_number is null then 'No student with this roll number or email' when app is null then 'Has not applied for this job'
-                      else 'Already has an offer' end) order by ord)
-      filter (where app is null or status in ('offered', 'joined', 'withdrawn')), '[]')),
+                      when status in ('offered', 'joined') then 'Already has an offer' when status = 'withdrawn' then 'Withdrew the application'
+                      else 'Did not attend (marked no-show)' end) order by ord)
+      filter (where app is null or status in ('offered', 'joined', 'withdrawn', 'no_show')), '[]')),
     array_agg(app) filter (where app is not null and status in ('registered', 'shortlisted', 'rejected'))
   into v, v_ids from m;
   if p_apply and cardinality(coalesce(v_ids, '{}')) > 0 then
@@ -669,7 +668,7 @@ begin
          case when r.mode = 'online' then r.meet_provider end, case when r.mode = 'online' and r.meet_provider = 'own' then r.meet_url end
   from x;
   get diagnostics v_n = row_count;
-  perform plc._c_notify_app(z.application_id, 'interview_slot') from plc.slot z where z.round_id = r.id and z.created_at > now() - interval '1 minute';
+  perform plc._c_notify_app(z.application_id, 'slot_scheduled') from plc.slot z where z.round_id = r.id and z.created_at > now() - interval '1 minute';
   return v_n;
 end $$;
 
@@ -685,7 +684,7 @@ begin
   if v_url is not null and (v_url !~ '^https://[^\s]+$' or char_length(v_url) > 600) then raise exception 'The meeting link must start with https://'; end if;
   update plc.slot set starts_at = p_start, ends_at = p_start + make_interval(mins => p_minutes),
     meet_provider = case when v_url is not null then 'own' else meet_provider end, meet_url = coalesce(v_url, meet_url), approved = true where id = s.id;
-  perform plc._c_notify_app(s.application_id, 'interview_moved');
+  perform plc._c_notify_app(s.application_id, 'slot_moved');
 end $$;
 
 create or replace function plc.slot_cancel(p_slot bigint) returns void
@@ -697,7 +696,7 @@ begin
   if s.id is null or not plc._c_drive_write(r.org_id, r.drive_id) then raise exception 'You cannot change this slot' using errcode = '42501'; end if;
   if s.status = 'cancelled' then return; end if;
   update plc.slot set status = 'cancelled' where id = s.id;
-  perform plc._c_notify_app(s.application_id, 'interview_cancelled');
+  perform plc._c_notify_app(s.application_id, 'slot_cancelled');
 end $$;
 
 -- Venue attendance: the student's check-in code (shown as a QR on their application) or a manual tick.

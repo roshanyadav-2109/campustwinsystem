@@ -103,8 +103,11 @@ export async function officeRegister(_: Prev, f: FormData): Promise<ActionResult
   const { db, org } = await getCtx();
   const rolls = [...new Set(parseCsv(str(f, "rolls")).flat().map((x) => x.trim()).filter(Boolean))].slice(0, 2000);
   if (!rolls.length) return { error: "List the roll numbers." };
-  const { data: st } = await loose(db).from("student").select("id").eq("org_id", org.id).in("roll_number", rolls);
-  const ids = ((st ?? []) as { id: number }[]).map((x) => x.id);
+  const ids: number[] = [];
+  for (let i = 0; i < rolls.length; i += 500) {
+    const { data: st } = await loose(db).from("student").select("id").eq("org_id", org.id).in("roll_number", rolls.slice(i, i + 500));
+    ids.push(...((st ?? []) as { id: number }[]).map((x) => x.id));
+  }
   const { data, error } = await loose(db).rpc("office_register", { p_job: Number(f.get("id")), p_students: ids, p_reason: str(f, "reason") });
   if (error) return { error: friendly(error.message) };
   revalidatePath(`/office/jobs/${Number(f.get("id"))}`);
