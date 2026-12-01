@@ -56,7 +56,7 @@ export function Transcripts({ issued, signers, verifyBase, requests = [], fee = 
           <Button disabled={pending || !adm.trim()} onClick={() => start(async () => {
             const r = await issueTranscript(adm);
             if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-            await downloadPdf(consolidatedPdf(r.student, r.rows, r.standing, r.percent, { verifyUrl: verifyBase + r.token, signers, serial: r.serial }));
+            await downloadPdf(consolidatedPdf(r.student, r.rows, r.standing, r.percent, { verifyUrl: verifyBase + r.token, signers, serial: r.serial }, r.external));
             setMsg({ ok: true, text: `Transcript issued for ${r.student.name}.` }); setAdm(""); router.refresh();
           })}>Issue and download</Button>
           {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
@@ -71,7 +71,7 @@ export function Transcripts({ issued, signers, verifyBase, requests = [], fee = 
                 <tr key={t.id} className="border-t border-hair"><td className="px-4 py-2">{t.serial ?? "-"}</td><td className="px-4 py-2">{t.student.full_name}</td><td className="px-4 py-2">{t.student.admission_no}</td>
                   <td className="tabular px-4 py-2 text-right">{t.cgpa ?? "-"}</td><td className="px-4 py-2">{t.issued_at.slice(0, 10).split("-").reverse().join("/")}</td>
                   <td className="px-4 py-2 text-right">{t.revoked_at ? <span className="text-down">Withdrawn</span> : <><Button size="sm" variant="subtle" disabled={pending}
-                    onClick={() => start(async () => { const r = await reprintTranscript(t.id); if (!r.ok) { setMsg({ ok: false, text: r.error }); return; } await downloadPdf(consolidatedPdf(r.student, r.rows, r.standing, r.percent, { verifyUrl: verifyBase + r.token, signers, serial: r.serial })); })}>Reprint</Button> <Button size="sm" variant="ghost" disabled={pending}
+                    onClick={() => start(async () => { const r = await reprintTranscript(t.id); if (!r.ok) { setMsg({ ok: false, text: r.error }); return; } await downloadPdf(consolidatedPdf(r.student, r.rows, r.standing, r.percent, { verifyUrl: verifyBase + r.token, signers, serial: r.serial }, r.external)); })}>Reprint</Button> <Button size="sm" variant="ghost" disabled={pending}
                     onClick={() => start(async () => { const r = await revokeTranscript(t.id); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>Withdraw</Button></>}</td></tr>))}</tbody></table>)}
         </CardBody>
       </Card>

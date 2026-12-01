@@ -15,10 +15,12 @@ export async function registerCore(semesterId: number): Promise<R> {
 }
 export async function chooseCourse(semesterId: number, studentId: number, pcId: number): Promise<R> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("register_course" as never, { p_semester: semesterId, p_student: studentId, p_pc: pcId } as never);
+  const { data, error } = await supabase.rpc("register_course" as never, { p_semester: semesterId, p_student: studentId, p_pc: pcId } as never);
   if (error) return { ok: false, error: clean(error) };
   revalidatePath(PATH);
-  return { ok: true, message: "Registered." };
+  // warn mode (0470): registered, but it clashes in the timetable
+  const res = String(data ?? "");
+  return { ok: true, message: res.startsWith("registered; ") ? `Registered, but it ${res.slice(12)} in the timetable.` : "Registered." };
 }
 export async function dropCourse(semesterId: number, studentId: number, pcId: number): Promise<R> {
   const supabase = await createClient();

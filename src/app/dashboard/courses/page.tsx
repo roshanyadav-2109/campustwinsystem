@@ -12,6 +12,8 @@ import { RegistrationSlip } from "@/components/courses/registration-slip";
 import { RegistrationReports, type ReportRow, type CourseCount } from "@/components/courses/registration-reports";
 import { RepeatAndWithdraw, CourseChangeDesk, type CourseChanges, type ChangeRules } from "@/components/courses/repeat-withdraw";
 import type { ChangeRow } from "@/app/dashboard/courses/repeat-actions";
+import { MyWaitlists, MyExternalCredits, WaitlistDesk, CbcsRules, ExternalCreditDesk, type MyWait, type MyExternal, type CreditSummary, type BoardWait, type OverrideRow,
+  type CbcsSettings, type WindowChange, type OpenRow, type DeskExternal } from "@/components/courses/cbcs";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -50,11 +52,24 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     for (const x of (prefData.data ?? []) as unknown as { programme_course_id: number; elective_group: string }[]) (prefs[x.elective_group] ??= []).push(x.programme_course_id);
     const rejected = ((rej.data ?? []) as unknown as { drop_reason: string | null; pc: { course: { code: string; name: string } } }[]).map((r) => ({ course: `${r.pc.course.code} ${r.pc.course.name}`, reason: r.drop_reason }));
     const reg = new Map(((regs.data ?? []) as unknown as { programme_course_id: number; status: string }[]).map((r) => [r.programme_course_id, r.status]));
-    const [{ data: used }, { data: regData }, { data: chData }] = await Promise.all([
+    const [{ data: used }, { data: regData }, { data: chData }, { data: waitData }, { data: clashData }, { data: payData }, { data: extData }, { data: sumData }] = await Promise.all([
       supabase.rpc("course_seat_usage" as never, { p_semester: s.id } as never),
       supabase.rpc("my_semester_registration" as never, { p_student: session.studentId, p_semester: s.id } as never),
       supabase.rpc("course_changes" as never, { p_student: session.studentId, p_semester: s.id } as never),
+      // 0470: waiting lists, timetable clashes, fees to confirm, outside credits
+      supabase.rpc("my_waitlist" as never, { p_semester: s.id, p_student: session.studentId } as never),
+      supabase.rpc("course_clashes" as never, { p_semester: s.id, p_student: session.studentId } as never),
+      supabase.rpc("my_course_payments" as never, { p_semester: s.id, p_student: session.studentId } as never),
+      supabase.from("external_credit" as never).select("id, platform, course_name, provider, credits, grade, completed_on, status, note, file_key").eq("student_id", session.studentId).order("created_at", { ascending: false }).limit(50),
+      supabase.rpc("student_credit_summary" as never, { p_student: session.studentId } as never),
     ]);
+    const waits = (waitData ?? []) as unknown as MyWait[];
+    const waitPlace = new Map(waits.filter((w) => w.status === "waiting").map((w) => [w.programme_course_id, w.place]));
+    const clashes = new Map(((clashData ?? []) as unknown as { programme_course_id: number; clashes: string }[]).map((c) => [c.programme_course_id, c.clashes]));
+    const pays = new Map(((payData ?? []) as unknown as { programme_course_id: number; pay_state: string; amount: number | null; due_date: string | null; invoice_status: string | null }[])
+      .map((p) => [p.programme_course_id, { state: p.pay_state, amount: p.amount, due: p.due_date, paid: p.invoice_status === "paid" }]));
+    const external: MyExternal[] = ((extData ?? []) as unknown as (Omit<MyExternal, "has_file"> & { file_key: string | null })[]).map(({ file_key, ...x }) => ({ ...x, has_file: !!file_key }));
+    const creditSummary: CreditSummary = ((sumData ?? []) as unknown as NonNullable<CreditSummary>[])[0] ?? null;
     const changes = (chData ?? null) as unknown as CourseChanges | null;
     const semReg = (regData ?? null) as unknown as MyReg | null;
     // seats left: the course's shared limit across programmes when it has one, else this programme's own
@@ -69,7 +84,8 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
         .filter((v): v is number => v != null);
       const usedHere = Number(u?.used ?? 0);
       const { id: cid, code, name, kind, credits } = x.course;
-      return { id: x.id, group: x.elective_group, seats: left.length ? usedHere + Math.max(Math.min(...left), 0) : null, used: usedHere, status: reg.get(x.id) ?? null, needs: needs.get(cid)?.join(", ") ?? null, code, name, kind, credits };
+      return { id: x.id, group: x.elective_group, seats: left.length ? usedHere + Math.max(Math.min(...left), 0) : null, used: usedHere, status: reg.get(x.id) ?? null, needs: needs.get(cid)?.join(", ") ?? null, code, name, kind, credits,
+        clash: clashes.get(x.id) ?? null, waitPlace: waitPlace.get(x.id) ?? null, pay: pays.get(x.id) ?? null };
     });
     if (one(sp.slip) && semReg && (semReg.status === "registered" || semReg.status === "approved")) {
       return <RegistrationSlip school={session.school.name} student={{ name: session.fullName, id: session.studentId }} semester={{ kind: s.kind, starts_on: s.starts_on, ends_on: s.ends_on, no: st.semester_no }}
@@ -83,6 +99,8 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
         {rejected.length > 0 && <div className="rounded-sm border border-down bg-white px-3 py-2 text-[13px] text-down">{rejected.map((r, i) => <p key={i}>{r.course}: not approved{r.reason ? ` (${r.reason})` : ""}. You can choose again.</p>)}</div>}
         {!needsReg && <MyCourses semesterId={s.id} studentId={session.studentId} courses={courses} locked={semReg?.status === "approved"} mode={s.elective_mode ?? "choose"} prefs={prefs} allotted={!!s.electives_allotted_at} />}
         {!needsReg && changes && <RepeatAndWithdraw semesterId={s.id} studentId={session.studentId} data={changes} />}
+        <MyWaitlists waits={waits} />
+        <MyExternalCredits studentId={session.studentId} rows={external} summary={creditSummary} />
       </div>
     );
   }
@@ -90,10 +108,71 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   const runs = isExamsDept(session);
   const { data: secData } = await supabase.rpc("semester_registration_sections" as never, { p_semester: s.id } as never);
   const sectionCounts = (secData ?? []) as unknown as SectionCount[];
-  const tab = one(sp.tab) === "electives" ? "electives" : one(sp.tab) === "reports" ? "reports" : one(sp.tab) === "changes" ? "changes" : one(sp.tab) === "semester" || runs || sectionCounts.length ? "semester" : "electives";
+  const cbcs = runs || session?.staffRole === "office" || !!session?.isAdminScope;
+  const want = one(sp.tab);
+  const tab = want === "electives" ? "electives" : want === "reports" ? "reports" : want === "changes" ? "changes"
+    : cbcs && (want === "waitlists" || want === "rules" || want === "credits") ? want
+    : want === "semester" || runs || sectionCounts.length ? "semester" : "electives";
   const tabs = (
-    <div className="flex flex-wrap gap-1.5">{([["semester", "Semester registration"], ["electives", "Electives and approvals"], ["reports", "Reports"], ["changes", "Withdrawals and repeats"]] as const).map(([k, l]) => (
+    <div className="flex flex-wrap gap-1.5">{([["semester", "Semester registration"], ["electives", "Electives and approvals"], ["reports", "Reports"], ["changes", "Withdrawals and repeats"],
+      ...(cbcs ? [["waitlists", "Waiting lists and overrides"], ["rules", "Rules and add/drop"], ["credits", "Outside credits"]] as const : [])] as const).map(([k, l]) => (
       <Link key={k} href={`?tab=${k}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${tab === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}</div>);
+  if (tab === "waitlists") {
+    const [{ data: board }, { data: log }, { data: pcs }, { count: prov }] = await Promise.all([
+      supabase.rpc("waitlist_board" as never, { p_semester: s.id } as never),
+      supabase.rpc("registration_override_log" as never, { p_semester: s.id } as never),
+      supabase.from("programme_course" as never).select("id, semester_no, elective_group, programme:programme_id(code), course:course_id(code, name)").order("programme_id").limit(2000),
+      supabase.from("course_registration" as never).select("id", { count: "exact", head: true }).eq("semester_id", s.id).eq("pay_state", "provisional").in("status", ["registered", "approved"]),
+    ]);
+    const courses = ((pcs ?? []) as unknown as { id: number; semester_no: number; elective_group: string | null; programme: { code: string }; course: { code: string; name: string } }[])
+      .map((x) => ({ id: x.id, label: `${x.programme.code} sem ${x.semester_no}: ${x.course.code} ${x.course.name}${x.elective_group ? ` (${x.elective_group})` : ""}` }));
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Course registration" description="Waiting lists for full courses with a seat limit, registrations past a rule with the reason kept, and seats waiting for payment." />
+        {tabs}
+        <WaitlistDesk semesterId={s.id} rows={(board ?? []) as unknown as BoardWait[]} courses={courses} log={(log ?? []) as unknown as OverrideRow[]} provisional={prov ?? 0} />
+      </div>
+    );
+  }
+  if (tab === "rules") {
+    const [{ data: st }, { data: win }, { data: hist }, { data: pcs }, { data: open }, { data: crs }, { data: progs }, { data: pq }] = await Promise.all([
+      supabase.rpc("cbcs_settings" as never),
+      supabase.from("semester" as never).select("add_drop_opens, add_drop_until, registration_closes").eq("id", s.id).maybeSingle(),
+      supabase.rpc("semester_window_history" as never, { p_semester: s.id } as never),
+      supabase.from("programme_course" as never).select("id, semester_no, course_fee, programme:programme_id(code), course:course_id(code, name, credits)").not("elective_group", "is", null).limit(2000),
+      supabase.rpc("open_elective_list" as never, { p_semester: s.id } as never),
+      supabase.from("course" as never).select("id, code, name").order("code").limit(3000),
+      supabase.from("programme" as never).select("id, code, name").order("code").limit(500),
+      supabase.from("course_prerequisite" as never).select("course_id, needs_course_id, kind, min_point, course:course_id(code), needs:needs_course_id(code)").limit(3000),
+    ]);
+    if (!st) return (<div className="space-y-4"><PageHeader title="Course registration" />{tabs}<EmptyState art="nothing-yet" title="Not available" hint="These rules are for colleges and universities." /></div>);
+    const w = (win ?? {}) as unknown as { add_drop_opens: string | null; add_drop_until: string | null; registration_closes: string | null };
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Course registration" description="Clash checks, pay to confirm, add and drop dates, open electives and minimum grades for prerequisites." />
+        {tabs}
+        <CbcsRules semesterId={s.id} settings={st as unknown as CbcsSettings} window={{ opens: w.add_drop_opens ?? null, closes: w.add_drop_until ?? null, regCloses: w.registration_closes ?? null }}
+          history={(hist ?? []) as unknown as WindowChange[]}
+          fees={((pcs ?? []) as unknown as { id: number; semester_no: number; course_fee: number | null; programme: { code: string }; course: { code: string; name: string; credits: number } }[])
+            .map((x) => ({ id: x.id, label: `${x.programme.code} sem ${x.semester_no}: ${x.course.code} ${x.course.name}`, fee: x.course_fee, credits: Number(x.course.credits) }))}
+          open={(open ?? []) as unknown as OpenRow[]}
+          courses={((crs ?? []) as unknown as { id: number; code: string; name: string }[]).map((c) => ({ id: c.id, label: `${c.code} ${c.name}` }))}
+          programmes={((progs ?? []) as unknown as { id: number; code: string; name: string }[]).map((p) => ({ id: p.id, label: p.code }))}
+          prereqs={((pq ?? []) as unknown as { course_id: number; needs_course_id: number; kind: string; min_point: number | null; course: { code: string }; needs: { code: string } }[])
+            .map((p) => ({ course_id: p.course_id, needs_course_id: p.needs_course_id, kind: p.kind, min_point: p.min_point, course: p.course.code, needs: p.needs.code }))} />
+      </div>
+    );
+  }
+  if (tab === "credits") {
+    const { data } = await supabase.rpc("external_credit_desk" as never, { p_status: "pending" } as never);
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Course registration" description="Credits students earned on SWAYAM, NPTEL and other online courses: approve them to count in the credit total and transcript." />
+        {tabs}
+        <ExternalCreditDesk rows={(data ?? []) as unknown as DeskExternal[]} />
+      </div>
+    );
+  }
   if (tab === "changes") {
     const [{ data: rules }, { data: list }] = await Promise.all([
       supabase.rpc("course_change_rules" as never),

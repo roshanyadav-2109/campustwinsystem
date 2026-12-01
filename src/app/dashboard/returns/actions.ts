@@ -28,7 +28,7 @@ export async function reprintTranscript(id: number) {
   if (t.revoked_at) return { ok: false as const, error: "This transcript was withdrawn." };
   const d = await consolidatedData(t.student_id);
   const rows = (t.snapshot?.rows ?? d.rows) as typeof d.rows;
-  return { ok: true as const, token: t.verify_token, serial: t.serial, student: d.student, rows, standing: { cgpa: t.cgpa, credits_earned: Number(t.credits ?? 0), backlogs: d.standing?.backlogs ?? 0 }, percent: d.percent };
+  return { ok: true as const, token: t.verify_token, serial: t.serial, student: d.student, rows, standing: { cgpa: t.cgpa, credits_earned: Number(t.credits ?? 0), backlogs: d.standing?.backlogs ?? 0 }, percent: d.percent, external: d.external };
 }
 
 export async function revokeTranscript(id: number): Promise<R> {

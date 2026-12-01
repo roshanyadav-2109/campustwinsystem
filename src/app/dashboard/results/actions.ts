@@ -62,10 +62,11 @@ export async function decideRevaluation(id: number, newEse: string, note: string
 
 export async function consolidatedData(studentId: number) {
   const supabase = await createClient();
-  const [{ data: rows }, { data: st }, { data: me }] = await Promise.all([
+  const [{ data: rows }, { data: st }, { data: me }, { data: ext }] = await Promise.all([
     supabase.rpc("student_consolidated" as never, { p_student: studentId } as never),
     supabase.rpc("student_standing" as never, { p_student: studentId } as never),
     supabase.from("student").select("full_name, admission_no").eq("id", studentId).maybeSingle(),
+    supabase.rpc("student_external_credits" as never, { p_student: studentId } as never),   // 0470: approved MOOC credits
   ]);
   const standing = ((st ?? []) as unknown as { cgpa: number | null; credits_earned: number; backlogs: number }[])[0] ?? null;
   const { data: pct } = standing?.cgpa != null ? await supabase.rpc("cgpa_percent" as never, { p_cgpa: standing.cgpa } as never) : { data: null };
@@ -74,6 +75,7 @@ export async function consolidatedData(studentId: number) {
   return {
     student: { name: me?.full_name ?? "", admission_no: me?.admission_no ?? "", programme: (prog as unknown as { section: { class: { programme: { name: string } | null } } } | null)?.section?.class?.programme?.name ?? null, school: session?.school.name ?? "" },
     rows: (rows ?? []) as unknown as import("@/components/courses/grade-card-pdf").ConsolidatedRow[], standing, percent: pct == null ? null : Number(pct),
+    external: (ext ?? []) as unknown as import("@/components/courses/grade-card-pdf").ExternalCreditRow[],
   };
 }
 

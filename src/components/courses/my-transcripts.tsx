@@ -28,7 +28,7 @@ export function MyTranscripts({ studentId, issued, requests, fee, signers, verif
       <CardBody className="space-y-2 text-[13px]">
         {issued.filter((t) => !t.revoked_at).map((t) => (
           <p key={t.id} className="flex items-center gap-2">Transcript {t.serial ?? ""}, issued {t.issued_at.slice(0, 10).split("-").reverse().join("/")}
-            <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const r = await reprintTranscript(t.id); if (!r.ok) { setMsg({ ok: false, text: r.error }); return; } await downloadPdf(consolidatedPdf(r.student, r.rows, r.standing, r.percent, { verifyUrl: verifyBase + r.token, signers, serial: r.serial })); })}>Download</Button></p>))}
+            <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const r = await reprintTranscript(t.id); if (!r.ok) { setMsg({ ok: false, text: r.error }); return; } await downloadPdf(consolidatedPdf(r.student, r.rows, r.standing, r.percent, { verifyUrl: verifyBase + r.token, signers, serial: r.serial }, r.external)); })}>Download</Button></p>))}
         {waiting ? <p className="flex flex-wrap items-center gap-2 text-ink-700">Your request for {waiting.copies} cop{waiting.copies === 1 ? "y" : "ies"} is with the exam cell.
           <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const r = await withdrawTranscriptRequest(waiting.id); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) router.refresh(); })}>Withdraw</Button></p> : (
           <div className="flex flex-wrap items-end gap-2">

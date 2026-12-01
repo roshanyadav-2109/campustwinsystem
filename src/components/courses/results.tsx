@@ -123,7 +123,7 @@ export function MyResults({ cards, verifyBase, signers, studentId, open = [], wi
     <div className="space-y-4">
       {studentId ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const d = await consolidatedData(studentId); await downloadPdf(consolidatedPdf(d.student, d.rows, d.standing, d.percent)); })}>Consolidated marksheet</Button>
+          <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const d = await consolidatedData(studentId); await downloadPdf(consolidatedPdf(d.student, d.rows, d.standing, d.percent, undefined, d.external)); })}>Consolidated marksheet</Button>
           <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => {
             const rows = await suppMemoData(studentId); if (!rows.length) { setMsg({ ok: false, text: "No supplementary or improvement results yet." }); return; }
             const d = await consolidatedData(studentId);

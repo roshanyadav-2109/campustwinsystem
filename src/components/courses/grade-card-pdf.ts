@@ -25,9 +25,13 @@ export function gradeCardPdf(c: GradeCard, verifyUrl: string, signers: string[] 
 
 export type ConsolidatedRow = { semester_id: number; semester_no: number | null; course_code: string; course_name: string; credits: number; grade: string; point: number; attempt: number; kind: string; passed: boolean; campus?: string | null };
 
+// Approved credits from SWAYAM, NPTEL and other MOOCs (0470): listed apart, counted in the credit total, not in CGPA.
+export type ExternalCreditRow = { platform: string; course_name: string; provider: string | null; course_code: string | null; credits: number; grade: string | null; completed_on: string };
+
 // All semesters, the counted attempt of every course; SGPA per semester from those grades.
 export function consolidatedPdf(student: { name: string; admission_no: string; programme: string | null; school: string }, rows: ConsolidatedRow[],
-  standing: { cgpa: number | null; credits_earned: number; backlogs: number } | null, percent: number | null, transcript?: { verifyUrl: string; signers: string[]; serial?: string | null }): PdfDoc {
+  standing: { cgpa: number | null; credits_earned: number; backlogs: number } | null, percent: number | null, transcript?: { verifyUrl: string; signers: string[]; serial?: string | null }, external: ExternalCreditRow[] = []): PdfDoc {
+  const extCredits = external.reduce((a, e) => a + Number(e.credits), 0);
   const sems = [...new Set(rows.map((r) => r.semester_no ?? 0))].sort((a, b) => a - b);
   const sg = (no: number) => { const l = rows.filter((r) => (r.semester_no ?? 0) === no); const cr = l.reduce((a, r) => a + Number(r.credits), 0); return cr ? l.reduce((a, r) => a + Number(r.credits) * Number(r.point), 0) / cr : null; };
   return {
@@ -37,8 +41,12 @@ export function consolidatedPdf(student: { name: string; admission_no: string; p
       { kind: "grouped", heading: "Courses (the attempt that counts)", headers: ["Code", "Course", "Credits", "Grade", "Points", "Attempt"], right: [2, 4, 5],
         groups: sems.map((no) => ({ label: `Semester ${no || "-"}${sg(no) != null ? `, SGPA ${sg(no)!.toFixed(2)}` : ""}`,
           rows: rows.filter((r) => (r.semester_no ?? 0) === no).map((r) => [r.course_code, r.campus ? `${r.course_name} (at ${r.campus})` : r.course_name, n(r.credits), r.passed ? r.grade : { text: r.grade, low: true }, n(r.point), r.attempt > 1 ? `${r.attempt} (${r.kind})` : "1"]) })) },
+      ...(external.length ? [{ kind: "table" as const, heading: "Credits transferred (SWAYAM, NPTEL and other online courses)", headers: ["Platform", "Course", "Credits", "Grade", "Completed"], right: [2],
+        rows: external.map((e) => [e.platform, `${e.course_code ? `${e.course_code} ` : ""}${e.course_name}${e.provider ? ` (${e.provider})` : ""}`, n(e.credits), e.grade ?? "-", e.completed_on.split("-").reverse().join("/")]) }] : []),
       { kind: "facts", heading: "Standing", items: [["CGPA", n(standing?.cgpa)], ...(percent != null ? [["Percentage equivalent", `${n(percent)}%`] as [string, string]] : []),
-        ["Credits earned", n(standing?.credits_earned)], ["Backlogs", String(standing?.backlogs ?? 0)]] },
+        ["Credits earned", n(standing?.credits_earned)],
+        ...(extCredits ? [["Credits transferred", n(extCredits)] as [string, string], ["Total credits", n(Number(standing?.credits_earned ?? 0) + extCredits)] as [string, string]] : []),
+        ["Backlogs", String(standing?.backlogs ?? 0)]] },
       { kind: "signatures", labels: transcript?.signers ?? ["Controller of Examinations", "Registrar"] },
       ...(transcript ? [{ kind: "qr" as const, data: transcript.verifyUrl, lines: ["Scan to check this transcript.", transcript.verifyUrl.replace(/^https:\/\//, "")] }] : []),
     ],

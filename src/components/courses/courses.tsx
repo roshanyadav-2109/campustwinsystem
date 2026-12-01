@@ -6,10 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { rejectChoice, registerCore, chooseCourse, dropCourse, approveAll } from "@/app/dashboard/courses/actions";
 import { savePreferences } from "@/app/dashboard/courses/options-actions";
+import { joinWaitlist } from "@/app/dashboard/courses/cbcs-actions";
 
 export type ElectiveRow = { id: number; programme: string; semester: number; group: string; seats: number | null; code: string; name: string; used: number };
 export type PendingRow = { id: number; student: string; adm: string; course: string };
-export type MyCourse = { id: number; group: string | null; seats: number | null; used: number; status: string | null; code: string; name: string; kind: string; credits: number; needs?: string | null };
+export type MyCourse = { id: number; group: string | null; seats: number | null; used: number; status: string | null; code: string; name: string; kind: string; credits: number; needs?: string | null;
+  // 0470: timetable clashes, the place on the waiting list, and a registration waiting for its fee
+  clash?: string | null; waitPlace?: number | null; pay?: { state: string; amount: number | null; due: string | null; paid: boolean } | null };
 
 function useAct() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -90,12 +93,18 @@ export function MyCourses({ semesterId, studentId, courses, locked = false, mode
               const full = c.seats != null && c.used >= c.seats && !c.status;
               return (
                 <li key={c.id} className="flex flex-wrap items-center gap-3 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
-                  <span className="w-20 font-medium">{c.code}</span><span className="flex-1">{c.name} · {Number(c.credits)} credits{c.needs ? <span className="block text-[12px] text-ink-500">Needs {c.needs}</span> : null}</span>
+                  <span className="w-20 font-medium">{c.code}</span><span className="flex-1">{c.name} · {Number(c.credits)} credits{c.needs ? <span className="block text-[12px] text-ink-500">Needs {c.needs}</span> : null}
+                    {c.clash ? <span className="block text-[12px] text-[#7A4A00]">Timetable clash with {c.clash}</span> : null}
+                    {c.status && c.pay?.state === "provisional" ? <span className="block text-[12px] text-[#7A4A00]">Provisional: pay Rs {Number(c.pay.amount ?? 0)}{c.pay.due ? ` by ${c.pay.due.split("-").reverse().join("/")}` : ""} in Fees to confirm your seat</span> : null}
+                    {c.status && c.pay?.state === "confirmed" ? <span className="block text-[12px] text-up">Fee paid, seat confirmed</span> : null}</span>
                   <span className="text-ink-500">{c.seats != null ? `${Math.max(c.seats - c.used, 0)} seats left` : ""}</span>
                   {c.status ? <>
                     <span className="text-up">{c.status === "approved" ? "Registered" : "Chosen, waiting for approval"}</span>
                     {c.status !== "approved" && !locked && mode === "choose" && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => dropCourse(semesterId, studentId, c.id))}>Drop</Button>}</>
-                    : !locked && mode === "choose" && <Button size="sm" disabled={pending || full} onClick={() => run(() => chooseCourse(semesterId, studentId, c.id))}>{full ? "Full" : "Choose"}</Button>}
+                    : c.waitPlace ? <span className="text-ink-700">Number {c.waitPlace} on the waiting list</span>
+                    : !locked && mode === "choose" && (full
+                      ? <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => joinWaitlist(semesterId, studentId, c.id))}>Full: join the waiting list</Button>
+                      : <Button size="sm" disabled={pending} onClick={() => run(() => chooseCourse(semesterId, studentId, c.id))}>Choose</Button>)}
                 </li>
               );
             })}</ul>
