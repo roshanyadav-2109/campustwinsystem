@@ -29,12 +29,12 @@ export function parseCsv(text: string): string[][] {
 // The columns a ticket import understands. Headers are matched after folding: "Requester Name" -> requester_name.
 export const IMPORT_FIELDS = [
   "subject", "description", "kind", "priority", "status", "type", "category", "requester_name", "requester_email", "requester_phone",
-  "source_ref", "created_at",
+  "source_ref", "created_at", "resolved_at",
 ] as const;
 const SYN: Record<string, string> = {
   title: "subject", summary: "subject", issue: "subject", details: "description", body: "description", text: "description",
   name: "requester_name", from: "requester_name", requester: "requester_name", email: "requester_email", phone: "requester_phone", mobile: "requester_phone",
-  id: "source_ref", ticket_id: "source_ref", ticket_no: "source_ref", reference: "source_ref", number: "source_ref", created: "created_at", date: "created_at",
+  id: "source_ref", ticket_id: "source_ref", ticket_no: "source_ref", reference: "source_ref", number: "source_ref", created: "created_at", date: "created_at", closed_at: "resolved_at", resolved: "resolved_at",
   type_name: "type", request_type: "type", category_name: "category", state: "status",
 };
 export const headerKey = (h: string) => {

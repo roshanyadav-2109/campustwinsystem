@@ -1,7 +1,7 @@
 // One description of the Eternity Desk open API, used by the guide page and by /api/v1/openapi.json.
 
 export const SCOPES: { code: string; label: string; note?: string }[] = [
-  { code: "tickets:read", label: "Read tickets, their public conversation and the request types", note: "Never internal notes. Confidential cases show only their id, type, status and dates." },
+  { code: "tickets:read", label: "Read tickets, their public conversation and the request types", note: "Never internal notes. Confidential cases show only their id, reference, type, status and dates." },
   { code: "requesters:read", label: "See who a ticket is from (name and email)", note: "Never for anonymous tickets, never for confidential cases." },
   { code: "tickets:write", label: "Create tickets", note: "Create only: a key cannot change a status, assign, reply as an agent, close or delete. Confidential types cannot be created through a key." },
   { code: "articles:read", label: "Read published knowledge base articles (public and requester articles)", note: "Articles for agents only are never available." },
