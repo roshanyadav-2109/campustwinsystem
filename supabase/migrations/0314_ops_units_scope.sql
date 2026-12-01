@@ -38,6 +38,8 @@
 --   AUDIT: select app.ops_audit_attach('public.X'); (CampusTwin's access log, public.log_change) on every new table;
 --     sensitive actions inside SECURITY DEFINER RPCs also call app.ops_audit_write(area, unit, action, entity, id, label, detail).
 --   Shell: public.ops_nav() (one call: roles, areas, units, school, modules); public.ops_my_institutions() (picker).
+--   Files: keys ops/<campus>/<area>/<unit or 0>/... (apps/ops lib/r2.ts); failed deletes and upload links go in
+--     public.ops_file_purge via ops_file_note (lib/r2-queue.ts); a saved row's RPC calls app.ops_file_used(key).
 -- Institution: Ops sends the x-campustwin-school header (public.requested_school_id, 0273-era), so current_school_id()
 -- is the chosen membership; university central admins keep their profile.active_campus_id switch.
 -- =============================================================================
@@ -686,6 +688,71 @@ grant execute on function public.ops_nav(), public.ops_my_institutions(), public
   public.ops_unit_staff_set(bigint, bigint, text, date, date), public.ops_unit_staff_end(bigint, boolean),
   public.ops_grant_set(bigint, text, date, date), public.ops_grant_end(bigint, boolean), public.ops_staff_options(), public.ops_add_titles()
   to authenticated, service_role;
+
+-- ---------------------------------------------------------------- 10. stored-file clean-up (R2 delete-retry queue)
+-- The database cannot call the file store: a delete that failed, and every upload link handed out, is noted here and the
+-- app works through it (apps/ops/src/lib/r2-queue.ts). Keys are always ops/<campus>/... (lib/r2.ts opsKey).
+create table if not exists public.ops_file_purge (
+  id         bigint generated always as identity primary key,
+  school_id  bigint not null references public.school(id) on delete cascade,
+  key        text not null check (key ~ '^ops/[0-9]+/[a-z_]+/[0-9]+/[A-Za-z0-9._-]+$'),
+  kind       text not null default 'delete' check (kind in ('delete', 'upload')),
+  tries      int not null default 0,
+  last_error text,
+  next_at    timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  unique (school_id, key)
+);
+create index if not exists ops_file_purge_due on public.ops_file_purge (school_id, next_at);
+alter table public.ops_file_purge enable row level security;
+revoke all on public.ops_file_purge from anon, authenticated;
+grant all on public.ops_file_purge to service_role;
+
+-- note a failed delete (or, kind 'upload', a key handed out for an upload): any Ops person, own campus's keys only
+create or replace function public.ops_file_note(p_key text, p_kind text default 'delete', p_error text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_school bigint := public.current_school_id();
+begin
+  if v_school is null or cardinality(app.ops_roles()) = 0 then return; end if;
+  if p_key is null or p_key !~ ('^ops/' || v_school || '/[a-z_]+/[0-9]+/[A-Za-z0-9._-]+$') then raise exception 'Unsafe storage key'; end if;
+  insert into public.ops_file_purge (school_id, key, kind, last_error, next_at)
+  values (v_school, p_key, case when p_kind = 'upload' then 'upload' else 'delete' end, left(p_error, 300),
+          case when p_kind = 'upload' then now() + interval '24 hours' else now() end)
+  on conflict (school_id, key) do update set kind = case when excluded.kind = 'delete' then 'delete' else public.ops_file_purge.kind end,
+     last_error = coalesce(excluded.last_error, public.ops_file_purge.last_error), next_at = least(public.ops_file_purge.next_at, excluded.next_at);
+end $$;
+
+-- a key is now used by a saved row: no longer an orphan upload
+create or replace function app.ops_file_used(p_key text) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.ops_file_purge where key = p_key and kind = 'upload';
+$$;
+
+-- due keys of this campus (Ops admins and area heads sweep on page load)
+create or replace function public.ops_file_due(p_limit int default 25) returns setof text
+language sql security definer set search_path = '' as $$
+  select f.key from public.ops_file_purge f
+   where f.school_id = public.current_school_id() and f.next_at <= now() and f.tries < 8
+     and (app.ops_admin() or cardinality(app.ops_head_areas(true)) > 0)
+   order by f.next_at limit least(greatest(p_limit, 1), 100)
+$$;
+
+create or replace function public.ops_file_done(p_done text[], p_failed text[], p_error text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_school bigint := public.current_school_id();
+begin
+  if not (app.ops_admin() or cardinality(app.ops_head_areas(true)) > 0) then return; end if;
+  delete from public.ops_file_purge where school_id = v_school and key = any(coalesce(p_done, '{}'));
+  update public.ops_file_purge set tries = tries + 1, last_error = left(p_error, 300),
+         next_at = now() + make_interval(mins => (5 * power(2, least(tries, 8)))::int)
+   where school_id = v_school and key = any(coalesce(p_failed, '{}'));
+end $$;
+
+revoke all on function public.ops_file_note(text, text, text), app.ops_file_used(text), public.ops_file_due(int),
+  public.ops_file_done(text[], text[], text) from public, anon;
+revoke all on function app.ops_file_used(text) from authenticated;
+grant execute on function public.ops_file_note(text, text, text), public.ops_file_due(int), public.ops_file_done(text[], text[], text) to authenticated, service_role;
+grant execute on function app.ops_file_used(text) to service_role;
 
 notify pgrst, 'reload schema';
 commit;

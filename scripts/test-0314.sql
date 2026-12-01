@@ -169,6 +169,20 @@ begin
   if n <> 4 then raise exception 'FAIL tenant policies %', n; end if;
   if has_function_privilege('anon', 'public.ops_nav()', 'execute') or has_function_privilege('authenticated', 'app._ops_my_grants()', 'execute')
      or has_function_privilege('authenticated', 'app.ops_audit_write(text, bigint, text, text, text, text, jsonb)', 'execute') then raise exception 'FAIL grants too wide'; end if;
+  ---------------------------------------------------------------- stored-file clean-up queue
+  perform pg_temp.act_as(u_wa, 'qa-ops-wa@example.com', v_slug); set local role authenticated;
+  begin perform public.ops_file_note('ops/' || v_other || '/hostel/0/x.pdf'); raise exception 'FAIL another campus''s key queued';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  perform public.ops_file_note('ops/' || v_school || '/hostel/' || un_a || '/a.pdf', 'delete', 'test');
+  if exists (select 1 from public.ops_file_due()) then raise exception 'FAIL unit staff can sweep'; end if;
+  begin perform count(*) from public.ops_file_purge; raise exception 'FAIL queue table readable';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  reset role;
+  perform pg_temp.act_as(u_office, 'qa-ops-of@example.com', v_slug); set local role authenticated;
+  if not exists (select 1 from public.ops_file_due() k where k = 'ops/' || v_school || '/hostel/' || un_a || '/a.pdf') then raise exception 'FAIL office does not see the due key'; end if;
+  perform public.ops_file_done(array['ops/' || v_school || '/hostel/' || un_a || '/a.pdf'], '{}');
+  reset role;
+  if exists (select 1 from public.ops_file_purge where school_id = v_school) then raise exception 'FAIL done key still queued'; end if;
   raise notice '0314 ops scope ok';
 end $$;
 rollback;

@@ -25,11 +25,15 @@ if (ids.length) {
 }
 // demo units, children first (only Ops-made units: legacy hostel units go with their hostel below)
 for (const [kind, name] of [...UNITS].reverse()) {
-  must(await admin.from("ops_unit").delete().eq("school_id", school).eq("kind", kind).eq("name", name).is("legacy_ref", null).neq("code", "MAIN"), `unit ${name}`);
+  must(await admin.from("ops_unit").delete().eq("school_id", school).eq("kind", kind).eq("name", name).is("legacy_ref", null).or("code.is.null,code.neq.MAIN"), `unit ${name}`);
 }
 for (const h of HOSTELS) {
   const row = must(await admin.from("hostel").select("id").eq("school_id", school).eq("name", h.name).maybeSingle(), "hostel");
-  if (!row) continue;
+  if (!row) {
+    // a hostel removed earlier leaves its (archived) unit behind: clear it too
+    must(await admin.from("ops_unit").delete().eq("school_id", school).eq("kind", "hostel").eq("name", h.name).eq("active", false), `old unit ${h.name}`);
+    continue;
+  }
   const [{ count: rooms }, { count: passes }] = await Promise.all([
     admin.from("hostel_room").select("id", { count: "exact", head: true }).eq("hostel_id", row.id),
     admin.from("hostel_pass").select("id", { count: "exact", head: true }).eq("hostel_id", row.id),
