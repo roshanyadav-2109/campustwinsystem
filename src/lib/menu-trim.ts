@@ -48,7 +48,7 @@ function opsHidden(session: Session): string[] {
 
 export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTrim> {
   const ops = [...opsHidden(session), ...(await linkdHidden(session, supabase as never))];
-  // the institution overview (LINK-E): management and the head only, never a deputy
+  // the institution overview (LINK-E): management and the head only (not someone holding only a deputy head position)
   if (!seesOverview(session)) ops.push("/dashboard/overview");
   if (!session.school.higherEd) return ops.length ? { hide: ops } : {};
   const role = session.navRole;

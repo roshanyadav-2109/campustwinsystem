@@ -78,7 +78,9 @@ export function viewOf(section: OverviewSection, d: D): SectionView {
         { label: "Surplus this financial year", value: inr(netY), sub: `Income ${inr(d.income_ytd)}, expense ${inr(d.expense_ytd)}` },
         { label: "Drafts waiting for approval", value: num(d.drafts), sub: n(d.linked_drafts) ? `${num(d.linked_drafts)} from linked products` : undefined },
       ];
-      if (r) {
+      if (r && !Number(r.campuses)) {
+        figures.push({ label: "Fee postings, last 30 days", value: "Not compared", sub: "No campus posts its fees to these books yet" });
+      } else if (r) {
         const off = Number(r.days_off) > 0 || Number(r.unsent) > 0;
         figures.push({ label: "Fee postings, last 30 days", value: off ? `${num(r.days_off)} days differ` : "Match",
           sub: off ? `Difference ${inr(r.difference)}, ${num(r.unsent)} not yet sent` : `CampusTwin fees and Finance books agree${Number(r.waiting) ? `, ${num(r.waiting)} waiting for approval` : ""}`,
@@ -101,14 +103,15 @@ export function viewOf(section: OverviewSection, d: D): SectionView {
       return {
         figures: [
           ...(Number(h.beds) > 0 ? [{ label: "Hostel occupancy", value: `${occ}%`, sub: `${num(h.occupied)} of ${num(h.beds)} beds in ${num(h.hostels)} hostels` }] : []),
-          { label: `Mess bills, ${month(d.mess?.month)}`, value: inr(d.mess?.amount), sub: `${num(d.mess?.bills)} bills, last month ${inr(d.mess?.last_month_amount)}` },
-          { label: "Transport riders", value: num(d.transport?.riders), sub: `${num(d.transport?.routes)} routes` },
+          ...(Number(d.mess?.bills) + Number(d.mess?.last_month_bills) > 0
+            ? [{ label: `Mess bills, ${month(d.mess?.month)}`, value: inr(d.mess?.amount), sub: `${num(d.mess?.bills)} bills, last month ${inr(d.mess?.last_month_amount)}` }] : []),
+          ...(Number(d.transport?.riders) > 0 ? [{ label: "Transport riders", value: num(d.transport?.riders), sub: `${num(d.transport?.routes)} routes` }] : []),
           { label: "Open maintenance requests", value: num(d.maintenance?.open),
             ...(Number(d.maintenance?.overdue) > 0 ? { tone: "warn" as Tone, status: `${num(d.maintenance.overdue)} past due` } : {}) },
           { label: "Open work orders", value: num(d.work_orders?.open),
             ...(Number(d.work_orders?.overdue) > 0 ? { tone: "warn" as Tone, status: `${num(d.work_orders.overdue)} overdue` } : {}) },
-          { label: "Stock below reorder level", value: num(d.stock?.below_reorder), sub: `of ${num(d.stock?.items)} items`,
-            ...(Number(d.stock?.below_reorder) > 0 ? { tone: "warn" as Tone, status: "Reorder" } : {}) },
+          ...(Number(d.stock?.items) > 0 ? [{ label: "Stock below reorder level", value: num(d.stock?.below_reorder), sub: `of ${num(d.stock?.items)} items`,
+            ...(Number(d.stock?.below_reorder) > 0 ? { tone: "warn" as Tone, status: "Reorder" } : {}) }] : []),
         ],
       };
     }
@@ -126,12 +129,13 @@ export function viewOf(section: OverviewSection, d: D): SectionView {
       const s = (x: D | undefined, b: number) => x && Number(x.batch) === b ? x : undefined;
       const now = s(cur, Number(d.batch)) ?? null;
       const last = s(now ? prev : cur, Number(d.batch) - 1) ?? null;
-      const fig = (x: D | null, b: number): Figure[] => [
+      const fig = (x: D | null, b: number): Figure[] => !x || !Number(x.students) ? [] : [
         { label: `Placed, batch ${b}`, value: x ? pct(x.placement_pct) : "No students", sub: x ? `${num(x.placed)} of ${num(x.students)} students` : undefined },
         { label: `Offers, batch ${b}`, value: x ? num(x.offers) : "None", sub: x ? `${num(x.accepted)} accepted` : undefined },
         { label: `Median CTC, batch ${b}`, value: x && x.median_ctc != null ? lakhs(x.median_ctc) : "Not yet", sub: x && x.salaries ? `${num(x.salaries)} verified salaries` : undefined },
       ];
-      return { figures: [...fig(now, Number(d.batch)), ...fig(last, Number(d.batch) - 1)] };
+      const figures = [...fig(now, Number(d.batch)), ...fig(last, Number(d.batch) - 1)];
+      return { figures: figures.length ? figures : [{ label: "Placement", value: "No students yet", sub: `Batches ${Number(d.batch) - 1} and ${d.batch}` }] };
     }
     case "alumni":
       return {

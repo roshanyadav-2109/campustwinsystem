@@ -9,14 +9,15 @@ import type { OverviewSection } from "@/lib/overview-format";
 const TTL = 120_000;
 const kept = new Map<string, { at: number; value: unknown }>();
 
-/** Management (owner, chairman, chancellor) and the head (VC, principal, director), as app.is_management() or app.is_head(). */
+/** Management (owner, chairman, chancellor) and the head (VC, principal, director), as app.is_management() or app.is_head():
+ * a staff record with the principal role counts as head; someone who holds only a deputy head position does not. */
 export function seesOverview(s: Session | null | undefined): boolean {
   return !!s && s.role === "staff" && (s.staffRole === "management" || s.isHead);
 }
 
 function keyOf(s: Session, section: string) {
   const wide = s.accessTypes.includes("governing") || s.accessTypes.includes("head") || s.isUniversityAdmin;
-  return `${s.schoolId}:${wide ? "u" : "c"}:${section}`;
+  return `${s.userId}:${s.schoolId}:${wide ? "u" : "c"}:${section}`;
 }
 
 async function load<T>(s: Session, section: string): Promise<T | null> {

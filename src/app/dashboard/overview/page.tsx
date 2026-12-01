@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { getSession } from "@/lib/session";
+import { guardTab } from "@/lib/access";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { overviewSection, overviewSections, seesOverview } from "@/lib/data/institution-overview";
@@ -15,6 +16,8 @@ export const metadata = { title: "Institution overview" };
 const FIN_HOST = `https://finance.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
 
 export default async function InstitutionOverviewPage() {
+  const denied = await guardTab("/dashboard/overview");
+  if (denied) return denied;
   const session = await getSession();
   if (!session || !seesOverview(session)) {
     return <EmptyState art="no-results" title="You don't have access to this page" hint="The institution overview is for management and the head of the institution." />;
