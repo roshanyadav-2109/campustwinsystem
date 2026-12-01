@@ -1,29 +1,20 @@
 import { requireAdmin } from "@/lib/context";
-import { agentMap } from "@/lib/agents";
-import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
+import { Section, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { coreService } from "@/lib/auth/service";
-import { PersonAccess } from "@/components/person-access";
-import { saveSettings, addCategory, toggleCategory, addTeamMember, removeTeamMember } from "../actions";
+import { saveSettings, addCategory, toggleCategory } from "../actions";
 
 export const metadata = { title: "Settings" };
 const P = [["urgent", "Urgent"], ["high", "High"], ["normal", "Normal"], ["low", "Low"]] as const;
 
 export default async function Settings() {
-  const { db, org, userId } = await requireAdmin();
-  const [{ data: s }, { data: cats }, { data: team }, agents] = await Promise.all([
+  const { db, org } = await requireAdmin();
+  const [{ data: s }, { data: cats }] = await Promise.all([
     db.from("settings").select("*").eq("org_id", org.id).single(),
     db.from("category").select("id, name, active").eq("org_id", org.id).order("name"),
-    db.from("team").select("user_id, role").eq("org_id", org.id).order("added_at"),
-    agentMap(db, org.id),
   ]);
   if (!s) return null;
-  const { data: st } = await coreService().rpc("app_person_state", { p_users: (team ?? []).map((t) => t.user_id) });
-  const state = new Map(((st ?? []) as { user_id: string; has_password: boolean; totp: number; passkeys: number; via_provider: boolean }[]).map((x) => [x.user_id, x]));
-  const email = new Map(agents.list.map((a) => [a.id, a.email]));
   return (
     <div>
-      <PageHeader title="Settings" sub={org.name} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Section title="Help page and deadlines">
           <ActionForm action={saveSettings} className="space-y-4">
@@ -62,27 +53,6 @@ export default async function Settings() {
               <label htmlFor="cat-name" className="sr-only">New subject</label>
               <input id="cat-name" name="name" required maxLength={80} placeholder="e.g. Hostel" className={inputCls} />
               <Submit className={btnGhost} pending="Adding">Add</Submit>
-            </ActionForm>
-          </Section>
-          <Section title="Agents" desc="Organisation owners and admins are desk admins automatically" flush>
-            {team?.length ? (
-              <ul className="divide-y divide-cx-line">
-                {team.map((t) => (
-                  <li key={t.user_id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[14px]">
-                    <span><span className="text-cx-text">{email.get(t.user_id) ?? "Unknown login"}</span><span className="block text-[12.5px] text-cx-muted">{t.role === "admin" ? "Desk admin" : "Agent"}</span>
-                      {t.user_id !== userId && state.get(t.user_id) && <PersonAccess userId={t.user_id} hasPassword={state.get(t.user_id)!.has_password} steps={state.get(t.user_id)!.totp + state.get(t.user_id)!.passkeys} viaProvider={state.get(t.user_id)!.via_provider} />}</span>
-                    {t.user_id !== userId && <ActionForm action={removeTeamMember}><input type="hidden" name="user_id" value={t.user_id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
-                  </li>
-                ))}
-              </ul>
-            ) : <Empty>No agents yet.</Empty>}
-            <ActionForm action={addTeamMember} reset className="space-y-2 border-t border-cx-line p-5">
-              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px]">
-                <div><label htmlFor="team-email" className="sr-only">Email</label><input id="team-email" name="email" type="email" required placeholder="helpdesk@example.edu" className={inputCls} /></div>
-                <div><label htmlFor="team-role" className="sr-only">Role</label><select id="team-role" name="role" defaultValue="agent" className={inputCls}><option value="agent">Agent</option><option value="admin">Desk admin</option></select></div>
-              </div>
-              <p className="text-[12px] text-cx-faint">Agents answer and resolve requests. Admins also change these settings. They sign in with Google or Microsoft using this email, or you make a set-password link for them here.</p>
-              <Submit className={btnGhost} pending="Adding">Add agent</Submit>
             </ActionForm>
           </Section>
         </div>

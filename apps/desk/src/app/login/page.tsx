@@ -1,4 +1,7 @@
+import Link from "next/link";
 import { LoginForm } from "./login-form";
+import { DemoButtons } from "./demo-buttons";
+import { demoOn } from "@/lib/demo";
 
 export const metadata = { title: "Sign in" };
 
@@ -11,7 +14,7 @@ const ERRORS: Record<string, string> = {
   microsoft_expired: "That Microsoft sign-in took too long. Please try again.",
   microsoft_unverified: "Microsoft could not confirm that email address belongs to you. Use the work or school account on that address, or another way to sign in.",
   microsoft_not_registered: "This Microsoft account is not linked to any organisation yet. Ask your administrator to add your email.",
-  google_not_registered: "This Google account is not linked to any organisation yet. Ask your help desk admin to add your email.",
+  google_not_registered: "This Google account is not linked to any organisation yet. Ask your desk administrator to add your email.",
 };
 
 // Google sign-in goes through the shared sign-in service, which signs people in
@@ -70,6 +73,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <LoginForm next={next} />
           </div>
           <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">Signed in to another Eternity product on this browser? You are signed in here too.</p>
+          <p className="mt-2 text-[12.5px] leading-5 text-cx-muted">New here? <Link href="/signup" className="font-medium text-cx-link hover:underline">Start a free 14-day trial</Link>.</p>
+          {demoOn() && <DemoButtons />}
         </div>
       </main>
     </div>

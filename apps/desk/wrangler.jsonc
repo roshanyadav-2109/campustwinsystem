@@ -13,5 +13,10 @@
     "binding": "ASSETS",
     "directory": ".open-next/assets"
   },
+  // Worker secrets and variables (set with `wrangler secret put`, never in this file): NEXT_PUBLIC_SUPABASE_URL,
+  // NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, GOOGLE_SIGNIN / MICROSOFT_SIGNIN (+ their client ids and secrets),
+  // DESK_DEMO_PASSWORD (demo buttons on the sign-in page), R2_ACCOUNT_ID, DESK_R2_BUCKET (eternity-desk-private),
+  // DESK_R2_ACCESS_KEY_ID, DESK_R2_SECRET_ACCESS_KEY (private attachments, S3 API like HR), DESK_MAIL_HMAC (inbound mail hook).
+  // No cron trigger: the SLA sweeper, the statutory sweeper and the nightly demo rebuild run in the database (pg_cron).
   "observability": { "enabled": true }
 }
