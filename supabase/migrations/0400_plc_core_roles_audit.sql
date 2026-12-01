@@ -114,10 +114,16 @@ create table if not exists plc.role_grant (
 create index if not exists plc_role_grant_user on plc.role_grant (user_id);
 
 -- STUBS (B and E replace the bodies; keep the signatures).
-create or replace function plc.my_student(p_org uuid) returns bigint
-language sql stable security definer set search_path = '' as $$ select null::bigint $$;
-create or replace function plc.my_recruiter(p_org uuid) returns bigint
-language sql stable security definer set search_path = '' as $$ select null::bigint $$;
+-- Made only when missing, so running this file again never replaces B's or E's real bodies.
+do $s$
+begin
+  if to_regprocedure('plc.my_student(uuid)') is null then
+    execute $f$create function plc.my_student(p_org uuid) returns bigint language sql stable security definer set search_path = '' as $b$ select null::bigint $b$$f$;
+  end if;
+  if to_regprocedure('plc.my_recruiter(uuid)') is null then
+    execute $f$create function plc.my_recruiter(p_org uuid) returns bigint language sql stable security definer set search_path = '' as $b$ select null::bigint $b$$f$;
+  end if;
+end $s$;
 
 create or replace function plc.has_role(p_org uuid, p_role text) returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -483,16 +489,18 @@ begin
 end $$;
 
 -- ============================================================ 5. contract stubs (package E replaces both bodies)
-create or replace function plc.notify(p_org uuid, p_user uuid, p_kind text, p_ref text default null) returns void
-language plpgsql security definer set search_path = '' as $$
+-- Made only when missing, so running this file again never replaces E's real bodies.
+do $s$
 begin
-  return;
-end $$;
-create or replace function plc.notify_office(p_org uuid, p_kind text, p_ref text default null) returns void
-language plpgsql security definer set search_path = '' as $$
-begin
-  return;
-end $$;
+  if to_regprocedure('plc.notify(uuid,uuid,text,text)') is null then
+    execute $f$create function plc.notify(p_org uuid, p_user uuid, p_kind text, p_ref text default null) returns void
+      language plpgsql security definer set search_path = '' as $b$ begin return; end $b$$f$;
+  end if;
+  if to_regprocedure('plc.notify_office(uuid,text,text)') is null then
+    execute $f$create function plc.notify_office(p_org uuid, p_kind text, p_ref text default null) returns void
+      language plpgsql security definer set search_path = '' as $b$ begin return; end $b$$f$;
+  end if;
+end $s$;
 
 -- ============================================================ 6. read-only after the plan (write guard)
 create or replace function plc.guard_writable() returns trigger
