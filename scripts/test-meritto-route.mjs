@@ -1,0 +1,30 @@
+// Node test of the Meritto endpoint logic (src/lib/meritto.ts): size limit, JSON checks, replies. Run: node --experimental-strip-types scripts/test-meritto-route.mjs
+import { handleMeritto } from "../src/lib/meritto.ts";
+import assert from "node:assert/strict";
+const TOKEN = "mt_" + "a".repeat(48);
+const calls = [];
+const rpc = (reply) => async (t, h, b) => { calls.push({ t, h, b }); return reply; };
+const body = (o) => () => Promise.resolve(typeof o === "string" ? o : JSON.stringify(o));
+const sample = { event: "Token Fees", status: "Admission Confirmed", lead_id: "L1", name: "Asha" };
+
+let r = await handleMeritto("bad", {}, 10, body(sample), rpc({ data: {}, error: null }));
+assert.equal(r.status, 401); assert.equal(calls.length, 0, "bad token must not reach the database");
+r = await handleMeritto(TOKEN, {}, 70000, body(sample), rpc({ data: {}, error: null }));
+assert.equal(r.status, 413); assert.equal(calls.length, 0);
+r = await handleMeritto(TOKEN, {}, 0, body("x".repeat(70000)), rpc({ data: {}, error: null }));
+assert.equal(r.status, 413);
+r = await handleMeritto(TOKEN, {}, 5, body("{nope"), rpc({ data: {}, error: null }));
+assert.equal(r.status, 400);
+r = await handleMeritto(TOKEN, {}, 5, body("null"), rpc({ data: {}, error: null }));
+assert.equal(r.status, 400);
+r = await handleMeritto(TOKEN, { "x-key": "s" }, 50, body(sample), rpc({ data: { code: "ok", imported: 1, updated: 0, ignored: 0, rejected: 0 }, error: null }));
+assert.equal(r.status, 200); assert.equal(r.body.status, "success"); assert.equal(calls.length, 1); assert.equal(calls[0].h["x-key"], "s"); assert.equal(calls[0].b.lead_id, "L1");
+r = await handleMeritto(TOKEN, {}, 50, body({ ...sample, status: "Interested" }), rpc({ data: { code: "ok", imported: 0, updated: 0, ignored: 1, rejected: 0 }, error: null }));
+assert.equal(r.status, 200); assert.equal(r.body.status, "success"); assert.equal(r.body.ignored, 1);
+r = await handleMeritto(TOKEN, {}, 50, body(sample), rpc({ data: { code: "unauthorized" }, error: null }));
+assert.equal(r.status, 401);
+r = await handleMeritto(TOKEN, {}, 50, body(sample), rpc({ data: null, error: { message: "db down" } }));
+assert.equal(r.status, 500); assert.ok(!JSON.stringify(r.body).includes("db down"));
+r = await handleMeritto(TOKEN, {}, 50, body([sample, sample]), rpc({ data: { code: "ok", imported: 2 }, error: null }));
+assert.equal(r.status, 200);
+console.log("meritto route logic OK");

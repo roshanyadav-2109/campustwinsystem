@@ -183,6 +183,7 @@ export function AdmissionsBoard({
           action={
             <span className="flex items-center gap-3 text-[13px] text-ink-900 tabular">
               <a href="/dashboard/admissions/selection" className="font-medium text-[#0F6CBD] hover:underline">Seats, tests and merit list</a>
+              <a href="/dashboard/admissions/meritto" className="font-medium text-[#0F6CBD] hover:underline">From Meritto</a>
               {filtered ? `${rows.length} of ${total}` : `${total} ${total === 1 ? "enquiry" : "enquiries"}`}
             </span>
           }

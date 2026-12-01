@@ -122,6 +122,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/settings/student-menu", labelKey: "settings.studentMenu", roles: ["office", "principal"], group: "settings", menu: false, editions: ["school"], types: ["erp_coordinator"] },
   { href: "/dashboard/settings/sign-in", labelKey: "settings.signIn", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
   { href: "/dashboard/settings/talk", labelKey: "settings.talk", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"] },
+  { href: "/dashboard/settings/meritto", labelKey: "settings.meritto", roles: ["office", "principal"], module: "admissions", group: "settings", menu: false, types: ["erp_coordinator"] },
+  { href: "/dashboard/admissions/meritto", labelKey: "settings.meritto", roles: ["office", "principal"], module: "admissions", group: "students", menu: false, types: ["erp_coordinator"] },
   { href: "/dashboard/settings/admin", labelKey: "settings.admin", roles: ["office", "principal"], group: "settings", menu: false },
   { href: "/dashboard/settings/access-log", labelKey: "settings.accessLog", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },
   { href: "/dashboard/settings/support", labelKey: "settings.support", roles: ["office", "principal"], group: "settings", menu: false, types: ["erp_coordinator"] },

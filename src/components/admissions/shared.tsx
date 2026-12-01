@@ -5,7 +5,7 @@
 export const STATUSES = ["new", "contacted", "visit_scheduled", "applied", "offered", "accepted", "waitlisted", "declined", "admitted", "not_interested"] as const;
 export type EnquiryStatus = (typeof STATUSES)[number];
 
-export const SOURCES = ["walk_in", "phone", "online", "referral", "other"] as const;
+export const SOURCES = ["walk_in", "phone", "online", "referral", "other", "meritto"] as const;
 export type EnquirySource = (typeof SOURCES)[number];
 
 export const STATUS_LABEL: Record<EnquiryStatus, string> = {
@@ -27,6 +27,7 @@ export const SOURCE_LABEL: Record<EnquirySource, string> = {
   online: "Online form",
   referral: "Referral",
   other: "Other",
+  meritto: "Meritto",
 };
 
 // Statuses that no longer need a follow-up.

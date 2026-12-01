@@ -15,7 +15,7 @@ const GROUP_OF: Record<string, string> = {
   exams: "Academics", "exam-areas": "Academics", "attendance-rules": "Academics", evaluation: "Academics", "student-menu": "Academics",
   teachers: "People and access", access: "People and access", "sign-in": "People and access", "access-log": "People and access",
   admin: "People and access", support: "People and access", fees: "Money", payments: "Money", transport: "Institution",
-  messages: "Integrations", files: "Integrations", talk: "Integrations",
+  messages: "Integrations", meritto: "Integrations", files: "Integrations", talk: "Integrations",
 };
 export function settingsGroup(href: string): string {
   const key = href.replace("/dashboard/settings/", "").split("/")[0];

@@ -566,6 +566,7 @@ const en = {
     studentMenu: "Student menu",
     signIn: "Sign-in",
     accessLog: "Access log",
+    meritto: "Meritto",
     support: "Support access",
     talk: "TALK",
     examAreas: "Exam areas",
