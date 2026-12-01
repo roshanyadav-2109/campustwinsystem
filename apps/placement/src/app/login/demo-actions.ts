@@ -24,5 +24,10 @@ export async function demoSignIn(_: ActionResult, form: FormData): Promise<Actio
   const { data: site } = await desk.from("demo_site" as never).select("org_id").maybeSingle();
   const orgId = (site as { org_id?: string } | null)?.org_id;
   if (orgId) (await cookies()).set(ORG_COOKIE, orgId, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 24 * 365 });
+  // the invited recruiter opens the invitation the demo keeps for them
+  if (email.startsWith("pending@")) {
+    const { data: token } = await desk.rpc("demo_pending_token" as never);
+    if (typeof token === "string" && token) return { go: `/join/${token}` };
+  }
   return { go: "/home" };
 }

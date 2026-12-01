@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCtx } from "@/lib/context";
 import { NAV } from "@/lib/nav";
 import { PageHeader, Section } from "@/components/ui";
+import { StudentDashboard } from "@/components/student-dashboard";
 
 export const metadata = { title: "Home" };
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export default async function Home() {
           Start with <Link href="/office/settings" className="font-medium text-cx-link hover:underline">Settings</Link>: your campuses and departments, then add your team.
         </p>
       )}
+      {ctx.isStudent && <StudentDashboard ctx={ctx} />}
       <Section title="Open" flush>
         {links.length ? (
           <ul className="divide-y divide-cx-line">

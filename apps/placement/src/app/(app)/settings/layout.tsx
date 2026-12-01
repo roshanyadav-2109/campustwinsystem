@@ -1,0 +1,22 @@
+import { requireHead } from "@/lib/context";
+import { PageHeader } from "@/components/ui";
+import { Tabs } from "@/components/tabs";
+
+// Settings shell for the foundation pages (team and roles, billing, access log, audit trail). Institution details
+// live at /office/settings; other packages' settings pages put their own line in the sidebar from their nav-<pkg>.ts.
+export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
+  const ctx = await requireHead();
+  return (
+    <div>
+      <PageHeader title="Settings" sub={ctx.org.name} />
+      <Tabs items={[
+        { href: "/office/settings", label: "Institution" },
+        { href: "/settings/team", label: "Team and roles" },
+        { href: "/settings/billing", label: "Billing" },
+        { href: "/settings/access-log", label: "Access log" },
+        { href: "/settings/audit", label: "Audit trail" },
+      ]} />
+      {children}
+    </div>
+  );
+}

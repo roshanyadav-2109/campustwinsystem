@@ -1,12 +1,19 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
+import { heldClaim, heldJoin } from "@/lib/gate";
 import { btnGhost } from "@/components/ui";
 
 export const metadata = { title: "No access" };
+export const dynamic = "force-dynamic";
 
 export default async function NoAccess() {
   const db = await createClient();
   const { data } = await db.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? null;
+  // a student half-way through claiming their record goes back to finish it
+  if (data?.claims?.sub && (await heldClaim())) redirect("/claim");
+  const join = data?.claims?.sub ? await heldJoin() : null;
+  if (join) redirect(`/join/${join}`);
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-12 items-center bg-cx-bar px-4 text-white">
