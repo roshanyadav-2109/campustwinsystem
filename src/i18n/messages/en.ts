@@ -65,6 +65,7 @@ const en = {
     facilities: "Facilities",
     requests: "Requests",
     myRequests: "My requests",
+    institutionOverview: "Institution overview",
     inventory: "Inventory",
     frontDesk: "Front desk",
     discipline: "Discipline",
