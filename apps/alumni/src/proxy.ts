@@ -9,7 +9,7 @@ import { DEVICE_COOKIE, DEVICE_OK_COOKIE, KEY_RE, NAME_PATH, newDeviceKey, devic
 //   /join (self-registration), /e (public event page and guest registration), /give (public campaign page), /v (ID card check),
 //   /api/pay (payment webhooks: HMAC per institution), /api/v1 (open API: API key), /api/sweep and /api/outbox (shared secret),
 //   /api/public and /api/ics (public pages and calendar files). Add a path here only with its own check.
-const PUBLIC = ["/login", "/auth", "/set-password", "/signup", "/join", "/e", "/give", "/v", "/api/pay", "/api/v1", "/api/sweep", "/api/outbox", "/api/public", "/api/ics"];
+const PUBLIC = ["/login", "/auth", "/set-password", "/signup", "/join", "/e", "/give", "/v", "/c", "/api/pay", "/api/v1", "/api/sweep", "/api/outbox", "/api/public", "/api/ics"];
 // Signed in with a password but the second step is still owed: only these pages open.
 const SECOND_STEP = ["/verify-2step", "/setup-2step"];
 // Alumni (members) are registered as devices too, but only the alumni office must name its computers.
