@@ -73,7 +73,7 @@ export function ConductorConsole({ ctx, labels }: { ctx: CrewContext; labels: Re
       while (queue.current.length > 0) {
         const batch = queue.current.slice(0, 200);
         const { error } = await supabase
-          .from("trip_ping")
+          .schema("ops").from("trip_ping")
           .insert(batch.map((p) => ({ ...p, trip_id: tripId })));
         if (error) {
           // 42501 = the policy refused it. can_log_trip only refuses a trip that
@@ -117,7 +117,7 @@ export function ConductorConsole({ ctx, labels }: { ctx: CrewContext; labels: Re
     const pull = async () => {
       if (document.hidden) return;
       const { data } = await supabase
-        .from("trip_stop_event").select("route_stop_id")
+        .schema("ops").from("trip_stop_event").select("route_stop_id")
         .eq("trip_id", tripId).eq("event", "arrived");
       if (alive && data) setArrived(data.map((e) => e.route_stop_id));
     };
@@ -176,7 +176,7 @@ export function ConductorConsole({ ctx, labels }: { ctx: CrewContext; labels: Re
   async function startTrip() {
     setBusy(true); setErr(null);
     const { data, error } = await supabase
-      .from("trip")
+      .schema("ops").from("trip")
       .insert({ bus_assignment_id: ctx.assignmentId, shift })
       .select("id")
       .single();
@@ -188,13 +188,13 @@ export function ConductorConsole({ ctx, labels }: { ctx: CrewContext; labels: Re
       // trip already exists. Adopt it whatever state it is in: already running (a
       // double tap), or ended by mistake and now being resumed.
       const { data: existing } = await supabase
-        .from("trip").select("id, status")
+        .schema("ops").from("trip").select("id, status")
         .eq("bus_assignment_id", ctx.assignmentId).eq("shift", shift)
         .order("started_at", { ascending: false }).limit(1).maybeSingle();
       if (existing) {
         if (existing.status !== "running") {
           const { error: reopen } = await supabase
-            .from("trip").update({ status: "running", ended_at: null }).eq("id", existing.id);
+            .schema("ops").from("trip").update({ status: "running", ended_at: null }).eq("id", existing.id);
           if (reopen) { setErr(reopen.message); return; }
         }
         setTripId(existing.id);
@@ -220,7 +220,7 @@ export function ConductorConsole({ ctx, labels }: { ctx: CrewContext; labels: Re
       setErr(labels.endBlocked);
       return;
     }
-    const { error } = await supabase.from("trip").update({ status: "completed", ended_at: new Date().toISOString() }).eq("id", tripId);
+    const { error } = await supabase.schema("ops").from("trip").update({ status: "completed", ended_at: new Date().toISOString() }).eq("id", tripId);
     setBusy(false);
     if (error) { setErr(error.message); return; }
     setTripId(null); setArrived([]); setQueued(0); setLastSent(null); setStartedAt(null);
@@ -231,7 +231,7 @@ export function ConductorConsole({ ctx, labels }: { ctx: CrewContext; labels: Re
     if (!tripId) return;
     const had = arrived.includes(stopId);
     setArrived((a) => (a.includes(stopId) ? a : [...a, stopId]));
-    const { error } = await supabase.from("trip_stop_event")
+    const { error } = await supabase.schema("ops").from("trip_stop_event")
       .insert({ trip_id: tripId, route_stop_id: stopId, event: "arrived", is_manual: true });
     // A duplicate means the geofence already recorded this arrival — success.
     if (error && !error.message.toLowerCase().includes("duplicate")) {

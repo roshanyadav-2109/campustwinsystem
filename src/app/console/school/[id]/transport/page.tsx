@@ -17,10 +17,10 @@ export default async function TransportZone({ params }: { params: Promise<{ id: 
   const on = !!modulesOf(s.modules).transport;
 
   const [{ data: buses }, { data: routes }, { data: rides }, { data: assignments }] = await Promise.all([
-    admin.from("bus").select("id, code, registration_no").eq("school_id", s.id).order("code"),
-    admin.from("route").select("id, code, name, is_active").eq("school_id", s.id).order("code"),
-    admin.from("student_transport").select("route_id").eq("school_id", s.id).eq("is_active", true).limit(5000),
-    admin.from("bus_assignment").select("bus_id, route:route_id(code), driver:driver_staff_id(full_name)").eq("school_id", s.id),
+    admin.schema("ops").from("bus").select("id, code, registration_no").eq("school_id", s.id).order("code"),
+    admin.schema("ops").from("route").select("id, code, name, is_active").eq("school_id", s.id).order("code"),
+    admin.schema("ops").from("student_transport").select("route_id").eq("school_id", s.id).eq("is_active", true).limit(5000),
+    admin.from("bus_assignment").select("bus_id, route:route!route_id(code), driver:driver_staff_id(full_name)").eq("school_id", s.id),
   ]);
 
   const perRoute = new Map<number, number>();

@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL } from "@/lib/supabase/config";
-import type { Database } from "@/lib/database.types";
+import type { DatabaseWithAreas as Database } from "@/lib/database.areas";
 import { rawFetch } from "@/lib/supabase/raw-fetch";
 
 // Server-only client with the service-role key: it skips row security, so it is

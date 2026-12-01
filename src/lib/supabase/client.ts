@@ -2,7 +2,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/config";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
-import type { Database } from "@/lib/database.types";
+import type { DatabaseWithAreas as Database } from "@/lib/database.areas";
 import { institutionHeaders } from "@/lib/host-slug";
 
 // Browser Supabase client. Uses the public anon key; RLS is the security

@@ -25,7 +25,7 @@ export default async function RidersPage({ searchParams }: { searchParams: SP })
   const writeR = !!r && t.writeGroups.some((g) => g.id === r.ops_unit_id);
   const [{ data: rows, error }, { data: stops }, { data: found }] = await Promise.all([
     t.ldb.rpc("ops_transport_riders", { p_route: route, p_q: q || null, p_limit: PAGE, p_offset: page * PAGE }),
-    r ? t.ldb.from("route_stop").select("id, seq, name").eq("route_id", r.id).order("seq") : Promise.resolve({ data: [] }),
+    r ? t.ldb.schema("ops").from("route_stop").select("id, seq, name").eq("route_id", r.id).order("seq") : Promise.resolve({ data: [] }),
     writeR && find.length >= 2 ? t.ldb.rpc("ops_transport_student_search", { p_q: find }) : Promise.resolve({ data: [] }),
   ]);
   const list = (rows ?? []) as any[];

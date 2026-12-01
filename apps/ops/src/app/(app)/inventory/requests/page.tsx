@@ -22,7 +22,7 @@ export default async function Requests({ searchParams }: { searchParams: Promise
   let rq = s.ldb.from("inventory_purchase_request").select("id, item_id, item_name, qty, unit, est_cost, needed_by, reason, vendor, status, decision_note, received_qty, created_at, requested_by, req:requested_by(full_name), dec:decided_by(full_name)")
     .eq("store_unit_id", s.store.id).order("created_at", { ascending: false }).limit(200);
   if (sp.all !== "1") rq = rq.in("status", ["requested", "approved", "ordered"]);
-  const [reqs, items] = await Promise.all([rq, s.ldb.from("inventory_item").select("id, name, unit, reorder_qty").eq("store_unit_id", s.store.id).eq("active", true).order("name").limit(2000)]);
+  const [reqs, items] = await Promise.all([rq, s.ldb.schema("ops").from("inventory_item").select("id, name, unit, reorder_qty").eq("store_unit_id", s.store.id).eq("active", true).order("name").limit(2000)]);
   const rows = (reqs.data ?? []) as any[];
   const list = (items.data ?? []) as any[];
   const pre = list.find((i) => String(i.id) === sp.item);

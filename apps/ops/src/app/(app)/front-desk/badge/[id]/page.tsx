@@ -14,7 +14,7 @@ export default async function Badge({ params }: { params: Promise<{ id: string }
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const ctx = await getOpsCtx();
-  const { data } = await loose(ctx.db).from("visitor").select("id, name, purpose, meeting, badge_no, vehicle, in_at, out_at").eq("id", id).maybeSingle();
+  const { data } = await loose(ctx.db).schema("ops").from("visitor").select("id, name, purpose, meeting, badge_no, vehicle, in_at, out_at").eq("id", id).maybeSingle();
   const v = data as { id: number; name: string; purpose: string | null; meeting: string | null; badge_no: string | null; vehicle: string | null; in_at: string; out_at: string | null } | null;
   if (!v) notFound();
   const day = new Date(v.in_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });

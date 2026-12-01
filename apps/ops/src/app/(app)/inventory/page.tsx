@@ -14,7 +14,7 @@ export default async function StoresHome({ searchParams }: { searchParams: Promi
   const [sum, low, moves] = await Promise.all([
     s.ldb.rpc("ops_inv_summary", { p_store: s.store.id }),
     s.ldb.rpc("ops_inv_reorder", { p_store: s.store.id }),
-    s.ldb.from("inventory_move").select("id, kind, qty, person, dept, note, at, item:item_id(name, unit), by:by_staff(full_name)").eq("store_unit_id", s.store.id).order("at", { ascending: false }).limit(15),
+    s.ldb.from("inventory_move").select("id, kind, qty, person, dept, note, at, item:inventory_item!item_id(name, unit), by:by_staff(full_name)").eq("store_unit_id", s.store.id).order("at", { ascending: false }).limit(15),
   ]);
   const k = (sum.data ?? {}) as Record<string, number>;
   const lows = (low.data ?? []) as any[];

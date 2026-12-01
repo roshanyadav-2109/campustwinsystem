@@ -38,7 +38,7 @@ const num = (v: unknown, fallback = 0) => {
 export async function getSettings(): Promise<LibrarySettings | null> {
   const db = await untyped();
   const { data, error } = await db
-    .from("library_setting")
+    .schema("ops").from("library_setting")
     .select("loan_days_student, loan_days_staff, max_books_student, max_books_staff, fine_per_day")
     .eq("id", 1)
     .maybeSingle();
@@ -71,7 +71,7 @@ export async function listBooks(opts: { q?: string; category?: string | null; pa
   const db = await untyped();
   const page = Math.max(0, Math.floor(opts.page ?? 0));
   const from = page * CATALOGUE_PAGE_SIZE;
-  let query = db.from("library_book_stock").select(STOCK_COLS, { count: "exact" });
+  let query = db.schema("ops").from("library_book_stock").select(STOCK_COLS, { count: "exact" });
   if (!opts.includeInactive) query = query.eq("is_active", true);
   if (opts.category) query = query.eq("category", opts.category);
   const term = likeTerm(opts.q ?? "");
@@ -100,7 +100,7 @@ export async function getCategories(): Promise<string[]> {
 // ---------------------------------------------------------------------------
 const LOAN_COLS =
   "id, book_id, student_id, staff_id, issued_on, due_on, returned_on, fine_amount, fine_paid, note, " +
-  "book:book_id(accession_no, title, author), student:student_id(full_name, admission_no), staff:staff_id(full_name)";
+  "book:library_book!book_id(accession_no, title, author), student:student_id(full_name, admission_no), staff:staff_id(full_name)";
 
 type RawLoan = {
   id: number;

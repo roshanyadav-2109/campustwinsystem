@@ -22,7 +22,7 @@ export async function saveFacility(_: ActionResult, f: FormData): Promise<Action
     floor: str(f, "floor").slice(0, 30) || null, capacity: cap ? Number(cap) : null, features: str(f, "features").slice(0, 500) || null,
     bookable: f.get("bookable") === "on", needs_approval: f.get("needs_approval") === "on", active: str(f, "active") !== "off",
   };
-  const q = id ? a.ldb.from("facility").update(row).eq("id", id) : a.ldb.from("facility").insert(row);
+  const q = id ? a.ldb.schema("ops").from("facility").update(row).eq("id", id) : a.ldb.schema("ops").from("facility").insert(row);
   const { error } = await q;
   if (error) return { error: /duplicate|unique/i.test(error.message ?? "") ? "A room with that name is already in the register." : dbError(error) };
   return id ? done("Saved.") : { ...done("Room added."), go: "/facilities" };

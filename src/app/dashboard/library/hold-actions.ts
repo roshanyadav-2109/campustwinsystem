@@ -26,6 +26,6 @@ export async function findBooks(q: string) {
   const supabase = await createClient();
   const term = q.trim().replace(/[%_,()]/g, " ").slice(0, 60);
   // the library's own stock figures (copies out to anyone), not just the student's own issues
-  const { data: books } = await supabase.from("library_book_stock" as never).select("id, title, author, copies_available").eq("is_active", true).or(`title.ilike.%${term}%,author.ilike.%${term}%`).order("title").limit(20);
+  const { data: books } = await supabase.schema("ops").from("library_book_stock" as never).select("id, title, author, copies_available").eq("is_active", true).or(`title.ilike.%${term}%,author.ilike.%${term}%`).order("title").limit(20);
   return ((books ?? []) as unknown as { id: number; title: string; author: string; copies_available: number }[]).map((b) => ({ id: b.id, title: b.title, author: b.author, free: Math.max(0, Number(b.copies_available)) }));
 }

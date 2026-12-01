@@ -4,7 +4,7 @@ import { cache } from "react";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/config";
 import { cookies, headers } from "next/headers";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
-import type { Database } from "@/lib/database.types";
+import type { DatabaseWithAreas as Database } from "@/lib/database.areas";
 import { institutionHeaders } from "@/lib/host-slug";
 import { rawFetch } from "@/lib/supabase/raw-fetch";
 import { DEVICE_COOKIE, SECOND_STEP_COOKIE, deviceHash, secondStepPending } from "@/lib/auth/two-step";

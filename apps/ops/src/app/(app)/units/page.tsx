@@ -14,8 +14,8 @@ export default async function Units({ searchParams }: { searchParams: Promise<{ 
   const ctx = await requireAdminOrHead();
   const sp = await searchParams;
   const [{ data }, { data: counts }] = await Promise.all([
-    loose(ctx.db).from("ops_unit").select("id, kind, name, code, parent_id, active, legacy_ref").order("name"),
-    loose(ctx.db).from("ops_unit_staff").select("unit_id"),
+    loose(ctx.db).schema("ops").from("ops_unit").select("id, kind, name, code, parent_id, active, legacy_ref").order("name"),
+    loose(ctx.db).schema("ops").from("ops_unit_staff").select("unit_id"),
   ]);
   const rows = ((data ?? []) as Row[]).filter((r) => sp.archived || r.active);
   const staffCount = new Map<number, number>();

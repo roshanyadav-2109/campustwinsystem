@@ -12,8 +12,8 @@ export default async function RoutesPage() {
   const f = await fleet(t);
   const ids = f.routes.map((r) => r.id);
   const [{ data: stops }, { data: riders }] = await Promise.all([
-    ids.length ? t.ldb.from("route_stop").select("route_id").in("route_id", ids) : Promise.resolve({ data: [] }),
-    ids.length && t.yearId ? t.ldb.from("student_transport").select("route_id").in("route_id", ids).eq("academic_year_id", t.yearId).eq("is_active", true) : Promise.resolve({ data: [] }),
+    ids.length ? t.ldb.schema("ops").from("route_stop").select("route_id").in("route_id", ids) : Promise.resolve({ data: [] }),
+    ids.length && t.yearId ? t.ldb.schema("ops").from("student_transport").select("route_id").in("route_id", ids).eq("academic_year_id", t.yearId).eq("is_active", true) : Promise.resolve({ data: [] }),
   ]);
   const count = (rows: any[] | null, id: number) => (rows ?? []).filter((x) => x.route_id === id).length;
 

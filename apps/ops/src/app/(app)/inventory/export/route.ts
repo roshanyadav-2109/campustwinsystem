@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const ldb = loose(ctx.db);
   let lines: string[];
   if (what === "items") {
-    const { data } = await ldb.from("inventory_item").select("name, code, category, unit, stock, min_stock, reorder_qty, active").eq("store_unit_id", store).order("name").limit(5000);
+    const { data } = await ldb.schema("ops").from("inventory_item").select("name, code, category, unit, stock, min_stock, reorder_qty, active").eq("store_unit_id", store).order("name").limit(5000);
     lines = [csvLine(["Item", "Code", "Category", "Unit", "In stock", "Minimum", "Usual order", "In use"]),
       ...((data ?? []) as any[]).map((r) => csvLine([r.name, r.code ?? "", r.category ?? "", r.unit, Number(r.stock), Number(r.min_stock), Number(r.reorder_qty), r.active ? "yes" : "no"]))];
   } else if (what === "consumption") {

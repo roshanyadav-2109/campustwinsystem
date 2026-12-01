@@ -24,10 +24,10 @@ export default async function Preventive({ searchParams }: { searchParams: Promi
   const headZones = ctx.readOnly ? [] : zones.filter((z) => z.myRole === "head");
   const db = loose(ctx.db);
   const [{ data }, staffRes, facRes, assetRes] = await Promise.all([
-    db.from("pm_schedule").select("id, unit_id, title, category, every_n, every_unit, next_due, lead_days, vendor, assignee_staff_id, asset_id, facility_id, active, last_generated_on, assignee:assignee_staff_id(full_name), asset:asset_id(code, name), facility:facility_id(name)").order("next_due").limit(1000),
+    db.from("pm_schedule").select("id, unit_id, title, category, every_n, every_unit, next_due, lead_days, vendor, assignee_staff_id, asset_id, facility_id, active, last_generated_on, assignee:assignee_staff_id(full_name), asset:asset!asset_id(code, name), facility:facility!facility_id(name)").order("next_due").limit(1000),
     headZones.length ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
-    headZones.length ? db.from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
-    headZones.length ? db.from("asset").select("id, code, name").not("status", "in", "(written_off,disposed,lost)").order("code").limit(3000) : Promise.resolve({ data: [] }),
+    headZones.length ? db.schema("ops").from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
+    headZones.length ? db.schema("ops").from("asset").select("id, code, name").not("status", "in", "(written_off,disposed,lost)").order("code").limit(3000) : Promise.resolve({ data: [] }),
   ]);
   const rows = (data ?? []) as Pm[];
   const edit = rows.find((r) => r.id === Number(sp.edit) && headZones.some((z) => z.id === r.unit_id));

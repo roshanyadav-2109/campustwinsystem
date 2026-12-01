@@ -24,7 +24,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
   const writable = ctx.readOnly ? [] : units.filter((u) => u.myRole !== "viewer");
   const today = todayIST();
   const db = loose(ctx.db);
-  let q = db.from("asset").select("id, unit_id, code, name, category, status, warranty_to, amc_to, amc_vendor, purchase_value, facility:facility_id(name), holder:assigned_staff_id(full_name)");
+  let q = db.from("asset").select("id, unit_id, code, name, category, status, warranty_to, amc_to, amc_vendor, purchase_value, facility:facility!facility_id(name), holder:assigned_staff_id(full_name)");
   const gone = "(written_off,disposed,lost)";
   if (show === "gone") q = q.in("status", ["written_off", "disposed", "lost"]); else q = q.not("status", "in", gone);
   if (show === "warranty") q = q.gte("warranty_to", today).lte("warranty_to", addDays(today, 60));
@@ -37,7 +37,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
   const [{ data }, { data: sum }, facRes, staffRes] = await Promise.all([
     q.order("code").limit(500),
     db.rpc("facilities_summary"),
-    adding ? db.from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
+    adding ? db.schema("ops").from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
     adding ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
   ]);
   const rows = (data ?? []) as Row[];

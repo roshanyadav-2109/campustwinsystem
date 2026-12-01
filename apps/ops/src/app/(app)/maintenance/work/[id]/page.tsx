@@ -11,7 +11,7 @@ import { catLabel, fmtWhen } from "@/lib/facilities/labels";
 
 export const metadata = { title: "Work order" };
 
-const WO_COLS = "id, title, status, priority, category, unit_id, request_id, pm_schedule_id, assignee_staff_id, vendor, due_at, started_at, finished_at, labour_cost, vendor_cost, notes, assignee:assignee_staff_id(full_name), facility:facility_id(name), asset:asset_id(id, code, name)";
+const WO_COLS = "id, title, status, priority, category, unit_id, request_id, pm_schedule_id, assignee_staff_id, vendor, due_at, started_at, finished_at, labour_cost, vendor_cost, notes, assignee:assignee_staff_id(full_name), facility:facility!facility_id(name), asset:asset!asset_id(id, code, name)";
 
 // A work order with no request (preventive or made by the desk). One that came from a request opens the request instead.
 export default async function WorkOrderPage({ params }: { params: Promise<{ id: string }> }) {
@@ -28,9 +28,9 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
   const canWork = !ctx.readOnly && (desk || wo.assignee_staff_id === ctx.staff.id);
   const live = wo.status !== "done" && wo.status !== "cancelled";
   const [{ data: parts }, itemsRes, { data: log }, staffRes] = await Promise.all([
-    db.from("work_order_part").select("id, qty, at, item:item_id(name, unit)").eq("work_order_id", id).order("at"),
+    db.schema("ops").from("work_order_part").select("id, qty, at, item:item_id(name, unit)").eq("work_order_id", id).order("at"),
     canWork ? db.rpc("opsg_draw_items", { p_for: null, p_wo: id }) : Promise.resolve({ data: [] }),
-    db.from("maintenance_log").select("at, action, note, by_name").eq("work_order_id", id).order("at"),
+    db.schema("ops").from("maintenance_log").select("at, action, note, by_name").eq("work_order_id", id).order("at"),
     desk && live ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
   ]);
   return (

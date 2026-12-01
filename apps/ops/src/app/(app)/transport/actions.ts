@@ -37,9 +37,9 @@ export async function saveRoute(_: ActionResult, f: FormData): Promise<ActionRes
   if (!group || !t.writeGroups.some((g) => g.id === group)) return { error: "Choose a route group you work in." };
   const row: Record<string, unknown> = { code: c, name, notes: clean(str(f, "notes"), 300) || null, ops_unit_id: group, is_active: str(f, "active") !== "off" };
   if (fee !== null) row.annual_fee = Math.round(fee * 100) / 100;
-  const { data: clash } = await t.ldb.from("route").select("id").eq("school_id", t.school.id).eq("code", c);
+  const { data: clash } = await t.ldb.schema("ops").from("route").select("id").eq("school_id", t.school.id).eq("code", c);
   if ((clash ?? []).some((r: any) => r.id !== id)) return { error: `Route ${c} already exists.` };
-  const res = id ? await t.ldb.from("route").update(row).eq("id", id).select("id") : await t.ldb.from("route").insert(row).select("id");
+  const res = id ? await t.ldb.schema("ops").from("route").update(row).eq("id", id).select("id") : await t.ldb.schema("ops").from("route").insert(row).select("id");
   if (res.error) return { error: dbError(res.error, "The route could not be saved.") };
   if (none(res.data)) return NO;
   if (!id) return { ok: "Route added.", go: `/transport/routes/${res.data[0].id}` };
@@ -66,15 +66,15 @@ export async function saveStop(_: ActionResult, f: FormData): Promise<ActionResu
   if (fence < 30 || fence > 1000) return { error: "The stop radius should be 30 to 1000 metres." };
   const row: Record<string, unknown> = { name, landmark: clean(str(f, "landmark"), 120) || null, lat, lng, sched_am: am || null, sched_pm: pm || null, geofence_m: fence };
   if (id) {
-    const { data, error } = await t.ldb.from("route_stop").update(row).eq("id", id).eq("route_id", routeId).select("id");
+    const { data, error } = await t.ldb.schema("ops").from("route_stop").update(row).eq("id", id).eq("route_id", routeId).select("id");
     if (error) return { error: dbError(error, "The stop could not be saved.") };
     if (none(data)) return NO;
     return ok("Stop saved.");
   }
-  const { data: last } = await t.ldb.from("route_stop").select("seq").eq("route_id", routeId).order("seq", { ascending: false }).limit(1);
+  const { data: last } = await t.ldb.schema("ops").from("route_stop").select("seq").eq("route_id", routeId).order("seq", { ascending: false }).limit(1);
   const seq = Number(last?.[0]?.seq ?? 0) + 1;
   if (seq > 80) return { error: "A route can have at most 80 stops." };
-  const { error } = await t.ldb.from("route_stop").insert({ ...row, route_id: routeId, seq, school_id: t.school.id });
+  const { error } = await t.ldb.schema("ops").from("route_stop").insert({ ...row, route_id: routeId, seq, school_id: t.school.id });
   if (error) return { error: dbError(error, "The stop could not be added.") };
   return ok("Stop added.");
 }
@@ -82,9 +82,9 @@ export async function saveStop(_: ActionResult, f: FormData): Promise<ActionResu
 export async function deleteStop(_: ActionResult, f: FormData): Promise<ActionResult> {
   const t = await writer(); if (!t) return NO;
   const id = intOrNull(str(f, "id")); if (!id) return null;
-  const { data: used } = await t.ldb.from("student_transport").select("id").eq("is_active", true).or(`pickup_stop_id.eq.${id},drop_stop_id.eq.${id}`).limit(1);
+  const { data: used } = await t.ldb.schema("ops").from("student_transport").select("id").eq("is_active", true).or(`pickup_stop_id.eq.${id},drop_stop_id.eq.${id}`).limit(1);
   if ((used ?? []).length) return { error: "Riders still board or leave at this stop. Move them to another stop first." };
-  const { data, error } = await t.ldb.from("route_stop").delete().eq("id", id).select("id");
+  const { data, error } = await t.ldb.schema("ops").from("route_stop").delete().eq("id", id).select("id");
   if (error) return { error: dbError(error, "The stop could not be removed (past trips may use it).") };
   if (none(data)) return NO;
   return ok("Stop removed.");
@@ -94,16 +94,16 @@ export async function deleteStop(_: ActionResult, f: FormData): Promise<ActionRe
 export async function moveStop(_: ActionResult, f: FormData): Promise<ActionResult> {
   const t = await writer(); if (!t) return NO;
   const id = intOrNull(str(f, "id")); const dir = str(f, "dir") === "up" ? -1 : 1;
-  const { data: me } = await t.ldb.from("route_stop").select("id, route_id, seq").eq("id", id).maybeSingle();
+  const { data: me } = await t.ldb.schema("ops").from("route_stop").select("id, route_id, seq").eq("id", id).maybeSingle();
   if (!me) return NO;
-  const { data: nb } = await t.ldb.from("route_stop").select("id, seq").eq("route_id", me.route_id)
+  const { data: nb } = await t.ldb.schema("ops").from("route_stop").select("id, seq").eq("route_id", me.route_id)
     .filter("seq", dir < 0 ? "lt" : "gt", me.seq).order("seq", { ascending: dir > 0 }).limit(1);
   const other = nb?.[0];
   if (!other) return null;
-  const r1 = await t.ldb.from("route_stop").update({ seq: 999 }).eq("id", me.id).select("id");
+  const r1 = await t.ldb.schema("ops").from("route_stop").update({ seq: 999 }).eq("id", me.id).select("id");
   if (r1.error || none(r1.data)) return r1.error ? { error: dbError(r1.error, "The stops could not be reordered.") } : NO;
-  const r2 = await t.ldb.from("route_stop").update({ seq: me.seq }).eq("id", other.id).select("id");
-  const r3 = await t.ldb.from("route_stop").update({ seq: other.seq }).eq("id", me.id).select("id");
+  const r2 = await t.ldb.schema("ops").from("route_stop").update({ seq: me.seq }).eq("id", other.id).select("id");
+  const r3 = await t.ldb.schema("ops").from("route_stop").update({ seq: other.seq }).eq("id", me.id).select("id");
   if (r2.error || r3.error) return { error: "The stops could not be reordered. Please try again." };
   return ok("Order changed.");
 }
@@ -119,9 +119,9 @@ export async function saveBus(_: ActionResult, f: FormData): Promise<ActionResul
   const group = intOrNull(str(f, "group"));
   if (!group || !t.writeGroups.some((g) => g.id === group)) return { error: "Choose a route group you work in." };
   const row = { code: c, registration_no: clean(str(f, "registration_no"), 20).toUpperCase() || null, capacity: cap, ops_unit_id: group, is_active: str(f, "active") !== "off" };
-  const { data: clash } = await t.ldb.from("bus").select("id").eq("school_id", t.school.id).eq("code", c);
+  const { data: clash } = await t.ldb.schema("ops").from("bus").select("id").eq("school_id", t.school.id).eq("code", c);
   if ((clash ?? []).some((b: any) => b.id !== id)) return { error: `Bus ${c} already exists.` };
-  const res = id ? await t.ldb.from("bus").update(row).eq("id", id).select("id") : await t.ldb.from("bus").insert(row).select("id");
+  const res = id ? await t.ldb.schema("ops").from("bus").update(row).eq("id", id).select("id") : await t.ldb.schema("ops").from("bus").insert(row).select("id");
   if (res.error) return { error: dbError(res.error, "The bus could not be saved.") };
   if (none(res.data)) return NO;
   return ok(id ? "Bus saved." : "Bus added.");
@@ -137,13 +137,13 @@ export async function saveRun(_: ActionResult, f: FormData): Promise<ActionResul
   if (driver && driver === conductor) return { error: "The driver and the conductor should be different people." };
   const active = str(f, "active") !== "off";
   if (active) {
-    const { data: busy } = await t.ldb.from("bus_assignment").select("id").eq("bus_id", bus).eq("academic_year_id", t.yearId).eq("is_active", true);
+    const { data: busy } = await t.ldb.schema("ops").from("bus_assignment").select("id").eq("bus_id", bus).eq("academic_year_id", t.yearId).eq("is_active", true);
     if ((busy ?? []).some((b: any) => b.id !== id)) return { error: "That bus already runs another route this year. Switch that run off first." };
   }
   const row = { bus_id: bus, route_id: route, driver_staff_id: driver, conductor_staff_id: conductor, is_active: active };
   const res = id
-    ? await t.ldb.from("bus_assignment").update(row).eq("id", id).select("id")
-    : await t.ldb.from("bus_assignment").insert({ ...row, academic_year_id: t.yearId }).select("id");
+    ? await t.ldb.schema("ops").from("bus_assignment").update(row).eq("id", id).select("id")
+    : await t.ldb.schema("ops").from("bus_assignment").insert({ ...row, academic_year_id: t.yearId }).select("id");
   if (res.error) return { error: res.error.code === "23505" ? "That bus is already set for this route this year." : dbError(res.error, "The run could not be saved.") };
   if (none(res.data)) return NO;
   return ok("Run saved.");
@@ -156,9 +156,9 @@ export async function allotRider(_: ActionResult, f: FormData): Promise<ActionRe
   const student = intOrNull(str(f, "student_id")); const route = intOrNull(str(f, "route_id"));
   const pick = intOrNull(str(f, "pickup")); const drop = intOrNull(str(f, "drop")) ?? pick;
   if (!student || !route || !pick || !drop) return { error: "Choose the route and the stops." };
-  const { data: stops } = await t.ldb.from("route_stop").select("id").eq("route_id", route).in("id", [pick, drop]);
+  const { data: stops } = await t.ldb.schema("ops").from("route_stop").select("id").eq("route_id", route).in("id", [pick, drop]);
   if ((stops ?? []).length !== new Set([pick, drop]).size) return { error: "Those stops are not on this route." };
-  const { data, error } = await t.ldb.from("student_transport")
+  const { data, error } = await t.ldb.schema("ops").from("student_transport")
     .upsert({ student_id: student, academic_year_id: t.yearId, route_id: route, pickup_stop_id: pick, drop_stop_id: drop, is_active: true },
             { onConflict: "student_id,academic_year_id" }).select("id");
   if (error) return { error: dbError(error, "The rider could not be saved. If the pupil rides a route of another group, that group must change it.") };
@@ -169,7 +169,7 @@ export async function allotRider(_: ActionResult, f: FormData): Promise<ActionRe
 export async function removeRider(_: ActionResult, f: FormData): Promise<ActionResult> {
   const t = await writer(); if (!t) return NO;
   const id = intOrNull(str(f, "id")); if (!id) return null;
-  const { data, error } = await t.ldb.from("student_transport").update({ is_active: false }).eq("id", id).select("id");
+  const { data, error } = await t.ldb.schema("ops").from("student_transport").update({ is_active: false }).eq("id", id).select("id");
   if (error) return { error: dbError(error) };
   if (none(data)) return NO;
   return ok("Taken off the bus.");
@@ -182,7 +182,7 @@ export async function saveDuty(_: ActionResult, f: FormData): Promise<ActionResu
   if (!run || !isDay(day) || !["morning", "afternoon"].includes(shift)) return { error: "Choose the run, day and shift." };
   const mode = str(f, "mode");
   if (mode === "regular") {
-    const { error } = await t.ldb.from("transport_duty").delete().eq("bus_assignment_id", run).eq("on_date", day).eq("shift", shift);
+    const { error } = await t.ldb.schema("ops").from("transport_duty").delete().eq("bus_assignment_id", run).eq("on_date", day).eq("shift", shift);
     if (error) return { error: dbError(error) };
     return ok("Back to the regular crew.");
   }
@@ -193,7 +193,7 @@ export async function saveDuty(_: ActionResult, f: FormData): Promise<ActionResu
     driver_staff_id: mode === "cancel" ? null : driver, conductor_staff_id: mode === "cancel" ? null : conductor,
     note: clean(str(f, "note"), 300) || null,
   };
-  const { data, error } = await t.ldb.from("transport_duty").upsert(row, { onConflict: "bus_assignment_id,on_date,shift" }).select("id");
+  const { data, error } = await t.ldb.schema("ops").from("transport_duty").upsert(row, { onConflict: "bus_assignment_id,on_date,shift" }).select("id");
   if (error) return { error: dbError(error, "The roster could not be saved.") };
   if (none(data)) return NO;
   return ok(mode === "cancel" ? "Run marked as not running." : "Crew for the run saved.");
@@ -210,7 +210,7 @@ export async function saveDocument(_: ActionResult, f: FormData): Promise<Action
   if ((issued && !isDay(issued)) || (expires && !isDay(expires))) return { error: "Dates should be full dates." };
   if (issued && expires && expires < issued) return { error: "The expiry is before the issue date." };
   const row = { bus_id: bus, staff_id: staff, kind, doc_no: clean(str(f, "doc_no"), 60) || null, issued_on: issued || null, expires_on: expires || null, notes: clean(str(f, "notes"), 300) || null };
-  const res = id ? await t.ldb.from("bus_document").update(row).eq("id", id).select("id") : await t.ldb.from("bus_document").insert(row).select("id");
+  const res = id ? await t.ldb.schema("ops").from("bus_document").update(row).eq("id", id).select("id") : await t.ldb.schema("ops").from("bus_document").insert(row).select("id");
   if (res.error) return { error: dbError(res.error, "The document could not be saved.") };
   if (none(res.data)) return NO;
   return ok("Document saved.");
@@ -220,7 +220,7 @@ export async function deleteRecord(_: ActionResult, f: FormData): Promise<Action
   const t = await writer(); if (!t) return NO;
   const table = str(f, "table"); const id = intOrNull(str(f, "id"));
   if (!id || !["bus_document", "bus_service", "bus_fuel_log"].includes(table)) return null;
-  const { data, error } = await t.ldb.from(table).delete().eq("id", id).select("id");
+  const { data, error } = await t.ldb.schema("ops").from(table).delete().eq("id", id).select("id");
   if (error) return { error: dbError(error) };
   if (none(data)) return NO;
   return ok("Removed.");
@@ -236,7 +236,7 @@ export async function saveService(_: ActionResult, f: FormData): Promise<ActionR
     bus_id: bus, kind: str(f, "kind") || "service", done_on: done, odometer_km: intOrNull(str(f, "odometer_km")), cost: cost !== null && cost >= 0 ? cost : null,
     vendor: clean(str(f, "vendor"), 120) || null, notes: clean(str(f, "notes"), 500) || null, next_due_on: next || null, next_due_km: intOrNull(str(f, "next_due_km")),
   };
-  const { data, error } = await t.ldb.from("bus_service").insert(row).select("id");
+  const { data, error } = await t.ldb.schema("ops").from("bus_service").insert(row).select("id");
   if (error) return { error: dbError(error, "The service record could not be saved.") };
   if (none(data)) return NO;
   return ok("Service record saved.");
@@ -255,7 +255,7 @@ export async function saveFuel(_: ActionResult, f: FormData): Promise<ActionResu
     bus_id: bus, filled_on: day, litres, amount: amount !== null && amount >= 0 ? amount : null, odometer_km: intOrNull(str(f, "odometer_km")),
     full_tank: str(f, "full_tank") !== "off", station: clean(str(f, "station"), 120) || null, notes: clean(str(f, "notes"), 300) || null, created_by: t.userId,
   };
-  const { data, error } = await t.ldb.from("bus_fuel_log").insert(row).select("id");
+  const { data, error } = await t.ldb.schema("ops").from("bus_fuel_log").insert(row).select("id");
   if (error) return { error: dbError(error, "The fuel fill could not be saved.") };
   if (none(data)) return NO;
   return ok("Fuel fill saved.");
@@ -349,21 +349,21 @@ export async function sendPings(trip: number, batch: Ping[]): Promise<{ ok?: boo
     }));
   if (!rows.length) return { ok: true };
   const t = await getTransport();
-  const { error } = await t.ldb.from("trip_ping").insert(rows);
+  const { error } = await t.ldb.schema("ops").from("trip_ping").insert(rows);
   if (error) return error.code === "42501" ? { closed: true } : { error: "not sent" };
   return { ok: true };
 }
 export async function markArrived(trip: number, stop: number): Promise<{ error?: string; arrived?: number[] }> {
   const t = await getTransport();
-  const { error } = await t.ldb.from("trip_stop_event").insert({ trip_id: trip, route_stop_id: stop, event: "arrived", is_manual: true });
+  const { error } = await t.ldb.schema("ops").from("trip_stop_event").insert({ trip_id: trip, route_stop_id: stop, event: "arrived", is_manual: true });
   if (error && error.code !== "23505") return { error: error.code === "42501" ? "This trip is closed." : "Not saved. Try again." };
   return pullArrived(trip);
 }
 export async function pullArrived(trip: number): Promise<{ arrived?: number[]; running?: boolean }> {
   const t = await getTransport();
   const [{ data }, { data: tr }] = await Promise.all([
-    t.ldb.from("trip_stop_event").select("route_stop_id").eq("trip_id", trip).eq("event", "arrived"),
-    t.ldb.from("trip").select("status").eq("id", trip).maybeSingle(),
+    t.ldb.schema("ops").from("trip_stop_event").select("route_stop_id").eq("trip_id", trip).eq("event", "arrived"),
+    t.ldb.schema("ops").from("trip").select("status").eq("id", trip).maybeSingle(),
   ]);
   return { arrived: (data ?? []).map((e: any) => Number(e.route_stop_id)), running: tr?.status === "running" };
 }

@@ -45,7 +45,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
       const from = new Date(Date.parse(`${t}T00:00:00Z`) + week * 7 * 86400000).toISOString().slice(0, 10);
       const [{ data: m }, { data: sick }] = await Promise.all([
         supabase.rpc("my_mess" as never, { p_student: child.id } as never),
-        supabase.from("mess_sick_meal" as never).select("id, from_date, to_date, meals, service, status, created_at").eq("student_id" as never, child.id as never)
+        supabase.schema("ops").from("mess_sick_meal" as never).select("id, from_date, to_date, meals, service, status, created_at").eq("student_id" as never, child.id as never)
           .order("created_at", { ascending: false }).limit(20),
       ]);
       const mess = { skips: [], bills: [], plan: null, diet: null, month: null, ...((m ?? {}) as Partial<MyMess>) } as MyMess;
@@ -100,7 +100,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
     body = <Wardens hostels={allHostels} staff={((st ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} />;
   } else if (isOffice) {
     const [r, a] = await Promise.all([
-      supabase.from("hostel_room" as never).select("id, hostel_id, name, beds").order("name").limit(2000),
+      supabase.schema("ops").from("hostel_room" as never).select("id, hostel_id, name, beds").order("name").limit(2000),
       supabase.from("hostel_allocation" as never).select("id, room_id, bed_no, student:student_id(full_name, admission_no)").is("to_date", null).limit(5000),
     ]);
     const rooms = (r.data ?? []) as unknown as { id: number; hostel_id: number; name: string; beds: number }[];

@@ -9,5 +9,6 @@ type Db = Awaited<ReturnType<typeof createClient>>;
 export type Loose = {
   rpc(fn: string, args?: Record<string, unknown>): Promise<{ data: any; error: { message: string } | null }>;
   from(table: string): any;
+  schema(name: string): Loose;
 };
 export const loose = (db: Db) => db as unknown as Loose;

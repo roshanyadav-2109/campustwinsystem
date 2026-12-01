@@ -19,8 +19,8 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   const t0 = startOfTodayIso();
   // Visitor phone, ID and vehicle are for the desk's own staff (0423, owner's decision); read-only heads get names and times.
   const [today, still, sum, brief] = await Promise.all([
-    s.canAct ? s.ldb.from("visitor").select(COLS).eq("ops_unit_id", s.unit.id).gte("in_at", t0).order("in_at", { ascending: false }).limit(500) : Promise.resolve({ data: [] }),
-    s.canAct ? s.ldb.from("visitor").select(COLS).eq("ops_unit_id", s.unit.id).is("out_at", null).lt("in_at", t0).order("in_at", { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
+    s.canAct ? s.ldb.schema("ops").from("visitor").select(COLS).eq("ops_unit_id", s.unit.id).gte("in_at", t0).order("in_at", { ascending: false }).limit(500) : Promise.resolve({ data: [] }),
+    s.canAct ? s.ldb.schema("ops").from("visitor").select(COLS).eq("ops_unit_id", s.unit.id).is("out_at", null).lt("in_at", t0).order("in_at", { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
     s.ldb.rpc("ops_fd_summary", { p_unit: s.unit.id }),
     s.canAct ? Promise.resolve({ data: [] }) : s.ldb.rpc("opsg_visitors_brief", { p_unit: s.unit.id, p_from: t0 }),
   ]);

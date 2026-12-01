@@ -325,11 +325,11 @@ export async function LibrarianPanel() {
   const today = todayIST();
   const head = { count: "exact" as const, head: true };
   const [out, overdue, issued, returned, holds] = await Promise.all([
-    supabase.from("library_issue" as never).select("id", head).is("returned_on", null),
-    supabase.from("library_issue" as never).select("id", head).is("returned_on", null).lt("due_on", today),
-    supabase.from("library_issue" as never).select("id", head).eq("issued_on", today),
-    supabase.from("library_issue" as never).select("id", head).eq("returned_on", today),
-    supabase.from("library_hold" as never).select("id", head).in("status", ["waiting", "ready"]),
+    supabase.schema("ops").from("library_issue" as never).select("id", head).is("returned_on", null),
+    supabase.schema("ops").from("library_issue" as never).select("id", head).is("returned_on", null).lt("due_on", today),
+    supabase.schema("ops").from("library_issue" as never).select("id", head).eq("issued_on", today),
+    supabase.schema("ops").from("library_issue" as never).select("id", head).eq("returned_on", today),
+    supabase.schema("ops").from("library_hold" as never).select("id", head).in("status", ["waiting", "ready"]),
   ]);
   return (
     <Card className="mb-5">

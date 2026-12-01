@@ -33,8 +33,8 @@ export async function saveItem(_: ActionResult, f: FormData): Promise<ActionResu
   const row = { name, category: str(f, "category").slice(0, 40) || null, unit, min_stock: min, reorder_qty: reorder, code: str(f, "code").slice(0, 40) || null };
   const itemId = id(f, "id");
   const r = itemId
-    ? await ldb.from("inventory_item").update({ ...row, active: str(f, "active") !== "0" }).eq("id", itemId).select("id")
-    : await ldb.from("inventory_item").insert({ ...row, store_unit_id: id(f, "store") }).select("id");
+    ? await ldb.schema("ops").from("inventory_item").update({ ...row, active: str(f, "active") !== "0" }).eq("id", itemId).select("id")
+    : await ldb.schema("ops").from("inventory_item").insert({ ...row, store_unit_id: id(f, "store") }).select("id");
   if (r.error) return { error: r.error.code === "23505" ? "This store already has an item with this name or code." : dbError(r.error, "Could not save the item.") };
   if (!r.data?.length) return { error: "You cannot change this item (it belongs to another store)." };
   const opening = numOrNull(str(f, "opening") || "0");
@@ -62,7 +62,7 @@ export async function raiseRequest(_: ActionResult, f: FormData): Promise<Action
   const q = numOrNull(str(f, "qty")); const cost = str(f, "cost") ? numOrNull(str(f, "cost")) : null; const need = str(f, "needed_by");
   let item = id(f, "item"); let name = str(f, "item_name").slice(0, 80); let unit = str(f, "unit").slice(0, 20) || "piece";
   if (item) {
-    const { data } = await ldb.from("inventory_item").select("name, unit").eq("id", item).maybeSingle();
+    const { data } = await ldb.schema("ops").from("inventory_item").select("name, unit").eq("id", item).maybeSingle();
     if (!data) return { error: "That item is not in this store." };
     name = data.name; unit = data.unit;
   } else item = null;
@@ -70,7 +70,7 @@ export async function raiseRequest(_: ActionResult, f: FormData): Promise<Action
   if (q === null || q <= 0) return { error: "Enter the quantity needed." };
   if (cost !== null && cost < 0) return { error: "The cost cannot be negative." };
   if (need && !isDay(need)) return { error: "Give a valid date." };
-  const { error } = await ldb.from("inventory_purchase_request").insert({ store_unit_id: id(f, "store"), item_id: item, item_name: name, qty: q, unit, est_cost: cost,
+  const { error } = await ldb.schema("ops").from("inventory_purchase_request").insert({ store_unit_id: id(f, "store"), item_id: item, item_name: name, qty: q, unit, est_cost: cost,
     needed_by: need || null, reason: str(f, "reason").slice(0, 300) || null, vendor: str(f, "vendor").slice(0, 120) || null });
   if (error) return { error: dbError(error, "Could not raise the request.") };
   refresh();

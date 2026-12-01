@@ -17,7 +17,7 @@ export default async function FeeStructurePage() {
   const supabase = await createClient();
   const [heads, structure, { count: paidRoutes }] = await Promise.all([
     getFeeHeads(), getFeeStructure(year.id),
-    supabase.from("route").select("id", { count: "exact", head: true }).gt("annual_fee", 0),
+    supabase.schema("ops").from("route").select("id", { count: "exact", head: true }).gt("annual_fee", 0),
   ]);
   // Transport is charged per bus route. A fee head for it as well would bill
   // riders twice and bill children who do not take the bus.

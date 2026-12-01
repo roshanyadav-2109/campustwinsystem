@@ -15,7 +15,7 @@ export async function addVisitor(input: { name: string; phone: string; purpose: 
   if (!s) return { ok: false, error: "Only the office can keep the visitor log." };
   if (!input.name.trim()) return { ok: false, error: "Enter the visitor's name." };
   const supabase = await createClient();
-  const { error } = await supabase.from("visitor" as never).insert({ name: t(input.name, 80), phone: t(input.phone, 16) || null, purpose: t(input.purpose, 120) || null,
+  const { error } = await supabase.schema("ops").from("visitor" as never).insert({ name: t(input.name, 80), phone: t(input.phone, 16) || null, purpose: t(input.purpose, 120) || null,
     meeting: t(input.meeting, 80) || null, id_proof: t(input.idProof, 60) || null, vehicle: t(input.vehicle, 20) || null, badge_no: t(input.badge, 20) || null, created_by: s.staffId } as never);
   if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
@@ -25,7 +25,7 @@ export async function addVisitor(input: { name: string; phone: string; purpose: 
 export async function visitorOut(id: number): Promise<R> {
   if (!(await staffOnly())) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const supabase = await createClient();
-  const { data, error } = await supabase.from("visitor" as never).update({ out_at: new Date().toISOString() } as never).eq("id", id).is("out_at", null).select("id");
+  const { data, error } = await supabase.schema("ops").from("visitor" as never).update({ out_at: new Date().toISOString() } as never).eq("id", id).is("out_at", null).select("id");
   if (error || !(data as unknown[] | null)?.length) return { ok: false, error: "Already signed out." };
   revalidatePath(PATH);
   return { ok: true, message: "Signed out." };
@@ -37,7 +37,7 @@ export async function requestGatePass(input: { studentId: number; reason: string
   if (!input.reason.trim() || !input.pickupName.trim()) return { ok: false, error: "Give the reason and who will pick the child up." };
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input.leaveAt)) return { ok: false, error: "Choose the date and time." };
   const supabase = await createClient();
-  const { error } = await supabase.from("gate_pass" as never).insert({ student_id: input.studentId, reason: t(input.reason, 200), pickup_name: t(input.pickupName, 80),
+  const { error } = await supabase.schema("ops").from("gate_pass" as never).insert({ student_id: input.studentId, reason: t(input.reason, 200), pickup_name: t(input.pickupName, 80),
     pickup_relation: t(input.relation, 40) || null, pickup_phone: t(input.phone, 16) || null, leave_at: `${input.leaveAt}:00+05:30` } as never);
   if (error) return { ok: false, error: "Could not send the request." };
   revalidatePath(PATH);
@@ -54,7 +54,7 @@ export async function decideGatePass(id: number, status: "approved" | "rejected"
   const patch: Record<string, unknown> = { status };
   if (status === "approved" || status === "rejected") { patch.decided_by = s.staffId; patch.decision_note = t(note, 200) || null; }
   if (status === "left") patch.left_at = new Date().toISOString();
-  let q = supabase.from("gate_pass" as never).update(patch as never).eq("id", id);
+  let q = supabase.schema("ops").from("gate_pass" as never).update(patch as never).eq("id", id);
   if (expected) q = q.eq("status", expected);
   const { data, error } = await q.select("id");
   if (error || !(data as unknown[] | null)?.length) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
@@ -72,10 +72,10 @@ export async function addHealthVisit(input: { studentId: number; complaint: stri
   if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   // sent home: a gate pass is raised and approved, so the gate knows the child may leave
   if (input.sentHome) {
-    const { data: gp } = await supabase.from("gate_pass" as never).insert({ student_id: input.studentId, reason: `Sent home from the health room: ${t(input.complaint, 150)}`,
+    const { data: gp } = await supabase.schema("ops").from("gate_pass" as never).insert({ student_id: input.studentId, reason: `Sent home from the health room: ${t(input.complaint, 150)}`,
       pickup_name: "Parent or guardian", leave_at: new Date().toISOString() } as never).select("id").single();
     const gpId = (gp as { id: number } | null)?.id;
-    if (gpId) await supabase.from("gate_pass" as never).update({ status: "approved", decided_by: s.staffId } as never).eq("id", gpId);
+    if (gpId) await supabase.schema("ops").from("gate_pass" as never).update({ status: "approved", decided_by: s.staffId } as never).eq("id", gpId);
   }
   revalidatePath(PATH);
   return { ok: true, message: input.tellParent ? "Saved. The parents are told." : "Saved." };

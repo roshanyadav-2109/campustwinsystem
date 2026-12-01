@@ -17,10 +17,10 @@ export default async function TransportHome() {
   const o = (ov ?? {}) as Record<string, any>;
   const busIds = f.buses.map((b) => b.id);
   const { data: lives } = busIds.length
-    ? await t.ldb.from("bus_live").select("bus_id, route_id, is_running, eta_seconds, next_stop_id, stops_remaining, updated_at").in("bus_id", busIds).eq("is_running", true)
+    ? await t.ldb.schema("ops").from("bus_live").select("bus_id, route_id, is_running, eta_seconds, next_stop_id, stops_remaining, updated_at").in("bus_id", busIds).eq("is_running", true)
     : { data: [] };
   const stopIds = (lives ?? []).map((l: any) => l.next_stop_id).filter(Boolean);
-  const { data: stops } = stopIds.length ? await t.ldb.from("route_stop").select("id, name").in("id", stopIds) : { data: [] };
+  const { data: stops } = stopIds.length ? await t.ldb.schema("ops").from("route_stop").select("id, name").in("id", stopIds) : { data: [] };
 
   return (
     <div>

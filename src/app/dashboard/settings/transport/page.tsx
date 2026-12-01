@@ -15,10 +15,10 @@ export default async function TransportSetupPage() {
   if (!year) return (<div><PageHeader title="Buses and Routes" /><EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
   const supabase = await createClient();
   const [{ data: buses }, { data: routes }, { data: stops }, { data: runs }, { data: staff }] = await Promise.all([
-    supabase.from("bus").select("id, code, registration_no, capacity, is_active").order("code"),
-    supabase.from("route").select("id, code, name, notes, is_active, annual_fee").order("code"),
-    supabase.from("route_stop").select("id, route_id, seq, name, landmark, lat, lng, sched_am, sched_pm").order("seq"),
-    supabase.from("bus_assignment").select("id, bus_id, route_id, driver_staff_id, conductor_staff_id, is_active").eq("academic_year_id", year.id).order("id"),
+    supabase.schema("ops").from("bus").select("id, code, registration_no, capacity, is_active").order("code"),
+    supabase.schema("ops").from("route").select("id, code, name, notes, is_active, annual_fee").order("code"),
+    supabase.schema("ops").from("route_stop").select("id, route_id, seq, name, landmark, lat, lng, sched_am, sched_pm").order("seq"),
+    supabase.schema("ops").from("bus_assignment").select("id, bus_id, route_id, driver_staff_id, conductor_staff_id, is_active").eq("academic_year_id", year.id).order("id"),
     supabase.from("staff").select("id, full_name, role").order("full_name"),
   ]);
 

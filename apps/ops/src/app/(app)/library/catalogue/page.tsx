@@ -40,13 +40,13 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
   let open: Book | null = null; let copies: any[] = []; let links: any[] = [];
   if (bookId) {
     const [cp, lk] = await Promise.all([
-      s.ldb.from("library_copy").select("id, copy_no, barcode, rfid_tag, status, note").eq("book_id", bookId).order("copy_no"),
-      s.ldb.from("library_book_link").select("id, kind, label, url").eq("book_id", bookId).order("id"),
+      s.ldb.schema("ops").from("library_copy").select("id, copy_no, barcode, rfid_tag, status, note").eq("book_id", bookId).order("copy_no"),
+      s.ldb.schema("ops").from("library_book_link").select("id, kind, label, url").eq("book_id", bookId).order("id"),
     ]);
     links = lk.data ?? [];
     open = books.find((b) => b.id === bookId) ?? null;
     if (!open) {
-      const { data: b } = await s.ldb.from("library_book").select("id, accession_no, title, author, publisher, isbn, category, language, shelf, copies_total, is_active, library_branch_id").eq("id", bookId).maybeSingle();
+      const { data: b } = await s.ldb.schema("ops").from("library_book").select("id, accession_no, title, author, publisher, isbn, category, language, shelf, copies_total, is_active, library_branch_id").eq("id", bookId).maybeSingle();
       if (b) open = { ...b, branch_id: b.library_branch_id, copies_out: 0, copies_free: 0, copies_tagged: 0, total: 0 } as Book;
     }
     copies = cp.data ?? [];

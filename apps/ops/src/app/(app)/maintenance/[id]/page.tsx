@@ -22,7 +22,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   if (!Number.isInteger(id) || id <= 0) notFound();
   const db = loose(ctx.db);
   const { data: r } = await db.from("maintenance_request")
-    .select("id, unit_id, hostel_unit_id, title, description, category, priority, status, location, photo_path, created_at, sla_due_at, done_at, closed_at, facility:facility_id(name), asset:asset_id(id, code, name), raised_staff:raised_staff_id(full_name), raised_student:raised_student_id(full_name)")
+    .select("id, unit_id, hostel_unit_id, title, description, category, priority, status, location, photo_path, created_at, sla_due_at, done_at, closed_at, facility:facility!facility_id(name), asset:asset!asset_id(id, code, name), raised_staff:raised_staff_id(full_name), raised_student:raised_student_id(full_name)")
     .eq("id", id).maybeSingle();
   if (!r) notFound();
   const zones = unitsOf(ctx, "facility_zone");
@@ -30,14 +30,14 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const desk = !ctx.readOnly && !!zone && zone.myRole !== "viewer";
   const [{ data: wos }, { data: log }, staffRes, photo] = await Promise.all([
     db.from("work_order").select(WO_COLS).eq("request_id", id).order("id"),
-    db.from("maintenance_log").select("at, action, note, by_name").eq("request_id", id).order("at"),
+    db.schema("ops").from("maintenance_log").select("at, action, note, by_name").eq("request_id", id).order("at"),
     desk ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
     r.photo_path && storageReady() ? presignGetNamed(r.photo_path, `request-${id}.${String(r.photo_path).split(".").pop()}`).catch(() => null) : Promise.resolve(null),
   ]);
   const live = ((wos ?? []) as WorkOrder[]).find((w) => w.status !== "cancelled") ?? null;
   const canWork = !!live && !ctx.readOnly && (desk || live.assignee_staff_id === ctx.staff.id);
   const [{ data: parts }, itemsRes] = await Promise.all([
-    live ? db.from("work_order_part").select("id, qty, at, item:item_id(name, unit)").eq("work_order_id", live.id).order("at") : Promise.resolve({ data: [] }),
+    live ? db.schema("ops").from("work_order_part").select("id, qty, at, item:item_id(name, unit)").eq("work_order_id", live.id).order("at") : Promise.resolve({ data: [] }),
     canWork ? db.rpc("opsg_draw_items", { p_for: null, p_wo: live!.id }) : Promise.resolve({ data: [] }),
   ]);
   const staff = (staffRes.data ?? []) as { id: number; full_name: string }[];

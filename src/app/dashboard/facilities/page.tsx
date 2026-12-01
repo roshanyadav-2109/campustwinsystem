@@ -22,11 +22,11 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
   const supabase = await createClient();
 
   async function myReports(): Promise<MyRequest[]> {
-    const { data } = await supabase.from("maintenance_request" as never).select(REQ_COLS).eq("raised_by" as never, session!.userId as never)
+    const { data } = await supabase.schema("ops").from("maintenance_request" as never).select(REQ_COLS).eq("raised_by" as never, session!.userId as never)
       .order("created_at", { ascending: false }).limit(30);
     const rows = (data ?? []) as unknown as Omit<MyRequest, "log">[];
     if (!rows.length) return [];
-    const { data: logs } = await supabase.from("maintenance_log" as never).select("request_id, at, action, note, by_name")
+    const { data: logs } = await supabase.schema("ops").from("maintenance_log" as never).select("request_id, at, action, note, by_name")
       .in("request_id" as never, rows.map((r) => r.id) as never).order("at").limit(600);
     const byReq = new Map<number, MyRequest["log"]>();
     for (const l of (logs ?? []) as unknown as (MyRequest["log"][number] & { request_id: number })[]) {
@@ -49,7 +49,7 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
   }
   if (!session.staffId) return <EmptyState art="no-access" title="Facilities is for staff and hostel students" />;
 
-  const { data: fac } = await supabase.from("facility" as never).select("id, name, kind, capacity, needs_approval, building, bookable")
+  const { data: fac } = await supabase.schema("ops").from("facility" as never).select("id, name, kind, capacity, needs_approval, building, bookable")
     .eq("active" as never, true as never).order("name").limit(1000);
   const all = (fac ?? []) as unknown as (FacilityOpt & { bookable: boolean })[];
   const bookable = all.filter((f) => f.bookable);
@@ -60,7 +60,7 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
   const since = dayAgo();
   const [busyRes, mine, reports] = await Promise.all([
     facilityId ? supabase.rpc("facility_busy" as never, { p_facility: facilityId, p_from: day, p_days: 1 } as never) : Promise.resolve({ data: [] }),
-    supabase.from("facility_booking" as never).select("id, series_id, starts_at, ends_at, status, purpose, decision_note, facility:facility_id(name)")
+    supabase.schema("ops").from("facility_booking" as never).select("id, series_id, starts_at, ends_at, status, purpose, decision_note, facility:facility_id(name)")
       .eq("by_staff_id" as never, session.staffId as never).gte("ends_at" as never, since as never).order("starts_at").limit(100),
     myReports(),
   ]);

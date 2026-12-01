@@ -128,7 +128,7 @@ export async function savePm(_: ActionResult, f: FormData): Promise<ActionResult
     lead_days: Math.min(60, lead), assignee_staff_id: intOrNull(str(f, "assignee")), vendor: str(f, "vendor").slice(0, 160) || null,
     asset_id: intOrNull(str(f, "asset")), facility_id: intOrNull(str(f, "facility")), active: str(f, "active") !== "off",
   };
-  const { error } = id ? await a.ldb.from("pm_schedule").update(row).eq("id", id) : await a.ldb.from("pm_schedule").insert(row);
+  const { error } = id ? await a.ldb.schema("ops").from("pm_schedule").update(row).eq("id", id) : await a.ldb.schema("ops").from("pm_schedule").insert(row);
   if (error) return { error: dbError(error) };
   return id ? { ...done("Saved."), go: "/maintenance/preventive" } : done("Schedule added. Work orders are made on the due dates.");
 }
@@ -137,7 +137,7 @@ export async function deletePm(_: ActionResult, f: FormData): Promise<ActionResu
   const a = await actor();
   const id = intOrNull(str(f, "id"));
   if (!id) return { error: "Not found." };
-  const { error, count } = await a.ldb.from("pm_schedule").delete({ count: "exact" }).eq("id", id);
+  const { error, count } = await a.ldb.schema("ops").from("pm_schedule").delete({ count: "exact" }).eq("id", id);
   if (error) return { error: dbError(error) };
   if (!count) return { error: "You cannot remove this schedule." };
   return done("Schedule removed. Work orders already made stay.");
@@ -183,7 +183,7 @@ export async function preparePhoto(requestId: number, contentType: string, size:
   if (!storageReady()) return { error: "File storage is not set up yet." };
   if (!PHOTO_TYPES.includes(contentType)) return { error: "Use a JPEG, PNG or WebP picture." };
   if (!Number.isFinite(size) || size <= 0 || size > PHOTO_MAX) return { error: "The picture can be up to 4 MB." };
-  const { data } = await a.ldb.from("maintenance_request").select("id, unit_id").eq("id", requestId).maybeSingle();
+  const { data } = await a.ldb.schema("ops").from("maintenance_request").select("id, unit_id").eq("id", requestId).maybeSingle();
   if (!data) return { error: "Request not found." };
   const key = await sealKey(opsKey(a.school.id, "facilities", data.unit_id, contentType), a.userId);
   await noteUpload(a.db, key);
@@ -192,7 +192,7 @@ export async function preparePhoto(requestId: number, contentType: string, size:
 
 export async function finishPhoto(requestId: number, key: string): Promise<ActionResult> {
   const a = await actor();
-  const { data } = await a.ldb.from("maintenance_request").select("id, unit_id").eq("id", requestId).maybeSingle();
+  const { data } = await a.ldb.schema("ops").from("maintenance_request").select("id, unit_id").eq("id", requestId).maybeSingle();
   if (!data || !keyBelongs(key, a.school.id, "facilities", data.unit_id) || !(await issuedTo(key, a.userId))) return { error: "That file does not belong here." };
   const head = await headObject(key);
   if (!head || head.size <= 0 || head.size > PHOTO_MAX || !head.contentType.startsWith("image/")) {

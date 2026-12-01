@@ -45,11 +45,11 @@ export function RideTracker({
   }, []);
 
   const refresh = useCallback(async () => {
-    const { data } = await supabase.from("bus_live").select("*").eq("bus_id", ride.busId).maybeSingle();
+    const { data } = await supabase.schema("ops").from("bus_live").select("*").eq("bus_id", ride.busId).maybeSingle();
     if (!data) return;
     setLive(data as Live);
     if (data.trip_id) {
-      const { data: ev } = await supabase.from("trip_stop_event")
+      const { data: ev } = await supabase.schema("ops").from("trip_stop_event")
         .select("route_stop_id").eq("trip_id", data.trip_id).eq("event", "arrived");
       setArrived((ev ?? []).map((e) => e.route_stop_id));
     }
@@ -62,7 +62,7 @@ export function RideTracker({
     const channel = supabase
       .channel(`bus-live-${ride.busId}`)
       .on("postgres_changes",
-        { event: "*", schema: "public", table: "bus_live", filter: `bus_id=eq.${ride.busId}` },
+        { event: "*", schema: "ops", table: "bus_live", filter: `bus_id=eq.${ride.busId}` },
         (payload) => setLive(payload.new as Live))
       .subscribe();
 

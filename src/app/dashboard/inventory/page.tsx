@@ -14,8 +14,8 @@ export default async function InventoryPage() {
   sendToOps(session, "inventory", "/inventory");
   const supabase = await createClient();
   const [items, moves] = await Promise.all([
-    supabase.from("inventory_item" as never).select("id, name, category, unit, min_stock, stock").order("name").limit(2000),
-    supabase.from("inventory_move" as never).select("id, kind, qty, person, note, at, item:item_id(name, unit)").order("at", { ascending: false }).limit(100),
+    supabase.schema("ops").from("inventory_item" as never).select("id, name, category, unit, min_stock, stock").order("name").limit(2000),
+    supabase.schema("ops").from("inventory_move" as never).select("id, kind, qty, person, note, at, item:item_id(name, unit)").order("at", { ascending: false }).limit(100),
   ]);
   return (
     <div className="space-y-4">

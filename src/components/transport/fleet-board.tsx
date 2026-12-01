@@ -46,7 +46,7 @@ export function FleetBoard({
   useEffect(() => {
     const channel = supabase
       .channel("fleet-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "bus_live" },
+      .on("postgres_changes", { event: "*", schema: "ops", table: "bus_live" },
         (payload) => {
           const row = payload.new as Live;
           setLive((m) => ({ ...m, [row.bus_id]: row }));
@@ -54,7 +54,7 @@ export function FleetBoard({
       .subscribe();
 
     const pull = async () => {
-      const { data } = await supabase.from("bus_live").select("*");
+      const { data } = await supabase.schema("ops").from("bus_live").select("*");
       if (data) setLive(Object.fromEntries((data as Live[]).map((l) => [l.bus_id, l])));
     };
 

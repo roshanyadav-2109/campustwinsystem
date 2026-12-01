@@ -18,9 +18,9 @@ export default async function LibraryZone({ params }: { params: Promise<{ id: st
   const admin = createAdminClient();
   const on = !!modulesOf(s.modules).library;
   const [{ data: bookData }, { data: loanData }, { count: totalLoans }] = await Promise.all([
-    admin.from("library_book").select("id, category, copies_total").eq("school_id", s.id).eq("is_active", true).limit(20000),
-    admin.from("library_issue").select("id, issued_on, due_on, fine_amount, book:book_id(title), student:student_id(full_name, admission_no), staff:staff_id(full_name)").eq("school_id", s.id).is("returned_on", null).order("due_on").limit(500),
-    admin.from("library_issue").select("*", { count: "exact", head: true }).eq("school_id", s.id),
+    admin.schema("ops").from("library_book").select("id, category, copies_total").eq("school_id", s.id).eq("is_active", true).limit(20000),
+    admin.from("library_issue").select("id, issued_on, due_on, fine_amount, book:library_book!book_id(title), student:student_id(full_name, admission_no), staff:staff_id(full_name)").eq("school_id", s.id).is("returned_on", null).order("due_on").limit(500),
+    admin.schema("ops").from("library_issue").select("*", { count: "exact", head: true }).eq("school_id", s.id),
   ]);
   const books = (bookData ?? []) as Book[];
   const loans = (loanData ?? []) as unknown as Loan[];

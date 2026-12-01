@@ -12,7 +12,7 @@ export const metadata = { title: "Hostels" };
 export default async function HostelHome({ searchParams }: { searchParams: Promise<{ h?: string; b?: string }> }) {
   const s = await hostelScope(await searchParams);
   const { data: bare } = headsArea(s.ctx, "hostel") && !s.ctx.readOnly
-    ? await s.ldb.from("ops_unit").select("id, name").eq("kind", "hostel").is("legacy_ref", null).eq("active", true).order("name")
+    ? await s.ldb.schema("ops").from("ops_unit").select("id, name").eq("kind", "hostel").is("legacy_ref", null).eq("active", true).order("name")
     : { data: [] };
   const pending = (bare ?? []) as { id: number; name: string }[];
   return (

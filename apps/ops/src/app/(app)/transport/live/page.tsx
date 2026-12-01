@@ -18,20 +18,20 @@ export default async function LivePage({ searchParams }: { searchParams: SP }) {
   const busIds = f.buses.map((b) => b.id);
   const runIds = f.runs.map((r) => r.id);
   const [{ data: lives }, { data: trips }] = await Promise.all([
-    busIds.length ? t.ldb.from("bus_live").select("*").in("bus_id", busIds) : Promise.resolve({ data: [] }),
-    runIds.length ? t.ldb.from("trip").select("id, bus_assignment_id, shift, status, started_at, ended_at").in("bus_assignment_id", runIds).eq("service_date", todayIST()).order("started_at") : Promise.resolve({ data: [] }),
+    busIds.length ? t.ldb.schema("ops").from("bus_live").select("*").in("bus_id", busIds) : Promise.resolve({ data: [] }),
+    runIds.length ? t.ldb.schema("ops").from("trip").select("id, bus_assignment_id, shift, status, started_at, ended_at").in("bus_assignment_id", runIds).eq("service_date", todayIST()).order("started_at") : Promise.resolve({ data: [] }),
   ]);
   const running = (lives ?? []).filter((l: any) => l.is_running);
   const sel = Number(sp.bus) || running[0]?.bus_id || null;
   const live = (lives ?? []).find((l: any) => l.bus_id === sel) as any;
   const { data: etas } = sel && live?.is_running ? await t.ldb.rpc("ops_stop_etas", { p_bus: sel }) : { data: [] };
   const tripIds = (trips ?? []).map((x: any) => x.id);
-  const { data: evs } = tripIds.length ? await t.ldb.from("trip_stop_event").select("trip_id").in("trip_id", tripIds).eq("event", "arrived") : { data: [] };
+  const { data: evs } = tripIds.length ? await t.ldb.schema("ops").from("trip_stop_event").select("trip_id").in("trip_id", tripIds).eq("event", "arrived") : { data: [] };
   const busOf = (id: number) => f.buses.find((b) => b.id === id);
   // the map: every bus with a position, and the stops of the selected bus's route (or of every route when none runs)
   const selRoute = live?.route_id ?? f.runs.find((r) => r.bus_id === sel)?.route_id ?? null;
   const routeIds = selRoute ? [selRoute] : f.routes.map((r) => r.id);
-  const { data: stopRows } = routeIds.length ? await t.ldb.from("route_stop").select("id, route_id, name, lat, lng").in("route_id", routeIds).not("lat", "is", null).order("seq").limit(400) : { data: [] };
+  const { data: stopRows } = routeIds.length ? await t.ldb.schema("ops").from("route_stop").select("id, route_id, name, lat, lng").in("route_id", routeIds).not("lat", "is", null).order("seq").limit(400) : { data: [] };
   const mapBuses: MapBus[] = ((lives ?? []) as any[]).filter((l) => l.lat != null && l.lng != null && busOf(l.bus_id))
     .map((l) => ({ id: l.bus_id, code: busOf(l.bus_id)?.code ?? "", lat: Number(l.lat), lng: Number(l.lng), running: !!l.is_running, ageSec: ageSec(l.updated_at), selected: l.bus_id === sel }));
   const mapStops: MapStop[] = ((stopRows ?? []) as any[]).map((x) => ({ id: x.id, name: x.name, lat: Number(x.lat), lng: Number(x.lng),

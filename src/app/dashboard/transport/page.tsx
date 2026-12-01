@@ -83,7 +83,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
     // the rider's bus pass for this year (issued by the transport desk in Eternity Operations; 0317 lets the family read it)
     const todayIST = istToday();
     const year = await getCurrentYear();
-    const pass = ride && year ? ((await (await createClient()).from("bus_pass" as never).select("code, valid_to, status, issued_at")
+    const pass = ride && year ? ((await (await createClient()).schema("ops").from("bus_pass" as never).select("code, valid_to, status, issued_at")
       .eq("student_id" as never, ride.studentId as never).eq("academic_year_id" as never, year.id as never).eq("status" as never, "active" as never)
       .order("issued_at", { ascending: false }).limit(1)).data ?? [])[0] as unknown as BusPass | undefined : undefined;
     return (

@@ -13,7 +13,7 @@ const when = (ts: string) => new Date(ts).toLocaleString("en-IN", { day: "numeri
 export default async function Audit() {
   const ctx = await getOpsCtx();
   if (!ctx.admin && !ctx.readAreas.length) redirect("/home");
-  const { data } = await loose(ctx.db).from("ops_audit").select("id, at, actor_name, area, action, entity, label").order("at", { ascending: false }).limit(200);
+  const { data } = await loose(ctx.db).schema("ops").from("ops_audit").select("id, at, actor_name, area, action, entity, label").order("at", { ascending: false }).limit(200);
   const rows = (data ?? []) as Row[];
   return (
     <>

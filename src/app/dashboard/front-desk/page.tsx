@@ -72,8 +72,8 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
     body = <VisitorsDesk today={rows.filter((v) => new Date(v.in_at).getTime() >= t0)} stillIn={rows.filter((v) => new Date(v.in_at).getTime() < t0)} />;
   } else {
     const [today, open] = await Promise.all([
-      supabase.from("visitor" as never).select("id, name, phone, purpose, meeting, badge_no, in_at, out_at").gte("in_at", startOfTodayIST()).order("in_at", { ascending: false }).limit(500),
-      supabase.from("visitor" as never).select("id, name, phone, purpose, meeting, badge_no, in_at, out_at").is("out_at", null).lt("in_at", startOfTodayIST()).limit(100),
+      supabase.schema("ops").from("visitor" as never).select("id, name, phone, purpose, meeting, badge_no, in_at, out_at").gte("in_at", startOfTodayIST()).order("in_at", { ascending: false }).limit(500),
+      supabase.schema("ops").from("visitor" as never).select("id, name, phone, purpose, meeting, badge_no, in_at, out_at").is("out_at", null).lt("in_at", startOfTodayIST()).limit(100),
     ]);
     body = <VisitorsDesk today={(today.data ?? []) as unknown as VisitorRow[]} stillIn={(open.data ?? []) as unknown as VisitorRow[]} />;
   }

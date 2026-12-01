@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   if (file.size <= 0 || file.size > MAX) return fail("The picture can be up to 4 MB.");
   const supabase = await createClient();
   // row rules: the person who raised it (or the zone's staff) can read it
-  const { data: req } = await supabase.from("maintenance_request" as never).select("id, unit_id, school_id, raised_by").eq("id" as never, id as never).maybeSingle();
+  const { data: req } = await supabase.schema("ops").from("maintenance_request" as never).select("id, unit_id, school_id, raised_by").eq("id" as never, id as never).maybeSingle();
   const r = req as { id: number; unit_id: number | null; school_id: number; raised_by: string | null } | null;
   if (!r || r.raised_by !== session.userId) return fail("Report not found.", 404);
   const key = opsKey(r.school_id, "facilities", r.unit_id, file.type);

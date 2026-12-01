@@ -22,7 +22,7 @@ export default async function WorkOrders({ searchParams }: { searchParams: Promi
   const deskZones = ctx.readOnly ? [] : zones.filter((z) => z.myRole !== "viewer");
   const show = SHOW.some(([k]) => k === sp.show) ? sp.show! : zones.length ? "open" : "mine";
   const db = loose(ctx.db);
-  let q = db.from("work_order").select("id, title, status, priority, category, due_at, finished_at, request_id, pm_schedule_id, vendor, assignee_staff_id, assignee:assignee_staff_id(full_name), facility:facility_id(name), asset:asset_id(code, name)");
+  let q = db.from("work_order").select("id, title, status, priority, category, due_at, finished_at, request_id, pm_schedule_id, vendor, assignee_staff_id, assignee:assignee_staff_id(full_name), facility:facility!facility_id(name), asset:asset!asset_id(code, name)");
   if (show === "mine") q = q.eq("assignee_staff_id", ctx.staff.id).in("status", OPEN_WO);
   else if (show === "open") q = q.in("status", OPEN_WO);
   else if (show === "unassigned") q = q.eq("status", "open");
@@ -31,8 +31,8 @@ export default async function WorkOrders({ searchParams }: { searchParams: Promi
   const [{ data }, staffRes, facRes, assetRes] = await Promise.all([
     q.limit(300),
     deskZones.length ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
-    deskZones.length ? db.from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
-    deskZones.length ? db.from("asset").select("id, code, name").not("status", "in", "(written_off,disposed,lost)").order("code").limit(3000) : Promise.resolve({ data: [] }),
+    deskZones.length ? db.schema("ops").from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
+    deskZones.length ? db.schema("ops").from("asset").select("id, code, name").not("status", "in", "(written_off,disposed,lost)").order("code").limit(3000) : Promise.resolve({ data: [] }),
   ]);
   const rows = (data ?? []) as Wo[];
 

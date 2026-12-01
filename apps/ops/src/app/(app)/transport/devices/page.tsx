@@ -18,7 +18,7 @@ export default async function DevicesPage() {
   if (!t.headGroups.length) redirect("/transport");
   const f = await fleet(t);
   const mine = f.buses.filter((b) => t.head || (b.ops_unit_id !== null && t.headGroups.includes(b.ops_unit_id)));
-  const { data } = await t.ldb.from("bus_device")
+  const { data } = await t.ldb.schema("ops").from("bus_device")
     .select("id, bus_id, name, token_hint, active, auto_trip, last_seen_at, last_ping_at, last_lat, last_lng, total_pings, created_at").order("created_at");
   const devices = ((data ?? []) as any[]).filter((d) => f.buses.some((b) => b.id === d.bus_id));
   const host = (await headers()).get("host") ?? "ops.campustwin.org";

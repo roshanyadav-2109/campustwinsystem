@@ -25,7 +25,7 @@ export async function saveUnit(_: ActionResult, f: FormData): Promise<ActionResu
 export async function archiveUnit(_: ActionResult, f: FormData): Promise<ActionResult> {
   const a = await actor();
   const id = intOrNull(str(f, "id"));
-  const { data } = id ? await a.ldb.from("ops_unit").select("id, kind, name, code, parent_id, active").eq("id", id).maybeSingle() : { data: null };
+  const { data } = id ? await a.ldb.schema("ops").from("ops_unit").select("id, kind, name, code, parent_id, active").eq("id", id).maybeSingle() : { data: null };
   const u = data as { id: number; kind: string; name: string; code: string | null; parent_id: number | null; active: boolean } | null;
   if (!u) return { error: "That unit was not found." };
   const { error } = await a.ldb.rpc("ops_unit_save", { p_id: u.id, p_kind: u.kind, p_name: u.name, p_code: u.code, p_parent: u.parent_id, p_active: !u.active });

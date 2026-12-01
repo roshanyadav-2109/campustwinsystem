@@ -14,11 +14,11 @@ export default async function Moves({ searchParams }: { searchParams: Promise<{ 
   const s = await storeScope(sp);
   if (!s.store) return (<><PageHeader title="Stock in and out" /><Section><Empty>No store is assigned to you yet.</Empty></Section></>);
   const itemId = Number(sp.item) || null;
-  let mq = s.ldb.from("inventory_move").select("id, kind, qty, person, dept, note, at, to_unit_id, item:item_id(id, name, unit), by:by_staff(full_name)")
+  let mq = s.ldb.from("inventory_move").select("id, kind, qty, person, dept, note, at, to_unit_id, item:inventory_item!item_id(id, name, unit), by:by_staff(full_name)")
     .eq("store_unit_id", s.store.id).order("at", { ascending: false }).limit(300);
   if (itemId) mq = mq.eq("item_id", itemId);
   const [items, moves, targets] = await Promise.all([
-    s.ldb.from("inventory_item").select("id, name, unit, stock").eq("store_unit_id", s.store.id).eq("active", true).order("name").limit(2000),
+    s.ldb.schema("ops").from("inventory_item").select("id, name, unit, stock").eq("store_unit_id", s.store.id).eq("active", true).order("name").limit(2000),
     mq,
     s.canAct ? s.ldb.rpc("ops_inv_targets") : Promise.resolve({ data: [] }),
   ]);

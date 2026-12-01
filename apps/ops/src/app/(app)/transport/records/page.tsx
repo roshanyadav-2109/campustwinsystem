@@ -37,7 +37,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
 
   let body: React.ReactNode = null;
   if (tab === "docs") {
-    const q = t.ldb.from("bus_document").select("id, bus_id, staff_id, kind, doc_no, issued_on, expires_on, notes").order("expires_on", { ascending: true, nullsFirst: false }).limit(500);
+    const q = t.ldb.schema("ops").from("bus_document").select("id, bus_id, staff_id, kind, doc_no, issued_on, expires_on, notes").order("expires_on", { ascending: true, nullsFirst: false }).limit(500);
     const { data } = bus ? await q.eq("bus_id", bus) : await q;
     const docs = ((data ?? []) as any[]).filter((d) => !d.bus_id || busIds.includes(d.bus_id));
     const tone = (d: any) => !d.expires_on ? "off" : d.expires_on < today ? "bad" : d.expires_on <= addDays(today, 30) ? "warn" : "ok";
@@ -94,7 +94,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
     );
   } else if (tab === "service") {
     const { data } = busIds.length
-      ? await t.ldb.from("bus_service").select("*").in("bus_id", busIds).order("done_on", { ascending: false }).limit(300)
+      ? await t.ldb.schema("ops").from("bus_service").select("*").in("bus_id", busIds).order("done_on", { ascending: false }).limit(300)
       : { data: [] };
     const rows = (data ?? []) as any[];
     const latest = new Map<number, any>();
@@ -157,7 +157,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
     const from = /^\d{4}-\d{2}-\d{2}$/.test(one(sp.from)) ? one(sp.from) : addDays(today, -30);
     const [{ data: sum }, { data: fills }] = await Promise.all([
       t.ldb.rpc("ops_fuel_summary", { p_from: from, p_to: today }),
-      busIds.length ? t.ldb.from("bus_fuel_log").select("*").in("bus_id", busIds).gte("filled_on", from).order("filled_on", { ascending: false }).limit(300) : Promise.resolve({ data: [] }),
+      busIds.length ? t.ldb.schema("ops").from("bus_fuel_log").select("*").in("bus_id", busIds).gte("filled_on", from).order("filled_on", { ascending: false }).limit(300) : Promise.resolve({ data: [] }),
     ]);
     const s = ((sum ?? []) as any[]).filter((x) => busIds.includes(x.bus_id));
     body = (

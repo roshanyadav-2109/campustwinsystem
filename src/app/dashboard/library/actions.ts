@@ -54,17 +54,17 @@ export async function saveBook(input: { id?: number | null } & Partial<Record<ke
   const db = await untyped();
   if (input.id != null) {
     if (!validId(input.id)) return { ok: false, error: "That book could not be found." };
-    const { count, error: countError } = await db.from("library_issue")
+    const { count, error: countError } = await db.schema("ops").from("library_issue")
       .select("id", { count: "exact", head: true }).eq("book_id", input.id).is("returned_on", null);
     if (countError) return { ok: false, error: "The book could not be saved. Please try again." };
     if ((count ?? 0) > book.copies) {
       return { ok: false, error: `${count} copies of this book are out right now, so the total cannot be less than ${count}.` };
     }
-    const { data, error } = await db.from("library_book").update(bookRow(book)).eq("id", input.id).select("id");
+    const { data, error } = await db.schema("ops").from("library_book").update(bookRow(book)).eq("id", input.id).select("id");
     if (error) return { ok: false, error: error.code === "23505" ? "Another book already has this accession number." : "The book could not be saved. Please try again." };
     if (!data?.length) return { ok: false, error: "That book could not be found." };
   } else {
-    const { error } = await db.from("library_book").insert({ ...bookRow(book), added_by: session.staffId });
+    const { error } = await db.schema("ops").from("library_book").insert({ ...bookRow(book), added_by: session.staffId });
     if (error) return { ok: false, error: error.code === "23505" ? "A book with this accession number is already in the catalogue." : "The book could not be added. Please try again." };
   }
   revalidatePath(PATH);
@@ -76,7 +76,7 @@ export async function setBookActive(bookId: number, active: boolean): Promise<Ac
   if (!session) return { ok: false, error: NOT_ALLOWED };
   if (!validId(bookId)) return { ok: false, error: "That book could not be found." };
   const db = await untyped();
-  const { error } = await db.from("library_book").update({ is_active: active === true }).eq("id", bookId);
+  const { error } = await db.schema("ops").from("library_book").update({ is_active: active === true }).eq("id", bookId);
   if (error) return { ok: false, error: "The book could not be updated. Please try again." };
   revalidatePath(PATH);
   return { ok: true };
@@ -100,7 +100,7 @@ export async function importBooks(rows: Partial<Record<keyof BookInput, unknown>
   }
 
   const db = await untyped();
-  const { data, error } = await db.from("library_book")
+  const { data, error } = await db.schema("ops").from("library_book")
     .upsert(clean.map((b) => ({ ...bookRow(b), added_by: session.staffId })), { onConflict: "school_id,accession_no", ignoreDuplicates: true })
     .select("id");
   if (error) return { ok: false, error: "The books could not be added. Please check the rows and try again." };
@@ -204,7 +204,7 @@ export async function issueBook(input: { kind: MemberKind; memberId: number; boo
   if (status.loans.some((l) => l.book_id === input.bookId)) return { ok: false, error: "This member already holds a copy of this book." };
 
   // The book must be in use and have a copy on the shelf.
-  const { data: bookData, error: bookError } = await db.from("library_book_stock")
+  const { data: bookData, error: bookError } = await db.schema("ops").from("library_book_stock")
     .select("id, is_active, copies_total, copies_available").eq("id", input.bookId).maybeSingle();
   if (bookError) return { ok: false, error: "The book could not be checked. Please try again." };
   const book = bookData as { id: number; is_active: boolean; copies_total: number; copies_available: number } | null;
@@ -214,7 +214,7 @@ export async function issueBook(input: { kind: MemberKind; memberId: number; boo
 
   const issuedOn = todayIST();
   const dueOn = addDays(issuedOn, status.loanDays);
-  const { error } = await db.from("library_issue").insert({
+  const { error } = await db.schema("ops").from("library_issue").insert({
     book_id: input.bookId,
     student_id: input.kind === "student" ? input.memberId : null,
     staff_id: input.kind === "staff" ? input.memberId : null,
@@ -239,7 +239,7 @@ export async function returnBook(issueId: number, finePaidNow = false): Promise<
   if (!settings) return { ok: false, error: "The library is not set up yet." };
 
   const db = await untyped();
-  const { data: issueData, error: readError } = await db.from("library_issue")
+  const { data: issueData, error: readError } = await db.schema("ops").from("library_issue")
     .select("id, issued_on, due_on, returned_on").eq("id", issueId).maybeSingle();
   if (readError) return { ok: false, error: "The return could not be saved. Please try again." };
   const issue = issueData as { id: number; issued_on: string; due_on: string; returned_on: string | null } | null;
@@ -253,7 +253,7 @@ export async function returnBook(issueId: number, finePaidNow = false): Promise<
   const fine = Math.round(late * settings.fine_per_day * 100) / 100;
   const finePaid = fine > 0 && finePaidNow === true;
 
-  const { data, error } = await db.from("library_issue")
+  const { data, error } = await db.schema("ops").from("library_issue")
     .update({ returned_on: returnedOn, fine_amount: fine, fine_paid: finePaid, returned_to: session.staffId })
     .eq("id", issueId).is("returned_on", null).select("id");
   if (error) return { ok: false, error: "The return could not be saved. Please try again." };
@@ -267,7 +267,7 @@ export async function markFinePaid(issueId: number): Promise<ActionResult> {
   if (!session) return { ok: false, error: NOT_ALLOWED };
   if (!validId(issueId)) return { ok: false, error: "That entry could not be found." };
   const db = await untyped();
-  const { data, error } = await db.from("library_issue")
+  const { data, error } = await db.schema("ops").from("library_issue")
     .update({ fine_paid: true }).eq("id", issueId).not("returned_on", "is", null).gt("fine_amount", 0).select("id");
   if (error) return { ok: false, error: "The fine could not be updated. Please try again." };
   if (!data?.length) return { ok: false, error: "There is no fine to collect on this entry." };
@@ -297,7 +297,7 @@ export async function saveSettings(input: {
   if (!Number.isFinite(fineRaw) || fineRaw < 0 || fineRaw > 1000) return { ok: false, error: "Fine per day must be between 0 and 1000." };
 
   const db = await untyped();
-  const { error } = await db.from("library_setting").upsert({
+  const { error } = await db.schema("ops").from("library_setting").upsert({
     id: 1,
     loan_days_student: loanStudent,
     loan_days_staff: loanStaff,

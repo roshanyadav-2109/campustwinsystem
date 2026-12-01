@@ -14,7 +14,7 @@ const SUBJECT: Record<string, string> = { student: "Student", staff: "Staff", vi
 export default async function GatePage({ searchParams }: { searchParams: Promise<{ u?: string }> }) {
   const s = await gateScope(await searchParams, "gate");
   if (!s.unit) return (<><PageHeader title="Gate scan" /><Section><Empty>No gate is assigned to you yet. The office adds you to a gate under Units.</Empty></Section></>);
-  const { data } = await s.ldb.from("gate_log").select("id, at, direction, subject, label, vehicle_no, result, note, source")
+  const { data } = await s.ldb.schema("ops").from("gate_log").select("id, at, direction, subject, label, vehicle_no, result, note, source")
     .eq("ops_unit_id", s.unit.id).gte("at", startOfTodayIso()).order("at", { ascending: false }).limit(200);
   const rows = (data ?? []) as any[];
   const school = !s.ctx.school.higherEd;

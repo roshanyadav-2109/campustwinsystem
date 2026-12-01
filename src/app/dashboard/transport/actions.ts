@@ -27,7 +27,7 @@ async function stopsBelong(routeId: number, stopIds: number[]) {
   const supabase = await createClient();
   const wanted = [...new Set(stopIds)];
   const { data } = await supabase
-    .from("route_stop")
+    .schema("ops").from("route_stop")
     .select("id")
     .eq("route_id", routeId)
     .in("id", wanted);
@@ -52,7 +52,7 @@ export async function assignTransport(input: {
   // One arrangement per pupil per year (unique student_id + academic_year_id),
   // so re-allotting a pupil the office had removed revives that same row.
   const { data, error } = await supabase
-    .from("student_transport")
+    .schema("ops").from("student_transport")
     .upsert(
       {
         student_id: input.studentId,
@@ -87,7 +87,7 @@ export async function updateTransport(input: {
   }
 
   const { data, error } = await supabase
-    .from("student_transport")
+    .schema("ops").from("student_transport")
     .update({
       route_id: input.routeId,
       pickup_stop_id: input.pickupStopId,
@@ -110,7 +110,7 @@ export async function updateTransport(input: {
 export async function removeTransport(input: { id: number }): Promise<TransportResult> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("student_transport")
+    .schema("ops").from("student_transport")
     .update({ is_active: false })
     .eq("id", input.id)
     .select("id")

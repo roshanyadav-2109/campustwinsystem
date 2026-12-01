@@ -20,9 +20,9 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
   const ctx = await getOpsCtx();
   const db = loose(ctx.db);
   const [{ data: u }, { data: staffRows }, { data: kids }] = await Promise.all([
-    db.from("ops_unit").select("id, kind, name, code, parent_id, active, legacy_ref").eq("id", id).maybeSingle(),
+    db.schema("ops").from("ops_unit").select("id, kind, name, code, parent_id, active, legacy_ref").eq("id", id).maybeSingle(),
     db.from("ops_unit_staff").select("id, staff_id, unit_role, starts_on, ends_on, legacy, staff:staff_id(full_name, role)").eq("unit_id", id).order("starts_on", { ascending: false }),
-    db.from("ops_unit").select("id, name, active").eq("parent_id", id).order("name"),
+    db.schema("ops").from("ops_unit").select("id, name, active").eq("parent_id", id).order("name"),
   ]);
   const unit = u as Unit | null;
   if (!unit) notFound();
@@ -40,7 +40,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
   const canLink = linksKind === "store" && !ctx.readOnly && (ctx.admin || mine?.myRole === "head");
   const takers = (linksKind === "store" ? linkRows ?? [] : []) as { unit_id: number; kind: string; name: string; linked: boolean }[];
   const stores = (linksKind === "taker" ? linkRows ?? [] : []) as { store_id: number; store_name: string; linked: boolean }[];
-  const { data: parent } = unit.parent_id ? await db.from("ops_unit").select("id, name").eq("id", unit.parent_id).maybeSingle() : { data: null };
+  const { data: parent } = unit.parent_id ? await db.schema("ops").from("ops_unit").select("id, name").eq("id", unit.parent_id).maybeSingle() : { data: null };
   const today = todayIST();
   const rows = (staffRows ?? []) as Assign[];
   const current = rows.filter((r) => !r.ends_on || r.ends_on >= today);

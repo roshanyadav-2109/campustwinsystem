@@ -17,8 +17,8 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
   if (!r) notFound();
   const write = t.writeGroups.some((g) => g.id === r.ops_unit_id);
   const [{ data: stopRows }, { data: counts }] = await Promise.all([
-    t.ldb.from("route_stop").select("id, route_id, seq, name, landmark, lat, lng, sched_am, sched_pm, geofence_m, cum_distance_m").eq("route_id", id).order("seq"),
-    t.yearId ? t.ldb.from("student_transport").select("pickup_stop_id, drop_stop_id").eq("route_id", id).eq("academic_year_id", t.yearId).eq("is_active", true) : Promise.resolve({ data: [] }),
+    t.ldb.schema("ops").from("route_stop").select("id, route_id, seq, name, landmark, lat, lng, sched_am, sched_pm, geofence_m, cum_distance_m").eq("route_id", id).order("seq"),
+    t.yearId ? t.ldb.schema("ops").from("student_transport").select("pickup_stop_id, drop_stop_id").eq("route_id", id).eq("academic_year_id", t.yearId).eq("is_active", true) : Promise.resolve({ data: [] }),
   ]);
   const stops = (stopRows ?? []) as StopRow[];
   const up = (s: number) => (counts ?? []).filter((c: any) => c.pickup_stop_id === s).length;

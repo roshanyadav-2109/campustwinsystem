@@ -23,7 +23,7 @@ export default async function LibraryStockCheck({ searchParams }: { searchParams
   const showId = Number(sp.c) || open?.id || null;
   const shown = checks.find((c) => c.id === showId) ?? null;
   const [seen, missing] = shown ? await Promise.all([
-    s.ldb.from("library_stock_seen").select("copy_id", { count: "exact", head: true }).eq("check_id", shown.id),
+    s.ldb.schema("ops").from("library_stock_seen").select("copy_id", { count: "exact", head: true }).eq("check_id", shown.id),
     s.ldb.rpc("ops_lib_check_missing", { p_check: shown.id }),
   ]) : [null, null];
   const miss = (missing?.data ?? []) as any[];

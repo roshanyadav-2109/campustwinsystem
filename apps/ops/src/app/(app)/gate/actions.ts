@@ -26,7 +26,7 @@ export async function gateManual(_: ActionResult, f: FormData): Promise<ActionRe
   if (!["visitor", "vehicle", "other", "staff", "student"].includes(subject) || !["in", "out"].includes(direction)) return { error: "Choose who and which way." };
   if (!str(f, "label")) return { error: "Write who or what it was." };
   const vehicle = str(f, "vehicle").toUpperCase().slice(0, 20);
-  const { error } = await loose(ctx.db).from("gate_log").insert({
+  const { error } = await loose(ctx.db).schema("ops").from("gate_log").insert({
     ops_unit_id: intOrNull(str(f, "unit")), direction, subject, label: str(f, "label").slice(0, 120), vehicle_no: vehicle || null, note: str(f, "note").slice(0, 200) || null,
   });
   if (error) return { error: dbError(error, "Could not record.") };

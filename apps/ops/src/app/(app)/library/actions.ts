@@ -135,13 +135,13 @@ export async function saveBook(_: ActionResult, f: FormData): Promise<ActionResu
   if (copies === null || copies < 0 || copies > 9999) return { error: "Copies is a number from 0 to 9999." };
   const bookId = id(f, "id");
   if (bookId) {
-    const { count } = await ldb.from("library_issue").select("id", { count: "exact", head: true }).eq("book_id", bookId).is("returned_on", null);
+    const { count } = await ldb.schema("ops").from("library_issue").select("id", { count: "exact", head: true }).eq("book_id", bookId).is("returned_on", null);
     if ((count ?? 0) > copies) return { error: `${count} copies are out, so the total cannot be less than ${count}.` };
-    const { data, error } = await ldb.from("library_book").update({ ...b, copies_total: copies }).eq("id", bookId).select("id");
+    const { data, error } = await ldb.schema("ops").from("library_book").update({ ...b, copies_total: copies }).eq("id", bookId).select("id");
     if (error) return { error: error.code === "23505" ? "Another book already has this accession number." : dbError(error, "Could not save the book.") };
     if (!data?.length) return { error: "You cannot change this book (it belongs to another branch)." };
   } else {
-    const { error } = await ldb.from("library_book").insert({ ...b, copies_total: copies, library_branch_id: id(f, "branch"), added_by: ctx.staff.id });
+    const { error } = await ldb.schema("ops").from("library_book").insert({ ...b, copies_total: copies, library_branch_id: id(f, "branch"), added_by: ctx.staff.id });
     if (error) return { error: error.code === "23505" ? "A book with this accession number is already in the catalogue." : dbError(error, "Could not add the book.") };
   }
   refresh();
@@ -150,7 +150,7 @@ export async function saveBook(_: ActionResult, f: FormData): Promise<ActionResu
 export async function setBookActive(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { ctx, ldb } = await db();
   if (ctx.readOnly) return { error: "You can look here, but not change anything." };
-  const { data, error } = await ldb.from("library_book").update({ is_active: str(f, "active") === "1" }).eq("id", id(f, "id")).select("id");
+  const { data, error } = await ldb.schema("ops").from("library_book").update({ is_active: str(f, "active") === "1" }).eq("id", id(f, "id")).select("id");
   if (error || !data?.length) return { error: dbError(error, "Could not change the book.") };
   refresh();
   return { ok: str(f, "active") === "1" ? "Back in the catalogue." : "Withdrawn from the catalogue." };
@@ -164,9 +164,9 @@ export async function addCopy(_: ActionResult, f: FormData): Promise<ActionResul
   const book = id(f, "book");
   const tag = str(f, "tag").replace(/\s/g, "").toUpperCase(); const barcode = str(f, "barcode");
   if (!tag && !barcode) return { error: "Give a barcode or an RFID tag." };
-  const { data: last } = await ldb.from("library_copy").select("copy_no").eq("book_id", book).order("copy_no", { ascending: false }).limit(1);
+  const { data: last } = await ldb.schema("ops").from("library_copy").select("copy_no").eq("book_id", book).order("copy_no", { ascending: false }).limit(1);
   const next = Number(last?.[0]?.copy_no ?? 0) + 1;
-  const { error } = await ldb.from("library_copy").insert({ book_id: book, copy_no: intOrNull(str(f, "copy_no")) ?? next, rfid_tag: tag || null, barcode: barcode || null });
+  const { error } = await ldb.schema("ops").from("library_copy").insert({ book_id: book, copy_no: intOrNull(str(f, "copy_no")) ?? next, rfid_tag: tag || null, barcode: barcode || null });
   if (error) return { error: error.code === "23505" ? "This tag, barcode or copy number is already used." : dbError(error, "Could not add the copy.") };
   refresh();
   return { ok: "Copy added." };
@@ -209,7 +209,7 @@ export async function importBooks(branch: number, rows: Record<string, string>[]
   });
   let added = 0;
   if (clean.length) {
-    const { data, error } = await ldb.from("library_book").upsert(clean, { onConflict: "school_id,accession_no", ignoreDuplicates: true }).select("id");
+    const { data, error } = await ldb.schema("ops").from("library_book").upsert(clean, { onConflict: "school_id,accession_no", ignoreDuplicates: true }).select("id");
     if (error) return { error: dbError(error, "The books could not be added. Check the rows and try again.") };
     added = data?.length ?? 0;
   }

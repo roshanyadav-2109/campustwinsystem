@@ -24,7 +24,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
   const zoneIds = zones.map((z) => z.id);
   const from = new Date(`${day}T00:00:00+05:30`).toISOString(), to = new Date(`${addDays(day, 1)}T00:00:00+05:30`).toISOString();
   const [{ data: facs }, { data: bks }, staffRes] = await Promise.all([
-    db.from("facility").select("id, name, zone_unit_id, bookable, needs_approval, capacity").eq("active", true).in("zone_unit_id", zoneIds.length ? zoneIds : [0]).order("name").limit(2000),
+    db.schema("ops").from("facility").select("id, name, zone_unit_id, bookable, needs_approval, capacity").eq("active", true).in("zone_unit_id", zoneIds.length ? zoneIds : [0]).order("name").limit(2000),
     db.from("facility_booking").select("id, facility_id, series_id, starts_at, ends_at, status, purpose, attendees, decision_note, staff:by_staff_id(full_name)")
       .in("unit_id", zoneIds.length ? zoneIds : [0]).in("status", ["approved", "requested"]).lt("starts_at", to).gt("ends_at", from).order("starts_at").limit(1000),
     desk ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),

@@ -77,7 +77,7 @@ export function TransportCard({
   const pull = useCallback(async () => {
     if (busId == null) return;
     const { data } = await supabase
-      .from("bus_live")
+      .schema("ops").from("bus_live")
       .select("is_running, next_stop_id, eta_seconds, stops_remaining, updated_at, next_stop:next_stop_id(name)")
       .eq("bus_id", busId)
       .maybeSingle();
@@ -101,7 +101,7 @@ export function TransportCard({
     const channel = supabase
       .channel(`transport-card-${busId}-${ride.studentId}`)
       .on("postgres_changes",
-        { event: "*", schema: "public", table: "bus_live", filter: `bus_id=eq.${busId}` },
+        { event: "*", schema: "ops", table: "bus_live", filter: `bus_id=eq.${busId}` },
         () => { if (!document.hidden) void pull(); })
       .subscribe();
 

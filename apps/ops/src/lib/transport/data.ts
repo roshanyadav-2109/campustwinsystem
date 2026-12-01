@@ -84,10 +84,10 @@ export type RunRow = { id: number; bus_id: number; route_id: number; driver_staf
 export async function fleet(t: TransportCtx) {
   const ids = t.groups.map((g) => g.id);
   const [{ data: routes }, { data: buses }, { data: runs }] = await Promise.all([
-    t.ldb.from("route").select("id, code, name, notes, is_active, annual_fee, ops_unit_id").eq("school_id", t.school.id).order("code"),
-    t.ldb.from("bus").select("id, code, registration_no, capacity, is_active, ops_unit_id").eq("school_id", t.school.id).order("code"),
+    t.ldb.schema("ops").from("route").select("id, code, name, notes, is_active, annual_fee, ops_unit_id").eq("school_id", t.school.id).order("code"),
+    t.ldb.schema("ops").from("bus").select("id, code, registration_no, capacity, is_active, ops_unit_id").eq("school_id", t.school.id).order("code"),
     t.yearId
-      ? t.ldb.from("bus_assignment").select("id, bus_id, route_id, driver_staff_id, conductor_staff_id, is_active").eq("academic_year_id", t.yearId).order("id")
+      ? t.ldb.schema("ops").from("bus_assignment").select("id, bus_id, route_id, driver_staff_id, conductor_staff_id, is_active").eq("academic_year_id", t.yearId).order("id")
       : Promise.resolve({ data: [] }),
   ]);
   const mineRoute = (r: RouteRow) => t.head || t.readAreas.includes("transport") || (r.ops_unit_id !== null && ids.includes(r.ops_unit_id));

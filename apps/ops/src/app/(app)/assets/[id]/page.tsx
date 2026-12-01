@@ -18,7 +18,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   if (!Number.isInteger(id) || id <= 0) notFound();
   const sp = await searchParams;
   const db = loose(ctx.db);
-  const { data } = await db.from("asset").select("*, facility:facility_id(name), holder:assigned_staff_id(full_name)").eq("id", id).maybeSingle();
+  const { data } = await db.from("asset").select("*, facility:facility!facility_id(name), holder:assigned_staff_id(full_name)").eq("id", id).maybeSingle();
   if (!data) notFound();
   const a = data as AssetRow & { facility: { name: string } | null; holder: { full_name: string } | null };
   const unit = ctx.units.find((u) => u.id === a.unit_id);
@@ -27,9 +27,9 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   const editing = canEdit && !!sp.edit;
   const [{ data: ev }, { data: wos }, { data: reqs }, facRes, staffRes] = await Promise.all([
     db.from("asset_event").select("id, kind, on_date, cost, note, work_order_id, from_unit_id, to_unit_id, by:by_staff_id(full_name)").eq("asset_id", id).order("on_date", { ascending: false }).order("id", { ascending: false }).limit(200),
-    db.from("work_order").select("id, title, status, request_id, finished_at, created_at").eq("asset_id", id).order("id", { ascending: false }).limit(50),
-    db.from("maintenance_request").select("id, title, status, created_at").eq("asset_id", id).order("id", { ascending: false }).limit(50),
-    canEdit ? db.from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
+    db.schema("ops").from("work_order").select("id, title, status, request_id, finished_at, created_at").eq("asset_id", id).order("id", { ascending: false }).limit(50),
+    db.schema("ops").from("maintenance_request").select("id, title, status, created_at").eq("asset_id", id).order("id", { ascending: false }).limit(50),
+    canEdit ? db.schema("ops").from("facility").select("id, name").eq("active", true).order("name").limit(2000) : Promise.resolve({ data: [] }),
     canEdit ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
   ]);
   const staff = ((staffRes.data ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }));

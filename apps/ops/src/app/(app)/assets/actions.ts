@@ -29,12 +29,12 @@ export async function saveAsset(_: ActionResult, f: FormData): Promise<ActionRes
   };
   if (row.amc_from && row.amc_to && row.amc_to < row.amc_from) return { error: "The AMC ends before it starts." };
   if (id) {
-    const { error, count } = await a.ldb.from("asset").update(row, { count: "exact" }).eq("id", id);
+    const { error, count } = await a.ldb.schema("ops").from("asset").update(row, { count: "exact" }).eq("id", id);
     if (error) return { error: /duplicate|unique/i.test(error.message ?? "") ? "Another asset already has that code." : dbError(error) };
     if (!count) return { error: "You cannot change this asset." };
     return { ...done("Saved."), go: `/assets/${id}` };
   }
-  const { data, error } = await a.ldb.from("asset").insert(row).select("id").single();
+  const { data, error } = await a.ldb.schema("ops").from("asset").insert(row).select("id").single();
   if (error) return { error: /duplicate|unique/i.test(error.message ?? "") ? "Another asset already has that code." : dbError(error) };
   return { ...done("Asset added."), go: `/assets/${data.id}` };
 }
@@ -49,7 +49,7 @@ export async function addEvent(_: ActionResult, f: FormData): Promise<ActionResu
   const cost = numOrNull(str(f, "cost"));
   if (cost != null && cost < 0) return { error: "Cost cannot be negative." };
   const note = str(f, "note").slice(0, 1000);
-  const { data: cur } = await a.ldb.from("asset").select("id, unit_id, status").eq("id", asset).maybeSingle();
+  const { data: cur } = await a.ldb.schema("ops").from("asset").select("id, unit_id, status").eq("id", asset).maybeSingle();
   if (!cur) return { error: "Asset not found." };
   const toUnit = kind === "move" ? intOrNull(str(f, "to_unit")) : null;
   if (kind === "move" && !toUnit) return { error: "Choose where it moved to." };
@@ -62,11 +62,11 @@ export async function addEvent(_: ActionResult, f: FormData): Promise<ActionResu
   if (kind === "return") patch.assigned_staff_id = null;
   // the asset changes first (a move needs write access to the new place too), then the history entry
   if (Object.keys(patch).length) {
-    const { error: e2, count } = await a.ldb.from("asset").update(patch, { count: "exact" }).eq("id", asset);
+    const { error: e2, count } = await a.ldb.schema("ops").from("asset").update(patch, { count: "exact" }).eq("id", asset);
     if (e2) return { error: dbError(e2) };
     if (!count) return { error: "You cannot change this asset." };
   }
-  const { error } = await a.ldb.from("asset_event").insert({
+  const { error } = await a.ldb.schema("ops").from("asset_event").insert({
     asset_id: asset, kind, on_date: on ?? undefined, cost, note: note || null, from_unit_id: kind === "move" ? cur.unit_id : null, to_unit_id: toUnit,
   });
   if (error) return { error: dbError(error) };

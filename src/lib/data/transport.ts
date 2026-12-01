@@ -70,27 +70,27 @@ export async function getMyRides(): Promise<RiderView[]> {
   const routeIds = [...new Set(allots.map((a) => a.route_id))];
 
   const [{ data: routes }, { data: assigns }, { data: stopRows }] = await Promise.all([
-    supabase.from("route").select("id, code, name").in("id", routeIds),
+    supabase.schema("ops").from("route").select("id, code, name").in("id", routeIds),
     supabase
       .from("bus_assignment")
-      .select("id, bus_id, route_id, bus:bus_id(code, registration_no), driver:driver_staff_id(full_name), conductor:conductor_staff_id(full_name)")
+      .select("id, bus_id, route_id, bus:bus!bus_id(code, registration_no), driver:driver_staff_id(full_name), conductor:conductor_staff_id(full_name)")
       .in("route_id", routeIds)
       .eq("academic_year_id", year.id)
       .eq("is_active", true),
-    supabase.from("route_stop").select(`route_id, ${STOP_COLS}`).in("route_id", routeIds).order("seq"),
+    supabase.schema("ops").from("route_stop").select(`route_id, ${STOP_COLS}`).in("route_id", routeIds).order("seq"),
   ]);
 
   const busIds = (assigns ?? []).map((a) => a.bus_id);
   const { data: lives } = busIds.length
-    ? await supabase.from("bus_live").select("*").in("bus_id", busIds)
+    ? await supabase.schema("ops").from("bus_live").select("*").in("bus_id", busIds)
     : { data: [] as Live[] };
 
   const tripIds = (lives ?? []).map((l) => l.trip_id).filter((x): x is number => x != null);
   const { data: trips } = tripIds.length
-    ? await supabase.from("trip").select("id, shift").in("id", tripIds)
+    ? await supabase.schema("ops").from("trip").select("id, shift").in("id", tripIds)
     : { data: [] as { id: number; shift: "morning" | "afternoon" }[] };
   const { data: events } = tripIds.length
-    ? await supabase.from("trip_stop_event").select("trip_id, route_stop_id, event").in("trip_id", tripIds).eq("event", "arrived")
+    ? await supabase.schema("ops").from("trip_stop_event").select("trip_id, route_stop_id, event").in("trip_id", tripIds).eq("event", "arrived")
     : { data: [] as { trip_id: number; route_stop_id: number; event: string }[] };
 
   const stopsByRoute = new Map<number, Stop[]>();
@@ -155,16 +155,16 @@ export async function getFleet(): Promise<FleetRow[]> {
 
   const { data: assigns } = await supabase
     .from("bus_assignment")
-    .select("id, bus_id, route_id, bus:bus_id(code, registration_no), route:route_id(code, name), driver:driver_staff_id(full_name), conductor:conductor_staff_id(full_name)")
+    .select("id, bus_id, route_id, bus:bus!bus_id(code, registration_no), route:route!route_id(code, name), driver:driver_staff_id(full_name), conductor:conductor_staff_id(full_name)")
     .eq("academic_year_id", year.id)
     .eq("is_active", true);
   if (!assigns?.length) return [];
 
   const routeIds = assigns.map((a) => a.route_id);
   const [{ data: lives }, { data: stopRows }, { data: riders }] = await Promise.all([
-    supabase.from("bus_live").select("*").in("bus_id", assigns.map((a) => a.bus_id)),
-    supabase.from("route_stop").select(`route_id, ${STOP_COLS}`).in("route_id", routeIds).order("seq"),
-    supabase.from("student_transport").select("route_id").eq("academic_year_id", year.id).eq("is_active", true),
+    supabase.schema("ops").from("bus_live").select("*").in("bus_id", assigns.map((a) => a.bus_id)),
+    supabase.schema("ops").from("route_stop").select(`route_id, ${STOP_COLS}`).in("route_id", routeIds).order("seq"),
+    supabase.schema("ops").from("student_transport").select("route_id").eq("academic_year_id", year.id).eq("is_active", true),
   ]);
 
   const stopsByRoute = new Map<number, Stop[]>();
@@ -221,8 +221,8 @@ export async function getCrewContext(): Promise<CrewContext | null> {
   if (!session?.staffId || !year) return null;
 
   const { data: assign } = await supabase
-    .from("bus_assignment")
-    .select("id, bus_id, route_id, bus:bus_id(code, registration_no), route:route_id(code, name)")
+    .schema("ops").from("bus_assignment")
+    .select("id, bus_id, route_id, bus:bus!bus_id(code, registration_no), route:route!route_id(code, name)")
     .eq("academic_year_id", year.id)
     .eq("is_active", true)
     .or(`conductor_staff_id.eq.${session.staffId},driver_staff_id.eq.${session.staffId}`)
@@ -230,18 +230,18 @@ export async function getCrewContext(): Promise<CrewContext | null> {
   if (!assign) return null;
 
   const [{ data: stops }, { data: riders }, { data: trip }] = await Promise.all([
-    supabase.from("route_stop").select(STOP_COLS).eq("route_id", assign.route_id).order("seq"),
+    supabase.schema("ops").from("route_stop").select(STOP_COLS).eq("route_id", assign.route_id).order("seq"),
     // Counts only, never names: crew are not in a pupil's scope (see 0030).
     supabase.rpc("crew_stop_rider_counts", { p_route: assign.route_id }),
     // A bus can legitimately have two running trips (a morning run the crew
     // forgot to end, and today's afternoon one), so take the most recent rather
     // than asking for exactly one and erroring when there are two.
-    supabase.from("trip").select("id, shift, started_at").eq("bus_assignment_id", assign.id)
+    supabase.schema("ops").from("trip").select("id, shift, started_at").eq("bus_assignment_id", assign.id)
       .eq("status", "running").order("started_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
 
   const { data: events } = trip
-    ? await supabase.from("trip_stop_event").select("route_stop_id").eq("trip_id", trip.id).eq("event", "arrived")
+    ? await supabase.schema("ops").from("trip_stop_event").select("route_stop_id").eq("trip_id", trip.id).eq("event", "arrived")
     : { data: [] as { route_stop_id: number }[] };
 
   const riderCountByStop: Record<number, number> = {};
@@ -308,7 +308,7 @@ export async function getRideSummaries(studentIds?: number[]): Promise<RideSumma
 
   let q = supabase
     .from("student_transport")
-    .select("student_id, route_id, pickup_stop_id, student:student_id(full_name), route:route_id(code, name)")
+    .select("student_id, route_id, pickup_stop_id, student:student_id(full_name), route:route!route_id(code, name)")
     .eq("academic_year_id", year.id)
     .eq("is_active", true);
   if (studentIds) q = q.in("student_id", studentIds);
@@ -318,17 +318,17 @@ export async function getRideSummaries(studentIds?: number[]): Promise<RideSumma
   const routeIds = [...new Set(allots.map((a) => a.route_id))];
   const [{ data: assigns }, { data: stopRows }] = await Promise.all([
     supabase
-      .from("bus_assignment")
-      .select("bus_id, route_id, bus:bus_id(code)")
+      .schema("ops").from("bus_assignment")
+      .select("bus_id, route_id, bus:bus!bus_id(code)")
       .in("route_id", routeIds)
       .eq("academic_year_id", year.id)
       .eq("is_active", true),
-    supabase.from("route_stop").select("id, route_id, name, sched_am, sched_pm").in("route_id", routeIds),
+    supabase.schema("ops").from("route_stop").select("id, route_id, name, sched_am, sched_pm").in("route_id", routeIds),
   ]);
 
   const busIds = [...new Set((assigns ?? []).map((a) => a.bus_id))];
   const { data: lives } = busIds.length
-    ? await supabase.from("bus_live").select("*").in("bus_id", busIds)
+    ? await supabase.schema("ops").from("bus_live").select("*").in("bus_id", busIds)
     : { data: [] as Live[] };
 
   type StopLite = { id: number; route_id: number; name: string; sched_am: string | null; sched_pm: string | null };
@@ -386,9 +386,9 @@ export async function getFleetSummary(): Promise<FleetSummary> {
   if (!year) return empty;
 
   const [{ data: assigns }, { count: riders }] = await Promise.all([
-    supabase.from("bus_assignment").select("bus_id").eq("academic_year_id", year.id).eq("is_active", true),
+    supabase.schema("ops").from("bus_assignment").select("bus_id").eq("academic_year_id", year.id).eq("is_active", true),
     supabase
-      .from("student_transport")
+      .schema("ops").from("student_transport")
       .select("id", { count: "exact", head: true })
       .eq("academic_year_id", year.id)
       .eq("is_active", true),
@@ -398,7 +398,7 @@ export async function getFleetSummary(): Promise<FleetSummary> {
   if (!busIds.length) return { ...empty, riders: riders ?? 0 };
 
   const { data: lives } = await supabase
-    .from("bus_live")
+    .schema("ops").from("bus_live")
     .select("bus_id, is_running, updated_at")
     .in("bus_id", busIds);
 
@@ -479,8 +479,8 @@ export async function getRiderAdmin(
   if (!year) return empty;
 
   const [{ data: routeRows }, { data: stopRows }] = await Promise.all([
-    supabase.from("route").select("id, code, name").eq("is_active", true).order("code"),
-    supabase.from("route_stop").select(`route_id, ${STOP_COLS}`).order("seq"),
+    supabase.schema("ops").from("route").select("id, code, name").eq("is_active", true).order("code"),
+    supabase.schema("ops").from("route_stop").select(`route_id, ${STOP_COLS}`).order("seq"),
   ]);
 
   const stopsByRoute = new Map<number, Stop[]>();
@@ -521,7 +521,7 @@ export async function getRiderAdmin(
   // Sorting only within a fetched page made every page restart at "A", which
   // made paging toward a pupil impossible.
   let idQ = supabase
-    .from("student_transport")
+    .schema("ops").from("student_transport")
     .select("student_id")
     .eq("academic_year_id", year.id)
     .eq("is_active", true);
@@ -549,7 +549,7 @@ export async function getRiderAdmin(
   let ridersQ = supabase
     .from("student_transport")
     .select(
-      "id, student_id, route_id, pickup_stop_id, drop_stop_id, student:student_id(full_name, admission_no), route:route_id(code, name)",
+      "id, student_id, route_id, pickup_stop_id, drop_stop_id, student:student_id(full_name, admission_no), route:route!route_id(code, name)",
     )
     .eq("academic_year_id", year.id)
     .eq("is_active", true);
@@ -604,7 +604,7 @@ export async function getRiderAdmin(
   const allotted = new Set<number>();
   for (let from = 0; ; from += SCAN_CHUNK) {
     const { data } = await supabase
-      .from("student_transport")
+      .schema("ops").from("student_transport")
       .select("student_id")
       .eq("academic_year_id", year.id)
       .eq("is_active", true)

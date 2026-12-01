@@ -26,7 +26,7 @@ export default async function PassesPage({ searchParams }: { searchParams: SP })
   const { data } = r ? await t.ldb.rpc("ops_transport_riders", { p_route: r.id, p_q: null, p_limit: 200, p_offset: 0 }) : { data: [] };
   const riders = (data ?? []) as any[];
   const { data: passRows } = riders.length
-    ? await t.ldb.from("bus_pass").select("id, student_id, valid_to, status").in("student_id", riders.map((x) => x.student_id)).eq("academic_year_id", t.yearId ?? 0)
+    ? await t.ldb.schema("ops").from("bus_pass").select("id, student_id, valid_to, status").in("student_id", riders.map((x) => x.student_id)).eq("academic_year_id", t.yearId ?? 0)
     : { data: [] };
   const passOf = (sid: number) => ((passRows ?? []) as any[]).find((p) => p.student_id === sid);
 

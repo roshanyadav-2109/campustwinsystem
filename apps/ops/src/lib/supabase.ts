@@ -1,7 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
-import type { Database } from "@/lib/database.types";
+import type { DatabaseWithAreas as Database } from "@/lib/database.areas";
 import { DEVICE_COOKIE, KEY_RE, deviceHash } from "@/lib/device";
 
 // Connection details come only from the environment, so a build can never silently point at the wrong project.

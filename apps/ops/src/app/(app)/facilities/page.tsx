@@ -20,7 +20,7 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
   const headZones = ctx.readOnly ? [] : zones.filter((z) => z.myRole === "head");
   const desk = !ctx.readOnly && zones.some((z) => z.myRole !== "viewer");
   const zoneId = Number(sp.zone) || 0;
-  const { data } = await loose(ctx.db).from("facility")
+  const { data } = await loose(ctx.db).schema("ops").from("facility")
     .select("id, zone_unit_id, name, code, kind, building, floor, capacity, bookable, needs_approval, exam_room_id, features, active").order("name").limit(2000);
   const mineZones = new Set(zones.map((z) => z.id));
   const all = ((data ?? []) as Fac[]).filter((r) => mineZones.has(r.zone_unit_id));

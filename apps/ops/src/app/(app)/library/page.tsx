@@ -25,8 +25,8 @@ export default async function LibraryHome({ searchParams }: { searchParams: Prom
     s.ldb.rpc("ops_lib_summary", { p_branch: b.id }),
     loans(s.ldb, b.id, "overdue"),
     s.ldb.rpc("ops_lib_rule_of", { p_branch: b.id }),
-    s.ldb.from("library_rule").select("loan_days_student, loan_days_staff, max_books_student, max_books_staff, fine_per_day, fine_cap, renewals_max").is("branch_unit_id", null).limit(1),
-    s.ldb.from("library_rule").select("id").eq("branch_unit_id", b.id).limit(1),
+    s.ldb.schema("ops").from("library_rule").select("loan_days_student, loan_days_staff, max_books_student, max_books_staff, fine_per_day, fine_cap, renewals_max").is("branch_unit_id", null).limit(1),
+    s.ldb.schema("ops").from("library_rule").select("id").eq("branch_unit_id", b.id).limit(1),
   ]);
   const k = (sum.data ?? {}) as Record<string, number>;
   const rule = ((ruleB.data ?? []) as any[])[0] ?? {};

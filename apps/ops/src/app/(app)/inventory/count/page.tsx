@@ -14,8 +14,8 @@ export default async function Count({ searchParams }: { searchParams: Promise<{ 
   const s = await storeScope(await searchParams);
   if (!s.store) return (<><PageHeader title="Stock check" /><Section><Empty>No store is assigned to you yet.</Empty></Section></>);
   const [items, hist] = await Promise.all([
-    s.ldb.from("inventory_item").select("id, name, unit, stock, category").eq("store_unit_id", s.store.id).eq("active", true).order("category", { nullsFirst: false }).order("name").limit(2000),
-    s.ldb.from("inventory_count").select("id, system_qty, counted_qty, variance, note, at, item:item_id(name, unit), by:by_staff(full_name)").eq("store_unit_id", s.store.id).order("at", { ascending: false }).limit(100),
+    s.ldb.schema("ops").from("inventory_item").select("id, name, unit, stock, category").eq("store_unit_id", s.store.id).eq("active", true).order("category", { nullsFirst: false }).order("name").limit(2000),
+    s.ldb.from("inventory_count").select("id, system_qty, counted_qty, variance, note, at, item:inventory_item!item_id(name, unit), by:by_staff(full_name)").eq("store_unit_id", s.store.id).order("at", { ascending: false }).limit(100),
   ]);
   const list = (items.data ?? []) as any[];
   const past = (hist.data ?? []) as any[];
