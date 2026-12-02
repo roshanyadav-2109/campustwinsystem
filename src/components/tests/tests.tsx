@@ -395,7 +395,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   const send = (qid: number, v: unknown): Promise<boolean> => {
     latest.current.set(qid, v);
     const n = (ver.current.get(qid) ?? 0) + 1; ver.current.set(qid, n);
-    const ok = () => { if (ver.current.get(qid) !== n) return; tries.current.delete(qid); failedRef.current.delete(qid); setFailedIds(new Set(failedRef.current)); setSaved((s) => new Set(s).add(qid)); };
+    const ok = () => { if (ver.current.get(qid) !== n) return; tries.current.delete(qid); failedRef.current.delete(qid); setFailedIds(new Set(failedRef.current)); if (!failedRef.current.size) setMsg((m) => (m && !m.ok ? null : m)); setSaved((s) => new Set(s).add(qid)); };
     const bad = (taken: boolean) => {
       if (ver.current.get(qid) !== n) return;   // a newer answer for this question is on its way
       failedRef.current.add(qid); setFailedIds(new Set(failedRef.current));
@@ -403,7 +403,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       const k = tries.current.get(qid) ?? 0; tries.current.set(qid, k + 1);
       setTimeout(() => { if (!submitted.current && ver.current.get(qid) === n && failedRef.current.has(qid)) void send(qid, v); }, Math.min(3000 * 2 ** k, 20000));
     };
-    const pr: Promise<boolean> = liveSave(attempt, qid, v).then((r) => { if (r.ok) ok(); else { bad(isTakenOver(r.error)); if (isTakenOver(r.error)) setLost(r.error); setMsg({ ok: false, text: r.error }); } return r.ok; },
+    const pr: Promise<boolean> = liveSave(attempt, qid, v).then((r) => { if (r.ok) ok(); else { bad(isTakenOver(r.error)); if (isTakenOver(r.error)) setLost(r.error); setMsg({ ok: false, text: /fetch|network|load failed/i.test(r.error) ? "No connection: the answer is not saved yet. We keep trying." : r.error }); } return r.ok; },
       () => { bad(false); setMsg({ ok: false, text: "No connection: the answer was not saved. Try again." }); return false; });
     inflight.current.add(pr); void pr.finally(() => inflight.current.delete(pr)); return pr;
   };
