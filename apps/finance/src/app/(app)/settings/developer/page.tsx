@@ -31,7 +31,7 @@ export default async function Developer() {
   return (
     <div>
       <p className="mb-4 text-[13px] text-cx-text-2">
-        Let your IT team, your ERP or TallyPrime read your books safely, and send in drafts. Nothing can be posted through a key: posting stays in the app, with approvals. Every call is written to the audit trail as "API key: name".{" "}
+        Let your IT team, your ERP or TallyPrime read your books safely, and send in drafts. Nothing can be posted through a key: posting stays in the app, with approvals. Every call is written to the audit trail as &quot;API key: name&quot;.{" "}
         <a className={linkCls} href="/settings/developer/docs">Read the API guide and the TallyPrime helper</a> · <a className={linkCls} href="/api/v1/openapi.json">OpenAPI file</a>
       </p>
 
