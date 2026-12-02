@@ -43,7 +43,7 @@ begin
   update ops.inventory_purchase_request set status = 'received', received_qty = 1, received_at = now() where id = pr4;
   if exists (select 1 from core.link_event where account_id = a1) then raise exception 'FAIL: events with the link off'; end if;
 
-  insert into core.link_setting (account_id, link_key, enabled) values (a1, 'ops_finance_purchases', true);
+  insert into core.link_setting (account_id, link_key, enabled, settings) values (a1, 'ops_finance_purchases', true, '{"bills": "post"}');  -- 0670: the default is now draft
   -- approved: nothing posted by default (bills are made at receipt); received 5 of 10: half the estimated cost
   update ops.inventory_purchase_request set status = 'approved', decided_at = now() where id = pr1;
   update ops.inventory_purchase_request set status = 'received', received_qty = 5, received_at = now() where id = pr1;

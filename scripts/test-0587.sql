@@ -16,6 +16,7 @@ begin
   insert into core.membership (org_id, user_id, role, status) values (f, u, 'owner', 'active');
   perform set_config('request.jwt.claims', cu, true); perform fin.setup(f, '29', '29ABCDE1234F1Z5'); perform set_config('request.jwt.claims', '', true);
   insert into core.link_setting (account_id, link_key, enabled) values (a1, 'campustwin_finance_fees', true), (a1, 'ops_finance_purchases', true);
+  update core.link_setting set settings = '{"bills": "post"}' where account_id = a1 and link_key = 'ops_finance_purchases';  -- 0670: the default is now draft
 
   -- GST 12% and 28% are refused for the map; 18% is taken
   insert into fees.fee_head (school_id, name) values (s1, 'QA Coaching') returning id into h;
