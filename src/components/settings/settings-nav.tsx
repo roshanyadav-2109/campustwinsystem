@@ -14,7 +14,7 @@ export function SettingsNav({ title, items }: { title: string; items: { href: st
     if (at) at.items.push(i); else groups.push({ name: g, items: [i] });
   }
   return (
-    <nav aria-label={title} className="lg:sticky lg:top-4">
+    <nav aria-label={title} className="min-w-0 lg:sticky lg:top-4">
       <div className="mb-2 px-3 text-[13px] font-semibold uppercase tracking-wide text-muted">{title}</div>
       <div className="flex gap-1 overflow-x-auto lg:flex-col lg:gap-3 lg:overflow-visible">
       {groups.map((g) => (
