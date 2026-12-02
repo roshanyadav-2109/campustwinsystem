@@ -24,12 +24,12 @@ export default async function DayClose({ searchParams }: { searchParams: Promise
   const closed = mine.data && mine.data.status === "closed";
   return (
     <div>
-      <PageHeader title="Day close" sub="Count the cash in your drawer against what the receipts say">
+      <PageHeader title="Day close">
         <form className="flex items-center gap-2"><input type="date" name="day" defaultValue={day} max={today} aria-label="Day" className={`${inputBase} w-auto`} /><button className={btnGhost}>Show</button></form>
       </PageHeader>
       <div className={kpiStrip}>
         <Kpi label={`Cash receipts, ${fmtDate(day)}`} value={inr(cash)} />
-        <Kpi label="Cheque, UPI, bank and card" value={inr(other)} sub="Not counted in the drawer" />
+        <Kpi label="Not cash (cheque, UPI, bank, card)" value={inr(other)} />
       </div>
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Section title="Your receipts by mode" flush>
@@ -37,16 +37,16 @@ export default async function DayClose({ searchParams }: { searchParams: Promise
             <Table head={[{ label: "Mode" }, { label: "Receipts", right: true }, { label: "Amount", right: true }]}>
               {modes.map((m) => <tr key={m.mode}><td className={td}>{MODE_LABEL[m.mode]}</td><td className={`${td} text-right tabular-nums`}>{m.receipts}</td><td className={`${td} text-right tabular-nums`}>{amt(m.amount)}</td></tr>)}
             </Table>
-          ) : <Empty>No receipts by you on this day.</Empty>}
+          ) : <Empty>No receipts by you this day.</Empty>}
         </Section>
         <Section title={closed ? "Closed" : "Close the day"}>
           {closed ? (
-            <p className="text-[13.5px] text-cx-text-2">Counted {inr(mine.data.counted_cash)} against {inr(mine.data.system_cash)}: {Number(mine.data.difference) === 0 ? "no difference" : `difference ${inr(mine.data.difference)}`}. Receipts for this day can no longer be added by you; ask a finance head to reopen it if needed.</p>
+            <p className="text-[13.5px] text-cx-text-2">Counted {inr(mine.data.counted_cash)} against {inr(mine.data.system_cash)}: {Number(mine.data.difference) === 0 ? "no difference" : `difference ${inr(mine.data.difference)}`}. You can&apos;t add receipts for this day now. Ask a finance head to reopen it.</p>
           ) : (
             <ActionForm action={closeDay} className="grid gap-3">
               <input type="hidden" name="day" value={day} />
               <div><label className={labelCls} htmlFor="d-count">Cash counted</label><input id="d-count" name="counted" inputMode="decimal" className={inputCls} defaultValue={cash.toFixed(2)} required /></div>
-              <div><label className={labelCls} htmlFor="d-note">Note (if it does not match)</label><input id="d-note" name="note" className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="d-note">Note (if it differs)</label><input id="d-note" name="note" className={inputCls} /></div>
               <div><Submit className={btnPrimary} pending="Closing">Close the day</Submit></div>
             </ActionForm>
           )}

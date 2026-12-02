@@ -11,8 +11,8 @@ import { saveTaxDoc, tdsPreview } from "@/app/(app)/tax-actions";
 import { BulkPostBar } from "@/components/voucher-pages";
 
 type Kind = "sales_invoice" | "purchase_bill";
-const T = { sales_invoice: { list: "Invoices", one: "invoice", base: "/invoices", sub: "Sales with GST, HSN or SAC and place of supply" },
-            purchase_bill: { list: "Bills", one: "bill", base: "/bills", sub: "Purchases with input credit, reverse charge and TDS" } } as const;
+const T = { sales_invoice: { list: "Invoices", one: "invoice", base: "/invoices", sub: "" },
+            purchase_bill: { list: "Bills", one: "bill", base: "/bills", sub: "" } } as const;
 const PAGE = 50;
 
 export async function TaxList({ kind, searchParams }: { kind: Kind; searchParams: Promise<{ status?: string; q?: string; page?: string; show?: string }> }) {
@@ -76,7 +76,7 @@ export async function TaxList({ kind, searchParams }: { kind: Kind; searchParams
               </tr>
             ))}
           </Table>
-        ) : <Empty>{q || status !== "all" || overdueOnly ? "Nothing matches." : `No ${t.list.toLowerCase()} yet.`}</Empty>}
+        ) : <Empty>{q || status !== "all" || overdueOnly ? "Nothing matches." : `No ${t.list.toLowerCase()}.`}</Empty>}
         {total > PAGE && (
           <div className="flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
             <span>{(page - 1) * PAGE + 1} to {Math.min(page * PAGE, total)} of {total}</span>
@@ -140,7 +140,7 @@ export async function TaxEdit({ kind, id, party, copy }: { kind: Kind; id?: numb
   }
   return (
     <div>
-      <PageHeader title={id ? `Edit ${t.one}` : `New ${t.one}`} sub={copied ? "A copy, dated today. Check it, then save." : t.sub}>
+      <PageHeader title={id ? `Edit ${t.one}` : `New ${t.one}`} sub={copied ? "Copy dated today. Check it, then save." : t.sub}>
         {!id && !copied && <Link href={`${t.base}/new?copy=last`} className={btnGhost}>Copy the last {t.one}</Link>}
         {!id && copy && !copied && <span className="text-[13px] text-cx-muted">Nothing to copy yet.</span>}
       </PageHeader>

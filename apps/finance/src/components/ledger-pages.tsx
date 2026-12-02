@@ -21,7 +21,7 @@ export async function ContraList({ searchParams }: { searchParams: Promise<Sp> }
   const list = (rows ?? []) as { id: number; number: string | null; date: string; amount: string; status: string; reference: string | null; src: { name: string } | null; dst: { name: string } | null }[];
   return (
     <div>
-      <PageHeader title="Contra" sub="Cash deposited or withdrawn, and transfers between your own bank accounts">
+      <PageHeader title="Contra" sub="Cash to bank, bank to cash, bank to bank">
         {canWrite && <Link href="/contra/new" className={btnPrimary}>New contra</Link>}
       </PageHeader>
       <Section flush>
@@ -63,7 +63,7 @@ export async function NewContra() {
   const c = await contraChoices(db, org.id);
   return (
     <div>
-      <PageHeader title="New contra" sub="Moves money between two of your bank or cash accounts" />
+      <PageHeader title="New contra" />
       {c.cashAccounts.length < 2
         ? <Section><p className="text-[14px] text-cx-text-2">A contra needs two bank or cash accounts. Add them in the <Link href="/accounts" className={linkCls}>chart of accounts</Link>.</p></Section>
         : <Section><ContraForm action={saveContra} initial={{ date: todayIST() }} cashAccounts={c.cashAccounts} costCentres={c.costCentres} funds={c.funds} /></Section>}
@@ -97,7 +97,7 @@ export async function NotesList({ searchParams }: { searchParams: Promise<Sp & {
   const origNo = new Map(((origs ?? []) as { id: number; number: string }[]).map((o) => [o.id, o.number]));
   return (
     <div>
-      <PageHeader title="Credit and debit notes" sub="Corrections to invoices and bills: concessions, returns, price changes">
+      <PageHeader title="Credit and debit notes" sub="Corrections to invoices and bills">
         {canWrite && <><Link href="/notes/new?kind=credit" className={btnPrimary}>New credit note</Link><Link href="/notes/new?kind=debit" className={btnGhost}>New debit note</Link></>}
       </PageHeader>
       <div className="mb-3 flex gap-1 border-b border-cx-line">

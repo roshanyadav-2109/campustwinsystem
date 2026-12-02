@@ -30,7 +30,7 @@ export default async function Opening({ searchParams }: { searchParams: Promise<
 
   return (
     <div>
-      <PageHeader title="Opening balances" sub="What the books start with: bank, cash, dues, funds. Needed once, when you move from another system.">
+      <PageHeader title="Opening balances" sub="Needed once, when you move from another system.">
         <form className="flex items-center gap-2">
           <label htmlFor="fy" className="sr-only">Financial year</label>
           <select id="fy" name="fy" defaultValue={fy} className={`${inputBase} w-auto`}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>

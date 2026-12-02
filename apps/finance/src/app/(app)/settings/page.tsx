@@ -31,8 +31,8 @@ export default async function Settings() {
             <div>
               <label htmlFor="books_locked_until" className={labelCls}>Books locked up to</label>
               <input id="books_locked_until" name="books_locked_until" type="date" defaultValue={s?.books_locked_until ?? ""} className={inputCls} />
-              <p className="mt-1 text-[12px] text-cx-faint">Nothing dated on or before this can be posted or cancelled. Set it after filing returns or closing a month.{s?.books_locked_until ? ` Now locked up to ${fmtDate(s.books_locked_until)}.` : ""}</p>
-              <p className="mt-1 text-[12px] text-cx-faint">Moving the date earlier opens books that were closed, so it needs a reason and a second person to approve.</p>
+              <p className="mt-1 text-[12px] text-cx-faint">Nothing dated on or before this can be posted or cancelled.{s?.books_locked_until ? ` Locked up to ${fmtDate(s.books_locked_until)}.` : ""}</p>
+              <p className="mt-1 text-[12px] text-cx-faint">Moving the date earlier reopens closed books. It needs a reason and a second person to approve.</p>
               <input name="lock_reason" maxLength={200} placeholder="Reason (needed only when moving the date earlier)" className={`${inputCls} mt-2`} />
             </div>
             <Submit className={btnPrimary}>Save</Submit>
@@ -40,7 +40,7 @@ export default async function Settings() {
         </Section>
 
         {isOwner && (
-          <Section title="Support access" desc="Eternity staff can see your books to help you, but cannot change anything unless you allow it here, for a few days at a time. Every change they make is in the audit trail.">
+          <Section title="Support access" desc="Eternity staff can see your books to help. They can change nothing unless you allow it here, for a few days. Every change they make is in the audit trail.">
             <ActionForm action={supportAccess} className="space-y-3">
               {grant ? <p className="text-[13.5px] text-cx-text">Support can change your books until {fmtDate(String(grant.until).slice(0, 10))}: {String(grant.reason)}.</p> : <p className="text-[13.5px] text-cx-muted">Support access is off.</p>}
               <div className="grid gap-3 sm:grid-cols-[120px_1fr]">

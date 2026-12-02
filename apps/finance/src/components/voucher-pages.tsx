@@ -11,11 +11,11 @@ import { SelectAll } from "@/components/select-all";
 import { dimensions } from "@/lib/ledger";
 
 const TITLE: Record<Kind, { list: string; one: string; sub: string }> = {
-  sales_invoice: { list: "Invoices", one: "invoice", sub: "Money you are owed" },
-  purchase_bill: { list: "Bills", one: "bill", sub: "Money you owe vendors" },
-  receipt: { list: "Receipts", one: "receipt", sub: "Money received" },
-  payment: { list: "Payments", one: "payment", sub: "Money paid out" },
-  journal: { list: "Journal entries", one: "journal entry", sub: "Adjustments, opening balances, salaries and transfers" },
+  sales_invoice: { list: "Invoices", one: "invoice", sub: "" },
+  purchase_bill: { list: "Bills", one: "bill", sub: "" },
+  receipt: { list: "Receipts", one: "receipt", sub: "" },
+  payment: { list: "Payments", one: "payment", sub: "" },
+  journal: { list: "Journal entries", one: "journal entry", sub: "Adjustments and transfers" },
 };
 const PAGE = 50;
 
@@ -78,7 +78,7 @@ export async function VoucherList({ kind, searchParams }: { kind: Kind; searchPa
               );
             })}
           </Table>
-        ) : <Empty>{q || status !== "all" || overdueOnly ? "Nothing matches." : `No ${t.list.toLowerCase()} yet.`}</Empty>}
+        ) : <Empty>{q || status !== "all" || overdueOnly ? "Nothing matches." : `No ${t.list.toLowerCase()}.`}</Empty>}
         {total > PAGE && (
           <div className="flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
             <span>{(page - 1) * PAGE + 1} to {Math.min(page * PAGE, total)} of {total}</span>

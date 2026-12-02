@@ -27,7 +27,7 @@ export default async function Page() {
   const nameOf = (id: number) => { const a = ((ledger ?? []) as { id: number; code: string; name: string }[]).find((x) => x.id === id); return a ? `${a.code} ${a.name}` : ""; };
   return (
     <div>
-      <PageHeader title="Bank accounts" sub="Each real bank account is tied to one bank ledger account. Import its statement, match it to the books, and reconcile." />
+      <PageHeader title="Bank accounts" />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Section flush>
           {rows.length ? (
@@ -46,11 +46,11 @@ export default async function Page() {
                 </tr>
               ))}
             </Table>
-          ) : <Empty>No bank account is set up yet.{ctx.manage ? " Add the first one on the right." : ""}</Empty>}
+          ) : <Empty>No bank account yet.{ctx.manage ? " Add one on the right." : ""}</Empty>}
         </Section>
         {ctx.manage && (
           <div className="space-y-4">
-            <Section title="Add a bank account" desc={free.length ? undefined : "Every bank-type ledger account already has one. Add a bank account in the chart of accounts first."}>
+            <Section title="Add a bank account" desc={free.length ? undefined : "Every bank ledger account has one. Add a bank account in the chart of accounts first."}>
               {free.length > 0 && (
                 <ActionForm action={addBankAccount} reset className="grid gap-3">
                   <div><label className={labelCls} htmlFor="b-acct">Ledger account</label>
@@ -74,13 +74,13 @@ export default async function Page() {
                     <div><label className={labelCls} htmlFor="b-ob">Bank balance (opening)</label><input id="b-ob" name="opening_balance" inputMode="decimal" className={inputCls} placeholder="as on the date below" /></div>
                     <div><label className={labelCls} htmlFor="b-od">As on</label><input id="b-od" name="opening_date" type="date" max={todayIST()} className={inputCls} /></div>
                   </div>
-                  <p className="text-[12.5px] text-cx-muted">The opening balance is what the bank showed just before the first statement line you will import. Leave it empty if the statement starts with a balance column.</p>
+                  <p className="text-[12.5px] text-cx-muted">Opening balance: what the bank showed before the first statement line. Leave empty if the statement has a balance column.</p>
                   <div><Submit className={btnPrimary} pending="Adding">Add bank account</Submit></div>
                 </ActionForm>
               )}
             </Section>
             {rows.some((r) => r.opening_balance == null) && (
-              <Section title="Set an opening balance" desc="For accounts that have none yet.">
+              <Section title="Set an opening balance">
                 <ActionForm action={setOpening} className="grid gap-3">
                   <div><label className={labelCls} htmlFor="o-id">Bank account</label>
                     <select id="o-id" name="id" className={inputCls}>{rows.filter((r) => r.opening_balance == null).map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></div>

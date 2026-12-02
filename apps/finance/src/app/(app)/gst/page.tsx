@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const sumTax = (r?: { igst: number; cgst: number; sgst: number }) => Number(r?.igst ?? 0) + Number(r?.cgst ?? 0) + Number(r?.sgst ?? 0);
   return (
     <div>
-      <PageHeader title="GST returns" sub="Figures from your posted invoices, bills and notes, ready for you or your CA to upload. Eternity does not file returns.">
+      <PageHeader phoneHide title="GST returns" sub="Figures for you or your CA to upload. Eternity does not file returns.">
         <form className="flex items-center gap-2">
           <label htmlFor="period" className="sr-only">Month</label>
           <select id="period" name="period" defaultValue={period} className={`${inputBase} w-auto`}>{list.map((p) => <option key={p} value={p}>{periodLabel(p)}</option>)}</select>
@@ -42,11 +42,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       </PageHeader>
       {!prof && !rows.length && !sumTax(out) && !sumTax(inn) && <p className="mb-3 rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13px] text-cx-text-2">Tax is not set up yet. Open GST settings to set it up.</p>}
       <div className={kpiStrip}>
-        <Kpi label="Output tax in the ledger" value={`₹${amt(sumTax(out))}`} sub={periodLabel(period)} />
-        <Kpi label="Input credit in the ledger" value={`₹${amt(-sumTax(inn))}`} sub="GST paid on purchases, after credit that is not claimed" />
-        <Kpi label="Tax in GSTR-1 below" value={`₹${amt(rows.filter((r) => !r.section.startsWith("Nil")).reduce((s, r) => s + Number(r.igst) + Number(r.cgst) + Number(r.sgst), 0))}`} sub="should equal output tax, less reverse charge" />
+        <Kpi label="Output tax in the ledger" value={`₹${amt(sumTax(out))}`} />
+        <Kpi label="Input credit in the ledger" value={`₹${amt(-sumTax(inn))}`} />
+        <Kpi label="Tax in GSTR-1 below" value={`₹${amt(rows.filter((r) => !r.section.startsWith("Nil")).reduce((s, r) => s + Number(r.igst) + Number(r.cgst) + Number(r.sgst), 0))}`} sub="Should equal output tax less reverse charge" />
       </div>
-      <Section title="GSTR-1 sections" desc="Outward supplies of the month. Exempt fees appear only in the last row, never in taxable value."
+      <Section phoneHide title="GSTR-1 sections" desc="Exempt fees show only in the last row, not in taxable value."
         right={<><a className={btnGhost} href={`/api/tax/gstr1/${period}`}>Download GSTR-1 JSON</a><a className={btnGhost} href={`/api/tax/gstr3b/${period}`}>Download GSTR-3B JSON</a></>} flush>
         {rows.length ? (
           <Table head={[{ label: "Section" }, { label: "Documents", right: true }, { label: "Taxable value", right: true }, { label: "IGST", right: true }, { label: "CGST", right: true }, { label: "SGST", right: true }]}>
@@ -57,15 +57,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
               </tr>
             ))}
           </Table>
-        ) : <Empty>No invoices or notes in this month.</Empty>}
+        ) : <Empty>No invoices or notes this month.</Empty>}
       </Section>
       <p className="mt-2 text-[12.5px] text-cx-muted">
-        The JSON files follow the portal&apos;s offline format as far as it is published. Check them in the GST offline tool before uploading: the field layout has not been verified against the portal.
-        Educational institutions&apos; services to students are exempt (Notification 12/2017-Central Tax (Rate), entry 66): fee lines are marked exempt, reported in GSTR-3B 3.1(c) and GSTR-1 table 8, and no input credit is taken on their costs. A CA should confirm this for your institution.
+        Check the JSON files in the GST offline tool before uploading. The layout is not verified against the portal.
+        Fees for students are exempt (Notification 12/2017-Central Tax (Rate), entry 66): fee lines are marked exempt, reported in GSTR-3B 3.1(c) and GSTR-1 table 8, and no input credit is taken on their costs. Ask your CA to confirm this.
       </p>
 
       <div className="mt-6">
-        <Section title="Other amounts in GSTR-3B" desc="Input credit reversals, ineligible credit, interest and late fee that are not on any voucher. They go into the 3B file.">
+        <Section phoneHide title="Other amounts in GSTR-3B" desc="Credit reversals, ineligible credit, interest and late fee not on any voucher. They go into the 3B file.">
           {(adj.data ?? []).length > 0 && (
             <Table head={[{ label: "What" }, { label: "IGST", right: true }, { label: "CGST", right: true }, { label: "SGST", right: true }, { label: "Cess", right: true }, { label: "" }]}>
               {(adj.data ?? []).map((a: { id: number; kind: string; igst: number; cgst: number; sgst: number; cess: number; note: string | null }) => (

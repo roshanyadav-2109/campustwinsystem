@@ -16,7 +16,7 @@ export default async function Adjustments() {
   ]);
   return (
     <div>
-      <PageHeader title="Refunds and waivers" sub="Waivers, refunds, cancelled receipts and concessions need a second person" />
+      <PageHeader title="Refunds and waivers" sub="Each needs a second person to approve" />
       <Section title="Waiting" desc={caps.approve ? "Open Approvals to decide. Once approved, the person who asked repeats the action from the payer page." : "Approved requests are completed by the person who asked, from the payer page."} flush>
         {(waiting.data ?? []).length ? (
           <Table head={[{ label: "Request" }, { label: "Amount", right: true }, { label: "Status" }]}>

@@ -10,7 +10,7 @@ import { Remember, ShowWhen } from "@/components/remember";
 export const metadata = { title: "Collect fees" };
 
 export default async function Collect({ searchParams }: { searchParams: Promise<{ q?: string; payer?: string }> }) {
-  const { db, org, fs } = await feeCtx("collect");
+  const { db, org } = await feeCtx("collect");
   const sp = await searchParams;
   const l = loose(db);
   const q = (sp.q ?? "").trim().replace(/[%_,()\\"*:]/g, " ").trim().slice(0, 60);
@@ -44,7 +44,7 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
 
   return (
     <div>
-      <PageHeader title="Collect fees" sub="Find the payer, then take the money" />
+      <PageHeader title="Collect fees" />
       {!payer && (
         <Section>
           <form className="flex flex-wrap items-center gap-2">
@@ -72,9 +72,9 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
                 ))}
                 <tr><td className={td} colSpan={4}><b>Total due</b></td><td className={`${td} text-right tabular-nums`}><b>{amt(due)}</b></td></tr>
               </Table>
-            ) : <Empty>Nothing is due. Money taken now is held as an advance.</Empty>}
-            {adv > 0 && <p className="border-t border-cx-line px-5 py-3 text-[13px] text-cx-muted">Advance already held: {inr(adv)}. Use it from the payer page.</p>}
-            <p className="border-t border-cx-line px-5 py-3 text-[12.5px] text-cx-faint">With no ticks, the money goes to the oldest dues first. Tick lines to pay those only.</p>
+            ) : <Empty>Nothing is due. Money taken now is kept as an advance.</Empty>}
+            {adv > 0 && <p className="border-t border-cx-line px-5 py-3 text-[13px] text-cx-muted">Advance held: {inr(adv)}. Use it on the payer page.</p>}
+            <p className="border-t border-cx-line px-5 py-3 text-[12.5px] text-cx-faint">No ticks: oldest dues are paid first. Tick lines to pay only those.</p>
           </Section>
           <Section title="Receipt">
             <div className="grid gap-3">
@@ -83,7 +83,7 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
                 <div><label className={labelCls} htmlFor="c-date">Date</label><input id="c-date" type="date" name="date" defaultValue={today} max={today} className={inputCls} /></div>
               </div>
               <div><label className={labelCls} htmlFor="c-mode">Mode</label><select id="c-mode" name="mode" className={inputCls}>{MODES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
-              <div><label className={labelCls} htmlFor="c-ref">Transaction reference (UPI, bank, card, gateway)</label><input id="c-ref" name="reference" className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="c-ref">Reference (UPI, bank, card)</label><input id="c-ref" name="reference" className={inputCls} /></div>
               <ShowWhen field="mode" values={["cheque", "dd"]}>
                 <div className="grid grid-cols-3 gap-3">
                   <div><label className={labelCls} htmlFor="c-chq">Cheque or draft no</label><input id="c-chq" name="cheque_no" className={inputCls} /></div>
@@ -92,7 +92,7 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
                 </div>
               </ShowWhen>
               <div><label className={labelCls} htmlFor="c-acc">Into account</label>
-                <select id="c-acc" name="account_id" className={inputCls}><option value="">Default for the mode{fs ? "" : ""}</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
+                <select id="c-acc" name="account_id" className={inputCls}><option value="">Default for the mode</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
               <div className="grid grid-cols-2 gap-3">
                 <div><label className={labelCls} htmlFor="c-ctr">Counter</label><input id="c-ctr" name="counter" className={inputCls} placeholder="Counter 1" /></div>
                 <div><label className={labelCls} htmlFor="c-nar">Note</label><input id="c-nar" name="narration" className={inputCls} /></div>

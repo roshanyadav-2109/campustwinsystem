@@ -28,7 +28,7 @@ export default async function Approvals() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Approvals" sub="Payments, refunds, waivers and other items that need a second person. Nobody approves their own." />
+      <PageHeader title="Approvals" sub="A second person approves each item. Nobody approves their own." />
       <Section title={`Waiting (${waiting.length})`} flush right={mine.length > 1 ? (
         <ActionForm action={decideMany} id="bulk-approve" className="flex flex-wrap items-center gap-3">
           <SelectAll form="bulk-approve" name="pick" />
@@ -71,7 +71,7 @@ export default async function Approvals() {
               </tr>
             ))}
           </Table>
-        ) : <Empty>Nothing decided yet.</Empty>}
+        ) : <Empty>Nothing decided.</Empty>}
       </Section>
     </div>
   );

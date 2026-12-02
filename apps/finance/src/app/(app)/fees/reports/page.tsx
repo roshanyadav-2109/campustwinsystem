@@ -40,7 +40,7 @@ export default async function FeeReports({ searchParams }: { searchParams: Promi
       <Table head={[{ label: "Head" }, { label: "Demanded", right: true }, { label: "Concession", right: true }, { label: "Waived", right: true }, { label: "Collected", right: true }, { label: "Outstanding", right: true }]}>
         {rows.map((r) => <tr key={r.head}><td className={td}>{r.head}</td><td className={R}>{amt(r.demanded)}</td><td className={R}>{amt(r.concession, true)}</td><td className={R}>{amt(r.waived, true)}</td><td className={R}>{amt(r.collected)}</td><td className={R}>{amt(r.outstanding)}</td></tr>)}
       </Table>
-    ) : <Empty>No demands fall due in this range.</Empty>;
+    ) : <Empty>No demands due in this range.</Empty>;
   } else if (tab === "ageing") {
     const { data } = await l.rpc("fee_ageing", { p_org: org.id, p_as_of: to });
     const rows = (data ?? []) as { class_key: string; payers: number; not_yet_due: number; age_0_30: number; age_31_60: number; age_61_90: number; age_over_90: number; total: number }[];
@@ -48,7 +48,7 @@ export default async function FeeReports({ searchParams }: { searchParams: Promi
       <Table head={[{ label: "Class" }, { label: "Payers", right: true }, { label: "Not yet due", right: true }, { label: "0-30", right: true }, { label: "31-60", right: true }, { label: "61-90", right: true }, { label: "Over 90", right: true }, { label: "Total", right: true }]}>
         {rows.map((r) => <tr key={r.class_key}><td className={td}>{r.class_key}</td><td className={R}>{r.payers}</td><td className={R}>{amt(r.not_yet_due, true)}</td><td className={R}>{amt(r.age_0_30, true)}</td><td className={R}>{amt(r.age_31_60, true)}</td><td className={R}>{amt(r.age_61_90, true)}</td><td className={R}>{amt(r.age_over_90, true)}</td><td className={R}>{amt(r.total)}</td></tr>)}
       </Table>
-    ) : <Empty>Nothing is outstanding.</Empty>;
+    ) : <Empty>Nothing outstanding.</Empty>;
   } else if (tab === "concessions") {
     const { data } = await l.rpc("fee_concessions", { p_org: org.id, p_from: from, p_to: to });
     const rows = (data ?? []) as { payer_id: number; admission_no: string; name: string; class_key: string | null; category: string | null; gross: number; concession: number; waived: number }[];

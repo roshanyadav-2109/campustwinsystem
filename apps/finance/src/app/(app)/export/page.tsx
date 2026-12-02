@@ -10,7 +10,7 @@ export default async function ExportPage() {
   const fy = fyOf(todayIST()).label;
   return (
     <div className="space-y-4">
-      <PageHeader title="Export" sub="Your data is yours. Take it to Tally, or take all of it with you." />
+      <PageHeader title="Export" sub="Take your data to Tally, or all of it with you." />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Section title="Tally XML" desc="Ledgers with opening balances, then vouchers, in TallyPrime's import format. Cancelled vouchers are left out. In Tally import the masters first, then the vouchers.">
           <form action="/api/export/tally" method="get" className="space-y-3">

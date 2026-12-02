@@ -41,7 +41,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div>
-      <PageHeader title="Audit trail" sub="Every change to the books and settings, with who and when. It cannot be edited or switched off." />
+      <PageHeader title="Audit trail" sub="Every change, with who and when. It can't be edited or switched off." />
       <form className="mb-4 flex flex-wrap items-end gap-2" action="/audit">
         <div><label htmlFor="kind" className="mb-1 block text-[12px] text-cx-muted">What</label>
           <select id="kind" name="kind" defaultValue={sp.kind ?? ""} className={inputBase}><option value="">Everything</option>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>

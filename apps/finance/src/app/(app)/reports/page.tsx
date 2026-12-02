@@ -119,7 +119,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         )}
       </Section>
       {!failed && report.note && <p className="mt-3 text-[13px]"><Status tone={/Out of balance|differ/.test(report.note) ? "bad" : "ok"}>{report.note}</Status></p>}
-      <p className="mt-2 text-[12px] text-cx-faint">Layouts follow common practice for Indian schools, colleges and trusts. Have your chartered accountant confirm them before you file.</p>
+      <p className="mt-2 text-[12px] text-cx-faint">Ask your chartered accountant to confirm these layouts before you file.</p>
     </div>
   );
 }

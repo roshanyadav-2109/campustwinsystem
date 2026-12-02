@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const deposited = rows.filter((r) => r.challan_id).reduce((s, r) => s + Number(r.tds_amount), 0);
   return (
     <div>
-      <PageHeader title="TDS deductions" sub="Tax deducted from payments to vendors, faculty and contractors">
+      <PageHeader title="TDS deductions">
         <form className="flex items-center gap-2">
           <label htmlFor="ty" className="sr-only">Year</label>
           <select id="ty" name="ty" defaultValue={String(ty)} className={`${inputBase} w-auto`}>{[now.ty, now.ty - 1, now.ty - 2].map((y) => <option key={y} value={y}>{tyLabel(y)}</option>)}</select>
@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         </form>
       </PageHeader>
       <div className={kpiStrip}>
-        <Kpi label="Tax deducted" value={`₹${amt(tax)}`} /><Kpi label="Deposited" value={`₹${amt(deposited)}`} /><Kpi label="Still to deposit" value={`₹${amt(tax - deposited)}`} sub="due by the 7th of next month" />
+        <Kpi label="Tax deducted" value={`₹${amt(tax)}`} /><Kpi label="Deposited" value={`₹${amt(deposited)}`} /><Kpi label="Still to deposit" value={`₹${amt(tax - deposited)}`} sub="Due by the 7th of next month" />
       </div>
       <Section flush>
         {rows.length ? (
@@ -50,11 +50,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
               </tr>
             ))}
           </Table>
-        ) : <Empty>No deductions in this period. Tick &quot;Deduct tax at source&quot; on a bill, or use &quot;Deduct on a payment&quot;.</Empty>}
+        ) : <Empty>None in this period. Tick &quot;Deduct tax at source&quot; on a bill, or use &quot;Deduct on a payment&quot;.</Empty>}
       </Section>
       {lates.length > 0 && (
         <div className="mt-6">
-          <Section title="Late deposit" desc="Estimated interest for your CA to check (1.5% a month or part from the date of deduction). Not a tax computation." flush>
+          <Section title="Late deposit" desc="Estimate for your CA to check (1.5% a month or part). Not a tax computation." flush>
             <Table head={[{ label: "Paid to" }, { label: "Deducted" }, { label: "Due by" }, { label: "Deposited" }, { label: "Tax", right: true }, { label: "Months", right: true }, { label: "Interest", right: true }]}>
               {lates.map((r) => (
                 <tr key={r.id}><td className={td}>{r.party}</td><td className={td}>{fmtDate(r.deduct_date)}</td><td className={td}>{fmtDate(r.due_date)}</td><td className={td}>{r.deposited ? fmtDate(r.deposit_date) : "Not yet"}</td>

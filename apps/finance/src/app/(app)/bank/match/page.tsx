@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
 
   return (
     <div>
-      <PageHeader title="Match statement" sub="A statement credit matches a book debit (money in); a statement debit matches a book credit (money out). Tick lines and entries that belong together.">
+      <PageHeader phoneHide title="Match statement" sub="Statement credit = book debit (money in). Statement debit = book credit (money out). Tick what belongs together.">
         {ctx.manage && (
           <ActionForm action={autoMatch} className="flex items-center gap-2">
             <input type="hidden" name="bank" value={pick.id} />

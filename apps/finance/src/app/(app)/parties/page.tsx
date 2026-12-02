@@ -27,7 +27,7 @@ export default async function Parties({ searchParams }: { searchParams: Promise<
 
   return (
     <div>
-      <PageHeader title="Customers and vendors" sub="Who you bill and who bills you" />
+      <PageHeader title="Customers and vendors" />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <form className="mb-3 flex flex-wrap items-center gap-2">
@@ -54,7 +54,7 @@ export default async function Parties({ searchParams }: { searchParams: Promise<
                   );
                 })}
               </Table>
-            ) : <Empty>{q || kind !== "all" ? "Nobody matches." : "No customers or vendors yet."}</Empty>}
+            ) : <Empty>{q || kind !== "all" ? "Nobody matches." : "No customers or vendors."}</Empty>}
           </Section>
         </div>
         {canWrite && (

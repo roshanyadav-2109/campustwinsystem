@@ -21,7 +21,7 @@ export default async function Cheques() {
   const lastNo = (id: number) => Math.max(0, ...list.filter((c) => c.bank_account_id === id && /^\d+$/.test(c.cheque_no)).map((c) => Number(c.cheque_no)));
   return (
     <div>
-      <PageHeader title="Cheque printing" sub="Print on your own cheque leaf, with the amount in words" />
+      <PageHeader title="Cheque printing" />
       {ctx.manage && (bl.length === 0 ? <Empty>Add a bank account first.</Empty> : (
         <Section title="New cheque" desc="Recording the cheque keeps a register of numbers used. It does not post a payment: record the payment in Payments as usual.">
           <ActionForm action={recordCheque} className="grid max-w-[720px] gap-3 sm:grid-cols-2">

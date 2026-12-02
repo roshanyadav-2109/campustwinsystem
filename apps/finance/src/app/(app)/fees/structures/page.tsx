@@ -18,7 +18,7 @@ export default async function Structures() {
   const kindName = Object.fromEntries(HEAD_KINDS);
   return (
     <div>
-      <PageHeader title="Fee structures" sub="What each class or course pays, and when" />
+      <PageHeader title="Fee structures" />
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Section title="Fee heads" desc="Each head credits one income account (deposits credit a liability account).">
           {(heads.data ?? []).length ? (

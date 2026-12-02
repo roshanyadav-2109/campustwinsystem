@@ -23,7 +23,7 @@ export default async function Payers({ searchParams }: { searchParams: Promise<{
   const link = (p: number) => `/fees/payers?${new URLSearchParams({ ...(q ? { q } : {}), ...(cls ? { cls } : {}), page: String(p) })}`;
   return (
     <div>
-      <PageHeader title="Payers" sub="Students or guardians who are billed. Kept in Finance on their own." />
+      <PageHeader title="Payers" />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <form className="mb-3 flex flex-wrap items-center gap-2">
@@ -46,7 +46,7 @@ export default async function Payers({ searchParams }: { searchParams: Promise<{
           {pages > 1 && (
             <p className="mt-3 flex items-center gap-3 text-[13px] text-cx-muted">
               {page > 1 && <Link href={link(page - 1)} className={linkCls}>Previous</Link>}
-              Page {page} of {pages}, {count} payers
+              Page {page} of {pages}
               {page < pages && <Link href={link(page + 1)} className={linkCls}>Next</Link>}
             </p>
           )}
@@ -70,7 +70,7 @@ export default async function Payers({ searchParams }: { searchParams: Promise<{
                 <div><Submit className={btnPrimary} pending="Adding">Add payer</Submit></div>
               </ActionForm>
             </Section>
-            <Section title="Import from a spreadsheet" desc="Paste rows copied as CSV. First row: admission_no, name, class, section, category, guardian, phone, email (admission_no and name are required). Up to 5,000 at a time.">
+            <Section phoneHide title="Import from a spreadsheet" desc="Paste CSV rows. First row: admission_no, name, class, section, category, guardian, phone, email. Name and admission_no are needed. Up to 5,000 at a time.">
               <ActionForm action={importPayers} className="grid gap-3">
                 <textarea name="csv" rows={6} className={`${inputCls} font-mono text-[12.5px]`} placeholder={"admission_no,name,class,phone\nA101,Asha Rao,5,9876543210"} required />
                 <div><Submit className={btnPrimary} pending="Importing">Import</Submit></div>

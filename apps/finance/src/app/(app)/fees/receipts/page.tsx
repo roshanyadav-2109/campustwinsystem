@@ -26,7 +26,7 @@ export default async function Receipts({ searchParams }: { searchParams: Promise
   const link = (p: number) => `/fees/receipts?${new URLSearchParams({ from, to, ...(mode ? { mode } : {}), page: String(p) })}`;
   return (
     <div>
-      <PageHeader title="Fee receipts" sub={caps.all ? "All receipts" : "Receipts you took"}>
+      <PageHeader title="Fee receipts" sub={caps.all ? undefined : "Yours only"}>
         <form className="flex flex-wrap items-center gap-2">
           <input type="date" name="from" defaultValue={from} aria-label="From" className={`${inputBase} w-auto`} />
           <input type="date" name="to" defaultValue={to} aria-label="To" className={`${inputBase} w-auto`} />
@@ -46,7 +46,7 @@ export default async function Receipts({ searchParams }: { searchParams: Promise
         ) : <Empty>No receipts in this range.</Empty>}
       </Section>
       <p className="mt-3 flex items-center gap-3 text-[13px] text-cx-muted">
-        <span>Valid receipts on this page: {amt(total)}</span>
+        <span>Page total, cancelled left out: {amt(total)}</span>
         {page > 1 && <Link href={link(page - 1)} className={linkCls}>Previous</Link>}
         {pages > 1 && <span>Page {page} of {pages}</span>}
         {page < pages && <Link href={link(page + 1)} className={linkCls}>Next</Link>}

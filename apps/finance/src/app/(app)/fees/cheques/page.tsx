@@ -25,7 +25,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
   const open = rows.filter((r) => r.status === "received" || r.status === "deposited").length;
   return (
     <div>
-      <PageHeader title="Cheque register" sub="Cheques and drafts taken at the counter">
+      <PageHeader title="Cheque register">
         <form className="flex items-center gap-2">
           <label htmlFor="cs" className="sr-only">Status</label>
           <select id="cs" name="s" defaultValue={status} className={`${inputBase} w-auto`}><option value="">All</option><option value="received">Received</option><option value="deposited">Deposited</option><option value="cleared">Cleared</option><option value="bounced">Bounced</option></select>
@@ -72,7 +72,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
           </Table>
         ) : <Empty>No cheques.</Empty>}
       </Section>
-      <p className="mt-3 text-[12.5px] text-cx-faint">A bounce cancels the receipt in the books (its number is kept), puts the dues back and can add a charge.</p>
+      <p className="mt-3 text-[12.5px] text-cx-faint">A bounce cancels the receipt (its number is kept), puts the dues back and can add a charge.</p>
     </div>
   );
 }

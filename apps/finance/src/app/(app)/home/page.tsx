@@ -65,7 +65,7 @@ export default async function Home() {
 
   return (
     <div>
-      <PageHeader title="Home" sub={`Financial year ${fy.label}`}>
+      <PageHeader title="Home" sub={`Year ${fy.label}`}>
         {canWrite && <Link href="/invoices/new" className={btnPrimary}>New invoice</Link>}
         {canWrite && <Link href="/receipts/new" className={btnGhost}>Record a receipt</Link>}
       </PageHeader>
@@ -78,16 +78,16 @@ export default async function Home() {
       )}
       {syncErr?.length ? (
         <p role="alert" className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text">
-          Some fee collections from CampusTwin could not be posted to the books and are waiting:{" "}
+          Some fee collections from CampusTwin could not be posted:{" "}
           {(syncErr as { paid_on: string; message: string }[]).map((e) => `${e.paid_on === "1900-01-01" ? "all days" : fmtDate(e.paid_on)} (${e.message})`).join("; ")}.
-          Fix the cause (for example an inactive fee account); the next nightly run tries again.
+          Fix the cause (for example an inactive fee account). It tries again tonight.
         </p>
       ) : null}
       <div className={kpiStrip}>
         <Kpi label="Cash and bank" value={inr(cashTotal)} />
-        <Kpi label="Owed to you" value={inr(owedToUs)} sub={overdue.length ? `${overdue.length} overdue` : `${receivable.length} open invoices`} />
-        <Kpi label="You owe" value={inr(weOwe)} sub={`${payable.length} open bills`} />
-        <Kpi label={income - expense >= 0 ? "Surplus this year" : "Deficit this year"} value={inr(Math.abs(income - expense))} sub={`income ${inr(income)}`} />
+        <Kpi label="Owed to you" value={inr(owedToUs)} sub={overdue.length ? `${overdue.length} overdue` : undefined} />
+        <Kpi label="You owe" value={inr(weOwe)} />
+        <Kpi label={income - expense >= 0 ? "Surplus this year" : "Deficit this year"} value={inr(Math.abs(income - expense))} />
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -104,7 +104,7 @@ export default async function Home() {
                 </tr>
               ))}
             </Table>
-          ) : <Empty>Nothing posted yet. Start with an invoice, a bill or a journal entry.</Empty>}
+          ) : <Empty>Nothing posted yet.</Empty>}
         </Section>
 
         <Section title="Cash and bank" flush>

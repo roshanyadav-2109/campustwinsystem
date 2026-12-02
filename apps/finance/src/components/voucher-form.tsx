@@ -177,7 +177,7 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
               <dt className="border-t border-cx-line pt-1 font-semibold text-cx-text">Total</dt><dd className="border-t border-cx-line pt-1 text-right font-semibold tabular-nums text-cx-text">₹{fmt(totals.total)}</dd>
             </dl>
           </div>
-          {party && <p className="mt-1 text-[12.5px] text-cx-muted">{interstate ? "Different state: IGST applies." : "Same state: CGST and SGST apply."}</p>}
+          {party && <p className="mt-1 text-[12.5px] text-cx-muted">{interstate ? "Other state: IGST." : "Same state: CGST and SGST."}</p>}
         </div>
       )}
 
@@ -204,7 +204,7 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
                   </tbody>
                 </table>
               </div>
-            ) : <p className="text-[13.5px] text-cx-muted">Nothing is due. The whole amount is kept as an advance.</p>}
+            ) : <p className="text-[13.5px] text-cx-muted">Nothing is due. The full amount is kept as an advance.</p>}
           {party && docs.length > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-3 text-[13px] text-cx-muted">
               <button type="button" className={btnGhost} onClick={() => { setTouched(false); setAlloc(oldestFirst(num(amount), party)); }}>Match oldest first</button>
