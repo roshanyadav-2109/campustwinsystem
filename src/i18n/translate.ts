@@ -29,13 +29,16 @@ export function higherWords(str: string, edition?: string | null): string {
 }
 
 export function makeT(messages: PartialMessages, edition?: string | null) {
+  // each distinct message is reworded once per t(): the same text is never run through the regexes twice
+  const worded = new Map<string, string>();
+  const reword = (str: string) => { let r = worded.get(str); if (r === undefined) { r = higherWords(str, edition); worded.set(str, r); } return r; };
   return function t(key: string, vars?: Vars): string {
     // Fall back to English before falling back to the key itself: a missing
     // translation should read as English, never as "transport.title".
     const raw = lookup(messages, key) ?? lookup(englishMessages, key);
     let str = typeof raw === "string" ? raw : key;
     if (vars) for (const [k, v] of Object.entries(vars)) str = str.replaceAll(`{${k}}`, String(v));
-    return instWord(edition) !== "school" && !key.startsWith("common.app") ? higherWords(str, edition) : str;
+    return instWord(edition) !== "school" && !key.startsWith("common.app") ? reword(str) : str;
   };
 }
 
