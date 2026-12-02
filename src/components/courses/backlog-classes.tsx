@@ -36,7 +36,7 @@ export function BacklogModes({ rows }: { rows: ModeRow[] }) {
     <Card>
       <CardHeader title="Backlogs: classes or exam only" action={<Msg m={msg} />} />
       <CardBody className="space-y-2 text-[13px]">
-        <p className="text-ink-700">How a student clears a failed course: attend with a junior section, attend a backlog class of its own, or only sit the supplementary exam. Also turn on re-registering (Courses, Withdrawals and repeats).</p>
+        <p className="text-ink-700">How a student clears a failed course: attend with a junior section, attend a backlog class of its own, or only sit the supplementary exam. Also turn on re-registering (Course registration, Setup).</p>
         <Input className="h-9 w-64 text-[13px]" aria-label="Find a course" placeholder="Find a course" value={q} onChange={(e) => setQ(e.target.value)} />
         <table className="w-full">
           <tbody>{shown.map((r) => (

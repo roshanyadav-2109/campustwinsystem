@@ -131,8 +131,10 @@ export function WaitlistDesk({ semesterId, rows, provisional }: { semesterId: nu
   const [log, setLog] = useState<OverrideRow[] | null>(null);
   const groups = [...new Set(rows.map((r) => r.programme_course_id))];
   const openForm = () => start(async () => { const c = await loadCourseOptions(); setCourses(c); setO((x) => ({ ...x, pc: c[0]?.id ?? 0 })); });
+  const [logOpen, setLogOpen] = useState(false);
+  // after any write the log is read again if it is open, else on its next opening
+  const changed = () => { if (logOpen) loadLog(); else setLog(null); };
   const loadLog = () => {
-    if (log) return;
     void (createClient().rpc("registration_override_log" as never, { p_semester: semesterId } as never) as unknown as Promise<{ data: OverrideRow[] | null; error: { message: string } | null }>)
       .then(({ data, error }) => { if (error) setMsg({ ok: false, text: "Couldn't load the overrides. Refresh the page." }); setLog(data ?? []); });
   };
@@ -146,7 +148,7 @@ export function WaitlistDesk({ semesterId, rows, provisional }: { semesterId: nu
           <fieldset className="flex flex-wrap gap-3 pb-1.5"><legend className="sr-only">Rules to set aside</legend>{["prerequisite", "seat", "clash", "credit"].map((k) => (
             <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={o.kinds.has(k)} onChange={(e) => setO((p) => { const n = new Set(p.kinds); if (e.target.checked) n.add(k); else n.delete(k); return { ...p, kinds: n }; })} />{KIND[k]}</label>))}</fieldset>
           <label className="flex-1">Reason<Input className="mt-1 h-8 min-w-48" value={o.reason} onChange={(e) => setO({ ...o, reason: e.target.value })} /></label>
-          <Button size="sm" disabled={pending || !o.adm.trim() || o.reason.trim().length < 3 || !o.pc} onClick={() => run(() => registerWithOverride(semesterId, o.adm, o.pc, o.reason, [...o.kinds]), () => { setO({ ...o, adm: "", reason: "" }); setLog(null); })}>Register</Button>
+          <Button size="sm" disabled={pending || !o.adm.trim() || o.reason.trim().length < 3 || !o.pc} onClick={() => run(() => registerWithOverride(semesterId, o.adm, o.pc, o.reason, [...o.kinds]), () => { setO({ ...o, adm: "", reason: "" }); changed(); })}>Register</Button>
           <Button size="sm" variant="ghost" onClick={() => setCourses(null)}>Close</Button>
         </div>}
         {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody is waiting.</p> : groups.map((g) => {
@@ -155,7 +157,7 @@ export function WaitlistDesk({ semesterId, rows, provisional }: { semesterId: nu
             <div key={g} className="border-b border-hair last:border-b-0">
               <p className="flex flex-wrap justify-between gap-x-3 px-4 pb-1 pt-2.5 text-[13px]"><span className="font-medium text-ink-900">{h.code} {h.name} <span className="font-normal text-ink-500">· {h.programme}</span></span>
                 <span className="tabular text-ink-500">{h.used}{h.seat_limit != null ? ` / ${h.seat_limit}` : ""} seats{h.shared_limit != null ? `, shared ${h.shared_limit}` : ""}</span></p>
-              <ul>{list.map((r) => <WaitRow key={r.id} r={r} />)}</ul>
+              <ul>{list.map((r) => <WaitRow key={r.id} r={r} onDone={changed} />)}</ul>
             </div>);
         })}
       </Card>
@@ -165,7 +167,7 @@ export function WaitlistDesk({ semesterId, rows, provisional }: { semesterId: nu
           <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => releaseUnpaid(semesterId))}>Release unpaid seats</Button>
         </CardBody>
       </Card>}
-      <details className="rounded-md border border-hair bg-surface" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) loadLog(); }}>
+      <details className="rounded-md border border-hair bg-surface" onToggle={(e) => { const open = (e.currentTarget as HTMLDetailsElement).open; setLogOpen(open); if (open && !log) loadLog(); }}>
         <summary className="cursor-pointer px-4 py-2.5 text-[14px] font-semibold text-ink-900">Overrides this semester{log ? ` (${log.length})` : ""}</summary>
         {!log ? <p className="px-4 pb-3 text-[13px] text-ink-500">Loading…</p> : log.length === 0 ? <p className="px-4 pb-3 text-[13px] text-ink-500">None yet.</p> : (
           <div className="overflow-x-auto"><table className="w-full min-w-[40rem] text-[13px]"><thead className="text-left text-ink-500"><tr><th className={TH}>When</th><th className={TH}>Student</th><th className={TH}>Course</th><th className={TH}>What</th><th className={TH}>Reason</th><th className={TH}>By</th></tr></thead>
@@ -177,12 +179,13 @@ export function WaitlistDesk({ semesterId, rows, provisional }: { semesterId: nu
   );
 }
 
-function WaitRow({ r }: { r: BoardWait }) {
+function WaitRow({ r, onDone }: { r: BoardWait; onDone: () => void }) {
   const { msg, pending, run } = useAct();
   const [mode, setMode] = useState<null | "move" | "promote" | "remove">(null);
   const [reason, setReason] = useState("");
   const [place, setPlace] = useState(String(r.place));
   const close = () => { setMode(null); setReason(""); };
+  const doneOk = () => { close(); onDone(); };
   return (
     <li className="flex flex-wrap items-center gap-2 border-t border-hair px-4 py-1.5 text-[13px]">
       <span className="w-6 tabular text-ink-500">{r.place}</span><span className="min-w-40 flex-1"><span className="text-ink-900">{r.student_name}</span> <span className="text-ink-500">{r.admission_no} · since {dmy(r.joined_at)}</span></span>
@@ -190,7 +193,7 @@ function WaitRow({ r }: { r: BoardWait }) {
         {mode === "move" && <Input className="h-8 w-14 text-[12px]" aria-label={`New place for ${r.student_name}`} inputMode="numeric" value={place} onChange={(e) => setPlace(e.target.value)} />}
         <Input autoFocus className="h-8 w-48 text-[12px]" aria-label={`Reason for ${r.student_name}`} placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
         <Button size="sm" disabled={pending || reason.trim().length < 3 || (mode === "move" && !(Number(place) >= 1))}
-          onClick={() => run(() => (mode === "move" ? moveWaitlist(r.id, Number(place), reason) : mode === "promote" ? promoteWaitlist(r.id, reason) : removeWaitlist(r.id, reason)), close)}>
+          onClick={() => run(() => (mode === "move" ? moveWaitlist(r.id, Number(place), reason) : mode === "promote" ? promoteWaitlist(r.id, reason) : removeWaitlist(r.id, reason)), doneOk)}>
           {mode === "move" ? "Move" : mode === "promote" ? "Register" : "Remove"}</Button>
         <Button size="sm" variant="ghost" onClick={close}>Cancel</Button></span>
         : <span className="inline-flex gap-1">

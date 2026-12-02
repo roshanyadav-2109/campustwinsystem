@@ -72,7 +72,9 @@ export function MySemesterRegistration({ semesterId, studentId, reg, onSlip, nam
             : reg.status === "registered" ? <p className="text-ink-500">Waiting for the class teacher or Head of Department.</p> : null}
         </Step>
       </ol>
-      {msg && <div className="border-t border-hair px-4 py-2"><Note m={msg} /></div>}
+      {electives && electives.groups === 0 && electives.rejected.length > 0 && <div className="border-t border-hair px-4 py-2 text-[13px] text-down">
+        {electives.rejected.map((r, i) => <p key={i}>{r.course}: not approved{r.reason ? ` (${r.reason})` : ""}. Choose again.</p>)}</div>}
+      {msg &&<div className="border-t border-hair px-4 py-2"><Note m={msg} /></div>}
     </Card>
   );
 }
@@ -116,12 +118,12 @@ export function RegistrationDesk({ semesterId, sections, runs, summer = false, o
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "semester-registration.csv"; a.click(); URL.revokeObjectURL(a.href);
     logDownload("CSV", "semester-registration.csv", { rows: shown.length });
   };
-  if (summer) return <p className="text-[13px] text-ink-700">Summer semester: approve course by course below.</p>;
-  if (!sections.length) return runs
+  const note = summer ? <p className="text-[13px] text-ink-700">Summer semester: approve course by course below.</p> : null;
+  if (!sections.length) return note ?? (runs
     ? <p className="text-[13px] text-ink-700">Registration isn&apos;t open. <Link href="?tab=setup" className="text-[#0F6CBD] hover:underline">Open it in Setup</Link></p>
-    : null;
+    : null);
   return (
-    <Card>
+    <>{note}<Card>
       <CardHeader title="Semester registration" action={<Button size="sm" variant="ghost" onClick={csv}>Download</Button>} />
       <div className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px]">
         <Select className="h-8 w-full sm:w-64" aria-label="Section" value={String(sec)} onChange={(e) => { setSec(Number(e.target.value)); setSel(new Set()); }}>
@@ -136,7 +138,7 @@ export function RegistrationDesk({ semesterId, sections, runs, summer = false, o
             onChange={(e) => setSel(e.target.checked ? new Set(ready.map((r) => r.student_id)) : new Set())} /></th>
           <th className="px-2 font-normal">Student</th><th className="px-2 font-normal">Status</th><th className="px-2 text-right font-normal">Credits</th><th className="px-2 font-normal">Notes</th>{runs && <th className="px-2 font-normal" />}</tr></thead>
           <tbody>{page.map((r) => <BoardLine key={r.student_id} r={r} semesterId={semesterId} runs={runs} override={override} can={approvable(r)} on={sel.has(r.student_id)} busy={pending}
-            flip={() => { const n = new Set(sel); if (n.has(r.student_id)) n.delete(r.student_id); else n.add(r.student_id); setSel(n); }} act={(fn) => start(async () => done(await fn()))} />)}</tbody></table>
+            flip={() => { const n = new Set(sel); if (n.has(r.student_id)) n.delete(r.student_id); else n.add(r.student_id); setSel(n); }} act={(fn, after) => start(async () => { const r = await fn(); if (r.ok) after?.(); done(r); })} />)}</tbody></table>
         {!page.length && !loadErr && <p className="px-4 py-3 text-[13px] text-ink-500">No students here.</p>}
       </div>
       {shown.length > 600 && <p className="px-4 py-2 text-[12px] text-ink-500">Showing 600 of {shown.length}. Download for the rest.</p>}
@@ -145,12 +147,12 @@ export function RegistrationDesk({ semesterId, sections, runs, summer = false, o
         {!sel.size && ready.length > 0 && <span className="text-[13px] text-ink-500">{ready.length} ready to approve</span>}
         <Note m={msg} />
       </div>
-    </Card>
+    </Card></>
   );
 }
 
 function BoardLine({ r, semesterId, runs, override, can, on, busy, flip, act }: { r: BoardRow; semesterId: number; runs: boolean; override: boolean; can: boolean; on: boolean; busy: boolean;
-  flip: () => void; act: (fn: () => Promise<Res>) => void }) {
+  flip: () => void; act: (fn: () => Promise<Res>, after?: () => void) => void }) {
   const [mode, setMode] = useState<null | "hold" | "waive">(null);
   const [why, setWhy] = useState("");
   const short = r.min_credits != null && Number(r.credits) < Number(r.min_credits);
@@ -169,7 +171,7 @@ function BoardLine({ r, semesterId, runs, override, can, on, busy, flip, act }: 
       {runs && <td className="px-2 py-1.5"><span className="flex flex-wrap items-center justify-end gap-1">
         {mode ? <>
           <Input autoFocus className="h-7 w-40 text-[12px]" aria-label={`${mode === "hold" ? "Hold" : "Waiver"} reason for ${r.student_name}`} placeholder="Reason" value={why} onChange={(e) => setWhy(e.target.value)} />
-          <Button size="sm" disabled={busy || why.trim().length < 3} onClick={() => act(() => (mode === "hold" ? setHold(semesterId, r.student_id, why) : waivePrerequisites(semesterId, r.student_id, why)))}>{mode === "hold" ? "Hold" : "Waive"}</Button>
+          <Button size="sm" disabled={busy || why.trim().length < 3} onClick={() => act(() => (mode === "hold" ? setHold(semesterId, r.student_id, why) : waivePrerequisites(semesterId, r.student_id, why)), () => { setMode(null); setWhy(""); })}>{mode === "hold" ? "Hold" : "Waive"}</Button>
           <Button size="sm" variant="ghost" onClick={() => { setMode(null); setWhy(""); }}>Cancel</Button></>
           : <>
           {(r.status === "open" || r.status === "held") && <Button size="sm" variant="ghost" disabled={busy} onClick={() => act(() => registerForSemester(r.student_id, semesterId))}>Register</Button>}
