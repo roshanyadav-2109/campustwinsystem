@@ -6,7 +6,7 @@ import { getSession, getCurrentYear } from "@/lib/session";
 import { untyped } from "@/lib/data/schedule";
 import { fetchAll, inChunks } from "@/lib/data/fees";
 import { buildFeeLetter } from "@/lib/data/fee-letter";
-import { FEE_MODES, fmtMoney, round2, statusOf, todayIST, type FeeMode } from "@/components/fees/shared";
+import { FEE_MODES, fmtMoney, round2, todayIST, type FeeMode } from "@/components/fees/shared";
 
 // Every write on the Fees page. Only the office may change fee records; the
 // principal reads. The database row rules enforce the same thing.
@@ -180,19 +180,18 @@ async function netPaid(invoiceId: number): Promise<number | null> {
   return paise / 100;
 }
 
-// Bring the invoice's paid total and status in line with its payments.
-async function settle(inv: InvoiceCore): Promise<boolean> {
-  const paid = await netPaid(inv.id);
-  if (paid === null) return false;
-  const db = await untyped();
-  const { error } = await db.schema("fees").from("fee_invoice")
-    .update({ paid_amount: paid, status: statusOf(Number(inv.amount), paid) })
-    .eq("id", inv.id).neq("status", "cancelled");
-  return !error;
+// A database refusal written for people (raised by the fee functions) is shown as it is.
+function dbError(error: { code?: string; message?: string } | null): string {
+  return error?.code === "P0001" && error.message ? error.message : TRY_AGAIN;
+}
+type Done = { ok: true; pending: boolean; receiptNo?: string };
+function outcome(data: unknown): Done {
+  const j = (data ?? {}) as { pending?: number; receipt_no?: string };
+  return { ok: true, pending: !!j.pending, receiptNo: j.receipt_no };
 }
 
 export async function recordPayment(input: {
-  invoiceId: number; amount: number; mode: string; reference?: string; paidOn: string; note?: string; isRefund?: boolean;
+  invoiceId: number; amount: number; mode: string; reference?: string; paidOn: string; note?: string; isRefund?: boolean; payee?: string;
 }) {
   const session = await office();
   if (!session) return fail(NOT_ALLOWED);
@@ -207,6 +206,19 @@ export async function recordPayment(input: {
   const isRefund = input.isRefund === true;
   const reference = text(input.reference, 80) || null;
   const note = text(input.note, 300) || null;
+  if (isRefund) {
+    if (input.mode === "loan") return fail("Choose how the money is given back.");
+    const payee = text(input.payee, 120);
+    if (!payee) return fail("Enter who receives the refund (for a minor: the parent or guardian).");
+    if (!note) return fail("Enter the reason for the refund.");
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("fee_refund" as never, {
+      p_invoice: input.invoiceId, p_amount: amount, p_mode: input.mode, p_paid_on: input.paidOn, p_reference: reference, p_payee: payee, p_reason: note,
+    } as never);
+    if (error) return fail(dbError(error));
+    done();
+    return outcome(data);
+  }
 
   const db = await untyped();
   const { data: invData, error: invErr } = await db.schema("fees").from("fee_invoice").select("id, amount, status").eq("id", input.invoiceId).maybeSingle();
@@ -217,26 +229,87 @@ export async function recordPayment(input: {
   const paid = await netPaid(inv.id);
   if (paid === null) return fail(TRY_AGAIN);
   const balance = round2(Number(inv.amount) - paid);
-  if (isRefund) {
-    if (paid <= 0) return fail("Nothing has been paid on this invoice, so there is nothing to refund.");
-    if (amount > paid) return fail(`A refund cannot be more than the amount paid, ${fmtMoney(paid)}.`);
-  } else {
-    if (balance <= 0) return fail("This invoice is already paid in full.");
-    if (amount > balance) return fail(`This is more than the balance of ${fmtMoney(balance)}.`);
-  }
+  if (balance <= 0) return fail("This invoice is already paid in full.");
+  if (amount > balance) return fail(`This is more than the balance of ${fmtMoney(balance)}.`);
 
   // The receipt number and the student are filled in by the database.
   const { data: made, error } = await db.schema("fees").from("fee_payment").insert({
     invoice_id: inv.id, amount, paid_on: input.paidOn, mode: input.mode,
-    reference, note, is_refund: isRefund, received_by: session.staffId,
+    reference, note,
   }).select("receipt_no").single();
-  if (error || !made) return fail(TRY_AGAIN);
+  if (error || !made) return fail(dbError(error));
   const receiptNo = (made as { receipt_no: string }).receipt_no;
-
-  const settled = await settle(inv);
   done();
-  if (!settled) return fail(`Receipt ${receiptNo} was saved, but the invoice total could not be updated. Open the student again to check.`);
-  return { ok: true as const, receiptNo };
+  return { ok: true as const, pending: false, receiptNo };
+}
+
+// ---------------------------------------------------------------------------
+// Receipts: cancel, cheque bounced or cleared; credit; waivers; approvals
+// ---------------------------------------------------------------------------
+async function callFee(fn: string, args: Record<string, unknown>) {
+  if (!(await office())) return fail(NOT_ALLOWED);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(fn as never, args as never);
+  if (error) return fail(dbError(error));
+  done();
+  return outcome(data);
+}
+
+export async function cancelReceipt(input: { paymentId: number; reason: string }) {
+  if (!isId(input?.paymentId)) return fail(TRY_AGAIN);
+  const reason = text(input.reason, 300);
+  if (!reason) return fail("Say why the receipt is cancelled.");
+  return callFee("fee_cancel_receipt", { p_payment: input.paymentId, p_reason: reason });
+}
+
+export async function chequeBounced(input: { paymentId: number; reason: string; charge: number }) {
+  if (!isId(input?.paymentId)) return fail(TRY_AGAIN);
+  const reason = text(input.reason, 300);
+  if (!reason) return fail("Enter the reason the bank gave.");
+  const charge = input.charge ? money(input.charge) : 0;
+  if (charge === null) return fail("Enter the bounce charge as an amount, or leave it empty.");
+  return callFee("fee_cheque_bounce", { p_payment: input.paymentId, p_reason: reason, p_charge: charge });
+}
+
+export async function chequeCleared(paymentId: number) {
+  if (!isId(paymentId)) return fail(TRY_AGAIN);
+  return callFee("fee_cheque_cleared", { p_payment: paymentId, p_on: todayIST() });
+}
+
+export async function moveStudentCredit(studentId: number) {
+  if (!isId(studentId)) return fail(TRY_AGAIN);
+  return callFee("fee_apply_credit", { p_student: studentId });
+}
+
+export async function waivePart(input: { invoiceId: number; amount: number; reason: string }) {
+  if (!isId(input?.invoiceId)) return fail(TRY_AGAIN);
+  const amount = money(input.amount);
+  if (amount === null) return fail("Enter the amount to waive.");
+  const reason = text(input.reason, 300);
+  if (!reason) return fail("Say why it is waived.");
+  return callFee("fee_waive", { p_invoice: input.invoiceId, p_amount: amount, p_reason: reason });
+}
+
+export async function decideFeeApproval(input: { id: number; approve: boolean; note?: string }) {
+  const session = await getSession();
+  if (!session?.staffId) return fail(NOT_ALLOWED);
+  if (!isId(input?.id)) return fail(TRY_AGAIN);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("fee_decide_approval" as never, { p_id: input.id, p_approve: !!input.approve, p_note: text(input.note, 300) || null } as never);
+  if (error) return fail(dbError(error));
+  done();
+  return { ok: true as const };
+}
+
+export async function withdrawFeeApproval(id: number) {
+  const session = await getSession();
+  if (!session?.staffId) return fail(NOT_ALLOWED);
+  if (!isId(id)) return fail(TRY_AGAIN);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("fee_withdraw_approval" as never, { p_id: id } as never);
+  if (error) return fail(dbError(error));
+  done();
+  return { ok: true as const };
 }
 
 // An invoice raised by mistake can be cancelled while nothing is held against it.
@@ -248,7 +321,7 @@ export async function cancelInvoice(invoiceId: number) {
   if (paid > 0) return fail("Refund the amount paid before cancelling this invoice.");
   const db = await untyped();
   const { error } = await db.schema("fees").from("fee_invoice").update({ status: "cancelled", paid_amount: 0 }).eq("id", invoiceId);
-  if (error) return fail(TRY_AGAIN);
+  if (error) return fail(dbError(error));
   done();
   return { ok: true as const };
 }
@@ -360,13 +433,11 @@ export async function grantConcession(input: { studentId: number; typeId: number
   if (!year) return fail("No academic year is set as current.");
   if (!isId(input?.studentId) || !isId(input?.typeId)) return fail("Choose a concession.");
   const note = text(input.note, 300) || null;
-  const db = await untyped();
-  const { error } = await db.schema("fees").from("student_concession").upsert(
-    { student_id: input.studentId, concession_type_id: input.typeId, academic_year_id: year.id, status: "active", is_auto: false, note, granted_by: session.staffId },
-    { onConflict: "student_id,concession_type_id,academic_year_id" });
-  if (error) return fail(TRY_AGAIN);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fee_grant_concession" as never, { p_student: input.studentId, p_type: input.typeId, p_note: note, p_apply_raised: true } as never);
+  if (error) return fail(dbError(error));
   done();
-  return { ok: true as const };
+  return outcome(data);
 }
 
 export async function removeConcession(id: number) {
@@ -440,12 +511,11 @@ export async function waiveLateFee(input: { invoiceId: number; reason: string })
   if (!isId(input?.invoiceId)) return fail(TRY_AGAIN);
   const reason = text(input.reason, 300);
   if (!reason) return fail("Enter the reason for waiving the late fee.");
-  const db = await untyped();
-  const { error } = await db.schema("fees").from("fee_invoice_line").update({ waived: true, waive_reason: reason })
-    .eq("invoice_id", input.invoiceId).eq("kind", "late_fee").eq("waived", false);
-  if (error) return fail(TRY_AGAIN);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fee_waive_late" as never, { p_invoice: input.invoiceId, p_reason: reason } as never);
+  if (error) return fail(dbError(error));
   done();
-  return { ok: true as const };
+  return outcome(data);
 }
 
 // ---------------------------------------------------------------------------

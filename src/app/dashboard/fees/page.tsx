@@ -13,11 +13,11 @@ import { getStaffScope } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
 import {
   FeesNotReady, getConcessionTypes, getDues, getFeeLetters, getFeeHeads, getFeeOverview, getFeeStructure, getInstalments, getRecentPayments, getPaymentsOn,
-  getStudentBrief, getStudentConcessions, getStudentLedger, searchStudents,
+  getStudentBrief, getStudentConcessions, getStudentLedger, searchStudents, getFeeApprovals, getStudentCredit,
 } from "@/lib/data/fees";
 import { InstalmentRaise, StudentConcessions } from "@/components/fees/fees-plan";
 import { createClient } from "@/lib/supabase/server";
-import { InvoiceActions, RaiseFeesForm } from "@/components/fees/fees-office";
+import { FeeApprovals, InvoiceActions, RaiseFeesForm, StudentCredit } from "@/components/fees/fees-office";
 import { FamilyFeeLetters, OfficeFeeLetters } from "@/components/fees/fees-letters";
 import { DemandNoticesButton, DuesExcelButton, TuitionCertificateButton } from "@/components/fees/fees-downloads";
 import { InvoiceTable, OverviewView, PaymentTable, SegLinks, Stat } from "@/components/fees/fees-views";
@@ -148,7 +148,14 @@ async function adminScreen(session: Session, sp: SP) {
   if (!year) return frame(<EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />);
 
   if (view === "overview") {
-    return frame(<OverviewView data={await getFeeOverview(year.id, scope.sections)} yearName={year.name} />);
+    const canDecide = session.staffRole === "principal" || session.staffRole === "management" || session.accessTypes.includes("finance_head");
+    const [data, approvals] = await Promise.all([getFeeOverview(year.id, scope.sections), isOffice || canDecide ? getFeeApprovals() : Promise.resolve([])]);
+    return frame(
+      <div className="space-y-5">
+        <FeeApprovals items={approvals} myUid={session.userId} canDecide={canDecide} />
+        <OverviewView data={data} yearName={year.name} />
+      </div>,
+    );
   }
 
   if (view === "raise") {
@@ -177,9 +184,9 @@ async function adminScreen(session: Session, sp: SP) {
       q && !studentId ? searchStudents(q, year.id) : Promise.resolve([]),
       studentId ? getStudentBrief(studentId, year.id) : Promise.resolve(null),
     ]);
-    const [ledger, granted, types] = student
-      ? await Promise.all([getStudentLedger(student, { includeCancelled: true }), getStudentConcessions(student.id, year.id), getConcessionTypes()])
-      : [null, [], []];
+    const [ledger, granted, types, credit] = student
+      ? await Promise.all([getStudentLedger(student, { includeCancelled: true }), getStudentConcessions(student.id, year.id), getConcessionTypes(), getStudentCredit(student.id)])
+      : [null, [], [], 0];
     const due = ledger ? ledger.invoices.reduce((n, i) => n + i.balance, 0) : 0;
     return frame(
       <div className="space-y-5">
@@ -218,13 +225,14 @@ async function adminScreen(session: Session, sp: SP) {
             <Card>
               <CardHeader eyebrow={student.name} title={[student.classLabel, student.admissionNo].filter(Boolean).join(" · ")}
                 action={<span className="flex flex-wrap items-center gap-3"><TuitionCertificateButton studentId={student.id} /><span className="text-[13px] text-ink-700">Total due <span className="font-semibold tabular text-ink-900">{fmtMoney(due)}</span></span></span>} />
-              <CardBody>
+              <CardBody className="space-y-3">
+                <StudentCredit studentId={student.id} credit={credit} hasOpen={due > 0} />
                 <InvoiceTable invoices={ledger.invoices} action={(inv) => <InvoiceActions key={inv.id} invoice={inv} loans={session.school.higherEd} />} />
               </CardBody>
             </Card>
             <Card>
               <CardHeader title="Payment history" />
-              <CardBody><PaymentTable payments={ledger.payments} empty="No payments have been recorded for this student." /></CardBody>
+              <CardBody><PaymentTable payments={ledger.payments} manage empty="No payments have been recorded for this student." /></CardBody>
             </Card>
             <StudentConcessions studentId={student.id} granted={granted} types={types} />
           </>

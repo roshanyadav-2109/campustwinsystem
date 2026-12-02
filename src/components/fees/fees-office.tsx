@@ -4,8 +4,11 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Dialog } from "@/components/students/student-form";
-import { cancelInvoice, raiseFees, recordPayment, saveFeeHead, saveFeeStructure, waiveLateFee } from "@/app/dashboard/fees/actions";
-import { FEE_MODES, MODE_LABEL, fmtMoney, todayIST, type FeeHead, type FeeMode, type InvoiceView, type StructureRow } from "@/components/fees/shared";
+import {
+  cancelInvoice, cancelReceipt, chequeBounced, chequeCleared, decideFeeApproval, moveStudentCredit, raiseFees, recordPayment, saveFeeHead, saveFeeStructure,
+  waiveLateFee, waivePart, withdrawFeeApproval,
+} from "@/app/dashboard/fees/actions";
+import { FEE_MODES, MODE_LABEL, fmtMoney, fmtDay, todayIST, type FeeApproval, type FeeHead, type FeeMode, type InvoiceView, type PaymentView, type StructureRow } from "@/components/fees/shared";
 
 type ClassOpt = { id: number; name: string };
 type SectionOpt = { id: number; name: string; class_id: number };
@@ -234,16 +237,23 @@ export function RaiseFeesForm({ classes, sections, classTotals }: { classes: Cla
 export function InvoiceActions({ invoice, loans = false }: { invoice: InvoiceView; loans?: boolean }) {
   const [open, setOpen] = useState<"pay" | "refund" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [waiving, setWaiving] = useState(false);
+  const [info, setInfo] = useState<string | null>(null);
+  const [waiving, setWaiving] = useState<"late" | "part" | null>(null);
   const [reason, setReason] = useState("");
+  const [waiveAmt, setWaiveAmt] = useState("");
   const [pending, start] = useTransition();
   if (invoice.status === "cancelled") return null;
   const hasLateFee = invoice.lines.some((l) => l.name === "Late fee" && l.amount > 0);
   const waive = () => {
-    setError(null);
+    setError(null); setInfo(null);
     start(async () => {
-      const res = await waiveLateFee({ invoiceId: invoice.id, reason });
-      if (res.ok) { setWaiving(false); setReason(""); } else setError(res.error);
+      const res = waiving === "part"
+        ? await waivePart({ invoiceId: invoice.id, amount: Number(waiveAmt), reason })
+        : await waiveLateFee({ invoiceId: invoice.id, reason });
+      if (res.ok) {
+        setWaiving(null); setReason(""); setWaiveAmt("");
+        if (res.pending) setInfo("Sent to the principal or finance head for approval.");
+      } else setError(res.error);
     });
   };
 
@@ -259,15 +269,21 @@ export function InvoiceActions({ invoice, loans = false }: { invoice: InvoiceVie
         {invoice.balance > 0 && <Button size="sm" onClick={() => setOpen("pay")}>Record payment</Button>}
         {invoice.paid > 0 && <Button size="sm" variant="subtle" onClick={() => setOpen("refund")}>Refund</Button>}
         {invoice.paid <= 0 && <Button size="sm" variant="ghost" disabled={pending} onClick={cancel}>Cancel invoice</Button>}
-        {hasLateFee && invoice.balance > 0 && !waiving && <Button size="sm" variant="ghost" onClick={() => setWaiving(true)}>Waive late fee</Button>}
+        {hasLateFee && invoice.balance > 0 && !waiving && <Button size="sm" variant="ghost" onClick={() => setWaiving("late")}>Waive late fee</Button>}
+        {invoice.balance > 0 && !waiving && <Button size="sm" variant="ghost" onClick={() => setWaiving("part")}>Waive part</Button>}
       </div>
       {waiving && (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Input className="h-8 w-56" aria-label="Reason for waiving the late fee" placeholder="Reason" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
-          <Button size="sm" disabled={pending || !reason.trim()} onClick={waive}>Waive</Button>
-          <Button size="sm" variant="ghost" disabled={pending} onClick={() => setWaiving(false)}>Cancel</Button>
+          {waiving === "part" && (
+            <Input className="h-8 w-28 tabular" type="number" min={0} max={invoice.balance} step="0.01" inputMode="decimal" aria-label="Amount to waive"
+              placeholder="Amount" value={waiveAmt} onChange={(e) => setWaiveAmt(e.target.value)} />
+          )}
+          <Input className="h-8 w-56" aria-label="Reason for the waiver" placeholder="Reason" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <Button size="sm" disabled={pending || !reason.trim() || (waiving === "part" && !(Number(waiveAmt) > 0))} onClick={waive}>Waive</Button>
+          <Button size="sm" variant="ghost" disabled={pending} onClick={() => setWaiving(null)}>Cancel</Button>
         </div>
       )}
+      {info && <span role="status" className="text-[12px] text-ink-700">{info}</span>}
       {error && <span role="alert" className="text-[12px] text-down">{error}</span>}
       {open && <PaymentDialog invoice={invoice} refund={open === "refund"} loans={loans} onClose={() => setOpen(null)} />}
     </div>
@@ -282,28 +298,34 @@ function PaymentDialog({ invoice, refund, loans, onClose }: { invoice: InvoiceVi
   const [reference, setReference] = useState("");
   const [paidOn, setPaidOn] = useState(todayIST());
   const [note, setNote] = useState("");
+  const [payee, setPayee] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const value = Number(amount);
-  const valid = amount.trim() !== "" && Number.isFinite(value) && value > 0 && value <= limit && !!paidOn && (mode !== "loan" || !!reference.trim());
+  const valid = amount.trim() !== "" && Number.isFinite(value) && value > 0 && value <= limit && !!paidOn && (mode !== "loan" || !!reference.trim())
+    && (!refund || (!!payee.trim() && !!note.trim()));
 
   function submit() {
     setError(null);
     start(async () => {
-      const res = await recordPayment({ invoiceId: invoice.id, amount: value, mode, reference, paidOn, note, isRefund: refund });
-      if (res.ok) setReceipt(res.receiptNo); else setError(res.error);
+      const res = await recordPayment({ invoiceId: invoice.id, amount: value, mode, reference, paidOn, note, isRefund: refund, payee });
+      if (res.ok) setReceipt(res.pending ? "" : res.receiptNo ?? ""); else setError(res.error);
     });
   }
 
   return (
     <Dialog title={refund ? "Record a refund" : "Record a payment"} onClose={onClose}>
-      {receipt ? (
+      {receipt !== null ? (
         <div className="space-y-4 text-left">
-          <p className="text-[14px] text-ink-900">
-            {refund ? "Refund recorded." : "Payment recorded."} Receipt number <span className="font-semibold tabular">{receipt}</span>.
-          </p>
+          {receipt === "" ? (
+            <p className="text-[14px] text-ink-900">The refund was sent to the principal or finance head for approval. It is paid out once approved.</p>
+          ) : (
+            <p className="text-[14px] text-ink-900">
+              {refund ? "Refund recorded." : "Payment recorded."} Receipt number <span className="font-semibold tabular">{receipt}</span>.
+            </p>
+          )}
           <p className="text-[13px] text-ink-500">The receipt can be downloaded from the payment history below.</p>
           <Button onClick={onClose}>Done</Button>
         </div>
@@ -321,14 +343,19 @@ function PaymentDialog({ invoice, refund, loans, onClose }: { invoice: InvoiceVi
             </Field>
             <Field label="Mode" htmlFor={`${uid}-m`}>
               <Select id={`${uid}-m`} value={mode} onChange={(e) => setMode(e.target.value as FeeMode)}>
-                {FEE_MODES.filter((m) => m !== "loan" || loans).map((m) => (<option key={m} value={m}>{MODE_LABEL[m]}</option>))}
+                {FEE_MODES.filter((m) => m !== "loan" || (loans && !refund)).map((m) => (<option key={m} value={m}>{MODE_LABEL[m]}</option>))}
               </Select>
             </Field>
             <Field label={mode === "loan" ? "Lender and loan number" : "Reference"} htmlFor={`${uid}-r`} hint={mode === "loan" ? "For example, SBI 12345678" : "UPI, cheque or bank reference, if any"}>
               <Input id={`${uid}-r`} value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
             </Field>
           </div>
-          <Field label={refund ? "Reason for refund" : "Note"} htmlFor={`${uid}-n`}>
+          {refund && (
+            <Field label="Paid to" htmlFor={`${uid}-p`} hint="Who receives the money. For a minor: the parent or guardian">
+              <Input id={`${uid}-p`} value={payee} maxLength={120} onChange={(e) => setPayee(e.target.value)} />
+            </Field>
+          )}
+          <Field label={refund ? "Reason for refund" : "Note"} htmlFor={`${uid}-n`} hint={refund ? "Refunds need the principal's or finance head's approval" : undefined}>
             <Input id={`${uid}-n`} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
           </Field>
           {error && <p role="alert" className={ERR}>{error}</p>}
@@ -339,5 +366,122 @@ function PaymentDialog({ invoice, refund, loans, onClose }: { invoice: InvoiceVi
         </div>
       )}
     </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// A receipt's own steps: cancel it, or mark a cheque or DD cleared or bounced
+// ---------------------------------------------------------------------------
+export function ReceiptActions({ payment }: { payment: PaymentView }) {
+  const [mode, setMode] = useState<"cancel" | "bounce" | null>(null);
+  const [reason, setReason] = useState("");
+  const [charge, setCharge] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  if (payment.kind !== "payment" || payment.status !== "valid" || payment.mode === "credit") return null;
+  const cheque = (payment.mode === "cheque" || payment.mode === "dd") && payment.chequeStatus === "received";
+  const run = (fn: () => Promise<{ ok: true; pending?: boolean } | { ok: false; error: string }>) => {
+    setMsg(null);
+    start(async () => {
+      const res = await fn();
+      if (res.ok) { setMode(null); setReason(""); setCharge(""); if (res.pending) setMsg({ ok: true, text: "Sent for approval." }); }
+      else setMsg({ ok: false, text: res.error });
+    });
+  };
+  return (
+    <div className="flex flex-col items-end gap-1">
+      {!mode && (
+        <div className="flex flex-wrap justify-end gap-1">
+          {cheque && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => chequeCleared(payment.id))}>Cleared</Button>}
+          {cheque && <Button size="sm" variant="ghost" disabled={pending} onClick={() => setMode("bounce")}>Bounced</Button>}
+          {payment.mode !== "online" && <Button size="sm" variant="ghost" disabled={pending} onClick={() => setMode("cancel")}>Cancel receipt</Button>}
+        </div>
+      )}
+      {mode && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Input className="h-8 w-52" aria-label={mode === "bounce" ? "Reason the bank gave" : "Why the receipt is cancelled"}
+            placeholder={mode === "bounce" ? "Reason the bank gave" : "Why it is cancelled"} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+          {mode === "bounce" && (
+            <Input className="h-8 w-28 tabular" type="number" min={0} step="0.01" inputMode="decimal" aria-label="Bounce charge (optional)" placeholder="Charge"
+              value={charge} onChange={(e) => setCharge(e.target.value)} />
+          )}
+          <Button size="sm" disabled={pending || !reason.trim()}
+            onClick={() => run(() => mode === "bounce"
+              ? chequeBounced({ paymentId: payment.id, reason, charge: Number(charge) || 0 })
+              : cancelReceipt({ paymentId: payment.id, reason }))}>{mode === "bounce" ? "Record bounce" : "Cancel receipt"}</Button>
+          <Button size="sm" variant="ghost" disabled={pending} onClick={() => setMode(null)}>Back</Button>
+        </div>
+      )}
+      {msg && <span role={msg.ok ? "status" : "alert"} className={`text-[12px] ${msg.ok ? "text-ink-700" : "text-down"}`}>{msg.text}</span>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Student credit (money paid beyond what the bills now ask)
+// ---------------------------------------------------------------------------
+export function StudentCredit({ studentId, credit, hasOpen }: { studentId: number; credit: number; hasOpen: boolean }) {
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  if (credit <= 0) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-hair bg-panel px-3 py-2">
+      <p className="text-[13px] text-ink-700">
+        Credit held for this student: <span className="font-semibold tabular text-ink-900">{fmtMoney(credit)}</span>. It can pay the open bills, or be refunded from the bill that holds it.
+      </p>
+      <div className="flex items-center gap-2">
+        {hasOpen && (
+          <Button size="sm" disabled={pending} onClick={() => start(async () => {
+            const res = await moveStudentCredit(studentId);
+            setMsg(res.ok ? { ok: true, text: "Credit used on the open bills." } : { ok: false, text: res.error });
+          })}>Use on open bills</Button>
+        )}
+        {msg && <span role={msg.ok ? "status" : "alert"} className={`text-[12px] ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</span>}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Requests waiting for approval (refunds, cancellations, waivers, concessions)
+// ---------------------------------------------------------------------------
+export function FeeApprovals({ items, myUid, canDecide }: { items: FeeApproval[]; myUid: string; canDecide: boolean }) {
+  const [note, setNote] = useState<Record<number, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  if (!items.length) return null;
+  const act = (fn: () => Promise<{ ok: true } | { ok: false; error: string }>) => {
+    setError(null);
+    start(async () => { const res = await fn(); if (!res.ok) setError(res.error); });
+  };
+  return (
+    <Card>
+      <CardHeader eyebrow="Waiting for approval" title={`${items.length} ${items.length === 1 ? "request" : "requests"}`} />
+      <CardBody className="space-y-2">
+        <ul>
+          {items.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-start justify-between gap-2 border-b border-hair py-2 last:border-0">
+              <div className="min-w-0">
+                <div className="text-[14px] text-ink-900">{a.summary}</div>
+                <div className="text-[12px] text-ink-500">{a.reason} · asked {fmtDay(a.createdAt.slice(0, 10))}</div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {canDecide && a.makerUid !== myUid && (
+                  <>
+                    <Input className="h-8 w-44" aria-label="Note" placeholder="Note (needed to turn down)" maxLength={300}
+                      value={note[a.id] ?? ""} onChange={(e) => setNote((n) => ({ ...n, [a.id]: e.target.value }))} />
+                    <Button size="sm" disabled={pending} onClick={() => act(() => decideFeeApproval({ id: a.id, approve: true, note: note[a.id] }))}>Approve</Button>
+                    <Button size="sm" variant="ghost" disabled={pending || !(note[a.id] ?? "").trim()}
+                      onClick={() => act(() => decideFeeApproval({ id: a.id, approve: false, note: note[a.id] }))}>Turn down</Button>
+                  </>
+                )}
+                {a.makerUid === myUid && <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(() => withdrawFeeApproval(a.id))}>Withdraw</Button>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {error && <p role="alert" className={ERR}>{error}</p>}
+      </CardBody>
+    </Card>
   );
 }

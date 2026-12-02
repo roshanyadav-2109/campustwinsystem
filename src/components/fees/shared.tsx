@@ -3,12 +3,14 @@
 import type { PdfDoc } from "@/lib/pdf";
 import type { Status } from "@/components/ui/status";
 
-export type FeeMode = "cash" | "upi" | "card" | "bank" | "cheque" | "loan";
+export type FeeMode = "cash" | "upi" | "card" | "bank" | "cheque" | "dd" | "loan" | "online" | "credit";
 export type InvoiceStatus = "due" | "part" | "paid" | "cancelled";
 
-export const FEE_MODES: FeeMode[] = ["cash", "upi", "card", "bank", "cheque", "loan"];
+// The ways money is taken at the counter ("online" comes from the gateway, "credit" is a move between bills).
+export const FEE_MODES: FeeMode[] = ["cash", "upi", "card", "bank", "cheque", "dd", "loan"];
 export const MODE_LABEL: Record<FeeMode, string> = {
-  cash: "Cash", upi: "UPI", card: "Card", bank: "Bank transfer", cheque: "Cheque", loan: "Education loan",
+  cash: "Cash", upi: "UPI", card: "Card", bank: "Bank transfer", cheque: "Cheque", dd: "Demand draft", loan: "Education loan",
+  online: "Online", credit: "Student credit",
 };
 
 export type FeeHead = { id: number; name: string; is_active: boolean; charge: "split" | "once"; is_tuition: boolean };
@@ -34,7 +36,7 @@ export type FeeLetterRequest = {
 export type LateRule = { enabled: boolean; grace_days: number; kind: "once" | "per_week" | "per_month"; amount: number; max_amount: number | null; applies_from: string | null };
 export type Instalment = { id: number; seq: number; name: string; due_date: string; share_pct: number; raised: number };
 export type ConcessionType = { id: number; name: string; kind: "percent" | "amount"; value: number; head_ids: number[] | null; auto_rule: "sibling" | null; active: boolean };
-export type StudentConcession = { id: number; typeId: number; name: string; detail: string; isAuto: boolean; note: string | null };
+export type StudentConcession = { id: number; typeId: number; name: string; detail: string; isAuto: boolean; note: string | null; pending?: boolean };
 export type StructureRow = { class_id: number; fee_head_id: number; amount: number };
 
 // A line on an invoice. Concessions are shown as negative amounts; a waived
@@ -71,7 +73,18 @@ export type ReceiptData = {
   isRefund: boolean;
 };
 
-export type PaymentView = ReceiptData & { id: number; invoiceId: number; studentId: number };
+export type PaymentKind = "payment" | "refund" | "cancel" | "bounce" | "credit_in" | "credit_out";
+export type PaymentView = ReceiptData & {
+  id: number; invoiceId: number; studentId: number;
+  kind: PaymentKind; status: "valid" | "cancelled" | "bounced"; chequeStatus: "received" | "cleared" | "bounced" | null;
+};
+export const KIND_LABEL: Record<PaymentKind, string> = {
+  payment: "", refund: "Refund", cancel: "Cancellation", bounce: "Cheque bounced", credit_in: "Credit used", credit_out: "Credit moved",
+};
+export type FeeApproval = {
+  id: number; kind: string; summary: string; reason: string; amount: number | null; status: string;
+  makerUid: string | null; createdAt: string; checkerNote: string | null;
+};
 
 export type StudentBrief = { id: number; name: string; admissionNo: string; classLabel: string };
 

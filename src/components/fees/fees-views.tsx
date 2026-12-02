@@ -2,8 +2,9 @@ import Link from "@/components/ui/hover-link";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
+import { ReceiptActions } from "@/components/fees/fees-office";
 import {
-  MODE_LABEL, TD, TD_R, TH, TH_R, fmtDay, fmtMoney, statusLabel,
+  KIND_LABEL, MODE_LABEL, TD, TD_R, TH, TH_R, fmtDay, fmtMoney, statusLabel,
   type FeeOverview, type InvoiceView, type PaymentView,
 } from "@/components/fees/shared";
 
@@ -144,8 +145,8 @@ export function InvoiceTable({ invoices, action }: { invoices: InvoiceView[]; ac
 }
 
 // Payments with a receipt download. `showStudent` adds who paid (school-wide lists).
-export function PaymentTable({ payments, showStudent, studentHref, empty }: {
-  payments: PaymentView[]; showStudent?: boolean; studentHref?: (studentId: number) => string; empty: string;
+export function PaymentTable({ payments, showStudent, studentHref, empty, manage }: {
+  payments: PaymentView[]; showStudent?: boolean; studentHref?: (studentId: number) => string; empty: string; manage?: boolean;
 }) {
   if (!payments.length) return <p className="text-[13px] text-ink-500">{empty}</p>;
   return (
@@ -172,12 +173,15 @@ export function PaymentTable({ payments, showStudent, studentHref, empty }: {
               )}
               <td className={TD}>
                 {p.invoiceTitle}
-                {p.isRefund && <span className="ml-2 text-[12px] font-semibold text-down">Refund</span>}
+                {p.kind !== "payment" && <span className={`ml-2 text-[12px] font-semibold ${p.isRefund ? "text-down" : "text-ink-700"}`}>{KIND_LABEL[p.kind]}</span>}
+                {p.status !== "valid" && <span className="ml-2 text-[12px] font-semibold text-down">{p.status === "bounced" ? "Bounced" : "Cancelled"}</span>}
+                {p.status === "valid" && p.chequeStatus === "received" && <span className="ml-2 text-[12px] text-ink-500">Subject to realisation</span>}
+                {p.chequeStatus === "cleared" && <span className="ml-2 text-[12px] text-ink-500">Cleared</span>}
                 {p.reference && <div className="text-[12px] text-ink-500">Ref. {p.reference}</div>}
               </td>
               <td className={TD}>{MODE_LABEL[p.mode] ?? p.mode}</td>
               <td className={TD_R}>{fmtMoney(p.isRefund ? -p.amount : p.amount)}</td>
-              <td className="py-2 pl-3 text-right"><ReceiptButton receipt={toReceipt(p)} /></td>
+              <td className="py-2 pl-3 text-right"><ReceiptButton receipt={toReceipt(p)} />{manage && <ReceiptActions payment={p} />}</td>
             </tr>
           ))}
         </tbody>

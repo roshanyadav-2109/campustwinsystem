@@ -4,7 +4,7 @@ import type { SectionOpt } from "@/lib/data/scope";
 import {
   FEE_MODES, fmtMoney, round2, todayIST,
   type ConcessionType, type DueRow, type FeeHead, type FeeLetterContent, type FeeLetterPurpose, type FeeLetterRequest, type Instalment, type LateRule, type StudentConcession, type FeeLine, type FeeMode, type FeeOverview, type InvoiceStatus,
-  type InvoiceView, type PaymentView, type StructureRow, type StudentBrief,
+  type InvoiceView, type PaymentView, type StructureRow, type StudentBrief, type FeeApproval,
 } from "@/components/fees/shared";
 
 // Fees data (migration 0041). The generated database types do not know these
@@ -104,12 +104,12 @@ export const concessionDetail = (t: Pick<ConcessionType, "kind" | "value">) =>
 export async function getStudentConcessions(studentId: number, yearId: number): Promise<StudentConcession[]> {
   const db = await untyped();
   const { data, error } = await db.schema("fees").from("student_concession")
-    .select("id, concession_type_id, is_auto, note, fee_concession_type(name, kind, value)")
-    .eq("student_id", studentId).eq("academic_year_id", yearId).eq("status", "active").order("id");
+    .select("id, concession_type_id, is_auto, note, status, fee_concession_type(name, kind, value)")
+    .eq("student_id", studentId).eq("academic_year_id", yearId).in("status", ["active", "pending"]).order("id");
   check(error);
-  return ((data ?? []) as unknown as { id: number; concession_type_id: number; is_auto: boolean; note: string | null; fee_concession_type: { name: string; kind: "percent" | "amount"; value: number | string } | null }[])
+  return ((data ?? []) as unknown as { id: number; concession_type_id: number; is_auto: boolean; note: string | null; status: string; fee_concession_type: { name: string; kind: "percent" | "amount"; value: number | string } | null }[])
     .map((r) => ({
-      id: r.id, typeId: r.concession_type_id, isAuto: r.is_auto, note: r.note,
+      id: r.id, typeId: r.concession_type_id, isAuto: r.is_auto, note: r.note, pending: r.status === "pending",
       name: r.fee_concession_type?.name ?? "Concession",
       detail: r.fee_concession_type ? concessionDetail({ kind: r.fee_concession_type.kind, value: Number(r.fee_concession_type.value) }) : "",
     }));
@@ -166,9 +166,10 @@ async function getLines(invoiceIds: number[]): Promise<Map<number, FeeLine[]>> {
 type PaymentRow = {
   id: number; invoice_id: number; student_id: number; amount: number | string; paid_on: string; mode: FeeMode;
   reference: string | null; receipt_no: string; is_refund: boolean; note: string | null;
+  kind: PaymentView["kind"]; status: PaymentView["status"]; cheque_status: PaymentView["chequeStatus"];
   fee_invoice: { title: string; amount: number | string; section_id: number | null } | null;
 };
-const PAYMENT_COLS = "id, invoice_id, student_id, amount, paid_on, mode, reference, receipt_no, is_refund, note, fee_invoice(title, amount, section_id)";
+const PAYMENT_COLS = "id, invoice_id, student_id, amount, paid_on, mode, reference, receipt_no, is_refund, note, kind, status, cheque_status, fee_invoice(title, amount, section_id)";
 
 // Fill in the names a receipt shows: student, class and the invoice's fee heads.
 async function toPaymentViews(rows: PaymentRow[], known?: StudentBrief): Promise<PaymentView[]> {
@@ -195,6 +196,7 @@ async function toPaymentViews(rows: PaymentRow[], known?: StudentBrief): Promise
       invoiceAmount: Number(r.fee_invoice?.amount ?? 0),
       lines: lines.get(r.invoice_id) ?? [],
       amount: Number(r.amount), mode: r.mode, reference: r.reference, note: r.note, isRefund: r.is_refund,
+      kind: r.kind ?? (r.is_refund ? "refund" : "payment"), status: r.status ?? "valid", chequeStatus: r.cheque_status ?? null,
     };
   });
 }
@@ -412,4 +414,24 @@ export async function getFeeLetters(opts: { studentId?: number; limit?: number }
     purpose: r.purpose, addressedTo: r.addressed_to, note: r.note, requestedName: r.requested_name, status: r.status,
     officeNote: r.office_note, letterNo: r.letter_no, content: r.content, createdAt: r.created_at, decidedAt: r.decided_at,
   }));
+}
+
+/** Requests waiting for the principal or finance head (refunds, receipt cancellations, waivers, concessions). */
+export async function getFeeApprovals(limit = 50): Promise<FeeApproval[]> {
+  const db = await untyped();
+  const { data, error } = await db.schema("fees").from("fee_approval")
+    .select("id, kind, summary, reason, amount, status, maker_uid, created_at, checker_note")
+    .eq("status", "pending").order("created_at", { ascending: true }).limit(limit);
+  if (error) return [];
+  return ((data ?? []) as { id: number; kind: string; summary: string; reason: string; amount: number | string | null; status: string; maker_uid: string | null; created_at: string; checker_note: string | null }[])
+    .map((r) => ({ id: r.id, kind: r.kind, summary: r.summary, reason: r.reason, amount: r.amount === null ? null : Number(r.amount), status: r.status,
+      makerUid: r.maker_uid, createdAt: r.created_at, checkerNote: r.checker_note }));
+}
+
+/** Money paid on a student's bills beyond what they now ask (a later concession or waiver). */
+export async function getStudentCredit(studentId: number): Promise<number> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fee_student_credit" as never, { p_student: studentId } as never);
+  if (error) return 0;
+  return Number(data ?? 0);
 }

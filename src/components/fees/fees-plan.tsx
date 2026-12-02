@@ -288,10 +288,14 @@ export function StudentConcessions({ studentId, granted, types }: { studentId: n
   const [typeId, setTypeId] = useState<number | "">(available[0]?.id ?? "");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const run = (fn: () => Promise<{ ok: true } | { ok: false; error: string }>, after?: () => void) => {
-    setError(null);
-    start(async () => { const res = await fn(); if (res.ok) after?.(); else setError(res.error); });
+  const run = (fn: () => Promise<{ ok: true; pending?: boolean } | { ok: false; error: string }>, after?: () => void) => {
+    setError(null); setInfo(null);
+    start(async () => {
+      const res = await fn();
+      if (res.ok) { after?.(); if (res.pending) setInfo("Sent to the principal or finance head for approval."); } else setError(res.error);
+    });
   };
   if (!types.length && !granted.length) return null;
   return (
@@ -302,7 +306,8 @@ export function StudentConcessions({ studentId, granted, types }: { studentId: n
           <ul>{granted.map((g) => (
             <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-hair py-2 last:border-0">
               <div><div className="text-[14px] text-ink-900">{g.name} <span className="text-ink-500">· {g.detail}</span></div>
-                {(g.isAuto || g.note) && <div className="text-[12px] text-ink-500">{g.isAuto ? "Given automatically as a younger sibling" : g.note}</div>}</div>
+                {(g.isAuto || g.note) && <div className="text-[12px] text-ink-500">{g.isAuto ? "Given automatically as a younger sibling" : g.note}</div>}
+                {g.pending && <div className="text-[12px] font-semibold text-ink-700">Waiting for approval</div>}</div>
               <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => removeConcession(g.id))}>Remove</Button>
             </li>
           ))}</ul>
@@ -316,8 +321,9 @@ export function StudentConcessions({ studentId, granted, types }: { studentId: n
             <Button disabled={pending || !typeId} onClick={() => typeId && run(() => grantConcession({ studentId, typeId, note }), () => setNote(""))}>Give</Button>
           </div>
         )}
+        {info && <p role="status" className={OK}>{info}</p>}
         {error && <p role="alert" className={ERR}>{error}</p>}
-        <p className="text-[12px] text-muted">Applies to instalments raised from now on.</p>
+        <p className="text-[12px] text-muted">Once approved, it also reduces this year&apos;s instalment bills already raised. Anything already paid beyond the new amount becomes the student&apos;s credit.</p>
       </CardBody>
     </Card>
   );
