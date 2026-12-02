@@ -43,7 +43,7 @@ export default async function MyProfile() {
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
-          <Section title="Academic record" desc={`Kept by the placement office${s.verified_via ? ` · verified by ${VERIFIED_LABEL[String(s.verified_via)] ?? s.verified_via}` : ""}. To correct a value, send a request below.`}>
+          <Section title="Academic record" desc={`Kept by the placement office${s.verified_via ? ` · verified by ${VERIFIED_LABEL[String(s.verified_via)] ?? s.verified_via}` : ""}`}>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-[13.5px] sm:grid-cols-3">
               {VERIFIED_FIELDS.map((k) => (
                 <div key={k}><dt className="text-[12px] text-cx-muted">{FIELD_LABEL[k]}</dt><dd className="text-cx-text">{k === "dob" ? fmtDate(s[k] as string | null) : show(s[k])}</dd></div>
@@ -55,8 +55,8 @@ export default async function MyProfile() {
             {s.status_reason ? <p className="mt-2 text-[13px] text-cx-text-2">Status note: {String(s.status_reason)}</p> : null}
           </Section>
 
-          <Section title="Ask to correct a value" desc="Marks, backlogs and date of birth need a document that shows the correct value (upload it under Documents first).">
-            {ro ? <Empty>The plan has ended; requests cannot be sent.</Empty> : (
+          <Section title="Ask to correct a value" desc="Marks, backlogs and date of birth need a proof document. Upload it under Documents first.">
+            {ro ? <Empty>You can&apos;t send requests now. Ask the office.</Empty> : (
               <ActionForm action={requestChange} reset className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="rq-field" className={labelCls}>Field</label>
@@ -65,7 +65,7 @@ export default async function MyProfile() {
                   </select>
                 </div>
                 <div><label htmlFor="rq-value" className={labelCls}>Correct value</label><input id="rq-value" name="value" required maxLength={150} className={inputCls} placeholder="8.62, 2003-07-31, female" /></div>
-                <div className="sm:col-span-2"><label htmlFor="rq-reason" className={labelCls}>Why is the current value wrong?</label><input id="rq-reason" name="reason" required minLength={3} maxLength={500} className={inputCls} /></div>
+                <div className="sm:col-span-2"><label htmlFor="rq-reason" className={labelCls}>Reason</label><input id="rq-reason" name="reason" required minLength={3} maxLength={500} className={inputCls} /></div>
                 <div>
                   <label htmlFor="rq-cred" className={labelCls}>Proof document</label>
                   <select id="rq-cred" name="credential" className={inputCls}>
@@ -92,7 +92,7 @@ export default async function MyProfile() {
             )}
           </Section>
 
-          <Section title="Documents" desc="Marksheets and certificates (PDF, JPEG or PNG, up to 5 MB). Private: only you and the placement office can open them.">
+          <Section title="Documents" desc="PDF, JPEG or PNG, up to 5 MB. Only you and the placement office can open them.">
             {!ro && settings.students_upload_documents && (
               <div className="mb-4 grid gap-3 sm:grid-cols-[180px_1fr_1fr_auto]">
                 <div>
@@ -120,7 +120,7 @@ export default async function MyProfile() {
         </div>
 
         <div className="space-y-4">
-          <Section title="About me" desc="Yours to edit. Shown on your resumes.">
+          <Section title="About me" desc="Shown on your resumes.">
             <ActionForm action={saveProfile} className="space-y-3">
               <div><label htmlFor="headline" className={labelCls}>Headline</label><input id="headline" name="headline" maxLength={160} defaultValue={String(p.headline ?? "")} className={inputCls} placeholder="Final-year B.Tech, backend and data" /></div>
               <div><label htmlFor="about" className={labelCls}>About</label><textarea id="about" name="about" rows={4} maxLength={2000} defaultValue={String(p.about ?? "")} className={inputCls} /></div>
@@ -139,7 +139,7 @@ export default async function MyProfile() {
               <div className="flex-1"><label htmlFor="phone" className={labelCls}>Mobile number</label><input id="phone" name="phone" required maxLength={20} defaultValue={String(s.phone ?? "")} className={inputCls} /></div>
               {!ro && <Submit className={btnGhost}>Save</Submit>}
             </ActionForm>
-            <p className="mt-2 text-[12px] text-cx-muted">Your email ({show(s.email)}) is the one on your institution record; ask the placement office to change it.</p>
+            <p className="mt-2 text-[12px] text-cx-muted">Email: {show(s.email)}. To change it, ask the placement office.</p>
           </Section>
 
           {settings.allow_photo && (

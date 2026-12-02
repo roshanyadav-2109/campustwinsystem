@@ -38,7 +38,7 @@ export default async function RecruiterDrive({ params, searchParams }: { params:
   const live = rows.filter((a) => a.status === "registered" || a.status === "shortlisted");
   return (
     <div className="space-y-4">
-      <PageHeader title="Applicants" sub="Only students who agreed to share their profile with your company for this drive are listed. Every view is recorded.">
+      <PageHeader title="Applicants" sub="Only students who agreed to share with your company for this drive are listed. Every view is recorded.">
         <a href={`/r/export/${drive}`} className={btnGhost}>Download CSV</a>
       </PageHeader>
       <form className="flex flex-wrap gap-2">
@@ -93,7 +93,7 @@ export default async function RecruiterDrive({ params, searchParams }: { params:
           {r.status !== "cancelled" && can.results && live.length > 0 && (
             <ActionForm action={postResults} className="border-t border-cx-line p-4">
               <input type="hidden" name="round" value={r.id} />
-              <p className="mb-2 text-[13px] text-cx-muted">Results for applicants still in the process. Leave blank to skip.</p>
+              <p className="mb-2 text-[13px] text-cx-muted">Leave blank to skip.</p>
               <div className="grid gap-2 md:grid-cols-2">
                 {live.map((a) => (
                   <div key={a.application_id} className="flex items-center gap-2 text-[13.5px]">

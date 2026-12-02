@@ -69,14 +69,14 @@ export default async function JobPage({ params, searchParams }: { params: Promis
           <ActionForm key={s} action={setJobStatus}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value={s} /><Submit className={s === "open" ? btnPrimary : btnGhost}>{label}</Submit></ActionForm>
         ))}
       </PageHeader>
-      {j.status === "pending" && <p role="status" className="rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">A recruiter sent this job. Check the details and eligibility, then approve it.</p>}
+      {j.status === "pending" && <p role="status" className="rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">From a recruiter. Check it, then approve.</p>}
 
       <Section title="Eligibility" desc={describeRules(rules).join(" · ")}>
         <DriveEligibility jobId={id} rules={rules} flags={(flags.data ?? []) as { key: string; label: string }[]} canEdit={can} save={saveRules} preview={previewRules} />
       </Section>
 
       {(c.isHead || overrides.length > 0) && (
-        <Section title="Exceptions for single students" desc="Only the TPO head can let a student in or keep one out of this job, with a reason. Every change is in the audit trail.">
+        <Section title="Exceptions for single students" phoneHideDesc desc="Only the TPO head can let a student in or keep one out, with a reason. Changes are audited.">
           {overrides.length > 0 && (
             <ul className="mb-3 divide-y divide-cx-line text-[13.5px]">
               {overrides.map((o) => <li key={o.id} className="py-1.5">{ovNames.get(o.student_id) ?? o.student_id}: <b>{o.kind === "allow" ? "let in" : "kept out"}</b> · {o.reason} <span className="text-cx-muted">({fmtDate(o.at.slice(0, 10))})</span></li>)}
@@ -132,13 +132,13 @@ export default async function JobPage({ params, searchParams }: { params: Promis
       </Section>
 
       {can && (
-        <Section title="Shortlist from a sheet" desc="The company sends a list; match it by roll number or email.">
+        <Section title="Shortlist from a sheet" phoneHideDesc desc="Matched by roll number or email.">
           <RoundSheet action={shortlistSheet} hidden={{ job: id }} statusChoice={{ name: "status", options: [["shortlisted", "Shortlisted"], ["rejected", "Not selected"]] }}
-            help="One roll number or email per row. A header row (roll, email) is fine." placeholder={"roll\n21CS001\n21CS002"} />
+            help="One roll number or email per row." placeholder={"roll\n21CS001\n21CS002"} />
         </Section>
       )}
       {can && (
-        <Section title="Register students on their behalf" desc="For late or offline registrations. Only eligible students (or those the TPO head let in) are added.">
+        <Section title="Register students on their behalf" phoneHideDesc desc="For late or offline registrations. Only eligible students are added.">
           <ActionForm action={officeRegister} reset className="grid gap-3 sm:grid-cols-3">
             <input type="hidden" name="id" value={id} />
             <div className="sm:col-span-2"><label className={labelCls}>Roll numbers</label><textarea name="rolls" rows={2} className={inputCls} /></div>
@@ -148,13 +148,13 @@ export default async function JobPage({ params, searchParams }: { params: Promis
         </Section>
       )}
 
-      <Section title="Alumni referrals" desc="Referrals for this job sent in by the Eternity Alumni link (nothing arrives until that link is switched on)." flush>
+      <Section title="Alumni referrals" flush>
         {referrals.length ? (
           <Table head={[{ label: "Alumnus" }, { label: "Note" }, { label: "Student" }, { label: "Received" }]}>
             {referrals.map((r) => (
               <tr key={r.id}><td className={td}>{r.alumnus?.name ?? "Alumnus"}{r.alumnus?.batch_year ? ` (${r.alumnus.batch_year})` : ""}{r.alumnus?.company ? <div className="text-[12.5px] text-cx-muted">{r.alumnus.company}</div> : null}</td>
                 <td className={td}>{r.note ?? ""}</td>
-                <td className={td}>{r.student_id ? <Link href={`/office/students/${r.student_id}`} className={linkCls}>Student #{r.student_id}</Link> : ""}</td>
+                <td className={td}>{r.student_id ? <Link href={`/office/students/${r.student_id}`} className={linkCls}>View student</Link> : ""}</td>
                 <td className={td}>{fmtDate(r.at.slice(0, 10))}</td></tr>
             ))}
           </Table>

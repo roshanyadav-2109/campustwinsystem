@@ -88,7 +88,7 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
           <dl className="space-y-1.5 text-[13.5px]">
             <div><dt className="inline text-cx-muted">Closes: </dt><dd className="inline">{d.registration_deadline ? istShort(d.registration_deadline) : "Not set"}</dd></div>
             <div><dt className="inline text-cx-muted">Venue: </dt><dd className="inline">{d.venue ?? "Not set"}</dd></div>
-            <div><dt className="inline text-cx-muted">Applicants: </dt><dd className="inline">{applicants.length} ({live.length} still in the process)</dd></div>
+            <div><dt className="inline text-cx-muted">Applicants: </dt><dd className="inline">{applicants.length} ({live.length} in the process)</dd></div>
             <div><dt className="inline text-cx-muted">Public page: </dt><dd className="inline">{PUBLIC_MODE[d.public_mode]}</dd></div>
             {d.public_mode !== "off" && <div className="break-all"><a href={publicUrl} className={linkCls} target="_blank" rel="noopener">{publicUrl}</a></div>}
           </dl>
@@ -136,7 +136,7 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
                     {live.length > 0 ? (
                       <ActionForm action={gridResults} className="space-y-3">
                         <input type="hidden" name="round" value={r.id} /><input type="hidden" name="drive" value={id} />
-                        <p className="text-[12.5px] text-cx-muted">Everyone still in this drive. Press &quot;Blank ones: Cleared&quot;, change the few who did not clear, then Save.{r.elimination ? " Not cleared and absent take the student out." : ""}</p>
+                        {r.elimination && <p className="text-[12.5px] text-cx-muted">Not cleared and absent take the student out.</p>}
                         <ul className="grid gap-x-6 gap-y-1.5 md:grid-cols-2">
                           {live.map((a) => {
                             const was = resOf.get(r.id)?.get(a.id) ?? "";
@@ -154,7 +154,7 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
                         <div className="flex flex-wrap gap-2"><FillBlank prefix="res_" value="pass">Blank ones: Cleared</FillBlank><Submit className={btnPrimary} pending="Saving">Save results</Submit></div>
                       </ActionForm>
                     ) : <p className="text-[13px] text-cx-muted">Nobody is still in this drive.</p>}
-                    <details><summary className="cursor-pointer text-[13px] text-cx-text-2">Or from the company&apos;s sheet (with scores and remarks)</summary>
+                    <details><summary className="cursor-pointer text-[13px] text-cx-text-2">From the company&apos;s sheet</summary>
                       <div className="mt-3"><RoundSheet action={roundResults} hidden={{ round: r.id, drive: id }}
                         help="Columns: roll number or email, result (pass, fail, absent, hold), score, remark. On an eliminating round, not cleared and absent take the student out."
                         placeholder={"roll,result,score\n21CS001,pass,78\n21CS002,fail,41"} /></div></details>
@@ -259,7 +259,7 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
         <Section title="Drive details"><DriveForm action={saveDrive} d={d as DriveRow} submit="Save" /></Section>
       )}
       {can && !closed && (
-        <Section title="Cancel this drive" desc="Every round and interview slot is cancelled and the students are told in the app.">
+        <Section title="Cancel this drive" desc="Cancels every round and slot. Students are told in the app.">
           <ActionForm action={setDriveStatus} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="id" value={id} /><input type="hidden" name="status" value="cancelled" />
             <div className="min-w-[280px] flex-1"><label className={labelCls}>Reason</label><input name="reason" required minLength={3} maxLength={500} className={inputCls} /></div>

@@ -25,22 +25,22 @@ export async function OfficeToday({ ctx }: { ctx: Ctx }) {
   const checks = t.corrections + t.resumes;
   const any = checks + t.jobs_pending + t.offers_waiting + t.rounds_today.length + t.closing_soon.length > 0;
   return (
-    <Section title="Needs you today" flush>
+    <Section title="Today" flush>
       {any ? (
         <ul className="divide-y divide-cx-line">
           {t.rounds_today.map((r) => (
             <li key={r.round}><Link href={`/office/drives/${r.drive}#round-${r.round}`} className="flex min-h-11 items-center justify-between gap-3 px-5 py-2.5 text-[14px] text-cx-text hover:bg-cx-raised">
-              <span>Round today: {r.company} · {r.name}</span><span className="text-[13px] text-cx-muted">{istShort(r.starts_at)}</span></Link></li>
+              <span>Today: {r.company} · {r.name}</span><span className="text-[13px] text-cx-muted">{istShort(r.starts_at)}</span></Link></li>
           ))}
-          {checks > 0 && <Line href="/office/students/review" n={checks}>Checks waiting (resumes, corrections, documents)</Line>}
-          {t.jobs_pending > 0 && <Line href="/office/jobs?status=pending" n={t.jobs_pending}>Jobs sent by recruiters, waiting for approval</Line>}
-          {t.offers_waiting > 0 && <Line href="/office/offers?status=issued" n={t.offers_waiting}>Offers waiting for the student{t.answers_overdue ? ` (${t.answers_overdue} past the answer date)` : ""}</Line>}
+          {checks > 0 && <Line href="/office/students/review" n={checks}>Checks waiting</Line>}
+          {t.jobs_pending > 0 && <Line href="/office/jobs?status=pending" n={t.jobs_pending}>Jobs to approve</Line>}
+          {t.offers_waiting > 0 && <Line href="/office/offers?status=issued" n={t.offers_waiting}>Offers not answered{t.answers_overdue ? ` (${t.answers_overdue} late)` : ""}</Line>}
           {t.closing_soon.map((d) => (
             <li key={d.drive}><Link href={`/office/drives/${d.drive}`} className="flex min-h-11 items-center justify-between gap-3 px-5 py-2.5 text-[14px] text-cx-text hover:bg-cx-raised">
-              <span>Registration closes soon: {d.title}</span><span className="text-[13px] text-cx-muted">{istShort(d.deadline)}</span></Link></li>
+              <span>Closing soon: {d.title}</span><span className="text-[13px] text-cx-muted">{istShort(d.deadline)}</span></Link></li>
           ))}
         </ul>
-      ) : <p className="px-5 py-6 text-[13.5px] text-cx-muted">Nothing is waiting for you today.</p>}
+      ) : <p className="px-5 py-6 text-[13.5px] text-cx-muted">Nothing waiting.</p>}
     </Section>
   );
 }
@@ -59,11 +59,11 @@ export async function StudentToday({ ctx }: { ctx: Ctx }) {
         {n && (
           <li><Link href="/s/applications" className="block min-h-11 px-5 py-2.5 text-[14px] text-cx-text hover:bg-cx-raised">
             <span className="font-medium">Next round: {n.round}</span> <span className="text-cx-muted">· {n.company} · {n.job}</span>
-            <span className="block text-[13px] text-cx-text-2">{istShort(n.at)}{n.mode === "online" ? " · online (link on My applications)" : n.venue ? ` · ${n.venue}` : ""}</span></Link></li>
+            <span className="block text-[13px] text-cx-text-2">{istShort(n.at)}{n.mode === "online" ? " · online" : n.venue ? ` · ${n.venue}` : ""}</span></Link></li>
         )}
-        {t.offers_waiting > 0 && <Line href="/s/offers" n={t.offers_waiting}>Offers waiting for your answer</Line>}
-        <Line href="/s/drives" n={t.can_apply}>Jobs you can apply to now</Line>
-        <Line href="/s/applications" n={t.live}>Applications still in progress</Line>
+        {t.offers_waiting > 0 && <Line href="/s/offers" n={t.offers_waiting}>Offers to answer</Line>}
+        <Line href="/s/drives" n={t.can_apply}>Jobs to apply to</Line>
+        <Line href="/s/applications" n={t.live}>Applications in progress</Line>
       </ul>
     </Section>
   );

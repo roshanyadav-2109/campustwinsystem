@@ -7,14 +7,14 @@ export const metadata = { title: "Sign in" };
 
 const ERRORS: Record<string, string> = {
   google_off: "Google sign-in is not available here yet. Use your email and password.",
-  google_failed: "Google sign-in did not complete. Please try again.",
+  google_failed: "Google sign-in failed. Try again.",
   microsoft_off: "Microsoft sign-in is not available here yet. Use your email and password.",
-  microsoft_failed: "Microsoft sign-in did not complete. Please try again.",
+  microsoft_failed: "Microsoft sign-in failed. Try again.",
   microsoft_cancelled: "Microsoft sign-in was cancelled.",
-  microsoft_expired: "That Microsoft sign-in took too long. Please try again.",
-  microsoft_unverified: "Microsoft could not confirm that email address belongs to you. Use the work or school account on that address, or another way to sign in.",
-  microsoft_not_registered: "This Microsoft account is not linked to any organisation yet. Ask your administrator to add your email.",
-  google_not_registered: "This Google account is not linked to any institution yet. Students: claim your record first (Student? link below). Recruiters: open the invitation link your placement office sent.",
+  microsoft_expired: "That sign-in took too long. Try again.",
+  microsoft_unverified: "Microsoft could not confirm this email is yours. Use your work or school account on that address, or sign in another way.",
+  microsoft_not_registered: "This Microsoft account is not linked yet. Ask your administrator to add your email.",
+  google_not_registered: "This Google account is not linked yet. Students: claim your record first. Recruiters: use the invitation link from the placement office.",
 };
 
 // Google sign-in goes through the shared sign-in service, which signs people in
@@ -54,8 +54,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pt-[12vh]">
         <div className="w-full max-w-[380px]">
-          <h1 className="text-[24px] font-semibold leading-8 text-cx-text">Sign in</h1>
-          <p className="mb-6 mt-1 text-[14px] text-cx-muted">Training and placement for your college or university.</p>
+          <h1 className="mb-6 text-[24px] font-semibold leading-8 text-cx-text">Sign in</h1>
           {justSet && <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-text">Password saved. Sign in with your email and password.</p>}
           {problem && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">{problem}</p>}
           <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
@@ -72,9 +71,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             {(GOOGLE || MICROSOFT) && <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or use a password<span className="h-px flex-1 bg-cx-line" /></div>}
             <LoginForm next={next} />
           </div>
-          <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">Signed in to another Eternity product on this browser? You are signed in here too.</p>
-          <p className="mt-2 text-[12.5px] leading-5 text-cx-muted">A student signing in for the first time? <Link href="/claim" className="font-medium text-cx-link hover:underline">Claim your student record</Link> with your roll number and the code from your placement office.</p>
-          <p className="mt-2 text-[12.5px] leading-5 text-cx-muted">Setting up your institution&apos;s placement cell? <Link href="/signup" className="font-medium text-cx-link hover:underline">Start a free 14-day trial</Link>.</p>
+          <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">First time as a student? <Link href="/claim" className="font-medium text-cx-link hover:underline">Claim your record</Link> with your roll number and office code.</p>
+          <p className="mt-2 text-[12.5px] leading-5 text-cx-muted">New institution? <Link href="/signup" className="font-medium text-cx-link hover:underline">Start a free 14-day trial</Link>.</p>
           {demoOn() && <DemoButtons />}
         </div>
       </main>

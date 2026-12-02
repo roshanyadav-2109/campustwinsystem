@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const MEET_MSG: Record<string, string> = {
   connected: "Calendar connected.", failed: "The calendar could not be connected.", norefresh: "The provider did not give lasting access. Connect again and allow offline access.",
-  denied: "Only the TPO head can connect a calendar.", off: "Video links through this calendar are not switched on for Eternity Placement yet.",
+  denied: "Only the TPO head can connect a calendar.", off: "Video links are not switched on yet.",
 };
 const PAGE = 50;
 type Row = { id: number; title: string | null; kind: string; status: string; starts_on: string | null; registration_deadline: string | null; venue: string | null; company_id: number };
@@ -42,7 +42,7 @@ export default async function Drives({ searchParams }: { searchParams: Promise<{
   const qs = (p: number) => `?${new URLSearchParams({ ...(status ? { status } : {}), ...(company ? { company: String(company) } : {}), page: String(p) })}`;
   return (
     <div className="space-y-4">
-      <PageHeader title="Drives" sub="Plan drives, open registration, run rounds and interviews.">
+      <PageHeader title="Drives">
         {c.isStaff && <Link href="/office/drives/new" className={btnPrimary}>Set up a drive</Link>}
         <Link href="/office/calendar" className={btnGhost}>Calendar</Link>
         <a href={`/api/ics?org=${c.org.id}&office=1`} className={btnGhost}>Calendar file</a>
@@ -75,12 +75,12 @@ export default async function Drives({ searchParams }: { searchParams: Promise<{
         )}
       </Section>
       {c.isStaff && (
-        <Section title="Plan a drive" desc="Quick form. To add the job, who can apply and the rounds at the same time, use Set up a drive.">
+        <Section title="Plan a drive" phoneHideDesc desc="For jobs and rounds too, use Set up a drive.">
           <DriveForm action={saveDrive} companies={companies.filter((x) => x.status !== "blacklisted")} companyId={company} submit="Plan drive" />
         </Section>
       )}
       {c.isStaff && (
-        <Section title="Interview calendar" desc="Connect the institution's own Google or Microsoft account to make Meet or Teams links for online rounds and interviews. Or paste any link (Zoom, Webex) on a round.">
+        <Section title="Interview calendar" phoneHideDesc desc="Connect Google or Microsoft to make Meet or Teams links. Or paste any link on a round.">
           <div className="space-y-2 text-[14px]">
             {(["google", "microsoft"] as const).map((p) => (
               <div key={p} className="flex flex-wrap items-center justify-between gap-3">

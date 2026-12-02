@@ -49,7 +49,7 @@ export default async function Students({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <PageHeader title="Students" sub={`${total} in your scope`}>
+      <PageHeader title="Students" sub={`${total} students`}>
         {ctx.isStaff && !ctx.readOnly && <Link href="/office/students/new" className={linkCls}>Add a student</Link>}
         {ctx.isStaff && !ctx.readOnly && <Link href="/office/import" className={linkCls}>Import</Link>}
         <Link href="/office/students/review" className={linkCls}>Checks and requests</Link>
@@ -74,7 +74,7 @@ export default async function Students({ searchParams }: { searchParams: Promise
         <button className={btnGhost}>Filter</button>
       </form>
       <Section flush>
-        {rows.length === 0 ? <div className="p-5"><Empty>No students match. Import a list or add students one by one.</Empty></div> : (
+        {rows.length === 0 ? <div className="p-5"><Empty>No students match. Add or import some.</Empty></div> : (
           ctx.isStaff && !ctx.readOnly ? <StudentCodes action={issueCodes}>{table}</StudentCodes> : table
         )}
       </Section>

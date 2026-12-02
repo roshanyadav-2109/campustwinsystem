@@ -50,7 +50,7 @@ export default async function MyOffers() {
 
   return (
     <div className="max-w-[900px] space-y-4">
-      <PageHeader title="My offers" sub="Accept or decline here. Your institution's placement policy is checked when you accept." />
+      <PageHeader title="My offers" />
       {list.length ? list.map((o) => {
         const st = OFFER_STATUS[o.status];
         const c = checks.get(o.id);
@@ -68,11 +68,11 @@ export default async function MyOffers() {
             {o.status_reason && <p className="mt-2 text-[13px] text-cx-muted">{o.status_reason}</p>}
             <div className="mt-3 flex flex-wrap items-center gap-4 text-[13px]">
               {o.has_letter && <a className={linkCls} href={fileUrl("offer_letter", o.id)}>{o.letter_name ?? "Offer letter"}</a>}
-              {tok && host && <span className="text-cx-muted">Anyone can check this offer at <code className="break-all">{`https://${host}/v/${tok}`}</code></span>}
+              {tok && host && <span className="text-cx-muted">Anyone with this link can check the offer: <code className="break-all">{`https://${host}/v/${tok}`}</code></span>}
             </div>
             {o.status === "issued" && !readOnly && (
               <div className="mt-4 border-t border-cx-line pt-4">
-                {o.accept_by && <p className="mb-2 text-[13px] text-cx-text-2">Decide by <b>{fmtDate(o.accept_by)}</b>; after that the offer expires.</p>}
+                {o.accept_by && <p className="mb-2 text-[13px] text-cx-text-2">Reply by <b>{fmtDate(o.accept_by)}</b>. After that the offer expires.</p>}
                 {c && <p className="mb-3 text-[13px]"><Status tone={c.allowed ? "ok" : "bad"}>{c.allowed ? "The policy allows you to accept" : "The policy does not allow you to accept"}</Status> <span className="text-cx-text-2">{c.reason}</span></p>}
                 <ActionForm action={decideOffer} className="flex flex-wrap items-center gap-3">
                   <input type="hidden" name="id" value={o.id} />
@@ -84,16 +84,16 @@ export default async function MyOffers() {
             )}
           </Section>
         );
-      }) : <Section><Empty>No offers yet. Offers you receive from campus drives appear here.</Empty></Section>}
+      }) : <Section><Empty>No offers yet.</Empty></Section>}
 
-      <Section title="Placement policy" desc={policy ? policy.name : "Defaults (the placement office has not set its own yet)"}>
+      <Section title="Placement policy" desc={policy ? policy.name : "Default policy"}>
         <ul className="list-disc space-y-1 pl-5 text-[13.5px] text-cx-text-2">{summary(policy?.rules).map((x) => <li key={x}>{x}</li>)}</ul>
       </Section>
 
-      <Section title="Opting out of placements" desc="For example if you are going for higher studies or starting a venture. The placement office decides.">
+      <Section title="Opting out of placements" desc="The placement office decides.">
         {pending ? (
           <div className="flex flex-wrap items-center gap-3 text-[13.5px] text-cx-text-2">
-            <span>You asked to {pending.kind === "opt_in" ? "come back into placements" : "opt out"} on {fmtDate(pending.created_at.slice(0, 10))}: waiting for the office.</span>
+            <span>You asked to {pending.kind === "opt_in" ? "come back into placements" : "opt out"} on {fmtDate(pending.created_at.slice(0, 10))}. Waiting for the office.</span>
             {!readOnly && <ActionForm action={withdrawOptOut}><input type="hidden" name="id" value={pending.id} /><Submit className={btnQuiet}>Withdraw</Submit></ActionForm>}
           </div>
         ) : !readOnly && (myStatus === "active" || myStatus === "opted_out") ? (

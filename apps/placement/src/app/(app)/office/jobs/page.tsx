@@ -42,7 +42,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
   const qs = (p: number) => `?${new URLSearchParams({ ...(status ? { status } : {}), ...(kind ? { kind } : {}), ...(company ? { company: String(company) } : {}), page: String(p) })}`;
   return (
     <div className="space-y-4">
-      <PageHeader title="Jobs and internships" sub="Each job has its own eligibility rules. Students see open jobs they qualify for." />
+      <PageHeader title="Jobs and internships" />
       <Section title={`Jobs (${total})`} flush right={
         <form className="flex flex-wrap gap-2">
           <select name="status" defaultValue={status ?? ""} className={inputBase}><option value="">Any status</option>{Object.entries(JOB_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
@@ -71,16 +71,16 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
         )}
       </Section>
       {c.isStaff && (
-        <div id="add"><Section title="Add a job or internship" desc="It starts as a draft. Set eligibility, then open it.">
+        <div id="add"><Section title="Add a job or internship" desc="Starts as a draft. Set who can apply, then open it.">
           <DriveJobForm action={saveJob} companies={companies.filter((x) => x.status !== "blacklisted")} drives={driveOpts} companyId={company} driveId={driveId} submit="Add job" />
         </Section></div>
       )}
-      <Section title="Student flags" desc="Yes/no marks the office keeps for students (for example a signed placement undertaking). A job can require them.">
+      <Section title="Student flags" phoneHideDesc desc="Yes/no marks on students, such as a signed undertaking. A job can require them.">
         <div className="space-y-4">
           {((flags.data ?? []) as { key: string; label: string }[]).length ? (
             <ul className="divide-y divide-cx-line text-[13.5px]">
               {((flags.data ?? []) as { key: string; label: string }[]).map((x) => (
-                <li key={x.key} className="flex items-center justify-between py-2"><span>{x.label} <span className="text-cx-muted">({x.key})</span></span>
+                <li key={x.key} className="flex items-center justify-between py-2"><span>{x.label}</span>
                   {c.isStaff && <ActionForm action={saveFlag}><input type="hidden" name="key" value={x.key} /><input type="hidden" name="label" value={x.label} /><input type="hidden" name="delete" value="1" /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}</li>
               ))}
             </ul>

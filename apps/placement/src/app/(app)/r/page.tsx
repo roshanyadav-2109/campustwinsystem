@@ -18,13 +18,13 @@ export default async function RecruiterHome() {
   const c = await requireRecruiter();
   const { data } = await loose(c.db).rpc("r_home", { p_org: c.org.id });
   const h = data as Home | null;
-  if (!h) return <Empty>Your recruiter access is not active.</Empty>;
+  if (!h) return <Empty>Your access is not active. Ask the placement office.</Empty>;
   return (
     <div className="max-w-[1000px] space-y-4">
-      <PageHeader title={h.company.name} sub={`Recruiting at ${h.institution}. You see only students who agreed to share their details with your company for that drive.`} />
+      <PageHeader title={h.company.name} sub={`${h.institution}. You see only students who agreed to share with your company for that drive.`} />
       <div className={kpiStrip}>
-        <Kpi label="Drives open to you" value={h.drives} />
-        <Kpi label="Rounds in the next 30 days" value={h.upcoming.length} />
+        <Kpi label="Drives" value={h.drives} />
+        <Kpi label="Rounds, next 30 days" value={h.upcoming.length} />
       </div>
       <Section title="Coming up" flush>
         {h.upcoming.length ? (
@@ -38,13 +38,13 @@ export default async function RecruiterHome() {
           </ul>
         ) : <Empty>No rounds scheduled.</Empty>}
       </Section>
-      <Section title="What the institution shares with you">
-        <p className="text-[13.5px] text-cx-text-2">{h.fields.map((f) => FIELD_LABEL[f] ?? f).join(", ") || "Nothing yet"}. Email and phone appear only for shortlisted students who agreed to share them.</p>
+      <Section title="What you can see">
+        <p className="text-[13.5px] text-cx-text-2">{h.fields.map((f) => FIELD_LABEL[f] ?? f).join(", ") || "Nothing yet"}. Email and phone show only for shortlisted students who agreed to share them.</p>
         <ul className="mt-2 list-disc pl-5 text-[13.5px] text-cx-text-2">
-          <li>{h.can.jobs ? "You can post jobs; the placement office approves them." : "Jobs are posted by the placement office."}</li>
-          <li>{h.can.results ? "You can record round results." : "Round results are recorded by the placement office."}</li>
-          <li>{h.can.slots ? "You can propose interview times; the office confirms them." : "Interview times are set by the placement office."}</li>
-          <li>{h.can.offers ? "You can record offers for your applicants." : "Offers are recorded by the placement office."}</li>
+          <li>{h.can.jobs ? "You can post jobs. The office approves them." : "The office posts jobs."}</li>
+          <li>{h.can.results ? "You can record round results." : "The office records round results."}</li>
+          <li>{h.can.slots ? "You can propose interview times. The office confirms them." : "The office sets interview times."}</li>
+          <li>{h.can.offers ? "You can record offers for your applicants." : "The office records offers."}</li>
         </ul>
       </Section>
     </div>

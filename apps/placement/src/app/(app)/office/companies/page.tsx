@@ -33,7 +33,7 @@ export default async function Companies({ searchParams }: { searchParams: Promis
   const qs = (p: number) => `?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), page: String(p) })}`;
   return (
     <div className="space-y-4">
-      <PageHeader title="Companies" sub="Recruiters you work with: contacts, notes, follow-ups, MoUs and their history with you." />
+      <PageHeader title="Companies" />
       {dues.length > 0 && (
         <Section title="Follow-ups this week" flush>
           <ul className="divide-y divide-cx-line">
@@ -70,7 +70,7 @@ export default async function Companies({ searchParams }: { searchParams: Promis
               </tr>
             ))}
           </Table>
-        ) : <Empty>{q || status ? "No company matches." : "No companies yet. Add the first one below."}</Empty>}
+        ) : <Empty>{q || status ? "No company matches." : "No companies yet. Add one below."}</Empty>}
         {total > PAGE && (
           <div className="flex justify-between px-5 py-3 text-[13px]">
             {page > 0 ? <Link href={qs(page - 1)} className={linkCls}>Previous</Link> : <span />}
@@ -79,7 +79,7 @@ export default async function Companies({ searchParams }: { searchParams: Promis
         )}
       </Section>
       {c.isStaff && (
-        <Section title="Add a company" desc="Invite its HR people to the recruiter portal from the company page once it is added.">
+        <Section title="Add a company" desc="Invite recruiters from the company page after adding.">
           <CompanyForm action={saveCompany} submit="Add company" />
         </Section>
       )}

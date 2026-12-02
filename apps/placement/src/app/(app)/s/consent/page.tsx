@@ -28,14 +28,14 @@ export default async function StudentConsent() {
   const rs = (reqs.data ?? []) as Req[];
   return (
     <div className="max-w-[900px] space-y-4">
-      <PageHeader title="Sharing and privacy" sub="You decide, drive by drive, what each company may see. Withdrawing works at once. The placement office always sees your record." />
+      <PageHeader title="Sharing and privacy" sub="You choose what each company can see, drive by drive. Withdrawing takes effect at once. The placement office always sees your record." />
       <Section title="What you share with companies" flush>
         {ds.length ? (
           <ul className="divide-y divide-cx-line">
             {ds.map((d) => (
               <li key={d.drive_id} className="px-5 py-3">
                 <p className="text-[14px] font-medium text-cx-text">{d.company}{d.drive !== d.company ? ` · ${d.drive}` : ""}</p>
-                <p className="text-[12.5px] text-cx-muted">{d.open_to_recruiters ? "The company's recruiters can use this portal for this drive." : "The company's recruiters cannot see this drive yet."}{d.changed_at ? ` Last changed ${fmtWhen(d.changed_at)}.` : ""}</p>
+                <p className="text-[12.5px] text-cx-muted">{d.open_to_recruiters ? "Recruiters can see this drive." : "Recruiters cannot see this drive yet."}{d.changed_at ? ` Last changed ${fmtWhen(d.changed_at)}.` : ""}</p>
                 <div className="mt-2 space-y-1.5">
                   {CONSENT_SCOPES.map((s) => {
                     const on = d[s.code];
@@ -52,7 +52,7 @@ export default async function StudentConsent() {
               </li>
             ))}
           </ul>
-        ) : <Empty>Drives you apply to appear here.</Empty>}
+        ) : <Empty>No drives yet.</Empty>}
       </Section>
       {notice.data?.notice && (
         <Section title={`Privacy notice (version ${notice.data.notice_version})`}>
@@ -61,7 +61,7 @@ export default async function StudentConsent() {
         </Section>
       )}
       <Section title="Your data">
-        <p className="text-[13.5px] text-cx-text-2"><a href="/api/data-export?mine=1" className={linkCls}>Download a copy of your data</a> (JSON file: record, profile, resumes, applications, offers, consent history, training and tests).</p>
+        <p className="text-[13.5px] text-cx-text-2"><a href="/api/data-export?mine=1" className={linkCls}>Download a copy of your data</a> (JSON file).</p>
         <ActionForm action={askData} reset className="mt-3 grid gap-3 md:grid-cols-3">
           <div><label htmlFor="dk" className={labelCls}>Ask the placement office to</label><select id="dk" name="kind" className={inputCls}><option value="erase">Erase my data</option><option value="export">Send me a copy</option></select></div>
           <div className="md:col-span-2"><label htmlFor="dr" className={labelCls}>Reason (optional)</label><input id="dr" name="reason" maxLength={500} className={inputCls} /></div>

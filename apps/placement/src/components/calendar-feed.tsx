@@ -10,7 +10,7 @@ export function CalendarFeed({ office }: { office: boolean }) {
   return (
     <form action={run} className="rounded-md border border-cx-line bg-cx-card px-4 py-3 text-[13px]">
       <input type="hidden" name="office" value={office ? "1" : "0"} />
-      <p className="text-cx-text-2">Subscribe in Google Calendar or Outlook with a private link (it keeps itself up to date). Anyone with the link sees these events, so keep it to yourself.</p>
+      <p className="text-cx-text-2">Subscribe in Google Calendar or Outlook with a private link. Anyone with the link sees these events, so don&apos;t share it.</p>
       <div className="mt-1 flex flex-wrap gap-x-3">
         <button type="submit" name="action" value="make" disabled={pending} className={btnQuiet}>Make a subscription link</button>
         <button type="submit" name="action" value="stop" disabled={pending} className={btnQuiet}>Stop the link</button>

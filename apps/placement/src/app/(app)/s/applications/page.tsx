@@ -24,7 +24,7 @@ export default async function MyApplications() {
   const apps = (data ?? []) as App[];
   return (
     <div className="max-w-[960px] space-y-4">
-      <PageHeader title="My applications" sub="Rounds, interview times and links. Show the QR code at the venue to check in.">
+      <PageHeader title="My applications">
         <Link href="/s/drives" className={btnGhost}>Drives and jobs</Link>
         <a href={`/api/ics?org=${c.org.id}`} className={btnGhost}>Add to my calendar</a>
       </PageHeader>
@@ -46,33 +46,33 @@ export default async function MyApplications() {
                           {r.result && <span className="text-[12.5px]">{RESULT_LABEL[r.result]}</span>}
                         </div>
                         <div className="text-[12.5px] text-cx-text-2">
-                          {r.slot ? <>Your interview: {istShort(r.slot.starts_at)}{r.slot.panel ? ` · ${r.slot.panel}` : ""}</> : r.starts_at ? istShort(r.starts_at) : "Time to be announced"}
+                          {r.slot ? <>Your interview: {istShort(r.slot.starts_at)}{r.slot.panel ? ` · ${r.slot.panel}` : ""}</> : r.starts_at ? istShort(r.starts_at) : "Time not set"}
                           {r.mode === "in_person" && (r.venue || a.venue) ? ` · ${r.venue ?? a.venue}` : ""}
                           {r.status === "done" ? " · done" : ""}
                         </div>
                         <div className="flex flex-wrap gap-3 text-[12.5px]">
-                          {(r.slot?.link ?? r.link) && live && <a href={r.slot?.link ?? r.link!} className={linkCls} target="_blank" rel="noopener">Join the online round</a>}
-                          {r.assessment_url && live && <a href={r.assessment_url} className={linkCls} target="_blank" rel="noopener">Open the online test</a>}
+                          {(r.slot?.link ?? r.link) && live && <a href={r.slot?.link ?? r.link!} className={linkCls} target="_blank" rel="noopener">Join online</a>}
+                          {r.assessment_url && live && <a href={r.assessment_url} className={linkCls} target="_blank" rel="noopener">Open test</a>}
                         </div>
                       </li>
                     ))}
                   </ol>
-                ) : <p className="text-cx-muted">{a.drive_id ? "Rounds will be announced here." : "The placement office will contact you."}</p>}
+                ) : <p className="text-cx-muted">{a.drive_id ? "No rounds yet." : "The office will contact you."}</p>}
                 {live && (
-                  <ActionForm action={withdrawApp}><input type="hidden" name="id" value={a.id} /><Submit className={btnQuiet} pending="Withdrawing">Withdraw this application</Submit></ActionForm>
+                  <ActionForm action={withdrawApp}><input type="hidden" name="id" value={a.id} /><Submit className={btnQuiet} pending="Withdrawing">Withdraw</Submit></ActionForm>
                 )}
               </div>
               {inPerson && (
                 <div className="text-center">
                   <div className="inline-block rounded-md border border-cx-line bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg(a.checkin_code, 180) }} />
                   <p className="mt-1 font-mono text-[13px] tracking-wider text-cx-text">{a.checkin_code}</p>
-                  <p className="text-[12px] text-cx-muted">Venue check-in</p>
+                  <p className="text-[12px] text-cx-muted">Show at the venue</p>
                 </div>
               )}
             </div>
           </Section>
         );
-      }) : <Empty>You have not applied yet. <Link href="/s/drives" className={linkCls}>See open jobs</Link>.</Empty>}
+      }) : <Empty>No applications yet. <Link href="/s/drives" className={linkCls}>See open jobs</Link>.</Empty>}
     </div>
   );
 }

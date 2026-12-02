@@ -39,13 +39,13 @@ export default async function Offers({ searchParams }: { searchParams: Promise<{
 
   return (
     <div className="max-w-[1200px] space-y-4">
-      <PageHeader title="Offers" sub="Every offer, PPO and internship offer, with the policy check that applied. Students accept or decline in their own login.">
+      <PageHeader title="Offers">
         {isStaff && !readOnly && !showForm && <Link className={btnPrimary} href="/office/offers?new=1">Record an offer</Link>}
         <Link className={btnGhost} href="/office/internships">Internships</Link>
       </PageHeader>
 
       {showForm && (
-        <Section title="Record an offer" desc="From a drive, open the application and record the offer there; here you can also record an off-campus offer or a direct PPO (a note is required).">
+        <Section title="Record an offer" desc="For an off-campus offer or a direct PPO (note required). For a drive, record it from the application.">
           <ActionForm action={recordOffer} className="space-y-4">
             {sp.application && /^\d+$/.test(sp.application) ? <input type="hidden" name="application" value={sp.application} /> : (
               <div className="grid gap-3 md:grid-cols-3">
@@ -57,8 +57,8 @@ export default async function Offers({ searchParams }: { searchParams: Promise<{
               </div>
             )}
             <div className="grid gap-3 md:grid-cols-4">
-              <div className="md:col-span-2"><label className={labelCls} htmlFor="ot">Role / title{sp.application ? " (empty = the job title)" : ""}</label><input id="ot" name="title" required={!sp.application} maxLength={150} className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor="octc">Total CTC per year (Rs; stipend per month for an internship)</label><input id="octc" name="ctc" inputMode="numeric" className={inputCls} /></div>
+              <div className="md:col-span-2"><label className={labelCls} htmlFor="ot">Title{sp.application ? " (blank = job title)" : ""}</label><input id="ot" name="title" required={!sp.application} maxLength={150} className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="octc">CTC per year (Rs), or stipend per month</label><input id="octc" name="ctc" inputMode="numeric" className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="ol">Location</label><input id="ol" name="location" maxLength={150} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="oo">Offered on</label><input id="oo" name="offered_on" type="date" defaultValue={todayIST()} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="oa">Accept by</label><input id="oa" name="accept_by" type="date" className={inputCls} /></div>
@@ -71,7 +71,7 @@ export default async function Offers({ searchParams }: { searchParams: Promise<{
                 <div className="md:col-span-4"><label className={labelCls} htmlFor="b_benefits">Benefits</label><input id="b_benefits" name="b_benefits" maxLength={500} className={inputCls} /></div>
               </div>
             </details>
-            <div><label className={labelCls} htmlFor="on">Note {sp.application ? "(optional)" : "(where this offer came from)"}</label><input id="on" name="note" maxLength={1000} className={inputCls} /></div>
+            <div><label className={labelCls} htmlFor="on">Note {sp.application ? "(optional)" : "(where it came from)"}</label><input id="on" name="note" maxLength={1000} className={inputCls} /></div>
             <div className="flex gap-2"><Submit className={btnPrimary}>Record offer</Submit><Link className={btnGhost} href="/office/offers">Cancel</Link></div>
           </ActionForm>
         </Section>
@@ -96,7 +96,7 @@ export default async function Offers({ searchParams }: { searchParams: Promise<{
                 <td className={`${td} text-right tabular-nums`}>{r.kind === "internship" ? `${lpa(r.ctc_total)}/month` : lpa(r.ctc_total)}</td>
                 <td className={td}>{fmtDate(r.offered_on)}{r.status === "issued" && r.accept_by && <div className="text-[12px] text-cx-muted">accept by {fmtDate(r.accept_by)}</div>}</td>
                 <td className={td}><Status tone={OFFER_STATUS[r.status]?.tone ?? "off"}>{OFFER_STATUS[r.status]?.label ?? r.status}</Status></td>
-                <td className={td}><span className="text-[12.5px] text-cx-muted">{[r.verified ? "verified" : null, r.has_letter ? "letter" : null, r.policy_ok ? null : "policy said no at issue"].filter(Boolean).join(" · ")}</span></td>
+                <td className={td}><span className="text-[12.5px] text-cx-muted">{[r.verified ? "verified" : null, r.has_letter ? "letter" : null, r.policy_ok ? null : "failed policy"].filter(Boolean).join(" · ")}</span></td>
               </tr>
             ))}
           </Table>

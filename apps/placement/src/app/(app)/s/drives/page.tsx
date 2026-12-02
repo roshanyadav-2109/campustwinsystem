@@ -38,13 +38,13 @@ export default async function StudentDrives({ searchParams }: { searchParams: Pr
   const def = resumes.find((r) => r.def)?.v ?? resumes[0]?.v ?? "";
   return (
     <div className="max-w-[960px] space-y-4">
-      <PageHeader title="Drives and jobs" sub="Jobs you qualify for. Apply before the registration closes.">
+      <PageHeader title="Drives and jobs">
         <Link href="/s/applications" className={linkCls}>My applications</Link>
       </PageHeader>
       {needApproved && !resumes.length && (
-        <p role="status" className="rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">The placement office needs an approved resume before you apply. <Link href="/s/resume" className={linkCls}>Make or upload one</Link> and send it for approval.</p>
+        <p role="status" className="rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">You need an approved resume to apply. <Link href="/s/resume" className={linkCls}>Make or upload one</Link>.</p>
       )}
-      <Section title={`Open jobs (${list.length})`} flush right={hidden > 0 || showAll ? <Link href={showAll ? "?" : "?all=1"} className={linkCls}>{showAll ? "Only jobs I qualify for" : `Also show ${hidden} I do not qualify for`}</Link> : undefined}>
+      <Section title={`Open jobs (${list.length})`} flush right={hidden > 0 || showAll ? <Link href={showAll ? "?" : "?all=1"} className={linkCls}>{showAll ? "Only jobs I can apply to" : `Show ${hidden} more (not eligible)`}</Link> : undefined}>
         {list.length ? (
           <ul className="divide-y divide-cx-line">
             {list.map((j) => (
@@ -53,7 +53,7 @@ export default async function StudentDrives({ searchParams }: { searchParams: Pr
                   <div>
                     <p className="text-[14.5px] font-medium text-cx-text">{j.title} <span className="font-normal text-cx-muted">· {j.company}</span></p>
                     <p className="text-[13px] text-cx-text-2">{JOB_KIND[j.kind]} · {ctcText(j)}{j.location ? ` · ${j.location}` : ""} · {WORK_MODE[j.work_mode]}{j.starts_on ? ` · drive ${fmtDate(j.starts_on)}` : ""}</p>
-                    {j.deadline && <p className="text-[12.5px] text-cx-muted">Registration closes {istShort(j.deadline)}</p>}
+                    {j.deadline && <p className="text-[12.5px] text-cx-muted">Closes {istShort(j.deadline)}</p>}
                   </div>
                   {j.application_status && j.application_status !== "withdrawn" ? <Status tone={appTone(j.application_status)}>{APP_STATUS[j.application_status]}</Status>
                     : !j.ok ? <span className="text-[12.5px] text-cx-bad">Not eligible</span> : null}
@@ -71,7 +71,7 @@ export default async function StudentDrives({ searchParams }: { searchParams: Pr
                     ) : <input type="hidden" name="resume" value="" />}
                     {j.drive_id && (
                       <span className="flex basis-full flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-cx-text-2">
-                        <span>Share with {j.company} for this drive:</span>
+                        <span>Share with {j.company}:</span>
                         <label className="flex items-center gap-1.5 font-medium"><SelectAll name="share" label="Share all three" /> Share all three</label>
                         <label className="flex items-center gap-1.5"><input type="checkbox" name="share" value="profile_share" /> Profile and marks</label>
                         <label className="flex items-center gap-1.5"><input type="checkbox" name="share" value="resume_share" /> Resume</label>
@@ -84,7 +84,7 @@ export default async function StudentDrives({ searchParams }: { searchParams: Pr
               </li>
             ))}
           </ul>
-        ) : <Empty>No open jobs for you right now. New drives appear here when the placement office opens them.</Empty>}
+        ) : <Empty>No open jobs for you now.</Empty>}
       </Section>
     </div>
   );
