@@ -1,7 +1,7 @@
 import { getSession } from "@/lib/session";
 import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { MonthCalendar, type CalItem } from "@/components/calendar/month-calendar";
 import { EventManager, type ClassOpt, type ManagedEvent } from "@/components/calendar/event-manager";
@@ -24,7 +24,7 @@ export default async function CalendarPage() {
   if (denied) return denied;
   const session = (await getSession())!;
   const supabase = await createClient();
-  const { t } = await getT();
+  const { t } = await getDashT();
   const isLeader = session.staffRole === "principal" || session.staffRole === "office" || session.erpCoordinator;
 
   const items: CalItem[] = [];

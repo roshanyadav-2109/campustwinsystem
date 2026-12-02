@@ -1,7 +1,7 @@
 import { ArrowRightIcon } from "@/components/icons";
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { FilterBar } from "@/components/progress/filter-bar";
@@ -25,7 +25,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
   if (denied) return denied;
   const sp = await searchParams;
   const session = (await getSession())!;
-  const { t } = await getT();
+  const { t } = await getDashT();
 
   // ---- Owner view (student / guardian): their own continuous record ----------
   if (session.role === "student" || session.role === "guardian") {

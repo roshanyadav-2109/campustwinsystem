@@ -1,7 +1,7 @@
 import { TrendArrow } from "@/components/ui/status";
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { fmtDate, fmtMonth } from "@/i18n/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
@@ -37,7 +37,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   if (denied) return denied;
   const sp = await searchParams;
   const session = (await getSession())!;
-  const { t, locale } = await getT();
+  const { t, locale } = await getDashT();
   const year = await getCurrentYear();
 
   // ---- Owner: view own / child attendance ----

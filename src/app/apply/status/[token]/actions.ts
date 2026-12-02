@@ -23,7 +23,7 @@ export async function payApplicationFee(token: string): Promise<{ ok: true; url:
   if (error) return { ok: false, error: msg(error, "Could not start the payment.") };
   const row = ((data ?? []) as unknown as { order_public_id: string; provider: string }[])[0];
   const connector = row ? CONNECTORS[row.provider] : null;
-  if (!row || !connector) return { ok: false, error: "Online payment is being set up at this school. Please pay at the office for now." };
+  if (!row || !connector) return { ok: false, error: "Online payment is being set up. Please pay at the office for now." };
   const admin = createAdminClient();
   const { data: o } = await admin.rpc("payment_order_for_gateway" as never, { p_public_id: row.order_public_id } as never);
   const order = ((o ?? []) as unknown as GatewayOrder[])[0];

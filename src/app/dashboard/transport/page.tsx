@@ -1,6 +1,6 @@
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { Card, CardBody } from "@/components/ui/card";
@@ -21,7 +21,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
   if (denied) return denied;
   const sp = await searchParams;
   const session = (await getSession())!;
-  const { t } = await getT();
+  const { t } = await getDashT();
   // The server clock, handed to the client so "last seen" cannot be thrown off
   // by a device whose own clock is wrong.
   const serverNow = new Date().toISOString();

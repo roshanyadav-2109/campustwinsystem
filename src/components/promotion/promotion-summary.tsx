@@ -1,11 +1,11 @@
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty";
 import type { PromSummaryRow } from "@/lib/data/promotion";
 
 // Read-only promotion outcomes (principal = school-wide; class teacher = own class).
 export async function PromotionSummary({ rows, toYearName }: { rows: PromSummaryRow[]; toYearName: string }) {
-  const { t } = await getT();
+  const { t } = await getDashT();
   if (!rows.length) return <EmptyState art="no-promotions" title={t("x.noPromotions")} hint={t("x.noPromotionsHint")} />;
 
   const tot = rows.reduce((a, r) => ({

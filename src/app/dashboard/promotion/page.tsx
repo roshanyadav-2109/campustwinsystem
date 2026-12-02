@@ -1,6 +1,6 @@
 import Link from "@/components/ui/hover-link";
 import { getSession } from "@/lib/session";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { Card, CardBody } from "@/components/ui/card";
@@ -23,7 +23,7 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
   const denied = await guardTab("/dashboard/promotion");
   if (denied) return denied;
   const sp = await searchParams;
-  const { t } = await getT();
+  const { t } = await getDashT();
   const session = await getSession();
   const staffRole = session?.staffRole;
   const isOffice = staffRole === "office";

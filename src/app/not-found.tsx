@@ -8,7 +8,7 @@ export default function NotFound() {
       <Illustration name="not-found" size={180} className="mb-5" />
       <h1 className="t-h2 text-ink-900">Page not found</h1>
       <p className="mt-1 max-w-md text-[14px] text-ink-500">
-        This address doesn&apos;t lead to a page in the school portal. It may have been typed wrongly or moved.
+        This address doesn&apos;t lead to a page in the portal. It may have been typed wrongly or moved.
       </p>
       <Link
         prefetch={false}

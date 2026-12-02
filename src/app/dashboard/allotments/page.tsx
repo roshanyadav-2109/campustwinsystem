@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear } from "@/lib/session";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { AllotmentsTable, type AllotRow } from "@/components/allotments/allotments-table";
 import { guardTab } from "@/lib/access";
@@ -14,7 +14,7 @@ export default async function AllotmentsPage({ searchParams }: { searchParams: S
   const sp = await searchParams;
   const initialTeacher = typeof sp.teacher === "string" ? sp.teacher : "";
   const supabase = await createClient();
-  const { t } = await getT();
+  const { t } = await getDashT();
   const [year, roles] = await Promise.all([getCurrentYear(), getSetupRoles()]);
 
   const { data } = await supabase

@@ -1,7 +1,7 @@
 import { TrendArrow } from "@/components/ui/status";
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
-import { getT } from "@/i18n/server";
+import { getDashT, getT } from "@/i18n/server";
 import { higherWords } from "@/i18n/translate";
 import { fmtMonth, fmtPercent } from "@/i18n/format";
 import { PageHeader } from "@/components/ui/page-header";
@@ -40,7 +40,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
   if (denied) return denied;
   const sp = await searchParams;
   const session = (await getSession())!;
-  const { t, locale } = await getT();
+  const { t, locale } = await getDashT();
   const month = str(sp.month) ?? DEFAULT_MONTH;
   // PDFs are always in English (the built-in PDF fonts cannot draw Hindi/Bengali).
   const monthEn = fmtMonth("en", `${month}-01`);

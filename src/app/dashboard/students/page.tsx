@@ -2,7 +2,7 @@ import Link from "@/components/ui/hover-link";
 import { RosterGrid } from "@/components/students/roster-grid";
 import { getSession } from "@/lib/session";
 import { getStudentRecords } from "@/app/dashboard/students/manage/data";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { Card, CardBody } from "@/components/ui/card";
@@ -20,7 +20,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   const denied = await guardTab("/dashboard/students");
   if (denied) return denied;
   const sp = await searchParams;
-  const { t } = await getT();
+  const { t } = await getDashT();
   const scope = await getStaffScope();
   if (!scope.sections.length || !scope.currentYearId) {
     return (<div><PageHeader title={t("nav.students")} /><EmptyState title={t("common.noData")} /></div>);

@@ -1,4 +1,4 @@
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { fmtDate } from "@/i18n/format";
 import { Card, CardBody } from "@/components/ui/card";
 import { BandChip, DeltaBadge, TrendArrow } from "@/components/ui/status";
@@ -10,7 +10,7 @@ import type { StudentReport } from "@/lib/data/report";
 // "student detail" report — monthly, yearly, or a single exam (periodLabel says
 // which). Attendance is shown only when the report carries it (not for exams).
 export async function ReportCard({ report, periodLabel }: { report: StudentReport; periodLabel: string }) {
-  const { t, locale } = await getT();
+  const { t, locale } = await getDashT();
   const r = report;
   const att = r.attendance;
   return (

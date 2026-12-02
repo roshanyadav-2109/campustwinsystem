@@ -1,6 +1,6 @@
 import { TrendArrow } from "@/components/ui/status";
 import Link from "@/components/ui/hover-link";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { Card, CardBody } from "@/components/ui/card";
 import { ArrowRightIcon } from "@/components/icons";
 
@@ -15,7 +15,7 @@ export async function DetailedSectionAttendance({ students, period, sectionLabel
   dateLabel: string;
   backHref: string;
 }) {
-  const { t } = await getT();
+  const { t } = await getDashT();
   return (
     <Card>
       <CardBody>

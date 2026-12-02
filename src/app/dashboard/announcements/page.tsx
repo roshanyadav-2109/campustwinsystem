@@ -1,6 +1,6 @@
 import { getSession } from "@/lib/session";
 import { getAnnouncements, getSectionLabels } from "@/lib/data/announcements";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { fmtRelative } from "@/i18n/format";
 import { EmptyState } from "@/components/ui/empty";
 import { AnnouncementForm } from "@/components/announcements/announcement-form";
@@ -16,7 +16,7 @@ export default async function AnnouncementsPage() {
   const denied = await guardTab("/dashboard/announcements");
   if (denied) return denied;
   const session = (await getSession())!;
-  const { t, locale } = await getT();
+  const { t, locale } = await getDashT();
 
   const items = await getAnnouncements();
   const isStaff = !!session.staffId;

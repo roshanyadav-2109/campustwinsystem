@@ -1,7 +1,7 @@
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { attach } from "@/lib/acad-db";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { fmtDate } from "@/i18n/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
@@ -20,7 +20,7 @@ export default async function LeavePage() {
   if (denied) return denied;
   const session = (await getSession())!;
   const supabase = await createClient();
-  const { t, locale } = await getT();
+  const { t, locale } = await getDashT();
   const isOwner = session.role === "student" || session.role === "guardian";
   const isGuardian = session.role === "guardian";
   const higherEd = !!session.school.higherEd;

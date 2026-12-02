@@ -25,7 +25,7 @@ const fraunces = Fraunces({
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBrand();
   return {
-    title: `${brand.shortName} — Student Progress & School Portal`,
+    title: `${brand.shortName} — Student Progress Portal`,
     description: `Continuous student progress and analytics for ${brand.fullName}.`,
   };
 }

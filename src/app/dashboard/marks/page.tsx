@@ -1,5 +1,5 @@
 import { AccessBeacon } from "@/components/access-beacon";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { getSession } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
@@ -23,7 +23,7 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
   const denied = await guardTab("/dashboard/marks");
   if (denied) return denied;
   const sp = await searchParams;
-  const { t } = await getT();
+  const { t } = await getDashT();
   const session = await getSession();
 
   // Schools (0252): the principal approves marks before students and parents see them.

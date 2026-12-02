@@ -21,7 +21,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
   if (q.length < 2) return [];
   const session = await getSession();
   if (!session) return [];
-  const { t } = await getT();
+  const { t } = await getT(session.school.edition);
   const supabase = await createClient();
   const role = session.navRole as NavRole;
   const isStaff = STAFF_ROLES.includes(role);

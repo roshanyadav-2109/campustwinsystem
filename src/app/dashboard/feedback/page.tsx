@@ -1,6 +1,6 @@
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { fmtDate } from "@/i18n/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
@@ -18,7 +18,7 @@ export default async function FeedbackPage() {
   if (denied) return denied;
   const session = (await getSession())!;
   const supabase = await createClient();
-  const { t, locale } = await getT();
+  const { t, locale } = await getDashT();
   const isGuardian = session.role === "guardian";
 
   // Feedback is in the comms schema; the student's name (public.student) is read separately.

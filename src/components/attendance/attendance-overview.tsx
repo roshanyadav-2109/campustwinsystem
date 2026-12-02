@@ -1,6 +1,6 @@
 import { TrendArrow } from "@/components/ui/status";
 import Link from "@/components/ui/hover-link";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +14,7 @@ export async function AttendanceOverview({ overview, label, hrefForSection, sele
   hrefForSection?: (id: number) => string;
   selectedSection?: number | null;
 }) {
-  const { t } = await getT();
+  const { t } = await getDashT();
   const s = overview.school;
 
   // One summary box, then one panel with a plain row per class — no boxes

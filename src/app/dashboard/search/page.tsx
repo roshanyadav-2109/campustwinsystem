@@ -1,5 +1,5 @@
 import Link from "@/components/ui/hover-link";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -14,7 +14,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
   const denied = await guardTab("/dashboard/search");
   if (denied) return denied;
   const sp = await searchParams;
-  const { t } = await getT();
+  const { t } = await getDashT();
   const q = (strParam(sp.q) ?? "").trim();
   const groups = q.length >= 2 ? await searchEverything(q, 40) : [];
 

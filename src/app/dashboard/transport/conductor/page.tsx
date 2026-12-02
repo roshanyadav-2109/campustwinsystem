@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { ConductorConsole } from "@/components/transport/conductor-console";
@@ -9,7 +9,7 @@ import { sendToOps } from "@/lib/ops-redirect";
 
 export default async function ConductorPage() {
   const session = (await getSession())!;
-  const { t } = await getT();
+  const { t } = await getDashT();
 
   // Crew and office only. RLS would refuse the writes anyway; this keeps a
   // parent from landing on a screen full of buttons that cannot work.

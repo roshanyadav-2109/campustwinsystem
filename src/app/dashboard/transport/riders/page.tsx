@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { RiderAdmin } from "@/components/transport/rider-admin";
 import { getRiderAdmin } from "@/lib/data/transport";
@@ -21,7 +21,7 @@ export default async function TransportRidersPage({ searchParams }: { searchPara
   sendToOps(session, "transport", "/transport/riders");
 
   const sp = await searchParams;
-  const { t } = await getT();
+  const { t } = await getDashT();
   const data = await getRiderAdmin({
     q: strParam(sp.q) ?? undefined,
     routeId: numParam(sp.route),
