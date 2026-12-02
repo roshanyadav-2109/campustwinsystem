@@ -24,7 +24,7 @@ export default async function NotificationsPage() {
     getSession(),
   ]);
   const slug = session?.school.slug ?? null;
-  const prefs = (prefData ?? []) as unknown as Pref[];
+  const prefs = ((prefData ?? []) as unknown as Pref[]).map((p) => ({ ...p, label: higherWords(p.label, session?.school.edition) }));
   const rows = (data ?? []) as unknown as Row[];
   const unread = rows.filter((r) => !r.read_at).map((r) => r.id);
 
