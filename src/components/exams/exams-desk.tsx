@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,7 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
   const [confirm, setConfirm] = useState<string | null>(null);
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? 0);
   const [withheld, setWithheld] = useState<{ name: string; reason: string }[]>([]);
+  const [debarred, setDebarred] = useState<{ name: string; reason: string }[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const run = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) => start(async () => { const r = await fn(); setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error ?? "Failed." }); router.refresh(); });
@@ -82,15 +83,17 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
     // colleges: a hall ticket lists only the student's registered courses
     const seats = await sessionSeats(s.id, undefined, sec.id);
     const seatOf = (sid: number, d: string, t: string) => { const x = seats.find((y) => y.student_id === sid && y.exam_date === d && y.starts_at.slice(0, 5) === t.slice(0, 5)); return x ? `${x.room}, seat ${x.seat_label || x.seat_no}` : null; };
-    const papersFor = (ids: number[] | null, sid?: number) => classPapers.filter((p) => !ids || ids.includes(p.subject_id))
-      .map((p) => ({ date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: [p.note, sid ? seatOf(sid, p.exam_date, p.starts_at) : null].filter(Boolean).join(" · ") || null }));
+    // a barred paper is marked only "Debarred" on the card; the reason is not printed
+    const papersFor = (ids: number[] | null, sid?: number, barred?: number[]) => classPapers.filter((p) => !ids || ids.includes(p.subject_id))
+      .map((p) => ({ date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: barred?.includes(p.subject_id) ? "Debarred" : [p.note, sid ? seatOf(sid, p.exam_date, p.starts_at) : null].filter(Boolean).join(" · ") || null }));
     const ok = r.rows.filter((x) => !x.withheld);
     setWithheld(r.rows.filter((x) => x.withheld).map((x) => ({ name: x.student_name, reason: x.reason ?? "" })));
+    setDebarred(ok.filter((x) => x.barred?.length).map((x) => ({ name: x.student_name, reason: x.barred!.map((b) => b.reason).join("; ") })));
     if (!ok.length) { setMsg({ ok: false, text: "Every admit card in this section is held back." }); return; }
     const pics = await studentPhotos(ok.map((x) => x.student_id));
     const noPic = ok.filter((x) => !pics[x.student_id]).length;
     if (noPic) setMsg({ ok: false, text: `${noPic} admit card${noPic === 1 ? "" : "s"} printed without a photo. Add photos in Students, Manage records, Student photos.` });
-    await downloadPdfBook(ok.map((x) => admitCardPdf({ exam: s.name, school, student: x.student_name, admissionNo: x.admission_no, roll: x.roll_no, classLabel: x.class_label, instructions: s.instructions, papers: papersFor(x.subject_ids, x.student_id), verifyUrl: verifyBase + x.verify_token, photo: pics[x.student_id] ?? null })), `Admit cards ${sec.label} ${s.name}`);
+    await downloadPdfBook(ok.map((x) => admitCardPdf({ exam: s.name, school, student: x.student_name, admissionNo: x.admission_no, roll: x.roll_no, classLabel: x.class_label, instructions: s.instructions, papers: papersFor(x.subject_ids, x.student_id, x.barred?.map((b) => b.subject_id)), verifyUrl: verifyBase + x.verify_token, photo: pics[x.student_id] ?? null })), `Admit cards ${sec.label} ${s.name}`);
     setMsg({ ok: true, text: `${ok.length} admit cards downloaded.` });
   });
 
@@ -206,6 +209,12 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
                 <ul>{withheld.map((w) => <li key={w.name}>{w.name}: {w.reason}</li>)}</ul>
               </div>
             )}
+            {debarred.length > 0 && (
+              <div className="rounded-sm border border-hair p-2 text-[12px]">
+                <p className="font-medium text-down">Printed with some papers debarred ({debarred.length})</p>
+                <ul>{debarred.map((w) => <li key={w.name}>{w.name}: {w.reason}</li>)}</ul>
+              </div>
+            )}
           </CardBody>
         </Card>
       )}
@@ -213,41 +222,72 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
   );
 }
 
-export function FamilyExams({ sessions, papers, children, school, verifyBase }: {
-  sessions: SessionView[]; papers: PaperView[]; children: { id: number; name: string; sectionId: number; classId: number }[]; school: string; verifyBase: string;
+type FamilyChild = { id: number; name: string; sectionId: number; classId: number };
+
+// One student's exam: the date sheet, the hall ticket, and (colleges) which papers are barred for shortage and why.
+function FamilyCard({ s, k, mine, school, verifyBase, higherEd, setMsg }: {
+  s: SessionView; k: FamilyChild; mine: PaperView[]; school: string; verifyBase: string; higherEd: boolean; setMsg: (m: { ok: boolean; text: string } | null) => void;
+}) {
+  const [pending, start] = useTransition();
+  const [info, setInfo] = useState<{ held: string | null; barred: { subject_id: number; subject: string; reason: string }[] } | null>(null);
+  useEffect(() => {
+    if (!higherEd || s.kind !== "regular") return;
+    let live = true;
+    admitCards(s.id, k.sectionId, k.id).then((r) => {
+      if (!live || !r.ok || !r.rows[0]) return;
+      const row = r.rows[0];
+      setInfo({ held: row.withheld ? row.reason : null, barred: row.barred ?? [] });
+    });
+    return () => { live = false; };
+  }, [higherEd, s.id, s.kind, k.id, k.sectionId]);
+  const barredIds = (info?.barred ?? []).map((b) => b.subject_id);
+  return (
+    <Card>
+      <CardHeader title={`${s.name}: ${k.name}`} action={
+        <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => {
+          setMsg(null);
+          const r = await admitCards(s.id, k.sectionId, k.id);
+          if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
+          const row = r.rows[0];
+          if (!row) { setMsg({ ok: false, text: "No admit card is available yet." }); return; }
+          if (row.withheld) { setMsg({ ok: false, text: `The admit card is held back: ${row.reason}. Please contact the office.` }); return; }
+          const pic = (await studentPhotos([k.id]))[k.id] ?? null;
+          const bar = (row.barred ?? []).map((b) => b.subject_id);
+          await downloadPdf(admitCardPdf({ exam: s.name, school, student: row.student_name, admissionNo: row.admission_no, roll: row.roll_no, classLabel: row.class_label, instructions: s.instructions, photo: pic,
+            papers: mine.filter((p) => !row.subject_ids || row.subject_ids.includes(p.subject_id)).map((p) => ({ date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: bar.includes(p.subject_id) ? "Debarred" : p.note })), verifyUrl: verifyBase + row.verify_token }));
+        })}>Download admit card</Button>} />
+      <CardBody className="p-0">
+        {info?.held && <p role="alert" className="border-b border-hair px-4 py-2 text-[13px] font-medium text-down">Hall ticket held back: {info.held}. Please contact the office.</p>}
+        {info && info.barred.length > 0 && (
+          <div role="alert" className="border-b border-hair px-4 py-2 text-[13px]">
+            <p className="font-medium text-down">Debarred from {info.barred.length === 1 ? "one paper" : `${info.barred.length} papers`}. The hall ticket prints with {info.barred.length === 1 ? "it" : "them"} marked Debarred; you may sit the other papers.</p>
+            <ul className="mt-0.5 text-ink-900">{info.barred.map((b) => <li key={b.subject_id}>{b.reason}</li>)}</ul>
+            <p className="mt-0.5 text-ink-500">Speak to your department or the exam department if you think this is wrong.</p>
+          </div>
+        )}
+        <table className="w-full text-[13px]">
+          <tbody>{mine.map((p) => (
+            <tr key={p.id} className="border-t border-hair first:border-t-0">
+              <td className="px-4 py-2 tabular">{dmy(p.exam_date)}</td><td className="px-4 py-2 tabular">{hm(p.starts_at)} to {hm(p.ends_at)}</td>
+              <td className="px-4 py-2">{p.subject?.name}{barredIds.includes(p.subject_id) && <span className="ml-2 font-medium text-down">Debarred</span>}</td>
+            </tr>))}
+          </tbody>
+        </table>
+      </CardBody>
+    </Card>
+  );
+}
+
+export function FamilyExams({ sessions, papers, children, school, verifyBase, higherEd }: {
+  sessions: SessionView[]; papers: PaperView[]; children: FamilyChild[]; school: string; verifyBase: string; higherEd?: boolean;
 }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
   return (
     <div className="space-y-4">
       {children.map((k) => sessions.map((s) => {
         const mine = papers.filter((p) => p.session_id === s.id && (p.for_student == null ? p.class_id === k.classId || p.class_id == null : p.for_student === k.id));
         if (!mine.length) return null;
-        return (
-          <Card key={`${k.id}-${s.id}`}>
-            <CardHeader title={`${s.name}: ${k.name}`} action={
-              <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => {
-                setMsg(null);
-                const r = await admitCards(s.id, k.sectionId, k.id);
-                if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-                const row = r.rows[0];
-                if (!row) { setMsg({ ok: false, text: "No admit card is available yet." }); return; }
-                if (row.withheld) { setMsg({ ok: false, text: `The admit card is held back: ${row.reason}. Please contact the office.` }); return; }
-                const pic = (await studentPhotos([k.id]))[k.id] ?? null;
-                await downloadPdf(admitCardPdf({ exam: s.name, school, student: row.student_name, admissionNo: row.admission_no, roll: row.roll_no, classLabel: row.class_label, instructions: s.instructions, photo: pic,
-                  papers: mine.filter((p) => !row.subject_ids || row.subject_ids.includes(p.subject_id)).map((p) => ({ date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: p.note })), verifyUrl: verifyBase + row.verify_token }));
-              })}>Download admit card</Button>} />
-            <CardBody className="p-0">
-              <table className="w-full text-[13px]">
-                <tbody>{mine.map((p) => (
-                  <tr key={p.id} className="border-t border-hair first:border-t-0">
-                    <td className="px-4 py-2 tabular">{dmy(p.exam_date)}</td><td className="px-4 py-2 tabular">{hm(p.starts_at)} to {hm(p.ends_at)}</td><td className="px-4 py-2">{p.subject?.name}</td>
-                  </tr>))}
-                </tbody>
-              </table>
-            </CardBody>
-          </Card>
-        );
+        return <FamilyCard key={`${k.id}-${s.id}`} s={s} k={k} mine={mine} school={school} verifyBase={verifyBase} higherEd={!!higherEd} setMsg={setMsg} />;
       }))}
       <Msg m={msg} />
     </div>

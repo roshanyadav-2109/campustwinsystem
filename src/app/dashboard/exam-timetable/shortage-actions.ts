@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 // Attendance shortage and an exam: the rule (withhold, allow, approve some) and the students the exam department allows.
 type R = { ok: true; message?: string } | { ok: false; error: string };
 const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 160 && !/violates|function|relation|column/.test(e.message))) ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
-export type ShortRow = { student_id: number; student_name: string; admission_no: string; class_label: string; short_in: string; allowed: boolean; reason: string | null };
+export type ShortRow = { student_id: number; student_name: string; admission_no: string; class_label: string; short_in: string; allowed: boolean; reason: string | null; barred: string | null; whole: boolean | null };
 const PATH = "/dashboard/exam-timetable";
 
 export async function shortList(sessionId: number): Promise<{ ok: true; rows: ShortRow[] } | { ok: false; error: string }> {

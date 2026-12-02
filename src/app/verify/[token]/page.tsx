@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 type Card = { student_name: string; class_label: string | null; school_name: string; school_place: string | null; year_name: string; valid: boolean; reason: string | null };
 type Report = { valid: boolean; reason: string; student_name: string; class_label: string | null; term_name: string | null; year_name: string | null; school_name: string; published_on: string };
-type Admit = { valid: boolean; student_name: string; class_label: string | null; exam_name: string; school_name: string };
+type Admit = { valid: boolean; student_name: string; class_label: string | null; exam_name: string; school_name: string; debarred: string[] | null };
 type Grade = { valid: boolean; student_name: string; programme: string | null; semester_no: number | null; sgpa: number | null; cgpa: number | null; school_name: string; published_on: string };
 type Transcript = { valid: boolean; serial: string | null; semesters: string | null; student_name: string; programme: string | null; cgpa: number | null; credits: number | null; school_name: string; issued_on: string };
 type Cert = { kind: string; number: string | null; student_name: string; admission_no: string; issued_on: string; school_name: string; school_place: string | null; status: string };
@@ -73,7 +73,8 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
       ) : admit ? (
         <>
           <h1 className={`mt-2 text-[22px] font-semibold ${admit.valid ? "text-up" : "text-down"}`}>{admit.valid ? "Valid admit card" : "This student is no longer enrolled"}</h1>
-          <Facts rows={[["Student", admit.student_name], ["Class", admit.class_label ?? ""], ["Exam", admit.exam_name], ["Institution", admit.school_name]]} />
+          <Facts rows={[["Student", admit.student_name], ["Class", admit.class_label ?? ""], ["Exam", admit.exam_name], ["Institution", admit.school_name], ...(admit.debarred?.length ? [["Debarred papers", admit.debarred.join(", ")] as [string, string]] : [])]} />
+          {admit.valid && admit.debarred?.length ? <p className="mt-3 text-[14px] font-medium text-down">This student is debarred from the papers listed above and must not be seated for them.</p> : null}
         </>
       ) : cert ? (
         <>

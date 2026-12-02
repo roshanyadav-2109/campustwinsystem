@@ -55,7 +55,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
         {children.map((c, i) => <MyExamPeriod key={c.id} studentId={c.id} name={children.length > 1 ? c.name : undefined} offers={offers[i]} />)}
         {sessions.length === 0 || children.length === 0
           ? <EmptyState art="nothing-yet" title="No exam timetable yet" hint={session.school.higherEd ? "When the exam section publishes the timetable, it appears here with your hall ticket." : "When the school publishes a date sheet, it appears here."} />
-          : <FamilyExams sessions={sessions} papers={papers} children={children} school={session.school.name} verifyBase={verifyBase} />}
+          : <FamilyExams sessions={sessions} papers={papers} children={children} school={session.school.name} verifyBase={verifyBase} higherEd={session.school.higherEd} />}
       </div>
     );
   }

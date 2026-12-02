@@ -52,7 +52,9 @@ export function ExamShortage({ sessionId, rule }: { sessionId: number; rule: Rul
                 <td className="py-1.5 pr-3 text-down">{x.short_in}</td>
                 <td className="py-1.5">
                   {rule === "allow" ? <span className="text-ink-500">Sits (everyone sits)</span>
-                    : rule === "withhold" ? <span className="text-down">Held back</span>
+                    : rule === "withhold" ? (x.whole === false && x.barred
+                      ? <span><span className="text-down">Barred from some papers only</span><span className="block text-ink-700">{x.barred}</span><span className="block text-ink-500">Hall ticket prints with those papers marked Debarred; the other papers keep their seats.</span></span>
+                      : <span className="text-down">Held back</span>)
                     : x.allowed ? (
                       <span className="inline-flex flex-wrap items-center gap-2"><span className="text-up">Allowed: {x.reason}</span>
                         <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(() => revokeShort(sessionId, x.student_id))}>Revoke</Button></span>

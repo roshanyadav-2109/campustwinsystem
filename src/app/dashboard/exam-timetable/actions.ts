@@ -75,7 +75,7 @@ export async function deletePaper(id: number): Promise<Result> {
   return { ok: true, message: "Removed." };
 }
 
-export type AdmitRow = { student_id: number; student_name: string; admission_no: string; roll_no: number | null; class_label: string; withheld: boolean; reason: string | null; verify_token: string; subject_ids: number[] | null };
+export type AdmitRow = { student_id: number; student_name: string; admission_no: string; roll_no: number | null; class_label: string; withheld: boolean; reason: string | null; verify_token: string; subject_ids: number[] | null; barred?: { subject_id: number; subject: string; reason: string }[] | null };
 
 // Admit cards for a section (office, class teacher) or one student (their family).
 export async function suppAdmitCards(sessionId: number): Promise<{ ok: true; rows: AdmitRow[] } | { ok: false; error: string }> {
