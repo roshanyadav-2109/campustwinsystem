@@ -174,7 +174,7 @@ export function HomeworkForm({
           </Field>
         </div>
         <HomeworkFields idPrefix="hw-new" minDue={today}
-          title={title} setTitle={setTitle} instructions={instructions} setInstructions={setInstructions}
+          title={title} setTitle={(v) => { setTitle(v); setLastSet(null); setDone(false); }} instructions={instructions} setInstructions={setInstructions}
           due={due} setDue={setDue} link={link} setLink={setLink} maxMarks={maxMarks} setMaxMarks={setMaxMarks} />
         {canAttach && policy && (
           <Field label="Files" htmlFor="hw-new-files" hint={`Optional. ${allowedLine(policy)}.`}>

@@ -116,12 +116,13 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
     setMsg(r.ok ? { ok: !r.noPic, text: `${cardWord(r.count)} downloaded.${photoNote(r.noPic)}` } : { ok: false, text: r.text });
   });
   // every section, one PDF each, one after another (a single file for a whole college would be too big for the browser)
+  const withPapers = sections.filter((x) => papers.some((p) => p.class_id === x.classId || p.class_id == null));
   const printEvery = () => start(async () => {
     setMsg(null);
     let count = 0, noPic = 0, files = 0;
     const wh: { name: string; reason: string }[] = [], db: { name: string; reason: string }[] = [], skipped: string[] = [];
-    for (const [i, sec] of sections.entries()) {
-      setMsg({ ok: true, text: `Preparing ${sec.label} (${i + 1} of ${sections.length})…` });
+    for (const [i, sec] of withPapers.entries()) {
+      setMsg({ ok: true, text: `Preparing ${sec.label} (${i + 1} of ${withPapers.length})…` });
       const r = await admitFor(sec);
       wh.push(...r.withheld); db.push(...r.debarred);
       if (r.ok) { count += r.count; noPic += r.noPic; files++; } else skipped.push(r.text);
@@ -227,7 +228,7 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
             )}
             {canEdit && !byCourse && classPapers.length > 0 && classes.length > 1 && (
               <div className="flex flex-wrap items-center gap-2 border-t border-hair pt-3 text-[13px]">
-                <span className="text-ink-700">Same date sheet for another class:</span>
+                <span className="text-ink-700">{HE ? "Same papers for another programme year:" : "Same date sheet for another class:"}</span>
                 <Select className="h-8 w-44 text-[13px]" aria-label="Copy these papers to class" value="" disabled={pending} onChange={(e) => {
                   const to = classes.find((c) => c.id === Number(e.target.value));
                   if (!to) return;
@@ -261,7 +262,7 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
               <Select className="h-9 w-40 text-[13px]" aria-label={HE ? "Section for hall tickets" : "Section for admit cards"} value={sectionId} onChange={(e) => setSectionId(Number(e.target.value))}>
                 {sections.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</Select>
               <Button size="sm" variant="subtle" disabled={pending} onClick={printAdmit}>{HE ? "Download hall tickets" : "Download admit cards"}</Button>
-              {!byCourse && sections.length > 1 && <Button size="sm" variant="subtle" disabled={pending} onClick={printEvery}>Every section ({sections.length})</Button>}
+              {!byCourse && withPapers.length > 1 && <Button size="sm" variant="subtle" disabled={pending} onClick={printEvery}>Every section with papers ({withPapers.length})</Button>}
               {byCourse && <Button size="sm" variant="subtle" disabled={pending} onClick={printAll}>All candidates</Button>}
               {s.withhold_fee_dues && <span className="text-[12px] text-ink-500">Students with overdue fees are held back.</span>}
             </div>
