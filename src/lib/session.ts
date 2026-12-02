@@ -161,6 +161,11 @@ export const getSession = cache(async (): Promise<Session | null> => {
     }
   }
 
+  // A staff member who has left (left_on before today) has no CampusTwin access any more (0660 ends the membership in
+  // the database the same day; this stops the screens for a profile still pointing at the old staff record).
+  const leftOn = data.role === "staff" ? (data.staff as { left_on?: string | null } | null)?.left_on ?? null : null;
+  if (leftOn && leftOn < new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10)) return null;
+
   // Eternity Operations areas (0430), staff only; asked now so it runs alongside the position checks below
   const opsP = data.role === "staff" && data.staff_id ? opsAccessFor(`${user.id}:${data.school_id}:${(data as { active_campus_id: number | null }).active_campus_id ?? 0}`, supabase) : Promise.resolve(null);
 
