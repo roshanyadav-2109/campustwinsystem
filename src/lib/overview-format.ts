@@ -81,10 +81,16 @@ export function viewOf(section: OverviewSection, d: D): SectionView {
       if (r && !Number(r.campuses)) {
         figures.push({ label: "Fee postings, last 30 days", value: "Not compared", sub: "No campus posts its fees to these books yet" });
       } else if (r) {
-        const off = Number(r.days_off) > 0 || Number(r.unsent) > 0;
-        figures.push({ label: "Fee postings, last 30 days", value: off ? `${num(r.days_off)} days differ` : "Match",
-          sub: off ? `Difference ${inr(r.difference)}, ${num(r.unsent)} not yet sent` : `CampusTwin fees and Finance books agree${Number(r.waiting) ? `, ${num(r.waiting)} waiting for approval` : ""}`,
-          tone: off ? "warn" : "ok", status: off ? "Check reconciliation" : "Reconciled" });
+        // 0679: bills are compared too (every bill of every campus), not only the last 30 days of cash
+        const billsOff = Number(r.invoices_missing) > 0;
+        const off = Number(r.days_off) > 0 || Number(r.unsent) > 0 || billsOff;
+        const campuses = ((r.invoice_campuses ?? []) as { campus: string; invoices: number; missing: number }[])
+          .filter((c) => Number(c.missing) > 0).map((c) => `${c.campus}: ${num(c.missing)} of ${num(c.invoices)} bills`).join("; ");
+        figures.push({ label: "Fee postings", value: billsOff ? "Not reconciled" : off ? `${num(r.days_off)} days differ` : "Match",
+          sub: billsOff ? `Bills not in Finance as they are: ${campuses} (gap ${inr(r.invoice_gap)})`
+            : off ? `Last 30 days: difference ${inr(r.difference)}, ${num(r.unsent)} not yet sent`
+            : `CampusTwin bills and fees agree with the Finance books${Number(r.waiting) ? `, ${num(r.waiting)} waiting for approval` : ""}`,
+          tone: off ? "warn" : "ok", status: billsOff ? "Not reconciled" : off ? "Check reconciliation" : "Reconciled" });
       }
       return {
         figures,

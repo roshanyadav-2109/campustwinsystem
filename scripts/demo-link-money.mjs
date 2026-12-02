@@ -3,7 +3,7 @@
 //   - switches the four money links on for the account (fees, payroll, purchases and fines, assets and repairs);
 //   - sends every Westbridge campus and the HR demo organisation to the Finance demo TRUST's books (the sister school gets none,
 //     which shows that a second set of books receives nothing unless chosen);
-//   - brings in existing records: Westbridge North fees from 1 Sep 2026, North store purchases, library fines, assets and work
+//   - brings in existing records: fees of all three Westbridge campuses from 1 Sep 2026, North store purchases, library fines, assets and work
 //     orders, and the HR demo's approved and paid payroll runs and challans;
 //   - runs the dispatcher until the queue is empty and prints what was posted, what waits for an approver and what failed.
 // The nightly Finance demo rebuild replays the last 30 days of these postings into the new demo books (0585).
@@ -93,6 +93,8 @@ const act = await sql(`
 console.log("Operations activity:", JSON.stringify(act[0]));
 const sent = await sql(`
   select fees.link_backfill(${north}, date '2026-09-01', 2000) as fees,
+         -- every campus's bills, so the overview's reconciliation (0679) agrees for City and Health Sciences too
+         (select jsonb_agg(fees.link_backfill(s.id, date '2026-09-01', 2000)) from public.school s where s.slug in ('westbridge-city', 'westbridge-health')) as other_campuses,
          ops.link_purchase_backfill(${north}, date '2026-01-01') as purchases,
          ops.link_asset_backfill(${north}, date '2026-01-01') as assets,
          ${hr ? `hr.link_backfill('${hr}', date '2026-04-01')` : "null"} as payroll;`);
