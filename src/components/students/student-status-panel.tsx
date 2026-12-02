@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { endSuspension, markStudiesOver, returnStudent, suspendStudent, withdrawGraduation } from "@/app/dashboard/students/[id]/status-actions";
+import { confirmAdmission, endSuspension, markStudiesOver, setProvisional, returnStudent, suspendStudent, withdrawGraduation } from "@/app/dashboard/students/[id]/status-actions";
 
 // The student's place on the rolls (0620/0622), for the office and the head.
 const STATUS_LABEL: Record<string, string> = {
@@ -14,7 +14,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 type Props = {
   studentId: number; status: string; suspendedFrom: string | null; suspendedUntil: string | null; suspensionNote: string | null;
-  higherEd: boolean; isHead: boolean; canAct: boolean;
+  higherEd: boolean; isHead: boolean; canAct: boolean; provisionalUntil: string | null; provisionalNote: string | null;
 };
 
 export function StudentStatusPanel(p: Props) {
@@ -22,6 +22,7 @@ export function StudentStatusPanel(p: Props) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [from, setFrom] = useState(""); const [until, setUntil] = useState(""); const [note, setNote] = useState("");
+  const [pUntil, setPUntil] = useState(""); const [pNote, setPNote] = useState("");
   const [mode, setMode] = useState<"undo" | "revoke">("undo"); const [order, setOrder] = useState("");
   const run = (f: () => Promise<{ ok: true } | { ok: false; error: string }>, okText: string) => start(async () => {
     const r = await f();
@@ -37,6 +38,18 @@ export function StudentStatusPanel(p: Props) {
         <p className="text-[14px] text-ink-900">{STATUS_LABEL[p.status] ?? p.status}
           {p.suspendedFrom && p.suspendedUntil ? <span className="text-ink-500"> · suspension {p.suspendedFrom} to {p.suspendedUntil}{p.suspensionNote ? `: ${p.suspensionNote}` : ""}</span> : null}</p>
 
+        {onRolls && (p.provisionalUntil ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-ink-900">Provisional admission until {p.provisionalUntil}{p.provisionalNote ? `: ${p.provisionalNote}` : ""}</span>
+            <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => confirmAdmission(p.studentId), "Admission confirmed.")}>Papers received: confirm</Button>
+          </div>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-3">
+            <label>Provisional until<Input type="date" className="mt-1" value={pUntil} onChange={(e) => setPUntil(e.target.value)} /></label>
+            <label className="sm:col-span-2">Papers pending<Input className="mt-1" maxLength={200} value={pNote} onChange={(e) => setPNote(e.target.value)} placeholder="Class 12 marksheet, migration certificate" /></label>
+            <div className="sm:col-span-3"><Button size="sm" variant="subtle" disabled={pending || !pUntil || !pNote.trim()} onClick={() => run(() => setProvisional(p.studentId, pUntil, pNote), "Marked provisional.")}>Mark admission provisional</Button></div>
+          </div>
+        ))}
         {(p.status === "active" || p.status === "suspended") && !p.suspendedFrom && (
           <div className="grid gap-2 sm:grid-cols-3">
             <label>First day<Input type="date" className="mt-1" value={from} onChange={(e) => setFrom(e.target.value)} /></label>

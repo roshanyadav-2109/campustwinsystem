@@ -52,11 +52,11 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   const address = [p.address_line, p.city, p.state, p.pincode].filter(Boolean).join(", ");
   let certs: CertRow[] = [];
   let hasCard = false;
-  type Susp = { suspended_from: string | null; suspended_until: string | null; suspension_note: string | null };
+  type Susp = { suspended_from: string | null; suspended_until: string | null; suspension_note: string | null; provisional_until: string | null; provisional_note: string | null };
   let susp = null as Susp | null;
   if (admin) {
     const db = await untyped();
-    const { data: sd } = await db.from("student").select("suspended_from, suspended_until, suspension_note").eq("id", s.id).maybeSingle();
+    const { data: sd } = await db.from("student").select("suspended_from, suspended_until, suspension_note, provisional_until, provisional_note").eq("id", s.id).maybeSingle();
     susp = (sd ?? null) as Susp | null;
     if (year) {
       const { count } = await db.from("id_card").select("id", { count: "exact", head: true }).eq("student_id", s.id).eq("academic_year_id", year.id).eq("status", "active");
@@ -90,7 +90,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         {admin && session?.staffRole !== "management" && (
           <StudentStatusPanel studentId={s.id} status={s.status} suspendedFrom={susp?.suspended_from ?? null} suspendedUntil={susp?.suspended_until ?? null}
             suspensionNote={susp?.suspension_note ?? null} higherEd={!!session?.school.higherEd} isHead={!!session?.isHead}
-            canAct={session?.staffRole === "office" || !!session?.isHead || !!session?.erpCoordinator} />
+            canAct={session?.staffRole === "office" || !!session?.isHead || !!session?.erpCoordinator}
+            provisionalUntil={susp?.provisional_until ?? null} provisionalNote={susp?.provisional_note ?? null} />
         )}
         <Card>
           <CardHeader title="Admission and personal" />

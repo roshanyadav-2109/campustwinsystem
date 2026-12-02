@@ -6,7 +6,7 @@ import { DetailsUpload } from "@/components/manage/students/details-upload";
 import { UdiseExport } from "@/components/manage/students/udise-export";
 import { PhotoBulkUpload } from "@/components/students/student-photo";
 import { IncomingTransfers } from "@/components/students/incoming-transfers";
-import { LeavingReports, type AbsenteeRow, type LeaverRow } from "@/components/manage/students/leaving-reports";
+import { LeavingReports, type AbsenteeRow, type LeaverRow, type ProvisionalRow } from "@/components/manage/students/leaving-reports";
 import { guardTab } from "@/lib/access";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
@@ -47,15 +47,16 @@ async function ManageStudentsPageBody({ searchParams }: { searchParams: SP }) {
   });
 
   // who left and why this year, and long absences (0622): the office and the head
-  let leaving: { leavers: LeaverRow[]; absentees: AbsenteeRow[] } | null = null;
+  let leaving: { leavers: LeaverRow[]; absentees: AbsenteeRow[]; provisional: ProvisionalRow[] } | null = null;
   if (session?.isAdminScope) {
     const supabase = await createClient();
     const { data: yr } = await supabase.from("academic_year").select("start_date, end_date").eq("id", year.id).maybeSingle();
-    const [lv, ab] = await Promise.all([
+    const [lv, ab, pv] = await Promise.all([
       yr ? supabase.rpc("leavers_report" as never, { p_from: yr.start_date, p_to: [yr.end_date, new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10)].sort()[1] } as never) : Promise.resolve({ data: [] }),
       supabase.rpc("long_absentees" as never, { p_days: 30 } as never),
+      supabase.rpc("provisional_students" as never),
     ]);
-    leaving = { leavers: (lv.data ?? []) as unknown as LeaverRow[], absentees: (ab.data ?? []) as unknown as AbsenteeRow[] };
+    leaving = { leavers: (lv.data ?? []) as unknown as LeaverRow[], absentees: (ab.data ?? []) as unknown as AbsenteeRow[], provisional: (pv.data ?? []) as unknown as ProvisionalRow[] };
   }
 
   return (
@@ -78,7 +79,7 @@ async function ManageStudentsPageBody({ searchParams }: { searchParams: SP }) {
           <UdiseExport sections={sections.map((x) => ({ id: x.id, label: x.label }))} />
           <PhotoBulkUpload />
         </>}
-        {leaving && <LeavingReports yearName={year.name} leavers={leaving.leavers} absentees={leaving.absentees} days={30} />}
+        {leaving && <LeavingReports yearName={year.name} leavers={leaving.leavers} absentees={leaving.absentees} days={30} provisional={leaving.provisional} />}
         {session?.school.higherEd && session.isAdminScope && <IncomingTransfers fee={((await (await createClient()).from("school").select("transfer_fee" as "id").eq("id", session.schoolId).maybeSingle()).data as unknown as { transfer_fee: number | null } | null)?.transfer_fee ?? null} />}
       </div>
     </div>

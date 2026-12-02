@@ -47,3 +47,14 @@ export async function withdrawGraduation(studentId: number, mode: "undo" | "revo
   if (!isId(studentId) || (mode !== "undo" && mode !== "revoke")) return { ok: false, error: TRY_AGAIN };
   return call("withdraw_graduation", { p_student: studentId, p_mode: mode, p_reason: reason.trim().slice(0, 300), p_order: order.trim().slice(0, 80) || null }, studentId);
 }
+
+// Provisional admission (0624): papers pending by a date, then confirmed.
+export async function setProvisional(studentId: number, until: string, note: string): Promise<Result> {
+  if (!isId(studentId) || !isDate(until)) return { ok: false, error: "Give the date by which the papers must come." };
+  return call("set_provisional", { p_student: studentId, p_until: until, p_note: note.trim().slice(0, 200) }, studentId);
+}
+
+export async function confirmAdmission(studentId: number): Promise<Result> {
+  if (!isId(studentId)) return { ok: false, error: TRY_AGAIN };
+  return call("confirm_admission", { p_student: studentId }, studentId);
+}

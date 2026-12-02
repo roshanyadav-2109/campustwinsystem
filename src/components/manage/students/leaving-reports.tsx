@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 // absent many marked days in a row (0622). Read-only; the office acts from the
 // student's page or Left the school.
 export type LeaverRow = { reason: string; to_status: string; class_name: string; students: number };
+export type ProvisionalRow = { student_id: number; full_name: string; admission_no: string; provisional_until: string; provisional_note: string | null; overdue: boolean };
 export type AbsenteeRow = { student_id: number; full_name: string; admission_no: string; class_section: string | null; absent_days: number; absent_since: string };
 
 const REASON: Record<string, string> = {
@@ -13,11 +14,22 @@ const REASON: Record<string, string> = {
   passed_out: "Passed out", other: "Other", "not given": "Not given",
 };
 
-export function LeavingReports({ yearName, leavers, absentees, days }: { yearName: string; leavers: LeaverRow[]; absentees: AbsenteeRow[]; days: number }) {
+export function LeavingReports({ yearName, leavers, absentees, days, provisional }: { yearName: string; leavers: LeaverRow[]; absentees: AbsenteeRow[]; days: number; provisional: ProvisionalRow[] }) {
   const byReason = new Map<string, number>();
   for (const r of leavers) byReason.set(r.reason, (byReason.get(r.reason) ?? 0) + Number(r.students));
   return (
     <>
+      {provisional.length > 0 && (
+        <Card>
+          <CardHeader title={`Provisional admissions · ${provisional.filter((p) => p.overdue).length} overdue`} />
+          <CardBody className="text-[13px]">
+            <ul className="space-y-1">{provisional.slice(0, 50).map((p) => (
+              <li key={p.student_id}><Link href={`/dashboard/students/${p.student_id}`} className="text-[#0F6CBD] hover:underline">{p.full_name}</Link>
+                <span className={p.overdue ? "text-down" : "text-ink-500"}> · by {p.provisional_until}{p.provisional_note ? ` · ${p.provisional_note}` : ""}</span></li>
+            ))}</ul>
+          </CardBody>
+        </Card>
+      )}
       <Card>
         <CardHeader title={`Who left, and why · ${yearName}`} />
         <CardBody className="text-[13px]">
