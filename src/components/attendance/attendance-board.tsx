@@ -147,7 +147,7 @@ export function AttendanceBoard({
             ))}
           </ul>
           {!readOnly && (
-            <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center gap-3 border-t border-hair bg-surface px-4 py-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:px-0 sm:py-0">
+            <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-4 mt-4 flex flex-wrap items-center gap-3 border-t border-hair bg-surface px-4 py-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:px-0 sm:py-0">
               <span className="text-[13px] tabular text-ink-700" aria-live="polite">
                 {holiday ? "Holiday for everyone" : `${counts.present} present · ${counts.absent} absent${counts.leave ? ` · ${counts.leave} on leave` : ""}`}
                 {dirty && <span className="ml-2 font-medium text-watch">Not saved yet</span>}
