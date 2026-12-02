@@ -171,7 +171,7 @@ function StopsEditor({ route }: { route: RouteRow }) {
       { enableHighAccuracy: true, timeout: 15000 },
     );
   }
-  function usePaste(i: number, raw: string) {
+  function pasteLink(i: number, raw: string) {
     setPaste((p) => ({ ...p, [i]: raw }));
     const loc = parseLocation(raw);
     if (loc) set(i, { lat: loc.lat.toFixed(6), lng: loc.lng.toFixed(6) });
@@ -207,7 +207,7 @@ function StopsEditor({ route }: { route: RouteRow }) {
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Button size="sm" variant="subtle" onClick={() => here(i)}>Use my location</Button>
-                <div className="min-w-[220px] flex-1"><Input aria-label={`Stop ${i + 1} Google Maps link`} value={paste[i] ?? ""} placeholder="or paste a Google Maps link" onChange={(e) => usePaste(i, e.target.value)} /></div>
+                <div className="min-w-[220px] flex-1"><Input aria-label={`Stop ${i + 1} Google Maps link`} value={paste[i] ?? ""} placeholder="or paste a Google Maps link" onChange={(e) => pasteLink(i, e.target.value)} /></div>
                 <span className={`text-[12px] ${located ? "text-up" : "text-down"}`}>{located ? `Location set (${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)})` : "Location needed"}</span>
               </div>
             </li>

@@ -342,13 +342,13 @@ function FamilyCard({ s, k, mine, school, verifyBase, higherEd, setMsg }: {
   );
 }
 
-export function FamilyExams({ sessions, papers, children, school, verifyBase, higherEd }: {
-  sessions: SessionView[]; papers: PaperView[]; children: FamilyChild[]; school: string; verifyBase: string; higherEd?: boolean;
+export function FamilyExams({ sessions, papers, kids, school, verifyBase, higherEd }: {
+  sessions: SessionView[]; papers: PaperView[]; kids: FamilyChild[]; school: string; verifyBase: string; higherEd?: boolean;
 }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   return (
     <div className="space-y-4">
-      {children.map((k) => sessions.map((s) => {
+      {kids.map((k) => sessions.map((s) => {
         const mine = papers.filter((p) => p.session_id === s.id && (p.for_student == null ? p.class_id === k.classId || p.class_id == null : p.for_student === k.id));
         if (!mine.length) return null;
         return <FamilyCard key={`${k.id}-${s.id}`} s={s} k={k} mine={mine} school={school} verifyBase={verifyBase} higherEd={!!higherEd} setMsg={setMsg} />;

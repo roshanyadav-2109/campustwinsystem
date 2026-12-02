@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty";
 import { StaffList, type StaffRow } from "@/components/manage/teachers/staff-list";
 import { StaffImport } from "@/components/manage/teachers/staff-import";
 import { Assignments, type AssignRow, type SectionOpt, type SubjectOpt } from "@/components/manage/teachers/assignments";
+import { istToday } from "@/lib/clock";
 
 // The API returns at most 1000 rows per request, so read the year's
 // assignments page by page.
@@ -49,7 +50,7 @@ async function ManageTeachersPageBody() {
 
   const withLogin = new Set((loginRes.data ?? []).map((p) => p.staff_id));
   // current positions (colleges and universities): "Dean, Faculty of Engineering; Director, Department of CSE"
-  const today = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  const today = istToday();
   const { data: posData } = await supabase.from("staff_position" as never)
     .select("staff_id, acting, starts_on, ends_on, title:title_id(name, sort), unit:unit_id(name), department:department_id(name), programme:programme_id(name)").limit(2000);
   const titlesOf = new Map<number, string[]>();

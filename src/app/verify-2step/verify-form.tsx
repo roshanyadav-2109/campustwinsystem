@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { startAuthentication, browserSupportsWebAuthn } from "@simplewebauthn/browser";
-import { passkeyAuthOptions, passkeyAuthVerify, totpVerify, useBackupCode } from "@/app/two-step/actions";
+import { passkeyAuthOptions, passkeyAuthVerify, totpVerify, redeemBackupCode } from "@/app/two-step/actions";
 import { inputCls, plainCls, primaryCls } from "@/components/auth/shell";
 
 export function VerifyForm({ next, passkeys, totp }: { next: string; passkeys: boolean; totp: boolean }) {
@@ -36,7 +36,7 @@ export function VerifyForm({ next, passkeys, totp }: { next: string; passkeys: b
   async function useCode(e: React.FormEvent) {
     e.preventDefault();
     setBusy("backup"); setError(null);
-    const r = await useBackupCode(backupCode);
+    const r = await redeemBackupCode(backupCode);
     if (!r.ok) { setError(r.error); setBusy(null); return; }
     go(r.to + "?next=" + encodeURIComponent(next));
   }

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { submitApplication } from "@/app/apply/actions";
 import { EMAIL_RE, LIMITS, cleanPhone, type ClassRef } from "@/components/admissions/shared";
+import Link from "@/components/ui/hover-link";
 
 type Values = {
   childName: string; dateOfBirth: string; classId: string; guardianName: string;
@@ -129,7 +130,7 @@ export function ApplyForm({ classes }: { classes: ClassRef[] }) {
 
       <label className="mt-4 flex items-start gap-2 text-[13px] text-ink-900">
         <input type="checkbox" className="mt-0.5" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} />
-        <span>I am the child&apos;s parent or guardian. I agree that the institution keeps these details to process this application, as set out in its <a href="/policies/privacy" className="text-[#0F6CBD] underline">privacy notice</a>.</span>
+        <span>I am the child&apos;s parent or guardian. I agree that the institution keeps these details to process this application, as set out in its <Link href="/policies/privacy" className="text-[#0F6CBD] underline">privacy notice</Link>.</span>
       </label>
 
       {error && <p role="alert" className="mt-4 text-[13px] font-medium text-down">{error}</p>}

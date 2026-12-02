@@ -14,6 +14,8 @@ function useAct(action: Act) {
   const router = useRouter();
   const [key, setKey] = useState("");
   const [state, run, busy] = useActionState(action, null);
+  // a fresh one-time key after every result; made after hydration so server and browser markup match
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setKey(newKey()); }, [state]);
   useEffect(() => { if (state?.go) router.push(state.go); else if (state?.ok) router.refresh(); }, [state, router]);
   return { key, state, run, busy };

@@ -9,6 +9,7 @@ import { saveLoads, copyLoads, saveUnavailable, saveRules, saveShape, saveGroup,
 import { DAYS, toggleCls } from "@/components/schedule/shared";
 import { downloadPdf, downloadPdfBook } from "@/lib/pdf";
 import { timetablePdf } from "@/components/schedule/print";
+import { randomSeed } from "@/lib/clock";
 
 export type GenData = {
   yearId: number; yearName: string;
@@ -302,7 +303,7 @@ function Make({ data, canEdit }: { data: GenData; canEdit: boolean }) {
       fixed: [...kept.filter((k) => !keyed.has(`${k.sectionId}|${k.day}|${k.period}`)), ...fixedExtra],
       busy: data.unavailable.map((u) => ({ staffId: u.staff_id, day: u.day_of_week, period: u.period_no })),
       elsewhere: data.slots.filter((x) => !genIds.has(x.section_id)).flatMap((x) => { const st = slotStaff(x); return (st.length ? st : [null]).map((t) => ({ staffId: t, day: x.day_of_week, period: x.period_no, room: x.room })); }),
-      teacherMaxDay: data.rules.teacherMaxDay, maxConsecutive: data.rules.maxConsecutive, classTeacherFirst: data.rules.classTeacherFirst, timeMs: 4000, seed: Math.floor(Math.random() * 1e9),
+      teacherMaxDay: data.rules.teacherMaxDay, maxConsecutive: data.rules.maxConsecutive, classTeacherFirst: data.rules.classTeacherFirst, timeMs: 4000, seed: randomSeed(),
     };
   };
   const make = () => {

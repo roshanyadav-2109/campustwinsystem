@@ -4,7 +4,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { loadSheet, saveParts, savePartMarks, type Sheet } from "@/app/dashboard/accreditation/obe-actions";
-import { Note, useRun, parseCsv, th } from "@/components/accreditation/obe-ui";
+import { type Msg, Note, useRun, parseCsv, th } from "@/components/accreditation/obe-ui";
 
 type Test = { id: number; name: string; max_marks: number; section: string };
 type PartDraft = { id?: number; label: string; max_marks: string; co_id: string };
@@ -13,6 +13,7 @@ type PartDraft = { id?: number; label: string; max_marks: string; co_id: string 
 // student's marks per question. Where a student has question marks they decide the CO attainment for that
 // test; otherwise the test-level CO tag counts. The test total in Marks is not changed here.
 export function QuestionMarks({ tests }: { tests: Test[] }) {
+  const [msg, setMsg] = useState<Msg>(null);
   const [testId, setTestId] = useState<number>(tests[0]?.id ?? 0);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [parts, setParts] = useState<PartDraft[]>([]);
@@ -28,7 +29,7 @@ export function QuestionMarks({ tests }: { tests: Test[] }) {
     for (const s of r.data.students) for (const [pid, m] of Object.entries(s.parts)) g[`${s.id}:${pid}`] = String(m);
     setGrid(g);
   };
-  const { msg, setMsg, pending, start, run } = useRun(() => load());
+  const { pending, start, run } = useRun(() => load(), setMsg);
   useEffect(() => { start(() => load(testId)); }, [testId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!tests.length) return <p className="text-[13px] text-ink-500">No tests for this course this year yet.</p>;

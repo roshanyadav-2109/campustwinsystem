@@ -9,7 +9,7 @@ import { saveCsv } from "@/components/accreditation/csv";
 import { AttainmentCharts } from "@/components/accreditation/obe-charts";
 import { Surveys } from "@/components/accreditation/surveys";
 import { ActionPlans } from "@/components/accreditation/action-plans";
-import { Met, Note, useRun, lv, th } from "@/components/accreditation/obe-ui";
+import { type Msg, Met, Note, useRun, lv, th } from "@/components/accreditation/obe-ui";
 
 type Opt = { id: number; label: string };
 const SUB = [["po", "PO attainment"], ["sar", "NBA SAR data"], ["surveys", "Exit, alumni, employer surveys"], ["actions", "Action plans"]] as const;
@@ -18,13 +18,14 @@ type Sub = (typeof SUB)[number][0];
 // NBA tab (0270 + 0490/0491): POs and PSOs with direct, indirect and final attainment against targets, the
 // course-PO matrix and every course's CO attainment (the SAR tables), programme surveys and action plans.
 export function ProgrammeObe({ programmes, canEdit, weight }: { programmes: Opt[]; canEdit: boolean; weight: number }) {
+  const [msg, setMsg] = useState<Msg>(null);
   const [prog, setProg] = useState(programmes[0]?.id ?? 0);
   const [sub, setSub] = useState<Sub>("po");
   const [d, setD] = useState<{ pos: PoRow[]; cos: ProgCo[]; matrix: MatrixCell[] } | null>(null);
   const [kind, setKind] = useState<"po" | "pso">("po"); const [code, setCode] = useState(""); const [stmt, setStmt] = useState("");
   const [targets, setTargets] = useState<Record<number, string>>({});
   const load = async (id = prog) => { const r = await programmeObe(id); if (r.ok) setD(r.data); else { setD(null); setMsg({ ok: false, text: r.error }); } };
-  const { msg, setMsg, pending, start, run } = useRun(() => load());
+  const { pending, start, run } = useRun(() => load(), setMsg);
   useEffect(() => { if (prog) start(() => load(prog)); }, [prog]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!programmes.length) return <p className="text-[13px] text-ink-500">No programmes yet. Add them in Settings → Programmes.</p>;
   const label = programmes.find((p) => p.id === prog)?.label ?? "Programme";

@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { raiseComplaint } from "@/app/dashboard/hostel/family-actions";
+import Link from "@/components/ui/hover-link";
 
 // A resident or the family: tell the warden about a problem, or ask for a room change (Eternity Operations 0315).
 // The hostel staff work on it in Operations; the family is told when it is resolved.
@@ -32,7 +33,7 @@ export function FamilyComplaints({ studentId, rows }: { studentId: number; rows:
           <label>About<Select className="mt-1 h-8" aria-label="What it is about" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
             {CATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
           <label className="min-w-[200px] flex-1">Title<Input className="mt-1 h-8" aria-label="Title" maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
-          {["roommate", "security", "other"].includes(f.category) && <p className="w-full text-[12px] text-ink-700">For ragging, bullying, harassment or anything you do not want hostel staff to read, raise it confidentially under <a href="/dashboard/my-requests" className="underline">My requests</a>. Only the committee sees it.</p>}
+          {["roommate", "security", "other"].includes(f.category) && <p className="w-full text-[12px] text-ink-700">For ragging, bullying, harassment or anything you do not want hostel staff to read, raise it confidentially under <Link href="/dashboard/my-requests" className="underline">My requests</Link>. Only the committee sees it.</p>}
           <label className="w-full">Details (optional)<Input className="mt-1 h-8" aria-label="Details" maxLength={1000} value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></label>
           <Button size="sm" disabled={pending || f.title.trim().length < 3} onClick={() => start(async () => {
             const r = await raiseComplaint(studentId, f.kind, f.category, f.title, f.detail);

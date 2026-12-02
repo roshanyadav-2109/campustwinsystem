@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { askPass, passStep, markRoll, setWarden } from "@/app/dashboard/hostel/pass-actions";
+import { nowMs } from "@/lib/clock";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
@@ -49,7 +50,7 @@ export function WardenPasses({ passes }: { passes: PassRow[] }) {
   const [pending, start] = useTransition();
   const router = useRouter();
   const step = (id: number, s: string) => start(async () => { const r = await passStep(id, s, note[id] ?? ""); setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error }); router.refresh(); });
-  const late = (p: PassRow) => p.status === "out" && new Date(p.back_by).getTime() < Date.now();
+  const late = (p: PassRow) => p.status === "out" && new Date(p.back_by).getTime() < nowMs();
   return (
     <Card><CardHeader title="Hostel passes" /><CardBody className="space-y-2 text-[13px]">
       <Note m={msg} />

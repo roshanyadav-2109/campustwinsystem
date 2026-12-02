@@ -72,7 +72,7 @@ export default async function FeedbackPage() {
             <EmptyState title={t("common.noData")} hint={isGuardian ? t("feedback.send") : undefined} />
           )}
         </div>
-        {isGuardian && children.length > 0 && <FeedbackForm children={children} />}
+        {isGuardian && children.length > 0 && <FeedbackForm kids={children} />}
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { addMedicine, stopMedicine, recordDose } from "@/app/dashboard/front-desk/medicine-actions";
+import { istToday } from "@/lib/clock";
 
 export type DueDose = { medicine_id: number; student_id: number; student_name: string; class_label: string | null; medicine: string; dose: string; due_at: string; instructions: string | null; allergies: string | null; status: string | null; given_by: string | null; note: string | null };
 export type MedicineRow = { id: number; student_id: number; medicine: string; dose: string; times: string[]; from_date: string; to_date: string; instructions: string | null; doctor: string | null; status: string; student?: { full_name: string } | null };
@@ -15,7 +16,7 @@ type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
 
 function MedicineForm({ kids, onDone }: { kids: { id: number; name: string }[] | null; onDone: (m: Msg) => void }) {
-  const today = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  const today = istToday();
   const [f, setF] = useState({ child: kids?.[0]?.id ?? 0, adm: "", medicine: "", dose: "", times: "10:30", from: today, to: today, instructions: "", doctor: "", consent: false });
   const [pending, start] = useTransition();
   return (

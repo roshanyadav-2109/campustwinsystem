@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getMyChildren } from "@/lib/data/analytics";
 import { Feed, Progress, Resources, TeacherLessons, type FeedRow, type ProgressRow } from "@/components/lessons/lessons";
+import { istToday } from "@/lib/clock";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 type Pair = { section_id: number; subject_id: number; label: string; class_id: number | null };
@@ -45,7 +46,7 @@ export async function LessonsView({ sp, embedded = false }: { sp: Record<string,
     : [{ data: [] }, { data: [] }, { data: [] }];
   const resources = (res ?? []) as unknown as { id: number; title: string; url: string | null; file: boolean; on_date: string }[];
   const teaches = isStaff && !!cur && (session.isAdminScope || pairs.some((p) => p.section_id === cur.section_id && p.subject_id === cur.subject_id));
-  const today = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  const today = istToday();
   const qs = (p: Pair) => `?${embedded ? "tab=topics&" : ""}p=${p.section_id}:${p.subject_id}${student && session.role === "guardian" ? `&child=${student}` : ""}`;
   return (
     <div className="space-y-4">

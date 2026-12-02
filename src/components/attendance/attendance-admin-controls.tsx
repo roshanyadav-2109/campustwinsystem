@@ -18,7 +18,7 @@ export function AttendanceAdminControls({ period, date, month }: { period: "day"
     navigate(`${pathname}?${next.toString()}`);
   }
 
-  const Toggle = ({ p, label }: { p: "day" | "month"; label: string }) => (
+  const toggle = (p: "day" | "month", label: string) => (
     <button
       onClick={() => push({ period: p }, ["section", p === "day" ? "month" : "date"])}
       aria-pressed={period === p}
@@ -34,8 +34,8 @@ export function AttendanceAdminControls({ period, date, month }: { period: "day"
       <div className="w-full sm:w-auto">
         <label className="t-label mb-1 block">{t("common.filter")}</label>
         <div className="seg flex gap-1.5">
-          <Toggle p="day" label={t("x.periodDay")} />
-          <Toggle p="month" label={t("x.periodMonth")} />
+          {toggle("day", t("x.periodDay"))}
+          {toggle("month", t("x.periodMonth"))}
         </div>
       </div>
       {period === "day" ? (

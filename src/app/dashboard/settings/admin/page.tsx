@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty";
 import { UpgradeRequest } from "@/components/admin/upgrade-request";
 import { getOwnerSettings } from "@/lib/data/management";
 import { analyticsConfigured, hostDetail } from "@/lib/console/health";
+import { nowMs } from "@/lib/clock";
 
 // School admin: the office's and principal's view of their own school on
 // CampusTwin: plan and modules, everything that changed and who signed in, and
@@ -81,7 +82,7 @@ async function Overview({ schoolId }: { schoolId: number }) {
   const current = plans.find((p) => p.code === me?.plan);
   const pending = ((requests ?? []) as { requested_plan: string; status: string }[]).find((r) => r.status === "pending");
   const loginRows = (logins ?? []) as { role: string; last_sign_in_at: string | null }[];
-  const active30 = loginRows.filter((l) => l.last_sign_in_at && Date.now() - Date.parse(l.last_sign_in_at) < 30 * 86_400_000).length;
+  const active30 = loginRows.filter((l) => l.last_sign_in_at && nowMs() - Date.parse(l.last_sign_in_at) < 30 * 86_400_000).length;
   const stat = (label: string, value: number | string, sub?: string) => (
     <Card><CardBody><div className="text-[13px] text-ink-700">{label}</div><div className="mt-1 tabular text-[26px] font-semibold leading-none text-ink-900">{value}</div>{sub && <div className="mt-1.5 text-[12px] text-ink-500">{sub}</div>}</CardBody></Card>
   );
@@ -202,9 +203,9 @@ async function Access() {
 
 async function Health({ slug }: { slug: string }) {
   const supabase = await createClient();
-  const t0 = Date.now();
+  const t0 = nowMs();
   const { error } = await supabase.from("class").select("id", { count: "exact", head: true });
-  const dbMs = Date.now() - t0;
+  const dbMs = nowMs() - t0;
   const host = `${slug}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
   const d = analyticsConfigured() ? await hostDetail(host, "24h").catch(() => null) : null;
   const errPct = d && d.requests ? (d.errors / d.requests) * 100 : 0;

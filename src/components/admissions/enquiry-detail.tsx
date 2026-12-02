@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "@/components/ui/hover-link";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -191,8 +191,8 @@ function OfferPanel({ enquiry, onDone }: { enquiry: Enquiry; onDone: () => void 
   const [until, setUntil] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
-  const [link, setLink] = useState("");
-  useEffect(() => { setLink(enquiry.publicToken ? `${window.location.origin}/apply/status/${enquiry.publicToken}` : ""); }, [enquiry.publicToken]);
+  const origin = useSyncExternalStore(() => () => {}, () => window.location.origin, () => "");
+  const link = enquiry.publicToken && origin ? `${origin}/apply/status/${enquiry.publicToken}` : "";
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, done: string) => start(async () => { const r = await fn(); setMsg(r.ok ? { ok: true, text: done } : { ok: false, text: r.error ?? "Failed." }); if (r.ok) onDone(); });
   const open = enquiry.status === "offered" || enquiry.status === "accepted";
   return (

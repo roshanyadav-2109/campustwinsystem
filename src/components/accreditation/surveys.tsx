@@ -7,7 +7,7 @@ import { listSurveys, saveSurvey, setSurveyStatus, deleteSurvey, makeInvites, im
   type SurveyKind, type SurveyRow, type SurveyResult, type SurveyItem } from "@/app/dashboard/accreditation/obe-actions";
 import { saveCsv } from "@/components/accreditation/csv";
 import { AlumniSend } from "@/components/linkd/alumni-send";
-import { Note, useRun, Qr, parseCsv, lv, th } from "@/components/accreditation/obe-ui";
+import { type Msg, Note, useRun, Qr, parseCsv, lv, th } from "@/components/accreditation/obe-ui";
 
 const KIND: Record<SurveyKind, string> = { course_exit: "Course exit", programme_exit: "Programme exit", alumni: "Alumni", employer: "Employer" };
 const WHO: Record<SurveyKind, string> = {
@@ -21,6 +21,7 @@ const WHO: Record<SurveyKind, string> = {
 export function Surveys({ scope }: { scope: { course: number } | { programme: number } }) {
   const isCourse = "course" in scope;
   const kinds: SurveyKind[] = isCourse ? ["course_exit"] : ["programme_exit", "alumni", "employer"];
+  const [msg, setMsg] = useState<Msg>(null);
   const [rows, setRows] = useState<SurveyRow[]>([]);
   const [sel, setSel] = useState<number | null>(null);
   const [newKind, setNewKind] = useState<SurveyKind>(kinds[0]);
@@ -30,9 +31,11 @@ export function Surveys({ scope }: { scope: { course: number } | { programme: nu
     if (r.ok) setRows(r.data.filter((s) => (isCourse ? s.course_id === scope.course : s.programme_id === (scope as { programme: number }).programme)));
     else setMsg({ ok: false, text: r.error });
   };
-  const { msg, setMsg, pending, start, run } = useRun(refresh);
+  const { pending, start, run } = useRun(refresh, setMsg);
   const key = isCourse ? `c${scope.course}` : `p${(scope as { programme: number }).programme}`;
-  useEffect(() => { setSel(null); start(refresh); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [shownKey, setShownKey] = useState(key);
+  if (shownKey !== key) { setShownKey(key); setSel(null); }
+  useEffect(() => { start(refresh); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const create = () => run((async () => {
     const r = await saveSurvey(null, { kind: newKind, ...(isCourse ? { course_id: scope.course } : { programme_id: (scope as { programme: number }).programme }),
       title: title || `${KIND[newKind]} survey`, scale_max: Number(scale), closes_at: closes ? new Date(closes + "T23:59:00").toISOString() : null });

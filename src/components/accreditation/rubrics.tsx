@@ -24,7 +24,10 @@ export function Rubrics({ courseId, cos }: { courseId: number; cos: { co_id: num
     if (open) await show(open.id);
   };
   const { msg, setMsg, pending, start, run } = useRun(refresh);
-  useEffect(() => { setOpen(null); setEdit(null); start(refresh); }, [courseId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a different course starts with nothing open (state reset while rendering, not in an effect)
+  const [shownCourse, setShownCourse] = useState(courseId);
+  if (shownCourse !== courseId) { setShownCourse(courseId); setOpen(null); setEdit(null); }
+  useEffect(() => { start(refresh); }, [courseId]); // eslint-disable-line react-hooks/exhaustive-deps
   async function show(id: number) {
     const r = await rubricSheet(id);
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }

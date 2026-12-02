@@ -13,6 +13,7 @@ import { ProctorPanel, ResultsActions } from "@/components/proctor/panel";
 import { BankManager } from "@/components/tests/bank";
 import type { Rules } from "@/app/dashboard/tests/proctor-actions";
 import { when } from "@/lib/when";
+import { nowMs } from "@/lib/clock";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -33,7 +34,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const rules = (rulesData ?? {}) as unknown as Record<string, Rules>;
     const rows = (data ?? []) as unknown as { id: number; title: string; subject: string; opens_at: string; closes_at: string; minutes: number; attempts: number; used: number; open_attempt: number | null; best: number | null; total: number; to_mark: number; can_review: boolean; has_code: boolean; pass_marks: number | null; questions: number; kind: string; location_mode: string }[];
     if (take) { const r = rows.find((x) => x.id === take); return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Test" /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} /></div>; }
-    const now = Date.now();
+    const now = nowMs();
     const [{ data: lastAtt }, { data: retakeData }] = rows.length ? await Promise.all([supabase.rpc("my_test_attempts" as never),
       // a retake the invigilator allowed (0634): start_test lets this student start once more, even after the test closed
       exam(supabase).from("test_retake" as never).select("test_id, used_at, attempt_id").gt("until" as never, new Date().toISOString() as never)]) : [{ data: [] }, { data: [] }];

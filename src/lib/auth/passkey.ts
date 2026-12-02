@@ -34,7 +34,7 @@ async function setCookie(name: string, value: string, maxAge: number) {
 }
 // The challenge of a ceremony is also kept on the server and can be used once (0388), so a captured answer cannot be replayed.
 async function keepChallenge(challenge: string) { await coreClient().rpc("passkey_challenge_issue" as never, { p_challenge: challenge } as never); }
-async function useChallenge(challenge: string): Promise<boolean> {
+async function consumeChallenge(challenge: string): Promise<boolean> {
   const { data, error } = await coreClient().rpc("passkey_challenge_use" as never, { p_challenge: challenge } as never);
   return !error && data === true;
 }
@@ -71,7 +71,7 @@ export async function verifyRegistration(user: { id: string; sessionId: string }
   const w = await where();
   const ch = await openValue<{ c: string; u: string; p: string }>((await cookies()).get(CHALLENGE_COOKIE)?.value);
   if (!w || !ch || ch.u !== user.id || ch.p !== "reg") return false;
-  if (!(await useChallenge(ch.c))) return false;
+  if (!(await consumeChallenge(ch.c))) return false;
   let v;
   try { v = await verifyRegistrationResponse({ response, expectedChallenge: ch.c, expectedOrigin: w.origin, expectedRPID: w.rpID, requireUserVerification: true }); } catch { return false; }
   if (!v.verified) return false;
@@ -103,7 +103,7 @@ export async function verifyAuthentication(user: { id: string; sessionId: string
   const w = await where();
   const ch = await openValue<{ c: string; u: string; p: string }>((await cookies()).get(CHALLENGE_COOKIE)?.value);
   if (!w || !ch || ch.u !== user.id || ch.p !== "auth") return false;
-  if (!(await useChallenge(ch.c))) return false;
+  if (!(await consumeChallenge(ch.c))) return false;
   const { data: k } = await coreClient().from("passkey").select("id, public_key, counter, transports").eq("user_id", user.id).eq("credential_id", response.id).maybeSingle();
   if (!k) return false;
   let v;
@@ -145,7 +145,7 @@ export async function verifySignIn(response: AuthenticationResponseJSON): Promis
   const w = await where();
   const ch = await openValue<{ c: string; p: string }>((await cookies()).get(CHALLENGE_COOKIE)?.value);
   if (!w || !ch || ch.p !== "signin") return { ok: false, why: "bad" };
-  if (!(await useChallenge(ch.c))) return { ok: false, why: "bad" };
+  if (!(await consumeChallenge(ch.c))) return { ok: false, why: "bad" };
   const { data: k } = await coreClient().from("passkey").select("id, user_id, public_key, counter, transports").eq("credential_id", response.id).maybeSingle();
   if (!k) return { ok: false, why: "unknown" };
   // the credential's user handle is the person's id (set at registration): when the device gives one it must match

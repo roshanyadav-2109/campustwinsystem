@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -13,13 +13,12 @@ type Detector = { detect: (s: CanvasImageSource) => Promise<{ rawValue: string }
 export function GateScanner() {
   const video = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(false);
-  const [supported, setSupported] = useState<boolean | null>(null);
+  // null while rendering on the server and during hydration, then whether this browser can read QR codes
+  const supported = useSyncExternalStore<boolean | null>(() => () => {}, () => "BarcodeDetector" in window, () => null);
   const [hits, setHits] = useState<Hit[]>([]);
   const [manual, setManual] = useState("");
   const [pending, start] = useTransition();
   const last = useRef<{ code: string; at: number }>({ code: "", at: 0 });
-
-  useEffect(() => { setSupported(typeof window !== "undefined" && "BarcodeDetector" in window); }, []);
 
   const handle = (code: string) => {
     const now = Date.now();

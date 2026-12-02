@@ -10,6 +10,7 @@ import { publishResults, sectionGradeCards, holdResult, requestRevaluation, with
 import { applySupplementary } from "@/app/dashboard/supplementary/actions";
 import { photocopyLink } from "@/app/dashboard/exam-cell/actions";
 import type { GradeCard } from "@/lib/data/results";
+import { nowMs } from "@/lib/clock";
 
 export type PreviewRow = { student_id: number; student_name: string; roll_no: number | null; course_id: number; course_code: string; course_name: string; credits: number;
   cia: number | null; cia_max: number | null; ese: number | null; ese_max: number | null; percent: number | null; grade: string | null; point: number | null; passed: boolean | null; status: string };
@@ -118,7 +119,7 @@ export function MyResults({ cards, verifyBase, signers, studentId, open = [], wi
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const router = useRouter();
   const act = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) => start(async () => { const r = await fn(); setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error ?? "Failed." }); if (r.ok) router.refresh(); });
-  const today = Date.now();
+  const today = nowMs();
   return (
     <div className="space-y-4">
       {studentId ? (

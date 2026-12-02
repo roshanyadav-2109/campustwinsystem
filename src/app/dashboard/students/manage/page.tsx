@@ -17,6 +17,7 @@ import { numParam, strParam } from "@/lib/utils";
 import { StudentAdmin } from "@/components/manage/students/student-admin";
 import { listStudents } from "./data";
 import type { SectionRef } from "./rules";
+import { istToday } from "@/lib/clock";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -52,7 +53,7 @@ async function ManageStudentsPageBody({ searchParams }: { searchParams: SP }) {
     const supabase = await createClient();
     const { data: yr } = await supabase.from("academic_year").select("start_date, end_date").eq("id", year.id).maybeSingle();
     const [lv, ab, pv] = await Promise.all([
-      yr ? supabase.rpc("leavers_report" as never, { p_from: yr.start_date, p_to: [yr.end_date, new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10)].sort()[1] } as never) : Promise.resolve({ data: [] }),
+      yr ? supabase.rpc("leavers_report" as never, { p_from: yr.start_date, p_to: [yr.end_date, istToday()].sort()[1] } as never) : Promise.resolve({ data: [] }),
       supabase.rpc("long_absentees" as never, { p_days: 30 } as never),
       supabase.rpc("provisional_students" as never),
     ]);

@@ -10,9 +10,10 @@ import { opsUrl } from "@/lib/ops-link";
 import { redirect } from "next/navigation";
 import { attachPeople } from "@/lib/data/attach-people";
 import { VisitorsDesk, GatePassDesk, HealthDesk, FamilyFrontDesk, type VisitorRow, type PassRow, type HealthRow, type PickupRow } from "@/components/front-desk/front-desk";
+import { isoFromNow, istToday } from "@/lib/clock";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
-const startOfTodayIST = () => { const d = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); return `${d}T00:00:00+05:30`; };
+const startOfTodayIST = () => { const d = istToday(); return `${d}T00:00:00+05:30`; };
 
 // Front desk: visitors, early pick-up (gate passes) and the health room.
 export default async function FrontDeskPage({ searchParams }: { searchParams: SP }) {
@@ -57,16 +58,16 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
     : <Link href={`?view=${v}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${view === v ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>{label}</Link>;
   let body;
   if (view === "passes") {
-    const { data } = await supabase.schema("ops").from("gate_pass" as never).select(passSel).gte("leave_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("leave_at", { ascending: false }).limit(500).then(withStudent);
+    const { data } = await supabase.schema("ops").from("gate_pass" as never).select(passSel).gte("leave_at", isoFromNow(-7 * 86400000)).order("leave_at", { ascending: false }).limit(500).then(withStudent);
     body = <GatePassDesk passes={(data ?? []) as unknown as PassRow[]} />;
   } else if (view === "medicines") {
     const [{ data: due }, { data: active }] = await Promise.all([
       supabase.rpc("medicine_due" as never),
-      supabase.from("student_medicine" as never).select("id, student_id, medicine, dose, times, from_date, to_date, instructions, doctor, status, student:student_id(full_name)").eq("status", "active").gte("to_date", new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10)).order("to_date").limit(300),
+      supabase.from("student_medicine" as never).select("id, student_id, medicine, dose, times, from_date, to_date, instructions, doctor, status, student:student_id(full_name)").eq("status", "active").gte("to_date", istToday()).order("to_date").limit(300),
     ]);
     body = <MedicineDesk due={(due ?? []) as unknown as DueDose[]} active={(active ?? []) as unknown as MedicineRow[]} />;
   } else if (view === "health") {
-    const { data } = await supabase.from("health_visit" as never).select(healthSel).gte("visited_at", new Date(Date.now() - 30 * 86400000).toISOString()).order("visited_at", { ascending: false }).limit(500);
+    const { data } = await supabase.from("health_visit" as never).select(healthSel).gte("visited_at", isoFromNow(-30 * 86400000)).order("visited_at", { ascending: false }).limit(500);
     body = <HealthDesk visits={(data ?? []) as unknown as HealthRow[]} />;
   } else if (session?.navRole === "management") {
     // management sees who came and went, not phone or ID details (owner, 1 Dec 2026; Ops 0426 opsg_visitors_brief_all)
