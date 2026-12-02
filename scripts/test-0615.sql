@@ -1,4 +1,5 @@
--- Self-test for 0615 (alumni contact: minors wait until 18; withdrawn consent clears what CampusTwin sent). Rolled back; raises on failure.
+-- Self-test for 0615/0675 (alumni contact follows only the student's share choice, any age (0675); withdrawn consent clears what
+-- CampusTwin sent). Rolled back; raises on failure.
 do $$
 declare v_acc uuid; v_alum uuid; a bigint; b bigint; c bigint; r jsonb;
 begin
@@ -18,14 +19,10 @@ begin
     on conflict (student_id) do update set share_email = excluded.share_email, share_phone = excluded.share_phone;
   update public.student set status = 'alumni', left_on = current_date where id in (a, b, c);
   perform core.link_dispatch(200);
-  -- adult who shares: sent; minor who shares: not yet
+  -- adult and under-18 who share: both sent (0675: the share choice alone decides)
   if (select (email, phone) from alum.member where org_id = v_alum and source_ref = a::text) is distinct from ('qa-0615-a@example.com'::text, '9100000615'::text) then raise exception 'FAIL: adult contact'; end if;
-  if (select (email, phone) from alum.member where org_id = v_alum and source_ref = b::text) is distinct from (null::text, null::text) then raise exception 'FAIL: minor contact sent'; end if;
-  -- the minor turns 18 today: the daily job sends the contact
-  update public.student set dob = (current_date - interval '18 years')::date where id = b;
-  if core.link_graduates_turned_18() < 1 then raise exception 'FAIL: turned-18 job sent nothing'; end if;
-  perform core.link_dispatch(200);
-  if (select email from alum.member where org_id = v_alum and source_ref = b::text) is distinct from 'qa-0615-b@example.com' then raise exception 'FAIL: contact not sent at 18'; end if;
+  if (select email from alum.member where org_id = v_alum and source_ref = b::text) is distinct from 'qa-0615-b@example.com' then raise exception 'FAIL: under-18 contact not sent'; end if;
+  if to_regprocedure('core.link_graduates_turned_18()') is not null or exists (select 1 from cron.job where jobname = 'link-alumni-adults') then raise exception 'FAIL: age job still there'; end if;
   -- c claims the record (signs in); then a and c withdraw consent
   update alum.member set user_id = (select id from auth.users order by created_at limit 1) where org_id = v_alum and source_ref = c::text;
   update acad.student_alumni_share set share_email = false, share_phone = false where student_id in (a, c);
