@@ -17,11 +17,11 @@ export function higherWords(str: string, edition?: string | null): string {
   if (w === "school" || !/school/i.test(str)) return str;
   const cap = w[0].toUpperCase() + w.slice(1);
   // "previous school", "another school" and the like are about a different school: keep them
-  return str.replace(/(previous|another|other|former|earlier|last) school/gi, "$1")
-    .replace(/school days/g, "working days").replace(/School days/g, "Working days")
-    .replace(/School year/g, "Academic year").replace(/school year/g, "academic year")
-    .replace(/School/g, cap).replace(/school/g, w)
-    .replace(//g, " school");
+  return str.replace(/\b(previous|another|other|former|earlier|last) school\b/gi, "$1\u0001")
+    .replace(/\bschool days\b/g, "working days").replace(/\bSchool days\b/g, "Working days")
+    .replace(/\bSchool year\b/g, "Academic year").replace(/\bschool year\b/g, "academic year")
+    .replace(/\bSchool\b/g, cap).replace(/\bschool\b/g, w)
+    .replace(/\u0001/g, " school");
 }
 
 export function makeT(messages: PartialMessages, edition?: string | null) {
