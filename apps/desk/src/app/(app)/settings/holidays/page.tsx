@@ -11,6 +11,13 @@ export const dynamic = "force-dynamic";
 
 type Holiday = { id: number; day: string; name: string; business_hours_id: number | null };
 
+function CalPick({ id, cals }: { id: string; cals: { id: number; name: string }[] }) {
+  return (
+    <div><label className={labelCls} htmlFor={id}>Applies to</label>
+      <select id={id} name="business_hours_id" className={inputCls}><option value="">Every calendar</option>{cals.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+  );
+}
+
 export default async function Holidays() {
   const { db, org } = await requireAdmin();
   const l = loose(db);
@@ -24,10 +31,6 @@ export default async function Holidays() {
   const fromHr = new Set<number>(((await (db as any).schema("public").rpc("link_holiday_badges", { p_product: "desk", p_org: org.id })).data as number[] | null) ?? []);
   const cals = (c.data ?? []) as { id: number; name: string }[];
   const calName = (id: number | null) => (id === null ? "Every calendar" : cals.find((x) => x.id === id)?.name ?? "");
-  const CalPick = ({ id }: { id: string }) => (
-    <div><label className={labelCls} htmlFor={id}>Applies to</label>
-      <select id={id} name="business_hours_id" className={inputCls}><option value="">Every calendar</option>{cals.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
-  );
   return (
     <div>
       <SlaTabs />
@@ -52,14 +55,14 @@ export default async function Holidays() {
             <ActionForm action={addHoliday} reset className="space-y-3">
               <div><label className={labelCls} htmlFor="hd">Date</label><input id="hd" name="day" type="date" required className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="hname">Name</label><input id="hname" name="name" required maxLength={120} className={inputCls} /></div>
-              <CalPick id="hcal" />
+              <CalPick id="hcal" cals={cals} />
               <Submit className={btnPrimary}>Add</Submit>
             </ActionForm>
           </Section>
           <Section title="Paste a list" desc="One per line: 2026-01-26, Republic Day (or 26/01/2026, Republic Day)">
             <ActionForm action={importHolidays} reset className="space-y-3">
               <textarea name="list" rows={6} required className={inputCls} aria-label="Holiday list" />
-              <CalPick id="hcal2" />
+              <CalPick id="hcal2" cals={cals} />
               <Submit className={btnGhost}>Import</Submit>
             </ActionForm>
           </Section>

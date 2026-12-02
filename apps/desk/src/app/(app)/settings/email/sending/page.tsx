@@ -5,6 +5,7 @@ import { Section, Table, td, inputCls, labelCls, btnPrimary, btnDanger, btnQuiet
 import { ActionForm, Submit } from "@/components/action-form";
 import { CopyText } from "@/components/mail-copy";
 import { saveProvider, disconnectProvider, removeSuppression } from "../actions";
+import { isoFromNow } from "@/lib/clock";
 
 export const metadata = { title: "Email sending" };
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function Sending() {
   const db = loose(ctx.db);
   const canEdit = ctx.isOwner || ctx.isDeskAdmin;
   if (!canEdit) return <p className="text-[13.5px] text-cx-text-2">Only the account owner or a desk admin can see the sending settings.</p>;
-  const since = new Date(Date.now() - 24 * 3600e3).toISOString();
+  const since = isoFromNow(-24 * 3600e3);
   const [{ data: p }, { data: recent }, { data: supp }, { count: notSent }, { count: queued }, { count: sent }] = await Promise.all([
     db.rpc("mail_provider_get", { p_org: ctx.org.id }),
     db.from("mail_outbox").select("id, created_at, template_key, email, status, last_error").eq("org_id", ctx.org.id).order("id", { ascending: false }).limit(15),
