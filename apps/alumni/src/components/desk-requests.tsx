@@ -25,16 +25,15 @@ const tone = (s: string) => (s === "resolved" || s === "closed" ? "off" : s === 
 const when = (d: string | null) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
 const show = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v));
 
-export function RequestsInbox({ data, view, page, base, productName }: { data: ReqList; view: string; page: number; base: string; productName: string }) {
+export function RequestsInbox({ data, view, page, base, productName: _productName }: { data: ReqList; view: string; page: number; base: string; productName: string }) {
   if (!data.can) {
-    return <Section title="Requests"><p className="px-5 py-4 text-[13.5px] text-cx-muted">Requests from Eternity Desk are answered here by the office. You do not have access to them.</p></Section>;
+    return <Section title="Requests"><p className="px-5 py-4 text-[13.5px] text-cx-muted">Only the office can see requests.</p></Section>;
   }
   if (!data.on) {
     return (
       <Section title="Requests">
         <p className="px-5 py-4 text-[13.5px] text-cx-muted">
-          When your institution also uses Eternity Desk and switches on the link (Settings, Linked products), requests for your office
-          appear here, and you answer them without a Desk seat. {productName} works the same without it.
+          Requests from Eternity Desk show here once your institution switches on the link (Settings, Linked products).
         </p>
       </Section>
     );
@@ -52,9 +51,9 @@ export function RequestsInbox({ data, view, page, base, productName }: { data: R
       <Section flush title="Requests from Eternity Desk"
         desc={(data.teams ?? []).length ? `Desk queues sent here: ${(data.teams ?? []).join(", ")}. Confidential and statutory cases stay in Desk.` : undefined}>
         {(data.teams ?? []).length === 0 ? (
-          <Empty>The Desk admin has not chosen which Desk queues come here yet (Eternity Desk, Settings, Linked products).</Empty>
+          <Empty>No Desk queue is sent here yet. Ask the Desk admin.</Empty>
         ) : rows.length === 0 ? (
-          <Empty>{view === "done" ? "No resolved requests yet." : "Nothing waiting. New requests appear here."}</Empty>
+          <Empty>{view === "done" ? "None resolved yet." : "Nothing waiting."}</Empty>
         ) : (
           <ul className="divide-y divide-cx-line">
             {rows.map((r) => (

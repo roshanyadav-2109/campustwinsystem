@@ -36,7 +36,7 @@ export default async function AlumnusRecord({ params }: { params: Promise<{ id: 
   const login = ((st ?? []) as { has_password: boolean; totp: number; passkeys: number; via_provider: boolean }[])[0];
   return (
     <div>
-      <PageHeader title={m.full_name} sub={<Status tone={m.status === "verified" ? "ok" : m.status === "pending" ? "warn" : "off"}>{m.status === "verified" ? (m.user_id ? "Verified, has signed in" : "Verified, not signed in yet") : m.status === "pending" ? "Waiting for review" : "Declined"}</Status>} />
+      <PageHeader title={m.full_name} keep sub={<Status tone={m.status === "verified" ? "ok" : m.status === "pending" ? "warn" : "off"}>{m.status === "verified" ? (m.user_id ? "Verified, has signed in" : "Verified, not signed in yet") : m.status === "pending" ? "Waiting for review" : "Declined"}</Status>} />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Section title="Record">
           <ActionForm action={updateAlumnus} className="space-y-4">
@@ -66,7 +66,7 @@ export default async function AlumnusRecord({ params }: { params: Promise<{ id: 
             <PersonAccess userId={m.user_id} hasPassword={login.has_password} steps={login.totp + login.passkeys} viaProvider={login.via_provider} />
           </Section>
         )}
-        <Section title="Verification" desc={m.verified_via ? `Verified by: ${VERIFIED_VIA[m.verified_via] ?? m.verified_via}` : undefined}>
+        <Section title="Verification" keep desc={m.verified_via ? `Verified by: ${VERIFIED_VIA[m.verified_via] ?? m.verified_via}` : undefined}>
           {m.merged_into && <p className="mb-2 text-[13px] text-cx-bad">This record was merged into record {m.merged_into}.</p>}
           <div className="flex flex-wrap gap-2">
             {m.status !== "verified" && <ActionForm action={verifyMember}><input type="hidden" name="id" value={m.id} /><input type="hidden" name="decision" value="verified" /><Submit className={btnPrimary} pending="Verifying">Verify</Submit></ActionForm>}

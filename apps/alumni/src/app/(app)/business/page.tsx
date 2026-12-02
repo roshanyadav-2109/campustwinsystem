@@ -54,7 +54,7 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
         </div>
       ) : <Section><Empty>{sp.q || kind ? "Nothing matches your search." : "No businesses listed yet."}</Empty></Section>}
       {memberId && (
-        <Section title="Your listings" desc="List your own business or practice. The alumni office checks every listing and offer before others see it.">
+        <Section title="Your listings" keep desc="List your own business or practice. The alumni office checks every listing and offer before others see it.">
           {own.map((b) => (
             <div key={b.id} className="mb-5 rounded-md border border-cx-line p-4">
               <div className="flex items-center justify-between gap-3"><p className="text-[15px] font-semibold text-cx-text">{b.name}</p>

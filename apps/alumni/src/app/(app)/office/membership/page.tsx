@@ -30,7 +30,7 @@ export default async function MembershipOffice({ searchParams }: { searchParams:
 
   return (
     <div>
-      <PageHeader title="Membership dues" sub="Alumni association plans and dues. Dues are not donations: they have their own receipts (MEM) and no 80G." />
+      <PageHeader title="Membership dues" keep sub="Alumni association plans and dues. Dues are not donations: they have their own receipts (MEM) and no 80G." />
       <div className={kpiStrip}>
         <Kpi label="Active members" value={live.length} />
         <Kpi label="Lifetime" value={live.filter((m) => m.kind === "lifetime").length} />

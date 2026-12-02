@@ -17,7 +17,7 @@ export default async function VerificationStatus() {
   const accept = "application/pdf,image/jpeg,image/png,image/webp";
   return (
     <div>
-      <PageHeader title={me.name} sub={me.batch_year ? `Batch of ${me.batch_year}` : undefined} />
+      <PageHeader title={me.name} keep sub={me.batch_year ? `Batch of ${me.batch_year}` : undefined} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Section title="Where your request stands">
           {me.status === "pending" ? (
@@ -33,7 +33,7 @@ export default async function VerificationStatus() {
             </>
           )}
         </Section>
-        <Section title="Send a document" desc="PDF or image, up to 10 MB. Only you and the alumni office can open it.">
+        <Section title="Send a document" keep desc="PDF or image, up to 10 MB. Only you and the alumni office can open it.">
           <div className="flex flex-wrap gap-2">
             <UploadBox kind="proof" extra="degree" save={addProof} label="Degree or marksheet" accept={accept} />
             <UploadBox kind="proof" extra="id_card" save={addProof} label="Old ID card" accept={accept} />

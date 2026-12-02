@@ -33,7 +33,7 @@ export default async function AlumniRecords({ searchParams }: { searchParams: Pr
       <PageHeader title="Alumni records" sub={`${total} ${status === "all" ? "in total" : status}`} />
       {!!pending?.length && (
         <div className="mb-4 rounded-[10px] border border-cx-line bg-cx-card px-5 py-3 text-[14px] text-cx-text-2">
-          {pending.length >= 50 ? "50 or more" : pending.length} request{pending.length === 1 ? "" : "s"} to join {pending.length === 1 ? "is" : "are"} waiting. <Link href="/office/verification" className={linkCls}>Open verification</Link>
+          {pending.length >= 50 ? "50+" : pending.length} waiting to join. <Link href="/office/verification" className={linkCls}>Verify</Link>
         </div>
       )}
 
@@ -57,12 +57,12 @@ export default async function AlumniRecords({ searchParams }: { searchParams: Pr
                       <div className="text-[12px] text-cx-muted">{m.programme ?? ""}</div></td>
                     <td className={`${td} tabular-nums`}>{m.batch_year ?? ""}</td>
                     <td className={td}>
-                      <Status tone={m.status === "verified" ? "ok" : m.status === "pending" ? "warn" : "off"}>{m.status === "verified" ? (m.user_id ? "Verified, signed in" : "Verified") : m.status === "pending" ? "Waiting" : "Declined"}</Status>
+                      <Status tone={m.status === "verified" ? "ok" : m.status === "pending" ? "warn" : "off"}>{m.status === "verified" ? "Verified" : m.status === "pending" ? "Waiting" : "Declined"}</Status>
                     </td>
                   </tr>
                 ))}
               </Table>
-            ) : <Empty>{q || status !== "all" ? "Nobody matches." : "No alumni yet. Add them, import a list, or share your join link."}</Empty>}
+            ) : <Empty>{q || status !== "all" ? "Nobody matches." : "No alumni yet. Add one, import a list, or share the join link."}</Empty>}
             {total > PAGE && (
               <div className="flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
                 <span>{(page - 1) * PAGE + 1} to {Math.min(page * PAGE, total)} of {total}</span>
@@ -79,7 +79,7 @@ export default async function AlumniRecords({ searchParams }: { searchParams: Pr
           {s && (
             <Section title="Join link">
               <p className="break-all font-mono text-[12.5px] text-cx-text">https://alumni.campustwin.org/join/{s.join_code}</p>
-              <p className="mt-1 text-[12.5px] text-cx-muted">{s.join_open ? "Share it with alumni. Each request waits here for approval." : "Closed. Open it in settings."}</p>
+              <p className="mt-1 text-[12.5px] text-cx-muted">{s.join_open ? "Each request waits for your approval." : "Closed. Open it in settings."}</p>
             </Section>
           )}
           <Section title="Add one">
@@ -87,7 +87,7 @@ export default async function AlumniRecords({ searchParams }: { searchParams: Pr
               <div><label htmlFor="full_name" className={labelCls}>Full name</label><input id="full_name" name="full_name" required maxLength={150} className={inputCls} /></div>
               <div className="grid grid-cols-2 gap-3">
                 <div><label htmlFor="email" className={labelCls}>Email</label><input id="email" name="email" type="email" className={inputCls} /></div>
-                <div><label htmlFor="batch_year" className={labelCls}>Batch (year passed out)</label><input id="batch_year" name="batch_year" type="number" min={1900} max={2100} className={inputCls} /></div>
+                <div><label htmlFor="batch_year" className={labelCls}>Batch year</label><input id="batch_year" name="batch_year" type="number" min={1900} max={2100} className={inputCls} /></div>
               </div>
               <div><label htmlFor="roll_number" className={labelCls}>Roll number</label><input id="roll_number" name="roll_number" maxLength={40} className={inputCls} /></div>
               <details><summary className="cursor-pointer text-[13px] text-cx-link">More details</summary><div className="mt-3"><ProfileFields /></div></details>
@@ -95,7 +95,7 @@ export default async function AlumniRecords({ searchParams }: { searchParams: Pr
             </ActionForm>
           </Section>
           <Section title="Import a list">
-            <p className="text-[13.5px] text-cx-text-2">Upload a CSV with a preview, or bring graduates from another product.</p>
+            <p className="text-[13.5px] text-cx-text-2">Upload a CSV, or bring graduates from another product.</p>
             <p className="mt-2"><Link href="/office/import" className={linkCls}>Open import</Link>{" "}<Link href="/office/verification" className={linkCls}>Verification and duplicates</Link></p>
           </Section>
         </div>

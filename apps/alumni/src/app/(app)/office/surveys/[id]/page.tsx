@@ -35,7 +35,7 @@ export default async function OfficeSurvey({ params }: { params: Promise<{ id: s
 
   return (
     <div className="space-y-4">
-      <PageHeader title={sv?.title ?? "New survey"} sub={sv ? <Status tone={sv.status === "open" ? "ok" : sv.status === "draft" ? "warn" : "off"}>{sv.status}</Status> : undefined}>
+      <PageHeader title={sv?.title ?? "New survey"} keep sub={sv ? <Status tone={sv.status === "open" ? "ok" : sv.status === "draft" ? "warn" : "off"}>{sv.status}</Status> : undefined}>
         {sv && canEdit && sv.status !== "open" && <ActionForm action={setSurveyOpen}><input type="hidden" name="id" value={sv.id} /><input type="hidden" name="do" value="open" /><Submit className={btnPrimary}>{sv.status === "closed" ? "Open again" : "Open to alumni"}</Submit></ActionForm>}
         {sv && canEdit && sv.status === "open" && <ActionForm action={setSurveyOpen}><input type="hidden" name="id" value={sv.id} /><input type="hidden" name="do" value="close" /><Submit className={btnGhost}>Close</Submit></ActionForm>}
         {sv && canEdit && <ActionForm action={copySurvey}><input type="hidden" name="id" value={sv.id} /><Submit className={btnGhost} pending="Copying">Copy as new survey</Submit></ActionForm>}

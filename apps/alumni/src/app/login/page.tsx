@@ -55,7 +55,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <main className="flex flex-1 items-start justify-center px-4 pt-[12vh]">
         <div className="w-full max-w-[380px]">
           <h1 className="text-[24px] font-semibold leading-8 text-cx-text">Sign in</h1>
-          <p className="mb-6 mt-1 text-[14px] text-cx-muted">Stay in touch with your institution and fellow alumni.</p>
+          <p className="mb-6 mt-1 hidden text-[14px] text-cx-muted sm:block">Stay in touch with your institution and fellow alumni.</p>
           {justSet && <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-text">Password saved. Sign in with your email and password.</p>}
           {problem && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">{problem}</p>}
           <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
@@ -72,7 +72,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             {(GOOGLE || MICROSOFT) && <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or use a password<span className="h-px flex-1 bg-cx-line" /></div>}
             <LoginForm next={next} />
           </div>
-          <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">Signed in to another Eternity product on this browser? You are signed in here too.</p>
+          <p className="mt-4 hidden text-[12.5px] leading-5 text-cx-muted sm:block">Signed in to another Eternity product on this browser? You are signed in here too.</p>
           <p className="mt-2 text-[12.5px] leading-5 text-cx-muted">Setting up your institution&apos;s alumni network? <Link href="/signup" className="font-medium text-cx-link hover:underline">Start a free 14-day trial</Link>.</p>
           {demoOn() && <DemoButtons />}
         </div>

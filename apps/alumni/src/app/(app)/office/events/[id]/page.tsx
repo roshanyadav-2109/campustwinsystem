@@ -41,7 +41,7 @@ export default async function ManageEvent({ params }: { params: Promise<{ id: st
   const pending = (pend.data ?? []) as { id: number; author: string; caption: string | null }[];
   return (
     <div className="space-y-4">
-      <PageHeader title={e.title} sub={<>{fmtWhen(e.starts_at)} · {seats} seats confirmed{e.capacity ? ` of ${e.capacity}` : ""} · {inSeats} checked in</>}>
+      <PageHeader title={e.title} keep sub={<>{fmtWhen(e.starts_at)} · {seats} seats confirmed{e.capacity ? ` of ${e.capacity}` : ""} · {inSeats} checked in</>}>
         <Link href={`/office/checkin/${id}`} className={btnPrimary}>Check-in</Link>
         <a href={`/api/event-export/${id}`} className={btnGhost}>Export attendance</a>
         <Link href={`/events/${id}`} className={btnGhost}>Member view</Link>
@@ -97,7 +97,7 @@ export default async function ManageEvent({ params }: { params: Promise<{ id: st
           </ActionForm>
         </div>
       </Section>
-      <Section title="Registrations" desc="Contact details are in the exported file only; each export is logged." flush>
+      <Section title="Registrations" keep desc="Contact details are in the exported file only; each export is logged." flush>
         {rows.length ? (
           <Table head={[{ label: "Name" }, { label: "Ticket" }, { label: "Seats" }, { label: "Status" }, { label: "Paid" }, { label: "Checked in" }]}>
             {rows.map((r) => (

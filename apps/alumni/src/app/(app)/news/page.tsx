@@ -42,7 +42,7 @@ export default async function News() {
         <p className="text-[15.5px] font-semibold text-cx-text">{p.pinned && <span className="mr-1.5 text-[12px] font-medium text-cx-muted">Pinned</span>}{p.title}</p>
         {controls && isStaff && <ActionForm action={deletePost}><input type="hidden" name="id" value={p.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
       </div>
-      <p className="text-[12px] text-cx-faint">{KIND[p.kind] ?? p.kind} · {fmtWhen(p.created_at)}{p.audience !== "all" ? ` · ${AUD[p.audience]}` : ""}{p.status !== "published" ? ` · ${p.status}` : ""}</p>
+      <p className="text-[12px] text-cx-faint"><span className="hidden sm:inline">{KIND[p.kind] ?? p.kind} · </span>{fmtWhen(p.created_at)}{p.audience !== "all" ? ` · ${AUD[p.audience]}` : ""}{p.status !== "published" ? ` · ${p.status}` : ""}</p>
       <p className="mt-1.5 whitespace-pre-line text-[14px] leading-6 text-cx-text-2">{p.body}</p>
       {p.proof_url && <a href={p.proof_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[13px] text-cx-link hover:underline">Proof link</a>}
       {p.reject_reason && <p className="mt-1 text-[13px] text-cx-bad">Not published: {p.reject_reason}</p>}
@@ -92,7 +92,7 @@ export default async function News() {
                 <div><label htmlFor="scheduled_at" className={labelCls}>Show from (optional)</label><input id="scheduled_at" name="scheduled_at" type="datetime-local" className={inputCls} /></div>
                 <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="pinned" /> Pin to the top</label>
                 <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="draft" /> Save as a draft</label>
-                <p className="text-[12px] text-cx-muted">Fill the chapter, batch or programme that matches &quot;For&quot;; the others are ignored. Email is switched off: announcements reach the notification bell.</p>
+                <p className="text-[12px] text-cx-muted">Fill the one that matches &quot;For&quot;. Email is off: announcements go to Notifications.</p>
                 <Submit className={btnPrimary} pending="Posting">Post</Submit>
               </ActionForm>
             </Section>
@@ -100,20 +100,20 @@ export default async function News() {
           {my && (
             <Section title="Your engagement" desc="Events attended, mentoring, giving, jobs posted and a complete profile all add to your score.">
               <p className="text-[24px] font-semibold tabular-nums text-cx-text">{my.score}</p>
-              <p className="text-[12.5px] text-cx-muted">{my.events} events · {my.mentoring} mentoring · {my.donations} gifts · {my.jobs} jobs · profile {my.profile_pct}% complete</p>
+              <p className="hidden text-[12.5px] text-cx-muted sm:block">{my.events} events · {my.mentoring} mentoring · {my.donations} gifts · {my.jobs} jobs · profile {my.profile_pct}% complete</p>
             </Section>
           )}
           {leaders.length > 0 && (
-            <Section title="Most engaged alumni" desc="Only people who chose to appear." flush>
+            <Section title="Most engaged alumni" keep desc="Only alumni who chose to appear." flush>
               <ol className="divide-y divide-cx-line">{leaders.map((x, i) => <li key={i} className="flex justify-between px-5 py-2 text-[14px] text-cx-text-2"><span>{i + 1}. {x.name}{x.batch_year ? ` (${x.batch_year})` : ""}</span><span className="tabular-nums">{x.score}</span></li>)}</ol>
             </Section>
           )}
           {memberId && (
-            <Section title="Share an achievement" desc="A promotion, award or publication. The alumni office approves it first.">
+            <Section title="Share an achievement" keep desc="A promotion, award or publication. The office approves it first.">
               <ActionForm action={submitAchievement} reset className="space-y-3">
                 <div><label htmlFor="a_title" className={labelCls}>What happened</label><input id="a_title" name="title" required maxLength={160} className={inputCls} /></div>
                 <div><label htmlFor="a_body" className={labelCls}>Details</label><textarea id="a_body" name="body" rows={3} maxLength={2000} className={inputCls} /></div>
-                <div><label htmlFor="a_proof" className={labelCls}>Link that shows it (https)</label><input id="a_proof" name="proof" type="url" className={inputCls} /></div>
+                <div><label htmlFor="a_proof" className={labelCls}>Proof link (https)</label><input id="a_proof" name="proof" type="url" className={inputCls} /></div>
                 <Submit className={btnPrimary} pending="Sending">Send for approval</Submit>
               </ActionForm>
             </Section>

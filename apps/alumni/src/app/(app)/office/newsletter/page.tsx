@@ -28,8 +28,8 @@ export default async function Newsletter({ searchParams }: { searchParams: Promi
 
   return (
     <div>
-      <PageHeader title="Newsletter" sub="Pick from what happened lately, write an introduction, publish. It appears in everyone's notifications and the archive below." />
-      <p className="mb-4 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13px] text-cx-text-2">Email sending is switched off for now. Publishing queues mail only for alumni who agreed to communications; nothing is sent until sending is turned on.{queuedCount ? ` ${queuedCount} message(s) are queued.` : ""}</p>
+      <PageHeader title="Newsletter" sub="Pick what happened lately, write an introduction, publish. It shows in everyone's notifications." />
+      <p className="mb-4 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13px] text-cx-text-2">Email is off for now. Publishing queues mail only for alumni who agreed to updates; nothing is sent until email is turned on.{queuedCount ? ` ${queuedCount} queued.` : ""}</p>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Section title={draft ? "Edit draft" : "New newsletter"}>
           <ActionForm action={saveNewsletter} className="space-y-3">
@@ -58,7 +58,7 @@ export default async function Newsletter({ searchParams }: { searchParams: Promi
                     <p className="text-[14.5px] font-semibold text-cx-text">{r.subject}</p>
                     <Status tone={r.status === "published" ? "ok" : "warn"}>{r.status}</Status>
                   </div>
-                  <p className="text-[12px] text-cx-faint">{r.published_at ? `Published ${fmtWhen(r.published_at)}` : `Draft from ${fmtWhen(r.created_at)}`} · {r.items.length} item(s)</p>
+                  <p className="text-[12px] text-cx-faint">{r.published_at ? `Published ${fmtWhen(r.published_at)}` : `Draft from ${fmtWhen(r.created_at)}`} · {r.items.length} items</p>
                   {r.intro && <p className="mt-1 text-[13px] text-cx-text-2">{r.intro}</p>}
                   {r.items.length > 0 && r.status === "published" && <ul className="mt-1 list-disc pl-5 text-[13px] text-cx-text-2">{r.items.map((i, k) => <li key={k}>{i.title}</li>)}</ul>}
                   {r.status === "draft" && (

@@ -49,7 +49,7 @@ export default async function Billing() {
         <Kpi label="Monthly estimate" value={rupees(s.estimate_paise)} sub="before tax" />
       </div>
 
-      <Section title="Plans" desc="Priced per organisation (one institution) per month as a flat plan by the number of verified alumni. Office people are free. Prices shown are provisional.">
+      <Section title="Plans" keep desc="Priced per organisation (one institution) per month as a flat plan by the number of verified alumni. Office people are free. Prices shown are provisional.">
         <div className="grid gap-3 md:grid-cols-2">
           {planList.map((p) => {
             const mine = p.code === s.plan_code;
@@ -71,7 +71,7 @@ export default async function Billing() {
         {!ctx.isOwner && <p className="mt-3 text-[12.5px] text-cx-muted">Only the account owner can change the plan.</p>}
       </Section>
 
-      <Section title="Invoices" desc="Eternity sends an invoice each month once your trial is over. Pay by bank transfer or UPI quoting the invoice number; we record the payment and your account stays active." flush>
+      <Section title="Invoices" keep desc="Eternity sends an invoice each month once your trial is over. Pay by bank transfer or UPI quoting the invoice number; we record the payment and your account stays active." flush>
         {inv.length ? (
           <Table head={[{ label: "Invoice" }, { label: "Month" }, { label: "Alumni", right: true }, { label: "Amount", right: true }, { label: "Due" }, { label: "Status" }, { label: "" }]}>
             {inv.map((i) => (

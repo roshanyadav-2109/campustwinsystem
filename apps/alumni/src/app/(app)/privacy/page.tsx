@@ -8,12 +8,12 @@ import { setConsent, requestData } from "../engage-actions";
 export const metadata = { title: "My privacy" };
 
 const PURPOSES: [string, string, string][] = [
-  ["directory", "Be listed in the alumni directory", "Other alumni can find your name, batch, programme and city. Turning this off removes you at once."],
-  ["contact_sharing", "Share my email and phone with alumni who find me", "Turning this off closes both fields at once."],
-  ["communications", "Receive newsletters and updates by email", "Email sending is switched off for now. When it is on, only people who said yes receive anything."],
-  ["donor_recognition", "Show my name on donor walls", "Turning this off removes your name from recognition lists."],
+  ["directory", "Be listed in the alumni directory", "Other alumni can find your name, batch, course and city. Off removes you at once."],
+  ["contact_sharing", "Share my email and phone with alumni who find me", "Off hides both at once."],
+  ["communications", "Receive newsletters and updates by email", "Email is off for now. When on, only people who said yes get it."],
+  ["donor_recognition", "Show my name on donor walls", "Off removes your name from donor lists."],
   ["photo_use", "Use my photos in event albums and the yearbook", ""],
-  ["leaderboard", "Appear on the engagement leaderboard", "Only shown if your institution has switched the leaderboard on."],
+  ["leaderboard", "Appear on the engagement leaderboard", "Shown only if your institution uses it."],
 ];
 
 export default async function Privacy() {
@@ -30,7 +30,7 @@ export default async function Privacy() {
   const openErase = requests.some((r) => r.kind === "erase" && r.status === "open");
   return (
     <div className="max-w-3xl space-y-4">
-      <PageHeader title="My privacy" sub="You decide what the institution and other alumni can see. Changes take effect at once." />
+      <PageHeader title="My privacy" sub="You decide who sees what. Changes apply at once." />
       {setting?.notice && <Section title="How your data is used"><p className="whitespace-pre-line text-[14px] leading-6 text-cx-text-2">{setting.notice}</p><p className="mt-2 text-[12px] text-cx-faint">Notice {setting.notice_version}{setting.breach_contact ? ` · Questions or a data problem: ${setting.breach_contact}` : ""}</p></Section>}
       <Section title="Your choices" flush>
         <ul className="divide-y divide-cx-line">
@@ -48,14 +48,14 @@ export default async function Privacy() {
           })}
         </ul>
       </Section>
-      <Section title="Your data" desc="You can take a copy, or ask the office to erase your personal details.">
-        <a href="/api/data-export?scope=me" className={btnPrimary}>Download my data (JSON)</a>
+      <Section title="Your data" keep desc="Take a copy, or ask the office to erase your details.">
+        <a href="/api/data-export?scope=me" className={btnPrimary}>Download my data</a>
         <div className="mt-5 border-t border-cx-line pt-4">
           <ActionForm action={requestData} className="space-y-2">
             <input type="hidden" name="kind" value="erase" />
             <label htmlFor="er" className={labelCls}>Ask the office to erase my personal details</label>
             <textarea id="er" name="reason" rows={2} maxLength={500} placeholder="Why (optional)" className={inputCls} />
-            <p className="text-[12.5px] text-cx-muted">Your profile, career, photo, messages and directory entry are removed. Donation records and receipts must be kept by law, so your name stays on those only. This cannot be undone.</p>
+            <p className="text-[12.5px] text-cx-muted">Your profile, career, photo, messages and directory entry are removed. Donation records and receipts stay by law, with your name. This cannot be undone.</p>
             <Submit className={btnGhost}>{openErase ? "Request already sent" : "Send erase request"}</Submit>
           </ActionForm>
         </div>

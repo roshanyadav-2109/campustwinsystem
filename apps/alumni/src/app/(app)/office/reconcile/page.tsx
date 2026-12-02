@@ -29,7 +29,7 @@ export default async function Reconcile({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader title="Reconcile payments" sub={`Last ${days} days. Test payments are listed but not counted.`}>
+      <PageHeader title="Reconcile payments" keep sub={`Last ${days} days. Test payments are listed but not counted.`}>
         {[7, 30, 90, 365].map((d) => <Link key={d} href={`/office/reconcile?days=${d}`} className={btnGhost}>{d} days</Link>)}
       </PageHeader>
       <div className={kpiStrip}>
@@ -38,7 +38,7 @@ export default async function Reconcile({ searchParams }: { searchParams: Promis
         <Kpi label="Need review" value={review.length} sub={review.length ? "see below" : "all matched"} />
       </div>
       {review.length > 0 && (
-        <Section title="Needs a person" desc="Money was taken but something did not apply, or a refund was partial. Fix it (for example record the donation by hand), then mark it resolved with a note.">
+        <Section title="Needs a person" keep desc="Money was taken but something did not apply, or a refund was partial. Fix it (for example record the donation by hand), then mark it resolved with a note.">
           <ul className="divide-y divide-cx-line">
             {review.map((r) => (
               <li key={r.public_id} className="py-3 text-[13.5px]">

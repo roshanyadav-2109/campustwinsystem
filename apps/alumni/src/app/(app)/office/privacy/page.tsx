@@ -22,7 +22,7 @@ export default async function OfficePrivacy() {
   }
   return (
     <div className="space-y-4">
-      <PageHeader title="Privacy and data" sub="Notice, retention and data requests under the data protection law. Have your counsel review the wording." />
+      <PageHeader title="Privacy and data" keep sub="Notice, retention and data requests under the data protection law. Have your counsel review the wording." />
       <Section title="Notice and retention">
         <ActionForm action={savePrivacy} className="space-y-3">
           <div><label htmlFor="notice" className={labelCls}>Privacy notice shown to alumni</label><textarea id="notice" name="notice" rows={7} maxLength={8000} defaultValue={s?.notice ?? ""} className={inputCls} placeholder="What you collect, why, who sees it, how long you keep it, and how to withdraw or complain." /></div>
@@ -35,7 +35,7 @@ export default async function OfficePrivacy() {
         </ActionForm>
         <p className="mt-3 text-[12.5px] text-cx-muted">Each night, pending or rejected records older than the retention period (with no donations) are anonymised. Notifications read more than 6 months ago and old delivery logs are cleared.</p>
       </Section>
-      <Section title="Data requests" desc="Erasure removes personal details and community content. Donation rows and receipts stay, with the donor's name, because the law requires them." flush>
+      <Section title="Data requests" keep desc="Erasure removes personal details and community content. Donation rows and receipts stay, with the donor's name, because the law requires them." flush>
         {rows.length ? (
           <ul className="divide-y divide-cx-line">
             {rows.map((r) => (
@@ -53,7 +53,7 @@ export default async function OfficePrivacy() {
           </ul>
         ) : <Empty>No requests.</Empty>}
       </Section>
-      <Section title="Export everything" desc="Whole-organisation export, one table at a time, as JSON pages of 500 rows. Every export is logged.">
+      <Section title="Export everything" keep desc="Whole-organisation export, one table at a time, as JSON pages of 500 rows. Every export is logged.">
         <div className="flex flex-wrap gap-2">
           {["member", "donation", "event", "registration", "post", "job", "chapter", "membership", "survey", "contribution", "career", "study"].map((t) => <a key={t} href={`/api/data-export?scope=org&table=${t}`} className={btnGhost}>{t}</a>)}
         </div>

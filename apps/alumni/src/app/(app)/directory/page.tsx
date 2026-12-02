@@ -58,9 +58,16 @@ export default async function Directory({ searchParams }: { searchParams: Promis
     { dim: "country", param: "country", label: "Country" }, { dim: "industry", param: "industry", label: "Industry" },
   ];
 
+  const chipRows = chips.filter((c) => fc[c.dim]?.length).map((c) => (
+    <div key={c.dim} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12.5px]">
+      <span className="w-16 text-cx-faint">{c.label}</span>
+      {fc[c.dim].slice(0, 12).map((x) => <Link key={x.k} href={keep({ [c.param]: x.k, page: null })} className="text-cx-link hover:underline">{x.k} <span className="text-cx-faint">{x.n}</span></Link>)}
+    </div>
+  ));
+
   return (
     <div>
-      <PageHeader title="Directory" sub={`${total} alumni${filtered ? " match" : ""}`}><Link href="/directory?view=map" className={btnGhost}>Map</Link></PageHeader>
+      <PageHeader title="Directory" keep sub={`${total} alumni${filtered ? " match" : ""}`}><Link href="/directory?view=map" className={btnGhost}>Map</Link></PageHeader>
       <form className="mb-3 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <label htmlFor="q" className="sr-only">Name, company or course</label>
         <input id="q" name="q" defaultValue={f.q} placeholder="Name, company or course" type="search" enterKeyHint="search" className={`${inputBase} col-span-2 w-full sm:w-60`} />
@@ -76,14 +83,13 @@ export default async function Directory({ searchParams }: { searchParams: Promis
         {filtered && <Link href="/directory" className="text-[13px] text-cx-muted hover:underline">Clear</Link>}
       </form>
       {chips.some((c) => fc[c.dim]?.length) && (
-        <div className="mb-3 space-y-1.5">
-          {chips.filter((c) => fc[c.dim]?.length).map((c) => (
-            <div key={c.dim} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12.5px]">
-              <span className="w-16 text-cx-faint">{c.label}</span>
-              {fc[c.dim].slice(0, 12).map((x) => <Link key={x.k} href={keep({ [c.param]: x.k, page: null })} className="text-cx-link hover:underline">{x.k} <span className="text-cx-faint">{x.n}</span></Link>)}
-            </div>
-          ))}
-        </div>
+        <>
+          <div className="mb-3 hidden space-y-1.5 sm:block">{chipRows}</div>
+          <details className="mb-3 sm:hidden">
+            <summary className="cursor-pointer text-[13px] font-medium text-cx-link">More filters</summary>
+            <div className="mt-2 space-y-1.5">{chipRows}</div>
+          </details>
+        </>
       )}
       <Section flush>
         {list.length ? (
@@ -98,7 +104,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
                   <Link href={`/directory/${m.id}`} className={linkCls}>{m.full_name}</Link>
                   <span className="text-cx-muted">{m.batch_year ? `, batch of ${m.batch_year}` : ""}{m.programme ? `, ${m.programme}` : ""}</span>
                   {(m.headline || m.job_title || m.company) && <div className="truncate text-cx-text-2">{m.headline ?? [m.job_title, m.company].filter(Boolean).join(", ")}</div>}
-                  <div className="text-[12.5px] text-cx-muted">{[m.city, m.country && m.country !== "India" ? m.country : null, m.industry].filter(Boolean).join(", ")}</div>
+                  <div className="text-[12.5px] text-cx-muted"><span className="sm:hidden">{m.city}</span><span className="hidden sm:inline">{[m.city, m.country && m.country !== "India" ? m.country : null, m.industry].filter(Boolean).join(", ")}</span></div>
                 </div>
               </li>
             ))}

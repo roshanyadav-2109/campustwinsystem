@@ -48,12 +48,12 @@ export default async function EventPage({ params, searchParams }: { params: Prom
 
   return (
     <div>
-      <PageHeader title={e.title} sub={<>{fmtWhen(e.starts_at)}{e.venue ? `, ${e.venue}` : ""} · {KIND_LABEL[e.kind] ?? e.kind}</>}>
+      <PageHeader title={e.title} keep sub={<>{fmtWhen(e.starts_at)}{e.venue ? `, ${e.venue}` : ""}<span className="hidden sm:inline"> · {KIND_LABEL[e.kind] ?? e.kind}</span></>}>
         <a href={`/api/ics/${e.slug}`} className={btnGhost}>Add to calendar</a>
         {canManage && <Link href={`/office/events/${id}`} className={btnPrimary}>Manage</Link>}
       </PageHeader>
-      {pay === "paid" && <p className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">Thank you. Your payment is being confirmed; this page updates in a moment.</p>}
-      {pay === "failed" && <p className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-bad">The payment did not go through. You can try again below.</p>}
+      {pay === "paid" && <p className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">Confirming your payment. This page updates soon.</p>}
+      {pay === "failed" && <p className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-bad">Payment failed. Try again below.</p>}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <Section>
@@ -66,12 +66,12 @@ export default async function EventPage({ params, searchParams }: { params: Prom
             <Section title="Organising committee"><ul className="grid gap-1 text-[14px] sm:grid-cols-2">{committee.map((c) => <li key={c.member_id}><span className="text-cx-text">{c.full_name}</span> <span className="text-cx-muted">{c.batch_year ? `(${c.batch_year}) ` : ""}{c.role}</span></li>)}</ul></Section>
           )}
           {(people.length > 0 || e.kind === "reunion") && (
-            <Section title="Who is coming" desc={people[0] ? `${people[0].confirmed_total} alumni confirmed. Names shown are of alumni who allow it.` : "Be the first to register."}>
+            <Section title="Who is coming" keep={!!people[0]} desc={people[0] ? `${people[0].confirmed_total} confirmed. Only alumni who allow it are named.` : "Be the first to register."}>
               {people.length ? <ul className="grid gap-1 text-[14px] sm:grid-cols-2 lg:grid-cols-3">{people.map((p) => <li key={p.member_id} className="text-cx-text-2">{p.full_name}{p.batch_year ? <span className="text-cx-muted"> ({p.batch_year})</span> : null}</li>)}</ul> : <Empty>Nobody yet.</Empty>}
             </Section>
           )}
           {(mine?.status === "confirmed" || canManage || photos.length > 0) && (
-            <Section title="Photos" desc="Added by people who came. New photos are shown after the organisers approve them." right={mine?.status === "confirmed" || canManage ? <AlbumUpload scope="event" id={id} save={saveEventPhoto} extra={String(id)} /> : undefined}>
+            <Section title="Photos" desc="Photos show after the organisers approve them." right={mine?.status === "confirmed" || canManage ? <AlbumUpload scope="event" id={id} save={saveEventPhoto} extra={String(id)} /> : undefined}>
               {photos.length ? (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {photos.map((p) => (
@@ -96,7 +96,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
               {mine.status === "confirmed" && (
                 <div className="mb-3">
                   <div className="inline-block rounded-md border border-cx-line bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg(mine.qr_token, 168).svg }} />
-                  <p className="mt-1 text-[12.5px] text-cx-muted">Show this code at the entrance.{mine.checked_in_at ? " You have been checked in." : ""}</p>
+                  <p className="mt-1 text-[12.5px] text-cx-muted">Show this code at the door.{mine.checked_in_at ? " You are checked in." : ""}</p>
                 </div>
               )}
               {mine.status === "pending_payment" && (
@@ -106,7 +106,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
                   <Submit className={btnPrimary} pending="Opening payment">Pay now</Submit>
                 </ActionForm>
               )}
-              {mine.status === "waitlisted" && <p className="mb-3 text-[13.5px] text-cx-text-2">We will tell you if a seat frees up{mine.amount_due > 0 ? `; you will then have a day to pay ${inr(mine.amount_due)}` : ""}.</p>}
+              {mine.status === "waitlisted" && <p className="mb-3 text-[13.5px] text-cx-text-2">If a seat frees up we will tell you{mine.amount_due > 0 ? `. You will have a day to pay ${inr(mine.amount_due)}` : ""}.</p>}
               {!over && (
                 <ActionForm action={cancelRegistration}><input type="hidden" name="registration_id" value={mine.id} /><Submit className={btnDanger} pending="Cancelling">Cancel registration</Submit></ActionForm>
               )}
@@ -129,18 +129,18 @@ export default async function EventPage({ params, searchParams }: { params: Prom
                         );
                       })}
                     </div>
-                    {tickets.some((t) => Number(t.price) > 0) && !paidOk && <p className="mt-1 text-[12.5px] text-cx-muted">Paid tickets are not switched on yet.</p>}
+                    {tickets.some((t) => Number(t.price) > 0) && !paidOk && <p className="mt-1 text-[12.5px] text-cx-muted">Paid tickets are not available yet.</p>}
                   </div>
                 )}
-                {e.max_guests > 0 && <div><label className={labelCls} htmlFor="guests">Guests you are bringing (up to {e.max_guests})</label><input id="guests" name="guests" type="number" min={0} max={e.max_guests} defaultValue={0} className={inputCls} /></div>}
+                {e.max_guests > 0 && <div><label className={labelCls} htmlFor="guests">Guests (up to {e.max_guests})</label><input id="guests" name="guests" type="number" min={0} max={e.max_guests} defaultValue={0} className={inputCls} /></div>}
                 <Submit className={`${btnPrimary} w-full sm:w-auto`} pending="Registering">{left === 0 && e.waitlist ? "Join the waiting list" : "Register"}</Submit>
                 {left === 0 && !e.waitlist && <p className="text-[13px] text-cx-bad">This event is full.</p>}
               </ActionForm>
             </Section>
           ) : (
-            <Section title="Registration"><p className="text-[14px] text-cx-text-2">{!memberId && isOffice ? "Alumni register from their own login." : e.status === "cancelled" ? "This event was cancelled." : over ? "This event has taken place." : !memberId ? "Registration opens once your alumni record is verified." : "Registration is closed."}</p></Section>
+            <Section title="Registration"><p className="text-[14px] text-cx-text-2">{!memberId && isOffice ? "Alumni register from their own login." : e.status === "cancelled" ? "This event was cancelled." : over ? "This event has taken place." : !memberId ? "Registration opens once the office verifies you." : "Registration is closed."}</p></Section>
           )}
-          {canManage && <p className="text-[12.5px] text-cx-muted">Link to share with non-alumni (if this event has a public page): <span className="font-mono">/e/{e.slug}</span></p>}
+          {canManage && <p className="hidden text-[12.5px] text-cx-muted sm:block">Public link: <span className="font-mono">/e/{e.slug}</span></p>}
         </div>
       </div>
     </div>

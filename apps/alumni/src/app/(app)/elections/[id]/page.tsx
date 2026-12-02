@@ -26,14 +26,14 @@ export default async function Election({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="max-w-3xl space-y-4">
-      <PageHeader title={e.title} sub={<><Status tone={e.phase === "voting" || e.phase === "nominations" ? "ok" : "off"}>{e.phase}</Status> · <Link href="/elections" className={linkCls}>All elections</Link></>}>
+      <PageHeader title={e.title} keep sub={<><Status tone={e.phase === "voting" || e.phase === "nominations" ? "ok" : "off"}>{e.phase}</Status> · <Link href="/elections" className={linkCls}>All elections</Link></>}>
         {e.can_manage && <Link href={`/office/elections/${e.id}`} className={btnGhost}>Manage</Link>}
       </PageHeader>
       {e.description && <p className="whitespace-pre-line text-[14px] leading-6 text-cx-text-2">{e.description}</p>}
       <p className="text-[13px] text-cx-muted">Nominations {fmtWhen(e.nom_opens)} to {fmtWhen(e.nom_closes)}. Voting {fmtWhen(e.vote_opens)} to {fmtWhen(e.vote_closes)}. Who may vote: {e.electorate === "paid_members" ? "paid association members" : "all verified alumni"}{e.body === "chapter" ? " of the chapter" : ""}.</p>
 
       {e.phase === "voting" && e.eligible && !e.voted && (
-        <Section title="Cast your vote" desc="Answer every post, or choose Abstain. Your vote cannot be changed, and it is stored apart from your name so nobody can link them.">
+        <Section title="Cast your vote" keep desc="Answer every post, or choose Abstain. Your vote cannot be changed, and it is stored apart from your name so nobody can link them.">
           <ActionForm action={castVote} className="space-y-5">
             <input type="hidden" name="id" value={e.id} />
             {posts.map((p) => {

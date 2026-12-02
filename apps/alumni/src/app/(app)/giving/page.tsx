@@ -43,9 +43,9 @@ export default async function Giving({ searchParams }: { searchParams: Promise<{
         <Link href="/giving/membership" className={btnGhost}>Association membership</Link>
         {ctx.isFinance && <Link href="/office/donations" className={btnPrimary}>Donations</Link>}
       </PageHeader>
-      {sp.pay === "paid" && <p role="status" className="mb-4 rounded-lg border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-text">Thank you. Your payment was received; your receipt is listed below.</p>}
-      {sp.pay === "pending" && <p role="status" className="mb-4 rounded-lg border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-text-2">Your payment is being confirmed. It will appear below shortly.</p>}
-      {sp.pay === "failed" && <p role="alert" className="mb-4 rounded-lg border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-bad">The payment did not go through and nothing was taken.</p>}
+      {sp.pay === "paid" && <p role="status" className="mb-4 rounded-lg border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-text">Payment received. Your receipt is below.</p>}
+      {sp.pay === "pending" && <p role="status" className="mb-4 rounded-lg border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-text-2">Confirming your payment. It will show below soon.</p>}
+      {sp.pay === "failed" && <p role="alert" className="mb-4 rounded-lg border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-bad">Payment failed. Nothing was taken. Try again.</p>}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
           <Section flush title="Campaigns">
@@ -64,14 +64,14 @@ export default async function Giving({ searchParams }: { searchParams: Promise<{
                         </div>
                       </details>
                     )}
-                    {c.is_public && c.slug && <p className="mt-2 text-[12.5px] text-cx-muted">Public page: <Link href={`/give/${c.slug}`} className={linkCls}>/give/{c.slug}</Link></p>}
+                    {c.is_public && c.slug && <p className="mt-2 hidden text-[12.5px] text-cx-muted sm:block">Public page: <Link href={`/give/${c.slug}`} className={linkCls}>/give/{c.slug}</Link></p>}
                   </li>
                 ))}
               </ul>
             ) : <Empty>No campaigns are open right now.</Empty>}
-            {!gw.on && campaigns.length > 0 && <p className="border-t border-cx-line px-5 py-3 text-[13px] text-cx-muted">Online giving is not switched on yet. Contact the alumni office to give by cheque, bank transfer or UPI.</p>}
+            {!gw.on && campaigns.length > 0 && <p className="border-t border-cx-line px-5 py-3 text-[13px] text-cx-muted">Online giving is off. Ask the office to give by cheque, bank transfer or UPI.</p>}
           </Section>
-          {closed.length > 0 && <p className="text-[12.5px] text-cx-muted">{closed.length} closed {closed.length === 1 ? "campaign" : "campaigns"}.</p>}
+          {closed.length > 0 && <p className="hidden text-[12.5px] text-cx-muted sm:block">{closed.length} closed {closed.length === 1 ? "campaign" : "campaigns"}.</p>}
 
           {memberId && (
             <Section title="My pledges" desc="A promise to give over time. You get a reminder here when an instalment is due.">
@@ -90,7 +90,7 @@ export default async function Giving({ searchParams }: { searchParams: Promise<{
                         {p.status === "active" && next && (
                           <details className="mt-1.5 rounded-lg border border-cx-line">
                             <summary className="cursor-pointer px-3 py-1.5 text-[13px] text-cx-text-2">Next: {inr(next.amount)} due {fmtDate(next.due_on)}{next.due_on < today ? " (overdue)" : ""}. Pay now</summary>
-                            {gw.on ? <div className="p-3"><GiveForm action={donateSignedIn} defaults={{ email: ctx.email ?? "" }} c={{ id: p.campaign_id, suggested: [], min: 1, tax80g: true, foreignOk: true, teams: [], instalmentId: next.id, instalmentAmount: Number(next.amount) }} /></div> : <p className="p-3 text-[13px] text-cx-muted">Online payment is not switched on. Pay the office and it will be recorded against your pledge.</p>}
+                            {gw.on ? <div className="p-3"><GiveForm action={donateSignedIn} defaults={{ email: ctx.email ?? "" }} c={{ id: p.campaign_id, suggested: [], min: 1, tax80g: true, foreignOk: true, teams: [], instalmentId: next.id, instalmentAmount: Number(next.amount) }} /></div> : <p className="p-3 text-[13px] text-cx-muted">Online payment is off. Pay the office; they will record it.</p>}
                           </details>
                         )}
                       </li>
@@ -103,7 +103,7 @@ export default async function Giving({ searchParams }: { searchParams: Promise<{
                   <div className="sm:col-span-2"><label htmlFor="pc" className={labelCls}>Campaign</label><select id="pc" name="campaign_id" required className={inputCls}>{campaigns.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select></div>
                   <div><label htmlFor="pt" className={labelCls}>Total (₹)</label><input id="pt" name="total" required inputMode="decimal" className={`${inputCls} text-right tabular-nums`} /></div>
                   <div><label htmlFor="pf" className={labelCls}>How often</label><select id="pf" name="frequency" defaultValue="monthly" className={inputCls}>{Object.entries(FREQ_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-                  <div><label htmlFor="pi" className={labelCls}>Number of instalments</label><input id="pi" name="instalments" type="number" min={1} max={60} defaultValue={12} className={inputCls} /></div>
+                  <div><label htmlFor="pi" className={labelCls}>Instalments</label><input id="pi" name="instalments" type="number" min={1} max={60} defaultValue={12} className={inputCls} /></div>
                   <div><label htmlFor="pd" className={labelCls}>First due on</label><input id="pd" name="first_due" type="date" required min={today} className={inputCls} /></div>
                   <div className="sm:col-span-2"><Submit className={btnPrimary} pending="Saving">Make a pledge</Submit></div>
                 </ActionForm>
@@ -122,7 +122,7 @@ export default async function Giving({ searchParams }: { searchParams: Promise<{
                 </li>
               ))}
             </ul>
-          ) : <Empty>{memberId ? "You have not given yet." : "Your gifts will appear here."}</Empty>}
+          ) : <Empty>{memberId ? "No gifts yet." : "Your gifts will appear here."}</Empty>}
         </Section>
       </div>
     </div>

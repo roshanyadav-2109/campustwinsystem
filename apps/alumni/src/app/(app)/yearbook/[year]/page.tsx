@@ -43,8 +43,8 @@ export default async function YearbookPage({ params }: { params: Promise<{ year:
   );
   return (
     <div className="space-y-4">
-      <PageHeader title={`Batch of ${year}`} sub="Yearbook"><Link href="/yearbook" className={btnGhost}>All yearbooks</Link></PageHeader>
-      {waiting.length > 0 && <Section title="Waiting for approval" desc="Only you and the other organisers of this batch see these." flush><ul className="divide-y divide-cx-line">{waiting.map((e) => <Entry key={e.id} e={e} admin />)}</ul></Section>}
+      <PageHeader title={`Batch of ${year}`} keep sub="Yearbook"><Link href="/yearbook" className={btnGhost}>All yearbooks</Link></PageHeader>
+      {waiting.length > 0 && <Section title="Waiting for approval" keep desc="Only you and the other organisers of this batch see these." flush><ul className="divide-y divide-cx-line">{waiting.map((e) => <Entry key={e.id} e={e} admin />)}</ul></Section>}
       <Section title="Entries" right={canWrite ? <AlbumUpload scope="yearbook" id={year} save={saveYearbookPhoto} extra={String(year)} label="Add a photo" /> : undefined} flush>
         {entries.length ? <ul className="divide-y divide-cx-line">{entries.map((e) => <Entry key={e.id} e={e} />)}</ul> : <Empty>Nothing here yet. Be the first to write.</Empty>}
         {canWrite && (

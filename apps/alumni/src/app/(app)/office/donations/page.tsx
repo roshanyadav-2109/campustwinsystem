@@ -38,7 +38,7 @@ export default async function Donations({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader title="Donations" sub={`Financial year ${fyLabel(fy)}. Test payments are marked and never counted.`}>
+      <PageHeader title="Donations" keep sub={`FY ${fyLabel(fy)}. Test payments are not counted.`}>
         <Link href={`/office/donations?fy=${fy - 1}`} className={btnGhost}>{fyLabel(fy - 1)}</Link>
         {fy < currentFy() && <Link href={`/office/donations?fy=${fy + 1}`} className={btnGhost}>{fyLabel(fy + 1)}</Link>}
         {isFinance && <a href={exp("statement")} className={btnGhost}>80G statement (CSV)</a>}
@@ -74,10 +74,10 @@ export default async function Donations({ searchParams }: { searchParams: Promis
             {!(campaigns ?? []).length ? <p className="text-[14px] text-cx-text-2">Add a campaign first, under <Link href="/office/campaigns" className={linkCls}>Campaigns</Link>.</p> : (
               <>
               <div className="mb-3">
-                <label htmlFor="donor_pick" className={labelCls}>{member.data ? "Donor is the alumnus" : "Donor is an alumnus? Find them (optional)"}</label>
+                <label htmlFor="donor_pick" className={labelCls}>{member.data ? "Donor is the alumnus" : "Find the alumnus (optional)"}</label>
                 {member.data ? (
                   <p className="text-[14px] text-cx-text">{(member.data as { full_name: string }).full_name} <Link href={`/office/donations?fy=${fy}`} className="ml-2 text-[13px] text-cx-link hover:underline">Someone else</Link></p>
-                ) : <PersonPick id="donor_pick" go={`/office/donations?fy=${fy}&member={id}`} placeholder="Type a name to fill the donor's details" />}
+                ) : <PersonPick id="donor_pick" go={`/office/donations?fy=${fy}&member={id}`} placeholder="Type a name" />}
               </div>
               <ActionForm action={recordDonationAction} reset className="space-y-3">
                 {member.data && <input type="hidden" name="member_id" value={(member.data as { id: number }).id} />}
@@ -92,7 +92,7 @@ export default async function Donations({ searchParams }: { searchParams: Promis
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div><label htmlFor="mode" className={labelCls}>Paid by</label><select id="mode" name="mode" defaultValue="upi" className={inputCls}>{Object.entries(MODE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-                  <div><label htmlFor="reference" className={labelCls}>Cheque or UPI reference</label><input id="reference" name="reference" maxLength={80} className={inputCls} /></div>
+                  <div><label htmlFor="reference" className={labelCls}>Reference</label><input id="reference" name="reference" maxLength={80} className={inputCls} /></div>
                 </div>
                 <div>
                   <label htmlFor="donor_citizenship" className={labelCls}>Donor is</label>
@@ -103,7 +103,7 @@ export default async function Donations({ searchParams }: { searchParams: Promis
                 <div><label htmlFor="donor_address" className={labelCls}>Donor&apos;s address</label><textarea id="donor_address" name="donor_address" rows={2} maxLength={500} className={inputCls} /></div>
                 {insts.length > 0 && <div><label htmlFor="instalment_id" className={labelCls}>Settles a pledge instalment</label><select id="instalment_id" name="instalment_id" defaultValue="" className={inputCls}><option value="">None</option>{insts.map((i) => <option key={i.id} value={i.id}>Instalment {i.n}, due {fmtDate(i.due_on)}, {inr(i.amount)}</option>)}</select></div>}
                 {(teams ?? []).length > 0 && <div><label htmlFor="team_id" className={labelCls}>Fundraising team</label><select id="team_id" name="team_id" defaultValue="" className={inputCls}><option value="">None</option>{(teams as { id: number; label: string }[]).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select></div>}
-                <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="anonymous" className="h-4 w-4 accent-cx-text" /> Donor wants to stay anonymous</label>
+                <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="anonymous" className="h-4 w-4 accent-cx-text" /> Donor wants to be anonymous</label>
                 <Submit className={btnPrimary} pending="Recording">Record donation</Submit>
                 <p className="text-[12px] leading-5 text-cx-faint">The database issues the 80G receipt number only when the law allows: the campaign is 80G-eligible, the receipt issuer&apos;s 80G details are confirmed by the owner and valid, the donor is Indian or an NRI with a PAN, and it is not cash above ₹2,000. Foreign donors are refused unless the issuer has an FCRA registration.</p>
               </ActionForm>

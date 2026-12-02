@@ -16,7 +16,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   return (
     <>
-      <PageHeader title="Request" sub={<Link href="/requests" className="text-cx-link hover:underline">Back to requests</Link>} />
+      <PageHeader title="Request" keep sub={<Link href="/requests" className="text-cx-link hover:underline">Back to requests</Link>} />
       <RequestView t={data as ReqTicket} reply={replyRequest} idem={crypto.randomUUID()} />
     </>
   );

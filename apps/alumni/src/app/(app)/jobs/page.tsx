@@ -30,7 +30,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         {(memberId || isOffice) && <Link href="/jobs/new" className={btnPrimary}>Post a job</Link>}
       </PageHeader>
       <form className="flex flex-wrap gap-2" action="/jobs">
-        <input name="q" defaultValue={sp.q ?? ""} placeholder="Search title, company, place" className={`${inputBase} w-64`} />
+        <input name="q" defaultValue={sp.q ?? ""} placeholder="Search jobs" className={`${inputBase} w-full sm:w-64`} />
         <select name="type" defaultValue={sp.type ?? ""} className={inputBase}><option value="">All types</option>{Object.entries(TYPE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <select name="remote" defaultValue={sp.remote ?? ""} className={inputBase}><option value="">Any place</option>{Object.entries(REMOTE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         {view !== "all" && <input type="hidden" name="view" value={view} />}
@@ -45,7 +45,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                   <div className="min-w-0">
                     <h3 className="text-[15.5px] font-semibold text-cx-text">{j.title}</h3>
                     <p className="text-[13.5px] text-cx-text-2">{j.company}{j.location ? ` · ${j.location}` : ""} · {REMOTE[j.remote] ?? j.remote} · {TYPE_LABEL[j.job_type] ?? j.job_type}{j.industry ? ` · ${j.industry}` : ""}{j.experience ? ` · ${j.experience}` : ""}</p>
-                    <p className="mt-0.5 text-[12.5px] text-cx-muted">{j.poster ? `Shared by ${j.poster}${j.poster_batch ? ` (${j.poster_batch})` : ""}` : "Shared by the alumni office"}{j.closes_on ? ` · apply by ${fmtDate(j.closes_on)}` : ""}</p>
+                    <p className="mt-0.5 text-[12.5px] text-cx-muted">{j.poster ? `${j.poster}${j.poster_batch ? ` (${j.poster_batch})` : ""}` : "Alumni office"}{j.closes_on ? ` · apply by ${fmtDate(j.closes_on)}` : ""}</p>
                   </div>
                   <div className="flex items-center gap-3 text-[13px]">
                     {j.moderation === "pending" && <Status tone="warn">Waiting for approval</Status>}
@@ -64,7 +64,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                         <summary className={`${btnGhost} cursor-pointer list-none`}>Ask for a referral</summary>
                         <ActionForm action={askReferral} className="mt-2 space-y-2">
                           <input type="hidden" name="job_id" value={j.id} />
-                          <textarea name="message" required rows={3} maxLength={1000} placeholder="A short note about you and why you are a fit" className={inputCls} />
+                          <textarea name="message" required rows={3} maxLength={1000} placeholder="Why you are a fit" className={inputCls} />
                           <p className="text-[12.5px] text-cx-muted">The poster decides. Nothing is promised about hiring.</p>
                           <Submit className={btnPrimary} pending="Sending">Send request</Submit>
                         </ActionForm>
@@ -75,7 +75,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
               </li>
             ))}
           </ul>
-        ) : <Empty>{view === "saved" ? "No saved jobs." : view === "mine" ? "You have not posted anything." : sp.q ? "No jobs match your search." : "No jobs yet."}</Empty>}
+        ) : <Empty>{view === "saved" ? "No saved jobs." : view === "mine" ? "No posts yet." : sp.q ? "No jobs match." : "No jobs yet."}</Empty>}
       </Section>
       {total > 30 && (
         <div className="flex gap-2">

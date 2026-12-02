@@ -12,7 +12,7 @@ export default async function YearbookList() {
   const rows = (data ?? []) as Y[];
   return (
     <div>
-      <PageHeader title="Yearbook" sub="Messages, memories and photos from each batch. Only the batch and the alumni office can read it." />
+      <PageHeader title="Yearbook" keep sub="Messages, memories and photos from each batch. Only the batch and the alumni office can read it." />
       <Section flush>
         {rows.length ? <ul className="divide-y divide-cx-line">{rows.map((y) => (
           <li key={y.batch_year} className="flex items-center justify-between gap-3 px-5 py-3.5">

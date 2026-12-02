@@ -34,7 +34,7 @@ export function LinkedProducts({ panel, setLink, attach }: { panel: LinkPanel; s
         <p className="mt-1 text-[13px] text-cx-muted">Products: {(panel.products ?? []).map((p) => PRODUCT_NAME[p] ?? p).join(", ") || "none"}</p>
       </Section>
 
-      <Section flush title="Links" desc="Switching a link off stops new data flowing at once. Nothing already copied is removed, and each product keeps working.">
+      <Section flush title="Links" keep desc="Switching a link off stops new data flowing at once. Nothing already copied is removed, and each product keeps working.">
         {links.length === 0 ? (
           <Empty>No product links are available yet. They appear here as they are released.</Empty>
         ) : (

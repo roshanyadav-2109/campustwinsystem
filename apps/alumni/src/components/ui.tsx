@@ -25,12 +25,13 @@ export function Status({ tone, children }: { tone: "ok" | "warn" | "bad" | "off"
   return <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-cx-text-2"><Dot tone={tone} />{children}</span>;
 }
 
-export function PageHeader({ title, sub, children }: { title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
+// `sub` is a side note: phones hide it unless `keep` is set (use keep for what the page is about, a count, a date, or privacy wording).
+export function PageHeader({ title, sub, keep, children }: { title: string; sub?: React.ReactNode; keep?: boolean; children?: React.ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <h1 className="truncate text-[22px] font-semibold leading-8 text-cx-text">{title}</h1>
-        {sub && <p className="mt-0.5 text-[13px] text-cx-muted">{sub}</p>}
+        {sub && <p className={`mt-0.5 text-[13px] text-cx-muted${keep ? "" : " hidden sm:block"}`}>{sub}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
@@ -38,14 +39,15 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: Reac
 }
 
 // `sticky`: lets a save bar inside stick to the bottom of the screen (an overflow-hidden card would hold it in place).
-export function Section({ title, desc, right, children, flush, sticky }: { title?: string; desc?: string; right?: React.ReactNode; children: React.ReactNode; flush?: boolean; sticky?: boolean }) {
+// `desc` is a side note: phones hide it unless `keep` is set (consent, privacy, money and cannot-undo wording always keep).
+export function Section({ title, desc, keep, right, children, flush, sticky }: { title?: string; desc?: string; keep?: boolean; right?: React.ReactNode; children: React.ReactNode; flush?: boolean; sticky?: boolean }) {
   return (
     <section className={`${sticky ? "" : "overflow-hidden "}rounded-[10px] border border-cx-line bg-cx-card`}>
       {title && (
         <div className="flex items-center justify-between gap-4 border-b border-cx-line px-5 py-3.5">
           <div className="min-w-0">
             <h2 className="text-[16px] font-semibold leading-6 text-cx-text">{title}</h2>
-            {desc && <p className="mt-0.5 text-[13px] text-cx-muted">{desc}</p>}
+            {desc && <p className={`mt-0.5 text-[13px] text-cx-muted${keep ? "" : " hidden sm:block"}`}>{desc}</p>}
           </div>
           {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
         </div>
@@ -56,7 +58,7 @@ export function Section({ title, desc, right, children, flush, sticky }: { title
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="px-5 py-10 text-center text-[13.5px] text-cx-muted">{children}</p>;
+  return <p className="px-5 py-6 text-center text-[13.5px] sm:py-10 text-cx-muted">{children}</p>;
 }
 
 export function Kpi({ label, value, sub }: { label: string; value: string | number; sub?: string }) {

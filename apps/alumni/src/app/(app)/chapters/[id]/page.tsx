@@ -89,7 +89,7 @@ export default async function ChapterPage({ params, searchParams }: { params: Pr
                     </span></li>))}</ul>
               </Section>
             )}
-            <Section title="Members" desc={people[0] ? `${people[0].total} in the group${isAdmin ? "" : "; names shown are of alumni who allow it"}` : undefined} flush>
+            <Section title="Members" keep desc={people[0] ? `${people[0].total} in the group${isAdmin ? "" : "; names shown are of alumni who allow it"}` : undefined} flush>
               {people.length ? (
                 <Table head={isAdmin ? [{ label: "Name" }, { label: "" }] : [{ label: "Name" }]}>
                   {people.map((p) => (

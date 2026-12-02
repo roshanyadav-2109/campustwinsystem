@@ -30,11 +30,11 @@ export default async function PairPage({ params }: { params: Promise<{ id: strin
   const active = pair.status === "active";
   return (
     <div className="space-y-4">
-      <PageHeader title={`${pair.other_name}${pair.other_batch ? ` (${pair.other_batch})` : ""}`} sub={<>You are the {pair.i_am} · <Status tone={active ? "ok" : "off"}>{PAIR_LABEL[pair.status] ?? pair.status}</Status></>}>
+      <PageHeader title={`${pair.other_name}${pair.other_batch ? ` (${pair.other_batch})` : ""}`} keep sub={<>You are the {pair.i_am} · <Status tone={active ? "ok" : "off"}>{PAIR_LABEL[pair.status] ?? pair.status}</Status></>}>
         <Link href="/mentoring" className={btnGhost}>Back</Link>
       </PageHeader>
       {pair.goals && <Section title="Goals"><p className="whitespace-pre-line text-[14.5px] text-cx-text-2">{pair.goals}</p></Section>}
-      <Section title="Sessions" desc="Notes are private to you. The other person and the alumni office cannot read them." flush>
+      <Section title="Sessions" keep desc="Notes are private to you. The other person and the alumni office cannot read them." flush>
         {sessions.length ? <ul className="divide-y divide-cx-line">{sessions.map((s) => (
           <li key={s.id} className="px-5 py-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -61,7 +61,7 @@ export default async function PairPage({ params }: { params: Promise<{ id: strin
         )}
       </Section>
       {active && (
-        <Section title="End this pairing" desc="Your feedback is optional and goes to the alumni office only.">
+        <Section title="End this pairing" keep desc="Your feedback is optional and goes to the alumni office only.">
           <ActionForm action={endPair} className="grid gap-3 sm:grid-cols-3">
             <input type="hidden" name="id" value={id} />
             <div><label className={labelCls} htmlFor="rating">Rating (1 to 5)</label><input id="rating" name="rating" type="number" min={1} max={5} className={inputCls} /></div>

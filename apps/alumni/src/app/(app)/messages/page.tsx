@@ -14,7 +14,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
   const { db, org, memberId } = await requireSetUp();
   const { q } = await searchParams;
   const l = loose(db);
-  if (!memberId) return <div><PageHeader title="Messages" /><Section><Empty>Messages are between verified alumni. The alumni office does not read private conversations.</Empty></Section></div>;
+  if (!memberId) return <div><PageHeader title="Messages" /><Section><Empty>Messages are for verified alumni. The office does not read private chats.</Empty></Section></div>;
   const term = (q ?? "").trim().slice(0, 60);
   const [{ data: threads }, { data: on }, { data: blocked }, { data: chapters }, found] = await Promise.all([
     l.rpc("chat_threads", { p_org: org.id }), l.rpc("chat_pref_get", { p_org: org.id }), l.rpc("chat_blocked", { p_org: org.id }),
@@ -27,7 +27,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <PageHeader title="Messages" sub="Between verified alumni only. The alumni office cannot read your conversations unless someone reports a message." />
+      <PageHeader title="Messages" keep sub="Only verified alumni. The office cannot read chats unless one is reported." />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Section title="Conversations" flush>
           {list.length ? (
@@ -42,7 +42,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
                 </li>
               ))}
             </ul>
-          ) : <Empty>No conversations yet. Find someone on the right.</Empty>}
+          ) : <Empty>No conversations yet.</Empty>}
         </Section>
         <div className="space-y-4">
           <Section title="Find an alumnus">
@@ -65,7 +65,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
           )}
           <Section title="Your choices">
             <ActionForm action={setMessagesOn} className="space-y-2">
-              <label className="flex items-center gap-2 text-[13.5px]"><input type="checkbox" name="on" defaultChecked={on !== false} /> Let other alumni start a conversation with me</label>
+              <label className="flex items-center gap-2 text-[13.5px]"><input type="checkbox" name="on" defaultChecked={on !== false} /> Let alumni message me</label>
               <Submit className={btnPrimary}>Save</Submit>
             </ActionForm>
             {((blocked ?? []) as { id: number; name: string }[]).length > 0 && (

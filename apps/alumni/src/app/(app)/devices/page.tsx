@@ -13,7 +13,7 @@ export default async function Devices() {
   const others = list.filter((d) => !d.this && d.signed_in > 0).length;
   return (
     <div className="max-w-[860px] space-y-4">
-      <PageHeader title="My devices" sub="The computers this login has been used from. If you do not recognise one, sign it out.">
+      <PageHeader title="My devices" keep sub="The computers this login has been used from. If you do not recognise one, sign it out.">
         {others > 0 && <ActionForm action={signOutOthers}><Submit className={btnGhost} pending="Signing out">Sign out all other computers</Submit></ActionForm>}
       </PageHeader>
       <Section flush>

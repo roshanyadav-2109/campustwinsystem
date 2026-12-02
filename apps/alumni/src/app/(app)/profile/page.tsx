@@ -33,27 +33,27 @@ export default async function Profile() {
 
   return (
     <div>
-      <PageHeader title={m.full_name} sub={[m.batch_year && `Batch of ${m.batch_year}`, m.email].filter(Boolean).join(", ")}>
+      <PageHeader title={m.full_name} keep sub={[m.batch_year && `Batch of ${m.batch_year}`, m.email].filter(Boolean).join(", ")}>
         <Link href="/card" className={btnGhost}>My ID card</Link>
       </PageHeader>
 
       {stale && (
         <div className="mb-4 rounded-[10px] border border-cx-line bg-cx-card px-5 py-3.5">
           <p className="text-[14px] text-cx-text">{m.company ? <>Are you still at <b className="font-semibold">{m.company}</b>{m.city ? ` in ${m.city}` : ""}?</> : "Is the rest of your profile still right?"}</p>
-          <p className="mt-0.5 text-[12.5px] text-cx-muted">A yearly check keeps the alumni directory useful. Update below, or confirm nothing has changed.</p>
+          <p className="mt-0.5 text-[12.5px] text-cx-muted">Update below, or confirm nothing changed.</p>
           <ActionForm action={confirmProfile} className="mt-2"><Submit className={btnGhost} pending="Saving">Yes, it is current</Submit></ActionForm>
         </div>
       )}
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
-          <Section sticky title="About you" desc="Your batch, roll number and email are kept by the alumni office; ask them to correct these.">
+          <Section sticky title="About you" keep desc="To change batch, roll number or email, ask the office.">
             <ActionForm action={saveProfile} className="space-y-4">
               <ProfileFields v={m} />
               <ProfileExtra v={m} />
               <div className="space-y-2">
                 <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="show_in_directory" defaultChecked={m.show_in_directory} className="h-4 w-4 accent-cx-text" /> Show me in the alumni directory</label>
-                <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="map_pin" defaultChecked={m.map_pin} className="h-4 w-4 accent-cx-text" /> Show me as a pin on the alumni map (city centre only, needs a listed city)</label>
+                <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="map_pin" defaultChecked={m.map_pin} className="h-4 w-4 accent-cx-text" /> Show me on the alumni map (city centre only)</label>
               </div>
               <div className={stickySave}><Submit className={`${btnPrimary} w-full sm:w-auto`}>Save</Submit></div>
             </ActionForm>
@@ -115,10 +115,10 @@ export default async function Profile() {
                 {m.photo_key && <ActionForm action={removePhoto}><Submit className={btnQuiet} pending="Removing">Remove photo</Submit></ActionForm>}
               </div>
             </div>
-            <p className="mt-2 text-[12px] text-cx-faint">JPEG, PNG or WebP, up to 5 MB. Kept private; shown only to people your privacy choice allows.</p>
+            <p className="mt-2 text-[12px] text-cx-faint">JPEG, PNG or WebP, up to 5 MB. Shown only as your privacy choices allow.</p>
           </Section>
 
-          <Section title="Who sees what" desc="Your name, batch and course are always shown to verified alumni if you are listed. Choose the rest.">
+          <Section title="Who sees what" keep desc="Name, batch and course always show to verified alumni if you are listed.">
             <ActionForm action={savePrivacy} className="space-y-2.5">
               {PRIVACY_FIELDS.map((p) => (
                 <div key={p.field} className="grid grid-cols-[1fr_minmax(0,150px)] items-center gap-2">
@@ -142,7 +142,7 @@ export default async function Profile() {
                   </li>
                 ))}
               </ul>
-            ) : <Empty>No gifts recorded yet. <Link href="/giving" className={linkCls}>See campaigns</Link></Empty>}
+            ) : <Empty>No gifts yet. <Link href="/giving" className={linkCls}>Give</Link></Empty>}
           </Section>
         </div>
       </div>

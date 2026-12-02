@@ -15,7 +15,7 @@ export default async function Elections() {
   const rows = (data ?? []) as E[];
   return (
     <div>
-      <PageHeader title="Elections" sub="Association and chapter elections. The ballot is secret: nobody, including the office, can see how you voted.">
+      <PageHeader title="Elections" keep sub="Association and chapter elections. The ballot is secret: nobody, including the office, can see how you voted.">
         {isOfficeAdmin && <Link href="/office/elections" className={linkCls}>Run an election</Link>}
       </PageHeader>
       <Section flush>

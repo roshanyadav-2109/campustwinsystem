@@ -26,10 +26,10 @@ export default async function Gateway() {
 
   return (
     <div>
-      <PageHeader title="Payments" sub="Money goes to your own account. Eternity never holds funds." />
+      <PageHeader title="Payments" keep sub="Money goes to your own account. Eternity never holds funds." />
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <div className="space-y-4">
-          <Section title="Payment gateway" desc="Enter your own merchant details. Start with the test gateway to try the whole flow with no money.">
+          <Section title="Payment gateway" keep desc="Enter your own merchant details. Start with the test gateway to try the whole flow with no money.">
             <p className="mb-3"><Status tone={gw && gw.provider !== "off" ? "ok" : "off"}>{gw && gw.provider !== "off" ? `${choice?.label ?? gw.provider}, ${gw.mode}` : "Online payment is off"}</Status></p>
             <ActionForm action={saveGateway} className="space-y-3">
               <div>
@@ -52,7 +52,7 @@ export default async function Gateway() {
             <ul className="mt-4 space-y-1.5 text-[12.5px] leading-5 text-cx-muted">{GATEWAY_CHOICES.map((c) => <li key={c.id}><b className="font-medium text-cx-text-2">{c.label}.</b> {c.note}</li>)}</ul>
           </Section>
 
-          <Section title="Keys" desc="Stored in a vault, never shown again and never sent to the browser. Saving new keys replaces the old ones.">
+          <Section title="Keys" keep desc="Stored in a vault, never shown again and never sent to the browser. Saving new keys replaces the old ones.">
             <p className="mb-3"><Status tone={gw?.secret_set ? "ok" : "off"}>{gw?.secret_set ? "Keys are saved" : "No keys saved yet"}</Status></p>
             <ActionForm action={saveGatewaySecret} reset className="space-y-3">
               <div><label htmlFor="key_secret" className={labelCls}>{choice?.secretLabel ?? "Key secret"}</label><input id="key_secret" name="key_secret" type="password" autoComplete="new-password" className={inputCls} /></div>
@@ -69,7 +69,7 @@ export default async function Gateway() {
           </Section>
         </div>
 
-        <Section title="Who signs the receipts" desc="The institution or its Alumni Association, each with its own PAN, 80G and FCRA numbers. Confirm only after checking a receipt preview with your CA.">
+        <Section title="Who signs the receipts" keep desc="The institution or its Alumni Association, each with its own PAN, 80G and FCRA numbers. Confirm only after checking a receipt preview with your CA.">
           <ul className="space-y-4">
             {entities.map((e) => (
               <li key={e.id} className="rounded-lg border border-cx-line p-4">

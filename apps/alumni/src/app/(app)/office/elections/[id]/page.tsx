@@ -36,7 +36,7 @@ export default async function ManageElection({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-4">
-      <PageHeader title={e?.title ?? "New election"} sub={e ? <><Status tone={e.phase === "voting" || e.phase === "nominations" ? "ok" : "off"}>{e.phase}</Status> · <Link href={`/elections/${e.id}`} className={linkCls}>Alumni view</Link></> : undefined}>
+      <PageHeader title={e?.title ?? "New election"} keep sub={e ? <><Status tone={e.phase === "voting" || e.phase === "nominations" ? "ok" : "off"}>{e.phase}</Status> · <Link href={`/elections/${e.id}`} className={linkCls}>Alumni view</Link></> : undefined}>
         {e && e.status === "draft" && posts.length > 0 && <ActionForm action={publishElection}><input type="hidden" name="id" value={e.id} /><Submit className={btnPrimary}>Publish and notify voters</Submit></ActionForm>}
         {e && e.status === "published" && e.phase !== "closed" && <ActionForm action={publishElection}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="do" value="cancel" /><Submit className={btnGhost}>Cancel the election</Submit></ActionForm>}
       </PageHeader>
@@ -105,7 +105,7 @@ export default async function ManageElection({ params }: { params: Promise<{ id:
       )}
 
       {audit && (
-        <Section title="Audit" desc="Turnout and who voted. Choices are never shown here, and ballots cannot be tied to voters.">
+        <Section title="Audit" keep desc="Turnout and who voted. Choices are never shown here, and ballots cannot be tied to voters.">
           <div className={kpiStrip}><Kpi label="Votes cast" value={audit.voted} /><Kpi label="Ballot count matches voters" value={audit.ballots_consistent ? "Yes" : "No"} /></div>
           {audit.voters ? <p className="text-[13px] text-cx-text-2">Voted: {audit.voters.map((v) => v.name).join(", ") || "nobody"}.</p> : <p className="text-[13px] text-cx-muted">The list of voters is shown after voting closes.</p>}
         </Section>

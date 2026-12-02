@@ -64,7 +64,7 @@ export default async function OfficeEvents({ searchParams }: { searchParams: Pro
         </Section></div>
       )}
       {admin && (
-        <Section title="Online meetings" desc="Connect the institution's own Google or Microsoft account to make Meet or Teams links for online events. Or paste any link (Zoom, Webex) on the event itself.">
+        <Section title="Online meetings" desc="Connect your Google or Microsoft account to make Meet or Teams links. Or paste any link (Zoom, Webex) on the event.">
           <div className="space-y-2 text-[14px]">
             {(["google", "microsoft"] as const).map((p) => (
               <div key={p} className="flex items-center justify-between gap-3">

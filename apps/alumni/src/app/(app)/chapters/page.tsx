@@ -30,7 +30,7 @@ export default async function ChaptersPage() {
   );
   return (
     <div className="space-y-4">
-      <PageHeader title="Groups" sub="Your batch, your city, your interests. Members only.">
+      <PageHeader title="Groups" keep sub="Your batch, your city, your interests. Members only.">
         {(isOfficeAdmin || isOwner) && <Link href="/office/chapters" className={btnPrimary}>Manage groups</Link>}
       </PageHeader>
       <Section title="Your groups" flush>{mine.length ? <ul className="divide-y divide-cx-line">{mine.map((r) => <Card key={r.id} r={r} />)}</ul> : <Empty>{memberId ? "You have not joined a group yet." : "Groups are for verified alumni."}</Empty>}</Section>

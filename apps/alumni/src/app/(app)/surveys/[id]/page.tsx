@@ -24,9 +24,9 @@ export default async function SurveyPage({ params }: { params: Promise<{ id: str
   const qs = s.questions as Q[];
   return (
     <div className="max-w-2xl">
-      <PageHeader title={s.title} sub={s.anonymous ? "Anonymous: your name is not stored with your answers." : "Your name is kept with your answers."} />
+      <PageHeader title={s.title} keep sub={s.anonymous ? "Anonymous: your name is not stored with your answers." : "Your name is kept with your answers."} />
       {s.description && <p className="mb-4 whitespace-pre-line text-[14px] leading-6 text-cx-text-2">{s.description}</p>}
-      {s.done ? <Status tone="ok">You have answered this survey. Thank you.</Status>
+      {s.done ? <Status tone="ok">You have answered this survey.</Status>
         : !s.live ? <Status tone="off">This survey is not open.</Status> : (
         <Section>
           <ActionForm action={respondSurvey} className="space-y-6">

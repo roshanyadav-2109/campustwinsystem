@@ -16,8 +16,8 @@ export default async function Home() {
         <PageHeader title="Welcome to Eternity Alumni" sub={org.name} />
         <Section>
           <p className="text-[14px] leading-6 text-cx-text-2">
-            {isAdmin ? "Start your alumni network. You get a join link to share with alumni, a directory, events, a jobs board, news and giving with 80G receipts."
-              : "The alumni network for this institution has not been started yet."}
+            {isAdmin ? "Start your alumni network: join link, directory, events, jobs, news and 80G giving."
+              : "The alumni network has not started yet."}
           </p>
           {isAdmin && <ActionForm action={setupAlumni} className="mt-4"><Submit className={btnPrimary} pending="Starting">Start the alumni network</Submit></ActionForm>}
         </Section>
@@ -53,9 +53,7 @@ export default async function Home() {
       {staffCounts && (
         <div className={kpiStrip}>
           <Kpi label="Alumni in the network" value={staffCounts[0].count ?? 0} sub={`${staffCounts[3].count ?? 0} have signed in`} />
-          <Kpi label="Requests to review" value={staffCounts[1].count ?? 0} />
           <Kpi label={`Raised in ${fy.label}`} value={inrShort((staffCounts[2].data ?? []).reduce((s, d) => s + Number(d.amount), 0))} />
-          <Kpi label="Open jobs" value={jobs.count ?? 0} />
         </div>
       )}
       {staffCounts && (staffCounts[1].count ?? 0) > 0 && (
@@ -64,7 +62,7 @@ export default async function Home() {
 
       {surveysOpen > 0 && (
         <Link href="/surveys" className="mb-4 flex min-h-11 items-center justify-between gap-3 rounded-[10px] border border-cx-line bg-cx-card px-5 py-3 text-[14px] text-cx-text hover:bg-cx-raised">
-          <span>{surveysOpen === 1 ? "1 survey is" : `${surveysOpen} surveys are`} waiting for your answers</span><span className="font-medium text-cx-link">Answer</span>
+          <span>{surveysOpen === 1 ? "1 survey" : `${surveysOpen} surveys`} to answer</span><span className="font-medium text-cx-link">Open</span>
         </Link>
       )}
 
@@ -79,7 +77,7 @@ export default async function Home() {
                 </li>
               ))}
             </ul>
-          ) : <Empty>No events planned yet.</Empty>}
+          ) : <Empty>No events yet.</Empty>}
         </Section>
         <Section title="News" right={<Link href="/news" className={linkCls}>All news</Link>} flush>
           {news.data?.length ? (
@@ -87,7 +85,7 @@ export default async function Home() {
               {news.data.map((n) => (
                 <li key={n.id} className="px-5 py-3">
                   <p className="text-[14.5px] font-medium text-cx-text">{n.title}</p>
-                  <p className="line-clamp-2 text-[13.5px] text-cx-text-2">{n.body}</p>
+                  <p className="line-clamp-1 text-[13.5px] text-cx-text-2 sm:line-clamp-2">{n.body}</p>
                   <p className="mt-0.5 text-[12px] text-cx-faint">{fmtDate(n.created_at)}</p>
                 </li>
               ))}

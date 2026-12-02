@@ -14,16 +14,16 @@ export default async function OfficeSurveys() {
   const rows = (data ?? []) as { id: number; title: string; kind: string; status: string; anonymous: boolean; closes_at: string | null; created_at: string }[];
   return (
     <div>
-      <PageHeader title="Surveys" sub="Alumni feedback, career tracer and your own forms. Results are counted in the database.">
+      <PageHeader title="Surveys" sub="Alumni feedback, career tracer and your own forms.">
         {isOfficeAdmin && (
           <>
             <Link href="/office/surveys/new" className={btnPrimary}>New survey</Link>
-            <ActionForm action={surveyFromTemplate}><input type="hidden" name="template" value="naac_feedback" /><Submit className={btnGhost}>Add alumni feedback template</Submit></ActionForm>
-            <ActionForm action={surveyFromTemplate}><input type="hidden" name="template" value="tracer" /><Submit className={btnGhost}>Add career tracer template</Submit></ActionForm>
+            <ActionForm action={surveyFromTemplate}><input type="hidden" name="template" value="naac_feedback" /><Submit className={btnGhost}>Add feedback template</Submit></ActionForm>
+            <ActionForm action={surveyFromTemplate}><input type="hidden" name="template" value="tracer" /><Submit className={btnGhost}>Add career tracer</Submit></ActionForm>
           </>
         )}
       </PageHeader>
-      <p className="mb-3 text-[12.5px] text-cx-muted">Templates are starting points: confirm the wording against the current format of your accreditation body or ranking before you rely on them.</p>
+      <p className="mb-3 text-[12.5px] text-cx-muted">Check template wording against your accreditation body&apos;s current format.</p>
       <Section flush>
         {rows.length ? (
           <Table head={[{ label: "Survey" }, { label: "Kind" }, { label: "Status" }, { label: "Closes" }, { label: "" }]}>

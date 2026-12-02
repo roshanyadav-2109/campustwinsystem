@@ -20,13 +20,13 @@ export default async function Surveys() {
               <li key={s.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
                 <div className="min-w-0">
                   <p className="text-[15px] font-semibold text-cx-text">{s.done ? s.title : <Link href={`/surveys/${s.id}`} className={linkCls}>{s.title}</Link>}</p>
-                  <p className="text-[12.5px] text-cx-muted">{s.anonymous ? "Anonymous: your name is not stored with your answers." : "Your name is kept with your answers."}{s.closes_at ? ` Closes ${fmtWhen(s.closes_at)}.` : ""}</p>
+                  <p className="text-[12.5px] text-cx-muted">{s.anonymous ? "Anonymous" : "Name kept with answers"}{s.closes_at ? ` · closes ${fmtWhen(s.closes_at)}` : ""}</p>
                 </div>
                 <Status tone={s.done ? "ok" : "warn"}>{s.done ? "Answered" : "Open"}</Status>
               </li>
             ))}
           </ul>
-        ) : <Empty>{memberId || isOffice ? "No survey is open right now." : "Surveys are for verified alumni."}</Empty>}
+        ) : <Empty>{memberId || isOffice ? "No surveys open." : "Surveys are for verified alumni."}</Empty>}
       </Section>
     </div>
   );

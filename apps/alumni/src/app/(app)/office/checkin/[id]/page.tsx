@@ -19,7 +19,7 @@ export default async function CheckinPage({ params }: { params: Promise<{ id: st
   if (!e) notFound();
   return (
     <div className="max-w-2xl">
-      <PageHeader title={`Check-in: ${e.title}`} sub={fmtWhen(e.starts_at)}><Link href={`/office/events/${id}`} className={btnGhost}>Back to event</Link></PageHeader>
+      <PageHeader title={`Check-in: ${e.title}`} keep sub={fmtWhen(e.starts_at)}><Link href={`/office/events/${id}`} className={btnGhost}>Back to event</Link></PageHeader>
       <EventCheckin eventId={id} />
     </div>
   );

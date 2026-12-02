@@ -29,12 +29,12 @@ export default async function Membership({ searchParams }: { searchParams: Promi
 
   return (
     <div>
-      <PageHeader title="Association membership" sub={current ? (current.kind === "lifetime" ? "You are a lifetime member" : `Member until ${fmtDate(current.ends_on)}`) : "Join the alumni association"} />
+      <PageHeader title="Association membership" keep sub={current ? (current.kind === "lifetime" ? "You are a lifetime member" : `Member until ${fmtDate(current.ends_on)}`) : "Join the alumni association"} />
       {sp.pay === "paid" && <p role="status" className="mb-4 rounded-lg border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-text">Thank you. Your membership is active.</p>}
       {sp.pay === "pending" && <p role="status" className="mb-4 rounded-lg border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-text-2">Your payment is being confirmed. Your membership will show here shortly.</p>}
       {sp.pay === "failed" && <p role="alert" className="mb-4 rounded-lg border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-bad">The payment did not go through and nothing was taken.</p>}
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title={current ? "Renew or upgrade" : "Plans"} desc="Membership dues are not donations. You get a dues receipt, not an 80G receipt.">
+        <Section title={current ? "Renew or upgrade" : "Plans"} keep desc="Membership dues are not donations. You get a dues receipt, not an 80G receipt.">
           {!memberId ? <p className="text-[14px] text-cx-text-2">Only verified alumni can join.</p>
             : !(plans ?? []).length ? <p className="text-[14px] text-cx-text-2">The alumni office has not set up membership plans yet.</p>
             : !gw.on ? <p className="text-[14px] text-cx-text-2">Online payment is not switched on. Pay the alumni office and your membership will be recorded.</p>

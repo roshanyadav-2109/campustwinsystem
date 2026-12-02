@@ -17,7 +17,7 @@ export default async function MentoringPage() {
   const { db, org, memberId, isOffice, isOfficeAdmin, isOwner } = await requireSetUp();
   if (!memberId) return (
     <div><PageHeader title="Mentoring" sub="Alumni mentors and the people they guide.">{(isOfficeAdmin || isOwner) && <Link href="/office/mentoring" className={btnPrimary}>Manage mentoring</Link>}</PageHeader>
-      <Section><p className="text-[14px] text-cx-text-2">{isOffice ? "Mentoring is for alumni and students with a verified record. Open Manage mentoring for the coordinator view." : "Mentoring opens once your alumni record is verified."}</p></Section></div>
+      <Section><p className="text-[14px] text-cx-text-2">{isOffice ? "Mentoring is for verified alumni. Use Manage mentoring." : "Mentoring opens once the office verifies you."}</p></Section></div>
   );
   const L = loose(db);
   const [pairs, inbox, prof, reqs, set] = await Promise.all([
@@ -33,7 +33,7 @@ export default async function MentoringPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Mentoring" sub="Ask a senior alumnus for guidance, or offer yours.">{(isOfficeAdmin || isOwner) && <Link href="/office/mentoring" className={btnGhost}>Manage mentoring</Link>}</PageHeader>
-      {!on && <p className="rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">Mentoring is switched off for now. Your existing pairs stay visible.</p>}
+      {!on && <p className="rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">Mentoring is off for now. Your pairs stay visible.</p>}
       {waiting.length > 0 && (
         <Section title="Asking you to be their mentor" flush>
           <ul className="divide-y divide-cx-line">{waiting.map((w) => (
@@ -60,7 +60,7 @@ export default async function MentoringPage() {
         <Section title="Find a mentor">
           <ActionForm action={askForMentor} reset className="grid gap-3 sm:grid-cols-2">
             <div><label className={labelCls} htmlFor="topic">What do you want help with?</label><input id="topic" name="topic" list="topics" required maxLength={120} className={inputCls} /><datalist id="topics">{TOPIC_IDEAS.map((t) => <option key={t} value={t} />)}</datalist></div>
-            <div><label className={labelCls} htmlFor="message">A few words about you (optional)</label><input id="message" name="message" maxLength={800} className={inputCls} /></div>
+            <div><label className={labelCls} htmlFor="message">About you (optional)</label><input id="message" name="message" maxLength={800} className={inputCls} /></div>
             <div className="sm:col-span-2"><Submit className={btnPrimary} pending="Saving">Ask for suggestions</Submit></div>
           </ActionForm>
           {sugs.map(({ r, list }) => (
@@ -74,8 +74,8 @@ export default async function MentoringPage() {
                   <p className="text-[13px] text-cx-muted">Helps with {m.topics.join(", ")}{m.availability ? ` · ${m.availability}` : ""}</p>
                   {m.about && <p className="mt-0.5 text-[13.5px] text-cx-text-2">{m.about}</p>}
                   <ActionForm action={pickMentor} className="mt-2 flex flex-wrap items-center gap-2"><input type="hidden" name="request_id" value={r.id} /><input type="hidden" name="mentor_id" value={m.mentor_id} />
-                    <input name="goals" maxLength={1000} placeholder="What would you like from this? (optional)" className={`${inputCls} w-72`} /><Submit className={btnGhost} pending="Sending">Ask {m.full_name.split(" ")[0]}</Submit></ActionForm>
-                </li>))}</ul> : <p className="mt-2 text-[13.5px] text-cx-muted">No mentor with room matches this topic yet. Try wider wording, or ask the alumni office.</p>}
+                    <input name="goals" maxLength={1000} placeholder="Your goals (optional)" className={`${inputCls} w-72`} /><Submit className={btnGhost} pending="Sending">Ask {m.full_name.split(" ")[0]}</Submit></ActionForm>
+                </li>))}</ul> : <p className="mt-2 text-[13.5px] text-cx-muted">No mentor matches yet. Try other words, or ask the office.</p>}
             </div>
           ))}
         </Section>

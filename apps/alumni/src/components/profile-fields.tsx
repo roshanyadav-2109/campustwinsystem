@@ -19,7 +19,7 @@ export function ProfileFields({ v = {} }: { v?: P }) {
       {f("city", "City", { maxLength: 80 })}
       {f("country", "Country", { maxLength: 60 })}
       {f("phone", "Phone", { maxLength: 20, type: "tel" })}
-      {f("linkedin_url", "LinkedIn profile link", { placeholder: "https://www.linkedin.com/in/..." })}
+      {f("linkedin_url", "LinkedIn link", { placeholder: "https://www.linkedin.com/in/..." })}
     </div>
   );
 }
@@ -49,11 +49,11 @@ export function ProfileExtra({ v = {} }: { v?: X }) {
           <option value="">Not shared</option><option value="onsite">On site</option><option value="hybrid">Hybrid</option><option value="remote">Remote</option>
         </select>
       </div>
-      <div className="sm:col-span-2">{f("skills", "Skills (comma separated, up to 20)", (v.skills ?? []).join(", "), 600, "Accounting, Tally, Excel")}</div>
+      <div className="sm:col-span-2">{f("skills", "Skills (separate with commas)", (v.skills ?? []).join(", "), 600, "Accounting, Tally, Excel")}</div>
       {f("campus", "Campus", v.campus, 80)}
-      {f("batch_label", "Batch name (if your institution uses one)", v.batch_label, 60)}
+      {f("batch_label", "Batch name (optional)", v.batch_label, 60)}
       {f("link_github", "GitHub link", l.github, 200, "https://github.com/...")}
-      {f("link_twitter", "X (Twitter) link", l.twitter, 200, "https://x.com/...")}
+      {f("link_twitter", "X link", l.twitter, 200, "https://x.com/...")}
       {f("link_instagram", "Instagram link", l.instagram, 200, "https://instagram.com/...")}
       {f("link_website", "Website", l.website, 200, "https://")}
     </div>

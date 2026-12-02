@@ -26,7 +26,7 @@ export default async function Alumnus({ params }: { params: Promise<{ id: string
   const safe = (u: string) => (/^https:\/\//.test(u) ? u : null);
   return (
     <div>
-      <PageHeader title={p.full_name} sub={[p.batch_year && `Batch of ${p.batch_year}`, p.programme, p.campus].filter(Boolean).join(", ")}>
+      <PageHeader title={p.full_name} keep sub={[p.batch_year && `Batch of ${p.batch_year}`, p.programme, p.campus].filter(Boolean).join(", ")}>
         {p.is_me ? <Link href="/profile" className={linkCls}>Edit my profile</Link> : isStaff ? <Link href={`/office/alumni/${p.id}`} className={linkCls}>Open the record</Link> : null}
       </PageHeader>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -69,7 +69,7 @@ export default async function Alumnus({ params }: { params: Promise<{ id: string
             {Object.entries(p.links ?? {}).filter(([, u]) => safe(u)).map(([k, u]) => <li key={k}><a href={u} target="_blank" rel="noreferrer noopener" className={linkCls}>{k[0].toUpperCase() + k.slice(1)}</a></li>)}
             {!p.linkedin_url && !Object.keys(p.links ?? {}).length && <li className="text-cx-muted">No links shared.</li>}
           </ul>
-          <p className="mt-4 text-[12px] text-cx-faint">Contact details are shared only if this person has chosen to.</p>
+          <p className="mt-4 text-[12px] text-cx-faint">Contact details show only if they chose to share.</p>
         </Section>
       </div>
     </div>

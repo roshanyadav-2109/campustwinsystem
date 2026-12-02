@@ -42,7 +42,7 @@ export default async function AccessLog({ searchParams }: { searchParams: Promis
         <div><label htmlFor="to" className="mb-1 block text-[12px] text-cx-muted">To</label><input id="to" name="to" type="date" defaultValue={sp.to ?? ""} className={inputBase} /></div>
         <button className={btnGhost}>Show</button>
       </form>
-      <Section desc="Every time personal details were revealed to staff, a proof document or an export was opened. Eternity staff opening records for support also appear here." flush>
+      <Section keep desc="Every time personal details were revealed to staff, a proof document or an export was opened. Eternity staff opening records for support also appear here." flush>
         {list.length ? (
           <Table head={[{ label: "When" }, { label: "Who" }, { label: "What" }, { label: "Reason" }]}>
             {list.map((e) => (

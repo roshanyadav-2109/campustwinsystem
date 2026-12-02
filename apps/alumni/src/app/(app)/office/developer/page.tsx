@@ -29,7 +29,7 @@ export default async function Developer() {
   const base = `https://${host}/api/v1`;
   return (
     <div className="space-y-4">
-      <PageHeader title="Developer" sub="Connect your own systems. Read-only API keys and signed webhooks. Members' private details are never available here." />
+      <PageHeader title="Developer" keep sub="Connect your own systems. Read-only API keys and signed webhooks. Members' private details are never available here." />
       <OnceSecret />
       <Section title="API keys" desc={`Send the key as: Authorization: Bearer <key>. Base address ${base}. Description: ${base}/openapi.json`} flush>
         {((keys ?? []) as Key[]).length ? (

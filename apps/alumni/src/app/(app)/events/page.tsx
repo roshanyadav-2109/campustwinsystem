@@ -31,8 +31,8 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                   <div className="min-w-0">
                     <Link href={`/events/${e.id}`} className={`${linkCls} text-[15px]`}>{e.title}</Link>
                     <p className="mt-0.5 text-[13px] text-cx-muted">
-                      {fmtWhen(e.starts_at)}{e.venue ? `, ${e.venue}` : ""}{e.online ? (e.venue ? " and online" : ", online") : ""} · {KIND_LABEL[e.kind] ?? e.kind}
-                      {e.chapter_name ? ` · ${e.chapter_name}` : ""}{e.from_price != null ? ` · ${Number(e.from_price) > 0 ? `from ${inr(e.from_price)}` : "free"}` : ""}
+                      {fmtWhen(e.starts_at)}{e.venue ? `, ${e.venue}` : ""}{e.online ? (e.venue ? " and online" : ", online") : ""}<span className="hidden sm:inline"> · {KIND_LABEL[e.kind] ?? e.kind}
+                      {e.chapter_name ? ` · ${e.chapter_name}` : ""}</span>{e.from_price != null ? ` · ${Number(e.from_price) > 0 ? `from ${inr(e.from_price)}` : "free"}` : ""}
                     </p>
                   </div>
                   <div className="flex items-center gap-3 text-[13px] text-cx-text-2">
@@ -45,7 +45,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
               );
             })}
           </ul>
-        ) : <Empty>{past ? "No past events." : memberId || isOffice ? "No upcoming events yet." : "Events appear here once your record is verified."}</Empty>}
+        ) : <Empty>{past ? "No past events." : memberId || isOffice ? "No events yet." : "Events show once the office verifies you."}</Empty>}
       </Section>
     </div>
   );

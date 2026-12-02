@@ -45,7 +45,7 @@ export default async function Verification({ searchParams }: { searchParams: Pro
     <div>
       <PageHeader title="Verification" sub="Check each request against your records"><Link href="/office/alumni" className={linkCls}>Alumni records</Link></PageHeader>
       <div className="space-y-4">
-        <Section title={`Requests to join (${allPend.length})`} desc="Tick several and verify them together, or decide one at a time." flush>
+        <Section title={`Requests to join (${allPend.length})`} desc="Tick several to verify together, or decide one by one." flush>
           {byBatch.size > 1 && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-cx-line px-5 py-2.5 text-[13px]">
               <span className="text-cx-faint">Batch</span>
@@ -66,7 +66,7 @@ export default async function Verification({ searchParams }: { searchParams: Pro
                     <span className="min-w-0">
                       <Link href={`/office/alumni/${m.id}`} className={linkCls}>{m.full_name}</Link>
                       <span className="text-cx-muted">, batch {m.batch_year ?? "?"}{m.programme ? `, ${m.programme}` : ""}{m.roll_number ? `, roll ${m.roll_number}` : ""}</span>
-                      <span className="block text-[12.5px] text-cx-muted">asked {fmtDate(m.created_at)}</span>
+                      <span className="hidden text-[12.5px] text-cx-muted sm:block">asked {fmtDate(m.created_at)}</span>
                     </span>
                   </label>
                   <div className="flex flex-wrap items-center gap-2 pl-8 md:pl-0">
@@ -80,12 +80,12 @@ export default async function Verification({ searchParams }: { searchParams: Pro
           ) : <Empty>Nobody is waiting.</Empty>}
         </Section>
 
-        <Section title={`Claims of an existing record (${claims.data?.length ?? 0})`} desc="Someone says an old record is theirs and gave a new email. Read them this code once you are sure; they type it on the join page." flush>
+        <Section title={`Claims of an existing record (${claims.data?.length ?? 0})`} keep desc="Someone says an old record is theirs and gave a new email. Read them this code only when sure; they type it on the join page." flush>
           {(claims.data as Claim[] | null)?.length ? (
             <ul className="divide-y divide-cx-line">
               {(claims.data as Claim[]).map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-[14px]">
-                  <span><Link href={`/office/alumni/${c.member_id}`} className={linkCls}>{nm.get(c.member_id) ?? `Record ${c.member_id}`}</Link><span className="block text-[12.5px] text-cx-muted">new email {c.proposed_email}, until {fmtDate(c.expires_at)}, {c.attempts} wrong tries</span></span>
+                  <span><Link href={`/office/alumni/${c.member_id}`} className={linkCls}>{nm.get(c.member_id) ?? "Unnamed"}</Link><span className="block text-[12.5px] text-cx-muted">new email {c.proposed_email}, until {fmtDate(c.expires_at)}, {c.attempts} wrong tries</span></span>
                   <span className="flex items-center gap-3"><span className="font-mono text-[16px] tracking-widest text-cx-text">{c.code}</span>
                     <ActionForm action={declineClaim} className="flex gap-2"><input type="hidden" name="id" value={c.id} />{reason}<Submit className={btnGhost} pending="Declining">Decline</Submit></ActionForm></span>
                 </li>
@@ -112,7 +112,7 @@ export default async function Verification({ searchParams }: { searchParams: Pro
         </Section>
 
         {isOfficeAdmin && (
-          <Section title={`Possible duplicates (${dups.data?.length ?? 0})`} desc="Merging keeps one record and hides the other; linked items move across where they can." flush>
+          <Section title={`Possible duplicates (${dups.data?.length ?? 0})`} keep desc="Merging keeps one record and hides the other." flush>
             {(dups.data as Dup[] | null)?.length ? (
               <ul className="divide-y divide-cx-line">
                 {(dups.data as Dup[]).map((d) => (
@@ -120,8 +120,8 @@ export default async function Verification({ searchParams }: { searchParams: Pro
                     <span><Link href={`/office/alumni/${d.a_id}`} className={linkCls}>{d.a_name}</Link> and <Link href={`/office/alumni/${d.b_id}`} className={linkCls}>{d.b_name}</Link>
                       <span className="block text-[12.5px] text-cx-muted">Batch {d.batch_year ?? "?"}: {d.reason}</span></span>
                     <span className="flex gap-2">
-                      <ActionForm action={mergeMembers}><input type="hidden" name="keep" value={d.a_id} /><input type="hidden" name="drop" value={d.b_id} /><Submit className={btnGhost} pending="Merging">Keep record {d.a_id}</Submit></ActionForm>
-                      <ActionForm action={mergeMembers}><input type="hidden" name="keep" value={d.b_id} /><input type="hidden" name="drop" value={d.a_id} /><Submit className={btnGhost} pending="Merging">Keep record {d.b_id}</Submit></ActionForm>
+                      <ActionForm action={mergeMembers}><input type="hidden" name="keep" value={d.a_id} /><input type="hidden" name="drop" value={d.b_id} /><Submit className={btnGhost} pending="Merging">Keep first</Submit></ActionForm>
+                      <ActionForm action={mergeMembers}><input type="hidden" name="keep" value={d.b_id} /><input type="hidden" name="drop" value={d.a_id} /><Submit className={btnGhost} pending="Merging">Keep second</Submit></ActionForm>
                     </span>
                   </li>
                 ))}
