@@ -2,10 +2,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ExcelIcon, PrintIcon, ReportIcon } from "@/components/icons";
-import { useT } from "@/i18n/provider";
+import { useT, useInst } from "@/i18n/provider";
 import { downloadWorkbook, downloadXlsx, type XlsxSheet } from "@/lib/xlsx";
 import { downloadPdf, downloadPdfBook, type PdfDoc } from "@/lib/pdf";
-import { studentCardPdf } from "@/lib/pdf-report";
+import { studentCardPdf, reportPdfFor } from "@/lib/pdf-report";
 import { classReportCards, type CardsRequest } from "@/app/dashboard/reports/actions";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +25,7 @@ export type ClassCardsExport = CardsRequest & { section: string; period: string;
 // whole class's report cards in one PDF (class view), and Print.
 export function ReportDownloads({ xlsx, pdf, cards, className }: { xlsx?: XlsxExport; pdf?: PdfDoc; cards?: ClassCardsExport; className?: string }) {
   const t = useT();
+  const inst = useInst();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [cardsBusy, setCardsBusy] = useState(false);
@@ -38,7 +39,7 @@ export function ReportDownloads({ xlsx, pdf, cards, className }: { xlsx?: XlsxEx
       if (!res.ok) { setCardsNote(res.error); return; }
       if (!res.cards.length) { setCardsNote("There are no students in this class."); return; }
       const kind = cards.type;
-      const specs = res.cards.map((c) => studentCardPdf(c, { kind, period: cards.period, yearName: cards.yearName, section: cards.section }));
+      const specs = res.cards.map((c) => reportPdfFor(studentCardPdf(c, { kind, period: cards.period, yearName: cards.yearName, section: cards.section }), inst));
       await downloadPdfBook(specs, `Report cards ${cards.section} ${cards.period}`);
     } catch (e) {
       console.error(e);
