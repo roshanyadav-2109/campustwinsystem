@@ -4,7 +4,7 @@ import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
 import { meetOn } from "@/lib/meeting-config";
 import { DRIVE_KIND, DRIVE_STATUS, driveTone, istShort } from "@/lib/drive";
-import { PageHeader, Section, Empty, Status, Table, td, linkCls, inputBase, btnGhost } from "@/components/ui";
+import { PageHeader, Section, Empty, Status, Table, td, linkCls, inputBase, btnGhost, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { DriveForm } from "@/components/drive-form";
 import { disconnectCalendar, saveDrive } from "./actions";
@@ -43,6 +43,7 @@ export default async function Drives({ searchParams }: { searchParams: Promise<{
   return (
     <div className="space-y-4">
       <PageHeader title="Drives" sub="Plan drives, open registration, run rounds and interviews.">
+        {c.isStaff && <Link href="/office/drives/new" className={btnPrimary}>Set up a drive</Link>}
         <Link href="/office/calendar" className={btnGhost}>Calendar</Link>
         <a href={`/api/ics?org=${c.org.id}&office=1`} className={btnGhost}>Calendar file</a>
       </PageHeader>
@@ -74,7 +75,7 @@ export default async function Drives({ searchParams }: { searchParams: Promise<{
         )}
       </Section>
       {c.isStaff && (
-        <Section title="Plan a drive">
+        <Section title="Plan a drive" desc="Quick form. To add the job, who can apply and the rounds at the same time, use Set up a drive.">
           <DriveForm action={saveDrive} companies={companies.filter((x) => x.status !== "blacklisted")} companyId={company} submit="Plan drive" />
         </Section>
       )}

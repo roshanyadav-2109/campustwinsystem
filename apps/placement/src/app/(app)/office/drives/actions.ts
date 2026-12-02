@@ -5,6 +5,7 @@ import { loose } from "@/lib/loose";
 import { friendly } from "@/lib/format";
 import { istInput, str } from "@/lib/drive";
 import { resultRows, type SheetPreview } from "@/lib/rounds";
+import { rulesFromForm } from "@/lib/eligibility";
 import { cancelMeeting, createMeeting, moveMeeting } from "@/lib/meeting-server";
 import type { ActionResult } from "@/components/action-form";
 
@@ -34,6 +35,34 @@ export async function saveDrive(_: Prev, f: FormData): Promise<ActionResult> {
     return { ok: "Drive and job added. Set the job's eligibility next.", go: `/office/jobs/${jid}` };
   }
   return { ok: "Drive planned. Add its jobs and rounds.", go: `/office/drives/${data}` };
+}
+
+// The one-page set-up: drive, first job, its eligibility and rounds in one transaction (plc.drive_setup runs the same checked
+// functions as the separate pages; if one part is refused nothing is saved, and the form keeps what was typed).
+export async function setupDrive(_: Prev, f: FormData): Promise<ActionResult> {
+  const { db, org } = await getCtx();
+  const company = Number(f.get("company")) || null;
+  if (!company) return { error: "Choose the company." };
+  const drive = { title: str(f, "title"), kind: str(f, "kind") || "on_campus", starts_on: str(f, "starts_on"), ends_on: str(f, "ends_on"), venue: str(f, "venue"),
+    registration_deadline: istInput(f.get("registration_deadline")) ?? "", public_mode: str(f, "public_mode") || "off", instructions: str(f, "instructions") };
+  const jt = str(f, "job_title");
+  const job = jt ? { title: jt, kind: str(f, "job_kind") || "job", location: str(f, "location"), work_mode: str(f, "work_mode") || "onsite",
+    ctc_min: str(f, "ctc_min"), ctc_max: str(f, "ctc_max"), stipend: str(f, "stipend"), bond_months: "", joining_date: "", openings: str(f, "openings"),
+    description: str(f, "description"), referral_note: "" } : null;
+  const rounds: Record<string, unknown>[] = [];
+  for (let i = 0; i < 10; i++) {
+    const name = str(f, `r${i}_name`);
+    if (!name) continue;
+    rounds.push({ name, kind: str(f, `r${i}_kind`) || "other", mode: str(f, `r${i}_mode`) || "in_person", seq: "", starts_at: istInput(f.get(`r${i}_starts_at`)) ?? "",
+      ends_at: "", venue: str(f, `r${i}_venue`), meet_provider: "", meet_url: "", assessment_url: "", elimination: true });
+  }
+  const rules = job ? rulesFromForm(f) : {};
+  const { data, error } = await loose(db).rpc("drive_setup", { p_org: org.id, p_company: company, p_drive: drive, p_job: job, p_rules: rules, p_rounds: rounds });
+  if (error) return { error: `Nothing was saved: ${friendly(error.message)}` };
+  revalidatePath("/office/drives", "layout");
+  revalidatePath("/office/jobs", "layout");
+  const r = data as { drive: number; job: number | null; rounds: number };
+  return { ok: `Drive saved${r.job ? " with its job" : ""} and ${r.rounds} rounds. Open the job when you are ready.`, go: `/office/drives/${r.drive}` };
 }
 
 export async function setDriveStatus(_: Prev, f: FormData): Promise<ActionResult> {
