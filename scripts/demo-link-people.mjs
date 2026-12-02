@@ -105,6 +105,9 @@ if (process.argv.includes("--remove")) {
       if v_grads is null then raise exception 'No final-year students at Westbridge City Campus'; end if;
       update core.link_setting set settings = settings || jsonb_build_object('demo_students', to_jsonb(v_grads))
        where account_id = v_acc and link_key = 'campustwin_alumni_graduates' and not (settings ? 'demo_students');
+      -- 0616: colleges send only convocation graduates by default; the demo marks its three graduates directly
+      update core.link_setting set settings = settings || '{"college_source": "any"}'::jsonb
+       where account_id = v_acc and link_key = 'campustwin_alumni_graduates';
       select array(select jsonb_array_elements_text(settings -> 'demo_students')::bigint) into v_grads
         from core.link_setting where account_id = v_acc and link_key = 'campustwin_alumni_graduates';
       insert into acad.student_alumni_share (student_id, school_id, share_email) values (v_grads[1], 15, true) on conflict (student_id) do nothing;

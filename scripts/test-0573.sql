@@ -51,7 +51,7 @@ begin
   -- status: left -> opted out; a placed student keeps "placed"
   update public.student set status = 'transferred' where id = v_stu;
   perform core.link_dispatch(200);
-  if (select status from plc.student where org_id = v_plc and source_ref = v_stu::text) <> 'opted_out' then raise exception 'FAIL: left not applied'; end if;
+  if (select status from plc.student where org_id = v_plc and source_ref = v_stu::text) <> 'left' then raise exception 'FAIL: left not applied'; end if;
   select x into v_other from public.link_placement_eligible(15, '{}'::jsonb) x where x <> v_stu order by x limit 1;
   update plc.student set status = 'placed' where org_id = v_plc and source_ref = v_other::text;
   update public.student set status = 'alumni' where id = v_other;
@@ -76,6 +76,6 @@ begin
   update core.link_setting set enabled = false, settings = '{}' where account_id = v_acc and link_key = 'campustwin_placement_students';
   update public.student set status = 'active' where id = v_stu;
   perform core.link_dispatch(200);
-  if (select status from plc.student where org_id = v_plc and source_ref = v_stu::text) <> 'opted_out' then raise exception 'FAIL: flowed while off'; end if;
+  if (select status from plc.student where org_id = v_plc and source_ref = v_stu::text) <> 'left' then raise exception 'FAIL: flowed while off'; end if;
   raise notice 'test-0573 OK';
 end $$;

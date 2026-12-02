@@ -56,11 +56,16 @@ begin
   update exam.semester_result set withheld_reason = 'QA hold' where student_id = p and semester_id = v_sem;
   perform core.link_dispatch(200);
   if exists (select 1 from plc.academic_term where student_id = v_ps and term = v_term) then raise exception 'FAIL: held term still in Placement'; end if;
+  -- a term the Placement office typed in (not in CampusTwin) is kept
+  insert into plc.academic_term (org_id, student_id, term, label, sgpa, credits, backlogs) values (v_plc, v_ps, 13, 'QA diploma', 7, 20, 0);
+  perform core.link_students_emit(15, array[p], 'students.changed', 'qa-keep');
+  perform core.link_dispatch(200);
+  if not exists (select 1 from plc.academic_term where student_id = v_ps and term = 13) then raise exception 'FAIL: office term removed'; end if;
   -- dropout -> opted out (left); returned -> active; suspended -> opted out; back -> active
   update public.student set status = 'discontinued', left_on = current_date where id = p;
   perform core.link_dispatch(200);
   select status || '/' || status_reason into t from plc.student where id = v_ps;
-  if t <> 'opted_out/Left the institution (CampusTwin)' then raise exception 'FAIL: dropout %', t; end if;
+  if t <> 'left/Left the institution (CampusTwin)' then raise exception 'FAIL: dropout %', t; end if;   -- 0664/0617: Placement's own "left" status
   update public.student set status = 'active' where id = p;
   perform core.link_dispatch(200);
   if (select status from plc.student where id = v_ps) <> 'active' then raise exception 'FAIL: returned not active'; end if;
@@ -82,6 +87,13 @@ begin
   perform core.link_dispatch(200);
   if (select status_reason from plc.student where id = v_ps) <> 'No longer in the final year (CampusTwin)' then raise exception 'FAIL: not eligible %', (select status_reason from plc.student where id = v_ps); end if;
 
+  -- 0617: after the year rolls over (no current-year enrolment) a final-year student is left as they are
+  perform plc._d_set_student_status(v_plc, v_ps, 'active', 'QA');
+  update core.link_setting set settings = '{}' where account_id = v_acc and link_key = 'campustwin_placement_students';
+  delete from public.student_enrollment where student_id = p and academic_year_id = (select id from public.academic_year where school_id = 15 and is_current);
+  perform core.link_placement_send(v_acc);
+  perform core.link_dispatch(200);
+  if (select status from plc.student where id = v_ps) <> 'active' then raise exception 'FAIL: roll-over opted out %', (select status_reason from plc.student where id = v_ps); end if;
   if has_function_privilege('authenticated', 'alum.link_ct_graduation_withdrawn(core.link_event)', 'execute') then raise exception 'FAIL grants'; end if;
   raise notice 'test-0616 OK';
 end $$;
