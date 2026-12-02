@@ -123,9 +123,11 @@ export function ago(iso: string | null | undefined): string {
   if (s < 86400) return `${Math.floor(s / 3600)}h`;
   if (s < 86400 * 7) return `${Math.floor(s / 86400)}d`;
   const d = new Date(iso);
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
+  return day(iso) + (d.getFullYear() === new Date().getFullYear() ? "" : ` ${d.getFullYear()}`);
 }
-export const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "15 Sep", as in the design (the browser's own short months differ: "Sept") */
+export const day = (iso: string | Date) => { const d = new Date(iso); return `${d.getDate()} ${MON[d.getMonth()]}`; };
 export const fmtN = (n: number) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "k" : String(n));
 export const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 

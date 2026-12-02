@@ -3,15 +3,15 @@
 // rule of the function that decides it (0810 talk_waiting). Decisions are committed after a short undo window.
 import { useEffect, useRef, useState } from "react";
 import { Ic } from "@/components/talk/icons";
-import { Av, Empty, MsgBox, ago, useToast } from "@/components/talk/ui";
+import { Av, Empty, MsgBox, ago, day, useToast } from "@/components/talk/ui";
 import { L, useTalk } from "@/components/talk/app";
 import { listTopics, rpc, waiting, type TopicRow, type Waiting } from "@/lib/talk-live";
 
 const range = (a: string, b: string) => {
-  const f = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const f = (d: string) => day(d + "T00:00:00");
   return a === b ? f(a) : `${f(a).split(" ")[0]}–${f(b)}`;
 };
-const KIND: Record<string, string> = { medical: "Medical leave", event: "Event or sports", leave: "Leave", personal: "Leave" };
+const KIND: Record<string, string> = { medical: "Medical leave", on_duty: "Event or sports", leave: "Leave" };
 type Item = { key: string; kind: "leave" | "staff" | "final" | "doubts" | "desk"; id: number; who: string; sub: string; ln: React.ReactNode; why?: string | null; course?: string; title?: string };
 const UNDO_MS = 5000;
 

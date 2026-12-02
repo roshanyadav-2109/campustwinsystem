@@ -111,12 +111,13 @@ export const directory = () => call<DirRow[]>("talk_directory", {}, "Could not l
 
 export type SpaceState = "current" | "past" | "earlier" | "mod" | "open";
 export type MySpace = { id: number; kind: "campus" | "class" | "course"; name: string; state: SpaceState; until: string | null; can_ask: boolean; year: string | null; term: string | null; unread: boolean };
-export const mySpaces = () => call<MySpace[]>("talk_my_spaces", {}, "Could not load your spaces.");
+const short = <T extends { name: string; kind: string }>(x: T): T => (x.kind === "campus" ? { ...x, name: x.name.replace(/ Campus$/, "") } : x);
+export const mySpaces = () => call<MySpace[]>("talk_my_spaces", {}, "Could not load your spaces.").then((r) => (r.ok ? { ok: true as const, data: r.data.map(short) } : r));
 export type SpaceView = {
   id: number; kind: "campus" | "class" | "course"; name: string; code: string | null; term: string | null; style: "forum" | "notices"; members: number; staff: number; students: number;
   people: string[]; state: SpaceState; until: string | null; can_ask: boolean; can_post: boolean; following: boolean; notify: "default" | "all" | "off"; school_id: number; closed: boolean;
 };
-export const spaceView = (room: number) => call<SpaceView>("talk_space_view", { p_room: room }, "Could not open the space.");
+export const spaceView = (room: number) => call<SpaceView>("talk_space_view", { p_room: room }, "Could not open the space.").then((r) => (r.ok ? { ok: true as const, data: short(r.data) } : r));
 export type Conv = { id: number; title: string; author: string; at: string; body: string; solved: boolean; pinned: boolean; locked: boolean; new: boolean; replies: number;
   last: { id: number; author: string; body: string; accepted: boolean }[] };
 export const spaceTopics = (room: number) => call<Conv[]>("talk_space_topics", { p_room: room, p_before: null }, "Could not load the conversations.");

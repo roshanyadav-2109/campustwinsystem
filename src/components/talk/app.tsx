@@ -5,7 +5,7 @@
 import "@/components/talk/talk.css";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Ic } from "@/components/talk/icons";
-import { Av, LayerHost, Sq, ToastHost, ago, catColor, spaceColor, useLayer } from "@/components/talk/ui";
+import { Av, LayerHost, Sq, ToastHost, ago, catColor, day, spaceColor, useLayer } from "@/components/talk/ui";
 import { setTalkSite, talkHome, mySpaces, unreadCount, waiting, myNotes, markAllRead, type Home, type MySpace, type Note } from "@/lib/talk-live";
 import { TopicsScreen, PeopleScreen, SearchScreen } from "@/components/talk/screen-topics";
 import { TopicScreen } from "@/components/talk/screen-topic";
@@ -29,7 +29,7 @@ export function parseRoute(path: string, search: string): Route {
     case "/activity": return { v: "activity" };
     case "/bookmarks": return { v: "bookmarks" };
     case "/people": return { v: "people" };
-    case "/search": return { v: "search", q: sp.get("q") ?? "" };
+    case "/find": return { v: "search", q: sp.get("q") ?? "" };   // not /search: next.config sends /search to the ERP
     case "/me": return { v: "me" };
     case "/insights": return { v: "myinsights" };
     case "/settings": return { v: "settings" };
@@ -46,7 +46,7 @@ export function hrefOf(r: Route): string {
     case "activity": return "/activity";
     case "bookmarks": return "/bookmarks";
     case "people": return "/people";
-    case "search": return `/search${r.q ? "?q=" + encodeURIComponent(r.q) : ""}`;
+    case "search": return `/find${r.q ? "?q=" + encodeURIComponent(r.q) : ""}`;
     case "me": return "/me";
     case "myinsights": return "/insights";
     case "settings": return "/settings";
@@ -298,7 +298,7 @@ function Sidebar() {
             {earlier.length > 0 && (
               <>
                 <div className="yr" style={{ padding: "8px 12px 4px 44px", font: "var(--fs12)", color: "var(--ter)" }}>Earlier this semester</div>
-                {earlier.map((s) => <NavItem key={s.id} to={`/s/${s.id}`} label={`${s.name} · until ${new Date(s.until!).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`}
+                {earlier.map((s) => <NavItem key={s.id} to={`/s/${s.id}`} label={`${s.name} · until ${day(s.until!)}`}
                   square={spaceColor(s.kind)} cur={v === "space" && route.id === s.id} />)}
               </>
             )}

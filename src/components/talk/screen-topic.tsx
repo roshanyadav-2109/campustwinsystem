@@ -3,7 +3,7 @@
 // moderate, move, remove, edit, delete and earlier versions.
 import { useEffect, useState } from "react";
 import { Ic } from "@/components/talk/icons";
-import { Av, Empty, MsgBox, Modal, Sq, ago, catColor, spaceColor, useLayer, useToast } from "@/components/talk/ui";
+import { Av, Empty, MsgBox, Modal, Sq, ago, catColor, day, spaceColor, useLayer, useToast } from "@/components/talk/ui";
 import { AttCard, EmbedCard, PostText } from "@/components/talk/embeds";
 import { Composer } from "@/components/talk/composer";
 import { L, useTalk } from "@/components/talk/app";
@@ -201,7 +201,7 @@ export function TopicScreen({ id }: { id: number }) {
       {replies.length === 0 && t.answers && <Empty t="No answers yet." sub={t.can_reply ? "Be the first to help." : undefined} />}
       {replies.map(renderPost)}
       {t.until ? (
-        <div style={{ marginTop: 24 }}><MsgBox type="info" lead="Read-only for you." detail={`You moved to another section on ${new Date(t.until).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}. You see everything up to then.`} /></div>
+        <div style={{ marginTop: 24 }}><MsgBox type="info" lead="Read-only for you." detail={`You moved to another section on ${day(t.until)}. You see everything up to then.`} /></div>
       ) : t.locked ? (
         <div style={{ marginTop: 24 }}><MsgBox type="warn" lead="Closed." detail="This topic is closed to new replies." /></div>
       ) : t.can_reply ? (

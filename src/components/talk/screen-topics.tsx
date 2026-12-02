@@ -115,7 +115,7 @@ export function TopicsScreen({ mode }: { mode: "list" | "activity" | "bookmarks"
           <select className="field wide-cell" style={{ width: "auto", height: 32, minHeight: 32, paddingTop: 0, paddingBottom: 0, fontSize: 13 }} aria-label="Campus"
             value={campus ?? ""} onChange={(e) => setCampus(e.target.value ? Number(e.target.value) : null)}>
             <option value="">All campuses</option>
-            {home.campuses.map((c) => <option key={c.id} value={c.id}>{c.mine ? "My campus" : c.name}</option>)}
+            {home.campuses.map((c) => <option key={c.id} value={c.id}>{c.mine ? "My campus" : c.name.replace(/ Campus$/, "")}</option>)}
           </select>
         )}
         <button className="ib sm" title="Mark all read" aria-label="Mark all read"

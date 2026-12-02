@@ -165,7 +165,7 @@ function talkRoute(request: NextRequest, user: boolean, response: NextResponse) 
   // TALK's screens (one app at /talk-host/[[...path]]): topics, a topic, a space, and the named screens
   const target = path === "/" ? "/talk-host"
     : path === "/login" ? "/talk-host/login"
-    : /^\/(t|s)\/\d{1,12}$/.test(path) || /^\/(activity|bookmarks|people|search|me|insights|settings|w|w\/mentions|w\/insights)$/.test(path) ? "/talk-host" + path
+    : /^\/(t|s)\/\d{1,12}$/.test(path) || /^\/(activity|bookmarks|people|find|me|insights|settings|w|w\/mentions|w\/insights)$/.test(path) ? "/talk-host" + path
     : null;
   if (!target) return NextResponse.redirect(new URL("/", request.url));
   if (!user && path !== "/login") {

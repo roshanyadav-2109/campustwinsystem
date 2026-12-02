@@ -25,7 +25,9 @@ if (process.argv.includes("--remove")) {
   const a = await sql(`delete from talk.talk_thread where space_id = 3 and right(body, 1) = ${MARK} returning id;`);
   const b = await sql(`delete from talk.talk_reply where space_id = 3 and right(body, 1) = ${MARK} returning id;`);
   const c = await sql(`delete from talk.talk_moderator where space_id = 3 and named_by = '${NAMED_BY}' returning id;`);
-  console.log(`Removed ${a.length} topics, ${b.length} replies, ${c.length} moderator.`);
+  const d = await sql(`delete from acad.leave_application where school_id = 14 and right(reason, 1) = ${MARK} returning id;`);
+  const e = await sql(`delete from public.staff_leave where school_id = 14 and right(reason, 1) = ${MARK} returning id;`);
+  console.log(`Removed ${a.length} topics, ${b.length} replies, ${c.length} moderator, ${d.length} student leave, ${e.length} staff leave.`);
   process.exit(0);
 }
 
@@ -38,6 +40,16 @@ begin
   insert into talk.talk_moderator (space_id, staff_id, campus_id, named_by)
   select v_space, p.staff_id, 14, '${NAMED_BY}' from public.profile p join auth.users u on u.id = p.id
    where u.email = 'hod@westbridge.kv.demo' and not exists (select 1 from talk.talk_moderator x where x.space_id = v_space and x.staff_id = p.staff_id);
+  -- "Waiting on you": student leave for the class teacher login's section, staff leave for the HoD to recommend
+  if not exists (select 1 from acad.leave_application where school_id = 14 and right(reason, 1) = m) then
+    insert into acad.leave_application (school_id, student_id, section_id, academic_year_id, from_date, to_date, reason, status, kind)
+    select 14, e.student_id, e.section_id, e.academic_year_id, current_date + x.d1, current_date + x.d2, x.r || m, 'pending', x.k
+      from (select e0.*, row_number() over (order by e0.student_id) n from public.student_enrollment e0 join public.academic_year y on y.id = e0.academic_year_id and y.is_current
+             where e0.section_id = (select a.section_id from public.teacher_allotment a join public.profile p on p.staff_id = a.staff_id join auth.users u on u.id = p.id
+                                     where u.email = 'classteacher@westbridge.kv.demo' and a.is_class_teacher limit 1)) e
+      join (values (1, 1, 2, 'Fever, the doctor advised two days of rest.', 'medical'), (2, 5, 5, 'Inter-college debate at Westbridge City campus.', 'on_duty'),
+                   (3, 8, 9, 'Sister''s wedding in Lucknow.', 'leave')) x(n, d1, d2, r, k) on x.n = e.n;
+  end if;
   if exists (select 1 from talk.talk_thread where space_id = v_space and right(body, 1) = m) then return; end if;
 
   select p.student_id, p.id into v_stu, v_stu_uid from public.profile p join auth.users u on u.id = p.id where u.email = 'student@westbridge.kv.demo';

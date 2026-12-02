@@ -50,8 +50,7 @@ export function SpaceScreen({ id }: { id: number }) {
         </div>
         <div className="sp-acts">
           <button className={`btn sm${sp.following ? " on-sel" : ""}`} aria-pressed={sp.following} onClick={toggleFollow}><Ic k={sp.following ? "check" : "plus"} s={16} />{sp.following ? "Following" : "Follow space"}</button>
-          <button className="ib" aria-label="Notifications for this space" title={sp.notify === "all" ? "Notify me: all new topics" : "Notify me: my usual settings"} onClick={bell}
-            style={sp.notify === "all" ? { color: "var(--ink)" } : { color: "var(--sec)" }}><Ic k="bell" /></button>
+          <button className="ib" aria-label="Notifications for this space" title={sp.notify === "all" ? "Notify me: all new topics" : "Notify me: my usual settings"} aria-pressed={sp.notify === "all"} onClick={bell}><Ic k="bell" /></button>
         </div>
       </div>
       <div className="tabs sp-tabs" role="tablist">

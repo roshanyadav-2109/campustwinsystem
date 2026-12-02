@@ -3,14 +3,14 @@
 // Staff see a space they teach (moderators: all spaces); students see only their own numbers and their own rank.
 import { useEffect, useState } from "react";
 import { Ic } from "@/components/talk/icons";
-import { Av, Chg, Empty, MsgBox, ago, delta, spaceColor, useToast } from "@/components/talk/ui";
+import { Av, Chg, Empty, MsgBox, ago, day, delta, spaceColor, useToast } from "@/components/talk/ui";
 import { DotMatrix, HBars, LineChart, PxBars, PxCompare, PxHBars, RankRow, Tile, Waffle } from "@/components/talk/charts";
 import { L, useTalk } from "@/components/talk/app";
 import { insights, myInsights, nudge, type Json, type Range } from "@/lib/talk-live";
 
 const RANGES: [Range, string][] = [["week", "7 days"], ["month", "30 days"], ["semester", "This semester"]];
 const since = (r: Range) => (r === "week" ? "vs last 7 days" : r === "month" ? "vs last 30 days" : "vs the period before");
-const wk = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const wk = (iso: string) => day(iso);
 const h1 = (v: number | null | undefined) => (v == null ? "—" : `${Number(v).toFixed(v % 1 ? 1 : 0)} h`);
 function RangeSeg({ range, setRange }: { range: Range; setRange: (r: Range) => void }) {
   return (
@@ -28,7 +28,9 @@ export function InsightsScreen() {
   const { spaces, home } = useTalk();
   const mod = home.me.moderator || home.me.admin;
   const mine = spaces.filter((s) => (s.state === "current" || s.state === "mod") && s.kind !== "campus");
-  const [room, setRoom] = useState<number | null>(mine.find((s) => s.kind === "course")?.id ?? mine[0]?.id ?? null);
+  // the first course taught (or class) once the spaces have loaded; a choice in the menu wins
+  const [picked, setRoom] = useState<number | null | undefined>(undefined);
+  const room = picked !== undefined ? picked : mine.find((s) => s.kind === "course")?.id ?? mine[0]?.id ?? null;
   const [range, setRange] = useState<Range>("month");
   const scope = room ?? (mod ? null : undefined);
   const key = `${scope}-${range}`;

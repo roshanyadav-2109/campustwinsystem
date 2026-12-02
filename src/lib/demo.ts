@@ -133,6 +133,7 @@ const BY_TALK_HOST: Record<string, DemoAccount[]> = {
   talkwestbridge: [
     { email: W("student"), label: "Student", group: "Students & parents" },
     { email: W("professor"), label: "Faculty", group: "Academic" },
+    { email: W("classteacher"), label: "Class teacher", group: "Academic" },
     { email: W("hod"), label: "Moderator (Head of Department)", group: "Academic" },
   ],
   talkmit: [

@@ -4,7 +4,7 @@ import { getTalkEntry } from "../entry";
 import { NotMember } from "../not-member";
 import { TalkApp } from "@/components/talk/app";
 
-// Every TALK page (talk<short>.campustwin.org/, /t/<id>, /s/<id>, /activity, /bookmarks, /people, /search, /me,
+// Every TALK page (talk<short>.campustwin.org/, /t/<id>, /s/<id>, /activity, /bookmarks, /people, /find (search), /me,
 // /insights, /settings, /w, /w/mentions, /w/insights). The server sends only the shell: one database call (who is
 // signing in, cached per request) and no data; the app reads everything from the browser and moves between screens
 // with pushState, so a click inside TALK never costs a Worker request.
