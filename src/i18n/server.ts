@@ -9,8 +9,9 @@ export async function getLocale(): Promise<Locale> {
   return isLocale(v) ? v : defaultLocale;
 }
 
-export async function getT() {
+// Pass session.school.edition where the caller already has the session (dashboard pages): colleges and universities
+// then get college/university wording. Without it (login and other public pages) no session is read.
+export async function getT(edition?: string | null) {
   const locale = await getLocale();
-  // colleges and universities: the dashboard layout swaps "school" for college/university on screen (see HigherWords)
-  return { locale, t: makeT(getDictionary(locale)) };
+  return { locale, t: makeT(getDictionary(locale), edition) };
 }
