@@ -1,6 +1,6 @@
 import { ActionForm, Submit } from "@/components/action-form";
 import { btnPrimary, inputCls, labelCls } from "@/components/ui";
-import { DRIVE_KIND, PUBLIC_MODE, istValue } from "@/lib/drive";
+import { DRIVE_KIND, JOB_KIND, PUBLIC_MODE, istValue } from "@/lib/drive";
 import type { ActionResult } from "@/components/action-form";
 
 export type DriveRow = { id?: number; company_id?: number; title?: string | null; kind?: string; starts_on?: string | null; ends_on?: string | null; venue?: string | null;
@@ -27,6 +27,14 @@ export function DriveForm({ action, d, companies, companyId, submit }: {
       <div className="sm:col-span-2"><label className={labelCls}>Public page</label>
         <select name="public_mode" defaultValue={d?.public_mode ?? "off"} className={inputCls}>{Object.entries(PUBLIC_MODE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <p className="mt-1 text-[12px] text-cx-muted">Outside registration is only for pool and off-campus drives. Your own students always apply after signing in.</p></div>
+      {!d?.id && (
+        <fieldset className="grid gap-3 rounded-md border border-cx-line p-3 sm:col-span-4 sm:grid-cols-4">
+          <legend className="px-1 text-[12.5px] font-medium text-cx-text-2">First job in this drive (optional; more can be added on the drive page)</legend>
+          <div className="sm:col-span-2"><label className={labelCls}>Job title</label><input name="job_title" maxLength={200} className={inputCls} placeholder="Software engineer" /></div>
+          <div><label className={labelCls}>Kind</label><select name="job_kind" defaultValue="job" className={inputCls}>{Object.entries(JOB_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+          <div><label className={labelCls}>CTC a year (or stipend a month)</label><input name="job_pay" type="number" min={0} step="1" className={inputCls} /></div>
+        </fieldset>
+      )}
       <div className="sm:col-span-4"><label className={labelCls}>Instructions for students</label><textarea name="instructions" rows={3} maxLength={5000} defaultValue={v(d?.instructions)} className={inputCls} /></div>
       <div className="sm:col-span-4"><Submit className={btnPrimary}>{submit}</Submit></div>
     </ActionForm>

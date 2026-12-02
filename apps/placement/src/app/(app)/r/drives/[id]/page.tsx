@@ -6,6 +6,7 @@ import { APP_STATUS, ROUND_KIND, ROUND_MODE, RESULT_LABEL, appTone, istShort } f
 import { FIELD_LABEL, fieldText, type Applicant } from "@/lib/recruiter";
 import { PageHeader, Section, Empty, Status, Table, td, linkCls, inputBase, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { FillBlank, SelectAll } from "@/components/bulk";
 import { postResults, proposeSlot, shortlist } from "../../actions";
 
 export const metadata = { title: "Drive" };
@@ -47,7 +48,7 @@ export default async function RecruiterDrive({ params, searchParams }: { params:
       <Section title={`Applicants (${rows.length})`} flush>
         {rows.length ? (
           <ActionForm action={shortlist}>
-            <Table head={[{ label: "" }, ...fields.map((f) => ({ label: FIELD_LABEL[f] ?? f })), { label: "Job" }, { label: "Resume" }, { label: "Stage" }]}>
+            <Table head={[{ label: <SelectAll name="app" /> }, ...fields.map((f) => ({ label: FIELD_LABEL[f] ?? f })), { label: "Job" }, { label: "Resume" }, { label: "Stage" }]}>
               {rows.map((a) => (
                 <tr key={a.application_id}>
                   <td className={td}><input type="checkbox" name="app" value={a.application_id} aria-label="Select" disabled={a.status === "offered" || a.status === "joined"} /></td>
@@ -102,7 +103,7 @@ export default async function RecruiterDrive({ params, searchParams }: { params:
                   </div>
                 ))}
               </div>
-              <div className="mt-3"><Submit className={btnPrimary}>Save results</Submit></div>
+              <div className="mt-3 flex flex-wrap gap-2"><FillBlank prefix="res_" value="pass">Blank ones: Cleared</FillBlank><Submit className={btnPrimary}>Save results</Submit></div>
             </ActionForm>
           )}
         </Section>

@@ -50,6 +50,14 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           <span className="text-[15px] text-white/70">Placement</span>
         </Link>
         <div className="ml-auto flex min-w-0 items-center gap-3">
+          {(ctx.isStaff || ctx.isFaculty) && (
+            <>
+              <form action="/office/search" className="hidden md:block" role="search">
+                <input name="q" placeholder="Search students, companies, offers" aria-label="Search" className="w-64 rounded-md border border-white/20 bg-white/10 px-2.5 py-1 text-[13px] text-white placeholder:text-white/60 outline-none focus:border-white/50" />
+              </form>
+              <Link href="/office/search" className="rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10 md:hidden">Search</Link>
+            </>
+          )}
           {ctx.orgs.length > 1 ? (
             <ActionForm action={switchOrg} className="flex items-center gap-2">
               <label htmlFor="org" className="sr-only">Organisation</label>

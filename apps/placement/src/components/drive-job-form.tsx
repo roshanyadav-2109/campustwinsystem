@@ -8,9 +8,9 @@ export type JobRow = { id?: number; company_id?: number; drive_id?: number | nul
   description?: string | null; referral_note?: string | null };
 
 // A job or internship (new or edit). CTC is annual in rupees; stipend is monthly.
-export function DriveJobForm({ action, j, companies, drives, companyId, submit }: {
+export function DriveJobForm({ action, j, companies, drives, companyId, driveId, submit }: {
   action: (p: ActionResult, f: FormData) => Promise<ActionResult>; j?: JobRow; companies?: { id: number; name: string }[];
-  drives: { id: number; label: string; company_id: number }[]; companyId?: number | null; submit: string;
+  drives: { id: number; label: string; company_id: number }[]; companyId?: number | null; driveId?: number | null; submit: string;
 }) {
   const v = (x: unknown) => (x == null ? "" : String(x));
   const cid = j?.company_id ?? companyId ?? null;
@@ -25,7 +25,7 @@ export function DriveJobForm({ action, j, companies, drives, companyId, submit }
       <div className="sm:col-span-2"><label className={labelCls}>Title</label><input name="title" required maxLength={200} defaultValue={v(j?.title)} className={inputCls} placeholder="Software engineer" /></div>
       <div><label className={labelCls}>Kind</label><select name="kind" defaultValue={j?.kind ?? "job"} className={inputCls}>{Object.entries(JOB_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
       <div><label className={labelCls}>Drive</label>
-        <select name="drive_id" defaultValue={v(j?.drive_id)} className={inputCls}><option value="">Not in a drive (apply any time while open)</option>{ds.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></div>
+        <select name="drive_id" defaultValue={v(j?.drive_id ?? driveId)} className={inputCls}><option value="">Not in a drive (apply any time while open)</option>{ds.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></div>
       <div><label className={labelCls}>Location</label><input name="location" maxLength={200} defaultValue={v(j?.location)} className={inputCls} /></div>
       <div><label className={labelCls}>Work mode</label><select name="work_mode" defaultValue={j?.work_mode ?? "onsite"} className={inputCls}>{Object.entries(WORK_MODE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
       <div><label className={labelCls}>CTC from (rupees a year)</label><input name="ctc_min" type="number" min={0} step="1" defaultValue={v(j?.ctc_min)} className={inputCls} /></div>

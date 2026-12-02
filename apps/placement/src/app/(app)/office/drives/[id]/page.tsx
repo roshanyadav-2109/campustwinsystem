@@ -4,13 +4,14 @@ import { headers } from "next/headers";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
-import { APP_STATUS, DRIVE_KIND, DRIVE_STATUS, JOB_STATUS, MEET_LABEL, PUBLIC_MODE, ROUND_KIND, ROUND_MODE, appTone, ctcText, driveTone, istShort, istValue, jobTone } from "@/lib/drive";
+import { APP_STATUS, DRIVE_KIND, DRIVE_STATUS, JOB_STATUS, MEET_LABEL, PUBLIC_MODE, RESULT_LABEL, ROUND_KIND, ROUND_MODE, appTone, ctcText, driveTone, istShort, istValue, jobTone } from "@/lib/drive";
 import { PageHeader, Section, Empty, Status, Table, td, linkCls, inputBase, inputCls, labelCls, btnGhost, btnPrimary, btnDanger, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { DriveForm, type DriveRow } from "@/components/drive-form";
 import { RoundForm, type RoundRow } from "@/components/round-form";
 import { RoundSheet } from "@/components/round-sheet";
-import { advanceRound, cancelSlot, externalStatus, makeSlots, moveSlot, roundResults, saveDrive, saveRound, setDriveStatus, setRoundStatus } from "../actions";
+import { FillBlank, SelectAll } from "@/components/bulk";
+import { advanceRound, cancelSlot, copyRounds, externalStatus, gridResults, makeSlots, moveSlot, roundResults, saveDrive, saveRound, setDriveStatus, setRoundStatus } from "../actions";
 
 export const metadata = { title: "Drive" };
 export const dynamic = "force-dynamic";
@@ -25,6 +26,9 @@ const NEXT: Record<string, [string, string][]> = {
   registration_open: [["in_progress", "Close registration"]],
   in_progress: [["registration_open", "Reopen registration"], ["completed", "Mark completed"]],
 };
+
+// the results list opens by itself once the round has started
+const started = (iso: string | null | undefined) => !!iso && Date.parse(iso) <= Date.now();
 
 export default async function DrivePage({ params }: { params: Promise<{ id: string }> }) {
   const c = await requireOffice();
@@ -42,10 +46,11 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
   ]);
   const rs = (rounds.data ?? []) as Round[];
   const roundIds = rs.map((r) => r.id);
-  const [slots, results, checks, ext] = await Promise.all([
+  const [slots, results, checks, earlier, ext] = await Promise.all([
     roundIds.length ? L.from("slot").select("id, round_id, application_id, starts_at, ends_at, panel, meet_url, meet_error, status, approved, proposed_by").in("round_id", roundIds).neq("status", "cancelled").order("starts_at") : Promise.resolve({ data: [] }),
-    roundIds.length ? L.from("round_result").select("round_id, result").in("round_id", roundIds) : Promise.resolve({ data: [] }),
+    roundIds.length ? L.from("round_result").select("round_id, application_id, result").in("round_id", roundIds) : Promise.resolve({ data: [] }),
     roundIds.length ? L.from("round_checkin").select("round_id").in("round_id", roundIds) : Promise.resolve({ data: [] }),
+    c.isStaff && !["completed", "cancelled"].includes(d.status) ? L.from("drive").select("id, title, starts_on").eq("org_id", c.org.id).eq("company_id", d.company_id).neq("id", id).order("starts_on", { ascending: false, nullsFirst: false }).limit(10) : Promise.resolve({ data: [] }),
     c.isStaff && d.public_mode === "open" ? L.from("external_registrant").select("id, full_name, email, phone, college, programme, batch_year, cgpa, status").eq("drive_id", id).order("created_at").limit(1000) : Promise.resolve({ data: [] }),
   ]);
   const can = c.isStaff;
@@ -55,8 +60,10 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
   const byApp = new Map(applicants.map((a) => [a.id, a]));
   const slotList = (slots.data ?? []) as Slot[];
   const resCount = new Map<number, Record<string, number>>();
-  for (const r of (results.data ?? []) as { round_id: number; result: string }[]) {
+  const resOf = new Map<number, Map<number, string>>();
+  for (const r of (results.data ?? []) as { round_id: number; application_id: number; result: string }[]) {
     const m = resCount.get(r.round_id) ?? {}; m[r.result] = (m[r.result] ?? 0) + 1; resCount.set(r.round_id, m);
+    const a = resOf.get(r.round_id) ?? new Map<number, string>(); a.set(r.application_id, r.result); resOf.set(r.round_id, a);
   }
   const checkCount = new Map<number, number>();
   for (const r of (checks.data ?? []) as { round_id: number }[]) checkCount.set(r.round_id, (checkCount.get(r.round_id) ?? 0) + 1);
@@ -86,11 +93,11 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
             {d.public_mode !== "off" && <div className="break-all"><a href={publicUrl} className={linkCls} target="_blank" rel="noopener">{publicUrl}</a></div>}
           </dl>
         </Section>
-        <Section title="Jobs in this drive" flush>
+        <Section title="Jobs in this drive" flush right={can && !closed ? <Link href={`/office/jobs?company=${d.company_id}&drive=${id}#add`} className={linkCls}>Add a job</Link> : undefined}>
           {(jobs.data ?? []).length ? (
             <ul className="divide-y divide-cx-line">{(jobs.data as { id: number; title: string; kind: string; status: string; ctc_min: number | null; ctc_max: number | null; stipend: number | null }[]).map((j) => (
               <li key={j.id} className="flex items-center justify-between gap-2 px-5 py-2.5 text-[13.5px]"><span><Link href={`/office/jobs/${j.id}`} className={linkCls}>{j.title}</Link><span className="text-cx-muted"> · {ctcText(j)}</span></span><Status tone={jobTone(j.status)}>{JOB_STATUS[j.status]}</Status></li>))}</ul>
-          ) : <Empty>No jobs yet. <Link href={`/office/jobs?company=${d.company_id}`} className={linkCls}>Add one</Link> and choose this drive.</Empty>}
+          ) : <Empty>No jobs yet. <Link href={`/office/jobs?company=${d.company_id}&drive=${id}#add`} className={linkCls}>Add one</Link>.</Empty>}
         </Section>
         <Section title="Rounds at a glance" flush>
           {rs.length ? (
@@ -123,10 +130,35 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
                 )}
               </div>
               {can && r.status !== "cancelled" && (
-                <details className="rounded-md border border-cx-line px-4 py-3"><summary className="cursor-pointer text-[13.5px] font-medium">Results (sheet or typed)</summary>
-                  <div className="mt-3"><RoundSheet action={roundResults} hidden={{ round: r.id, drive: id }}
-                    help="Columns: roll number or email, result (pass, fail, absent, hold), score, remark. On an eliminating round, not cleared and absent take the student out."
-                    placeholder={"roll,result,score\n21CS001,pass,78\n21CS002,fail,41"} /></div></details>
+                <details className="rounded-md border border-cx-line px-4 py-3" open={r.status === "scheduled" && live.length > 0 && started(r.starts_at)}>
+                  <summary className="cursor-pointer text-[13.5px] font-medium">Results ({resOf.get(r.id)?.size ?? 0} recorded)</summary>
+                  <div className="mt-3 space-y-4">
+                    {live.length > 0 ? (
+                      <ActionForm action={gridResults} className="space-y-3">
+                        <input type="hidden" name="round" value={r.id} /><input type="hidden" name="drive" value={id} />
+                        <p className="text-[12.5px] text-cx-muted">Everyone still in this drive. Press &quot;Blank ones: Cleared&quot;, change the few who did not clear, then Save.{r.elimination ? " Not cleared and absent take the student out." : ""}</p>
+                        <ul className="grid gap-x-6 gap-y-1.5 md:grid-cols-2">
+                          {live.map((a) => {
+                            const was = resOf.get(r.id)?.get(a.id) ?? "";
+                            return (
+                              <li key={a.id} className="flex items-center gap-2 text-[13.5px]">
+                                <span className="min-w-0 flex-1 truncate">{a.roll_number} {a.full_name}<span className="text-cx-muted"> · {a.job}</span></span>
+                                <input type="hidden" name={`was_${a.id}`} value={was} />
+                                <select name={`res_${a.id}`} defaultValue={was} aria-label={`Result for ${a.full_name}`} className={inputBase + " h-9 w-36"}>
+                                  <option value="">No result</option>{Object.entries(RESULT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                                </select>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        <div className="flex flex-wrap gap-2"><FillBlank prefix="res_" value="pass">Blank ones: Cleared</FillBlank><Submit className={btnPrimary} pending="Saving">Save results</Submit></div>
+                      </ActionForm>
+                    ) : <p className="text-[13px] text-cx-muted">Nobody is still in this drive.</p>}
+                    <details><summary className="cursor-pointer text-[13px] text-cx-text-2">Or from the company&apos;s sheet (with scores and remarks)</summary>
+                      <div className="mt-3"><RoundSheet action={roundResults} hidden={{ round: r.id, drive: id }}
+                        help="Columns: roll number or email, result (pass, fail, absent, hold), score, remark. On an eliminating round, not cleared and absent take the student out."
+                        placeholder={"roll,result,score\n21CS001,pass,78\n21CS002,fail,41"} /></div></details>
+                  </div></details>
               )}
               {(rslots.length > 0 || (can && r.status === "scheduled")) && (
                 <details className="rounded-md border border-cx-line px-4 py-3" open={rslots.length > 0}><summary className="cursor-pointer text-[13.5px] font-medium">Interview slots ({rslots.length})</summary>
@@ -159,6 +191,7 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
                       <ActionForm action={makeSlots} className="space-y-3">
                         <input type="hidden" name="round" value={r.id} /><input type="hidden" name="drive" value={id} />
                         <div className="max-h-48 overflow-y-auto rounded-md border border-cx-line p-2 text-[13px]">
+                          <label className="flex items-center gap-2 border-b border-cx-line pb-1 font-medium"><SelectAll name="app" /> Select all</label>
                           {live.filter((a) => !withSlot.has(a.id)).map((a) => (
                             <label key={a.id} className="flex items-center gap-2 py-0.5"><input type="checkbox" name="app" value={a.id} /> {a.roll_number} {a.full_name} <span className="text-cx-muted">· {a.job} · {APP_STATUS[a.status]}</span></label>
                           ))}
@@ -185,14 +218,24 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
       })}
 
       {can && !closed && (
-        <Section title="Add a round"><RoundForm action={saveRound} driveId={id} meet={meet} submit="Add round" /></Section>
+        <Section title="Add a round">
+          <RoundForm action={saveRound} driveId={id} meet={meet} submit="Add round" />
+          {((earlier.data ?? []) as unknown[]).length > 0 && (
+            <ActionForm action={copyRounds} className="mt-4 flex flex-wrap items-end gap-3 border-t border-cx-line pt-4">
+              <input type="hidden" name="drive" value={id} />
+              <div className="min-w-[240px] flex-1"><label className={labelCls}>Or copy the rounds of an earlier {coName} drive</label>
+                <select name="from" className={inputCls}>{((earlier.data ?? []) as { id: number; title: string | null; starts_on: string | null }[]).map((x) => <option key={x.id} value={x.id}>{x.title ?? coName}{x.starts_on ? ` (${fmtDate(x.starts_on)})` : ""}</option>)}</select></div>
+              <Submit className={btnGhost} pending="Copying">Copy rounds</Submit>
+            </ActionForm>
+          )}
+        </Section>
       )}
 
       {(ext.data ?? []).length > 0 && (
         <Section title={`Outside candidates (${(ext.data ?? []).length})`} flush>
           <ActionForm action={externalStatus}>
             <input type="hidden" name="drive" value={id} />
-            <Table head={[{ label: "" }, { label: "Name" }, { label: "College" }, { label: "Contact" }, { label: "CGPA", right: true }, { label: "Status" }]}>
+            <Table head={[{ label: <SelectAll name="ext" /> }, { label: "Name" }, { label: "College" }, { label: "Contact" }, { label: "CGPA", right: true }, { label: "Status" }]}>
               {(ext.data as Ext[]).map((x) => (
                 <tr key={x.id}>
                   <td className={td}><input type="checkbox" name="ext" value={x.id} aria-label={`Select ${x.full_name}`} /></td>

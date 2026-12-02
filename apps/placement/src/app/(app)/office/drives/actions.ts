@@ -22,7 +22,18 @@ export async function saveDrive(_: Prev, f: FormData): Promise<ActionResult> {
   });
   if (error) return { error: friendly(error.message) };
   revalidatePath("/office/drives", "layout");
-  return id ? { ok: "Drive saved." } : { ok: "Drive planned. Add its jobs and rounds.", go: `/office/drives/${data}` };
+  if (id) return { ok: "Drive saved." };
+  // the first job, typed on the same form (same job_save as the Jobs page); a draft, so eligibility is set before it opens
+  const jt = str(f, "job_title");
+  if (jt) {
+    const kind = str(f, "job_kind") || "job", pay = str(f, "job_pay");
+    const { data: jid, error: je } = await loose(db).rpc("job_save", { p_org: org.id, p_id: null, p_company: Number(f.get("company")) || null,
+      p: { title: jt, kind, location: "", work_mode: "onsite", ctc_min: "", ctc_max: kind === "internship" ? "" : pay, stipend: kind === "internship" ? pay : "",
+           bond_months: "", joining_date: "", openings: "", description: "", referral_note: "", drive_id: String(data) } });
+    if (je) return { ok: `Drive planned, but the job was not added: ${friendly(je.message)}`, go: `/office/drives/${data}` };
+    return { ok: "Drive and job added. Set the job's eligibility next.", go: `/office/jobs/${jid}` };
+  }
+  return { ok: "Drive planned. Add its jobs and rounds.", go: `/office/drives/${data}` };
 }
 
 export async function setDriveStatus(_: Prev, f: FormData): Promise<ActionResult> {
@@ -66,6 +77,26 @@ export async function saveRound(_: Prev, f: FormData): Promise<ActionResult> {
   return warn ? { error: `Round saved, but the video link: ${warn}` } : { ok: "Round saved." };
 }
 
+// Copy the rounds of an earlier drive (names, kinds, modes, venues, elimination). Times and video links are not copied.
+export async function copyRounds(_: Prev, f: FormData): Promise<ActionResult> {
+  const { db } = await getCtx();
+  const drive = Number(f.get("drive")), from = Number(f.get("from"));
+  if (!from) return { error: "Choose the drive to copy from." };
+  const L = loose(db);
+  const { data: rs } = await L.from("round").select("seq, name, kind, mode, venue, elimination, assessment_url").eq("drive_id", from).neq("status", "cancelled").order("seq").limit(15);
+  const list = (rs ?? []) as { seq: number; name: string; kind: string; mode: string; venue: string | null; elimination: boolean; assessment_url: string | null }[];
+  if (!list.length) return { error: "That drive has no rounds to copy." };
+  let n = 0;
+  for (const r of list) {
+    const { error } = await L.rpc("round_save", { p_drive: drive, p_id: null, p: { name: r.name, kind: r.kind, mode: r.mode, seq: "", starts_at: "", ends_at: "",
+      venue: r.venue ?? "", meet_provider: "", meet_url: "", assessment_url: "", elimination: r.elimination } });
+    if (error) { back(drive); return { error: `${n} rounds copied; then: ${friendly(error.message)}` }; }
+    n++;
+  }
+  back(drive);
+  return { ok: `${n} rounds copied. Set their times.` };
+}
+
 export async function setRoundStatus(_: Prev, f: FormData): Promise<ActionResult> {
   const { db } = await getCtx();
   const id = Number(f.get("id"));
@@ -95,6 +126,25 @@ export async function roundResults(_: SheetState, f: FormData): Promise<SheetSta
   if (error) return { error: friendly(error.message) };
   if (apply) back(Number(f.get("drive")));
   return { ...(data as SheetPreview), applied_now: apply };
+}
+
+// The office's results list: one menu per applicant still in the drive. Only rows that changed are sent (so students already told
+// are not told again); matching by "#<application id>" is plc.round_results' own key, with all of its checks.
+export async function gridResults(_: Prev, f: FormData): Promise<ActionResult> {
+  const { db } = await getCtx();
+  const rows: { key: string; result: string }[] = [];
+  for (const [k, v] of f.entries()) {
+    const m = /^res_(\d+)$/.exec(k);
+    if (m && typeof v === "string" && v && v !== str(f, `was_${m[1]}`)) rows.push({ key: `#${m[1]}`, result: v });
+  }
+  if (!rows.length) return { error: "Nothing changed. Choose a result for at least one student." };
+  const { data, error } = await loose(db).rpc("round_results", { p_round: Number(f.get("round")), p_rows: rows.slice(0, 5000), p_apply: true });
+  if (error) return { error: friendly(error.message) };
+  back(Number(f.get("drive")));
+  const d = data as SheetPreview;
+  const skipped = d.problems?.length ?? 0;
+  return skipped ? { error: `${d.saved ?? 0} saved, ${d.advanced ?? 0} moved on; ${skipped} not saved: ${d.problems!.slice(0, 3).map((p) => p.issue).join("; ")}` }
+    : { ok: `${d.saved ?? 0} results saved; ${d.advanced ?? 0} applications moved on.` };
 }
 
 export async function makeSlots(_: Prev, f: FormData): Promise<ActionResult> {

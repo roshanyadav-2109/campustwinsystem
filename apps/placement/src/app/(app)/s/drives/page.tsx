@@ -6,6 +6,7 @@ import { RULE_LABEL } from "@/lib/eligibility";
 import { APP_STATUS, JOB_KIND, WORK_MODE, appTone, ctcText, istShort } from "@/lib/drive";
 import { PageHeader, Section, Empty, Status, linkCls, inputBase, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { SelectAll } from "@/components/bulk";
 import { applyJob } from "./actions";
 
 export const metadata = { title: "Drives and jobs" };
@@ -71,6 +72,7 @@ export default async function StudentDrives({ searchParams }: { searchParams: Pr
                     {j.drive_id && (
                       <span className="flex basis-full flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-cx-text-2">
                         <span>Share with {j.company} for this drive:</span>
+                        <label className="flex items-center gap-1.5 font-medium"><SelectAll name="share" label="Share all three" /> Share all three</label>
                         <label className="flex items-center gap-1.5"><input type="checkbox" name="share" value="profile_share" /> Profile and marks</label>
                         <label className="flex items-center gap-1.5"><input type="checkbox" name="share" value="resume_share" /> Resume</label>
                         <label className="flex items-center gap-1.5"><input type="checkbox" name="share" value="contact_share" /> Phone and email (after shortlisting)</label>

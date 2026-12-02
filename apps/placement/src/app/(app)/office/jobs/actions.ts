@@ -116,9 +116,23 @@ export async function officeRegister(_: Prev, f: FormData): Promise<ActionResult
 }
 
 export async function setAppStatus(_: Prev, f: FormData): Promise<ActionResult> {
-  const { db } = await getCtx();
+  const { db, org } = await getCtx();
   const ids = f.getAll("app").map(Number).filter((n) => Number.isInteger(n) && n > 0);
   if (!ids.length) return { error: "Tick the applications first." };
+  if (str(f, "status") === "offered") {
+    // one offer per ticked application through plc.record_offer (same checks as recording them one by one); the job gives title and kind
+    const raw = str(f, "ctc").replace(/[,\s]/g, "");
+    if (raw && !/^\d{1,10}(\.\d{1,2})?$/.test(raw)) return { error: "Offer: enter the CTC as an amount in rupees." };
+    const acceptBy = /^\d{4}-\d{2}-\d{2}$/.test(str(f, "accept_by")) ? str(f, "accept_by") : null;
+    const { data, error } = await loose(db).rpc("record_offers_bulk", { p_org: org.id, p_apps: ids.slice(0, 200), p_ctc: raw ? Number(raw) : null,
+      p_offered_on: null, p_accept_by: acceptBy, p_joining: null, p_location: null, p_note: null });
+    if (error) return { error: friendly(error.message) };
+    revalidatePath(`/office/jobs/${Number(f.get("job"))}`);
+    revalidatePath("/office/offers", "layout");
+    const r = data as { recorded: number; problems: { application: number; issue: string }[] };
+    if (r.problems.length) return { error: `${r.recorded} offers recorded; ${r.problems.length} not: ${[...new Set(r.problems.map((p) => friendly(p.issue)))].slice(0, 3).join("; ")}` };
+    return { ok: `${r.recorded} offers recorded. The students see them under My offers.` };
+  }
   const { data, error } = await loose(db).rpc("application_set_status", { p_apps: ids, p_status: str(f, "status"), p_reason: str(f, "reason") || null });
   if (error) return { error: friendly(error.message) };
   revalidatePath(`/office/jobs/${Number(f.get("job"))}`);

@@ -14,12 +14,13 @@ const PAGE = 50;
 type Row = { id: number; title: string; kind: string; status: string; ctc_min: number | null; ctc_max: number | null; stipend: number | null;
   company_id: number; drive_id: number | null; created_at: string };
 
-export default async function Jobs({ searchParams }: { searchParams: Promise<{ status?: string; kind?: string; company?: string; page?: string }> }) {
+export default async function Jobs({ searchParams }: { searchParams: Promise<{ status?: string; kind?: string; company?: string; drive?: string; page?: string }> }) {
   const c = await requireOffice();
   const sp = await searchParams;
   const status = sp.status && JOB_STATUS[sp.status] ? sp.status : null;
   const kind = sp.kind && JOB_KIND[sp.kind] ? sp.kind : null;
   const company = Number(sp.company) || null;
+  const driveId = Number(sp.drive) || null;
   const page = Math.max(0, Number(sp.page) || 0);
   const L = loose(c.db);
   let q = L.from("job").select("id, title, kind, status, ctc_min, ctc_max, stipend, company_id, drive_id, created_at", { count: "exact" }).eq("org_id", c.org.id);
@@ -70,9 +71,9 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
         )}
       </Section>
       {c.isStaff && (
-        <Section title="Add a job or internship" desc="It starts as a draft. Set eligibility, then open it.">
-          <DriveJobForm action={saveJob} companies={companies.filter((x) => x.status !== "blacklisted")} drives={driveOpts} companyId={company} submit="Add job" />
-        </Section>
+        <div id="add"><Section title="Add a job or internship" desc="It starts as a draft. Set eligibility, then open it.">
+          <DriveJobForm action={saveJob} companies={companies.filter((x) => x.status !== "blacklisted")} drives={driveOpts} companyId={company} driveId={driveId} submit="Add job" />
+        </Section></div>
       )}
       <Section title="Student flags" desc="Yes/no marks the office keeps for students (for example a signed placement undertaking). A job can require them.">
         <div className="space-y-4">

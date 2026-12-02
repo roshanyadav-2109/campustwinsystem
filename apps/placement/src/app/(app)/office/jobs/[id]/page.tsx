@@ -10,6 +10,8 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { DriveJobForm, type JobRow } from "@/components/drive-job-form";
 import { DriveEligibility } from "@/components/drive-eligibility";
 import { RoundSheet } from "@/components/round-sheet";
+import { SelectAll } from "@/components/bulk";
+import { todayIST } from "@/lib/format";
 import { deleteJob, officeRegister, previewRules, saveJob, saveRules, setAppStatus, setJobStatus, setOverride, shortlistSheet } from "../actions";
 
 export const metadata = { title: "Job" };
@@ -97,7 +99,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
         {rows.length ? (
           <ActionForm action={setAppStatus}>
             <input type="hidden" name="job" value={id} />
-            <Table head={[{ label: "" }, { label: "Student" }, { label: "Programme" }, { label: "CGPA", right: true }, { label: "Last round" }, { label: "Status" }]}>
+            <Table head={[{ label: can ? <SelectAll name="app" /> : "" }, { label: "Student" }, { label: "Programme" }, { label: "CGPA", right: true }, { label: "Last round" }, { label: "Status" }]}>
               {rows.map((a) => (
                 <tr key={a.id}>
                   <td className={td}>{can && <input type="checkbox" name="app" value={a.id} aria-label={`Select ${a.full_name}`} />}</td>
@@ -105,14 +107,17 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                   <td className={td}>{[a.programme, a.branch, a.batch_year].filter(Boolean).join(" ")}</td>
                   <td className={td + " text-right"}>{a.cgpa ?? ""}</td>
                   <td className={td}>{a.last_round ? `${a.last_round}: ${RESULT_LABEL[a.last_result ?? ""] ?? ""}` : ""}</td>
-                  <td className={td}><Status tone={appTone(a.status)}>{APP_STATUS[a.status]}</Status>{a.status_reason && <div className="text-[12px] text-cx-muted">{a.status_reason}</div>}</td>
+                  <td className={td}><Status tone={appTone(a.status)}>{APP_STATUS[a.status]}</Status>{a.status_reason && <div className="text-[12px] text-cx-muted">{a.status_reason}</div>}
+                    {can && (a.status === "shortlisted" || a.status === "registered") && <div><Link href={`/office/offers?application=${a.id}`} className="text-[12.5px] text-cx-link hover:underline">Record offer</Link></div>}</td>
                 </tr>
               ))}
             </Table>
             {can && (
               <div className="flex flex-wrap items-end gap-3 border-t border-cx-line px-5 py-3">
-                <div><label className={labelCls}>Set ticked to</label><select name="status" className={inputBase}><option value="shortlisted">Shortlisted</option><option value="rejected">Not selected</option><option value="no_show">Did not attend</option><option value="registered">Back to registered</option><option value="withdrawn">Withdrawn</option></select></div>
-                <div className="min-w-[220px] flex-1"><label className={labelCls}>Reason (needed for not selected, withdrawn, did not attend)</label><input name="reason" maxLength={300} className={inputCls} /></div>
+                <div><label className={labelCls}>Set ticked to</label><select name="status" className={inputBase}><option value="shortlisted">Shortlisted</option><option value="rejected">Not selected</option><option value="no_show">Did not attend</option><option value="registered">Back to registered</option><option value="withdrawn">Withdrawn</option><option value="offered">Offer made (records an offer each)</option></select></div>
+                <div className="min-w-[200px] flex-1"><label className={labelCls}>Reason (needed for not selected, withdrawn, did not attend)</label><input name="reason" maxLength={300} className={inputCls} /></div>
+                <div><label className={labelCls}>{j.kind === "internship" ? "Offer: stipend a month" : "Offer: CTC a year"}</label><input name="ctc" inputMode="numeric" defaultValue={String((j.kind === "internship" ? j.stipend : j.ctc_max ?? j.ctc_min) ?? "")} className={inputBase + " w-32"} /></div>
+                <div><label className={labelCls}>Offer: accept by</label><input name="accept_by" type="date" min={todayIST()} className={inputBase} /></div>
                 <Submit className={btnPrimary}>Apply</Submit>
               </div>
             )}

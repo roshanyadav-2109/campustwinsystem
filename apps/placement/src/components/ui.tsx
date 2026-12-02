@@ -70,14 +70,14 @@ export const kpiStrip =
   "mb-4 grid gap-px overflow-hidden rounded-lg border border-cx-line bg-cx-line [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]";
 
 // Plain table: header row, hairline rows, first and last cells padded to the card edge.
-export function Table({ head, children }: { head: { label: string; right?: boolean }[]; children: React.ReactNode }) {
+export function Table({ head, children }: { head: { label: React.ReactNode; right?: boolean }[]; children: React.ReactNode }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[13.5px]">
         <thead>
           <tr className="border-b border-cx-line text-left">
-            {head.map((h) => (
-              <th key={h.label} scope="col" className={`whitespace-nowrap px-3 py-2.5 text-[12.5px] font-medium text-cx-muted first:pl-5 last:pr-5 ${h.right ? "text-right" : ""}`}>{h.label}</th>
+            {head.map((h, i) => (
+              <th key={i} scope="col" className={`whitespace-nowrap px-3 py-2.5 text-[12.5px] font-medium text-cx-muted first:pl-5 last:pr-5 ${h.right ? "text-right" : ""}`}>{h.label}</th>
             ))}
           </tr>
         </thead>
