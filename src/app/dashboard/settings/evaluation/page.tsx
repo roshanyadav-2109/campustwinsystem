@@ -26,7 +26,7 @@ export default async function EvaluationPage() {
     .map((x) => ({ ...x, components: comps.filter((k) => k.scheme_id === x.id), grades: grades.filter((k) => k.scheme_id === x.id) }));
   return (
     <div className="space-y-4">
-      <PageHeader title="Evaluation and grading" description="How internal assessment (CIA) and the end-semester exam (ESE) make a course result, the pass marks, and the grade points used for SGPA and CGPA." />
+      <PageHeader title="Evaluation and grading" description="CIA and ESE weights, pass marks and grade points for SGPA and CGPA." />
       <OwnTeacherEvaluation on={!!(r.data as unknown as { allow_own_teacher_evaluation?: boolean } | null)?.allow_own_teacher_evaluation} canEdit={isExamsLead(session)} photocopyFee={(r.data as unknown as { photocopy_fee?: number | null } | null)?.photocopy_fee ?? null} />
       <EvaluationAdmin schemes={schemes} programmes={(p.data ?? []) as unknown as { id: number; code: string; name: string; eval_scheme_id: number | null }[]} canEdit={isExamsLead(session)} rules={r.data as unknown as { reval_fee: number | null; retotal_fee: number | null; reval_window_days: number; cgpa_pct_multiplier: number | null; cgpa_pct_offset: number } | null} />
     </div>

@@ -232,7 +232,7 @@ export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: Sec
                 </tbody>
               </table>
             </div>
-            {outcomes.length > SHOW && <p className="mt-2 text-[13px] text-ink-500">Showing the first {SHOW} of {outcomes.length} rows (problems first). All good rows will be imported.</p>}
+            {outcomes.length > SHOW && <p className="mt-2 text-[13px] text-ink-500">First {SHOW} of {outcomes.length} rows shown, problems first. All good rows are imported.</p>}
           </div>
         )}
       </CardBody>

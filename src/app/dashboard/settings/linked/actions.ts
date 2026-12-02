@@ -20,5 +20,5 @@ export async function attachAccount(account: string): Promise<Result> {
   if (error) return { ok: false, error: "That did not work. Please try again." };
   if (data) return { ok: false, error: String(data) };
   revalidatePath("/dashboard/settings/linked");
-  return { ok: true, message: "Joined. This institution is now part of that account." };
+  return { ok: true, message: "Joined." };
 }

@@ -75,7 +75,7 @@ export function FormBuilder({ initial, sections, isAdmin, positions = [], years 
           <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={f.staff_roles.includes(k)} onChange={(e) => setF({ ...f, staff_roles: e.target.checked ? [...f.staff_roles, k] : f.staff_roles.filter((x) => x !== k) })} />{l}</label>))}</div>}
         {f.to_staff && positions.length > 0 && <div className="flex flex-wrap gap-x-4 gap-y-1"><span className="text-ink-700">Or holders of the positions:</span>{positions.map((p) => (
           <label key={p.id} className="flex items-center gap-1"><input type="checkbox" checked={f.staff_titles.includes(p.id)} onChange={(e) => setF({ ...f, staff_titles: e.target.checked ? [...f.staff_titles, p.id] : f.staff_titles.filter((x) => x !== p.id) })} />{p.name}</label>))}</div>}
-        {f.to_staff && <p className="text-[12px] text-ink-500">Nothing ticked: all staff. Otherwise staff with a ticked role or holding a ticked position.</p>}
+        {f.to_staff && <p className="text-[12px] text-ink-500">Nothing ticked means all staff.</p>}
       </CardBody></Card>
       <Card><CardHeader title="Settings" /><CardBody className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
         <label className="flex items-center gap-1.5"><input type="checkbox" disabled={locked} checked={f.anonymous} onChange={(e) => setF({ ...f, anonymous: e.target.checked })} />Anonymous: answers are never shown with names</label>
@@ -86,7 +86,7 @@ export function FormBuilder({ initial, sections, isAdmin, positions = [], years 
           {years.map((y) => <option key={y.id} value={y.id}>{y.name}{y.current ? " (current)" : ""}</option>)}</Select></label>}
         <label className="sm:col-span-2">Message after sending (optional)<Input className="mt-1" aria-label="Message after sending" value={f.done_message} onChange={(e) => setF({ ...f, done_message: e.target.value })} /></label>
       </CardBody></Card>
-      {locked && <p className="rounded-sm border border-hair bg-panel px-3 py-2 text-ink-700">People have answered, so the questions can no longer change. You can still change who it goes to and the dates.</p>}
+      {locked && <p className="rounded-sm border border-hair bg-panel px-3 py-2 text-ink-700">Questions are locked after the first answer. Recipients and dates can still change.</p>}
       {qs.map((q, i) => (
         <div key={q.key} className="space-y-2">
           {q.section && <Card className="border-l-4 border-l-[#0F6CBD]"><CardBody className="space-y-1">
@@ -122,7 +122,7 @@ export function FormBuilder({ initial, sections, isAdmin, positions = [], years 
         {!locked && <Button size="sm" variant="ghost" onClick={() => setQs([...qs, blank(qs[qs.length - 1]?.kind)])}>Add a question</Button>}
         <Button disabled={pending} onClick={save}>Save the form</Button>
         {initial && <Button variant="subtle" disabled={pending} onClick={() => start(async () => { const r = await publishForm(initial.id, !initial.published); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>{initial.published ? "Hide" : "Publish"}</Button>}
-        {initial && <Button variant="ghost" disabled={pending} onClick={() => { void navigator.clipboard?.writeText(`${location.origin}/dashboard/forms?fill=${initial.id}`); setMsg({ ok: true, text: "Link copied: share it with the group (only they can open it)." }); }}>Copy the link</Button>}
+        {initial && <Button variant="ghost" disabled={pending} onClick={() => { void navigator.clipboard?.writeText(`${location.origin}/dashboard/forms?fill=${initial.id}`); setMsg({ ok: true, text: "Link copied. Only the group can open it." }); }}>Copy the link</Button>}
         {initial && !locked && <Button variant="ghost" disabled={pending} onClick={() => { if (confirm("Delete this form?")) start(async () => { const r = await deleteForm(initial.id); if (r.ok) router.push("/dashboard/forms"); else setMsg({ ok: false, text: r.error }); }); }}>Delete</Button>}
         <Note m={msg} />
       </div>
@@ -227,7 +227,7 @@ export function FormResults({ formId, title, data, anonymous }: { formId: number
         <span className="text-ink-500">{Object.entries(data.by_role).map(([k, n]) => `${n} ${k === "guardian" ? "parents" : k === "staff" ? "staff" : "students"}`).join(", ")}</span>
         {!anonymous && <span className="ml-auto"><Button size="sm" variant="ghost" disabled={!data.responses || busy} onClick={() => void csv()}>{busy ? "Preparing…" : "Download as a spreadsheet"}</Button></span>}</div>
       {anonymous && <p className="text-ink-500">Anonymous: answers are shown only together, never with names{data.hidden ? "" : ", and written answers in a shuffled order"}.</p>}
-      {data.hidden && <p className="text-ink-700">The summary of an anonymous form shows from 5 responses, so nobody&apos;s answers can be picked out.</p>}
+      {data.hidden && <p className="text-ink-700">Anonymous summaries show from 5 responses.</p>}
       {data.questions.map((q, i) => (
         <Card key={q.id}><CardBody className="space-y-2">
           <p className="font-medium text-ink-900">{i + 1}. {q.prompt}</p>

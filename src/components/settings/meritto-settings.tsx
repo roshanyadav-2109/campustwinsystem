@@ -97,7 +97,7 @@ export function MerittoSettings({ setup, site, logs }: { setup: MerittoSetup; si
         <Card>
           <CardHeader title="Endpoint link" />
           <CardBody className="space-y-3">
-            <p className="text-[13px] text-ink-700">Paste this link into Meritto as the webhook Request URL (method POST, content type application/json). The link carries a secret, so share it only with whoever configures Meritto.</p>
+            <p className="text-[13px] text-ink-700">Paste this into Meritto as the webhook Request URL (POST, application/json). It carries a secret, so share it only with whoever sets up Meritto.</p>
             {setup.has_token && !fresh && <p className="text-[13px] text-ink-700">A link is active ({setup.token_hint}). For safety it is shown only once, when it is made. Make a new one to see it again.</p>}
             {fresh && (
               <div className="space-y-2 rounded-md border border-hair bg-panel p-3">
@@ -135,7 +135,7 @@ export function MerittoSettings({ setup, site, logs }: { setup: MerittoSetup; si
               <Textarea rows={3} value={events} onChange={(e) => setEvents(e.target.value)} />
             </Field>
             <label className="flex items-start gap-2 text-[14px]"><input type="checkbox" className="mt-1" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-              <span>Add straight to Admissions when the course is recognised and nothing is doubtful. Otherwise the office reviews each one. Students are never created without the office admitting them.</span></label>
+              <span>Add straight to Admissions when the course is recognised and nothing is doubtful. Otherwise the office reviews each one. No student is created until the office admits them.</span></label>
             <Button onClick={save} disabled={pending}>Save</Button>
             <Msg m={msg} />
           </CardBody>

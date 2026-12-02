@@ -180,7 +180,7 @@ function StopsEditor({ route }: { route: RouteRow }) {
     setMsg(null);
     start(async () => {
       const res = await saveStops(route.id, stops.map((s) => ({ id: s.id, name: s.name, landmark: s.landmark, lat: s.lat === "" ? null : Number(s.lat), lng: s.lng === "" ? null : Number(s.lng), am: s.am, pm: s.pm })));
-      setMsg(res.ok ? { text: "Stops saved. Distances along the route were worked out from their locations.", ok: true } : { text: res.error, ok: false });
+      setMsg(res.ok ? { text: "Stops saved.", ok: true } : { text: res.error, ok: false });
     });
   }
 
@@ -289,7 +289,7 @@ function RunsCard({ runs, buses, routes, staff }: { runs: RunRow[]; buses: BusRo
           {f.id && <Button variant="subtle" onClick={() => setF(blank)}>Cancel</Button>}
           <Note msg={msg} />
         </div>
-        <p className="mt-2 text-[12px] text-ink-500">The conductor runs the trip from their phone (Transport, Conductor), which shares the bus&apos;s live position with families.</p>
+        <p className="mt-2 text-[12px] text-ink-500">The conductor runs the trip from their phone (Transport, Conductor) and shares the bus position with families.</p>
       </CardBody>
     </Card>
   );

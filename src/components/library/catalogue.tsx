@@ -141,7 +141,7 @@ function BookForm({ book, categories, onDone }: { book: BookStock | null; catego
   return (
     <form onSubmit={submit} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Accession no" hint="The number written on the book, for example B-00123.">
+        <Field label="Accession no" hint="On the book, like B-00123.">
           <Input value={f.accessionNo} onChange={set("accessionNo")} maxLength={30} required />
         </Field>
         <Field label="Copies" hint={book && book.copies_out > 0 ? `${book.copies_out} out right now.` : undefined}>
@@ -219,14 +219,14 @@ function BulkAdd({ onDone }: { onDone: (message: string) => void }) {
     setProblem(null);
     const parsed = readBulk(source);
     if (!parsed.length) { setRows(null); setProblem("No rows were found."); return; }
-    if (parsed.length > 1000) { setRows(null); setProblem("Please add at most 1000 books at a time."); return; }
+    if (parsed.length > 1000) { setRows(null); setProblem("Add at most 1000 books at a time."); return; }
     setRows(parsed);
   }
 
   async function choose(file: File | undefined) {
     if (!file) return;
     setRows(null);
-    if (file.size > 2 * 1024 * 1024) { setProblem("This file is too big. Please add at most 1000 books at a time."); return; }
+    if (file.size > 2 * 1024 * 1024) { setProblem("This file is too big. Add at most 1000 books at a time."); return; }
     try {
       // Show what was read in the box (one row per line), then check it.
       const cells = await readSpreadsheet(file, parseCsv);
@@ -234,7 +234,7 @@ function BulkAdd({ onDone }: { onDone: (message: string) => void }) {
       setText(content);
       check(content);
     } catch (e) {
-      setProblem(e instanceof SpreadsheetError ? e.message : "We could not read this file. Please check it is an Excel or CSV file.");
+      setProblem(e instanceof SpreadsheetError ? e.message : "We could not read this file. Check it is an Excel or CSV file.");
     }
   }
 
@@ -314,7 +314,7 @@ function BulkAdd({ onDone }: { onDone: (message: string) => void }) {
               </tbody>
             </table>
           </div>
-          {rows.length > 300 && <p className="mt-1 text-[13px] text-ink-500">Showing the first 300 of {rows.length} rows. All good rows will be added.</p>}
+          {rows.length > 300 && <p className="mt-1 text-[13px] text-ink-500">First 300 of {rows.length} rows shown. All good rows are added.</p>}
         </div>
       )}
     </div>

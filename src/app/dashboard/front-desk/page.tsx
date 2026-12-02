@@ -36,7 +36,7 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
     ]);
     return (
       <div className="space-y-4">
-        <PageHeader title="Pick-up and medicines" description="Ask the school for an early pick-up, or ask the school to give your child a medicine. Health room visits and the full health record are under Health record." />
+        <PageHeader title="Pick-up and medicines" description="Ask for an early pick-up or a medicine for your child." />
         <FamilyFrontDesk kids={kids} pickups={session.role === "guardian" ? ((pickups.data ?? []) as unknown as PickupRow[]) : null} passes={(passes.data ?? []) as unknown as PassRow[]} visits={(visits.data ?? []) as unknown as HealthRow[]} />
         {session.role === "guardian" && <FamilyMedicines kids={kids} active={(meds.data ?? []) as unknown as MedicineRow[]} doses={(doses.data ?? []) as unknown as DoseRow[]} />}
       </div>
@@ -83,7 +83,7 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
   }
   return (
     <div className="space-y-4">
-      <PageHeader title="Front desk" description={schoolOnly ? "Visitors in and out, early pick-ups and the health room. Parents are told about pick-ups, health visits and medicines given." : "Visitors in and out, and the health room."} />
+      <PageHeader title="Front desk" description={schoolOnly ? "Visitors, early pick-ups and the health room. Parents are told." : "Visitors and the health room."} />
       <div className="flex gap-1.5">{tab("visitors", "Visitors")}{schoolOnly && tab("passes", "Gate passes")}{tab("health", "Health room")}{schoolOnly && tab("medicines", "Medicines")}</div>
       {body}
     </div>

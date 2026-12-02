@@ -30,7 +30,7 @@ export function StudentGraduation({ audit, clearance, entry, today }: { audit: A
             </CardBody>
           </Card>
         </>
-      ) : <Note>Your degree audit is not ready yet. It appears once your programme&apos;s graduation rules are set.</Note>}
+      ) : <Note>Your degree audit is not ready.</Note>}
 
       <Card>
         <CardHeader title="Clearance (no dues)" />
@@ -57,7 +57,7 @@ export function StudentGraduation({ audit, clearance, entry, today }: { audit: A
       <Card>
         <CardHeader title="Convocation" />
         <CardBody className="space-y-3 text-[13.5px]">
-          {!entry ? <p className="text-ink-500">You are not on a convocation roll yet. You are added once you are eligible and cleared by every department.</p> : (
+          {!entry ? <p className="text-ink-500">Not on a convocation roll yet. You are added when eligible and cleared by every department.</p> : (
             <>
               <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
                 {entry.convocation && <><dt className="text-ink-500">Convocation</dt><dd>{entry.convocation.title}, {day(entry.convocation.held_on)}{entry.convocation.venue ? `, ${entry.convocation.venue}` : ""}</dd></>}

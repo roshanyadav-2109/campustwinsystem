@@ -64,7 +64,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
     } else {
       body = <EmptyState art="nothing-yet" title="No student here" />;
     }
-    return (<div className="space-y-4"><PageHeader title="Hostel" description="Passes for outings and home visits, the mess, and anything to tell the warden." />{nav}{body}</div>);
+    return (<div className="space-y-4"><PageHeader title="Hostel" description="Passes, the mess, and messages to the warden." />{nav}{body}</div>);
   }
 
   // Hostel staff (wardens, hostel heads, the office): the hostel desk is in Eternity Operations

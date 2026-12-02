@@ -14,7 +14,7 @@ import { FEE_MODES, fmtMoney, round2, todayIST, type FeeMode } from "@/component
 type Fail = { ok: false; error: string };
 const fail = (error: string): Fail => ({ ok: false, error });
 const NOT_ALLOWED = "Only the office can change fee records.";
-const TRY_AGAIN = "That could not be saved. Please try again.";
+const TRY_AGAIN = "That could not be saved. Try again.";
 const MAX_AMOUNT = 10_000_000;
 
 async function office() {

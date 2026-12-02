@@ -8,7 +8,7 @@ import { getSession } from "@/lib/session";
 // database decides who may do each; these turn its refusals into plain words.
 
 type Result = { ok: true } | { ok: false; error: string };
-const TRY_AGAIN = "That could not be saved. Please try again.";
+const TRY_AGAIN = "That could not be saved. Try again.";
 const isId = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n > 0;
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 

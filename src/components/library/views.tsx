@@ -225,7 +225,7 @@ export function MyBooks({ current, history, limit }: { current: Loan[]; history:
           <>
             {overdue > 0 && (
               <p role="alert" className="border-b border-hair px-4 py-2.5 text-[13px] font-medium text-down">
-                {plural(overdue, "book is", "books are")} overdue. Please return {overdue === 1 ? "it" : "them"} to the library. The fine grows each day.
+                {plural(overdue, "book is", "books are")} overdue. Return {overdue === 1 ? "it" : "them"} to the library. The fine grows each day.
               </p>
             )}
             <div className="overflow-x-auto">

@@ -26,7 +26,7 @@ export function AdmissionRules({ years, yearId, fee, offerDays, auto, canEdit }:
         <label className="flex items-center gap-2"><input type="checkbox" disabled={!canEdit} checked={a} onChange={(e) => setA(e.target.checked)} />Offer free seats to the waiting list automatically</label>
         {canEdit && <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await setAdmissionRules(f, d, a); setMsg(r.ok ? r.message ?? "Saved." : r.error); })}>Save</Button>}
         {msg && <span className="text-[12px] text-ink-700">{msg}</span>}
-        <p className="w-full text-[12px] text-ink-500">Families pay the fee online from their application link when online payment is switched on (Settings, Online payment).</p>
+        <p className="w-full text-[12px] text-ink-500">Families pay online from their application link if online payment is on (Settings, Online payment).</p>
       </CardBody>
     </Card>
   );

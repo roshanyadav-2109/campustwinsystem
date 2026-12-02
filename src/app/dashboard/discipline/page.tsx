@@ -50,12 +50,12 @@ export default async function DisciplinePage() {
 
   return (
     <div>
-      <PageHeader title="Discipline" description={isPrincipal || session.staffRole === "management" ? `Incidents across the school. ${open} open.` : "Incidents for students of your class."} />
+      <PageHeader title="Discipline" description={isPrincipal || session.staffRole === "management" ? `${open} open` : "Your class."} />
       <div className={canRecord ? "grid gap-5 lg:grid-cols-[1fr_380px]" : ""}>
         <Card>
           <CardHeader title="Incidents" />
           <CardBody className="space-y-3 pt-1">
-            {incidents.length === 0 ? <EmptyState title="No incidents recorded" hint="Incidents recorded by the principal or class teachers appear here." /> : incidents.map((i) => (
+            {incidents.length === 0 ? <EmptyState title="No incidents recorded" hint="Recorded by the principal or class teachers." /> : incidents.map((i) => (
               <div key={i.id} className="rounded-md border border-hair bg-surface p-3">
                 <div className="flex flex-wrap items-center gap-2 text-[13px]">
                   <span className="font-semibold text-ink-900">{i.student?.full_name ?? "Student"}</span>
@@ -73,7 +73,7 @@ export default async function DisciplinePage() {
         {canRecord && (
           <Card>
             <CardHeader title="Record an incident" />
-            <CardBody className="pt-1">{students.length ? <IncidentForm students={students} today={istToday()} /> : <p className="text-[13px] text-ink-500">No students to choose from this year.</p>}</CardBody>
+            <CardBody className="pt-1">{students.length ? <IncidentForm students={students} today={istToday()} /> : <p className="text-[13px] text-ink-500">No students this year.</p>}</CardBody>
           </Card>
         )}
       </div>

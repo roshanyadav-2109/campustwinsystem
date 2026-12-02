@@ -16,8 +16,8 @@ export async function HealthRoomHome() {
         <div className="mb-2.5 text-[13px] font-semibold text-ink-900">Health room today</div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <StatCard label="Visits today" value={t.visits_today} sub={t.sent_home_today ? `${t.sent_home_today} sent home` : "none sent home"} tone={t.sent_home_today ? "watch" : "ink"} />
-          <StatCard label="Medicines due" value={t.medicines_due} sub="doses not yet recorded" tone={t.medicines_due ? "watch" : "ink"} href="/dashboard/health-room#medicines" />
-          <StatCard label="Care plans" value={t.care_plans} sub="children with a condition" />
+          <StatCard label="Medicines due" value={t.medicines_due} sub="doses to record" tone={t.medicines_due ? "watch" : "ink"} href="/dashboard/health-room#medicines" />
+          <StatCard label="Care plans" value={t.care_plans} sub="with a condition" />
           <StatCard label="Checkups due" value={t.checkups_due} sub="no checkup in a year" tone={t.checkups_due ? "watch" : "ink"} />
           <StatCard label="Vaccines due" value={t.vaccines_due} sub={t.fitness_expiring ? `${t.fitness_expiring} sports fitness ending` : "next 30 days"} />
         </div>

@@ -151,7 +151,7 @@ export function StudentForm({
 
       <h3 className="t-h3 mt-6 text-ink-900">Parent or guardian</h3>
       {parentLocked && (
-        <p className="mt-1 text-[13px] text-ink-500">No parent is on record for this student yet. Please ask the office to add one.</p>
+        <p className="mt-1 text-[13px] text-ink-500">No parent on record. Ask the office.</p>
       )}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Field label="Name" htmlFor={`${id}-pname`}>

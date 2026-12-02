@@ -90,8 +90,8 @@ export async function saveRazorpayKeys(gatewayId: number, input: { keyId: string
   if (error) return { ok: false, error: "Could not save the keys." };
   revalidatePath(PATH);
   return made
-    ? { ok: true, message: "Keys saved securely. Copy the webhook secret below into Razorpay now: it is shown only this once.", webhookSecret: webhook }
-    : { ok: true, message: "Keys saved securely; the webhook secret already in Razorpay still works. Now test the connection." };
+    ? { ok: true, message: "Keys saved. Copy the webhook secret below into Razorpay now. It shows only once.", webhookSecret: webhook }
+    : { ok: true, message: "Keys saved. The webhook secret in Razorpay still works. Now test the connection." };
 }
 
 // Ask Razorpay whether the saved keys work (reads one order; changes nothing).
@@ -128,7 +128,7 @@ export async function savePaymentProfile(p: PaymentProfileInput): Promise<Result
   if (error) return { ok: false, error: error.code === "P0001" || error.message.length < 120 ? error.message.replace(/^.*violates check constraint.*$/, "Check the GSTIN format.") : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
   revalidatePath("/policies", "layout");
-  return { ok: true, message: "Saved. Your policy pages now show these details." };
+  return { ok: true, message: "Saved." };
 }
 
 // Keys of a hosted gateway (PayU, Cashfree, Easebuzz, CCAvenue): public fields to its settings, secret ones to the vault.
@@ -148,5 +148,5 @@ export async function saveHostedKeys(gatewayId: number, values: Record<string, s
   const { error } = await supabase.rpc("set_payment_gateway_keys" as never, { p_gateway: gatewayId, p_secret: JSON.stringify(secret), p_config: config } as never);
   if (error) return { ok: false, error: "Could not save the keys." };
   revalidatePath(PATH);
-  return { ok: true, message: "Keys saved securely; the secret will not be shown again. Now test the connection." };
+  return { ok: true, message: "Keys saved. The secret will not be shown again. Now test the connection." };
 }

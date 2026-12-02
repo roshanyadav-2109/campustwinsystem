@@ -33,7 +33,7 @@ export function DriveInviteCard({ invites, connected }: { invites: DriveInvite[]
       const r = await createDriveInvite(to, which);
       if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
       setLink(r.link);
-      setMsg({ ok: true, text: r.emailed ? `Invite emailed to ${to.trim().toLowerCase()}. You can also send the link yourself.` : "No email channel is set up, so send this link yourself (WhatsApp, email). It works once and for 7 days." });
+      setMsg({ ok: true, text: r.emailed ? `Invite emailed to ${to.trim().toLowerCase()}. You can also send the link yourself.` : "Send this link yourself (WhatsApp, email). It works once, for 7 days." });
       setEmail("");
       router.refresh();
     });
@@ -47,7 +47,7 @@ export function DriveInviteCard({ invites, connected }: { invites: DriveInvite[]
     <Card>
       <CardHeader title="Invite someone to connect a Drive" />
       <CardBody className="space-y-3 pt-3 text-[13px] text-ink-700">
-        <p>If the institution&apos;s Google or Microsoft account isn&apos;t signed in on this device, send a link to the person who looks after it. They open it on any phone or computer, sign in and allow access. They don&apos;t need a CampusTwin login.</p>
+        <p>If the Google or Microsoft account isn&apos;t signed in here, send a link to the person who looks after it. They open it anywhere, sign in and allow access. No CampusTwin login needed.</p>
         <div className="flex flex-wrap gap-4" role="radiogroup" aria-label="Which Drive">
           {(["google", "microsoft"] as const).map((w) => (
             <label key={w} className="flex items-center gap-2 text-[14px] text-ink-900">

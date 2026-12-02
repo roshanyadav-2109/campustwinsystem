@@ -41,16 +41,16 @@ export function OverviewView({ data, yearName, edition }: { data: FeeOverview; y
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Collected this year" value={fmtMoney(data.collected)} note={`Of ${fmtMoney(data.billed)} billed in ${yearName}`} />
+        <Stat label="Collected this year" value={fmtMoney(data.collected)} note={`of ${fmtMoney(data.billed)} billed, ${yearName}`} />
         <Stat label="Pending" value={fmtMoney(data.pending)} />
-        <Stat label="Overdue invoices" value={String(data.overdueCount)} note={data.overdueCount ? `${fmtMoney(data.overdueAmount)} past the due date` : "Nothing is past its due date"} />
+        <Stat label="Overdue invoices" value={String(data.overdueCount)} note={data.overdueCount ? `${fmtMoney(data.overdueAmount)} past due` : "None past due"} />
       </div>
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <Card>
           <CardHeader title="Collected and pending by class" />
           <CardBody>
             {data.byClass.length === 0 ? (
-              <p className="text-[13px] text-ink-500">No fees have been raised this year.</p>
+              <p className="text-[13px] text-ink-500">No fees raised this year.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-[14px]">
@@ -82,7 +82,7 @@ export function OverviewView({ data, yearName, edition }: { data: FeeOverview; y
           <CardHeader title="Collection by payment mode" />
           <CardBody>
             {data.byMode.length === 0 ? (
-              <p className="text-[13px] text-ink-500">No payments have been recorded this year.</p>
+              <p className="text-[13px] text-ink-500">No payments this year.</p>
             ) : (
               <table className="w-full text-[14px]">
                 <thead><tr><th className={TH}>Mode</th><th className={TH_R}>Entries</th><th className={TH_R}>Amount</th></tr></thead>
@@ -100,7 +100,7 @@ export function OverviewView({ data, yearName, edition }: { data: FeeOverview; y
                 </tbody>
               </table>
             )}
-            <p className="mt-3 text-[12px] text-muted">Refunds are taken off the mode they were paid back by.</p>
+            <p className="mt-3 hidden text-[12px] text-muted sm:block">Refunds come off the mode they were paid back by.</p>
           </CardBody>
         </Card>
       </div>
@@ -110,7 +110,7 @@ export function OverviewView({ data, yearName, edition }: { data: FeeOverview; y
 
 // Invoices of one student. `action` adds the office's buttons at the end of a row.
 export function InvoiceTable({ invoices, action }: { invoices: InvoiceView[]; action?: (inv: InvoiceView) => React.ReactNode }) {
-  if (!invoices.length) return <p className="text-[13px] text-ink-500">No fees have been raised yet.</p>;
+  if (!invoices.length) return <p className="text-[13px] text-ink-500">No fees raised yet.</p>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[14px]">

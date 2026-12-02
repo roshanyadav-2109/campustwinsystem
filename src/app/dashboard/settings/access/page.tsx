@@ -69,7 +69,7 @@ export default async function ManageAccessPage() {
   if ((await getSession())?.deputyOnly) return <EmptyState art="no-results" title="You don't have access to this page" hint="Logins and access are managed by the office and the head." />;
   return (
     <div>
-      <PageHeader title="Logins and access" description="Who can sign in, and as what." />
+      <PageHeader title="Logins and access" description="Who can sign in." />
       {await ManageAccessPageBody()}
     </div>
   );

@@ -22,7 +22,7 @@ export async function syncPeople(key: string): Promise<Result> {
   if (error) return { ok: false, error: FAIL };
   if (data) return { ok: false, error: String(data) };
   revalidatePath("/dashboard/settings/linked");
-  return { ok: true, message: "Started. Records arrive in the other product within a few minutes." };
+  return { ok: true, message: "Started. It arrives in the other product in a few minutes." };
 }
 
 export async function staffAct(action: string, args: Record<string, string | number>): Promise<Result> {

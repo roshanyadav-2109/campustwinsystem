@@ -19,7 +19,7 @@ export default async function MerittoQueuePage() {
   const { data: dups } = dupIds.length ? await supabase.from("admission_enquiry").select("id, child_name, phone, status").in("id", dupIds) : { data: [] };
   return (
     <div className="space-y-5">
-      <PageHeader title="From Meritto" description="Students confirmed in Meritto. Accept to add them to Admissions, where you admit them as usual."
+      <PageHeader title="From Meritto" description="Confirmed in Meritto. Accept to add to Admissions."
         actions={<Link href="/dashboard/settings/meritto" className="text-[13px] font-medium text-gold-700">Meritto settings</Link>} />
       <MerittoQueue rows={list} classes={(classes.data ?? []) as { id: number; name: string }[]} dups={(dups ?? []) as { id: number; child_name: string; phone: string; status: string }[]} />
     </div>

@@ -21,7 +21,7 @@ export default async function ParentCodesPage() {
   const site = `${/^localhost/.test(host) ? "http" : "https"}://${host}`;
   return (
     <div className="space-y-5">
-      <PageHeader title="Parent sign-up codes" description="Give each family a slip with a one-time code and QR. The parent opens it, signs in with Google, Microsoft or a password, and is linked to their child. Codes are kept only in scrambled form, work once, and expire." />
+      <PageHeader title="Parent sign-up codes" description="Give each family a slip with a one-time code and QR. The parent signs in and is linked to their child. Each code works once and expires." />
       {may ? (
         <ParentCodes site={site} school={s.school.name} sections={ref.sections.map((x) => ({ id: x.id, label: `${x.class?.name ?? ""}-${x.name}` }))}
           codes={((list.data ?? []) as unknown as CodeRow[])} />

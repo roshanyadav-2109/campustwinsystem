@@ -30,7 +30,7 @@ export default async function GraduationPage({ searchParams }: { searchParams: P
     ]);
     return (
       <div className="space-y-4">
-        <PageHeader title="Graduation" description="Where you stand for your degree, your no-dues clearance, and the convocation." />
+        <PageHeader title="Graduation" description="Degree, no-dues clearance and convocation." />
         <StudentGraduation audit={((audit ?? []) as unknown as AuditRow[])[0] ?? null} clearance={(clr ?? []) as unknown as MyClearance[]} entry={(entry ?? null) as unknown as MyEntry | null} today={today} />
       </div>
     );
@@ -41,7 +41,7 @@ export default async function GraduationPage({ searchParams }: { searchParams: P
   const acc = (access ?? { admin: false, reader: false }) as { admin: boolean; reader: boolean };
   const marks = ((mine ?? []) as unknown as number[]).length > 0;
   if (!acc.reader && !marks) {
-    return <EmptyState art="no-access" title="Nothing here for you yet" hint="Graduation is run by the Registrar and the exam cell. Departments that clear students (library, hostel, accounts...) see the clearance once the Registrar names them." />;
+    return <EmptyState art="no-access" title="Nothing here for you yet" hint="Run by the Registrar and the exam cell. Departments see clearance once the Registrar names them." />;
   }
   const [{ data: batches }, { data: progs }, { data: classes }, { data: years }, { data: courses }, { data: convs }] = await Promise.all([
     supabase.schema("acad" as never).from("graduation_batch" as never).select("id, name, programme_id, class_id, academic_year_id").order("academic_year_id", { ascending: false }).order("name"),
@@ -60,7 +60,7 @@ export default async function GraduationPage({ searchParams }: { searchParams: P
   const sbatch = Number(sp.batch);
   return (
     <div className="space-y-4">
-      <PageHeader title="Graduation" description="Degree audit for each final-year batch, the no-dues clearance by department, and the convocation roll." />
+      <PageHeader title="Graduation" description="Degree audit, no-dues clearance and convocation." />
       <StaffGraduation admin={acc.admin} reader={acc.reader} batches={batchList}
         programmes={((progs ?? []) as unknown as { id: number; code: string; name: string }[]).map((p) => ({ id: p.id, label: `${p.code} ${p.name}` }))}
         classes={((classes ?? []) as unknown as { id: number; name: string; programme_id: number }[]).map((c) => ({ id: c.id, label: c.name, programme_id: c.programme_id }))}

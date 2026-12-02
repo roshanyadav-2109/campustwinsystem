@@ -37,7 +37,7 @@ export function BookRoom({ facilities, facilityId, day, busy }: { facilities: Fa
   const ok = !!fac && /^\d{4}-\d{2}-\d{2}$/.test(day) && f.to > f.from && f.purpose.trim().length >= 2;
   return (
     <Card><CardHeader title="Book a room or hall" /><CardBody className="space-y-3 text-[13px]">
-      {facilities.length === 0 ? <p className="text-ink-500">No rooms are open for booking yet. The facilities team adds them in Eternity Operations.</p> : <>
+      {facilities.length === 0 ? <p className="text-ink-500">No rooms to book yet. The facilities team adds them.</p> : <>
         <div className="flex flex-wrap items-end gap-2">
           <label>Room or hall<Select className="mt-1 h-8" aria-label="Room or hall" value={facilityId || ""} onChange={(e) => go(Number(e.target.value), day)}>
             <option value="">Choose</option>

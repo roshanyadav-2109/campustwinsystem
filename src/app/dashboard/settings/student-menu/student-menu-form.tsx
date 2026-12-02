@@ -10,7 +10,7 @@ export function StudentMenuForm({ fees, leave, feesModule }: { fees: boolean; le
   const [pending, start] = useTransition();
   const save = () => start(async () => {
     const r = await saveStudentMenu(f, l);
-    setMsg(r.ok ? { ok: true, text: "Saved. Students see the change the next time a page opens." } : { ok: false, text: r.error });
+    setMsg(r.ok ? { ok: true, text: "Saved. Students see it on their next page." } : { ok: false, text: r.error });
   });
   return (
     <div className="max-w-xl rounded-md border border-hair bg-surface p-4">

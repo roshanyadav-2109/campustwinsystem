@@ -19,7 +19,7 @@ export default async function InventoryPage() {
   ]);
   return (
     <div className="space-y-4">
-      <PageHeader title="Inventory" description="Stock kept by the database from every movement; it can never go below zero, and the history cannot be edited." />
+      <PageHeader title="Inventory" description="Stock cannot go below zero. History cannot be edited." />
       <InventoryDesk items={(items.data ?? []) as unknown as ItemRow[]} moves={(moves.data ?? []) as unknown as MoveRow[]} canEdit={session?.staffRole === "office"} />
     </div>
   );

@@ -23,7 +23,7 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
 
   if (fill) {
     const { data, error } = await supabase.rpc("open_form" as never, { p_id: fill, p_student: child } as never);
-    if (error || !data) return <div className="space-y-3"><PageHeader title="Form" />{back}<p className="text-[13px] text-ink-700">This form is not for you, or it no longer exists.</p></div>;
+    if (error || !data) return <div className="space-y-3"><PageHeader title="Form" />{back}<p className="text-[13px] text-ink-700">This form is not for you or is gone.</p></div>;
     return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Form" />{back}<FormFill key={child ?? 0} form={data as unknown as OpenForm} /></div>;
   }
   const staff = !!session.staffId;
@@ -57,7 +57,7 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
   const made = (run ?? []) as unknown as { id: number; title: string; published: boolean; opens_at: string; closes_at: string | null; responses: number; anonymous: boolean; audience: string }[];
   return (
     <div className="space-y-4">
-      <PageHeader title="Forms and surveys" description="Surveys and forms sent to you, and (for staff who run them) the ones you send: feedback, cleanliness, canteen or hostel surveys, sign-ups, meeting slots." />
+      <PageHeader title="Forms and surveys" description="Forms sent to you, and the ones you send." />
       <Card><CardHeader title="For you to fill" /><CardBody className="p-0">{toFill.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nothing to fill.</p> : (
         <table className="w-full text-[13px]"><tbody>{toFill.map((f) => (
           <tr key={f.id} className="border-t border-hair first:border-t-0">

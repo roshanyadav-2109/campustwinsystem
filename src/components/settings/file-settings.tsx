@@ -145,7 +145,7 @@ export function FileSettings({ policy, drive, onedrive, canStorage, canRules, ow
               </li>
             ))}
           </ul>
-          <p className="border-t border-hair px-4 py-2.5 text-[12px] text-ink-500">Videos take a lot of space. On CampusTwin storage they count towards the storage you are billed for.</p>
+          <p className="border-t border-hair px-4 py-2.5 text-[12px] text-ink-500">Videos take a lot of space and count towards billed storage.</p>
         </CardBody>
       </Card>
 
@@ -192,7 +192,7 @@ function StudentStorageCard({ canEdit, ownerNote }: { canEdit: boolean; ownerNot
             onChange={(e) => save({ ...pol, keep_copy_after_check: e.target.checked })} />
           <span>
             {higherWords("Keep a school copy once the teacher has checked it", inst)}
-            <span className="block text-[13px] text-ink-500">The student owns the file in their Drive and could delete it. A copy kept in your storage stays for re-checks and records; it counts towards the storage you are billed for.</span>
+            <span className="block text-[13px] text-ink-500">The student owns the file in their Drive and could delete it. A copy stays in your storage for re-checks and records, and counts towards billed storage.</span>
           </span>
         </label>
         {msg && <p className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`} role="status">{msg.text}</p>}

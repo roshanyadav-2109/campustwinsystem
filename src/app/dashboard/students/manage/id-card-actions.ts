@@ -39,7 +39,7 @@ export async function prepareIdCards(input: { sectionId?: number; studentId?: nu
     .eq("academic_year_id", year.id).eq("student.status", "active");
   q = isId(input.studentId) ? q.eq("student_id", input.studentId) : q.eq("section_id", input.sectionId!);
   const { data: ens, error } = await q.order("roll_no", { nullsFirst: false }).limit(200);
-  if (error) return { ok: false, error: "The students could not be read. Please try again." };
+  if (error) return { ok: false, error: "The students could not be read. Try again." };
   type En = { student_id: number; roll_no: number | null; section: { name: string; class: { name: string } | null } | null; student: { full_name: string; admission_no: string; dob: string | null; photo_path: string | null } };
   const rows = (ens ?? []) as unknown as En[];
   if (!rows.length) return { ok: false, error: "No students on the roll there this year." };
@@ -51,7 +51,7 @@ export async function prepareIdCards(input: { sectionId?: number; studentId?: nu
   const missing = ids.filter((id) => !cardOf.has(id));
   if (missing.length) {
     const { data: made, error: e2 } = await db.from("id_card").insert(missing.map((student_id) => ({ student_id, academic_year_id: year.id }))).select("id, student_id, verify_token, prints");
-    if (e2) return { ok: false, error: "The cards could not be prepared. Please try again." };
+    if (e2) return { ok: false, error: "The cards could not be prepared. Try again." };
     for (const c of (made ?? []) as { id: number; student_id: number; verify_token: string; prints: number }[]) cardOf.set(c.student_id, c);
   }
   for (const c of cardOf.values()) await db.from("id_card").update({ prints: c.prints + 1 }).eq("id", c.id);

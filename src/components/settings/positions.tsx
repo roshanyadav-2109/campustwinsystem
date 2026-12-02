@@ -71,7 +71,7 @@ function Units({ units, departments, canEdit }: { units: UnitRow[]; departments:
     <Card>
       <CardHeader title="Faculties and schools" action={<Msg m={msg} />} />
       <CardBody className="space-y-3 text-[13px]">
-        <p className="text-[12px] text-ink-500">Group departments under a faculty or school, and groups under larger ones (for example a CS and EC group under the School of Engineering). A Dean or Director covers everything below them.</p>
+        <p className="text-[12px] text-ink-500">Group departments under a faculty or school, and groups under larger ones (for example CS and EC under the School of Engineering). A Dean or Director covers everything below.</p>
         <ul className="space-y-1">{units.map((u) => (
           <li key={u.id} className="flex flex-wrap items-center gap-2"><b>{u.name}</b> <span className="text-ink-500">{u.code} · {KIND_LABEL[u.kind]}</span>
             <Select className="ml-auto h-8 text-[12px]" aria-label={`Above ${u.name}`} disabled={!canEdit || pending} value={u.parent_id ?? ""}
@@ -166,7 +166,7 @@ export function PositionsAdmin({ titles, units, departments, programmes, staff, 
             <div className="flex items-center gap-3 px-4 pt-3"><p className="text-[13px] text-ink-700">Start from the usual titles for your institution and rename any of them.</p>
               <Button size="sm" disabled={top.pending} onClick={() => top.run(() => addUsualTitles())}>Add the usual titles</Button></div>
           )}
-          <p className="px-4 pt-3 text-[12px] text-ink-500">The name is yours. The type decides what the person will be able to do, and where it applies limits it to the whole university, this campus, a faculty, a department or a programme.</p>
+          <p className="px-4 pt-3 text-[12px] text-ink-500">You choose the name. The type sets what the person can do. Where it applies limits it to the whole university, this campus, a faculty, a department or a programme.</p>
           <table className="w-full text-[13px]">
             <thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Title</th><th className="px-2 py-2 font-medium">Type</th><th className="px-2 py-2 font-medium">Applies to</th><th className="px-2 py-2 text-center font-medium">In use</th><th /></tr></thead>
             <tbody>{titles.map((t) => <TitleEditor key={`${t.id}-${t.name}-${t.access_type}-${t.scope_level}-${t.active}`} t={t} canEdit={canTitles} />)}{canTitles && <TitleEditor key="new" t={null} canEdit />}</tbody>

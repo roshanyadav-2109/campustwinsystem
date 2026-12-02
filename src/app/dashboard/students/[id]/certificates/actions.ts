@@ -51,7 +51,7 @@ export async function recordUploadedCertificate(studentId: number, input: { kind
   if (!key) return fail("Upload the file first.");
   const db = await untyped();
   const { error } = await db.from("certificate").insert({ student_id: studentId, kind: input.kind, source: "uploaded", number, issued_on: input.issuedOn, file_key: key, content: {}, issued_by: session.staffId });
-  if (error) return fail(error.code === "23505" ? "This certificate number is already used." : "The certificate could not be saved. Please try again.");
+  if (error) return fail(error.code === "23505" ? "This certificate number is already used." : "The certificate could not be saved. Try again.");
   revalidatePath(`/dashboard/students/${studentId}`);
   return { ok: true as const };
 }
@@ -77,7 +77,7 @@ export async function attachCertificateFile(certificateId: number, studentId: nu
   if (!own) return fail("Upload the file first.");
   const db = await untyped();
   const { data, error } = await db.from("certificate").update({ file_key: own }).eq("id", certificateId).eq("student_id", studentId).is("file_key", null).select("id");
-  if (error || !data?.length) return fail("The file could not be attached. Please try again.");
+  if (error || !data?.length) return fail("The file could not be attached. Try again.");
   revalidatePath(`/dashboard/students/${studentId}`);
   return { ok: true as const };
 }
@@ -101,8 +101,8 @@ export async function importCertificateRegister(rows: RegisterRow[]) {
   const session = await office();
   if (!session) return fail("Only the office can import certificates.");
   if (!Array.isArray(rows) || !rows.length) return fail("There are no rows to import.");
-  if (rows.length > 3000) return fail("Please import at most 3000 certificates at a time.");
-  if (rows.some((r) => r.errors?.length)) return fail("Some rows have problems. Please fix the file and import it again.");
+  if (rows.length > 3000) return fail("Import at most 3000 certificates at a time.");
+  if (rows.some((r) => r.errors?.length)) return fail("Some rows have problems. Fix the file and import it again.");
   const supabase = await (await import("@/lib/supabase/server")).createClient();
   const wanted = [...new Set(rows.map((r) => r.admissionNo.trim()))];
   const idByAdm = new Map<string, number>();
@@ -130,7 +130,7 @@ export async function cancelCertificate(certificateId: number, reason: string) {
   if (!why) return fail("Enter why the certificate is withdrawn.");
   const db = await untyped();
   const { data, error } = await db.from("certificate").update({ status: "cancelled", cancel_reason: why }).eq("id", certificateId).eq("status", "issued").select("student_id");
-  if (error || !data?.length) return fail("That could not be withdrawn. Please try again.");
+  if (error || !data?.length) return fail("That could not be withdrawn. Try again.");
   revalidatePath(`/dashboard/students/${(data[0] as { student_id: number }).student_id}`);
   return { ok: true as const };
 }

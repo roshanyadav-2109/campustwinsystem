@@ -63,7 +63,7 @@ export function Developer({ site, demo, keys, hooks, deliveries }: { site: strin
 
   return (
     <div className="space-y-5">
-      {demo && <p className="text-[13px] text-ink-700">Demo logins can look around but cannot make keys or webhooks.</p>}
+      {demo && <p className="text-[13px] text-ink-700">Demo logins cannot make keys or webhooks.</p>}
       {problem && <p role="alert" className="text-[13px] font-medium text-down">{problem}</p>}
       {shown && <OnceBox title={shown.title} value={shown.value} onClose={() => setShown(null)} />}
 

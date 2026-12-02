@@ -60,7 +60,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
     return (
       <div>
         <PageHeader title="Fees" />
-        <EmptyState art="maintenance" title="Fees are being set up" hint="This page will be ready shortly. Please check again later." />
+        <EmptyState art="maintenance" title="Fees are being set up" hint="Check again later." />
       </div>
     );
   }
@@ -86,7 +86,7 @@ async function ownerScreen(session: Session, sp: SP) {
     studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null;
   }
   const student = studentId && year ? await getStudentBrief(studentId, year.id) : null;
-  if (!student) return (<div><PageHeader title="Fees" /><EmptyState title="Nothing to show yet" /></div>);
+  if (!student) return (<div><PageHeader title="Fees" /><EmptyState title="Nothing yet" /></div>);
 
   const [{ invoices, payments }, letters] = await Promise.all([
     getStudentLedger(student, { includeCancelled: false }),
@@ -108,13 +108,13 @@ async function ownerScreen(session: Session, sp: SP) {
       )}
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Total due" value={fmtMoney(totalDue)}
-          note={totalDue > 0 ? (nextDue ? `Earliest due date ${fmtDay(nextDue)}` : undefined) : "Nothing to pay right now"} />
+          note={totalDue > 0 ? (nextDue ? `Next due ${fmtDay(nextDue)}` : undefined) : "Nothing due"} />
         <Stat label="Overdue" value={fmtMoney(overdue.reduce((n, i) => n + i.balance, 0))}
-          note={overdue.length ? `${overdue.length} ${overdue.length === 1 ? "invoice is" : "invoices are"} past the due date` : "Nothing is past its due date"} />
+          note={overdue.length ? `${overdue.length} past due` : "None past due"} />
         <Stat label="Paid so far" value={fmtMoney(totalPaid)} />
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-hair bg-panel px-3 py-2">
-        <p className="text-[13px] text-ink-700">{online ? `Pay online below${online.mode === "test" ? " (online payment is being tested: no real money)" : ""}, or at the office. Receipts appear here.` : "Pay at the office or by bank transfer. Your receipt appears here once the office records it."}</p>
+        <p className="text-[13px] text-ink-700">{online ? `Pay online below${online.mode === "test" ? " (test mode: no real money)" : ""} or at the office.` : "Pay at the office or by bank transfer."}</p>
         <TuitionCertificateButton studentId={student.id} />
       </div>
       <div className="mt-5 space-y-5">
@@ -146,12 +146,12 @@ async function adminScreen(session: Session, sp: SP) {
   const tabs = <SegLinks label="Fees sections" items={views.map((v) => ({ href: `${BASE}?view=${v.key}`, label: v.key === "letters" && waitingLetters ? `${v.label} (${waitingLetters})` : v.label, active: v.key === view }))} />;
   const frame = (body: React.ReactNode, actions?: React.ReactNode) => (
     <div>
-      <PageHeader title="Fees" description={isOffice ? undefined : "View only. Fee records are kept by the office."} actions={actions} />
+      <PageHeader title="Fees" description={isOffice ? undefined : "View only."} actions={actions} />
       {tabs}
       {body}
     </div>
   );
-  if (!year) return frame(<EmptyState title="No academic year is open yet" hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. See Who to contact." />);
+  if (!year) return frame(<EmptyState title="No academic year is open yet" hint="The office starts each new year on the Promotion page." />);
 
   if (view === "overview") {
     const canDecide = session.staffRole === "principal" || session.staffRole === "management" || session.accessTypes.includes("finance_head");
@@ -217,7 +217,7 @@ async function adminScreen(session: Session, sp: SP) {
             </form>
             {q && !student && (
               matches.length === 0 ? (
-                <p className="mt-3 text-[13px] text-ink-500">No student matches that. Type at least two letters of the name, or the admission number.</p>
+                <p className="mt-3 text-[13px] text-ink-500">No match. Type two letters of the name, or the admission number.</p>
               ) : (
                 <ul className="mt-3">
                   {matches.map((m) => (
@@ -231,7 +231,7 @@ async function adminScreen(session: Session, sp: SP) {
                 </ul>
               )
             )}
-            {studentId && !student && <p className="mt-3 text-[13px] text-ink-500">That student could not be found.</p>}
+            {studentId && !student && <p className="mt-3 text-[13px] text-ink-500">Student not found.</p>}
           </CardBody>
         </Card>
         {student && ledger && (
@@ -292,7 +292,7 @@ async function adminScreen(session: Session, sp: SP) {
           <div className="w-48">
             <Field label="Overdue" htmlFor="fee-over">
               <Select id="fee-over" name="over" defaultValue={overBy || ""}>
-                <option value="">Everyone with dues</option>
+                <option value="">All with dues</option>
                 <option value="30">More than 30 days</option>
                 <option value="60">More than 60 days</option>
                 <option value="90">More than 90 days</option>
@@ -306,13 +306,13 @@ async function adminScreen(session: Session, sp: SP) {
             action={<span className="flex flex-wrap gap-2"><CopyNumbersButton rows={rows} /><DemandNoticesButton rows={rows} label={`${label} ${year.name}`} /><DuesExcelButton rows={rows} label={`${label} ${year.name}`} /></span>} />
           <CardBody>
             {rows.length === 0 ? (
-              <p className="text-[13px] text-ink-500">No one has fees pending here.</p>
+              <p className="text-[13px] text-ink-500">No dues here.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-[14px]">
                   <thead><tr>
                     <th className={TH}>Student</th><th className={TH}>Admission no.</th><th className={TH}>Class</th>
-                    <th className={TH_R}>Open invoices</th><th className={TH_R}>Pending</th><th className={`${TH} pl-4`}>Oldest due date</th>
+                    <th className={TH_R}>Open bills</th><th className={TH_R}>Pending</th><th className={`${TH} pl-4`}>Oldest due</th>
                     {phones && <th className={`${TH} pl-4`}>Parent phone</th>}
                   </tr></thead>
                   <tbody>
@@ -328,7 +328,7 @@ async function adminScreen(session: Session, sp: SP) {
                         <td className={TD_R}>{r.invoices}</td>
                         <td className={`${TD_R} font-semibold`}>{fmtMoney(r.pending)}</td>
                         <td className={`${TD} pl-4 whitespace-nowrap tabular`}>
-                          {fmtDay(r.oldestDue)}{r.overdue && <span className="ml-2 text-[12px] font-semibold text-down">{r.daysOverdue} {r.daysOverdue === 1 ? "day" : "days"} overdue</span>}
+                          {fmtDay(r.oldestDue)}{r.overdue && <span className="ml-2 text-[12px] font-semibold text-down">{r.daysOverdue} {r.daysOverdue === 1 ? "day" : "days"} late</span>}
                         </td>
                         {phones && (
                           <td className={`${TD} pl-4 whitespace-nowrap tabular`}>
@@ -371,7 +371,7 @@ async function adminScreen(session: Session, sp: SP) {
               <input id="dayend-day" type="date" name="day" defaultValue={day} className="h-8 rounded-sm border border-hair px-2" />
               <button className="h-8 rounded-sm border border-hair px-3 hover:bg-panel">Show</button></form>} />
           <CardBody>
-            {rows.length === 0 ? <p className="text-[13px] text-ink-500">No fees were collected on this day.</p> : (
+            {rows.length === 0 ? <p className="text-[13px] text-ink-500">Nothing collected this day.</p> : (
               <div className="overflow-x-auto"><table className="w-full text-[13px]">
                 <thead><tr><th className={TH}>Mode</th><th className={TH_R}>Receipts</th><th className={TH_R}>Received</th><th className={TH_R}>Refunded</th><th className={TH_R}>Net</th></tr></thead>
                 <tbody>
@@ -382,7 +382,7 @@ async function adminScreen(session: Session, sp: SP) {
                 </tbody>
               </table></div>
             )}
-            {rows.length > 0 && <p className="mt-2 text-[12px] text-ink-500">Match the Cash line with the cash box before closing the counter.</p>}
+            {rows.length > 0 && <p className="mt-2 text-[12px] text-ink-500">Match the Cash line with the cash box before closing.</p>}
           </CardBody>
         </Card>
         <DayCloseCard mine={mine} closes={closes} canReopen={canReopen} />

@@ -22,14 +22,14 @@ export async function uploadCertificateFile(studentId: number, file: File): Prom
   const t = await signCertificateUpload(studentId, file.type);
   if (!t.ok) return t;
   const put = await fetch(t.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
-  return put.ok ? { ok: true, key: t.key } : { ok: false, error: `${file.name} could not be uploaded. Please try again.` };
+  return put.ok ? { ok: true, key: t.key } : { ok: false, error: `${file.name} could not be uploaded. Try again.` };
 }
 
 export function CertificatesPanel({ studentId, rows, canUpload, higherEd = true }: { studentId: number; rows: CertRow[]; canUpload: boolean; higherEd?: boolean }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const act = (fn: () => Promise<void>) => start(async () => { setError(null); try { await fn(); } catch { setError("That did not work. Please try again."); } });
+  const act = (fn: () => Promise<void>) => start(async () => { setError(null); try { await fn(); } catch { setError("That did not work. Try again."); } });
 
   return (
     <Card>

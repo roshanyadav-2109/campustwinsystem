@@ -52,7 +52,7 @@ export function MessageEvents({ events, live }: { events: EventRow[]; live: Reco
             const r = await saveEventChannels(rows.flatMap((e) => CH.map((c) => ({ event: e.key, channel: c.key, enabled: e.on[c.key] }))));
             setMsg(r.ok ? { ok: true, text: r.message ?? "Saved." } : { ok: false, text: r.error });
           })}>{pending ? "Saving…" : "Save choices"}</Button>
-          <span className="text-[12px] text-ink-500">SMS and WhatsApp that are not urgent wait until 7 am if they would go out between 9 pm and 7 am.</span>
+          <span className="text-[12px] text-ink-500">Non-urgent SMS and WhatsApp wait until 7 am if due between 9 pm and 7 am.</span>
           <Msg m={msg} />
         </div>
       </CardBody>

@@ -54,7 +54,7 @@ export function MyDetailsForm({ details }: { details: MyDetails }) {
       <Card>
         <CardHeader title="About me" />
         <CardBody>
-          <p className="mb-4 text-[13px] text-ink-700">Grey boxes can only be changed by the office. You can change your phone number, your APAAR ID and your parents&apos; phone and email.</p>
+          <p className="mb-4 text-[13px] text-ink-700">Grey boxes are changed by the office.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Locked label="Name" value={details.name} />
             <Locked label="Admission no" value={details.admissionNo} />
@@ -79,7 +79,7 @@ export function MyDetailsForm({ details }: { details: MyDetails }) {
         <CardHeader title="My parents" />
         <CardBody>
           {details.parents.length === 0 ? (
-            <p className="text-[13px] text-ink-700">No parent is on record yet. Please ask the office to add one.</p>
+            <p className="text-[13px] text-ink-700">No parent on record. Ask the office.</p>
           ) : (
             <div className="space-y-5">
               {details.parents.map((p) => {

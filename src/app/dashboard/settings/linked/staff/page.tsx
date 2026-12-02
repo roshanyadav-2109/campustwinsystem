@@ -12,7 +12,7 @@ export default async function StaffMatchingPage() {
   const panel = (data ?? { can_manage: false }) as StaffPanel;
   return (
     <div className="space-y-5">
-      <PageHeader title="Staff matching" description="Link each staff member to their Eternity HR employee record. Linked staff take their name, phone, designation, department and leaving date from HR." />
+      <PageHeader title="Staff matching" description="Link each staff member to their HR record." />
       {panel.can_manage ? <StaffMatching panel={panel} /> : <p className="text-[14px] text-ink-500">Only the office, the head or the ERP coordinator can match staff.</p>}
     </div>
   );

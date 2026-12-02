@@ -98,7 +98,7 @@ export function FamilyMedicines({ kids, active, doses }: { kids: { id: number; n
         {doses.length > 0 && <ul className="space-y-0.5 text-ink-700">{doses.slice(0, 20).map((d) => (
           <li key={d.id}>{dmy(d.due_on)} {hm(d.due_at)}: {byId.get(d.medicine_id)?.medicine ?? "Medicine"} {d.status}{d.note ? ` (${d.note})` : ""}</li>))}</ul>}
         {kids.length > 0 && <MedicineForm kids={kids} onDone={(m) => { setMsg(m); if (m?.ok) router.refresh(); }} />}
-        <p className="text-[12px] text-ink-500">Send the medicine in its original pack with your child. The school gives it only with your request here.</p>
+        <p className="text-[12px] text-ink-500">Send it in its original pack. The school gives it only with a request here.</p>
       </CardBody>
     </Card>
   );

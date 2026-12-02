@@ -67,7 +67,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   if (!settings) {
     return (
       <EmptyState art="coming-soon" title="The library is being set up"
-        hint="Book issue and return, and the library catalogue, will appear here shortly." className="min-h-[60vh]" />
+        hint="Check again later." className="min-h-[60vh]" />
     );
   }
 
@@ -124,7 +124,7 @@ async function OverviewView({ settings }: { settings: LibrarySettings }) {
         <StatTile label="Books out now" value={String(o.outNow)} />
         <StatTile label="Overdue now" value={String(o.overdueNow)} />
         <StatTile label="Fines pending" value={fmtMoney(o.finesRecorded + o.finesBuilding)}
-          hint={`${fmtMoney(o.finesRecorded)} on returned books, ${fmtMoney(o.finesBuilding)} building on overdue books`} />
+          hint={`${fmtMoney(o.finesRecorded)} returned, ${fmtMoney(o.finesBuilding)} building`} />
       </div>
       <Card>
         <CardHeader title="Current rules" />
@@ -227,7 +227,7 @@ async function OverdueView({ settings }: { settings: LibrarySettings }) {
     <Card>
       <CardHeader title="Overdue books" action={<OverdueDownload loans={overdue} />} />
       {overdue.length === 0 ? (
-        <EmptyState art="all-done" title="Nothing is overdue" hint="Every book that is out is still within its due date." />
+        <EmptyState art="all-done" title="Nothing is overdue" hint="Every book out is within its due date." />
       ) : (
         <OverdueTable loans={overdue} />
       )}

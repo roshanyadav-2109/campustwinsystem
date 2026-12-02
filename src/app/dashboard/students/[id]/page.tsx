@@ -115,7 +115,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         <Card>
           <CardHeader title="Family" />
           <CardBody className="space-y-4 pt-1">
-            {s.guardians.length === 0 ? <p className="text-[14px] text-ink-500">No parent or guardian linked yet.</p> : (
+            {s.guardians.length === 0 ? <p className="text-[14px] text-ink-500">No parent linked.</p> : (
               <ul className="space-y-2">{s.guardians.map((g, i) => (
                 <li key={i} className="text-[14px] text-ink-900"><span className="font-medium">{g.name}</span>{g.relation ? ` (${g.relation})` : ""}
                   <span className="block text-[13px] text-ink-500">{[g.phone, g.email].filter(Boolean).join(" · ") || "No contact recorded"}</span>
@@ -124,7 +124,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
             )}
             {s.siblings.length > 0 && (
               <div>
-                <div className="mb-1 text-[12px] text-ink-500">Brothers and sisters here</div>
+                <div className="mb-1 text-[12px] text-ink-500">Siblings here</div>
                 <ul className="flex flex-wrap gap-2">{s.siblings.map((b) => (
                   <li key={b.id}><Link href={`/dashboard/students/${b.id}`} className="rounded-sm border border-hair px-2 py-1 text-[13px] text-[#0F6CBD] hover:bg-panel">{b.name}{b.classLabel ? `, ${b.classLabel}` : ""}</Link></li>
                 ))}</ul>
@@ -165,7 +165,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
                   ["Religion", idn.religion], ["Below poverty line", idn.bpl ? "Yes" : "No"],
                   ["Special needs", idn.special_needs ? (idn.special_needs_note || "Yes") : "No"],
                 ]} />
-                <p className="mt-3 text-[12px] text-ink-500">Seen only by the office and the principal.</p>
+                <p className="mt-3 text-[12px] text-ink-500">Office and principal only.</p>
               </CardBody>
             </Card>
           );

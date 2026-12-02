@@ -26,7 +26,7 @@ async function ManageStudentsPageBody({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const [year, scope, session] = await Promise.all([getCurrentYear(), getStaffScope(), getSession()]);
   if (!year) {
-    return <EmptyState art="nothing-yet" title="No academic year is set up yet" hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. Then students can be managed here." />;
+    return <EmptyState art="nothing-yet" title="No academic year is set up yet" hint="The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year." />;
   }
 
   // the ERP coordinator (and CampusTwin Support working as one, 0273) adds students to any section
@@ -93,7 +93,7 @@ export default async function ManageStudentsPage(props: Parameters<typeof Manage
   if (denied) return denied;
   return (
     <div>
-      <PageHeader title="Student records" description="Add, correct or upload student records." />
+      <PageHeader title="Student records" description="Add, correct or upload students." />
       {await ManageStudentsPageBody(props)}
     </div>
   );

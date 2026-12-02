@@ -147,7 +147,7 @@ export function OrgChart({ chart, staff, canEdit }: { chart: Chart; staff: { id:
     <Card>
       <CardHeader title="Hierarchy" action={<Button size="sm" variant="subtle" onClick={print}>Print the chart</Button>} />
       <CardBody className="space-y-3">
-        <p className="text-[12px] text-ink-500">Who holds which position, from the top down. Hand a position over with Transfer: the new person starts on the date given and the previous holder ends the day before.</p>
+        <p className="text-[12px] text-ink-500">Positions from the top down. Hand one over with Transfer: the new person starts on the date given and the previous holder ends the day before.</p>
         <Positions list={top} staff={staff} canEdit={canEdit} />
         <div className="flex flex-wrap gap-1.5">{(chart.titles ?? []).filter((t) => ["head", "registrar", "exams_head"].includes(t.type) && ["campus", "university"].includes(t.level) && !top.some((p) => p.type === t.type))
           .filter((t, i, all) => all.findIndex((x) => x.type === t.type) === i).map((t) => <Vacant key={t.id} title={t} place={{}} staff={staff} canEdit={canEdit && t.level === "campus"} />)}</div>

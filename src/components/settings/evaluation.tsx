@@ -71,7 +71,7 @@ export function EvaluationAdmin({ schemes, programmes, canEdit, rules = null }: 
       {schemes.length === 0 && (
         <Card>
           <CardBody className="flex flex-wrap items-center gap-3">
-            <p className="text-[13px] text-ink-700">No evaluation scheme yet. Start with the usual one: internal tests and a mid-semester exam (40), an end-semester exam (60), and UGC 10-point grades.</p>
+            <p className="text-[13px] text-ink-700">No scheme yet. Start with the usual one: internal (40), end-semester (60), UGC 10-point grades.</p>
             {canEdit && <Button disabled={pending} onClick={() => run(() => createStandardScheme())}>Create the standard scheme</Button>}
             <Msg m={msg} />
           </CardBody>
@@ -116,7 +116,7 @@ function ExamRules({ rules, canEdit }: { rules: { reval_fee: number | null; reto
           <label className="text-[12px] text-ink-700">) times<Input className="mt-0.5 h-8 w-16" disabled={!canEdit} placeholder="e.g. 9.5" value={mult} onChange={(e) => setMult(e.target.value)} /></label>
           {canEdit && <Button size="sm" disabled={pending} onClick={() => run(() => saveExamRules({ revalFee, retotalFee, windowDays, pctMultiplier: mult, pctOffset: offset }))}>Save</Button>}
         </div>
-        <p className="text-[12px] text-ink-500">Leave the multiplier empty if your university does not convert CGPA to a percentage. The usual rule is CGPA times 9.5.</p>
+        <p className="text-[12px] text-ink-500">Leave empty if CGPA is not converted to a percentage. Usual rule: CGPA times 9.5.</p>
       </CardBody>
     </Card>
   );

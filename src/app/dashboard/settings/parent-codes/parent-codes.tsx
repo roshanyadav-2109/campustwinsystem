@@ -68,7 +68,7 @@ export function ParentCodes({ site, school, sections, codes }: { site: string; s
         <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
           <Button onClick={() => window.print()}>Print {made.length} {made.length === 1 ? "slip" : "slips"}</Button>
           <button type="button" className="text-[13px] font-medium text-gold-700" onClick={() => setMade(null)}>Done</button>
-          <p className="w-full text-[13px] text-down">Print now: the codes are shown only this once. A lost slip can be revoked and a new one made.</p>
+          <p className="w-full text-[13px] text-down">Print now. Codes show only once. A lost slip can be revoked and replaced.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-2">
           {made.map((c) => {

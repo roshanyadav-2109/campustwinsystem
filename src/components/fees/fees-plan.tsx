@@ -70,7 +70,7 @@ export function InstalmentPlanner({ instalments, yearStart, yearName }: { instal
             {PRESETS.map((p) => <Button key={p.label} size="sm" variant="subtle" onClick={() => applyPreset(p)}>{p.label}</Button>)}
           </div>
         )}
-        {rows.length === 0 ? <p className="text-[13px] text-ink-500">No instalments yet. Choose one of the starting points above.</p> : (
+        {rows.length === 0 ? <p className="text-[13px] text-ink-500">No instalments yet. Pick a start above.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-[14px]">
               <thead><tr><th className={TH}>Name</th><th className={TH}>Due date</th><th className={TH}>Share of the year</th><th className={TH} /></tr></thead>
@@ -98,7 +98,7 @@ export function InstalmentPlanner({ instalments, yearStart, yearName }: { instal
           <Button disabled={pending} onClick={save}>{pending ? "Saving…" : "Save instalments"}</Button>
         </div>
         {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? OK : ERR}>{msg.text}</p>}
-        <p className="text-[12px] text-muted">Each head is split by these shares, and the last instalment takes any paise left over, so the year always adds up to the annual fee. A head charged once a year goes in full on the first instalment. Instalments that have been raised cannot be changed.</p>
+        <p className="text-[12px] text-muted">Each head is split by these shares. The last instalment takes leftover paise. A once-a-year head goes in full on the first instalment. Raised instalments cannot be changed.</p>
       </CardBody>
     </Card>
   );
@@ -137,7 +137,7 @@ export function HeadOptions({ heads }: { heads: FeeHead[] }) {
           ))}
         </ul>
         {error && <p role="alert" className={ERR}>{error}</p>}
-        <p className="text-[12px] text-muted">Tuition fees are listed separately on the yearly fee certificate parents use for income tax.</p>
+        <p className="hidden text-[12px] text-muted sm:block">Tuition fees are listed separately on the yearly certificate for income tax.</p>
       </CardBody>
     </Card>
   );
@@ -167,7 +167,7 @@ export function ConcessionTypesManager({ types, heads }: { types: ConcessionType
     <Card>
       <CardHeader title="Concessions" action={!draft && <Button size="sm" variant="subtle" onClick={() => setDraft({ ...blank })}>Add a concession</Button>} />
       <CardBody className="space-y-3">
-        {types.length === 0 && !draft && <p className="text-[13px] text-ink-500">None yet. Add the ones the institution gives, for example a sibling discount, a staff child concession or an RTE seat.</p>}
+        {types.length === 0 && !draft && <p className="text-[13px] text-ink-500">None yet. For example a sibling discount or staff child concession.</p>}
         <ul>
           {types.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-hair py-2 last:border-0">
@@ -215,7 +215,7 @@ export function ConcessionTypesManager({ types, heads }: { types: ConcessionType
           </div>
         )}
         {error && <p role="alert" className={ERR}>{error}</p>}
-        <p className="text-[12px] text-muted">Concessions are taken off when an instalment is raised. Invoices already raised are not changed.</p>
+        <p className="text-[12px] text-muted">Concessions come off when an instalment is raised. Bills already raised stay as they are.</p>
       </CardBody>
     </Card>
   );
@@ -276,7 +276,7 @@ export function InstalmentRaise({ instalments, classes, sections, enrolled }: { 
           <Button disabled={pending || !insId} onClick={raise}>{pending ? "Raising…" : "Raise"}</Button>
         </div>
         {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? OK : ERR}>{msg.text}</p>}
-        <p className="text-[12px] text-muted">Students who already have this instalment are skipped, so it is safe to raise again after new admissions.</p>
+        <p className="hidden text-[12px] text-muted sm:block">Students who already have it are skipped, so raise again after new admissions.</p>
       </CardBody>
     </Card>
   );
@@ -326,7 +326,7 @@ export function StudentConcessions({ studentId, granted, types }: { studentId: n
         )}
         {info && <p role="status" className={OK}>{info}</p>}
         {error && <p role="alert" className={ERR}>{error}</p>}
-        <p className="text-[12px] text-muted">Once approved, it also reduces this year&apos;s instalment bills already raised. Anything already paid beyond the new amount becomes the student&apos;s credit.</p>
+        <p className="text-[12px] text-muted">Once approved, it also reduces bills already raised this year. Anything paid above the new amount becomes credit.</p>
       </CardBody>
     </Card>
   );
@@ -396,7 +396,7 @@ export function LateFeeCard({ rule }: { rule: LateRule | null }) {
         </div>
         {preview && <p role="status" className="text-[13px] font-medium text-ink-900">{preview}</p>}
         {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? OK : ERR}>{msg.text}</p>}
-        <p className="text-[12px] text-muted">The office can waive a late fee on any bill, with a reason. A waived late fee is never added back.</p>
+        <p className="text-[12px] text-muted">Waive a late fee on any bill, with a reason. It is not added back.</p>
       </CardBody>
     </Card>
   );

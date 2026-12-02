@@ -92,7 +92,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
 
         <section>
           <h4 className="mb-1 text-[13px] font-semibold text-ink-900">What counts</h4>
-          <p className="mb-2 text-[12px] text-ink-500">Each part takes the exams of one type in a term, combines them, and scales the result. Limit a part to some subjects for things like practicals.</p>
+          <p className="mb-2 text-[12px] text-ink-500">Each part takes one exam type in a term and scales the result. Limit a part to some subjects, like practicals.</p>
           <div className="overflow-x-auto"><table className="w-full min-w-[860px]"><thead><tr>
             <th className={TH}>Term</th><th className={TH}>Part name</th><th className={TH}>Exam type</th><th className={TH}>How tests combine</th><th className={TH}>Best</th><th className={TH}>Out of</th><th className={TH}>Subjects</th><th /></tr></thead>
             <tbody>{s.components.map((c, i) => (
@@ -140,7 +140,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
           </section>
           <section>
             <h4 className="mb-1 text-[13px] font-semibold text-ink-900">Co-scholastic areas</h4>
-            <p className="mb-2 text-[12px] text-ink-500">Graded by the class teacher each term (art, sports, discipline...). Removing an area removes the grades given in it.</p>
+            <p className="mb-2 text-[12px] text-ink-500">Graded by the class teacher each term (art, sports, discipline). Removing an area removes its grades.</p>
             <table className="w-full"><thead><tr><th className={TH}>Area</th><th className={TH}>Grades allowed</th><th /></tr></thead>
               <tbody>{s.areas.map((a, i) => (
                 <tr key={i}>
@@ -155,7 +155,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
 
         <section>
           <h4 className="mb-1 text-[13px] font-semibold text-ink-900">Subjects</h4>
-          <p className="mb-2 text-[12px] text-ink-500">Order on the card, and whether a subject counts in the total (a grade-only subject can be shown without counting).</p>
+          <p className="mb-2 text-[12px] text-ink-500">Order on the card, and whether a subject counts in the total.</p>
           <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
             {subjects.map((sb) => (
               <div key={sb.id} className="flex items-center gap-2 text-[13px]">

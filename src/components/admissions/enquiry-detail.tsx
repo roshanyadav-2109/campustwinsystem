@@ -167,7 +167,7 @@ export function EnquiryDetail({
           </div>
         )}
         {followups.length === 0 ? (
-          <p className="mt-3 text-[13px] text-ink-500">No follow-up notes yet.</p>
+          <p className="mt-3 text-[13px] text-ink-500">No notes yet.</p>
         ) : (
           <ul className="mt-4 divide-y divide-hair border-t border-hair">
             {followups.map((f) => (
@@ -199,7 +199,7 @@ function OfferPanel({ enquiry, onDone }: { enquiry: Enquiry; onDone: () => void 
     <div className="mt-3 rounded-md border border-hair bg-white px-4 py-3 text-[13px]">
       <h4 className="text-[14px] font-semibold text-ink-900">Offer and waiting list</h4>
       {open ? <p className="mt-1 text-ink-700">Offer {enquiry.offerNo}{enquiry.status === "accepted" ? `, accepted; complete the admission by ${fmtDate(enquiry.offerExpiresOn)}` : `, open until ${fmtDate(enquiry.offerExpiresOn)}`}.</p>
-        : enquiry.status === "waitlisted" ? <p className="mt-1 text-ink-700">On the waiting list. A seat that becomes free is offered automatically, best score first.</p>
+        : enquiry.status === "waitlisted" ? <p className="mt-1 text-ink-700">On the waiting list. A free seat goes to the best score first.</p>
         : enquiry.status === "declined" ? <p className="mt-1 text-ink-700">Offer closed{enquiry.decisionNote ? `: ${enquiry.decisionNote}` : ""}.</p> : null}
       <div className="mt-2 flex flex-wrap items-end gap-2">
         {!open && <>
@@ -261,7 +261,7 @@ function AdmitPanel({ enquiry, onDone }: { enquiry: Enquiry; onDone: () => void 
   return (
     <div className="mt-4 rounded-sm border border-hair p-3">
       <h4 className="text-[14px] font-semibold text-ink-900">Admit {enquiry.childName}</h4>
-      <p className="mt-0.5 text-[13px] text-ink-500">Creates the student, the parent ({enquiry.guardianName}) and their place in {enquiry.className}. The parent can then sign in with Google{enquiry.email ? ` as ${enquiry.email}` : " once an email is added"}.</p>
+      <p className="mt-0.5 text-[13px] text-ink-500">Adds the student and parent ({enquiry.guardianName}) to {enquiry.className}. The parent signs in with Google{enquiry.email ? ` as ${enquiry.email}` : " once an email is added"}.</p>
       {!opts ? (
         <p className="mt-3 text-[13px] text-ink-500">{msg ? "" : "Loading…"}</p>
       ) : opts.sections.length === 0 ? (

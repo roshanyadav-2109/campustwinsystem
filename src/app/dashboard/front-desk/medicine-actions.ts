@@ -22,7 +22,7 @@ export async function addMedicine(input: { studentId: number | null; admissionNo
     p_instructions: input.instructions || null, p_doctor: input.doctor || null, p_consent: input.consent } as never);
   if (error) return { ok: false, error: clean(error, "Could not add the medicine.") };
   revalidatePath(PATH);
-  return { ok: true, message: "Added. It shows on the school's list of doses for those days." };
+  return { ok: true, message: "Added to the school's dose list." };
 }
 
 export async function stopMedicine(id: number): Promise<R> {

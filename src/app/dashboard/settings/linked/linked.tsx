@@ -63,7 +63,7 @@ export function Linked({ panel }: { panel: LinkPanel }) {
         <Card>
           <CardHeader title="Join your other account" />
           <CardBody className="space-y-3">
-            <p className="text-[13px] text-ink-500">You also run another Eternity account. Joining puts this institution in that account, so its products can be linked. Each product keeps its own data and settings.</p>
+            <p className="text-[13px] text-ink-500">You run another Eternity account. Join it to link products. Each keeps its own data.</p>
             <ul className="divide-y divide-hair">
               {offers.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">

@@ -56,8 +56,8 @@ export function AttendanceRules({ initial, canEdit, hasSemester, labels = {}, co
             {(r.mode === "daily" || r.mode === "both") && <label className="text-[12px] text-ink-700">Days a teacher can still correct<Input className="mt-0.5 h-8 w-20" disabled={off} value={r.days} onChange={(e) => setR({ ...r, days: e.target.value })} /></label>}
             {cut && <label className="text-[12px] text-ink-700">Attendance cut-off for this semester{!hasSemester && " (set a current semester first)"}<Input type="date" className="mt-0.5 h-8" disabled={off || !hasSemester} value={r.cutoff} onChange={(e) => setR({ ...r, cutoff: e.target.value })} /></label>}
           </div>
-          {cut && <p className="text-[12px] text-ink-500">After the cut-off, attendance up to that date is frozen. Shortage, hall tickets and results use attendance up to the cut-off.</p>}
-          <p className="text-[12px] text-ink-500">A locked day opens only through an approved unlock request. Every change to a lecture already marked is recorded.</p>
+          {cut && <p className="text-[12px] text-ink-500">After the cut-off, attendance up to that date is frozen. Shortage, hall tickets and results use it.</p>}
+          <p className="text-[12px] text-ink-500">A locked day opens only through an approved unlock request. Every change is recorded.</p>
         </CardBody>
       </Card>
       <Card>
@@ -67,14 +67,14 @@ export function AttendanceRules({ initial, canEdit, hasSemester, labels = {}, co
             <label className="text-[12px] text-ink-700">Minimum attendance, %<Input className="mt-0.5 h-8 w-20" disabled={off} value={r.minimum} onChange={(e) => setR({ ...r, minimum: e.target.value })} /></label>
             <label className="text-[12px] text-ink-700">Cannot be relaxed below, % (empty: any)<Input className="mt-0.5 h-8 w-20" disabled={off} value={r.floor} onChange={(e) => setR({ ...r, floor: e.target.value })} /></label>
           </div>
-          <p className="text-[12px] text-ink-500">Below the minimum in a course, the hall ticket and results are held back automatically until the shortage is relaxed.</p>
+          <p className="text-[12px] text-ink-500">Below the minimum in a course, the hall ticket and results are held until the shortage is relaxed.</p>
           <div className="flex flex-wrap items-end gap-2">
             <label className="text-[12px] text-ink-700">Condonation fee when attendance is relaxed, Rs (empty: none)<Input className="mt-0.5 h-8 w-28" disabled={off} value={fee} onChange={(e) => setFee(e.target.value)} /></label>
             {!off && <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const x = await saveCondonationFee(fee); setFeeMsg(x.ok ? { ok: true, text: x.message ?? "" } : { ok: false, text: x.error }); })}>Save fee</Button>}
             {feeMsg && <span role={feeMsg.ok ? "status" : "alert"} className={`text-[12px] font-medium ${feeMsg.ok ? "text-up" : "text-down"}`}>{feeMsg.text}</span>}
           </div>
           <label className="flex items-center gap-2"><input type="checkbox" disabled={off} checked={r.holdFees} onChange={(e) => setR({ ...r, holdFees: e.target.checked })} />Hold back results while fees are overdue</label>
-          <p className="text-[12px] text-ink-500">Hall tickets are held for overdue fees when the exam is set to do so (Exam timetable). Paying, or an approved fee extension, releases at once.</p>
+          <p className="text-[12px] text-ink-500">Hall tickets are held for overdue fees if the exam is set to (Exam timetable). Paying, or an approved extension, releases them.</p>
         </CardBody>
       </Card>
       <Card>
@@ -84,7 +84,7 @@ export function AttendanceRules({ initial, canEdit, hasSemester, labels = {}, co
             <div key={k} className="flex flex-wrap items-center gap-3"><span className="w-52 font-medium">{l}</span>
               <Chain label={l} labels={labels} disabled={off} value={r.chain[k] ?? ["head"]} onChange={(v) => setR({ ...r, chain: { ...r.chain, [k]: v } })} /></div>
           ))}
-          <p className="text-[12px] text-ink-500">Each person approves in turn; the principal can approve at any step. Department heads and deans join this list with roles and positions.</p>
+          <p className="text-[12px] text-ink-500">Each person approves in turn. The principal can approve at any step. Heads and deans join through Roles and positions.</p>
         </CardBody>
       </Card>
       {canEdit && (

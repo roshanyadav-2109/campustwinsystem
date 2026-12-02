@@ -53,7 +53,7 @@ export default async function MessagesSettingsPage() {
   const guardiansOn = (ng as unknown as { notify_guardians: boolean } | null)?.notify_guardians ?? true;
   return (
     <div className="space-y-5">
-      <PageHeader title="Messages and alerts" description="Everyone always gets messages in their CampusTwin notifications. Switch on email, SMS or WhatsApp to send them there too." />
+      <PageHeader title="Messages and alerts" description="Messages always show in notifications. Switch on email, SMS or WhatsApp to send them there too." />
       {session?.school.higherEd && canEdit && <ParentsInformed on={guardiansOn} />}
       {canEdit
         ? <MessageChannels channels={channels} canEdit />
@@ -68,7 +68,7 @@ export default async function MessagesSettingsPage() {
         <CardHeader title="Recently sent" action={<span className="text-[12px] text-ink-500">Last 50</span>} />
         <CardBody className="p-0">
           {deliveries.length === 0 ? (
-            <p className="px-4 py-3 text-[13px] text-ink-500">Nothing has been sent by email, SMS or WhatsApp yet.</p>
+            <p className="px-4 py-3 text-[13px] text-ink-500">Nothing sent yet.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-[13px]">

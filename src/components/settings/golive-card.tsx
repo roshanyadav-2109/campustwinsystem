@@ -27,29 +27,29 @@ export function goLiveSteps(g: GoLive): Step[] {
   const missing = [!g.details.address && "address", !g.details.contact && "phone or email", !g.details.logo && "logo"].filter(Boolean).join(", ");
   return [
     { key: "details", title: "Institution details and logo", done: g.details.done, href: "/dashboard/settings/institution",
-      note: g.details.done ? "Name, address, contact and logo are in." : `Still missing: ${missing}.` },
+      note: g.details.done ? "All in." : `Missing: ${missing}.` },
     { key: "year", title: "Academic year open", done: g.year.done, href: "/dashboard/settings/support",
-      note: g.year.done ? `${g.year.name} is the current year.` : "No year is current. CampusTwin support opens the first year." },
+      note: g.year.done ? `${g.year.name} is current.` : "No current year. CampusTwin support opens the first one." },
     { key: "classes", title: he ? "Programmes, programme years and sections" : "Classes and sections", done: g.classes.done,
       href: he ? "/dashboard/settings/programmes" : "/dashboard/settings/classes",
       note: he ? `${n(g.classes.programmes, "programme")}, ${n(g.classes.classes, "programme year")}, ${n(g.classes.sections, "section")}.`
         : `${n(g.classes.classes, "class", "classes")}, ${n(g.classes.sections, "section")}.` },
     { key: "subjects", title: he ? "Courses in each programme" : "Subjects for each class", done: g.subjects.done,
       href: he ? "/dashboard/settings/programmes" : "/dashboard/settings/classes",
-      note: he ? `${n(g.subjects.count, "course")} placed in programmes.` : `${n(g.subjects.count, "subject")} given to classes.` },
+      note: he ? n(g.subjects.count, "course") + "." : n(g.subjects.count, "subject") + "." },
     { key: "staff", title: "Staff added", done: g.staff.done, href: "/dashboard/settings/teachers",
       note: `${n(g.staff.count, "staff member")}, ${n(g.staff.teachers, "teacher")}.` },
     { key: "students", title: "Students imported", done: g.students.done, href: "/dashboard/settings/import",
-      note: g.year.done ? `${n(g.students.count, "student")} on the rolls this year.` : "Open a year first." },
+      note: g.year.done ? `${n(g.students.count, "student")} this year.` : "Open a year first." },
     { key: "fees", title: "Fee structure", done: g.fees.done, href: "/dashboard/settings/fees",
-      note: g.fees.done ? `Amounts set for ${n(g.fees.classes, he ? "programme year" : "class", he ? "programme years" : "classes")}.` : "No fee amounts for this year yet." },
+      note: g.fees.done ? `Amounts set for ${n(g.fees.classes, he ? "programme year" : "class", he ? "programme years" : "classes")}.` : "No fee amounts yet." },
     { key: "timetable", title: "Timetable", done: g.timetable.done, href: "/dashboard/schedule/generate",
-      note: g.timetable.done ? `${n(g.timetable.periods, "period")} across ${n(g.timetable.sections, "section")}.` : "No periods on the timetable this year." },
+      note: g.timetable.done ? `${n(g.timetable.periods, "period")} across ${n(g.timetable.sections, "section")}.` : "No periods yet." },
     he
       ? { key: "sign_in", title: "Students' sign-in set up", done: g.sign_in.done, href: "/dashboard/settings/sign-in",
-          note: `${n(g.sign_in.students ?? 0, "student")} with a sign-in${g.sign_in.domains ? `; ${n(g.sign_in.domains, "email domain")} allowed` : ""}.` }
+          note: `${n(g.sign_in.students ?? 0, "student")} can sign in${g.sign_in.domains ? `; ${n(g.sign_in.domains, "email domain")} allowed` : ""}.` }
       : { key: "sign_in", title: "Parents invited", done: g.sign_in.done, href: "/dashboard/settings/parent-codes",
-          note: `${n(g.sign_in.signed_up ?? 0, "parent")} signed up of ${(g.sign_in.parents ?? 0).toLocaleString("en-IN")}; ${n(g.sign_in.codes ?? 0, "parent code")} given out.` },
+          note: `${(g.sign_in.signed_up ?? 0).toLocaleString("en-IN")} of ${(g.sign_in.parents ?? 0).toLocaleString("en-IN")} parents signed up; ${n(g.sign_in.codes ?? 0, "code")} given out.` },
   ];
 }
 

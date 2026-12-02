@@ -28,12 +28,12 @@ export function ApplyForm({ classes }: { classes: ClassRef[] }) {
   const today = new Date().toISOString().slice(0, 10);
 
   function check(): string | null {
-    if (!v.childName.trim()) return "Please enter your child's name.";
-    if (!v.dateOfBirth) return "Please enter your child's date of birth.";
-    if (!v.classId) return "Please choose the class you are applying for.";
-    if (!v.guardianName.trim()) return "Please enter the parent's name.";
-    if (!cleanPhone(v.phone)) return "Please enter a phone number with 8 to 15 digits.";
-    if (v.email.trim() && !EMAIL_RE.test(v.email.trim())) return "Please enter a valid email address, or leave it empty.";
+    if (!v.childName.trim()) return "Enter your child's name.";
+    if (!v.dateOfBirth) return "Enter your child's date of birth.";
+    if (!v.classId) return "Choose the class you are applying for.";
+    if (!v.guardianName.trim()) return "Enter the parent's name.";
+    if (!cleanPhone(v.phone)) return "Enter a phone number with 8 to 15 digits.";
+    if (v.email.trim() && !EMAIL_RE.test(v.email.trim())) return "Enter a valid email address, or leave it empty.";
     return null;
   }
 
@@ -51,7 +51,7 @@ export function ApplyForm({ classes }: { classes: ClassRef[] }) {
         setSentFor(res.firstName);
         setToken(res.token ?? null);
       } catch {
-        setError("We could not send your application just now. Please check your connection and try again.");
+        setError("We could not send your application just now. Check your connection and try again.");
       }
     });
   }

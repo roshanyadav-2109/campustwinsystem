@@ -46,7 +46,7 @@ export default async function PaymentSettingsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Online payment" description={`${session?.school.higherEd ? "Students" : "Parents"} pay fees online into your own merchant account. Add your gateway and its keys; the receipt, the bill and Finance update by themselves.`} />
+      <PageHeader title="Online payment" description={`${session?.school.higherEd ? "Students" : "Parents"} pay fees online into your merchant account. Add your gateway and its keys.`} />
       {owner.payments && <PaymentGateways gateways={gateways} webhookBase={site} />}
       {!owner.payments && <p className="text-[13px] text-ink-500">{owner.finance_here ? `Your finance head${owner.finance_names ? `, ${owner.finance_names},` : ""} handles payment settings. See Who to contact.` : "The office handles payment settings."}</p>}
       {owner.payments && <GatewayApplication profile={(prof ?? null) as unknown as PaymentProfile | null} site={site} school={{ name: session?.school.name ?? "", higherEd: !!session?.school.higherEd }} />}

@@ -43,7 +43,7 @@ export function FamilyFeeLetters({ studentId, letters }: { studentId: number; le
     setMsg(null);
     start(async () => {
       const res = await requestFeeLetter({ studentId, purpose, addressedTo: to, note });
-      if (res.ok) { setAsking(false); setTo(""); setNote(""); setMsg({ ok: true, text: "Request sent. The office will check it and share the letter here." }); }
+      if (res.ok) { setAsking(false); setTo(""); setNote(""); setMsg({ ok: true, text: "Sent. The office will share the letter here." }); }
       else setMsg({ ok: false, text: res.error });
     });
   };
@@ -51,7 +51,7 @@ export function FamilyFeeLetters({ studentId, letters }: { studentId: number; le
     <Card>
       <CardHeader title="Fee letter" action={!open && !asking && <Button size="sm" variant="subtle" onClick={() => { setAsking(true); setMsg(null); }}>Ask for a fee letter</Button>} />
       <CardBody className="space-y-3">
-        <p className="text-[13px] text-ink-700">A letter from the institution with this year&apos;s fees, for an education loan, a visa or your employer. The office checks it before sharing it with you.</p>
+        <p className="text-[13px] text-ink-700">A fees letter for a loan, visa or employer. The office checks it first.</p>
         {asking && (
           <div className="space-y-3 rounded-sm border border-hair p-3">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -147,7 +147,7 @@ function PendingLetter({ letter }: { letter: FeeLetterRequest }) {
             <Button disabled={pending} onClick={() => decide(true)}>Issue and share</Button>
             <Button variant="ghost" disabled={pending} onClick={() => decide(false)}>Do not issue</Button>
           </div>
-          <p className="text-[12px] text-muted">The figures are taken as they are now and kept with the letter. If something is wrong, correct the fee setup first.</p>
+          <p className="text-[12px] text-muted">Figures are fixed when you issue. If they look wrong, correct the fee setup first.</p>
         </div>
       )}
       {msg && <p role="alert" className={ERR}>{msg}</p>}
@@ -163,7 +163,7 @@ export function OfficeFeeLetters({ letters }: { letters: FeeLetterRequest[] }) {
       <Card>
         <CardHeader title={`Waiting for the office (${waiting.length})`} />
         <CardBody>
-          {waiting.length === 0 ? <p className="text-[13px] text-ink-500">No requests waiting. Parents ask for fee letters from their fees page.</p>
+          {waiting.length === 0 ? <p className="text-[13px] text-ink-500">No requests waiting.</p>
             : <ul>{waiting.map((l) => <PendingLetter key={l.id} letter={l} />)}</ul>}
         </CardBody>
       </Card>

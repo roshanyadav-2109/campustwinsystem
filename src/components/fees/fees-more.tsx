@@ -49,7 +49,7 @@ export function JoinerBilling({ studentId }: { studentId: number }) {
           <Button disabled={pending || !day} onClick={() => run(() => billJoiner({ studentId, joinedOn: day, mode }), "Bills made for this student.")}>Make bills</Button>
         </div>
         {note}
-        <p className="text-[12px] text-muted">One-time heads such as the admission fee are billed once. Due dates are never earlier than 15 days after joining. Bills the student already has are skipped.</p>
+        <p className="hidden text-[12px] text-muted sm:block">One-time heads are billed once. Due dates are at least 15 days after joining. Existing bills are skipped.</p>
       </CardBody>
     </Card>
   );
@@ -104,7 +104,7 @@ export function SponsorShares({ shares, invoices }: { shares: SponsorShare[]; in
           </div>
         )}
         {note}
-        <p className="text-[12px] text-muted">The sponsor&apos;s part gets no late fee, does not hold back hall tickets or registration, and is not asked from the family, until the claim is rejected.</p>
+        <p className="text-[12px] text-muted">Until the claim is rejected, the sponsor&apos;s part has no late fee, holds back no hall tickets or registration, and is not asked from the family.</p>
       </CardBody>
     </Card>
   );
@@ -132,7 +132,7 @@ export function RefundQuoteCard({ studentId }: { studentId: number }) {
             <p><span className="font-semibold text-ink-900">{quote.percent}%</span> of fees paid ({quote.days_from_last_date >= 0 ? `${quote.days_from_last_date} days after` : `${-quote.days_from_last_date} days before`} the last date of admission). Deposits {fmtMoney(quote.deposits)} in full{quote.processing_fee ? `, less processing ${fmtMoney(quote.processing_fee)}` : ""}.</p>
             <p>Refund due: <span className="font-semibold tabular text-ink-900">{fmtMoney(quote.refund)}</span> of {fmtMoney(quote.paid)} paid.</p>
             <ul className="text-[12px] text-ink-500">{quote.bills.map((b) => <li key={b.invoice_id}>{b.title}: {fmtMoney(b.refund)} of {fmtMoney(b.paid)}</li>)}</ul>
-            <p className="text-[12px] text-muted">Use Refund on each bill (approval needed). Take the processing fee off the largest bill.</p>
+            <p className="text-[12px] text-muted">Refund each bill (needs approval). Take the processing fee off the largest bill.</p>
           </div>
         )}
         {error && <p role="alert" className={ERR}>{error}</p>}
@@ -155,10 +155,10 @@ export function DayCloseCard({ mine, closes, canReopen }: { mine: MyDay | null; 
       <CardHeader eyebrow="Close the counter" title="Cash count" />
       <CardBody className="space-y-3">
         {mine && (mine.closed ? (
-          <p className="text-[13px] text-ink-700">You closed this day: counted {fmtMoney(mine.counted ?? 0)} against {fmtMoney(mine.cash)} in the system{mine.difference ? ` (difference ${fmtMoney(mine.difference)})` : ""}.</p>
+          <p className="text-[13px] text-ink-700">Closed: counted {fmtMoney(mine.counted ?? 0)} against {fmtMoney(mine.cash)} in the system{mine.difference ? ` (difference ${fmtMoney(mine.difference)})` : ""}.</p>
         ) : (
           <div className="space-y-2">
-            <p className="text-[13px] text-ink-700">You entered {mine.receipts} {mine.receipts === 1 ? "entry" : "entries"} on this day: cash {fmtMoney(mine.cash)}, other modes {fmtMoney(mine.other)}.</p>
+            <p className="text-[13px] text-ink-700">Your entries: {mine.receipts}. Cash {fmtMoney(mine.cash)}, other modes {fmtMoney(mine.other)}.</p>
             <div className="flex flex-wrap items-end gap-2">
               <div className="w-36"><Field label="Cash counted" htmlFor={`${uid}-c`}><Input id={`${uid}-c`} type="number" min={0} step="0.01" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} /></Field></div>
               <div className="min-w-0 flex-1"><Field label="Note (needed if it differs)" htmlFor={`${uid}-n`}><Input id={`${uid}-n`} value={noteText} maxLength={300} onChange={(e) => setNoteText(e.target.value)} /></Field></div>
@@ -215,7 +215,7 @@ export function HostelRentCard({ controls }: { controls: FeeControls }) {
           <Button disabled={pending || !month} onClick={() => run(() => billHostelRent(month), "Hostel rent billed for the month.")}>Bill the month</Button>
         </div>
         {note}
-        <p className="text-[12px] text-muted">One bill per resident per month, pro-rata by the days a bed was held. Running it again bills only residents not yet billed.</p>
+        <p className="hidden text-[12px] text-muted sm:block">One bill per resident per month, by days in bed. Running it again skips anyone already billed.</p>
       </CardBody>
     </Card>
   );
@@ -242,7 +242,7 @@ export function FeeControlsCard({ controls, higherEd }: { controls: FeeControls;
         {controls.office.length > 0 && (
           <div>
             <p className="text-[13px] font-semibold text-ink-900">Collects only</p>
-            <p className="text-[12px] text-muted">These staff can take payments, but refunds, cancellations, waivers, concessions and sponsor shares stay with the accounts office.</p>
+            <p className="text-[12px] text-muted">Can take payments. Refunds, cancellations, waivers, concessions and sponsor shares stay with accounts.</p>
             <ul>{controls.office.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2 border-b border-hair py-1.5 text-[13px] last:border-0">
                 <span>{s.name}{s.cashierOnly ? " · collects only" : ""}</span>

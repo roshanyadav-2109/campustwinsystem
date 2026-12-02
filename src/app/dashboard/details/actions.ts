@@ -169,7 +169,7 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
   for (const p of input.parents) {
     const { error: gErr } = await admin.from("guardian")
       .update({ phone: tidy(p.phone) || null, email: tidy(p.email).toLowerCase() || null }).eq("id", p.id);
-    if (gErr) return { ok: false, error: "Your phone was saved, but a parent's details could not be. Please try again." };
+    if (gErr) return { ok: false, error: "Your phone was saved, but a parent's details could not be. Try again." };
   }
   revalidatePath("/dashboard/details");
   return { ok: true };

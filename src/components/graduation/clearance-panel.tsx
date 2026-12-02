@@ -43,7 +43,7 @@ export function ClearancePanel({ batch, admin }: { batch: Batch; admin: boolean 
   const markable = active.filter((d) => d.can_mark);
   const shown = useMemo(() => (rows ?? []).filter((r) => !onlyOpen || !r.all_clear), [rows, onlyOpen]);
   if (error) return <Note tone="bad">{error}</Note>;
-  if (!rows) return <p className="text-[13px] text-ink-500">Loading the clearance</p>;
+  if (!rows) return <p className="text-[13px] text-ink-500">Loading</p>;
 
   if (!run) {
     return (
@@ -66,8 +66,7 @@ export function ClearancePanel({ batch, admin }: { batch: Batch; admin: boolean 
   const totalDue = rows.reduce((a, r) => a + Number(r.dues || 0), 0);
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Kpi label="Students" value={rows.length.toLocaleString("en-IN")} />
+      <div className="grid gap-3 sm:grid-cols-3">
         <Kpi label="All clear" value={clear.toLocaleString("en-IN")} />
         <Kpi label="Still open" value={(rows.length - clear).toLocaleString("en-IN")} />
         <Kpi label="Amount due" value={inr(totalDue) || "₹0"} />
@@ -131,7 +130,7 @@ export function ClearancePanel({ batch, admin }: { batch: Batch; admin: boolean 
             <Button size="sm" variant="subtle" disabled={pending || !ticked.length} onClick={() => act(() => markClearance(ticked, "due", amount, note))}>Mark due</Button>
             <Button size="sm" variant="ghost" disabled={pending || !ticked.length} onClick={() => act(() => markClearance(ticked, "automatic", "", ""))}>Back to automatic</Button>
           </div>
-          <p className="text-[12px] text-muted">A department&apos;s own mark stands over the automatic check until it is set back to automatic.</p>
+          <p className="text-[12px] text-muted">A department&apos;s mark overrides the automatic check until set back to automatic.</p>
         </CardBody></Card>
       )}
       {msg && <p className={msg.ok ? "text-[13px] text-up" : "text-[13px] text-down"}>{msg.text}</p>}
@@ -157,7 +156,7 @@ function DeptSettings({ depts, onChanged }: { depts: Dept[]; onChanged: () => vo
           <label className="block"><span className="t-label mb-1.5 block">New department</span><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Training and placement" /></label>
           <Button size="sm" variant="subtle" disabled={pending || !name.trim()} onClick={() => run(async () => { const r = await saveDept({ id: null, name, code: name, source: "none", accessTypes: [], active: true }); if (r.ok) setName(""); return r; })}>Add</Button>
         </div>
-        <p className="text-[12px] text-muted">Who marks a department: holders of the ticked position types. The Registrar, the Controller of Examinations and the head mark every department. Changes apply to rows added after a new check.</p>
+        <p className="text-[12px] text-muted">Ticked positions mark a department. The Registrar, the Controller of Examinations and the head mark all. Changes apply to rows added after a new check.</p>
         {msg && <p className="text-down">{msg}</p>}
       </CardBody>
     </Card>

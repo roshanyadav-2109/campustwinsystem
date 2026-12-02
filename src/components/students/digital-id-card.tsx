@@ -62,7 +62,7 @@ export function DigitalIdCard({ c, verifyBase }: { c: FamilyCard; verifyBase: st
         </dl>
         <div className="shrink-0 self-end"><Qr data={url} size={92} /></div>
       </div>
-      <p className="border-t border-hair px-4 py-1.5 text-[10px] text-ink-500">Scan the code to check this card. Shown on the phone, it is valid like the printed card.</p>
+      <p className="border-t border-hair px-4 py-1.5 text-[10px] text-ink-500">Scan to check this card. Valid like the printed card.</p>
     </div>
   );
 }
@@ -82,7 +82,7 @@ export function FamilyDetails({ c }: { c: FamilyCard }) {
         <div className="flex gap-4 px-4 py-2"><dt className="w-40 shrink-0 text-ink-500">Parents</dt>
           <dd className="space-y-0.5 text-ink-900">{c.guardians.map((g) => <p key={g.name}>{g.name}{g.relation ? ` (${g.relation})` : ""}{g.phone ? `, ${g.phone}` : ""}{g.email ? `, ${g.email}` : ""}</p>)}</dd></div>
       </dl>
-      <p className="border-t border-hair px-4 py-2 text-[12px] text-ink-500">Something wrong? Ask the office to correct it.</p>
+      <p className="border-t border-hair px-4 py-2 text-[12px] text-ink-500">Wrong? Ask the office.</p>
     </div>
   );
 }

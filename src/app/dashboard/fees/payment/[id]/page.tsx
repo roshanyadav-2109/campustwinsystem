@@ -33,8 +33,8 @@ export default async function PaymentResultPage({ params }: { params: Promise<{ 
   const money = (v: number | null) => `Rs ${Number(v ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
   const view = !o ? { title: "Payment not found", text: "We could not find this payment.", tone: "text-ink-900" }
     : o.status === "paid" ? { title: "Payment received", text: `${money(o.credited_amount)} was paid${o.fee_payment ? `. Receipt ${o.fee_payment.receipt_no}` : ""}.${Number(o.refund_due) > 0 ? ` ${money(o.refund_due)} more than the bill arrived; it will be refunded.` : ""}${o.mode === "test" ? " (Test payment: no money moved.)" : ""}`, tone: "text-up" }
-    : o.status === "pending" ? { title: "Payment being processed", text: "Your bank has not confirmed it yet. You do not need to pay again; this page and your receipts update when it is confirmed.", tone: "text-ink-900" }
-    : o.status === "review" ? { title: "Payment received, being checked", text: "We will check this payment and contact you if anything is needed. Please do not pay again.", tone: "text-ink-900" }
+    : o.status === "pending" ? { title: "Payment being processed", text: "Your bank has not confirmed it yet. Do not pay again. This page updates when it does.", tone: "text-ink-900" }
+    : o.status === "review" ? { title: "Payment received, being checked", text: "We will check this payment and contact you if needed. Do not pay again.", tone: "text-ink-900" }
     : o.status === "created" ? { title: "Payment not finished", text: "The payment was not completed. You can try again from Fees.", tone: "text-ink-900" }
     : { title: "Payment not completed", text: `${o.failure_reason ?? "The payment did not go through."} If money was taken from your account, it shows here once the bank confirms it, or the bank returns it in a few days. You can try again from Fees.`, tone: "text-down" };
   return (

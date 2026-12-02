@@ -29,7 +29,7 @@ export default async function SupportAccessPage() {
       <div className="space-y-5">
         <PageHeader title="Support access" />
         {sameDay && w && <YearSwitchUndo switchId={w.id} label={label} />}
-        <EmptyState art="no-access" title="Only the institution manages support access" hint="The Head or the ERP coordinator gives, extends or withdraws CampusTwin Support access. Ask them if you need more time." />
+        <EmptyState art="no-access" title="Only the institution manages support access" hint="The Head or ERP coordinator manages it. Ask them." />
       </div>
     );
   }
@@ -45,7 +45,7 @@ export default async function SupportAccessPage() {
   }
   return (
     <div className="space-y-5">
-      <PageHeader title="Support access" description="CampusTwin support can't see your data unless you let them in here. You choose how long, and whether they can change anything." />
+      <PageHeader title="Support access" description="Support cannot see your data unless you allow it here. You choose how long, and whether they can change anything." />
       <SupportAccess info={data as unknown as SupportInfo} />
     </div>
   );

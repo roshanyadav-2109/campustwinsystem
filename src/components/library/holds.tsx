@@ -51,7 +51,7 @@ export function HoldsDesk({ holds }: { holds: HoldRow[] }) {
       {holds.length === 0 ? <p className="text-ink-500">No reservations.</p> : holds.map((h) => (
         <div key={h.id} className="flex flex-wrap items-center gap-2"><b>{h.book?.title}</b><span className="text-ink-500">for {h.student?.full_name}</span>
           <span className={h.status === "ready" ? "text-up" : "text-ink-700"}>{STATUS[h.status]}</span>
-          {h.status === "ready" && <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await collectHold(h.id); setMsg(r.ok ? { ok: true, text: "Marked collected; issue the book as usual." } : { ok: false, text: r.error }); router.refresh(); })}>Collected</Button>}
+          {h.status === "ready" && <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await collectHold(h.id); setMsg(r.ok ? { ok: true, text: "Marked collected. Issue the book." } : { ok: false, text: r.error }); router.refresh(); })}>Collected</Button>}
           <button type="button" className="text-[12px] text-ink-500 hover:text-down" onClick={() => start(async () => { const r = await cancelHold(h.id); setMsg(r.ok ? { ok: true, text: "Cancelled." } : { ok: false, text: r.error }); router.refresh(); })}>cancel</button></div>))}
     </CardBody></Card>
   );

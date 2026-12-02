@@ -76,7 +76,7 @@ export function FeeHeadsManager({ heads }: { heads: FeeHead[] }) {
           <Button disabled={pending || !name.trim()} onClick={() => run({ name, isActive: true }, () => setName(""))}>Add</Button>
         </div>
         {error && <p role="alert" className={ERR}>{error}</p>}
-        <p className="text-[12px] text-muted">A head that is switched off is left out of new invoices. Past invoices keep it.</p>
+        <p className="hidden text-[12px] text-muted sm:block">A head that is off stays out of new bills. Past bills keep it.</p>
       </CardBody>
     </Card>
   );
@@ -140,7 +140,7 @@ export function FeeStructureGrid({ classes, heads, structure, yearName }: { clas
         action={heads.length > 0 && <Button size="sm" variant="subtle" disabled={pending} onClick={fillFromLastYear}>Fill from last year</Button>} />
       <CardBody>
         {heads.length === 0 ? (
-          <p className="text-[13px] text-ink-500">Add a fee head first, then set its amount for each class.</p>
+          <p className="text-[13px] text-ink-500">Add a fee head first.</p>
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -229,7 +229,7 @@ export function RaiseFeesForm({ classes, sections, classTotals }: { classes: Cla
     <Card className="max-w-2xl">
       <CardHeader eyebrow="Without instalments" title="Raise a class's full fees as one bill" />
       <CardBody className="space-y-3">
-        <p className="text-[13px] text-ink-500">Creates one invoice for every enrolled student, using the amounts in Fee setup. Students who already have an invoice with the same title this year are skipped.</p>
+        <p className="text-[13px] text-ink-500">One bill per student, from Fee setup. Students with a bill of the same title are skipped.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Class">
             <Select value={classId} onChange={(e) => { const v = e.target.value; setClassId(v === "all" ? "all" : v ? Number(v) : ""); setSectionId(""); setResult(null); }}>
@@ -252,12 +252,12 @@ export function RaiseFeesForm({ classes, sections, classTotals }: { classes: Cla
           </Field>
         </div>
         {classId === "all" && (
-          <p className="text-[13px] text-ink-700">Each student is billed their own class&apos;s amount from Fee setup. Classes with no amounts are left out.</p>
+          <p className="text-[13px] text-ink-700">Each student gets their class amount. Classes with no amounts are left out.</p>
         )}
         {classId !== "" && classId !== "all" && (
           perStudent > 0
             ? <p className="text-[13px] text-ink-700">Each student will be billed <span className="font-semibold tabular text-ink-900">{fmtMoney(perStudent)}</span>.</p>
-            : <p className={ERR}>No amounts are set for this class yet. Set them in Fee setup first.</p>
+            : <p className={ERR}>No amounts for this class. Set them in Fee setup.</p>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={submit} disabled={pending || classId === "" || !title.trim() || !dueDate || (classId !== "all" && perStudent <= 0)}>{pending ? "Creating invoices" : "Raise fees"}</Button>
@@ -383,13 +383,13 @@ function PaymentDialog({ invoice, refund, loans, student, onClose }: { invoice: 
       {receipt !== null ? (
         <div className="space-y-4 text-left">
           {receipt === "" ? (
-            <p className="text-[14px] text-ink-900">The refund was sent to the principal or finance head for approval. It is paid out once approved.</p>
+            <p className="text-[14px] text-ink-900">Sent to the principal or finance head for approval.</p>
           ) : (
             <p role="status" className="text-[14px] text-ink-900">
               {refund ? "Refund recorded." : "Payment recorded."} Receipt number <span className="font-semibold tabular">{receipt}</span>.
             </p>
           )}
-          {receipt !== "" && !made && <p className="text-[13px] text-ink-500">The receipt can be downloaded from the payment history below.</p>}
+          {receipt !== "" && !made && <p className="text-[13px] text-ink-500">Get the receipt from Payment history below.</p>}
           <div className="flex flex-wrap items-center gap-2">
             {made && <ReceiptButton receipt={made} label="Print receipt" />}
             <Button variant={made ? "subtle" : "primary"} onClick={onClose}>Done</Button>
@@ -413,12 +413,12 @@ function PaymentDialog({ invoice, refund, loans, student, onClose }: { invoice: 
                 {FEE_MODES.filter((m) => m !== "loan" || (loans && !refund)).map((m) => (<option key={m} value={m}>{MODE_LABEL[m]}</option>))}
               </Select>
             </Field>
-            <Field label={mode === "loan" ? "Lender and loan number" : "Reference"} htmlFor={`${uid}-r`} hint={mode === "loan" ? "For example, SBI 12345678" : "UPI, cheque or bank reference, if any"}>
+            <Field label={mode === "loan" ? "Lender and loan number" : "Reference"} htmlFor={`${uid}-r`} hint={mode === "loan" ? "For example, SBI 12345678" : "UPI, cheque or bank ref"}>
               <Input id={`${uid}-r`} value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
             </Field>
           </div>
           {refund && (
-            <Field label="Paid to" htmlFor={`${uid}-p`} hint="Who receives the money. For a minor: the parent or guardian">
+            <Field label="Paid to" htmlFor={`${uid}-p`} hint="Who gets the money. For a minor, the parent.">
               <Input id={`${uid}-p`} value={payee} maxLength={120} onChange={(e) => setPayee(e.target.value)} />
             </Field>
           )}
@@ -514,7 +514,7 @@ function PayBillsDialog({ bills, student, loans, onClose }: { bills: InvoiceView
       {done && made ? (
         <div className="space-y-4 text-left">
           <p role="status" className="text-[14px] text-ink-900">
-            Payment recorded. Receipt number <span className="font-semibold tabular">{done.receiptNo}</span> for {fmtMoney(round2(value))} over {done.lines.length} {done.lines.length === 1 ? "bill" : "bills"}.
+            Receipt <span className="font-semibold tabular">{done.receiptNo}</span>: {fmtMoney(round2(value))} over {done.lines.length} {done.lines.length === 1 ? "bill" : "bills"}.
           </p>
           <ul className="text-[13px] text-ink-700">
             {done.lines.map((l) => (<li key={l.paymentId}>{l.title}: {fmtMoney(l.amount)} <span className="tabular text-ink-500">({l.receiptNo})</span></li>))}
@@ -527,7 +527,7 @@ function PayBillsDialog({ bills, student, loans, onClose }: { bills: InvoiceView
         </div>
       ) : (
         <div className="space-y-3 text-left">
-          <p className="text-[13px] text-ink-500">{student.name}: {bills.length} open bills, {fmtMoney(total)} due in all. The amount goes to the oldest due bill first; change the split below if needed.</p>
+          <p className="text-[13px] text-ink-500">{student.name}: {bills.length} open bills, {fmtMoney(total)} due. Goes to the oldest bill first; edit the split if needed.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Amount received" htmlFor={`${uid}-a`} hint={`Up to ${fmtMoney(total)}`}>
               <Input id={`${uid}-a`} type="number" min={0} max={total} step="0.01" inputMode="decimal" value={amount} autoFocus onChange={(e) => changeAmount(e.target.value)} />
@@ -540,7 +540,7 @@ function PayBillsDialog({ bills, student, loans, onClose }: { bills: InvoiceView
                 {FEE_MODES.filter((m) => m !== "loan" || loans).map((m) => (<option key={m} value={m}>{MODE_LABEL[m]}</option>))}
               </Select>
             </Field>
-            <Field label={mode === "loan" ? "Lender and loan number" : "Reference"} htmlFor={`${uid}-r`} hint={mode === "loan" ? "For example, SBI 12345678" : "UPI, cheque or bank reference, if any"}>
+            <Field label={mode === "loan" ? "Lender and loan number" : "Reference"} htmlFor={`${uid}-r`} hint={mode === "loan" ? "For example, SBI 12345678" : "UPI, cheque or bank ref"}>
               <Input id={`${uid}-r`} value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
             </Field>
           </div>
@@ -573,8 +573,8 @@ function PayBillsDialog({ bills, student, loans, onClose }: { bills: InvoiceView
               </tbody>
             </table>
           </div>
-          {amountOk && splitSum !== round2(value) && <p className={ERR}>The split adds up to {fmtMoney(splitSum)}; the amount received is {fmtMoney(round2(value))}.</p>}
-          {edited && <button type="button" className="text-[13px] font-medium text-[#0F6CBD] hover:underline" onClick={resetSplit}>Split oldest due first again</button>}
+          {amountOk && splitSum !== round2(value) && <p className={ERR}>Split totals {fmtMoney(splitSum)}, but you received {fmtMoney(round2(value))}.</p>}
+          {edited && <button type="button" className="text-[13px] font-medium text-[#0F6CBD] hover:underline" onClick={resetSplit}>Reset split</button>}
           <Field label="Note" htmlFor={`${uid}-n`}>
             <Input id={`${uid}-n`} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
           </Field>

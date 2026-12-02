@@ -43,9 +43,9 @@ export default async function SchoolAdminPage({ searchParams }: { searchParams: 
   ];
   const view = (views.find((v) => v.view === strParam(sp.view))?.view ?? "overview") as View;
   const desc: Record<View, string> = {
-    overview: await hw("Your plan, what it includes and how much the school uses CampusTwin."),
-    activity: await hw("Every change made to the school's records, newest first."),
-    access: "Who can sign in, and every sign-in.",
+    overview: await hw("Your plan and how much the school uses it."),
+    activity: await hw("Changes to the school's records, newest first."),
+    access: "Who can sign in, and sign-ins.",
     health: "How your portal is running.",
   };
   return (
@@ -110,7 +110,7 @@ async function Overview({ schoolId }: { schoolId: number }) {
                 <tr><td className={td}>Price</td>{plans.map((p) => <td key={p.code} className={td}>{p.price_paise ? `${rupees(p.price_paise)}/student/year` : "Ask us"}</td>)}<td className={td} /></tr>
               </tbody>
             </table>
-            <p className="mt-3 text-[12px] text-ink-500">Attendance, marks, timetable, report cards, calendar and announcements are part of every plan.</p>
+            <p className="mt-3 text-[12px] text-ink-500">Attendance, marks, timetable, report cards, calendar and announcements are in every plan.</p>
           </CardBody>
         </Card>
         <Card>
@@ -149,7 +149,7 @@ async function Activity({ who, what }: { who?: string; what?: string }) {
         </form>
       } />
       <CardBody className="pt-1">
-        {rows.length === 0 ? <EmptyState title="Nothing yet" hint="Changes made from now on appear here." /> : (
+        {rows.length === 0 ? <EmptyState title="Nothing yet" hint="New changes appear here." /> : (
           <ul className="divide-y divide-hair">
             {rows.map((r, i) => (
               <li key={i} className="py-2">
@@ -159,7 +159,7 @@ async function Activity({ who, what }: { who?: string; what?: string }) {
             ))}
           </ul>
         )}
-        {rows.length === 300 && <p className="mt-2 text-[12px] text-ink-500">Showing the latest 300. Use the filters to find older changes.</p>}
+        {rows.length === 300 && <p className="mt-2 text-[12px] text-ink-500">Latest 300 shown. Use the filters for older ones.</p>}
       </CardBody>
     </Card>
   );
@@ -189,7 +189,7 @@ async function Access() {
       <Card>
         <CardHeader title="Sign-ins" />
         <CardBody className="pt-1">
-          {events.length === 0 ? <EmptyState title="No sign-ins recorded yet" hint="Every sign-in from now on is listed here." /> : (
+          {events.length === 0 ? <EmptyState title="No sign-ins recorded yet" hint="New sign-ins appear here." /> : (
             <ul className="divide-y divide-hair">{events.map((e, i) => (
               <li key={i} className="flex justify-between gap-3 py-2 text-[14px]"><span><span className="font-medium text-ink-900">{e.full_name}</span> <span className="text-ink-500">({ROLE[e.role] ?? e.role})</span></span><span className="shrink-0 text-ink-700">{when(e.at)}</span></li>
             ))}</ul>
@@ -235,7 +235,7 @@ async function Health({ slug }: { slug: string }) {
           {d.devices.map((x) => `${x.key === "desktop" ? "Computer" : x.key === "mobile" ? "Phone" : x.key === "tablet" ? "Tablet" : "Other"} ${Math.round((x.count / Math.max(1, d.requests)) * 100)}%`).join(" · ")}
         </CardBody></Card>
       )}
-      {!d && <p className="text-[13px] text-ink-500">Traffic figures appear here once portal analytics are connected for your {(await hw("school"))}.</p>}
+      {!d && <p className="text-[13px] text-ink-500">No traffic figures yet.</p>}
     </div>
   );
 }

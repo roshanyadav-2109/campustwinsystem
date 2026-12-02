@@ -29,13 +29,12 @@ export function AuditPanel({ batch, admin }: { batch: Batch; admin: boolean }) {
   const backlog = (rows ?? []).filter((r) => r.backlogs > 0).length;
 
   if (error) return <Note tone="bad">{error}</Note>;
-  if (!rows) return <p className="text-[13px] text-ink-500">Working out the audit</p>;
+  if (!rows) return <p className="text-[13px] text-ink-500">Loading</p>;
   const noRule = rows.length > 0 && rows.every((r) => r.reasons.includes("No graduation rules for this programme yet"));
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Kpi label="Students" value={rows.length.toLocaleString("en-IN")} />
+      <div className="grid gap-3 sm:grid-cols-3">
         <Kpi label="Eligible" value={eligible.toLocaleString("en-IN")} />
         <Kpi label="Not yet" value={(rows.length - eligible).toLocaleString("en-IN")} />
         <Kpi label="With active backlogs" value={backlog.toLocaleString("en-IN")} />

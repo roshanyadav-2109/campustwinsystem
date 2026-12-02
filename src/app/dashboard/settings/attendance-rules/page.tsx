@@ -22,7 +22,7 @@ export default async function AttendanceRulesPage() {
   const cur = sem as unknown as { attendance_cutoff: string | null; ends_on: string } | null;
   return (
     <div className="space-y-4">
-      <PageHeader title="Attendance lock and holds" description="How lecture attendance locks, when hall tickets and results are held back, and who approves relaxations." />
+      <PageHeader title="Attendance lock and holds" description="Attendance lock, hall ticket holds and who approves relaxations." />
       <AttendanceRules initial={{ mode: s.attendance_lock_mode, days: String(s.attendance_edit_days), minimum: String(Number(s.attendance_minimum)), floor: s.condone_floor == null ? "" : String(Number(s.condone_floor)),
         holdFees: s.hold_results_fees, cutoff: cur?.attendance_cutoff ?? "", chain: s.relax_chain }} hasSemester={!!cur}
         canEdit={setsAttendanceRules(session)} labels={(lab ?? {}) as unknown as Record<string, string | null>} condonationFee={s.condonation_fee} />

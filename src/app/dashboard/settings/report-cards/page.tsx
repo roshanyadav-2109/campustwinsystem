@@ -59,7 +59,7 @@ export default async function ReportCardSettingsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Report cards" description={`Your own report card schemes, one per board or pattern you follow, and which class uses which in ${year.name}.`} />
+      <PageHeader title="Report cards" description={`One scheme per board or pattern, and which class uses which in ${year.name}.`} />
       <ReportSchemesAdmin schemes={views} examTypes={examTypes} subjects={subjectOpts} classes={classOpts} />
     </div>
   );

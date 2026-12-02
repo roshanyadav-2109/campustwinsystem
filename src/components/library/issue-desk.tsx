@@ -103,7 +103,7 @@ export function IssueDesk() {
                   placeholder="Student name or admission no, or staff name" aria-label="Find a member" />
                 <Button type="submit" variant="subtle" disabled={pending || memberQ.trim().length < 2}>Find</Button>
               </form>
-              {members && members.length === 0 && <p className="text-[13px] text-ink-500">No student or staff member matches that.</p>}
+              {members && members.length === 0 && <p className="text-[13px] text-ink-500">No match.</p>}
               {members && members.length > 0 && (
                 <div className="rounded-sm border border-hair">
                   {members.map((m) => (
@@ -127,7 +127,7 @@ export function IssueDesk() {
             </div>
           )}
 
-          {member && !status && !memberProblem && <p className="text-[13px] text-ink-500">Loading their books…</p>}
+          {member && !status && !memberProblem && <p className="text-[13px] text-ink-500">Loading…</p>}
 
           {member && status && (
             <>
@@ -135,7 +135,7 @@ export function IssueDesk() {
                 Holds <span className="font-semibold tabular text-ink-900">{status.loans.length}</span> of{" "}
                 <span className="font-semibold tabular text-ink-900">{status.limit}</span> books allowed. A new book is due back in {status.loanDays} days.
               </p>
-              {status.hasOverdue && <p role="alert" className="text-[13px] font-medium text-down">An overdue book must be returned before another is issued.</p>}
+              {status.hasOverdue && <p role="alert" className="text-[13px] font-medium text-down">Return the overdue book first.</p>}
               {!status.hasOverdue && atLimit && <p role="alert" className="text-[13px] font-medium text-down">This member is at their limit.</p>}
               {status.loans.length > 0 && (
                 <ul className="rounded-sm border border-hair">

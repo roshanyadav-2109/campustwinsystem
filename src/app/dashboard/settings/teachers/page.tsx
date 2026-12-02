@@ -116,7 +116,7 @@ export default async function ManageTeachersPage() {
   return (
     <div>
       <AccessBeacon entity="Staff member" label="Staff list" />
-      <PageHeader title="Teachers and assignments" description="Staff, and who teaches which subject in which section this year." />
+      <PageHeader title="Teachers and assignments" description="Who teaches what, in which section." />
       {await ManageTeachersPageBody()}
     </div>
   );

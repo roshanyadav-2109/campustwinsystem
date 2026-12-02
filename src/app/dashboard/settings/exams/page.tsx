@@ -125,7 +125,7 @@ export default async function ManageExamsPage() {
   if (denied) return denied;
   return (
     <div>
-      <PageHeader title="Exams" description="The exams of the year and how they are marked." />
+      <PageHeader title="Exams" description="Exams of the year and how they are marked." />
       {await ManageExamsPageBody()}
     </div>
   );

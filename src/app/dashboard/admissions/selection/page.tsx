@@ -19,7 +19,7 @@ export default async function SelectionPage({ searchParams }: { searchParams: SP
   const session = await getSession();
   if (!session?.seesAll) return <EmptyState art="no-access" title={higherWords("Admissions are handled by the school office", session?.school.edition)} />;
   const year = await getAdmissionYear();
-  if (!year) return <EmptyState art="nothing-yet" title="No academic year is open yet" hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. See Who to contact." />;
+  if (!year) return <EmptyState art="nothing-yet" title="No academic year is open yet" hint="The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year." />;
   const sp = await searchParams;
   const supabase = await createClient();
   const { data: seatData } = await supabase.rpc("admission_seats" as never, { p_year: year.id } as never);
@@ -51,7 +51,7 @@ export default async function SelectionPage({ searchParams }: { searchParams: SP
     .map((s) => ({ ...s, used: usedBy.get(s.id) ?? 0 }));
   return (
     <div className="space-y-4">
-      <PageHeader title="Admissions: selection" description={`Seats, entrance test and interview slots, scores, the application fee, documents and the merit list for ${year.name}.`} />
+      <PageHeader title="Admissions: selection" description={year.name} />
       <Link href="/dashboard/admissions" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Back to enquiries</Link>
       <AdmissionRules years={await getAdmissionYearChoices()} yearId={year.id} fee={ru?.application_fee ?? null} offerDays={ru?.offer_days ?? 7} auto={ru?.auto_waitlist ?? true} canEdit={session.staffRole === "office"} />
       <SelectionDesk key={classId} canEdit={session.staffRole === "office"} classId={classId} seats={seats} applicants={applicants} slots={slotRows} merit={(merit.data ?? []) as unknown as MeritRow[]} />

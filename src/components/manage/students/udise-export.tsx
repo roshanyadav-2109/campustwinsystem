@@ -44,7 +44,7 @@ export function UdiseExport({ sections }: { sections: { id: number; label: strin
     <Card>
       <CardHeader title="UDISE+ student data" />
       <CardBody className="space-y-2">
-        <p className="text-[13px] text-ink-700">Download the students with the fields the UDISE+ portal asks for, and a list of details still missing. Aadhaar appears only as its last four digits; last year's result and days attended come from this institution's records when not entered.</p>
+        <p className="text-[13px] text-ink-700">Students with the fields UDISE+ asks for, and a list of what is still missing. Aadhaar shows only its last four digits.</p>
         <div className="flex flex-wrap items-center gap-2">
           <Select className="h-9 w-44 text-[13px]" aria-label="Section for UDISE+" value={sectionId} onChange={(e) => setSectionId(e.target.value ? Number(e.target.value) : "")}>
             <option value="">Whole school</option>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>

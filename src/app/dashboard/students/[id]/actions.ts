@@ -10,7 +10,7 @@ import type { StudentIdentity, StudentProfile } from "@/lib/data/student-record"
 
 type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
-const TRY_AGAIN = "That could not be saved. Please try again.";
+const TRY_AGAIN = "That could not be saved. Try again.";
 const isId = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n > 0;
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "") || null;
 const isDate = (v: string | null) => !v || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)));

@@ -60,7 +60,7 @@ export function ExamAreas({ zones, canEdit }: { zones: Zone[]; canEdit: boolean 
             {f.id && <button type="button" className="text-ink-500 hover:underline" onClick={() => setF({ id: null, name: "", at: "", radius: "300" })}>cancel</button>}
           </div>
           {msg && <p role={msg.ok ? "status" : "alert"} className={`font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
-          <p className="text-[12px] text-ink-500">Stand in the middle of the area and press &quot;Use my location here&quot;, or right-click the spot in Google Maps and copy the two numbers. Make the radius cover the whole campus or block with some room to spare: phone locations indoors can be off by 20 to 50 m. A university&apos;s campuses each add their own areas.</p>
+          <p className="text-[12px] text-ink-500">Stand in the middle and press &quot;Use my location here&quot;, or right-click the spot in Google Maps and copy the two numbers. Leave room in the radius: indoor phone locations can be off by 20 to 50 m.</p>
         </CardBody>
       </Card>}
     </div>

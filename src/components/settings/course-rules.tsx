@@ -38,7 +38,7 @@ export function CourseRules({ courses, prereqs, canEdit }: { courses: CourseOpt[
       <CardHeader title="Prerequisites and shared seats" action={<Msg m={msg} />} />
       <CardBody className="space-y-4 text-[13px]">
         <div className="space-y-2">
-          <p className="text-ink-700">A student cannot choose a course without its prerequisites (the office can still register them). Core courses with a missing prerequisite are flagged on the registration board, and only the office or principal can approve that slip.</p>
+          <p className="text-ink-700">Students cannot choose a course without its prerequisites (the office can still register them). Core courses with a missing prerequisite are flagged; only the office or principal can approve.</p>
           {prereqs.length > 0 && <ul className="space-y-1">{prereqs.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-2">
               <span><b>{by.get(p.course_id)?.code}</b> needs <b>{by.get(p.needs_course_id)?.code}</b> {p.kind === "passed" ? "passed" : "taken (a result or a registration)"}</span>
@@ -58,7 +58,7 @@ export function CourseRules({ courses, prereqs, canEdit }: { courses: CourseOpt[
           )}
         </div>
         <div className="space-y-2">
-          <p className="text-ink-700">A course offered by several programmes (add it to each programme with the same code) can have one seat limit for all of them together.</p>
+          <p className="text-ink-700">A course in several programmes (same code in each) can share one seat limit.</p>
           {shared.length === 0 ? <p className="text-ink-500">No course is offered by more than one programme yet.</p> : (
             <table className="w-full"><tbody>{shared.map((c) => (
               <tr key={c.id} className="border-t border-hair">
