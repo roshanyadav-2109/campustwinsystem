@@ -210,6 +210,22 @@ export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
 
   const existing = new Set((await findExistingAdmissionNos(rows.map((r) => r.admissionNo))).map((a) => a.toUpperCase()));
 
+  // A student who has left is not put back in a class by an upload (their status would stay "left").
+  // Bring them back first in Left the school (0621).
+  const existingList = [...existing];
+  const leftNos: string[] = [];
+  for (let i = 0; i < existingList.length; i += 300) {
+    const chunk = rows.map((r) => tidy(r.admissionNo)).filter((a) => existing.has(a.toUpperCase())).slice(i, i + 300);
+    if (!chunk.length) break;
+    const { data } = await supabase.from("student").select("admission_no, status").in("admission_no", chunk);
+    for (const s of (data ?? []) as { admission_no: string; status: string }[]) {
+      if (!["active", "suspended", "completed_pending"].includes(s.status)) leftNos.push(s.admission_no);
+    }
+  }
+  if (leftNos.length) {
+    return { ok: false, error: `These students have left: ${leftNos.slice(0, 10).join(", ")}${leftNos.length > 10 ? ` and ${leftNos.length - 10} more` : ""}. Remove them from the file, or bring them back first (Left the school, Bring back).` };
+  }
+
   // 1. Students. Rows are grouped by which optional columns are filled in, so
   //    each upsert writes only those columns and leaves the rest alone.
   const groups = new Map<string, Record<string, unknown>[]>();

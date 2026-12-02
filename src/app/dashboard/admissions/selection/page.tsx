@@ -1,6 +1,7 @@
 import Link from "@/components/ui/hover-link";
 import { guardTab } from "@/lib/access";
-import { getCurrentYear, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
+import { getAdmissionYear, getAdmissionYearChoices } from "@/lib/data/admissions";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
@@ -16,7 +17,7 @@ export default async function SelectionPage({ searchParams }: { searchParams: SP
   if (denied) return denied;
   const session = await getSession();
   if (!session?.seesAll) return <EmptyState art="no-access" title="Admissions are handled by the school office" />;
-  const year = await getCurrentYear();
+  const year = await getAdmissionYear();
   if (!year) return <EmptyState art="nothing-yet" title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />;
   const sp = await searchParams;
   const supabase = await createClient();
@@ -51,7 +52,7 @@ export default async function SelectionPage({ searchParams }: { searchParams: SP
     <div className="space-y-4">
       <PageHeader title="Admissions: selection" description={`Seats, entrance test and interview slots, scores, the application fee, documents and the merit list for ${year.name}.`} />
       <Link href="/dashboard/admissions" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Back to enquiries</Link>
-      <AdmissionRules fee={ru?.application_fee ?? null} offerDays={ru?.offer_days ?? 7} auto={ru?.auto_waitlist ?? true} canEdit={session.staffRole === "office"} />
+      <AdmissionRules years={await getAdmissionYearChoices()} yearId={year.id} fee={ru?.application_fee ?? null} offerDays={ru?.offer_days ?? 7} auto={ru?.auto_waitlist ?? true} canEdit={session.staffRole === "office"} />
       <SelectionDesk key={classId} canEdit={session.staffRole === "office"} classId={classId} seats={seats} applicants={applicants} slots={slotRows} merit={(merit.data ?? []) as unknown as MeritRow[]} />
     </div>
   );

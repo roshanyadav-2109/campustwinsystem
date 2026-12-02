@@ -7,12 +7,12 @@ import { EMAIL_RE, LIMITS, cleanPhone, type ClassRef } from "@/components/admiss
 
 type Values = {
   childName: string; dateOfBirth: string; classId: string; guardianName: string;
-  phone: string; email: string; previousSchool: string; message: string; website: string;
+  phone: string; email: string; previousSchool: string; message: string; website: string; consent: boolean;
 };
 
 const BLANK: Values = {
   childName: "", dateOfBirth: "", classId: "", guardianName: "",
-  phone: "", email: "", previousSchool: "", message: "", website: "",
+  phone: "", email: "", previousSchool: "", message: "", website: "", consent: false,
 };
 
 // The public admission form. Needs no sign-in.
@@ -126,6 +126,11 @@ export function ApplyForm({ classes }: { classes: ClassRef[] }) {
         <input id={`${id}-website`} name="website" type="text" tabIndex={-1} autoComplete="off"
           value={v.website} onChange={(e) => set("website", e.target.value)} />
       </div>
+
+      <label className="mt-4 flex items-start gap-2 text-[13px] text-ink-900">
+        <input type="checkbox" className="mt-0.5" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} />
+        <span>I am the child&apos;s parent or guardian. I agree that the institution keeps these details to process this application, as set out in its <a href="/policies/privacy" className="text-[#0F6CBD] underline">privacy notice</a>.</span>
+      </label>
 
       {error && <p role="alert" className="mt-4 text-[13px] font-medium text-down">{error}</p>}
       <div className="mt-5">

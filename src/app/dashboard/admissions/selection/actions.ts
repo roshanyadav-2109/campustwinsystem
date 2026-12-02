@@ -1,7 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentYear, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
+import { getAdmissionYear } from "@/lib/data/admissions";
 
 // Admissions, Selection: seats, scores, application fee, test / interview
 // slots and applicant documents (private storage). Office writes; the
@@ -13,7 +14,7 @@ const DOC_TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpe
 
 export async function setSeats(classId: number, seats: string): Promise<R> {
   if (!(await office())) return { ok: false, error: "Only the office can change seats." };
-  const year = await getCurrentYear();
+  const year = await getAdmissionYear();
   if (!year) return { ok: false, error: "No current year." };
   const supabase = await createClient();
   if (seats.trim() === "") {
@@ -50,7 +51,7 @@ export async function saveApplicant(id: number, input: { score: string; scoreNot
 
 export async function addSlot(input: { kind: "test" | "interview"; classId: number | null; startsAt: string; venue: string; capacity: string }): Promise<R> {
   if (!(await office())) return { ok: false, error: "Only the office can add slots." };
-  const year = await getCurrentYear();
+  const year = await getAdmissionYear();
   if (!year) return { ok: false, error: "No current year." };
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input.startsAt)) return { ok: false, error: "Choose the date and time." };
   if (!/^\d{1,4}$/.test(input.capacity) || Number(input.capacity) < 1) return { ok: false, error: "Give how many children the slot takes." };
@@ -106,5 +107,15 @@ export async function setAdmissionRules(fee: string, offerDays: string, auto: bo
   const { error } = await supabase.rpc("set_admission_rules" as never, { p_fee: fee.trim() ? Number(fee) : null, p_offer_days: Number(offerDays), p_auto: auto } as never);
   if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/admissions/selection");
+  return { ok: true, message: "Saved." };
+}
+
+// Which year admissions are for (0621). Office or head.
+export async function setAdmissionYear(yearId: number): Promise<R> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_admission_year" as never, { p_year: Number.isInteger(yearId) && yearId > 0 ? yearId : null } as never);
+  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save. Try again." };
+  revalidatePath("/dashboard/admissions/selection");
+  revalidatePath("/dashboard/admissions");
   return { ok: true, message: "Saved." };
 }

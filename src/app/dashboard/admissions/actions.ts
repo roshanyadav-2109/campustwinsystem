@@ -1,9 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getSession, getCurrentYear } from "@/lib/session";
+import { getSession } from "@/lib/session";
+import { getAdmissionYear } from "@/lib/data/admissions";
 import { untyped } from "@/lib/data/schedule";
-import { saveStudent } from "@/app/dashboard/students/manage/actions";
 import { EMAIL_RE, LIMITS, cleanPhone, isIsoDate, isSource, isStatus, todayIso } from "@/components/admissions/shared";
 
 export type Result = { ok: true } | { ok: false; error: string };
@@ -55,7 +55,7 @@ export type EnquiryInput = {
 export async function createEnquiry(input: EnquiryInput): Promise<Result> {
   const session = await officeSession();
   if (!session) return { ok: false, error: OFFICE_ONLY };
-  const year = await getCurrentYear();
+  const year = await getAdmissionYear();
   if (!year) return { ok: false, error: "No school year is set up yet." };
 
   const childName = text(input?.childName);
@@ -228,66 +228,32 @@ export async function getAdmitOptions(enquiryId: number): Promise<AdmitOptions> 
 }
 
 // Creates the student, their parent (so the parent can sign in with Google on
-// the email given) and this year's class place, then marks the enquiry admitted
-// and links it to the new record. Runs once per enquiry.
+// the email given), their class place in the enquiry's year and the profile,
+// and links the enquiry, in one database step (public.admit_enquiry, 0621):
+// the seat is checked, and the same child already on the rolls here or at
+// another campus is refused unless the office says it is a different child.
 export async function admitEnquiry(
   enquiryId: number,
-  input: { sectionId: number; admissionNo: string; rollNo: string },
-): Promise<Result> {
+  input: { sectionId: number; admissionNo: string; rollNo: string; allowDuplicate?: boolean },
+): Promise<Result & { duplicate?: boolean }> {
   const session = await officeSession();
   if (!session) return { ok: false, error: OFFICE_ONLY };
   const id = posInt(enquiryId);
   if (!id) return { ok: false, error: "That enquiry was not found." };
-  const db = await untyped();
-  const { data: enq } = await db
-    .from("admission_enquiry")
-    .select("id, student_id, child_name, date_of_birth, class_id, guardian_name, phone, email, address, previous_school, class(name)")
-    .eq("id", id).maybeSingle();
-  if (!enq) return { ok: false, error: "That enquiry was not found." };
-  if (enq.student_id) return { ok: false, error: "This child has already been admitted." };
-
+  const roll = text(input.rollNo);
+  if (roll && !/^\d{1,4}$/.test(roll)) return { ok: false, error: "Roll no must be a number." };
   const supabase = await createClient();
-  const { data: sec } = await supabase.from("section").select("id, class_id").eq("id", input.sectionId).maybeSingle();
-  if (!sec || sec.class_id !== enq.class_id) return { ok: false, error: "Choose a section of the class the child is joining." };
-
-  const wantedNo = text(input.admissionNo);
-  const { data: taken } = await supabase.from("student").select("id").eq("admission_no", wantedNo).maybeSingle();
-  if (taken) return { ok: false, error: `Admission number ${wantedNo} is already used. Choose another.` };
-  // a seat in the class (refused when the class is full; two admits at once cannot both take the last seat)
-  const { error: seatErr } = await supabase.rpc("claim_admission_seat" as never, { p_enquiry: id } as never);
-  if (seatErr) return { ok: false, error: seatErr.message.startsWith("All ") ? `${seatErr.message}. Raise the seats in Admissions, Seats and merit, if the school agrees.` : "Could not reserve a seat." };
-
-  const admissionNo = text(input.admissionNo);
-  const res = await saveStudent({
-    fullName: enq.child_name,
-    admissionNo,
-    dob: enq.date_of_birth ?? "",
-    gender: "",
-    sectionId: sec.id,
-    rollNo: text(input.rollNo),
-    studentEmail: "",
-    studentPhone: "",
-    guardian: { id: null, fullName: enq.guardian_name ?? "", relation: "", phone: enq.phone ?? "", email: enq.email ?? "" },
-  });
-  // Link the enquiry whenever the student record exists, even if the parent
-  // part failed, so the child is never admitted twice.
-  const { data: student } = res.ok ? await supabase.from("student").select("id").eq("admission_no", admissionNo).maybeSingle() : { data: null };
-  if (student) {
-    await db.from("admission_enquiry").update({ status: "admitted", student_id: student.id }).eq("id", id);
-    // Start the student's profile from what the family gave in the enquiry.
-    const e = enq as unknown as { address: string | null; previous_school: string | null; class: { name: string } | null };
-    await db.from("student_profile").upsert({
-      student_id: student.id,
-      admission_date: new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10),
-      admitted_class: e.class?.name ?? null,
-      previous_school: e.previous_school?.trim().slice(0, 160) || null,
-      address_line: e.address?.trim().slice(0, 240) || null,
-    }, { onConflict: "student_id", ignoreDuplicates: true });
-    revalidatePath(TAB);
-  } else {
-    await supabase.rpc("release_admission_seat" as never, { p_enquiry: id } as never);
+  const { error } = await supabase.rpc("admit_enquiry" as never, {
+    p_enquiry: id, p_section: input.sectionId, p_admission_no: text(input.admissionNo), p_roll: roll ? Number(roll) : null, p_allow_duplicate: !!input.allowDuplicate,
+  } as never);
+  if (error) {
+    if (error.code !== "P0001") return { ok: false, error: FAILED };
+    if (error.message.startsWith("DUPLICATE: ")) return { ok: false, error: error.message.slice(11), duplicate: true };
+    return { ok: false, error: error.message };
   }
-  return res;
+  revalidatePath(TAB);
+  revalidatePath("/dashboard/students");
+  return { ok: true };
 }
 
 // --- Offers and the waiting list ---------------------------------------------

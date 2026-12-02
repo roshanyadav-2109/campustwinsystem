@@ -7,6 +7,24 @@ import {
   type ClassRef, type Enquiry, type EnquirySource, type EnquiryStatus, type Followup, type SourceReportRow, type StaffRef,
 } from "@/components/admissions/shared";
 
+// The year admissions are for (0621): the institution's chosen admission year while it has not
+// ended (next session's admissions open while this year runs), else the current year.
+export async function getAdmissionYear(): Promise<{ id: number; name: string } | null> {
+  const supabase = await createClient();
+  const { data: id } = await supabase.rpc("admission_year" as never);
+  if (!id) return null;
+  const { data } = await supabase.from("academic_year").select("id, name").eq("id", Number(id)).maybeSingle();
+  return data ? { id: data.id, name: data.name } : null;
+}
+
+// Years an admission can be for: the current year and later ones not yet ended.
+export async function getAdmissionYearChoices(): Promise<{ id: number; name: string; current: boolean }[]> {
+  const supabase = await createClient();
+  const today = todayIso();
+  const { data } = await supabase.from("academic_year").select("id, name, is_current, end_date").order("start_date");
+  return (data ?? []).filter((y) => y.is_current || (y.end_date ?? "") >= today).map((y) => ({ id: y.id, name: y.name, current: !!y.is_current }));
+}
+
 // Admissions data (migration 0042). The generated database types do not know
 // these tables yet, so queries go through the untyped client and results are
 // cast to the row types below. Row security lets only the principal and the

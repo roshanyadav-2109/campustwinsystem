@@ -242,11 +242,16 @@ function AdmitPanel({ enquiry, onDone }: { enquiry: Enquiry; onDone: () => void 
     return () => { live = false; };
   }, [enquiry.id]);
 
-  function admit() {
+  const [dup, setDup] = useState<string | null>(null);
+  function admit(allowDuplicate = false) {
     setMsg(null);
     start(async () => {
-      const res = await admitEnquiry(enquiry.id, { sectionId: Number(sectionId), admissionNo, rollNo });
-      if (!res.ok) { setMsg({ text: res.error, ok: false }); onDone(); return; }
+      const res = await admitEnquiry(enquiry.id, { sectionId: Number(sectionId), admissionNo, rollNo, allowDuplicate });
+      if (!res.ok) {
+        if (res.duplicate) { setDup(res.error); return; }
+        setMsg({ text: res.error, ok: false }); onDone(); return;
+      }
+      setDup(null);
       setMsg({ text: `${enquiry.childName} is now a student.`, ok: true });
       onDone();
     });
@@ -277,7 +282,13 @@ function AdmitPanel({ enquiry, onDone }: { enquiry: Enquiry; onDone: () => void 
       )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {opts && opts.sections.length > 0 && (
-          <Button onClick={admit} disabled={pending || !sectionId || !admissionNo.trim()}>{pending ? "Admitting…" : "Admit and create student"}</Button>
+          <Button onClick={() => admit(false)} disabled={pending || !sectionId || !admissionNo.trim()}>{pending ? "Admitting…" : "Admit and create student"}</Button>
+        )}
+        {dup && (
+          <span role="alert" className="flex flex-wrap items-center gap-2 text-[13px] text-down">
+            {dup}
+            <Button size="sm" variant="subtle" disabled={pending} onClick={() => admit(true)}>It is a different child: admit</Button>
+          </span>
         )}
         {msg && <span role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</span>}
       </div>

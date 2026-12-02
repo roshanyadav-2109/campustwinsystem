@@ -1,9 +1,9 @@
-import { getSession, getCurrentYear } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { guardTab } from "@/lib/access";
 import { EmptyState } from "@/components/ui/empty";
 import { numParam, strParam } from "@/lib/utils";
 import {
-  filterEnquiries, followUpsDue, getAdmissionStaff, getClassList, getEnquiries, getFollowups, sourceReport, statusCounts,
+  filterEnquiries, followUpsDue, getAdmissionYear, getAdmissionStaff, getClassList, getEnquiries, getFollowups, sourceReport, statusCounts,
 } from "@/lib/data/admissions";
 import { isSource, isStatus } from "@/components/admissions/shared";
 import { AdmissionsBoard } from "@/components/admissions/admissions-board";
@@ -22,7 +22,7 @@ export default async function AdmissionsPage({ searchParams }: { searchParams: S
   }
 
   const sp = await searchParams;
-  const year = await getCurrentYear();
+  const year = await getAdmissionYear();
   if (!year) {
     return <EmptyState art="nothing-yet" title="No school year is set up yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes; then enquiries can be recorded here." />;
   }

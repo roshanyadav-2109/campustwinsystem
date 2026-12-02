@@ -19,6 +19,8 @@ export type ApplyInput = {
   message: string;
   // Hidden field real visitors never see or fill.
   website: string;
+  // The parent's or guardian's consent to keep the child's details (DPDP; 0621).
+  consent: boolean;
 };
 
 export type ApplyResult = { ok: true; firstName: string; token?: string } | { ok: false; error: string };
@@ -43,6 +45,7 @@ export async function submitApplication(input: ApplyInput): Promise<ApplyResult>
     return { ok: true, firstName: firstNameOf(childName) || "your child" };
   }
 
+  if (input?.consent !== true) return { ok: false, error: "Please tick the consent box: as the parent or guardian, you agree that the institution keeps these details." };
   if (!childName) return { ok: false, error: "Please enter your child's name." };
   if (childName.length > LIMITS.name) return { ok: false, error: `The child's name can be at most ${LIMITS.name} characters.` };
   if (!dob || !isIsoDate(dob) || dob > todayIso() || dob < "1990-01-01") return { ok: false, error: "Please enter your child's date of birth." };
@@ -66,19 +69,20 @@ export async function submitApplication(input: ApplyInput): Promise<ApplyResult>
     if (!cls.data) return { ok: false, error: "Please choose the class you are applying for." };
     const schoolId = (cls.data as { school_id: number }).school_id;
 
-    const year = await db.from("academic_year").select("id").eq("is_current", true).eq("school_id", schoolId).maybeSingle();
-    if (year.error) return { ok: false, error: TRY_AGAIN };
-    if (!year.data) return { ok: false, error: TRY_AGAIN };
+    // The year admissions are for (0621): the institution's admission year, else its current year.
+    const year = await db.rpc("admission_year", { p_school: schoolId });
+    if (year.error || !year.data) return { ok: false, error: TRY_AGAIN };
+    const yearId = Number(year.data);
 
-    // One application per phone number per day.
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    // One application per child (same phone and name) per admission year.
     const recent = await db
       .from("admission_enquiry")
       .select("id", { count: "exact", head: true })
       .eq("phone", phone)
       .eq("school_id", schoolId)
+      .eq("academic_year_id", yearId)
       .ilike("child_name", childName)
-      .gte("created_at", since);
+      .neq("status", "not_interested");
     if (recent.error) return { ok: false, error: TRY_AGAIN };
     if ((recent.count ?? 0) > 0) {
       return { ok: false, error: "We already have your application. The school office will contact you." };
@@ -95,8 +99,10 @@ export async function submitApplication(input: ApplyInput): Promise<ApplyResult>
       message: message || null,
       source: "online",
       status: "new",
-      academic_year_id: (year.data as { id: number }).id,
+      academic_year_id: yearId,
       school_id: schoolId,
+      consent_at: new Date().toISOString(),
+      consent_by: guardianName,
     }).select("public_token").single();
     if (error) return { ok: false, error: TRY_AGAIN };
     return { ok: true, firstName: firstNameOf(childName), token: (made as { public_token: string } | null)?.public_token };
