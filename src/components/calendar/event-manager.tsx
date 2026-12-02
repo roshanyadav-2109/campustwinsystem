@@ -1,5 +1,7 @@
 "use client";
 import { useId, useState, useTransition } from "react";
+import { useInst } from "@/i18n/provider";
+import { higherWords } from "@/i18n/translate";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -22,6 +24,7 @@ const blank = { title: "", kind: "holiday" as EventKind, from: "", to: "", targe
 // The principal and office keep the school calendar here. "Applies to" lets a
 // day off or an exam cover the whole school, one class, or one section.
 export function EventManager({ events, classes }: { events: ManagedEvent[]; classes: ClassOpt[] }) {
+  const inst = useInst();
   const id = useId();
   const [editing, setEditing] = useState<number | null>(null);
   const [f, setF] = useState(blank);
@@ -37,7 +40,7 @@ export function EventManager({ events, classes }: { events: ManagedEvent[]; clas
       return "One section";
     }
     if (e.classId) return `Class ${classes.find((c) => c.id === e.classId)?.name ?? ""}`.trim();
-    return "Whole school";
+    return higherWords("Whole school", inst);
   };
 
   function edit(e: ManagedEvent) {
@@ -126,7 +129,7 @@ export function EventManager({ events, classes }: { events: ManagedEvent[]; clas
           </div>
           <Field label="Applies to" htmlFor={`${id}-a`}>
             <Select id={`${id}-a`} value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })}>
-              <option value="school">Whole school</option>
+              <option value="school">{higherWords("Whole school", inst)}</option>
               {classes.map((c) => (
                 <optgroup key={c.id} label={`Class ${c.name}`}>
                   <option value={`c:${c.id}`}>All of class {c.name}</option>

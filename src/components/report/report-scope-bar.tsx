@@ -1,7 +1,8 @@
 "use client";
 import { useSearchParams, usePathname } from "next/navigation";
 import { Select } from "@/components/ui/field";
-import { useT } from "@/i18n/provider";
+import { useT, useInst } from "@/i18n/provider";
+import { higherWords } from "@/i18n/translate";
 import type { YearOpt, SectionOpt } from "@/lib/data/scope";
 import { useNavigate } from "@/components/nav-progress";
 
@@ -17,6 +18,7 @@ export function ReportScopeBar({
   sectionId: number | "all";
 }) {
   const t = useT();
+  const inst = useInst();
   const navigate = useNavigate();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -43,7 +45,7 @@ export function ReportScopeBar({
       <div className="min-w-[150px] flex-1">
         <label className="t-label mb-1 block">{t("common.section")}</label>
         <Select value={sectionId} onChange={(e) => update({ section: e.target.value })}>
-          <option value="all">Whole school (all sections)</option>
+          <option value="all">{higherWords("Whole school (all sections)", inst)}</option>
           {sections.map((s) => (<option key={s.id} value={s.id}>{s.class_name}-{s.name}</option>))}
         </Select>
       </div>

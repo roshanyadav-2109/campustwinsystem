@@ -2,6 +2,7 @@ import { AccessBeacon } from "@/components/access-beacon";
 import { isFinance } from "@/lib/roles";
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
+import { higherWords } from "@/i18n/translate";
 import { guardTab } from "@/lib/access";
 import { numParam, strParam } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
@@ -159,7 +160,7 @@ async function adminScreen(session: Session, sp: SP) {
       <div className="space-y-5">
         <FeeApprovals items={approvals} myUid={session.userId} canDecide={canDecide} />
         {controls && <FeeControlsCard controls={controls} higherEd={session.school.higherEd} />}
-        <OverviewView data={data} yearName={year.name} />
+        <OverviewView data={data} yearName={year.name} edition={session.school.edition} />
       </div>,
     );
   }
@@ -259,7 +260,7 @@ async function adminScreen(session: Session, sp: SP) {
     const overBy = [30, 60, 90].includes(numParam(sp.over) ?? 0) ? numParam(sp.over)! : 0;
     const rows = (await getDues(year.id, ids)).filter((r) => r.daysOverdue >= overBy && (overBy === 0 || r.overdue));
     const sec = scope.sections.find((s) => s.id === sectionId);
-    const label = sec ? `${sec.class_name}-${sec.name}` : classId ? `Class ${scope.classes.find((c) => c.id === classId)?.name ?? ""}` : "Whole school";
+    const label = sec ? `${sec.class_name}-${sec.name}` : classId ? `Class ${scope.classes.find((c) => c.id === classId)?.name ?? ""}` : higherWords("Whole school", session.school.edition);
     const total = rows.reduce((n, r) => n + r.pending, 0);
     return frame(
       <div className="space-y-5">

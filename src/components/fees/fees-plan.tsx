@@ -1,5 +1,7 @@
 "use client";
 import { useId, useState, useTransition } from "react";
+import { useInst } from "@/i18n/provider";
+import { higherWords } from "@/i18n/translate";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -223,6 +225,7 @@ export function ConcessionTypesManager({ types, heads }: { types: ConcessionType
 // Raise an instalment
 // ---------------------------------------------------------------------------
 export function InstalmentRaise({ instalments, classes, sections, enrolled }: { instalments: Instalment[]; classes: ClassOpt[]; sections: SectionOpt[]; enrolled: number }) {
+  const inst = useInst();
   const uid = useId();
   const next = instalments.find((i) => i.raised < enrolled) ?? instalments[0];
   const [insId, setInsId] = useState<number | "">(next?.id ?? "");
@@ -262,7 +265,7 @@ export function InstalmentRaise({ instalments, classes, sections, enrolled }: { 
           </Field></div>
           <div className="w-40"><Field label="Class" htmlFor={`${uid}-f5`}>
             <Select id={`${uid}-f5`} value={classId} onChange={(e) => { setClassId(Number(e.target.value) || ""); setSectionId(""); }}>
-              <option value="">Whole school</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              <option value="">{higherWords("Whole school", inst)}</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </Field></div>
           {classId !== "" && <div className="w-40"><Field label="Section" htmlFor={`${uid}-f6`}>

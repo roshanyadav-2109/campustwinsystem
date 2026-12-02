@@ -1,5 +1,7 @@
 "use client";
 import { readSpreadsheet, SpreadsheetError } from "@/lib/xlsx-read";
+import { useInst } from "@/i18n/provider";
+import { higherWords } from "@/i18n/translate";
 import { useId, useState, useTransition } from "react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -54,6 +56,7 @@ function template() {
 // The school's old certificate register: certificates issued before CampusTwin,
 // recorded against each student (files can be attached later on the student).
 export function CertificateRegisterUpload() {
+  const inst = useInst();
   const inputId = useId();
   const [rows, setRows] = useState<RegisterRow[] | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -64,7 +67,7 @@ export function CertificateRegisterUpload() {
     <Card>
       <CardHeader title="Import certificate register" action={<Button size="sm" variant="ghost" onClick={template}><ExcelIcon size={16} /> Template</Button>} />
       <CardBody className="space-y-3">
-        <p className="text-[13px] text-ink-700">Certificates the school issued before using CampusTwin: admission number, certificate (Transfer, Bonafide or Character), its number and date of issue. A scanned copy can be attached later on each student.</p>
+        <p className="text-[13px] text-ink-700">Certificates the {inst} issued before using CampusTwin: admission number, certificate (Transfer, Bonafide or Character), its number and date of issue. A scanned copy can be attached later on each student.</p>
         <label htmlFor={inputId} className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-hair bg-surface px-3 py-2 text-[14px] font-medium text-ink-900 hover:bg-panel"><ExcelIcon size={18} /> Choose an Excel or CSV file</label>
         <input id={inputId} aria-label="Certificate register file" type="file" accept=".xlsx,.csv,text/csv" className="sr-only" onChange={async (e) => {
           setRows(null); setMsg(null);

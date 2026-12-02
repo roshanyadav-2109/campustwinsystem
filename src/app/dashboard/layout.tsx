@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { I18nProvider } from "@/i18n/provider";
+import { HigherWords } from "@/components/higher-words";
 import { getSession } from "@/lib/session";
 import { slugFromHost } from "@/lib/brand-server";
 import { getT } from "@/i18n/server";
@@ -42,7 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const { Suspended } = await import("@/components/suspended");
     return <Suspended name={session.school.name} />;
   }
-  const { t } = await getT();
+  const { t, locale } = await getT();
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { menuTrim } = await import("@/lib/menu-trim");
@@ -72,6 +74,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ? { name: session.university.name, activeCampusName: session.school.name }
     : null;
   return (
+    <I18nProvider locale={locale} edition={session.school.edition}>
+    <HigherWords />
     <AppShell name={session.fullName} role={session.navRole as NavRole} types={session.accessTypes} trim={trim} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")} switchView={session.switchView} opsHref={session.opsAccess ? opsUrl("/", session.school.slug) : null}>
       {session.support && (
         <div className="mb-4 rounded-sm border border-[#F2C94C] bg-[#FFF8E1] px-4 py-2.5 text-[13px] text-ink-900">
@@ -80,5 +84,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       )}
       {children}
     </AppShell>
+    </I18nProvider>
   );
 }

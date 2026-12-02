@@ -1,4 +1,5 @@
 import Link from "@/components/ui/hover-link";
+import { higherWords } from "@/i18n/translate";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
@@ -35,7 +36,7 @@ export function Stat({ label, value, note }: { label: string; value: string; not
   );
 }
 
-export function OverviewView({ data, yearName }: { data: FeeOverview; yearName: string }) {
+export function OverviewView({ data, yearName, edition }: { data: FeeOverview; yearName: string; edition?: string }) {
   const modeTotal = data.byMode.reduce((n, m) => n + m.amount, 0);
   return (
     <div className="space-y-5">
@@ -66,7 +67,7 @@ export function OverviewView({ data, yearName }: { data: FeeOverview; yearName: 
                       </tr>
                     ))}
                     <tr className="border-t border-hair font-semibold">
-                      <td className={`${TD} text-ink-900`}>Whole school</td>
+                      <td className={`${TD} text-ink-900`}>{higherWords("Whole school", edition)}</td>
                       <td className={TD_R}>{fmtMoney(data.billed)}</td>
                       <td className={TD_R}>{fmtMoney(data.byClass.reduce((n, c) => n + c.collected, 0))}</td>
                       <td className={TD_R}>{fmtMoney(data.pending)}</td>

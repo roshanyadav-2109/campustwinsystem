@@ -2,6 +2,7 @@ import { TrendArrow } from "@/components/ui/status";
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getT } from "@/i18n/server";
+import { higherWords } from "@/i18n/translate";
 import { fmtMonth, fmtPercent } from "@/i18n/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
@@ -95,7 +96,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
     );
     for (const s of sections) s.rows.sort(byRollOrMarks(sort));
     return (
-      <SchoolView sections={sections} t={t} locale={locale} showAtt={showAtt}
+      <SchoolView edition={session.school.edition} sections={sections} t={t} locale={locale} showAtt={showAtt}
         scopeBar={<ReportScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId="all" />}
         bar={(xlsx, pdf) => (
           <StaffReportBar type={type} view="overview" month={month} examName={examName} exams={exams}
@@ -222,8 +223,9 @@ type Locale = Awaited<ReturnType<typeof getT>>["locale"];
 
 // Whole-school list: one card per class, a table per section with its summary line.
 function SchoolView({
-  sections, t, locale, showAtt, scopeBar, bar, periodLabel, periodEn, kind, yearName, noExam,
+  sections, t, locale, showAtt, scopeBar, bar, periodLabel, periodEn, kind, yearName, noExam, edition,
 }: {
+  edition: string;
   sections: SchoolReportSection[];
   t: T;
   locale: Locale;
@@ -255,7 +257,7 @@ function SchoolView({
   const allRows = sections.flatMap((s) => s.rows.map((r) => listRow(s, r)));
 
   const xlsx: XlsxExport | undefined = sections.length ? {
-    filename: `Whole school ${periodLabel}`,
+    filename: higherWords(`Whole school ${periodLabel}`, edition),
     headers: listHeaders,
     rows: allRows,
     sheets: [
@@ -272,7 +274,8 @@ function SchoolView({
       })),
     ],
   } : undefined;
-  const pdf = sections.length ? schoolListPdf(sections, { kind, period: periodEn, yearName, showAtt }) : undefined;
+  const pdf0 = sections.length ? schoolListPdf(sections, { kind, period: periodEn, yearName, showAtt }) : undefined;
+  const pdf = pdf0 && { ...pdf0, filename: higherWords(pdf0.filename, edition), title: higherWords(pdf0.title, edition), meta: pdf0.meta.map((m) => higherWords(m, edition)) };
 
   return (
     <div>
@@ -280,11 +283,11 @@ function SchoolView({
       {scopeBar}
       {bar(xlsx, pdf)}
       {!sections.length ? (
-        <EmptyState art="nothing-yet" title={noExam ? "No exam has marks yet this school year." : t("common.noData")} />
+        <EmptyState art="nothing-yet" title={noExam ? higherWords("No exam has marks yet this school year.", edition) : t("common.noData")} />
       ) : (
         <div className="print-area space-y-5">
           <Card>
-            <CardHeader eyebrow={`Whole school · ${periodLabel}`} title={yearName} />
+            <CardHeader eyebrow={higherWords(`Whole school · ${periodLabel}`, edition)} title={yearName} />
             <CardBody className="pt-1">
               <div className="flex flex-wrap gap-x-8 gap-y-2 text-[14px] text-ink-900">
                 <span><span className="text-muted">Students: </span><span className="tabular">{students}</span></span>

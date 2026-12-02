@@ -9,14 +9,29 @@ const lookup = (messages: unknown, key: string): unknown =>
     messages,
   );
 
-export function makeT(messages: PartialMessages) {
+// Colleges and universities never see "school": the same message says college or university (English wording only).
+export type InstWord = "school" | "college" | "university";
+export function instWord(edition?: string | null): InstWord { return edition === "college" || edition === "university" ? edition : "school"; }
+export function higherWords(str: string, edition?: string | null): string {
+  const w = instWord(edition);
+  if (w === "school" || !/school/i.test(str)) return str;
+  const cap = w[0].toUpperCase() + w.slice(1);
+  // "previous school", "another school" and the like are about a different school: keep them
+  return str.replace(/(previous|another|other|former|earlier|last) school/gi, "$1")
+    .replace(/school days/g, "working days").replace(/School days/g, "Working days")
+    .replace(/School year/g, "Academic year").replace(/school year/g, "academic year")
+    .replace(/School/g, cap).replace(/school/g, w)
+    .replace(//g, " school");
+}
+
+export function makeT(messages: PartialMessages, edition?: string | null) {
   return function t(key: string, vars?: Vars): string {
     // Fall back to English before falling back to the key itself: a missing
     // translation should read as English, never as "transport.title".
     const raw = lookup(messages, key) ?? lookup(englishMessages, key);
     let str = typeof raw === "string" ? raw : key;
     if (vars) for (const [k, v] of Object.entries(vars)) str = str.replaceAll(`{${k}}`, String(v));
-    return str;
+    return instWord(edition) !== "school" && !key.startsWith("common.app") ? higherWords(str, edition) : str;
   };
 }
 

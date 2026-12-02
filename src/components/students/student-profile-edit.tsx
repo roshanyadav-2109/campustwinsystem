@@ -1,5 +1,7 @@
 "use client";
 import { useId, useState, useTransition } from "react";
+import { useInst } from "@/i18n/provider";
+import { higherWords } from "@/i18n/translate";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Dialog } from "@/components/students/student-form";
@@ -20,6 +22,7 @@ const FACILITIES: [string, string][] = [["free_textbooks", "Free textbooks"], ["
 
 // Edit the everyday profile: admission, address, medical and emergency details.
 export function EditProfileButton({ studentId, profile }: { studentId: number; profile: StudentProfile }) {
+  const inst = useInst();
   const uid = useId();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState<StudentProfile>(profile);
@@ -66,7 +69,7 @@ export function EditProfileButton({ studentId, profile }: { studentId: number; p
               </Field>
               {input("height_cm", "Height (cm)", { inputMode: "decimal", maxLength: 5 })}
               {input("weight_kg", "Weight (kg)", { inputMode: "decimal", maxLength: 5 })}
-              <Field label="Last year's result" htmlFor={`${uid}-pr`} hint="Left empty, it is taken from this school's own records">
+              <Field label="Last year's result" htmlFor={`${uid}-pr`} hint={`Left empty, it is taken from this ${inst}'s own records`}>
                 <Select id={`${uid}-pr`} value={v("prev_result")} onChange={set("prev_result")}><option value="">From the records</option>{PREV.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
               </Field>
               {input("prev_percent", "Last year's percentage", { inputMode: "decimal", maxLength: 6 })}

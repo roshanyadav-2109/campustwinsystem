@@ -43,7 +43,7 @@ export function LeavingReports({ yearName, leavers, absentees, days, provisional
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title={`Absent ${days} or more school days in a row`} />
+        <CardHeader title={`Absent ${days} or more ${edition === "school" ? "school" : "working"} days in a row`} />
         <CardBody className="text-[13px]">
           {absentees.length === 0 ? <p className="text-ink-500">No one.</p> : (
             <ul className="space-y-1">{absentees.slice(0, 50).map((a) => (
