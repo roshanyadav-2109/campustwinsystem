@@ -18,13 +18,13 @@ export function cleanParentCode(raw: unknown): string | null {
 export function reasonText(reason: string): string {
   switch (reason) {
     case "throttled": return "Too many wrong codes from this connection. Try again in an hour.";
-    case "used": return "This code has already been used. Ask the school office for a new one.";
-    case "revoked": return "This code was cancelled by the school. Ask the office for a new one.";
-    case "expired": return "This code has expired. Ask the school office for a new one.";
+    case "used": return "This code has already been used. Ask the office for a new one.";
+    case "revoked": return "This code was cancelled. Ask the office for a new one.";
+    case "expired": return "This code has expired. Ask the office for a new one.";
     case "unproven": return "Sign in with Google or Microsoft first, or choose \"Use a password\".";
     case "not_new": return "This email already has a CampusTwin login. Sign in with it first, then open the code link again.";
     case "demo": return "Demo accounts cannot use parent codes.";
-    default: return "That code doesn't work. Check it, or ask the school office for a new one.";
+    default: return "That code doesn't work. Check it, or ask the office for a new one.";
   }
 }
 

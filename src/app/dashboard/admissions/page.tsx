@@ -1,3 +1,4 @@
+import { higherWords } from "@/i18n/translate";
 import { getSession } from "@/lib/session";
 import { guardTab } from "@/lib/access";
 import { EmptyState } from "@/components/ui/empty";
@@ -18,13 +19,13 @@ export default async function AdmissionsPage({ searchParams }: { searchParams: S
   const session = (await getSession())!;
   // The menu decides who sees the tab; the data is for principal and office only.
   if (!session.seesAll) {
-    return <EmptyState art="no-access" title="You don't have access to this page" hint="Admissions are handled by the school office." />;
+    return <EmptyState art="no-access" title="You don't have access to this page" hint={higherWords("Admissions are handled by the school office.", session.school.edition)} />;
   }
 
   const sp = await searchParams;
   const year = await getAdmissionYear();
   if (!year) {
-    return <EmptyState art="nothing-yet" title="No school year is set up yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes; then enquiries can be recorded here." />;
+    return <EmptyState art="nothing-yet" title="No academic year is set up yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes; then enquiries can be recorded here." />;
   }
 
   const [classes, staff] = await Promise.all([getClassList(), getAdmissionStaff()]);

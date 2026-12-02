@@ -25,7 +25,7 @@ export type ApplyInput = {
 
 export type ApplyResult = { ok: true; firstName: string; token?: string } | { ok: false; error: string };
 
-const TRY_AGAIN = "We could not send your application just now. Please try again in a little while, or contact the school office.";
+const TRY_AGAIN = "We could not send your application just now. Please try again in a little while, or contact the office.";
 
 const oneLine = (v: unknown) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
 const firstNameOf = (name: string) => name.split(" ")[0].slice(0, 40);
@@ -85,7 +85,7 @@ export async function submitApplication(input: ApplyInput): Promise<ApplyResult>
       .neq("status", "not_interested");
     if (recent.error) return { ok: false, error: TRY_AGAIN };
     if ((recent.count ?? 0) > 0) {
-      return { ok: false, error: "We already have your application. The school office will contact you." };
+      return { ok: false, error: "We already have your application. The office will contact you." };
     }
 
     const { data: made, error } = await db.from("admission_enquiry").insert({

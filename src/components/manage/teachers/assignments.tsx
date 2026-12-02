@@ -80,7 +80,7 @@ export function Assignments({
 
   return (
     <Card>
-      <CardHeader title="Who teaches what" action={<span className="text-[13px] text-ink-500">School year {yearName}</span>} />
+      <CardHeader title="Who teaches what" action={<span className="text-[13px] text-ink-500">Academic year {yearName}</span>} />
       <CardBody>
         <div className="mb-4 grid gap-3 sm:grid-cols-3">
           <div>

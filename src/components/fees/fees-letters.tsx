@@ -25,7 +25,7 @@ export function FeeLetterDownload({ letter }: { letter: FeeLetterRequest }) {
 }
 
 const statusText = (l: FeeLetterRequest) =>
-  l.status === "pending" ? "With the school office" : l.status === "issued" ? `Ready, letter no. ${l.letterNo}` : "Not issued";
+  l.status === "pending" ? "With the office" : l.status === "issued" ? `Ready, letter no. ${l.letterNo}` : "Not issued";
 
 // ---------------------------------------------------------------------------
 // Parent or student: ask for a letter, see what the office did
@@ -43,7 +43,7 @@ export function FamilyFeeLetters({ studentId, letters }: { studentId: number; le
     setMsg(null);
     start(async () => {
       const res = await requestFeeLetter({ studentId, purpose, addressedTo: to, note });
-      if (res.ok) { setAsking(false); setTo(""); setNote(""); setMsg({ ok: true, text: "Request sent. The school office will check it and share the letter here." }); }
+      if (res.ok) { setAsking(false); setTo(""); setNote(""); setMsg({ ok: true, text: "Request sent. The office will check it and share the letter here." }); }
       else setMsg({ ok: false, text: res.error });
     });
   };
@@ -51,7 +51,7 @@ export function FamilyFeeLetters({ studentId, letters }: { studentId: number; le
     <Card>
       <CardHeader title="Fee letter" action={!open && !asking && <Button size="sm" variant="subtle" onClick={() => { setAsking(true); setMsg(null); }}>Ask for a fee letter</Button>} />
       <CardBody className="space-y-3">
-        <p className="text-[13px] text-ink-700">A letter from the school with this year&apos;s fees, for an education loan, a visa or your employer. The school office checks it before sharing it with you.</p>
+        <p className="text-[13px] text-ink-700">A letter from the institution with this year&apos;s fees, for an education loan, a visa or your employer. The office checks it before sharing it with you.</p>
         {asking && (
           <div className="space-y-3 rounded-sm border border-hair p-3">
             <div className="grid gap-3 sm:grid-cols-2">

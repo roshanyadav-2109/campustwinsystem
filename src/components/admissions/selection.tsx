@@ -106,7 +106,7 @@ export function SelectionDesk({ canEdit, classId, seats, applicants, slots, meri
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title="Merit list" action={<span className="text-[12px] text-ink-500">Higher score first; ties: a brother or sister in the school, then the earlier enquiry</span>} />
+        <CardHeader title="Merit list" action={<span className="text-[12px] text-ink-500">Higher score first; ties: a brother or sister here, then the earlier enquiry</span>} />
         <CardBody className="p-0">
           {merit.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Enter scores to see the merit list.</p> : (
             <table className="w-full text-[13px]">

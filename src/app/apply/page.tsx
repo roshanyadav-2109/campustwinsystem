@@ -42,14 +42,14 @@ export default async function ApplyPage() {
       <main className="mx-auto w-full max-w-2xl px-5 py-8 sm:px-8">
         <h1 className="t-h1 text-ink-900">Apply for admission</h1>
         <p className="mt-1 text-[14px] text-ink-500">
-          Fill in the details below. The school office will contact you on the phone number you give.
+          Fill in the details below. The office will contact you on the phone number you give.
         </p>
         <div className="mt-6">
           {classes.length ? (
             <ApplyForm classes={classes} />
           ) : (
             <p className="rounded-md border border-hair px-4 py-3 text-[14px] text-ink-700">
-              Online applications are not open at the moment. Please contact the school office.
+              Online applications are not open at the moment. Please contact the office.
             </p>
           )}
         </div>

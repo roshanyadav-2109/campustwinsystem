@@ -32,7 +32,7 @@ async function officeContext(withPrincipal = false) {
   const [session, year] = await Promise.all([getSession(), getCurrentYear()]);
   const allowed = session?.staffRole === "office" || !!session?.erpCoordinator || (withPrincipal && session?.staffRole === "principal");
   if (!allowed) return { error: NOT_ALLOWED } as const;
-  if (!year) return { error: "There is no current school year set up yet." } as const;
+  if (!year) return { error: "There is no current academic year set up yet." } as const;
   return { yearId: year.id } as const;
 }
 
@@ -341,7 +341,7 @@ export async function updateStudentDetails(input: StudentInput): Promise<Result>
     return { ok: false, error: "You can only change details of students in your own class." };
   }
 
-  const blocked = "Your changes could not be saved. Please ask the school office to update these details.";
+  const blocked = "Your changes could not be saved. Please ask the office to update these details.";
   const { data: s, error } = await supabase
     .from("student")
     .update({
@@ -366,7 +366,7 @@ export async function updateStudentDetails(input: StudentInput): Promise<Result>
     if (gErr) return { ok: false, error: gErr };
   } else if (tidy(g.fullName)) {
     // Adding a brand-new parent record is the office's job.
-    if (!isOffice) return { ok: false, error: "The details were saved. This student has no parent on record yet — please ask the school office to add one." };
+    if (!isOffice) return { ok: false, error: "The details were saved. This student has no parent on record yet — please ask the office to add one." };
     const gErr = await saveGuardian(supabase, input.id, g);
     if (gErr) return { ok: false, error: gErr };
   }
@@ -379,7 +379,7 @@ export async function updateStudentDetails(input: StudentInput): Promise<Result>
 // ---------------------------------------------------------------------------
 export async function importStudentDetails(rows: import("./details-rules").DetailsRow[]): Promise<{ ok: true; updated: number; unknown: string[] } | { ok: false; error: string }> {
   const session = await getSession();
-  if (!session?.staffId || session.staffRole !== "office") return { ok: false, error: "Only the school office can upload student details." };
+  if (!session?.staffId || session.staffRole !== "office") return { ok: false, error: "Only the office can upload student details." };
   if (!Array.isArray(rows) || !rows.length) return { ok: false, error: "There are no rows to save." };
   if (rows.length > 3000) return { ok: false, error: "Please upload at most 3000 students at a time." };
   if (rows.some((r) => r.errors?.length)) return { ok: false, error: "Some rows have problems. Please fix the file and upload it again." };

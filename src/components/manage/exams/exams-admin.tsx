@@ -88,7 +88,7 @@ export function ExamsAdmin({
       </Card>
 
       <Card>
-        <CardHeader title="Exams this year" action={<span className="text-[13px] text-ink-500">School year {yearName}</span>} />
+        <CardHeader title="Exams this year" action={<span className="text-[13px] text-ink-500">Academic year {yearName}</span>} />
         <CardBody>
           <div className="mb-4 max-w-xs">
             <label className="t-label mb-1 block" htmlFor="ex-class">Class</label>

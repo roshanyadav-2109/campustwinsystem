@@ -11,8 +11,8 @@ export type StatusRow = { child_name: string; class_name: string; school_name: s
 const dmy = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const STATE: Record<string, string> = {
-  new: "Received. The school office will contact you.", contacted: "The school office is in touch with you.", visit_scheduled: "A visit is arranged.",
-  applied: "Application complete. The school is considering it.", offered: "A seat is offered.", accepted: "You accepted the seat. The office will complete the admission.",
+  new: "Received. The office will contact you.", contacted: "The office is in touch with you.", visit_scheduled: "A visit is arranged.",
+  applied: "Application complete. The application is being considered.", offered: "A seat is offered.", accepted: "You accepted the seat. The office will complete the admission.",
   waitlisted: "On the waiting list.", declined: "The offer is closed.", admitted: "Admitted. Welcome!", not_interested: "This application is closed.",
 };
 
@@ -42,7 +42,7 @@ export function ApplicantStatus({ row, token }: { row: StatusRow; token: string 
         <p className="font-semibold text-ink-900">Application fee: Rs {fee.toLocaleString("en-IN")}</p>
         {row.fee_paid ? <p className="mt-1 text-up">Paid. Thank you.</p> : row.online_payment ? (
           <Button className="mt-2" disabled={pending} onClick={() => start(async () => { const r = await payApplicationFee(token); if (r.ok) window.location.href = r.url; else setMsg({ ok: false, text: r.error }); })}>Pay online</Button>
-        ) : <p className="mt-1 text-ink-700">Please pay at the school office.</p>}
+        ) : <p className="mt-1 text-ink-700">Please pay at the office.</p>}
       </section>}
       {row.slots.length > 0 && <section className="rounded-md border border-hair bg-white p-4 text-[14px]">
         <p className="font-semibold text-ink-900">Your appointments</p>

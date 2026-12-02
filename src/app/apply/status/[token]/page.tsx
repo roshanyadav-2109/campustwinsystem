@@ -13,7 +13,7 @@ export default async function ApplicationStatusPage({ params }: { params: Promis
   const row = ((data ?? []) as unknown as StatusRow[])[0];
   return (
     <main className="mx-auto w-full max-w-xl px-5 py-10">
-      {row ? <ApplicantStatus row={row} token={token} /> : <p className="text-[15px] text-ink-900">This link is not valid. Please check it, or contact the school office.</p>}
+      {row ? <ApplicantStatus row={row} token={token} /> : <p className="text-[15px] text-ink-900">This link is not valid. Please check it, or contact the office.</p>}
     </main>
   );
 }

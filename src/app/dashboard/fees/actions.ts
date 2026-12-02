@@ -13,7 +13,7 @@ import { FEE_MODES, fmtMoney, round2, todayIST, type FeeMode } from "@/component
 
 type Fail = { ok: false; error: string };
 const fail = (error: string): Fail => ({ ok: false, error });
-const NOT_ALLOWED = "Only the school office can change fee records.";
+const NOT_ALLOWED = "Only the office can change fee records.";
 const TRY_AGAIN = "That could not be saved. Please try again.";
 const MAX_AMOUNT = 10_000_000;
 
@@ -566,7 +566,7 @@ export async function requestFeeLetter(input: { studentId: number; purpose: stri
   if (input.purpose === "education_loan" && !addressedTo) return fail("Enter the name of the bank or loan company.");
   const db = await untyped();
   const { error } = await db.schema("fees").from("fee_letter_request").insert({ student_id: input.studentId, academic_year_id: year.id, purpose: input.purpose, addressed_to: addressedTo, note: text(input.note, 500) || null });
-  if (error) return fail(error.code === "23505" ? "A request for this child is already with the school office." : TRY_AGAIN);
+  if (error) return fail(error.code === "23505" ? "A request for this child is already with the office." : TRY_AGAIN);
   done();
   return { ok: true as const };
 }

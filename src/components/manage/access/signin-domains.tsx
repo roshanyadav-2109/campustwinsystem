@@ -19,7 +19,7 @@ export function SignInDomains({ domains, higherEd }: { domains: string[]; higher
         <p className="text-[13px] text-ink-700">
           {higherEd
             ? "If everyone has an institutional email, enter its domain so only those addresses can sign in."
-            : "Leave this empty so parents and staff can sign in with any email on their record. Fill it in only if everyone has a school email."}
+            : "Leave this empty so parents and staff can sign in with any email on their record. Fill it in only if everyone has an institution email."}
         </p>
         <Field label="Allowed email domains (optional)" htmlFor={`${uid}-d`} hint="For example: college.edu.in. Separate several with commas.">
           <Input id={`${uid}-d`} value={value} placeholder="Any email" onChange={(e) => setValue(e.target.value)} />

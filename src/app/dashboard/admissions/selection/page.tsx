@@ -1,3 +1,4 @@
+import { higherWords } from "@/i18n/translate";
 import Link from "@/components/ui/hover-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
@@ -16,9 +17,9 @@ export default async function SelectionPage({ searchParams }: { searchParams: SP
   const denied = await guardTab("/dashboard/admissions");
   if (denied) return denied;
   const session = await getSession();
-  if (!session?.seesAll) return <EmptyState art="no-access" title="Admissions are handled by the school office" />;
+  if (!session?.seesAll) return <EmptyState art="no-access" title={higherWords("Admissions are handled by the school office", session?.school.edition)} />;
   const year = await getAdmissionYear();
-  if (!year) return <EmptyState art="nothing-yet" title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />;
+  if (!year) return <EmptyState art="nothing-yet" title="No academic year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />;
   const sp = await searchParams;
   const supabase = await createClient();
   const { data: seatData } = await supabase.rpc("admission_seats" as never, { p_year: year.id } as never);

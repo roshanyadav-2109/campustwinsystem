@@ -58,7 +58,7 @@ export function DemandNoticesButton({ rows, label }: { rows: DueRow[]; label: st
         filename: `Fee demand ${r.name}`, title: "Fee demand notice", meta: [`Date: ${fmtDay(today)}`],
         blocks: [
           { kind: "facts", items: [["Student", r.name], ["Admission no.", r.admissionNo], ["Class", r.classLabel]] },
-          { kind: "text", lines: ["Dear parent,", "The following fees are pending. Please pay them at the school office by the date below. Please ignore this notice if you have paid in the last few days."] },
+          { kind: "text", lines: ["Dear parent,", "The following fees are pending. Please pay them at the office by the date below. Please ignore this notice if you have paid in the last few days."] },
           { kind: "table", heading: "Pending fees", headers: ["Bill", "Due date", "Balance"], right: [2],
             rows: [...r.items.map((i) => [i.title, fmtDay(i.dueDate), rs(i.balance)]), ["Total pending", "", rs(r.pending)]] },
           { kind: "facts", items: [["Please pay by", fmtDay(payBy)]] },
@@ -93,7 +93,7 @@ export function TuitionCertificateButton({ studentId }: { studentId: number }) {
           { kind: "facts", items: [["Student", r.name], ["Admission no.", r.admissionNo], ...(r.parents.length ? [["Parent or guardian", r.parents.join(", ")] as [string, string]] : [])] },
           { kind: "table", headers: ["", "Amount"], right: [1], rows: [["Total fees paid in the year", rs(r.paid)], ["of which tuition fees", rs(r.tuition)]] },
           { kind: "text", lines: [
-            `This is to certify that the fees shown above were paid to the school for ${r.name} during the financial year ${r.fy}.`,
+            `This is to certify that the fees shown above were paid to the institution for ${r.name} during the financial year ${r.fy}.`,
             "Tuition fees exclude transport, late fees and other charges. This certificate is issued for income tax purposes (section 80C).",
             "This is a computer generated certificate.",
           ] },

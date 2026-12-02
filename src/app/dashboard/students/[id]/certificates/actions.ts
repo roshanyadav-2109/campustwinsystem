@@ -27,7 +27,7 @@ const FILE_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 
 export async function signCertificateUpload(studentId: number, contentType: string) {
   const session = await office();
-  if (!session) return fail("Only the school office can upload certificates.");
+  if (!session) return fail("Only the office can upload certificates.");
   if (!FILE_TYPES.includes(contentType)) return fail("Upload a PDF, JPG or PNG file.");
   const { certificateFileKey, presignPrivatePut, tenantPrefixForSchool } = await import("@/lib/r2");
   const key = certificateFileKey(await tenantPrefixForSchool(session.schoolId), studentId, contentType);
@@ -43,7 +43,7 @@ async function ownKey(schoolId: number, studentId: number, key: unknown) {
 
 export async function recordUploadedCertificate(studentId: number, input: { kind: string; number: string; issuedOn: string; key: string }) {
   const session = await office();
-  if (!session) return fail("Only the school office can upload certificates.");
+  if (!session) return fail("Only the office can upload certificates.");
   if (!KINDS.includes(input?.kind as CertificateKind)) return fail("Choose what kind of certificate it is.");
   const number = txt(input.number, 40) || null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.issuedOn ?? "")) return fail("Enter the date it was issued.");
@@ -59,7 +59,7 @@ export async function recordUploadedCertificate(studentId: number, input: { kind
 // Many files at once, each named by the student's admission number
 // (GFP260001.pdf, or GFP260001 TC.pdf): which admission numbers are known.
 export async function studentsByAdmissionNo(admissionNos: string[]) {
-  if (!(await office())) return fail("Only the school office can upload certificates.");
+  if (!(await office())) return fail("Only the office can upload certificates.");
   const wanted = [...new Set((admissionNos ?? []).map((a) => txt(a, 40)).filter(Boolean))].slice(0, 500);
   const supabase = await (await import("@/lib/supabase/server")).createClient();
   const found: Record<string, { id: number; name: string }> = {};
@@ -72,7 +72,7 @@ export async function studentsByAdmissionNo(admissionNos: string[]) {
 
 export async function attachCertificateFile(certificateId: number, studentId: number, key: string) {
   const session = await office();
-  if (!session) return fail("Only the school office can upload certificates.");
+  if (!session) return fail("Only the office can upload certificates.");
   const own = await ownKey(session.schoolId, studentId, key);
   if (!own) return fail("Upload the file first.");
   const db = await untyped();
@@ -99,7 +99,7 @@ export type RegisterRow = { line: number; admissionNo: string; kind: string; num
 // The school's old certificate register, by admission number.
 export async function importCertificateRegister(rows: RegisterRow[]) {
   const session = await office();
-  if (!session) return fail("Only the school office can import certificates.");
+  if (!session) return fail("Only the office can import certificates.");
   if (!Array.isArray(rows) || !rows.length) return fail("There are no rows to import.");
   if (rows.length > 3000) return fail("Please import at most 3000 certificates at a time.");
   if (rows.some((r) => r.errors?.length)) return fail("Some rows have problems. Please fix the file and import it again.");
@@ -125,7 +125,7 @@ export async function importCertificateRegister(rows: RegisterRow[]) {
 // Withdraws a recorded certificate (uploaded by mistake, or replaced). It stays
 // on file, marked cancelled with the reason, and checks as cancelled.
 export async function cancelCertificate(certificateId: number, reason: string) {
-  if (!(await office())) return fail("Only the school office can withdraw certificates.");
+  if (!(await office())) return fail("Only the office can withdraw certificates.");
   const why = txt(reason, 300);
   if (!why) return fail("Enter why the certificate is withdrawn.");
   const db = await untyped();

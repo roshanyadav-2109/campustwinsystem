@@ -27,7 +27,7 @@ async function office() {
 /** Cards for a whole section, or for one student. */
 export async function prepareIdCards(input: { sectionId?: number; studentId?: number }): Promise<Result> {
   const session = await office();
-  if (!session) return { ok: false, error: "Only the school office can print ID cards." };
+  if (!session) return { ok: false, error: "Only the office can print ID cards." };
   const year = await getCurrentYear();
   if (!year) return { ok: false, error: "No academic year is set as current." };
   if (!isId(input?.sectionId) && !isId(input?.studentId)) return { ok: false, error: "Choose a section." };
@@ -89,7 +89,7 @@ export async function prepareIdCards(input: { sectionId?: number; studentId?: nu
 /** Card lost or damaged: the old QR stops working and a new card is issued. */
 export async function replaceIdCard(studentId: number, reason: string): Promise<Result> {
   const session = await office();
-  if (!session) return { ok: false, error: "Only the school office can replace ID cards." };
+  if (!session) return { ok: false, error: "Only the office can replace ID cards." };
   const year = await getCurrentYear();
   if (!year || !isId(studentId)) return { ok: false, error: "That student could not be found." };
   const why = (reason ?? "").replace(/\s+/g, " ").trim().slice(0, 200) || "Replaced";

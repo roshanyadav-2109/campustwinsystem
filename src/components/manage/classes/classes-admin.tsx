@@ -80,7 +80,7 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
       />
       <CardBody>
         <p className="mb-3 text-[13px] text-ink-500">
-          Click a section to rename or delete it. Student numbers are for {yearName ? `school year ${yearName}` : "this year"}.
+          Click a section to rename or delete it. Student numbers are for {yearName ? `academic year ${yearName}` : "this year"}.
         </p>
 
         {note && (

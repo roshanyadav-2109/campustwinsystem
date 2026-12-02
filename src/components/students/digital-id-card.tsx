@@ -33,7 +33,7 @@ export function DigitalIdCard({ c, verifyBase }: { c: FamilyCard; verifyBase: st
   if (!c.id_card) {
     return (
       <div className="rounded-md border border-dashed border-hair bg-white p-5 text-[13px] text-ink-700">
-        No ID card has been issued for {c.name} yet. It appears here as soon as the school prints it.
+        No ID card has been issued for {c.name} yet. It appears here as soon as the institution prints it.
       </div>
     );
   }
@@ -82,7 +82,7 @@ export function FamilyDetails({ c }: { c: FamilyCard }) {
         <div className="flex gap-4 px-4 py-2"><dt className="w-40 shrink-0 text-ink-500">Parents</dt>
           <dd className="space-y-0.5 text-ink-900">{c.guardians.map((g) => <p key={g.name}>{g.name}{g.relation ? ` (${g.relation})` : ""}{g.phone ? `, ${g.phone}` : ""}{g.email ? `, ${g.email}` : ""}</p>)}</dd></div>
       </dl>
-      <p className="border-t border-hair px-4 py-2 text-[12px] text-ink-500">Something wrong? Ask the school office to correct it.</p>
+      <p className="border-t border-hair px-4 py-2 text-[12px] text-ink-500">Something wrong? Ask the office to correct it.</p>
     </div>
   );
 }

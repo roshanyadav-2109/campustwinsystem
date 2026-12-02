@@ -61,7 +61,7 @@ export function ApplyForm({ classes }: { classes: ClassRef[] }) {
       <div role="status" className="rounded-md border border-hair bg-surface px-5 py-6">
         <h2 className="t-h2 text-ink-900">Application received</h2>
         <p className="mt-2 text-[14px] text-ink-700">
-          Thank you. We have received the application for {sentFor}. The school office will contact you about the next steps.
+          Thank you. We have received the application for {sentFor}. The office will contact you about the next steps.
         </p>
         {token && <p className="mt-3 text-[14px]"><a href={`/apply/status/${token}`} className="font-medium text-[#0F6CBD] hover:underline">Follow your application, pay the application fee and answer an offer here</a>. Keep this link; it is private to you.</p>}
       </div>

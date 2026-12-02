@@ -14,7 +14,7 @@ export async function respondOffer(token: string, accept: boolean): Promise<{ ok
   if (!ok(token)) return { ok: false, error: "This link is not valid." };
   const { data, error } = await anon().rpc("respond_offer" as never, { p_token: token, p_accept: accept } as never);
   if (error) return { ok: false, error: msg(error, "Could not save your answer. Please try again.") };
-  return { ok: true, message: data === "accepted" ? "Thank you. The seat is confirmed; the school office will complete the admission." : "Your answer is recorded. The seat is released." };
+  return { ok: true, message: data === "accepted" ? "Thank you. The seat is confirmed; the office will complete the admission." : "Your answer is recorded. The seat is released." };
 }
 
 export async function payApplicationFee(token: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {

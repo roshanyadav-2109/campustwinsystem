@@ -208,7 +208,7 @@ export function feeLetterPdf(r: { letterNo: string; issuedOn: string; purpose: F
       { kind: "table", heading: `Fees for ${c.year.name}`, headers: ["Fee", "Amount"], right: [1], rows },
       ...(c.instalments.length ? [{ kind: "table" as const, heading: "When the fees are due", headers: ["Instalment", "Due date", "Amount"], right: [2], rows: c.instalments.map((i) => [i.name, fmtDay(i.dueDate), pdfMoney(i.amount)]) }] : []),
       { kind: "facts", heading: "Paid so far", items: [["Paid this year", pdfMoney(c.paid)], ["Still to pay", pdfMoney(c.balance)]] },
-      { kind: "text", lines: ["Payments may be made to the school's account. Please quote the student's admission number with every payment.", "", "Principal / Accounts office"] },
+      { kind: "text", lines: ["Payments may be made to the institution's account. Please quote the student's admission number with every payment.", "", "Principal / Accounts office"] },
     ],
   };
 }

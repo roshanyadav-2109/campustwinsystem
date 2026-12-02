@@ -24,7 +24,7 @@ const num = (v: unknown) => (v === null || v === undefined || v === "" ? null : 
 
 export async function saveStudentProfile(studentId: number, input: Partial<StudentProfile>): Promise<Result> {
   const session = await getSession();
-  if (!session?.staffId) return fail("Only school staff can change a student's details.");
+  if (!session?.staffId) return fail("Only staff can change a student's details.");
   if (!isId(studentId)) return fail(TRY_AGAIN);
   const row = {
     admission_date: clean(input.admission_date, 10), admitted_class: clean(input.admitted_class, 40),
@@ -83,7 +83,7 @@ export async function saveStudentIdentity(studentId: number, input: Partial<Stud
     aadhaar_name: clean(input.aadhaar_name, 100), minority, disadvantaged: !!input.disadvantaged, aay: !!input.aay,
     disability_type: input.special_needs ? clean(input.disability_type, 60) : null, udid_no: input.special_needs ? udid : null, rte_admission: !!input.rte_admission,
   }, { onConflict: "student_id" }).select("student_id");
-  if (error) return fail(error.code === "23505" ? "Another student in this school already has this APAAR ID or PEN." : TRY_AGAIN);
+  if (error) return fail(error.code === "23505" ? "Another student here already has this APAAR ID or PEN." : TRY_AGAIN);
   if (!data?.length) return fail("You cannot change this student's identity details.");
   revalidatePath(`/dashboard/students/${studentId}`);
   return { ok: true };

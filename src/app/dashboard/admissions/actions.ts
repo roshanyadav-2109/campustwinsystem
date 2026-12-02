@@ -9,7 +9,7 @@ import { EMAIL_RE, LIMITS, cleanPhone, isIsoDate, isSource, isStatus, todayIso }
 export type Result = { ok: true } | { ok: false; error: string };
 
 const TAB = "/dashboard/admissions";
-const OFFICE_ONLY = "Only the school office can change admission enquiries.";
+const OFFICE_ONLY = "Only the office can change admission enquiries.";
 const FAILED = "This could not be saved. Please try again.";
 
 const text = (v: unknown) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
@@ -56,7 +56,7 @@ export async function createEnquiry(input: EnquiryInput): Promise<Result> {
   const session = await officeSession();
   if (!session) return { ok: false, error: OFFICE_ONLY };
   const year = await getAdmissionYear();
-  if (!year) return { ok: false, error: "No school year is set up yet." };
+  if (!year) return { ok: false, error: "No academic year is set up yet." };
 
   const childName = text(input?.childName);
   const guardianName = text(input?.guardianName);

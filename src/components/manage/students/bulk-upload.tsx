@@ -90,7 +90,7 @@ export function BulkUpload({ sections, onImported }: { sections: SectionRef[]; o
             </button>
           </li>
           <li>Write the class like <span className="font-medium">VIII-A</span>. Dates can be like <span className="font-medium">15/08/2012</span>.</li>
-          <li>Save it (Excel or CSV is fine), then choose the file below. Students already in the school (same admission no) are updated.</li>
+          <li>Save it (Excel or CSV is fine), then choose the file below. Students already enrolled (same admission no) are updated.</li>
         </ol>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -110,7 +110,7 @@ export function BulkUpload({ sections, onImported }: { sections: SectionRef[]; o
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-[14px] text-ink-900">
                 <span className="font-semibold tabular">{good.length}</span> ready
-                {updates > 0 && <> (<span className="tabular">{updates}</span> already in the school, will be updated)</>}
+                {updates > 0 && <> (<span className="tabular">{updates}</span> already enrolled, will be updated)</>}
                 {bad > 0 && <> · <span className="font-semibold tabular text-down">{bad}</span> <span className="text-down">with problems, will be skipped</span></>}
               </p>
               <Button disabled={!good.length || pending} onClick={runImport}>

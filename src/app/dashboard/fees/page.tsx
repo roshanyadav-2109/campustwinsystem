@@ -65,7 +65,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
   return (
     <div>
       <PageHeader title="Fees" />
-      <EmptyState art="no-access" title="Fees are handled by the school office" />
+      <EmptyState art="no-access" title="Fees are handled by the office" />
     </div>
   );
 }
@@ -111,7 +111,7 @@ async function ownerScreen(session: Session, sp: SP) {
         <Stat label="Paid so far" value={fmtMoney(totalPaid)} />
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-hair bg-panel px-3 py-2">
-        <p className="text-[13px] text-ink-700">{online ? `Pay online below${online.mode === "test" ? " (the school is testing online payment: no real money)" : ""}, or at the school office. Receipts appear here.` : "Pay at the school office or by bank transfer. Your receipt appears here once the office records it."}</p>
+        <p className="text-[13px] text-ink-700">{online ? `Pay online below${online.mode === "test" ? " (online payment is being tested: no real money)" : ""}, or at the office. Receipts appear here.` : "Pay at the office or by bank transfer. Your receipt appears here once the office records it."}</p>
         <TuitionCertificateButton studentId={student.id} />
       </div>
       <div className="mt-5 space-y-5">
@@ -143,12 +143,12 @@ async function adminScreen(session: Session, sp: SP) {
   const tabs = <SegLinks label="Fees sections" items={views.map((v) => ({ href: `${BASE}?view=${v.key}`, label: v.key === "letters" && waitingLetters ? `${v.label} (${waitingLetters})` : v.label, active: v.key === view }))} />;
   const frame = (body: React.ReactNode, actions?: React.ReactNode) => (
     <div>
-      <PageHeader title="Fees" description={isOffice ? undefined : "View only. Fee records are kept by the school office."} actions={actions} />
+      <PageHeader title="Fees" description={isOffice ? undefined : "View only. Fee records are kept by the office."} actions={actions} />
       {tabs}
       {body}
     </div>
   );
-  if (!year) return frame(<EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />);
+  if (!year) return frame(<EmptyState title="No academic year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />);
 
   if (view === "overview") {
     const canDecide = session.staffRole === "principal" || session.staffRole === "management" || session.accessTypes.includes("finance_head");

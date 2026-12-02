@@ -22,7 +22,7 @@ export default async function ApplicationTestGateway({ params, searchParams }: {
     <main className="mx-auto mt-10 max-w-md rounded-md border-2 border-dashed border-gold-500 bg-white p-6">
       <p className="text-[12px] font-semibold uppercase tracking-wide text-gold-700">Test gateway: no real money</p>
       <h1 className="mt-2 text-[22px] font-semibold text-ink-900">Pay Rs {amount}</h1>
-      <p className="mt-1 text-[13px] text-ink-700">This page stands in for the school&apos;s payment gateway while it is being set up.</p>
+      <p className="mt-1 text-[13px] text-ink-700">This page stands in for the payment gateway while it is being set up.</p>
       <form action={finishApplicationTestPayment} className="mt-5 flex gap-3">
         <input type="hidden" name="order" value={id} />
         <input type="hidden" name="s" value={s} />

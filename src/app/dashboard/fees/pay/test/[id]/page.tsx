@@ -18,7 +18,7 @@ export default async function TestGatewayPage({ params, searchParams }: { params
     <div className="mx-auto max-w-md rounded-md border-2 border-dashed border-gold-500 bg-white p-6">
       <p className="text-[12px] font-semibold uppercase tracking-wide text-gold-700">Test gateway: no real money</p>
       <h1 className="mt-2 text-[22px] font-semibold text-ink-900">Pay Rs {amount}</h1>
-      <p className="mt-1 text-[13px] text-ink-700">This page stands in for your school&apos;s payment gateway while it is being set up. Choosing Pay records a test receipt.</p>
+      <p className="mt-1 text-[13px] text-ink-700">This page stands in for your payment gateway while it is being set up. Choosing Pay records a test receipt.</p>
       <form action={finishTestPayment} className="mt-5 flex gap-3">
         <input type="hidden" name="order" value={id} />
         <input type="hidden" name="s" value={s} />

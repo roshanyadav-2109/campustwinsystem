@@ -14,7 +14,7 @@ export function offerLetterPdf(d: { enquiry: { child_name: string; guardian_name
     blocks: [
       { kind: "text", lines: [`Dear ${e.guardian_name},`, "",
         `We are pleased to offer ${e.child_name} a seat in ${e.class?.name ?? "the class applied for"} for the year ${e.academic_year?.name ?? ""}.`,
-        `This offer is open until ${dmy(e.offer_expires_on)}. Please accept it on the application page, or at the school office, by that date; after it the seat goes to the next child on the waiting list.`] },
+        `This offer is open until ${dmy(e.offer_expires_on)}. Please accept it on the application page, or at the office, by that date; after it the seat goes to the next child on the waiting list.`] },
       { kind: "facts", heading: "Details", items: [["Child", e.child_name], ["Date of birth", dmy(e.date_of_birth)], ["Class", e.class?.name ?? "-"], ["Year", e.academic_year?.name ?? "-"],
         ["Offer open until", dmy(e.offer_expires_on)], ["Application fee", e.app_fee_amount ? `Rs ${Number(e.app_fee_amount).toLocaleString("en-IN")}${e.app_fee_paid_on ? `, paid on ${dmy(e.app_fee_paid_on)}` : ", not yet paid"}` : "None"]] },
       { kind: "text", heading: "Please bring", lines: ["Birth certificate", "Transfer certificate from the previous school (if any)", "Last report card", "Aadhaar of the child and a parent", "Four passport-size photographs"] },

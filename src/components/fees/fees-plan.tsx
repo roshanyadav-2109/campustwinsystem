@@ -167,7 +167,7 @@ export function ConcessionTypesManager({ types, heads }: { types: ConcessionType
     <Card>
       <CardHeader title="Concessions" action={!draft && <Button size="sm" variant="subtle" onClick={() => setDraft({ ...blank })}>Add a concession</Button>} />
       <CardBody className="space-y-3">
-        {types.length === 0 && !draft && <p className="text-[13px] text-ink-500">None yet. Add the ones the school gives, for example a sibling discount, a staff child concession or an RTE seat.</p>}
+        {types.length === 0 && !draft && <p className="text-[13px] text-ink-500">None yet. Add the ones the institution gives, for example a sibling discount, a staff child concession or an RTE seat.</p>}
         <ul>
           {types.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-hair py-2 last:border-0">
@@ -234,7 +234,7 @@ export function InstalmentRaise({ instalments, classes, sections, enrolled }: { 
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   if (!instalments.length) return (
-    <Card><CardBody><p className="text-[14px] text-ink-700">Set up the year&apos;s instalments in <a className="font-medium text-[#0F6CBD] hover:underline" href="/dashboard/settings/fees/instalments">Settings, Fees, Instalments</a> first. Then each instalment is raised for the whole school in one step, with concessions already taken off.</p></CardBody></Card>
+    <Card><CardBody><p className="text-[14px] text-ink-700">Set up the year&apos;s instalments in <a className="font-medium text-[#0F6CBD] hover:underline" href="/dashboard/settings/fees/instalments">Settings, Fees, Instalments</a> first. Then each instalment is raised for the whole institution in one step, with concessions already taken off.</p></CardBody></Card>
   );
   const ins = instalments.find((i) => i.id === insId);
   const raise = () => {

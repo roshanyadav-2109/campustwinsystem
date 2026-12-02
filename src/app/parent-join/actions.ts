@@ -55,7 +55,7 @@ export async function joinWithPassword(input: { code: string; name: string; rela
   if (error || !created.user) {
     const m = String(error?.message ?? "");
     if (/already been registered|already exists|duplicate/i.test(m)) return { ok: false, error: reasonText("not_new") };
-    if (/records/i.test(m)) return { ok: false, error: "This email is already on a school's records. Sign in with Google or Microsoft using it instead." };
+    if (/records/i.test(m)) return { ok: false, error: "This email is already on an institution's records. Sign in with Google or Microsoft using it instead." };
     return { ok: false, error: "Your login couldn't be made. Try again, or sign in with Google or Microsoft." };
   }
   const userId = created.user.id;
@@ -65,6 +65,6 @@ export async function joinWithPassword(input: { code: string; name: string; rela
     return { ok: false, error: reasonText(r.reason) };
   }
   const { data: token, error: tErr } = await coreClient().rpc("password_set_issue", { p_user: userId, p_by: null, p_school: r.school_id });
-  if (tErr || !token) return { ok: false, error: "You are linked to your child, but the password step failed. Ask the school office for a set-password link." };
+  if (tErr || !token) return { ok: false, error: "You are linked to your child, but the password step failed. Ask the office for a set-password link." };
   return { ok: true, to: `/set-password/${token as string}` };
 }
