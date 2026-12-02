@@ -1,3 +1,4 @@
+import { chosenChildCookie } from "@/lib/chosen-child-server";
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
@@ -52,7 +53,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
     let children: { id: number; full_name: string }[] = [];
     if (session.role === "guardian") {
       children = await getMyChildren();
-      const want = numParam(sp.child);
+      const want = numParam(sp.child) ?? await chosenChildCookie();
       studentId = children.find((c) => c.id === want)?.id ?? children[0]?.id ?? null;
     }
     const section = studentId ? await getStudentSection(studentId, year.id) : null;

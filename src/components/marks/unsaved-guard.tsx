@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { setLeaveGate } from "@/components/nav-progress";
 
 // Stops typed work being lost by accident. While `dirty`:
 //  - closing or reloading the tab asks first (the browser's own question);
@@ -9,15 +10,6 @@ import { Button } from "@/components/ui/button";
 //  - a filter that changes the address (section, date, exam) waits;
 // and a bar at the bottom asks "Leave without saving?" with Stay / Leave.
 // Nothing here changes what is saved; it only asks before throwing work away.
-// Wraps the app router's push and replace (one shared object) so a pending move can wait; returns the undo.
-function holdRouter(router: unknown, gate: (go: () => void) => void) {
-  const r = router as { push: (h: string, o?: unknown) => void; replace: (h: string, o?: unknown) => void };
-  const push = r.push, replace = r.replace;
-  r.push = (h, o) => gate(() => push.call(r, h, o));
-  r.replace = (h, o) => gate(() => replace.call(r, h, o));
-  return () => { r.push = push; r.replace = replace; };
-}
-
 export function UnsavedGuard({ dirty, what = "changes" }: { dirty: boolean; what?: string }) {
   const router = useRouter();
   const [ask, setAsk] = useState<null | (() => void)>(null);
@@ -40,14 +32,14 @@ export function UnsavedGuard({ dirty, what = "changes" }: { dirty: boolean; what
       const href = url.pathname + url.search + url.hash;
       setAsk(() => () => router.push(href));
     };
-    // filters move with router.push / replace: hold them until the teacher decides
-    const restore = holdRouter(router, (go) => { if (dirtyRef.current) setAsk(() => go); else go(); });
+    // filters (section, date, exam) move through the shared navigate(): hold them until the person decides
+    setLeaveGate((go) => { if (dirtyRef.current) setAsk(() => go); else go(); });
     window.addEventListener("beforeunload", warn);
     document.addEventListener("click", onClick, true);
     return () => {
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("click", onClick, true);
-      restore();
+      setLeaveGate(null);
     };
   }, [dirty, router]);
 

@@ -1,3 +1,4 @@
+import { chosenChildCookie } from "@/lib/chosen-child-server";
 import Link from "@/components/ui/hover-link";
 import { attachRows, exam } from "@/lib/exam-db";
 import { acad } from "@/lib/acad-db";
@@ -33,7 +34,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   const signers = [((coe ?? []) as unknown as { title: string }[])[0]?.title ?? "Controller of Examinations", ((head ?? []) as unknown as { title: string }[])[0]?.title ?? "Principal"];
 
   if (session.role === "student" || session.role === "guardian") {
-    const ids = session.role === "student" ? (session.studentId ? [session.studentId] : []) : (await getMyChildren()).map((k) => k.id);
+    const ids = session.role === "student" ? (session.studentId ? [session.studentId] : []) : await (async () => { const chosen = await chosenChildCookie(); return (await getMyChildren()).sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen)).map((k) => k.id); })();
     const cards = await loadCards(supabase, null, ids, session.school.name);
     const sid = ids[0] ?? 0; // one student at a time (a parent sees the first child; the child switcher covers the rest)
     const [{ data: blData }, { data: openData }, { data: appliedData }, { data: standData }] = sid ? await Promise.all([

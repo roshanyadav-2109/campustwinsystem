@@ -1,3 +1,4 @@
+import { chosenChildCookie } from "@/lib/chosen-child-server";
 import Link from "@/components/ui/hover-link";
 import { attachRows, exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
@@ -31,7 +32,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
 
   // ---------- families ----------
   if (session.role === "guardian" || session.role === "student") {
-    const kids = session.role === "guardian" ? await getMyChildren() : [];
+    const chosen = await chosenChildCookie(); const kids = (session.role === "guardian" ? await getMyChildren() : []).sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
     const ids = session.role === "guardian" ? kids.map((k) => k.id) : session.studentId ? [session.studentId] : [];
     const { data: en } = await supabase.from("student_enrollment").select("student_id, section_id, section:section_id(class_id), student:student_id(full_name)")
       .in("student_id", ids.length ? ids : [0]).eq("academic_year_id", year.id).eq("status", "active");

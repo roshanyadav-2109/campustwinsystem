@@ -1,3 +1,4 @@
+import { chosenChildCookie } from "@/lib/chosen-child-server";
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { PageHeader } from "@/components/ui/page-header";
@@ -65,7 +66,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     let children: { id: number; full_name: string; admission_no: string }[] = [];
     if (session.role === "guardian") {
       children = await getMyChildren();
-      const asked = numParam(sp.child);
+      const asked = numParam(sp.child) ?? await chosenChildCookie();
       studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null;
     }
     if (!studentId || !year) return (<div><PageHeader title={TITLE} /><EmptyState title="Nothing to show yet" /></div>);

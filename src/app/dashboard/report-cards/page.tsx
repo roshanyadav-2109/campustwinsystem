@@ -1,3 +1,4 @@
+import { chosenChildCookie } from "@/lib/chosen-child-server";
 import Link from "@/components/ui/hover-link";
 import { exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
@@ -24,7 +25,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
 
   // ---------- parents and students: published cards ----------
   if (session.role === "guardian" || session.role === "student") {
-    const kids = session.role === "guardian" ? await getMyChildren() : [];
+    const chosen = await chosenChildCookie(); const kids = (session.role === "guardian" ? await getMyChildren() : []).sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
     const ids = session.role === "guardian" ? kids.map((k) => k.id) : session.studentId ? [session.studentId] : [];
     const { data } = await exam(supabase).from("report_card" as never).select("id, student_id, term, snapshot, verify_token, published_at")
       .in("student_id", ids.length ? ids : [0]).eq("status", "published").order("published_at", { ascending: false }).limit(100);

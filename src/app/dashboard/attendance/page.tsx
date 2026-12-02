@@ -1,3 +1,4 @@
+import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { TrendArrow } from "@/components/ui/status";
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
@@ -46,7 +47,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
     let children: { id: number; full_name: string; admission_no: string }[] = [];
     if (session.role === "guardian") {
       children = await getMyChildren();
-      studentId = num(sp.child) ?? children[0]?.id ?? null;
+      { const asked = num(sp.child) ?? await chosenChildCookie(); studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null; }
     }
     if (!studentId || !year) return <EmptyState title={t("common.noData")} hint={higherWords("If a child is missing or nothing shows, ask the class teacher or the school office. See Who to contact.", session.school.edition)} />;
     const since = daysAgoIST(15);

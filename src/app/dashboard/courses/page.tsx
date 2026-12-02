@@ -1,3 +1,4 @@
+import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { isScopedLead, isExamsDept } from "@/lib/roles";
@@ -31,7 +32,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
 
   // parents: each child's semester registration (they may register for them)
   if (session?.role === "guardian") {
-    const kids = await getMyChildren();
+    const chosen = await chosenChildCookie(); const kids = (await getMyChildren()).sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
     const regs = await Promise.all(kids.map(async (k) => ({ k, r: (await supabase.rpc("my_semester_registration" as never, { p_student: k.id, p_semester: s.id } as never)).data as unknown as MyReg | null,
       ch: (await supabase.rpc("course_changes" as never, { p_student: k.id, p_semester: s.id } as never)).data as unknown as CourseChanges | null })));
     const shown = regs.filter((x) => x.r);

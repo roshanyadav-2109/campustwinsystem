@@ -4,6 +4,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const NavigateCtx = createContext<(href: string) => void>(() => {});
 
+// A page with unsaved typed work can hold filter moves until the person decides
+// (src/components/marks/unsaved-guard.tsx). null = nothing to hold.
+let leaveGate: ((go: () => void) => void) | null = null;
+export function setLeaveGate(gate: ((go: () => void) => void) | null) { leaveGate = gate; }
+
 // Filters and pickers change the address with this instead of router.push, so
 // the bar at the top shows the moment they're used.
 export function useNavigate() {
@@ -44,7 +49,7 @@ export function NavProgress({ children }: { children: React.ReactNode }) {
   }, []);
 
   const busy = pushing || leaving === here;
-  const navigate = (href: string) => start(() => router.push(href));
+  const navigate = (href: string) => { const go = () => start(() => router.push(href)); if (leaveGate) leaveGate(go); else go(); };
 
   return (
     <NavigateCtx.Provider value={navigate}>
