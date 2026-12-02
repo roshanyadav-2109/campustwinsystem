@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionForm, Submit } from "@/components/action-form";
 import { Empty, PageHeader, Section, Status, btnGhost, btnPrimary, inputBase, inputCls, labelCls, linkCls } from "@/components/ui";
 import { requireDesk, fleet, groupName, staffOptions } from "@/lib/transport/data";
+import { wordsFor } from "@/lib/words";
 import { saveBus, saveRun } from "../actions";
 
 export const metadata = { title: "Buses and crew" };
@@ -10,6 +11,7 @@ export const metadata = { title: "Buses and crew" };
 // Day-to-day changes of crew go on the duty roster, not here.
 export default async function BusesPage() {
   const t = await requireDesk();
+  const w = wordsFor(t.school);
   const [f, staff] = await Promise.all([fleet(t), staffOptions(t)]);
   const writeIds = new Set(t.writeGroups.map((g) => g.id));
   const canBus = (g: number | null) => g !== null && writeIds.has(g);
@@ -27,7 +29,7 @@ export default async function BusesPage() {
 
   return (
     <div>
-      <PageHeader title="Buses and crew" sub={t.yearId ? "Runs are for the current school year." : "No school year is open yet, so runs cannot be set."} />
+      <PageHeader title="Buses and crew" sub={w(t.yearId ? "Runs are for the current school year." : "No school year is open yet, so runs cannot be set.")} />
 
       <Section title="Runs this year" desc="Which bus drives which route, with its regular driver and conductor." flush>
         {f.runs.length === 0 ? <Empty>No runs yet.</Empty> : (

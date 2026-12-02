@@ -56,7 +56,7 @@ export function CrewConsole({ data }: { data: ConsoleData }) {
         const batch = queue.current.slice(0, 200);
         const r = await sendPings(tripId, batch).catch(() => ({ error: "offline" } as { error: string; closed?: boolean }));
         if ("closed" in r && r.closed) { setClosed(true); setErr("This trip has been closed."); return false; }
-        if ("error" in r && r.error) { setErr("Not reaching the school. Positions are kept and sent when the signal returns."); return false; }
+        if ("error" in r && r.error) { setErr("Not reaching the office. Positions are kept and sent when the signal returns."); return false; }
         queue.current = queue.current.slice(batch.length);
         setQueued(queue.current.length); setLastSent(Date.now()); setErr(null);
         if (!drain) break;
@@ -111,7 +111,7 @@ export function CrewConsole({ data }: { data: ConsoleData }) {
 
   async function start() {
     setBusy(true); setErr(null);
-    const r = await startTrip(data.assignment_id, shift).catch(() => ({ error: "Not reaching the school. Try again." } as { id?: number; error?: string }));
+    const r = await startTrip(data.assignment_id, shift).catch(() => ({ error: "Not reaching the office. Try again." } as { id?: number; error?: string }));
     setBusy(false);
     if (r.error || !r.id) { setErr(r.error ?? "The trip could not be started."); return; }
     setTripId(r.id); setClosed(false); setArrived([]); setStartedAt(Date.now());
@@ -120,14 +120,14 @@ export function CrewConsole({ data }: { data: ConsoleData }) {
     if (!tripId) return;
     setBusy(true);
     await flush(true);
-    const r = await endTrip(tripId).catch(() => ({ error: "Not reaching the school. Try again." }));
+    const r = await endTrip(tripId).catch(() => ({ error: "Not reaching the office. Try again." }));
     setBusy(false); setConfirmEnd(false);
     if (r.error) { setErr(r.error); return; }
     setTripId(null); setClosed(false); setStartedAt(null); queue.current = []; setQueued(0);
   }
   async function arrive(stop: number) {
     if (!tripId) return;
-    const r = await markArrived(tripId, stop).catch(() => ({ error: "Not reaching the school." } as { error?: string; arrived?: number[] }));
+    const r = await markArrived(tripId, stop).catch(() => ({ error: "Not reaching the office." } as { error?: string; arrived?: number[] }));
     if (r.error) setErr(r.error); else if (r.arrived) setArrived(r.arrived);
   }
 

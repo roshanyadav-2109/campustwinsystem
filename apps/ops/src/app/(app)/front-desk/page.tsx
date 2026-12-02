@@ -6,6 +6,7 @@ import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, inputCls, labelCl
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
 import Link from "next/link";
+import { wordsFor } from "@/lib/words";
 import { visitorIn, visitorOut } from "./actions";
 
 export const metadata = { title: "Front desk" };
@@ -31,7 +32,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   );
   return (
     <>
-      <PageHeader title="Front desk" sub="Visitors in and out. Health room visits and medicines stay with the school nurse in CampusTwin." />
+      <PageHeader title="Front desk" sub={wordsFor(s.ctx.school)("Visitors in and out. Health room visits and medicines stay with the school nurse in CampusTwin.")} />
       <UnitSwitch units={s.units} current={s.unit.id} base="/front-desk" label="Desk" />
       <SectionTabs items={DESK_TABS(s.ctx.school.higherEd)} at="/front-desk" qs={s.qs} />
       <div className={kpiStrip}>

@@ -1,5 +1,6 @@
 "use server";
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { wordsFor } from "@/lib/words";
 import { revalidatePath } from "next/cache";
 import { dbError, intOrNull, isDay, numOrNull, str } from "@/lib/act";
 import type { ActionResult } from "@/components/action-form";
@@ -129,7 +130,7 @@ export async function saveBus(_: ActionResult, f: FormData): Promise<ActionResul
 
 export async function saveRun(_: ActionResult, f: FormData): Promise<ActionResult> {
   const t = await writer(); if (!t) return NO;
-  if (!t.yearId) return { error: "No school year is open yet." };
+  if (!t.yearId) return { error: wordsFor(t.school)("No school year is open yet.") };
   const id = intOrNull(str(f, "id"));
   const bus = intOrNull(str(f, "bus_id")); const route = intOrNull(str(f, "route_id"));
   if (!bus || !route) return { error: "Choose the bus and the route." };
@@ -152,7 +153,7 @@ export async function saveRun(_: ActionResult, f: FormData): Promise<ActionResul
 // ---------------------------------------------------------------- riders
 export async function allotRider(_: ActionResult, f: FormData): Promise<ActionResult> {
   const t = await writer(); if (!t) return NO;
-  if (!t.yearId) return { error: "No school year is open yet." };
+  if (!t.yearId) return { error: wordsFor(t.school)("No school year is open yet.") };
   const student = intOrNull(str(f, "student_id")); const route = intOrNull(str(f, "route_id"));
   const pick = intOrNull(str(f, "pickup")); const drop = intOrNull(str(f, "drop")) ?? pick;
   if (!student || !route || !pick || !drop) return { error: "Choose the route and the stops." };
