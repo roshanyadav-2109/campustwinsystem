@@ -77,7 +77,7 @@ export async function saveFeeStructure(entries: { classId: number; headId: numbe
   }
   const db = await untyped();
   const { error } = await db.schema("fees").from("fee_structure").upsert(rows, { onConflict: "academic_year_id,class_id,fee_head_id" });
-  if (error) return fail(TRY_AGAIN);
+  if (error) return fail(dbError(error));
   done();
   return { ok: true as const };
 }
