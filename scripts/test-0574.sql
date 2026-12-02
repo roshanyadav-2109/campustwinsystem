@@ -21,7 +21,7 @@ begin
   if core.link_graduates_send(v_acc) <> 0 then raise exception 'FAIL: backfill while off'; end if;
 
   -- on (office verifies): graduates arrive pending, contact only when allowed; once
-  insert into core.link_setting (account_id, link_key, enabled) values (v_acc, 'campustwin_alumni_graduates', true);
+  insert into core.link_setting (account_id, link_key, enabled, settings) values (v_acc, 'campustwin_alumni_graduates', true, '{"college_source": "any"}');  -- 0616: students here graduate without a convocation
   update public.student set status = 'alumni', left_on = current_date where id in (a, b);
   perform core.link_dispatch(200); perform core.link_dispatch(200);
   select count(*) into v_n from alum.member where org_id = v_alum and source_product = 'campustwin' and source_ref in (a::text, b::text);
@@ -40,7 +40,7 @@ begin
   if exists (select 1 from alum.member where org_id = v_alum and source_ref in (a::text, b::text) and status <> 'pending') then raise exception 'FAIL: re-send verified pending records'; end if;
 
   -- "auto": accepted as institution records
-  update core.link_setting set settings = '{"verify": "auto"}' where account_id = v_acc and link_key = 'campustwin_alumni_graduates';
+  update core.link_setting set settings = '{"verify": "auto", "college_source": "any"}' where account_id = v_acc and link_key = 'campustwin_alumni_graduates';
   select id into g from public.student where school_id = 16 and status = 'active' order by id limit 1;
   update public.student set status = 'alumni', left_on = current_date where id = g;
   perform core.link_dispatch(200);
