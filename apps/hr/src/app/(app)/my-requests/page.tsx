@@ -13,7 +13,7 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
   const { data } = await (db as any).schema("public").rpc("desk_my_requests", { p_product: "hr", p_org: org.id });
   return (
     <>
-      <PageHeader title="My requests" sub="Ask the institution's offices for letters, records, help or anything else, and follow the answer here" />
+      <PageHeader title="My requests" />
       <MyRequests data={(data ?? { can: false }) as MyList} base="/my-requests" typeId={typeId} create={createMyRequest} idem={crypto.randomUUID()} />
     </>
   );

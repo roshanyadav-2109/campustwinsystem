@@ -36,10 +36,10 @@ export default async function Approvals() {
 
   return (
     <div>
-      <PageHeader title="Approvals" sub="Leave, attendance fixes and comp-off waiting for your decision" />
+      <PageHeader title="Approvals" />
 
       <div className="mb-4">
-        <Section title="Waiting" desc={items.length ? `${items.length} request${items.length === 1 ? "" : "s"}` : undefined} flush>
+        <Section title="Waiting" flush>
           {items.length > 1 && (
             <ActionForm id="bulk-decide" action={decideMany} className="flex flex-wrap items-center gap-2 border-b border-cx-line bg-cx-side/40 px-5 py-3">
               <SelectAll form="bulk-decide" label="Select all" />
@@ -67,7 +67,7 @@ export default async function Approvals() {
                         {APPROVAL_KIND[r.kind]}: {r.title}, {dates}{r.days != null && ` (${fmtN(r.days)} day${Number(r.days) === 1 ? "" : "s"})`}
                       </p>
                       <p className="mt-0.5 text-[13px] text-cx-muted">{r.detail}</p>
-                      {r.escalated && <p className="mt-0.5 text-[12.5px] text-cx-muted">Waiting since {fmtShort(r.created_at.slice(0, 10))}, so it came to you.</p>}
+                      {r.escalated && <p className="mt-0.5 text-[12.5px] text-cx-muted">Waiting since {fmtShort(r.created_at.slice(0, 10))}.</p>}
                       </div>
                     </div>
                     <ActionForm action={action} className="flex flex-wrap items-start gap-2">
@@ -88,7 +88,7 @@ export default async function Approvals() {
       <div className="mb-4 grid items-start gap-4 lg:grid-cols-2">
         {employeeId && (
           <Section title="While you are away">
-            <p className="mb-3 text-[13.5px] text-cx-text-2">Choose someone to approve for your team on the dates you are away. They see the same requests you do, only on those days.</p>
+            <p className="mb-3 text-[13.5px] text-cx-text-2">Pick who approves for your team while you are away. They see your requests on those dates only.</p>
             <ActionForm action={setDelegate} reset className="grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="dg" className={labelCls}>Who approves</label>

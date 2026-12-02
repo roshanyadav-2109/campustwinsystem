@@ -52,9 +52,9 @@ export function RequestsInbox({ data, view, page, base, productName }: { data: R
       <Section flush title="Requests from Eternity Desk"
         desc={(data.teams ?? []).length ? `Desk queues sent here: ${(data.teams ?? []).join(", ")}. Confidential and statutory cases stay in Desk.` : undefined}>
         {(data.teams ?? []).length === 0 ? (
-          <Empty>The Desk admin has not chosen which Desk queues come here yet (Eternity Desk, Settings, Linked products).</Empty>
+          <Empty>No Desk queues come here yet. The Desk admin chooses them under Settings, Linked products.</Empty>
         ) : rows.length === 0 ? (
-          <Empty>{view === "done" ? "No resolved requests yet." : "Nothing waiting. New requests appear here."}</Empty>
+          <Empty>{view === "done" ? "No resolved requests yet." : "Nothing waiting."}</Empty>
         ) : (
           <ul className="divide-y divide-cx-line">
             {rows.map((r) => (

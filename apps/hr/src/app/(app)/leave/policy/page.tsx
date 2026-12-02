@@ -49,7 +49,7 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
 
   return (
     <div>
-      <PageHeader title="Leave policy" sub="Leave types, how the days are earned, and the year end" />
+      <PageHeader title="Leave policy" />
       <TimeTabs items={LEAVE_TABS} current="/leave/policy" />
 
       <div className="mb-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -161,7 +161,7 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <Section title="Giving the days">
-          <p className="mb-3 text-[13.5px] text-cx-text-2">Yearly types: gives every current employee the days of each paid type, once. People who joined during the year get a share of it. Safe to run again after new people join.</p>
+          <p className="mb-3 text-[13.5px] text-cx-text-2">Gives every employee the days of each paid yearly type, once. New joiners get a share. Safe to run again.</p>
           <ActionForm action={allocateYear} className="mb-4 flex items-center gap-2">
             <label htmlFor="year" className="sr-only">Year</label>
             <select id="year" name="year" defaultValue={year} className={`${inputBase} w-auto`}>
@@ -169,14 +169,14 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
             </select>
             <Submit className={btnPrimary} pending="Allocating">Allocate yearly leave</Submit>
           </ActionForm>
-          <p className="mb-3 text-[13.5px] text-cx-text-2">Monthly and days-worked types: credits what has been earned up to today and not yet given.</p>
+          <p className="mb-3 text-[13.5px] text-cx-text-2">Monthly and days-worked types: credits what is earned and not yet given.</p>
           <ActionForm action={runAccrual}><Submit className={btnGhost} pending="Crediting">Credit earned leave</Submit></ActionForm>
-          <p className="mb-3 mt-4 text-[13.5px] text-cx-text-2">Comp-off that has passed its last day comes off the balance each night, unused days only (oldest used first). To do it now:</p>
+          <p className="mb-3 mt-4 text-[13.5px] text-cx-text-2">Expired comp-off comes off each night. To do it now:</p>
           <ActionForm action={expireCompOff}><Submit className={btnGhost} pending="Working it out">Expire comp-off now</Submit></ActionForm>
         </Section>
 
         <Section title="Year end">
-          <p className="mb-3 text-[13.5px] text-cx-text-2">Once a leave year is over, unused days lapse, or carry forward up to each type&apos;s limit. Choose the year it started in. Running it again changes nothing.</p>
+          <p className="mb-3 text-[13.5px] text-cx-text-2">Unused days lapse or carry forward up to each type&apos;s limit. Choose the year it started in. Running it again changes nothing.</p>
           <ActionForm action={closeLeaveYear} className="flex items-center gap-2">
             <label htmlFor="cy" className="sr-only">Year</label>
             <select id="cy" name="year" defaultValue={year - 1} className={`${inputBase} w-auto`}>
@@ -217,7 +217,7 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
               <div><label htmlFor="en-note" className={labelCls}>Note</label><input id="en-note" name="note" maxLength={300} className={inputCls} /></div>
               <Submit className={btnPrimary} pending="Saving">Encash</Submit>
             </ActionForm>
-          ) : <p className="text-[13.5px] text-cx-muted">Tick “Can be encashed” on a leave type to pay out its unused days. Payroll picks up what you record here.</p>}
+          ) : <p className="text-[13.5px] text-cx-muted">Tick “Can be encashed” on a leave type first.</p>}
         </Section>
       </div>
     </div>

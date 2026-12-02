@@ -78,7 +78,7 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
 
       {waiting > 0 && (
         <p className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">
-          {waiting} request{waiting === 1 ? " is" : "s are"} waiting for your decision. <Link href="/approvals" className="font-medium text-cx-link hover:underline">Open approvals</Link>
+          {waiting} waiting for your decision. <Link href="/approvals" className="font-medium text-cx-link hover:underline">Open approvals</Link>
         </p>
       )}
 
@@ -132,7 +132,7 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
         <div className="space-y-4">
           <div id="fix" className="scroll-mt-28" />
           <Section title="Ask for a fix">
-            <p className="mb-3 text-[13px] text-cx-muted">Forgot to punch, or worked away from the office? Tap a day marked No record or Absent to fill this in. Your approver decides, and the day is corrected.</p>
+            <p className="mb-3 text-[13px] text-cx-muted">Tap a day marked No record or Absent to fill this in. Your approver decides.</p>
             <ActionForm key={fixDay || "blank"} action={requestFix} reset className="space-y-3">
               <div>
                 <label htmlFor="fx-day" className={labelCls}>Day</label>

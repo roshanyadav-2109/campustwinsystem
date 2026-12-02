@@ -51,20 +51,20 @@ export default async function Register({ searchParams }: { searchParams: Promise
       <div className={kpiStrip}>
         <Kpi label="Employees" value={list.length} />
         <Kpi label="Present" value={present} />
-        <Kpi label="On approved leave" value={onLeave.size} />
+        <Kpi label="On leave" value={onLeave.size} />
         <Kpi label="Not marked" value={notMarked} />
       </div>
 
       {nobodyExpected && (
         <p className="mb-4 rounded-[10px] border border-cx-line bg-cx-card px-5 py-3 text-[13.5px] text-cx-text-2">
-          {holidayName ? `Holiday: ${holidayName}. Nobody is expected at work.` : "Week-off: nobody expected today."} Mark anyone who came in below.
+          {holidayName ? `Holiday: ${holidayName}. Nobody expected.` : "Week-off: nobody expected."}
         </p>
       )}
 
       {isAdmin && notMarked > 0 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-cx-line bg-cx-card px-5 py-3">
           <p className="text-[13.5px] text-cx-text-2">
-            {notMarked} not marked yet. Mark them present in one go, then change only the few who were not: each change saves as soon as you pick it.
+            {notMarked} not marked.
           </p>
           <ActionForm action={markRestPresent}>
             <input type="hidden" name="day" value={day} />

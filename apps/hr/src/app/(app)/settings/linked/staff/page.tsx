@@ -24,7 +24,7 @@ export default async function StaffMatchingPage() {
   const free = p.free ?? [];
   return (
     <div>
-      <PageHeader title="Staff matching" sub="HR is the staff master: linked CampusTwin staff take their name, phone, designation, department and exit from here." />
+      <PageHeader title="Staff matching" sub="Linked CampusTwin staff take their details and exit from HR." />
       <div className="grid max-w-[920px] gap-4">
         <div className="flex flex-wrap gap-2">
           <ActionForm action={staffAct}><input type="hidden" name="action" value="match" /><Submit className={btnGhost} pending="Matching">Find matches by code and sign-in</Submit></ActionForm>

@@ -39,7 +39,7 @@ export default async function ClearanceSetup() {
   const ppl = (people ?? []) as { id: number; full_name: string }[];
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Clearance list" sub="Copied to each separation when it is accepted"><Link href="/exits" className="text-[13px] font-medium text-cx-link hover:underline">Exits</Link></PageHeader>
+      <PageHeader title="Clearance list"><Link href="/exits" className="text-[13px] font-medium text-cx-link hover:underline">Exits</Link></PageHeader>
       <Section title="Items">
         {ts.length === 0 && <ActionForm action={seedClearance} className="mb-4"><Submit className={btnGhost} pending="Adding">Add the standard list</Submit></ActionForm>}
         <div className="space-y-4">{ts.map((t) => <div key={t.id} className="border-b border-cx-line pb-4"><Form t={t} people={ppl} /></div>)}</div>

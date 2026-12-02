@@ -37,7 +37,7 @@ export default async function Machines({ searchParams }: { searchParams: Promise
 
   return (
     <div className="max-w-[980px] space-y-4">
-      <PageHeader title="Attendance machines" sub="Punches from your fingerprint, face and card machines arrive here by themselves. File import still works as a fallback." />
+      <PageHeader title="Attendance machines" />
       <TimeTabs items={ATTENDANCE_TABS} current="/attendance/machines" />
 
       {secret && secretFor && (

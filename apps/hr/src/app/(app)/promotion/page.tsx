@@ -31,7 +31,7 @@ export default async function Promotion() {
 
   return (
     <div className="max-w-[960px]">
-      <PageHeader title="Promotion files" sub="Career advancement: claims, evidence, committee review and the outcome">
+      <PageHeader title="Promotion files">
         {hr && <Link href="/promotion/templates" className={btnGhost}>Templates</Link>}
       </PageHeader>
       <div className="space-y-4">

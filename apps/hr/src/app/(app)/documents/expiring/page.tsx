@@ -47,7 +47,7 @@ export default async function ExpiringDocuments({ searchParams }: { searchParams
 
   return (
     <div>
-      <PageHeader title="Documents expiring soon" sub="Visas, licences, certificates and anything else with an expiry date">
+      <PageHeader title="Documents expiring soon">
         {WINDOWS.map((w) => <Link key={w} href={`/documents/expiring?days=${w}`} className={w === days ? btnPrimary : btnGhost} aria-current={w === days ? "page" : undefined}>Next {w} days</Link>)}
       </PageHeader>
       {!!expired.length && <Section title={`Already expired (${expired.length})`} flush>{table(expired)}</Section>}

@@ -14,7 +14,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   const { data } = await (db as any).schema("public").rpc("desk_req_list", { p_product: "hr", p_org: org.id, p_view: view, p_limit: 50, p_offset: page * 50 });
   return (
     <>
-      <PageHeader title="Requests" sub="Questions and requests sent to HR through Eternity Desk" />
+      <PageHeader title="Requests" />
       <RequestsInbox data={(data ?? { can: false }) as ReqList} view={view} page={page} base="/requests" productName="Eternity HR" />
     </>
   );

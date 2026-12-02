@@ -48,11 +48,11 @@ export default async function Loans({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Loans and advances" sub="Sanctioned by payroll, recovered from salary in instalments" />
+      <PageHeader title="Loans and advances" />
       {ctx.canSeePay && waiting.length > 0 && <Section title="Waiting for sanction" flush><LoanTable rows={waiting} who /></Section>}
       {ctx.canSeePay && <Section title="All loans" flush>{rest.length ? <LoanTable rows={rest} who /> : <Empty>No loans yet.</Empty>}</Section>}
       {ctx.employeeId && <Section title="My loans" flush>{(mine.data ?? []).length ? <LoanTable rows={(mine.data ?? []) as Row[]} who={false} /> : <Empty>You have no loans or advances.</Empty>}</Section>}
-      <Section title="Ask for a loan or advance" desc="Payroll sets the interest, the first deduction month and the instalments when it sanctions the request.">
+      <Section title="Ask for a loan or advance" desc="Payroll sets the interest and instalments when it sanctions.">
         <ActionForm action={requestLoan} className="grid gap-3 sm:grid-cols-4" reset>
           {payroll && (
             <div className="sm:col-span-4"><label className={labelCls}>For</label>

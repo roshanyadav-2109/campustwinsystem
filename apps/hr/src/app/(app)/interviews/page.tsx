@@ -34,7 +34,7 @@ export default async function MyInterviews() {
 
   return (
     <div className="max-w-[820px]">
-      <PageHeader title="My interviews" sub="Interviews you are on the panel for. You see only these candidates and your own score." />
+      <PageHeader title="My interviews" sub="You see only these candidates and your own score." />
       {rows.length ? (
         <div className="space-y-4">
           {rows.map((i) => {

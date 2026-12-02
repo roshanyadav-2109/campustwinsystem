@@ -40,7 +40,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Compare tax regimes" sub={`Financial year ${fyLabel(fy)}: your pay and declaration worked out under both regimes. Nothing you try here is saved.`}>
+      <PageHeader title="Compare tax regimes" sub={`Financial year ${fyLabel(fy)}. Nothing you try here is saved.`}>
         <Link href="/declaration" className={btnGhost}>Back to declaration</Link>
       </PageHeader>
       <form method="get" className="flex flex-wrap items-center gap-2">

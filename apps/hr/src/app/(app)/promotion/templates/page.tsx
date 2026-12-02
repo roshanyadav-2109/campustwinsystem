@@ -47,7 +47,7 @@ export default async function Templates() {
   const { data } = await loose(ctx.db).from("promotion_template").select("*").eq("org_id", ctx.org.id).order("name");
   return (
     <div className="max-w-[900px]">
-      <PageHeader title="Promotion templates" sub="Scored or no-score formats. Edit them to match the rules that apply to your institution." />
+      <PageHeader title="Promotion templates" />
       <div className="space-y-4">
         {((data ?? []) as T[]).map((t) => <Section key={t.id} title={t.name} desc={t.active ? t.note ?? undefined : "Not in use"}><Form t={t} /></Section>)}
         <Section title="New template"><Form /></Section>

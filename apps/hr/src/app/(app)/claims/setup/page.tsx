@@ -40,7 +40,7 @@ export default async function ClaimSetup() {
   const mayEditSettings = ctx.roles.includes("payroll") || ctx.roles.includes("hr_head");
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Claim types and settings" sub="Limits are checked when the claim is submitted"><Link href="/claims" className="text-[13px] font-medium text-cx-link hover:underline">Claims</Link></PageHeader>
+      <PageHeader title="Claim types and settings"><Link href="/claims" className="text-[13px] font-medium text-cx-link hover:underline">Claims</Link></PageHeader>
       <Section title="Claim types" desc="A limit left empty means no limit. Taxable types are paid as one-off pay and taxed.">
         {list.length === 0 && (
           <ActionForm action={seedClaimTypes} className="mb-4"><Submit className={btnGhost} pending="Adding">Add the standard types</Submit></ActionForm>

@@ -51,10 +51,10 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   );
   return (
     <div className="space-y-4">
-      <PageHeader title="Accounting" sub="Send each approved payroll run to your books as one balanced journal entry" />
+      <PageHeader title="Accounting" />
       {sp.zoho && <p role="status" className="rounded-[10px] border border-cx-line bg-cx-card px-5 py-3 text-[13.5px] text-cx-text-2">{MSG[sp.zoho] ?? "Done."}</p>}
 
-      <Section title="Your accounting software and ledger names" desc="Type the ledger (account) names exactly as they are in your books. A blank line uses the standard name shown in grey.">
+      <Section title="Your accounting software and ledger names" desc="Type ledger names exactly as in your books. A blank uses the standard name in grey.">
         <ActionForm action={saveAccounting} className="space-y-4 px-5 pb-5">
           <div className="grid gap-3 md:grid-cols-3">
             <div><label className={labelCls} htmlFor="target">Where the entries go</label>
@@ -97,7 +97,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         </ActionForm>
       </Section>
 
-      <Section title="Zoho Books" desc="Connect your own Zoho Books organisation; entries are created there as journals. Nothing else in Zoho is read or changed.">
+      <Section title="Zoho Books" desc="Journals are created in your Zoho Books. Nothing else in Zoho is read or changed.">
         <div className="space-y-3 px-5 pb-5 text-[13.5px] text-cx-text-2">
           {z.connected ? (
             <>
@@ -114,7 +114,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         </div>
       </Section>
 
-      <Section title="Runs" desc="Approved and paid runs. A file can be downloaded any number of times; a Zoho journal is posted once per run.">
+      <Section title="Runs" desc="A file can be downloaded again; a Zoho journal is posted once per run.">
         {list.length === 0 ? <Empty>No approved run yet.</Empty> : (
           <Table head={[{ label: "Month" }, { label: "Status" }, { label: "Salary entry" }, { label: "Payment entry" }]}>
             {list.map((r) => (

@@ -28,7 +28,7 @@ export default async function CalendarSync() {
 
   return (
     <div>
-      <PageHeader title="Calendar sync" sub="Show leave, holidays and shifts in the calendar app you already use. Read-only; nothing is sent back." />
+      <PageHeader title="Calendar sync" sub="Read-only; nothing is sent back." />
       <Section title="Make a link" desc="Works in Google Calendar, Outlook and Apple Calendar through Subscribe from URL. No sign-in to Eternity HR is needed by the calendar app, so keep the link private.">
         {canMe || ctx.isAdmin ? <NewLink canTeam={canTeam} canAll={ctx.isAdmin} calendars={calendars} /> : <Empty>Calendar links are for people on the employee list.</Empty>}
       </Section>

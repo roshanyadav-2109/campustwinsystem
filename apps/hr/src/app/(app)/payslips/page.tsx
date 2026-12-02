@@ -16,7 +16,7 @@ export default async function MyPayslips() {
   const rows = (data ?? []) as Row[];
   return (
     <div className="space-y-4">
-      <PageHeader title="My payslips" sub="A payslip appears here once the month's payroll is approved." />
+      <PageHeader title="My payslips" />
       <Section flush>
         {rows.length ? (
           <Table head={[{ label: "Month" }, { label: "Gross", right: true }, { label: "Net pay", right: true }, { label: "" }]}>

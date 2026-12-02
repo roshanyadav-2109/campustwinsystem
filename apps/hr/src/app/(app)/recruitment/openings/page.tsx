@@ -26,7 +26,7 @@ export default async function Openings() {
 
   return (
     <div>
-      <PageHeader title="Openings" sub="Posts on your careers page">
+      <PageHeader title="Openings">
         <Link href="#new" className={btnPrimary}>New opening</Link>
       </PageHeader>
       <Section flush>
@@ -46,7 +46,7 @@ export default async function Openings() {
         ) : <Empty>No openings yet.</Empty>}
       </Section>
       <div id="new" className="mt-4">
-        <Section title="New opening" desc="It stays a draft until you open it. If it comes from a requisition, the requisition must be approved first.">
+        <Section title="New opening" desc="Stays a draft until you open it. A requisition must be approved first.">
           <OpeningForm lk={lk} reqs={(reqs ?? []) as { id: number; title: string; positions: number }[]} />
         </Section>
       </div>

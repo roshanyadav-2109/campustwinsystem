@@ -71,8 +71,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pt-[12vh]">
         <div className="w-full max-w-[380px]">
-          <h1 className="text-[24px] font-semibold leading-8 text-cx-text">Sign in</h1>
-          <p className="mb-6 mt-1 text-[14px] text-cx-muted">Attendance, leave and people for your organisation.</p>
+          <h1 className="mb-6 text-[24px] font-semibold leading-8 text-cx-text">Sign in</h1>
           {problem && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">{problem}</p>}
           <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
             {(GOOGLE || MICROSOFT) && (
@@ -87,14 +86,12 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
                     <MicrosoftMark /> Continue with Microsoft
                   </a>
                 )}
-                <p className="text-[12px] leading-5 text-cx-faint">Recommended: Google and Microsoft accounts have their own 2-step verification.</p>
                 <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or use a password<span className="h-px flex-1 bg-cx-line" /></div>
               </>
             )}
             <LoginForm next={next} />
           </div>
           {demoOn() && <DemoButtons />}
-          <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">Signed in to another Eternity product on this browser? You are signed in here too.</p>
           <p className="mt-2 text-[12.5px] leading-5 text-cx-muted">New here? <Link href="/signup" className="font-medium text-cx-link hover:underline">Start a free 14-day trial</Link> for your organisation.</p>
           {brand && <p className="mt-6 text-[12px] text-cx-faint">Powered by Eternity</p>}
         </div>

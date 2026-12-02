@@ -24,7 +24,7 @@ export default async function GateCodes() {
 
   return (
     <div>
-      <PageHeader title="Gate codes" sub="A QR code for people to scan with their phone, at the gate or the staff room" />
+      <PageHeader title="Gate codes" />
       <TimeTabs items={ATTENDANCE_TABS} current="/attendance/qr" />
       <Refresher />
       <div className="mb-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">

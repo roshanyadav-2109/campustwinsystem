@@ -48,7 +48,7 @@ export default async function Claims() {
 
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Claims" sub="Expense claims with receipts, approved by your approver and paid with salary">
+      <PageHeader title="Claims">
         {canSetup && <Link href="/claims/setup" className="text-[13px] font-medium text-cx-link hover:underline">Claim types and settings</Link>}
       </PageHeader>
 
@@ -57,7 +57,7 @@ export default async function Claims() {
       )}
 
       {canPick && (
-        <Section title="Approved: add to payroll" desc="Each claim becomes a one-time payment in the month you choose, paid when that month's run is approved." flush>
+        <Section title="Approved: add to payroll" desc="Each becomes a one-time payment in the month you choose." flush>
           {pick.length ? (
             <ActionForm action={queueClaims}>
               <Table head={[{ label: "" }, { label: "Person" }, { label: "Claim" }, { label: "Total", right: true }]}>
@@ -85,11 +85,11 @@ export default async function Claims() {
 
       {ctx.employeeId && (
         <>
-          <Section title="My claims" flush>{myRows.length ? <ClaimTable rows={myRows} who={false} /> : <Empty>You have not made any claims yet.</Empty>}</Section>
-          <Section title="New claim" desc="Attach a receipt to each expense. You can save a draft and finish later.">
+          <Section title="My claims" flush>{myRows.length ? <ClaimTable rows={myRows} who={false} /> : <Empty>No claims yet.</Empty>}</Section>
+          <Section title="New claim" desc="Attach a receipt to each expense.">
             {claimTypes.some((t) => t.active)
               ? <ClaimForm types={claimTypes} today={today} claimId={null} />
-              : <p className="text-[13.5px] text-cx-muted">HR has not set up any claim types yet.{canSetup ? " Add them under Claim types and settings." : ""}</p>}
+              : <p className="text-[13.5px] text-cx-muted">No claim types yet.{canSetup ? " Add them under Claim types and settings." : " Ask HR."}</p>}
           </Section>
         </>
       )}

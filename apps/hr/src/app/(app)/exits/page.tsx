@@ -32,7 +32,7 @@ export default async function Exits() {
 
   return (
     <div className="max-w-[1000px] space-y-5">
-      <PageHeader title="Exits" sub="Resignations, notice, clearance, final settlement and letters">
+      <PageHeader title="Exits">
         {hr && <Link href="/exits/setup" className="text-[13px] font-medium text-cx-link hover:underline">Clearance list</Link>}
       </PageHeader>
 
@@ -52,7 +52,7 @@ export default async function Exits() {
             <ActionForm action={submitResignation} className="grid gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2"><label className={labelCls}>Why are you leaving?</label><input name="reason" maxLength={500} className={inputCls} /></div>
               <div><label className={labelCls}>Last day you would like (optional)</label><input name="last_day" type="date" min={today} className={inputCls} /></div>
-              <div className="sm:col-span-3"><p className="mb-2 text-[12.5px] text-cx-muted">HR will confirm your last working day. Your notice period is set in your terms of service.</p><Submit className={btnGhost} pending="Sending">Hand in my resignation</Submit></div>
+              <div className="sm:col-span-3"><p className="mb-2 text-[12.5px] text-cx-muted">HR will confirm your last working day.</p><Submit className={btnGhost} pending="Sending">Hand in my resignation</Submit></div>
             </ActionForm>
           )}
         </Section>
@@ -78,7 +78,7 @@ export default async function Exits() {
       )}
 
       {hr && (
-        <Section title="Record a separation" desc="For a resignation received on paper, a termination, retirement, end of contract or death. The last working day is set now.">
+        <Section title="Record a separation" desc="For paper resignations, termination, retirement, end of contract or death.">
           <ActionForm action={startSeparation} className="grid gap-3 sm:grid-cols-3" reset>
             <div><label className={labelCls}>Person</label>
               <select name="employee" className={inputCls}><option value="">Choose</option>{((people.data ?? []) as { id: number; full_name: string; code: string }[]).map((p) => <option key={p.id} value={p.id}>{p.full_name} ({p.code})</option>)}</select></div>

@@ -88,7 +88,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       </div>
 
       {manage && fxRows.length > 0 && (
-        <Section title="Exchange rates" desc="People paid in another currency need the rate for this run: rupees for one unit. Statutory deductions and the accounts journal are in rupees. A fixed rate on a person overrides it.">
+        <Section title="Exchange rates" desc="People paid in another currency need this run's rate: rupees per unit. A fixed rate on a person overrides it.">
           <div className="space-y-3">
             {fxRows.map((x) => (
               <ActionForm key={x.currency} action={setRunFx} className="flex flex-wrap items-end gap-3">
@@ -108,7 +108,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       )}
 
       {outside.length > 0 && (
-        <Section title="Paid outside the system" desc="These people are paid in another currency. They are left out of the bank file and salary payouts: pay them yourself." flush>
+        <Section title="Paid outside the system" desc="Left out of the bank file and payouts. Pay them yourself." flush>
           <Table head={[{ label: "Code" }, { label: "Name" }, { label: "Rate", right: true }, { label: "Net pay", right: true }, { label: "In rupees", right: true }]}>
             {outside.map((o) => (
               <tr key={o.code}>
@@ -123,7 +123,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       )}
 
       {manage && (
-        <Section title="Steps" desc="Calculate, check, submit. A different HR Head approves; whoever prepared, calculated or submitted cannot.">
+        <Section title="Steps" desc="A different HR Head approves. Whoever prepared, calculated or submitted cannot.">
           <div className="flex flex-wrap items-start gap-4">
             {(r.status === "draft" || r.status === "calculated") && (
               big ? <CalculateChunked run={r.id} label={r.status === "draft" ? "Calculate" : "Calculate again"} /> : (
@@ -186,7 +186,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       )}
 
       {!manage && ctx.roles.includes("accounts") && r.status === "approved" && (
-        <Section title="Payment" desc="Once the salaries are paid from the bank, record the bank reference here. Accounts cannot approve a run.">
+        <Section title="Payment" desc="Enter the bank reference once salaries are paid.">
           <ActionForm action={markPaid} className="flex items-end gap-2">
             <input type="hidden" name="run" value={r.id} />
             <div><label htmlFor="ref" className={labelCls}>Bank reference</label><input id="ref" name="ref" maxLength={100} className={inputCls} /></div>
@@ -196,7 +196,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       )}
 
       {final && (
-        <Section title="Bank file" desc="Salary transfer file for your bank. Held salaries, people without bank details and rows that fail a check are left out and listed below.">
+        <Section title="Bank file" desc="Held salaries and people without valid bank details are left out and listed below.">
           {bank && (
             <div className="mb-3 space-y-2 text-[13px] text-cx-text-2">
               <p>
@@ -231,7 +231,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       )}
 
       {final && payout?.connected && (
-        <Section title="Pay salaries" desc={`Paid from your own ${payout.provider} account in ${payout.mode} mode. Eternity never holds the money. Held salaries are not paid; people with missing or invalid bank details are left out and listed.`}>
+        <Section title="Pay salaries" desc={`Paid from your own ${payout.provider} account in ${payout.mode} mode. Eternity never holds the money. Held salaries and people with missing or invalid bank details are left out.`}>
           <PayoutRunner run={r.id} live={payout.mode === "live"} canPay={payout.can_pay} failed={(payout.counts.failed ?? 0) + (payout.counts.reversed ?? 0)}
             pending={Object.keys(payout.counts).length > 0 && (payout.counts.queued ?? 0) > 0} />
           {Object.keys(payout.counts).length > 0 && (
@@ -252,7 +252,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       )}
 
       {wantHeld && held && (held.waiting > 0 || held.made_recently > 0 || held.without_bank > 0) && (
-        <Section title="Salaries released from hold" desc="Salary held when a run was approved is paid in a separate bank file once it is released. Each person goes into one file only.">
+        <Section title="Salaries released from hold" desc="Released salaries go in a separate bank file. Each person goes in one file only.">
           <p className="text-[13.5px] text-cx-text-2">
             {held.waiting > 0 ? `${held.waiting} ${held.waiting === 1 ? "person is" : "people are"} waiting to be paid, Rs ${inr(held.total)} in all.` : "Nobody is waiting for a supplementary file."}
             {held.without_bank > 0 ? ` ${held.without_bank} more ${held.without_bank === 1 ? "has" : "have"} no bank details saved and cannot go in the file.` : ""}
@@ -267,7 +267,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       )}
 
       {chk.length > 0 && (
-        <Section title={final ? "Checks at approval" : "Checks"} desc={r.status === "draft" || r.status === "calculated" ? "Fix the red ones before submitting; the rest are worth a look." : r.status === "submitted" ? "Look through these before approving." : "As they stood when the run was approved."} flush>
+        <Section title={final ? "Checks at approval" : "Checks"} desc={r.status === "draft" || r.status === "calculated" ? "Fix the red ones before submitting; the rest are worth a look." : r.status === "submitted" ? "Look through these before approving." : "As at approval."} flush>
           <Table head={[{ label: "" }, { label: "Person" }, { label: "What" }]}>
             {chk.map((c, i) => (
               <tr key={i}>

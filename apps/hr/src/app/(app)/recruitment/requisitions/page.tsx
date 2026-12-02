@@ -30,7 +30,7 @@ export default async function Requisitions() {
 
   return (
     <div>
-      <PageHeader title="Requisitions" sub="A request to hire. Once approved, HR can open a post for it." />
+      <PageHeader title="Requisitions" />
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_360px]">
         <Section flush>
           {rows.length ? (

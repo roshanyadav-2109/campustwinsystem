@@ -31,7 +31,7 @@ export default async function People() {
   const manage = canManagePay(ctx);
   return (
     <div className="space-y-4">
-      <PageHeader title="Statutory details" sub="UAN, ESI number, schemes and pay options for everyone: change any cells, then Save changes once. Bank details on record are masked.">
+      <PageHeader title="Statutory details" sub="Change any cells, then Save changes once. Bank details are masked.">
         <Link href="/payroll" className={btnGhost}>Payroll</Link>
       </PageHeader>
       <Section flush>

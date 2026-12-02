@@ -28,14 +28,14 @@ const AUTO = (f: Field) => f.kind === "student_ref" || f.key === "employee_id" |
 
 export function MyRequests({ data, base, typeId, create, idem }: { data: MyList; base: string; typeId: number | null; create: Act; idem: string }) {
   if (!data.can) return <Section title="My requests"><p className="px-5 py-4 text-[13.5px] text-cx-muted">Requests can be raised here by students and staff.</p></Section>;
-  if (!data.on) return <Section title="My requests"><p className="px-5 py-4 text-[13.5px] text-cx-muted">Your institution has not switched on requests here yet.</p></Section>;
+  if (!data.on) return <Section title="My requests"><p className="px-5 py-4 text-[13.5px] text-cx-muted">Requests are not switched on yet. Ask HR.</p></Section>;
   const types = data.types ?? [];
   const chosen = types.find((t) => t.id === typeId) ?? null;
   const rows = data.rows ?? [];
   return (
     <div className="grid max-w-[860px] gap-4">
       <Section flush title="Your requests">
-        {rows.length === 0 ? <Empty>You have not raised any requests yet.</Empty> : (
+        {rows.length === 0 ? <Empty>No requests yet.</Empty> : (
           <ul className="divide-y divide-cx-line">
             {rows.map((r) => (
               <li key={r.ref} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
@@ -56,7 +56,7 @@ export function MyRequests({ data, base, typeId, create, idem }: { data: MyList;
       {data.form_open === false ? (
         <Section title="Raise a request"><p className="px-5 py-4 text-[13.5px] text-cx-muted">The help desk is not taking new requests at the moment.</p></Section>
       ) : (
-        <Section title="Raise a request" desc="Choose what it is about. The right office answers, and you can follow it here.">
+        <Section title="Raise a request" desc="Choose what it is about.">
           <div className="grid gap-3 px-5 py-4">
             <div className="flex flex-wrap gap-1.5">
               {types.map((t) => (
@@ -87,7 +87,7 @@ export function MyRequests({ data, base, typeId, create, idem }: { data: MyList;
                     {f.help && <p className="mt-1 text-[12px] text-cx-muted">{f.help}</p>}
                   </div>
                 ))}
-                {chosen.fields.some(AUTO) && <p className="text-[12.5px] text-cx-muted">Your ID is added from your record.</p>}
+                
                 <div><label className={labelCls} htmlFor="mr-desc">Details</label><textarea id="mr-desc" name="description" rows={5} maxLength={8000} className={inputCls} /></div>
                 <div><Submit className={btnPrimary} pending="Sending">Send request</Submit></div>
               </ActionForm>

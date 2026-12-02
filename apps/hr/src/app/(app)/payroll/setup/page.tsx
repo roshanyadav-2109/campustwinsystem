@@ -49,13 +49,13 @@ export default async function Setup() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Payroll setup" sub="Components, salary structures, settings, and the aided pay matrix with its DA table.">
+      <PageHeader title="Payroll setup">
         <Link href="/payroll" className={btnGhost}>Payroll</Link>
         <Link href="/payroll/pay" className={btnGhost}>Salaries</Link>
       </PageHeader>
 
       {comps.length === 0 && (
-        <Section title="Start here" desc="Add the usual components (basic, DA, HRA, conveyance, special allowance, bonus, advance recovery) and three example structures. You can change or add to them.">
+        <Section title="Start here" desc="Adds the usual components and three example structures. You can change them.">
           <ActionForm action={seedDefaults}><Submit className={btnPrimary} pending="Adding">Add standard setup</Submit></ActionForm>
         </Section>
       )}
@@ -105,7 +105,7 @@ export default async function Setup() {
         </ActionForm>
       </Section>
 
-      <Section title="Components" desc="Earnings and deductions. PF, ESI, professional tax and income tax are added by the statutory module, not set up here." flush>
+      <Section title="Components" desc="Earnings and deductions. PF, ESI, PT and income tax are added automatically." flush>
         {comps.length ? (
           <Table head={[{ label: "Code" }, { label: "Name" }, { label: "Kind" }, { label: "Counts as" }, { label: "Flags" }]}>
             {comps.map((x) => (
@@ -138,7 +138,7 @@ export default async function Setup() {
         </div>
       </Section>
 
-      <Section title="Salary structures" desc="A template: how a person's gross is split. A structure that people are paid by cannot be edited: add a new one and assign it from a date." flush>
+      <Section title="Salary structures" desc="How gross is split. A structure in use cannot be edited: add a new one and assign it from a date." flush>
         {structs.length ? (
           <div className="divide-y divide-cx-line">
             {structs.map((x) => (
@@ -179,7 +179,7 @@ export default async function Setup() {
         </div>
       </Section>
 
-      <Section title="Aided pay matrix and DA" desc="Levels and cells from a date, and the DA percent from a date. A new commission is new rows with a new date; earlier months already paid get arrears automatically." flush>
+      <Section title="Aided pay matrix and DA" desc="Levels, cells and DA percent, each from a date. A new commission is new rows with a new date; paid months get arrears." flush>
         <div className="space-y-4 p-5">
           <ActionForm action={addScale} reset className="flex items-end gap-2">
             <div><label htmlFor="sc-name" className={labelCls}>New pay scale</label><input id="sc-name" name="name" required maxLength={80} placeholder="7th CPC, your state" className={inputCls} /></div>

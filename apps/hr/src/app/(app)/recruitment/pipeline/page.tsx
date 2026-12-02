@@ -36,7 +36,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <PageHeader title="Candidates" sub="Everyone who applied, by stage" />
+      <PageHeader title="Candidates" />
       <div className={kpiStrip}>
         <Kpi label="In the process" value={live} />
         <Kpi label="Interview" value={by.interview ?? 0} />

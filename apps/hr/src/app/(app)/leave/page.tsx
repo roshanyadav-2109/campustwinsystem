@@ -37,7 +37,7 @@ export default async function MyLeave() {
 
   return (
     <div>
-      <PageHeader title="My leave" sub={`Balances as on ${fmtDate(today)}`}>
+      <PageHeader title="My leave">
         <Link href="/leave/team" className={btnGhost}>Team calendar</Link>
       </PageHeader>
 
@@ -55,11 +55,11 @@ export default async function MyLeave() {
                   </tr>
                 ))}
               </Table>
-            ) : <Empty>Your organisation has not set up leave types for you yet.</Empty>}
+            ) : <Empty>No leave types set up for you yet. Ask HR.</Empty>}
           </Section>
 
           {hasComp && (
-            <Section title="Comp-off" desc="Worked on a holiday or week-off? Ask for the day back as leave." flush>
+            <Section title="Comp-off" desc="Worked on a holiday or week-off? Ask for a day off." flush>
               <div className="p-5">
                 <ActionForm action={requestCompOff} reset className="grid gap-3 sm:grid-cols-[150px_110px_minmax(0,1fr)_auto] sm:items-end">
                   <div><label htmlFor="co-day" className={labelCls}>Day worked</label><input id="co-day" name="day" type="date" required max={today} className={inputCls} /></div>
@@ -114,12 +114,12 @@ export default async function MyLeave() {
                 <label htmlFor="reason" className={labelCls}>Reason</label>
                 <textarea id="reason" name="reason" required maxLength={500} rows={2} className={inputCls} />
               </div>
-              <p className="text-[12.5px] text-cx-muted">Holidays and week-offs in between are not counted, unless the leave type counts them (the sandwich rule).</p>
+              <p className="text-[12.5px] text-cx-muted">Holidays and week-offs in between do not count, unless the leave type says so.</p>
               <Submit className={btnPrimary} pending="Sending">Send for approval</Submit>
             </ActionForm>
           </Section>
 
-          <Section title="Away today" desc={awayList.length ? undefined : "Nobody is on approved leave today."} flush={awayList.length > 0}>
+          <Section title="Away today" desc={awayList.length ? undefined : "Nobody is away today."} flush={awayList.length > 0}>
             {awayList.length > 0 && (
               <ul className="divide-y divide-cx-line">
                 {awayList.slice(0, 12).map((a) => (

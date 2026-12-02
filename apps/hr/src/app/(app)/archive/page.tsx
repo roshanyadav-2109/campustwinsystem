@@ -19,7 +19,7 @@ export default async function Archive({ searchParams }: { searchParams: Promise<
   const rows = (data ?? []) as Row[];
   return (
     <div className="space-y-4">
-      <PageHeader title="Earlier payslips" sub="History from before this organisation moved to Eternity. Read only." />
+      <PageHeader title="Earlier payslips" sub="From before Eternity. Read only." />
       <form className="flex items-end gap-2" method="get">
         <div>
           <label htmlFor="month" className="mb-1 block text-[12.5px] font-medium text-cx-text-2">Month</label>

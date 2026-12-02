@@ -44,7 +44,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Salaries" sub="Each change is a dated revision. A revision dated before a month already paid adds arrears to the next run.">
+      <PageHeader title="Salaries" sub="A revision dated before a paid month adds arrears to the next run.">
         <Link href="/payroll" className={btnGhost}>Payroll</Link>
         {manage && <Link href="/payroll/setup" className={btnGhost}>Setup</Link>}
       </PageHeader>
@@ -67,7 +67,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
       )}
 
       {manage && (
-        <Section title="Assign or revise pay" desc="You cannot change your own pay. Use the effective date for back-dated revisions.">
+        <Section title="Assign or revise pay" desc="You cannot change your own pay.">
           <ActionForm action={assignPay} reset className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-4">
               <div><label htmlFor="a-emp" className={labelCls}>Employee</label>
@@ -116,7 +116,7 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
 
       {manage && (
         <div className="grid items-start gap-4 lg:grid-cols-3">
-          <Section title="One-time pay" desc="Bonus, extra lecture, guest lecture count times rate. Paid in the run for that month.">
+          <Section title="One-time pay" desc="Bonus, or a count times a rate. Paid in that month's run.">
             <ActionForm action={addOneTime} reset className="space-y-2">
               <select name="employee" required aria-label="Employee" className={inputCls} defaultValue=""><option value="">Employee</option>{list.map((p) => <option key={p.employee_id} value={p.employee_id}>{p.full_name}</option>)}</select>
               <select name="component" required aria-label="Component" className={inputCls} defaultValue=""><option value="">Component</option>{cs.map((c) => <option key={c.id} value={c.id}>{c.code}, {c.name}</option>)}</select>

@@ -42,9 +42,9 @@ export default async function Statutory() {
   const dl = "inline-flex h-8 items-center rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-text hover:bg-cx-raised";
   return (
     <div className="max-w-[860px] space-y-6">
-      <PageHeader title="Statutory" sub="Provident Fund, ESI, Professional Tax, Labour Welfare Fund and income tax on salary" />
+      <PageHeader title="Statutory" />
 
-      <Section title="Upload-ready files" desc="Made from approved payroll runs. Download, check, and upload to the portal yourself. Every download is logged.">
+      <Section title="Upload-ready files" desc="From approved runs. Check each file before you upload it. Downloads are logged.">
         <form method="get" action="/api/statutory/file" className="flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="month" className={labelCls}>Month</label>
@@ -83,7 +83,7 @@ export default async function Statutory() {
           <button className={dl}>Open Form 130</button>
           <button name="part" value="a" className={dl}>Form 130 with challan details (Part A)</button>
         </form>
-        <p className="mt-3 text-[12.5px] text-cx-muted">Form 130 is the yearly tax certificate for one person; you can also open it from the Statutory tab of the employee record. PF and ESI files need the UAN and ESI number on the employee record.</p>
+        <p className="mt-3 text-[12.5px] text-cx-muted">Form 130 is one person&apos;s yearly tax certificate. PF and ESI files need the UAN and ESI number on the employee record.</p>
       </Section>
 
       <Section title="Organisation details" desc="Printed on Form 130 and the Form 138 data file.">
@@ -107,7 +107,7 @@ export default async function Statutory() {
         </ActionForm>
       </Section>
 
-      <Section title="Registrations by state" desc="Professional Tax and Labour Welfare Fund registration numbers; printed on the lists.">
+      <Section title="Registrations by state" desc="PT and LWF registration numbers, printed on the lists.">
         <ul className="mb-3 divide-y divide-cx-line text-[13.5px]">
           {((regs ?? []) as Reg[]).map((r) => (
             <li key={r.id} className="flex justify-between py-1.5"><span>{r.kind === "pt" ? "Professional Tax" : "Labour Welfare Fund"} · {r.state}</span><span className="text-cx-text-2">{r.number}</span></li>

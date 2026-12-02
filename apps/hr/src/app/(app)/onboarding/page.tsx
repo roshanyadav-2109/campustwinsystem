@@ -82,7 +82,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
 
   return (
     <div className="max-w-[920px]">
-      <PageHeader title="Onboarding" sub={hr ? "Checklists for new joiners" : "Your joining tasks"}>
+      <PageHeader title="Onboarding">
         {hr && <Link href="/onboarding/templates" className={btnGhost}>Checklists</Link>}
       </PageHeader>
       <div className="space-y-4">
@@ -93,7 +93,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
           </Section>
         )}
         {toDo.length > 0 && (
-          <Section title="Waiting for you" desc="Tasks for new joiners in your team.">
+          <Section title="Waiting for you">
             <div className="space-y-3">
               {toDo.map((t) => (
                 <div key={t.id}><p className="text-[12.5px] text-cx-muted">{who.get(t.employee_id)?.full_name}</p><ul><TaskRow t={t} can hr={false} /></ul></div>
@@ -119,7 +119,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
                     <select id="so-t" name="template_id" required className={inputCls}>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
                   <Submit className={btnPrimary} pending="Starting">Start</Submit>
                 </ActionForm>
-              ) : <p className="text-[13.5px] text-cx-muted">No checklist yet. <Link href="/onboarding/templates" className="text-cx-link hover:underline">Make one</Link>, or add the standard templates in Hiring settings.</p>}
+              ) : <p className="text-[13.5px] text-cx-muted">No checklist yet. <Link href="/onboarding/templates" className="text-cx-link hover:underline">Make one</Link>.</p>}
             </Section>
             {people.length ? people.map((p) => {
               const e = who.get(p.id);

@@ -22,7 +22,7 @@ export default async function NewEmployee() {
 
   return (
     <div>
-      <PageHeader title="Add employee" sub="Teaching and non-teaching staff alike">
+      <PageHeader title="Add employee">
         <Link href="/employees/import" className={btnGhost}>Import from Excel</Link>
       </PageHeader>
       <Section>

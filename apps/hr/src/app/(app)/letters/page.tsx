@@ -39,13 +39,13 @@ export default async function Letters() {
 
   return (
     <div>
-      <PageHeader title="Letter templates" sub="Appointment, confirmation, experience, relieving and salary certificate letters">
+      <PageHeader title="Letter templates">
         {!templates?.length && <ActionForm action={seedTemplates}><Submit className={btnPrimary} pending="Adding">Add the standard letters</Submit></ActionForm>}
       </PageHeader>
 
-      <Section title="Merge fields" desc="Write these in a letter and they are replaced with the employee's details when it is issued.">
+      <Section title="Merge fields" desc="Replaced with the employee's details when the letter is issued.">
         <p className="font-mono text-[12.5px] leading-6 text-cx-text-2">{STANDARD_FIELDS.map((f) => `{{${f}}}`).join("  ")}</p>
-        <p className="mt-2 text-[13px] text-cx-muted">Any other field you write, for example {"{{purpose}}"} or {"{{salary_statement}}"}, is asked for when the letter is issued.</p>
+        <p className="mt-2 text-[13px] text-cx-muted">Any other field is asked for when the letter is issued.</p>
       </Section>
 
       <div className="mt-4 space-y-4">

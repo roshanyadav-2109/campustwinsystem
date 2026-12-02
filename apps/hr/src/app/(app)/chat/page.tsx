@@ -14,7 +14,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
   const open = c && /^\d{1,15}$/.test(c) ? Number(c) : null;
   return (
     <div>
-      <PageHeader title="Chat" sub="Talk to colleagues, ask HR, and decide requests without leaving the conversation">
+      <PageHeader title="Chat">
         {ctx.isAdmin && <Link href="/chat/settings" className="text-[13px] font-medium text-cx-link hover:underline">Chat settings</Link>}
       </PageHeader>
       {error || !data ? <Empty>Chat could not be opened. {error?.message}</Empty> : <ChatApp initial={data} openId={open} />}

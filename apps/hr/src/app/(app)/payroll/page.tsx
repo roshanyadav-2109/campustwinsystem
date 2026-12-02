@@ -21,14 +21,14 @@ export default async function Payroll() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Payroll" sub="Runs by month, fortnight or week: prepare, check, approve by a different person, pay.">
+      <PageHeader title="Payroll">
         {manage && <Link href="/payroll/pay" className={btnGhost}>Salaries</Link>}
         {manage && <Link href="/payroll/setup" className={btnGhost}>Components and structures</Link>}
         {ctx.canSeePay && <Link href="/payroll/people" className={btnGhost}>Statutory details</Link>}
       </PageHeader>
 
       {manage && (
-        <Section title="Start a run" desc="Payroll can be run once the pay period has ended and attendance is final. People are paid in the run of their own pay frequency (set on the salary structure or on the person).">
+        <Section title="Start a run" desc="Run it after the period ends and attendance is final. Each person is paid in the run of their pay frequency.">
           <ActionForm action={createRun} className="flex flex-wrap items-end gap-3">
             <div>
               <label htmlFor="run-freq" className={labelCls}>Pay frequency</label>
@@ -43,7 +43,7 @@ export default async function Payroll() {
             <div>
               <label htmlFor="run-start" className={labelCls}>First day (other runs)</label>
               <input id="run-start" name="start" type="date" className={inputCls} />
-              <p className="mt-1 max-w-[220px] text-[12px] text-cx-faint">Weekly: 7 days. Fortnightly: 14 days. Semi-monthly: the 1st or the 16th. A period counts in the month it ends.</p>
+              <p className="mt-1 max-w-[220px] text-[12px] text-cx-faint">Semi-monthly: the 1st or the 16th. A period counts in the month it ends.</p>
             </div>
             <div>
               <label htmlFor="run-note" className={labelCls}>Note (optional)</label>

@@ -30,7 +30,7 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: Reac
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <h1 className="truncate text-[22px] font-semibold leading-8 text-cx-text">{title}</h1>
-        {sub && <p className="mt-0.5 text-[13px] text-cx-muted">{sub}</p>}
+        {sub && <p className={`mt-0.5 text-[13px] text-cx-muted${typeof sub === "string" && sub.length > 60 ? " hidden sm:block" : ""}`}>{sub}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
@@ -44,7 +44,7 @@ export function Section({ title, desc, right, children, flush }: { title?: strin
         <div className="flex items-center justify-between gap-4 border-b border-cx-line px-5 py-3.5">
           <div className="min-w-0">
             <h2 className="text-[16px] font-semibold leading-6 text-cx-text">{title}</h2>
-            {desc && <p className="mt-0.5 text-[13px] text-cx-muted">{desc}</p>}
+            {desc && <p className={`mt-0.5 text-[13px] text-cx-muted${desc.length > 60 ? " hidden sm:block" : ""}`}>{desc}</p>}
           </div>
           {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
         </div>

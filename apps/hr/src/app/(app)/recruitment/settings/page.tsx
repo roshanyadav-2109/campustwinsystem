@@ -18,7 +18,7 @@ export default async function HiringSettings() {
   const sub = st?.sub_address as string | null | undefined;
   return (
     <div className="max-w-[760px]">
-      <PageHeader title="Hiring settings" sub="The careers page, how long candidate data is kept, and standard templates" />
+      <PageHeader title="Hiring settings" />
       <div className="space-y-4">
         <Section title="Careers page" desc={sub ? `Your public page is /careers/${sub}` : "Set a sub-address in Settings, Branding to get a public careers page."}>
           <ActionForm action={saveRecruitSettings} className="space-y-3">

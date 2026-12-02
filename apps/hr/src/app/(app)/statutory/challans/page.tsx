@@ -39,7 +39,7 @@ export default async function Challans({ searchParams }: { searchParams: Promise
   const field = "min-w-0";
   return (
     <div className="max-w-[980px] space-y-6">
-      <PageHeader title="Challans" sub="Payments of PF, ESI, Professional Tax, Labour Welfare Fund and tax deducted on salary">
+      <PageHeader title="Challans">
         <Link href="/statutory/challans/form138" className={btnGhost}>Form 138 file</Link>
       </PageHeader>
 

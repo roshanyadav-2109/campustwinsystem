@@ -51,7 +51,7 @@ export default async function Home() {
           <Kpi label="Employees" value={staff.count ?? 0} href="/employees" />
           <Kpi label="Checked in today" value={presentToday.count ?? 0} href="/register" />
           <Kpi label="On leave today" value={onLeave.count ?? 0} href="/leave/team" />
-          <Kpi label="Waiting for you" value={pending.count ?? 0} sub="leave, fixes, comp-off" href="/approvals" />
+          <Kpi label="Waiting for you" value={pending.count ?? 0} href="/approvals" />
         </div>
       )}
 
@@ -60,7 +60,7 @@ export default async function Home() {
           <Section title="Today">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="text-[14px] text-cx-text-2">
-                {!a?.check_in && "You have not checked in yet."}
+                {!a?.check_in && "Not checked in."}
                 {a?.check_in && !a.check_out && <>Checked in at <b className="font-semibold text-cx-text">{fmtTime(a.check_in)}</b></>}
                 {a?.check_in && a.check_out && <>Checked in at <b className="font-semibold text-cx-text">{fmtTime(a.check_in)}</b>, out at <b className="font-semibold text-cx-text">{fmtTime(a.check_out)}</b></>}
               </div>
@@ -70,7 +70,7 @@ export default async function Home() {
           </Section>
         ) : (
           <Section title="Your access">
-            <p className="text-[14px] text-cx-text-2">You manage HR for {org.name}. You are not listed as an employee here, so attendance and personal leave are hidden. Add yourself under Employees with your sign-in email to use them.</p>
+            <p className="text-[14px] text-cx-text-2">You are not listed as an employee, so attendance and leave are hidden. Add yourself under Employees with your sign-in email.</p>
           </Section>
         )}
 
@@ -96,7 +96,7 @@ export default async function Home() {
                 <span className="text-cx-text">{monthLabel(slip.data.month)}</span>
                 <Link href={`/print/payslip/${slip.data.payslip_id}`} className={btnGhost}>Open payslip</Link>
               </div>
-            ) : <p className="text-[13.5px] text-cx-muted">No payslip yet. It appears here once a month&apos;s payroll is approved.</p>}
+            ) : <p className="text-[13.5px] text-cx-muted">No payslip yet.</p>}
           </Section>
         )}
 

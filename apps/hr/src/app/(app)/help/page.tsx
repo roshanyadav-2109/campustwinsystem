@@ -15,9 +15,9 @@ export default async function Help() {
   const people = (data ?? []) as Person[];
   return (
     <div className="max-w-[860px] space-y-4">
-      <PageHeader title="Help" sub="Short answers in plain language, one page for each part of Eternity HR." />
+      <PageHeader title="Help" />
 
-      <Section title="Who to contact" desc="For questions about your pay, leave or records.">
+      <Section title="Who to contact">
         {people.length ? (
           <ul className="divide-y divide-cx-line text-[14px]">
             {people.map((p, i) => (

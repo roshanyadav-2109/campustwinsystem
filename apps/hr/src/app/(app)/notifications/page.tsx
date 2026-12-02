@@ -49,10 +49,10 @@ export default async function Notifications() {
               </li>
             ))}
           </ul>
-        ) : <Empty>Nothing yet. Requests, decisions, payslips and reminders will show here.</Empty>}
+        ) : <Empty>Nothing yet.</Empty>}
       </Section>
 
-      <Section title="What you hear about" desc="Email and WhatsApp reach you only once your organisation switches a provider on and has your address on record.">
+      <Section title="What you hear about" desc="Email and WhatsApp work once your organisation turns them on and has your address.">
         <ActionForm action={savePrefs}>
           <div className="overflow-x-auto">
             <table className="w-full text-[13.5px]">

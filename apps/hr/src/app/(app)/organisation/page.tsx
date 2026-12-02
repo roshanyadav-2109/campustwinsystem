@@ -58,7 +58,7 @@ export default async function Organisation() {
 
   return (
     <div>
-      <PageHeader title="Organisation" sub="Departments, designations and holidays" />
+      <PageHeader title="Organisation" />
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <NamedList table="department" title="Departments" rows={depts.data ?? []} counts={deptCount} fromCt={fromCt} />
         <NamedList table="designation" title="Designations" rows={desigs.data ?? []} counts={desigCount} />

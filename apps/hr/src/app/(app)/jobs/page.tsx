@@ -26,7 +26,7 @@ export default async function Jobs() {
   const jobs = (data ?? []) as Job[];
   return (
     <div className="max-w-[860px]">
-      <PageHeader title="Internal jobs" sub="Open posts you can apply for. HR sees your application with your employee details." />
+      <PageHeader title="Internal jobs" sub="HR sees your application with your employee details." />
       {jobs.length ? (
         <div className="space-y-4">
           {jobs.map((j) => (

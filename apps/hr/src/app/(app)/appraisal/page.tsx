@@ -37,7 +37,7 @@ export default async function Appraisal() {
 
   return (
     <div className="max-w-[960px]">
-      <PageHeader title="Appraisal" sub="Goals, self review, manager review and the final rating" />
+      <PageHeader title="Appraisal" />
       <div className="space-y-4">
         {mine.length > 0 && (
           <Section title="My appraisals" flush>

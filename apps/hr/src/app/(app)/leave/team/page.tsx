@@ -8,7 +8,7 @@ import { TimeTabs, LEAVE_TABS } from "@/components/time-nav";
 export const metadata = { title: "Team calendar" };
 
 export default async function TeamCalendar({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
-  const { db, org, isAdmin, isManager } = await getCtx();
+  const { db, org, isAdmin } = await getCtx();
   const today = todayIST();
   const m1 = monthStart((await searchParams).month, today);
   const m2 = monthEnd(m1);
@@ -26,7 +26,6 @@ export default async function TeamCalendar({ searchParams }: { searchParams: Pro
   // Only people the caller approves for, or themselves, are in the leave rows; list them all, so gaps are visible.
   const withLeave = new Set((leave.data ?? []).map((r) => r.employee_id));
   const shown = (people.data ?? []).filter((p) => withLeave.has(p.id));
-  const quiet = (isAdmin || isManager ? (people.data ?? []).length : withLeave.size) - shown.length;
   const awayList = away.data ?? [];
 
   return (
@@ -85,7 +84,7 @@ export default async function TeamCalendar({ searchParams }: { searchParams: Pro
           </div>
         ) : <Empty>Nobody on your team has leave this month.</Empty>}
       </Section>
-      <p className="mt-3 text-[12.5px] text-cx-muted">{quiet > 0 ? `${quiet} other ${quiet === 1 ? "person has" : "people have"} no leave this month. ` : ""}Dark = approved leave, outlined = waiting for approval. Shaded columns are Sundays and holidays.</p>
+      <p className="mt-3 text-[12.5px] text-cx-muted">Dark = approved leave, outlined = waiting for approval. Shaded columns are Sundays and holidays.</p>
     </div>
   );
 }

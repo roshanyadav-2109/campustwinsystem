@@ -41,7 +41,7 @@ export default async function Training({ searchParams }: { searchParams: Promise
 
   return (
     <div className="max-w-[1000px]">
-      <PageHeader title="Training" sub={hr ? "Programmes, FDPs and certificates for every employee" : "Your programmes and certificates"} />
+      <PageHeader title="Training" />
       <div className={kpiStrip}>
         <Kpi label="Programmes" value={rows.length} />
         <Kpi label="Hours" value={Math.round(hours * 10) / 10} />

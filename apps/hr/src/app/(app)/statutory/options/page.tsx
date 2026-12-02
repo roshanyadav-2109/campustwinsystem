@@ -27,7 +27,7 @@ export default async function StatOptions({ searchParams }: { searchParams: Prom
 
   return (
     <div className="max-w-[1100px] space-y-5">
-      <PageHeader title="Statutory options" sub="Per person: provident fund choices, pension, ESI, Professional Tax, Labour Welfare Fund and gratuity">
+      <PageHeader title="Statutory options">
         <Link href="/statutory" className="text-[13px] font-medium text-cx-link hover:underline">Statutory</Link>
       </PageHeader>
       <form method="get" className="flex gap-2"><input name="q" defaultValue={sp.q ?? ""} placeholder="Name or number" aria-label="Search" className={inputBase} /><button className={btnGhost}>Search</button></form>
