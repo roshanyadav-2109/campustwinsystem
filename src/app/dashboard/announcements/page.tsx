@@ -69,11 +69,18 @@ export default async function AnnouncementsPage() {
     parents = !!(sc as unknown as { course_announce_parents?: boolean } | null)?.course_announce_parents;
   }
 
+  // colleges and universities: a batch in-charge posts to the batches they are in charge of (the database enforces it); the office to any
+  const batchSections = session.school.higherEd && !session.isAdminScope
+    ? scope.sectionMeta.filter((m) => m.isClassTeacher).map((m) => ({ id: m.id, name: m.sectionName, class_id: m.classId, class_name: m.className, class_level: m.classLevel }))
+    : scope.sections;
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
       {feed}
       <div className="space-y-5">
-        <AnnouncementForm sections={scope.sections} allowSchool={scope.isAdmin} />
+        {(!session.school.higherEd || session.isAdminScope || batchSections.length > 0) && (
+          <AnnouncementForm sections={batchSections} allowSchool={session.school.higherEd ? !!session.isAdminScope : scope.isAdmin}
+            sectionsLabel={session.school.higherEd ? (session.isAdminScope ? "Choose batches" : "My batch") : undefined} />
+        )}
         {courses.length > 0 && <CourseAnnouncement courses={courses} isAdmin={!!session.isAdminScope} parents={parents} />}
       </div>
     </div>

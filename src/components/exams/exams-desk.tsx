@@ -91,12 +91,12 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
     const ok = r.rows.filter((x) => !x.withheld);
     setWithheld(r.rows.filter((x) => x.withheld).map((x) => ({ name: x.student_name, reason: x.reason ?? "" })));
     setDebarred(ok.filter((x) => x.barred?.length).map((x) => ({ name: x.student_name, reason: x.barred!.map((b) => b.reason).join("; ") })));
-    if (!ok.length) { setMsg({ ok: false, text: "Every admit card in this section is held back." }); return; }
+    if (!ok.length) { setMsg({ ok: false, text: `Every ${HE ? "hall ticket" : "admit card"} in this section is held back.` }); return; }
     const pics = await studentPhotos(ok.map((x) => x.student_id));
     const noPic = ok.filter((x) => !pics[x.student_id]).length;
-    if (noPic) setMsg({ ok: false, text: `${noPic} admit card${noPic === 1 ? "" : "s"} printed without a photo. Add photos in Students, Manage records, Student photos.` });
-    await downloadPdfBook(ok.map((x) => admitCardPdf({ exam: s.name, school, student: x.student_name, admissionNo: x.admission_no, roll: x.roll_no, classLabel: x.class_label, instructions: s.instructions, papers: papersFor(x.subject_ids, x.student_id, x.barred?.map((b) => b.subject_id)), higherEd: HE, verifyUrl: verifyBase + x.verify_token, photo: pics[x.student_id] ?? null })), `Admit cards ${sec.label} ${s.name}`);
-    setMsg({ ok: true, text: `${ok.length} admit cards downloaded.` });
+    if (noPic) setMsg({ ok: false, text: `${noPic} ${HE ? "hall ticket" : "admit card"}${noPic === 1 ? "" : "s"} printed without a photo. Add photos in Students, Manage records, Student photos.` });
+    await downloadPdfBook(ok.map((x) => admitCardPdf({ exam: s.name, school, student: x.student_name, admissionNo: x.admission_no, roll: x.roll_no, classLabel: x.class_label, instructions: s.instructions, papers: papersFor(x.subject_ids, x.student_id, x.barred?.map((b) => b.subject_id)), higherEd: HE, verifyUrl: verifyBase + x.verify_token, photo: pics[x.student_id] ?? null })), `${HE ? "Hall tickets" : "Admit cards"} ${sec.label} ${s.name}`);
+    setMsg({ ok: true, text: `${ok.length} ${HE ? "hall tickets" : "admit cards"} downloaded.` });
   });
 
   const printAll = () => start(async () => {
@@ -196,12 +196,12 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
       )}
       {s && sections.length > 0 && (
         <Card>
-          <CardHeader title="Admit cards" />
+          <CardHeader title={HE ? "Hall tickets" : "Admit cards"} />
           <CardBody className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Select className="h-9 w-40 text-[13px]" aria-label="Section for admit cards" value={sectionId} onChange={(e) => setSectionId(Number(e.target.value))}>
+              <Select className="h-9 w-40 text-[13px]" aria-label={HE ? "Section for hall tickets" : "Section for admit cards"} value={sectionId} onChange={(e) => setSectionId(Number(e.target.value))}>
                 {sections.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</Select>
-              <Button size="sm" variant="subtle" disabled={pending} onClick={printAdmit}>Download admit cards</Button>
+              <Button size="sm" variant="subtle" disabled={pending} onClick={printAdmit}>{HE ? "Download hall tickets" : "Download admit cards"}</Button>
               {byCourse && <Button size="sm" variant="subtle" disabled={pending} onClick={printAll}>All candidates</Button>}
               {s.withhold_fee_dues && <span className="text-[12px] text-ink-500">Students with overdue fees are held back.</span>}
             </div>
@@ -252,13 +252,13 @@ function FamilyCard({ s, k, mine, school, verifyBase, higherEd, setMsg }: {
           const r = await admitCards(s.id, k.sectionId, k.id);
           if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
           const row = r.rows[0];
-          if (!row) { setMsg({ ok: false, text: "No admit card is available yet." }); return; }
-          if (row.withheld) { setMsg({ ok: false, text: `The admit card is held back: ${row.reason}. Please contact the office.` }); return; }
+          if (!row) { setMsg({ ok: false, text: `No ${HE ? "hall ticket" : "admit card"} is available yet.` }); return; }
+          if (row.withheld) { setMsg({ ok: false, text: `The ${HE ? "hall ticket" : "admit card"} is held back: ${row.reason}. Please contact the office.` }); return; }
           const pic = (await studentPhotos([k.id]))[k.id] ?? null;
           const bar = (row.barred ?? []).map((b) => b.subject_id);
           await downloadPdf(admitCardPdf({ exam: s.name, school, student: row.student_name, admissionNo: row.admission_no, roll: row.roll_no, classLabel: row.class_label, instructions: s.instructions, photo: pic,
             papers: mine.filter((p) => !row.subject_ids || row.subject_ids.includes(p.subject_id)).map((p) => ({ date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: bar.includes(p.subject_id) ? "Debarred" : p.note })), higherEd: HE, verifyUrl: verifyBase + row.verify_token }));
-        })}>Download admit card</Button>} />
+        })}>{HE ? "Download hall ticket" : "Download admit card"}</Button>} />
       <CardBody className="p-0">
         {info?.held && <p role="alert" className="border-b border-hair px-4 py-2 text-[13px] font-medium text-down">Hall ticket held back: {info.held}. Please contact the office.</p>}
         {info && info.barred.length > 0 && (

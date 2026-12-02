@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
-export function AnnouncementForm({ sections, allowSchool }: { sections: SectionOpt[]; allowSchool: boolean }) {
+// sectionsLabel: at colleges and universities an in-charge sees "My batch"; the office sees "Choose batches".
+export function AnnouncementForm({ sections, allowSchool, sectionsLabel }: { sections: SectionOpt[]; allowSchool: boolean; sectionsLabel?: string }) {
   const t = useT();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -122,7 +123,7 @@ export function AnnouncementForm({ sections, allowSchool }: { sections: SectionO
             )}
             <label className="flex items-center gap-2 text-[14px] text-ink-900">
               <input type="radio" name="audience" checked={audience === "sections"} onChange={() => setAudience("sections")} />
-              {t("announce.chooseSections")}
+              {sectionsLabel ?? t("announce.chooseSections")}
             </label>
           </div>
 

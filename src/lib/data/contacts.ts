@@ -10,7 +10,8 @@ export type Contact = {
   office_room: string | null; hours: string | null; sort: number;
 };
 export type Office = { name: string; phone: string | null; email: string | null } | null;
-type Card = { staff_id: number; full_name: string; work_email: string | null; work_phone: string | null; office_room: string | null; hours: string | null };
+export type Card = { staff_id: number; full_name: string; work_email: string | null; work_phone: string | null; office_room: string | null; hours: string | null;
+  show_phone: boolean; in_directory: boolean; qualifications: string | null; specialisation: string | null; bio: string | null };
 
 async function load(): Promise<Contact[]> {
   const supabase = await createClient();
@@ -81,4 +82,21 @@ async function loadChart(): Promise<ChartNode[]> {
 const chartCache = isolateCache<number, ChartNode[]>(60_000, () => loadChart());
 export async function getChart(session: Session): Promise<ChartNode[]> {
   return chartCache(session.schoolId);
+}
+
+// ---- faculty directory (0699, colleges and universities): teaching staff, courses from the teaching allocation ----
+export type FacultyRow = {
+  staff_id: number; full_name: string; photo: string | null; designation: string; dept: string; courses: { code: string; name: string }[];
+  office_room: string | null; hours: string | null; work_email: string | null; work_phone: string | null;
+  qualifications: string | null; specialisation: string | null; bio: string | null;
+};
+export async function getFacultyDirectory(): Promise<FacultyRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("faculty_directory" as never);
+  return ((data ?? []) as FacultyRow[]).map((r) => ({ ...r, staff_id: Number(r.staff_id), courses: r.courses ?? [] }));
+}
+export async function getFacultyDirectoryEnabled(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("faculty_directory_enabled" as never);
+  return data === true;
 }
