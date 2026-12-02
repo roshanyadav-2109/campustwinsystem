@@ -57,6 +57,17 @@ function RosterRow({ entry, maxMarks, canCheck }: { entry: RosterEntry; maxMarks
     });
   }
 
+  // Enter in marks or remark saves this student and moves to the next one waiting to be checked
+  function onEnter(ev: React.KeyboardEvent<HTMLInputElement>) {
+    if (ev.key !== "Enter") return;
+    ev.preventDefault();
+    save();
+    const all = [...document.querySelectorAll<HTMLInputElement>("input[data-hw-check]")];
+    const mine = all.filter((el) => el.closest("li") === ev.currentTarget.closest("li"));
+    const next = all.slice(all.indexOf(mine[mine.length - 1]) + 1)[0];
+    next?.focus();
+  }
+
   return (
     <li className="grid gap-3 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
       <div className="min-w-0">
@@ -88,12 +99,12 @@ function RosterRow({ entry, maxMarks, canCheck }: { entry: RosterEntry; maxMarks
             {maxMarks !== null && (
               <div className="flex items-center gap-1.5">
                 <Input aria-label={`Marks for ${entry.name}`} type="number" inputMode="decimal" min={0} max={maxMarks} step="any"
-                  value={marks} onChange={(e) => setMarks(e.target.value)} className="h-9 w-20" />
+                  value={marks} onChange={(e) => setMarks(e.target.value)} onKeyDown={onEnter} enterKeyHint="next" data-hw-check className="h-9 w-20" />
                 <span className="text-[13px] tabular text-ink-500">/ {fmtMarks(maxMarks)}</span>
               </div>
             )}
             <Input aria-label={`Remark for ${entry.name}`} placeholder="Remark" maxLength={500}
-              value={remark} onChange={(e) => setRemark(e.target.value)} className="h-9 min-w-[160px] flex-1" />
+              value={remark} onChange={(e) => setRemark(e.target.value)} onKeyDown={onEnter} enterKeyHint="next" data-hw-check className="h-9 min-w-[160px] flex-1" />
             <Button size="sm" variant="subtle" disabled={pending} onClick={save} className="h-9">
               {pending ? "Saving" : sub.checked_at ? "Update" : "Save"}
             </Button>

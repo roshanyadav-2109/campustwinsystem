@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -16,19 +16,27 @@ export function InvigilationDesk({ duties }: { duties: Duty[] }) {
   const [book, setBook] = useState<Record<number, { b: string; e: string; late: boolean }>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const openDuty = (d: Duty, key: string) => start(async () => {
+    const r = await roomRoster(d.session_id, d.exam_date, d.starts_at, d.room_id); setSeats(r); setBook(Object.fromEntries(r.map((x) => [x.seat_id, { b: x.booklet_no ?? "", e: x.extra_sheets == null ? "" : String(x.extra_sheets), late: x.late }]))); setAbsent(new Set(r.filter((x) => x.present === false).map((x) => x.seat_id))); setOpen(key); });
+  // today's first duty opens by itself
+  useEffect(() => {
+    const today = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+    const d = duties.find((x) => x.exam_date === today);
+    if (d) openDuty(d, `${d.session_id}|${d.exam_date}|${d.starts_at}|${d.room_id}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   if (!duties.length) return <p className="text-[13px] text-ink-500">You have no exam duties coming up.</p>;
   return (
     <div className="space-y-3">
       {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
       {duties.map((d) => { const key = `${d.session_id}|${d.exam_date}|${d.starts_at}|${d.room_id}`; return (
         <Card key={key}>
-          <CardHeader title={`${d.exam_date} ${d.starts_at.slice(0, 5)} · ${d.room.name}`} action={<Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => {
-            const r = await roomRoster(d.session_id, d.exam_date, d.starts_at, d.room_id); setSeats(r); setBook(Object.fromEntries(r.map((x) => [x.seat_id, { b: x.booklet_no ?? "", e: x.extra_sheets == null ? "" : String(x.extra_sheets), late: x.late }]))); setAbsent(new Set(r.filter((x) => x.present === false).map((x) => x.seat_id))); setOpen(key); })}>{open === key ? "Reload" : "Open roster"}</Button>} />
+          <CardHeader title={`${d.exam_date} ${d.starts_at.slice(0, 5)} · ${d.room.name}`} action={<Button size="sm" variant="subtle" disabled={pending} onClick={() => openDuty(d, key)}>{open === key ? "Reload" : "Open roster"}</Button>} />
           {open === key && <CardBody className="space-y-2 p-0">
             <p className="px-4 pt-2 text-[12px] text-ink-500">{d.session.name}. Tap a student to mark absent.</p>
             <div className="grid grid-cols-2 gap-1.5 px-4 sm:grid-cols-4">{seats.map((x) => (
               <button key={x.seat_id} aria-pressed={absent.has(x.seat_id)} aria-label={`${x.student_name}: absent`} onClick={() => { const n = new Set(absent); if (n.has(x.seat_id)) n.delete(x.seat_id); else n.add(x.seat_id); setAbsent(n); }}
-                className={`rounded-sm border px-2 py-1.5 text-left text-[12px] ${absent.has(x.seat_id) ? "border-down bg-down text-white" : "border-hair bg-white"}`}>
+                className={`min-h-11 rounded-sm border px-2 py-1.5 text-left text-[13px] sm:min-h-0 sm:text-[12px] ${absent.has(x.seat_id) ? "border-down bg-down text-white" : "border-hair bg-white"}`}>
                 <span className="tabular">{x.seat_label}</span> {x.student_name}{x.needs ? <span className="block text-[11px]">{x.needs}</span> : null}</button>))}</div>
             <details className="px-4"><summary className="cursor-pointer text-[12px] font-medium text-ink-700">Answer booklets and late arrivals</summary>
               <table className="mt-1 text-[12px]"><tbody>{seats.map((x) => { const v = book[x.seat_id] ?? { b: "", e: "", late: false }; return (

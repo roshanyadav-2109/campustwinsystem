@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { candidates, assign, unassign, type Candidate } from "@/app/dashboard/substitutions/actions";
+import { candidates, assign, unassign, assignAllSuggested, type Candidate } from "@/app/dashboard/substitutions/actions";
 
 export type Need = { slot_id: number; period_no: number; period_label: string | null; start_time: string | null; end_time: string | null; section_label: string; subject: string | null;
   absent_staff_id: number; absent_name: string; substitute_id: number | null; substitute_name: string | null; substitution_id: number | null };
@@ -26,7 +26,7 @@ function Lesson({ n, date }: { n: Need; date: string }) {
           <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const r = await unassign(n.substitution_id!); setMsg(r.ok ? null : { ok: false, text: r.error }); router.refresh(); })}>Change</Button>
         </>
       ) : list === null ? (
-        <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const r = await candidates(date, n.slot_id); if (r.ok) setList(r.list); else setMsg({ ok: false, text: r.error }); })}>Find a substitute</Button>
+        <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const r = await candidates(date, n.slot_id); if (r.ok) { setList(r.list); setPick(r.list[0]?.staff_id ?? ""); } else setMsg({ ok: false, text: r.error }); })}>Find a substitute</Button>
       ) : list.length === 0 ? (
         <span className="text-down">No teacher is free in this period.</span>
       ) : (
@@ -48,11 +48,22 @@ export function SubstitutionBoard({ date, needs }: { date: string; needs: Need[]
   const byTeacher = new Map<number, Need[]>();
   for (const n of needs) byTeacher.set(n.absent_staff_id, [...(byTeacher.get(n.absent_staff_id) ?? []), n]);
   const open = needs.filter((n) => !n.substitute_id).length;
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <Input type="date" className="h-9 w-44 text-[13px]" aria-label="Date" value={date} onChange={(e) => router.push(`?date=${e.target.value}`)} />
         <span className="text-[13px] text-ink-700">{needs.length === 0 ? "No lessons need a substitute on this day." : `${needs.length} lessons need a substitute; ${open} still open.`}</span>
+        {open > 1 && (
+          <Button size="sm" disabled={pending} onClick={() => start(async () => {
+            setMsg(null);
+            const r = await assignAllSuggested(date);
+            setMsg(r.ok ? { ok: r.left === 0, text: `${r.assigned} lessons assigned to the top suggested teacher.${r.left ? ` ${r.left} still open: press again, or no teacher is free for them.` : ""} Each teacher is told.` } : { ok: false, text: r.error });
+            router.refresh();
+          })}>{pending ? "Assigning…" : `Assign the top suggestion to all ${open}`}</Button>
+        )}
+        {msg && <span role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</span>}
       </div>
       {[...byTeacher.entries()].map(([id, list]) => (
         <Card key={id}>

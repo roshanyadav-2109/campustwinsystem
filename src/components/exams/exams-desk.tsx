@@ -20,6 +20,14 @@ function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
   return <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p>;
 }
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
+// the next working day after a date (Sunday skipped): date sheets usually have one paper a day
+const nextDay = (iso: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const d = new Date(iso + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + 1);
+  if (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
 const hm = (t: string) => t.slice(0, 5);
 
 function SessionForm({ s, types, onSaved }: { s: SessionView | null; types: Opt[]; onSaved: (id?: number) => void }) {
@@ -74,14 +82,14 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
   const classPapers = papers.filter((p) => (classId === 0 ? p.class_id == null : p.class_id === classId));
   const subjOpts = classId === 0 ? subjects : subjects.filter((x) => (classes.find((c) => c.id === classId)?.subjects ?? []).includes(x.id));
 
-  const printAdmit = () => start(async () => {
-    if (!s) return;
-    const sec = sections.find((x) => x.id === sectionId);
-    if (!sec) return;
+  // one section's cards as one PDF; returns what happened so "Every section" can add it up
+  const admitFor = async (sec: { id: number; label: string; classId: number }): Promise<{ ok: boolean; text: string; count: number; withheld: { name: string; reason: string }[]; debarred: { name: string; reason: string }[]; noPic: number }> => {
+    const none = { count: 0, withheld: [], debarred: [], noPic: 0 };
+    if (!s) return { ok: false, text: "", ...none };
     const r = await admitCards(s.id, sec.id);
-    if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
+    if (!r.ok) return { ok: false, text: r.error, ...none };
     const classPapers = papers.filter((p) => p.class_id === sec.classId || p.class_id == null);
-    if (!classPapers.length) { setMsg({ ok: false, text: `No papers are set for ${sec.label} in this exam.` }); return; }
+    if (!classPapers.length) return { ok: false, text: `No papers are set for ${sec.label} in this exam.`, ...none };
     // colleges: a hall ticket lists only the student's registered courses
     const seats = await sessionSeats(s.id, undefined, sec.id);
     const seatOf = (sid: number, d: string, t: string) => { const x = seats.find((y) => y.student_id === sid && y.exam_date === d && y.starts_at.slice(0, 5) === t.slice(0, 5)); return x ? `${x.room}, seat ${x.seat_label || x.seat_no}` : null; };
@@ -89,14 +97,37 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
     const papersFor = (ids: number[] | null, sid?: number, barred?: number[]) => classPapers.filter((p) => !ids || ids.includes(p.subject_id))
       .map((p) => ({ date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: barred?.includes(p.subject_id) ? "Debarred" : [p.note, sid ? seatOf(sid, p.exam_date, p.starts_at) : null].filter(Boolean).join(" · ") || null }));
     const ok = r.rows.filter((x) => !x.withheld);
-    setWithheld(r.rows.filter((x) => x.withheld).map((x) => ({ name: x.student_name, reason: x.reason ?? "" })));
-    setDebarred(ok.filter((x) => x.barred?.length).map((x) => ({ name: x.student_name, reason: x.barred!.map((b) => b.reason).join("; ") })));
-    if (!ok.length) { setMsg({ ok: false, text: `Every ${HE ? "hall ticket" : "admit card"} in this section is held back.` }); return; }
+    const withheld = r.rows.filter((x) => x.withheld).map((x) => ({ name: `${x.student_name} (${sec.label})`, reason: x.reason ?? "" }));
+    const debarred = ok.filter((x) => x.barred?.length).map((x) => ({ name: `${x.student_name} (${sec.label})`, reason: x.barred!.map((b) => b.reason).join("; ") }));
+    if (!ok.length) return { ok: false, text: `Every ${HE ? "hall ticket" : "admit card"} in ${sec.label} is held back.`, count: 0, withheld, debarred, noPic: 0 };
     const pics = await studentPhotos(ok.map((x) => x.student_id));
     const noPic = ok.filter((x) => !pics[x.student_id]).length;
-    if (noPic) setMsg({ ok: false, text: `${noPic} ${HE ? "hall ticket" : "admit card"}${noPic === 1 ? "" : "s"} printed without a photo. Add photos in Students, Manage records, Student photos.` });
     await downloadPdfBook(ok.map((x) => admitCardPdf({ exam: s.name, school, student: x.student_name, admissionNo: x.admission_no, roll: x.roll_no, classLabel: x.class_label, instructions: s.instructions, papers: papersFor(x.subject_ids, x.student_id, x.barred?.map((b) => b.subject_id)), higherEd: HE, verifyUrl: verifyBase + x.verify_token, photo: pics[x.student_id] ?? null })), `${HE ? "Hall tickets" : "Admit cards"} ${sec.label} ${s.name}`);
-    setMsg({ ok: true, text: `${ok.length} ${HE ? "hall tickets" : "admit cards"} downloaded.` });
+    return { ok: true, text: "", count: ok.length, withheld, debarred, noPic };
+  };
+  const cardWord = (n: number) => `${n} ${HE ? "hall ticket" : "admit card"}${n === 1 ? "" : "s"}`;
+  const photoNote = (n: number) => n ? ` ${cardWord(n)} printed without a photo. Add photos in Students, Manage records, Student photos.` : "";
+  const printAdmit = () => start(async () => {
+    const sec = sections.find((x) => x.id === sectionId);
+    if (!sec) return;
+    setMsg(null);
+    const r = await admitFor(sec);
+    setWithheld(r.withheld); setDebarred(r.debarred);
+    setMsg(r.ok ? { ok: !r.noPic, text: `${cardWord(r.count)} downloaded.${photoNote(r.noPic)}` } : { ok: false, text: r.text });
+  });
+  // every section, one PDF each, one after another (a single file for a whole college would be too big for the browser)
+  const printEvery = () => start(async () => {
+    setMsg(null);
+    let count = 0, noPic = 0, files = 0;
+    const wh: { name: string; reason: string }[] = [], db: { name: string; reason: string }[] = [], skipped: string[] = [];
+    for (const [i, sec] of sections.entries()) {
+      setMsg({ ok: true, text: `Preparing ${sec.label} (${i + 1} of ${sections.length})…` });
+      const r = await admitFor(sec);
+      wh.push(...r.withheld); db.push(...r.debarred);
+      if (r.ok) { count += r.count; noPic += r.noPic; files++; } else skipped.push(r.text);
+    }
+    setWithheld(wh); setDebarred(db);
+    setMsg({ ok: !noPic && !skipped.length, text: `${cardWord(count)} downloaded in ${files} file${files === 1 ? "" : "s"}, one per section.${photoNote(noPic)}${skipped.length ? ` Skipped: ${skipped.slice(0, 3).join(" ")}${skipped.length > 3 ? ` and ${skipped.length - 3} more` : ""}` : ""}` });
   });
 
   const printAll = () => start(async () => {
@@ -185,9 +216,37 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
                 <Field label="Note (optional)" htmlFor={`${uid}-o`}><Input id={`${uid}-o`} value={paper.note} onChange={(e) => setPaper({ ...paper, note: e.target.value })} /></Field>
                 <Button disabled={pending || !paper.subjectId} onClick={() => run(async () => {
                   const r = await savePaper({ id: paper.id, sessionId: s.id, classId: classId || null, subjectId: paper.subjectId, date: paper.date, start: paper.start, end: paper.end, max: paper.max, note: paper.note, component: paper.component, group: paper.group });
-                  if (r.ok) setPaper({ ...blankPaper, date: paper.date, start: paper.start, end: paper.end, max: paper.max });
+                  if (r.ok && paper.id) setPaper({ ...blankPaper, date: paper.date, start: paper.start, end: paper.end, max: paper.max });
+                  else if (r.ok) {
+                    const nextSubject = subjOpts.find((x) => x.id !== paper.subjectId && !classPapers.some((p) => p.subject_id === x.id))?.id ?? 0;
+                    setPaper({ ...blankPaper, subjectId: nextSubject, date: nextDay(paper.date), start: paper.start, end: paper.end, max: paper.max });
+                  }
                   return r;
                 })}>{paper.id ? "Save paper" : "Add paper"}</Button>
+              </div>
+            )}
+            {canEdit && !byCourse && classPapers.length > 0 && classes.length > 1 && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-hair pt-3 text-[13px]">
+                <span className="text-ink-700">Same date sheet for another class:</span>
+                <Select className="h-8 w-44 text-[13px]" aria-label="Copy these papers to class" value="" disabled={pending} onChange={(e) => {
+                  const to = classes.find((c) => c.id === Number(e.target.value));
+                  if (!to) return;
+                  start(async () => {
+                    const have = papers.filter((p) => p.class_id === to.id);
+                    const todo = classPapers.filter((p) => to.subjects.includes(p.subject_id) && !have.some((h) => h.subject_id === p.subject_id && (h.component ?? "Theory") === (p.component ?? "Theory")));
+                    let done = 0; let fail = "";
+                    for (const p of todo) {
+                      const r = await savePaper({ id: null, sessionId: s.id, classId: to.id, subjectId: p.subject_id, date: p.exam_date, start: hm(p.starts_at), end: hm(p.ends_at), max: String(Number(p.max_marks)), note: p.note ?? "", component: p.component ?? "Theory", group: p.optional_group ?? "" });
+                      if (r.ok) done++; else fail = r.error ?? "";
+                    }
+                    const skipped = classPapers.length - todo.length;
+                    setMsg({ ok: !fail, text: `${done} paper${done === 1 ? "" : "s"} copied to ${to.name}.${skipped ? ` ${skipped} skipped: already set there, or ${to.name} does not have the subject.` : ""}${fail ? ` Not copied: ${fail}` : ""}` });
+                    router.refresh();
+                  });
+                }}>
+                  <option value="">Copy these papers to…</option>
+                  {classes.filter((c) => c.id !== classId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </Select>
               </div>
             )}
             <Msg m={msg} />
@@ -202,6 +261,7 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
               <Select className="h-9 w-40 text-[13px]" aria-label={HE ? "Section for hall tickets" : "Section for admit cards"} value={sectionId} onChange={(e) => setSectionId(Number(e.target.value))}>
                 {sections.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</Select>
               <Button size="sm" variant="subtle" disabled={pending} onClick={printAdmit}>{HE ? "Download hall tickets" : "Download admit cards"}</Button>
+              {!byCourse && sections.length > 1 && <Button size="sm" variant="subtle" disabled={pending} onClick={printEvery}>Every section ({sections.length})</Button>}
               {byCourse && <Button size="sm" variant="subtle" disabled={pending} onClick={printAll}>All candidates</Button>}
               {s.withhold_fee_dues && <span className="text-[12px] text-ink-500">Students with overdue fees are held back.</span>}
             </div>

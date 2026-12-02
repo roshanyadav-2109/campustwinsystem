@@ -23,6 +23,9 @@ function StudentTabs({ tab }: { tab: "attendance" | "topics" }) {
   </nav>);
 }
 
+// the clock in India (the timetable's times are local)
+function istNow() { return new Date(Date.now() + 5.5 * 3600 * 1000); }
+
 // Lecture attendance and the 75% rule (colleges and universities).
 export default async function LecturesPage({ searchParams }: { searchParams: SP }) {
   const denied = await guardTab("/dashboard/lectures");
@@ -49,7 +52,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
   const waiting = ((waitData ?? []) as unknown as { student_id: number; subject_id: number }[]).map((w) => `${w.student_id}-${w.subject_id}`);
 
   if (session.role === "student" && session.studentId) {
-    const since = new Date(Date.now() + 5.5 * 3600 * 1000 - 15 * 86400000).toISOString().slice(0, 10);
+    const since = new Date(istNow().getTime() - 15 * 86400000).toISOString().slice(0, 10);
     const [{ data }, { data: partsData }, { data: absData }, { data: corrData }] = await Promise.all([
       supabase.rpc("course_attendance" as never, { p_section: null, p_student: session.studentId } as never),
       supabase.rpc("course_attendance_parts" as never, { p_section: null, p_student: session.studentId } as never),
@@ -88,14 +91,30 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
   const { data: elR } = elective ? await supabase.rpc("course_roster" as never, { p_subject: elective.subject_id } as never) : { data: [] };
   const elRoster = (elR ?? []) as unknown as { student_id: number; student_name: string; roll_no: number | null; section_id: number; section_label: string }[];
   const subjectIds = [...new Set([...section.subjects.map((x) => x.id), ...(elective ? [elective.subject_id] : [])])];
-  const [roster, att, { data: partData }, { data: batchData }, { data: mineData }, { data: corrData }] = await Promise.all([
+  // today's timetable for this section, to preselect the lecture on now (or the last one that ended)
+  const nowIST = istNow();
+  const isoDow = nowIST.getUTCDay() === 0 ? 7 : nowIST.getUTCDay();
+  const [roster, att, { data: partData }, { data: batchData }, { data: mineData }, { data: corrData }, { data: todaySlots }, { data: bellData }] = await Promise.all([
     getSectionStudents(section.id, year.id),
     supabase.rpc("course_attendance" as never, { p_section: section.id, p_student: null } as never),
     subjectIds.length ? supabase.from("subject").select("id, name, components, attendance_minimum, part_minimum, parts_count, minimum_by_exams" as "id").in("id", subjectIds) : Promise.resolve({ data: [] }),
     supabase.from("section_batch_member" as never).select("label, student_id").eq("section_id", section.id),
     supabase.from("teacher_allotment").select("id, staff_id, subject_id, component, batch, is_class_teacher, staff:staff_id(full_name)" as "id").eq("section_id", section.id).eq("academic_year_id", year.id),
     acad(supabase).from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note").eq("status", "pending").order("created_at").limit(100),
+    elective ? Promise.resolve({ data: [] }) : acad(supabase).from("timetable_slot" as never).select("period_no, subject_id, staff_id").eq("section_id", section.id).eq("academic_year_id", year.id).eq("day_of_week", isoDow),
+    elective ? Promise.resolve({ data: [] }) : acad(supabase).from("timetable_period" as never).select("period_no, start_time, end_time, is_break"),
   ]);
+  const suggest = (() => {
+    const hhmm = nowIST.toISOString().slice(11, 16);
+    const times = new Map(((bellData ?? []) as unknown as { period_no: number; start_time: string; end_time: string; is_break: boolean }[]).filter((p) => !p.is_break).map((p) => [p.period_no, p]));
+    const mine = ((todaySlots ?? []) as unknown as { period_no: number; subject_id: number | null; staff_id: number | null }[])
+      .filter((x) => x.subject_id && section.subjects.some((c) => c.id === x.subject_id) && (scope.isAdmin || x.staff_id === session.staffId) && times.has(x.period_no))
+      .sort((a, b) => a.period_no - b.period_no);
+    const on = mine.find((x) => times.get(x.period_no)!.start_time.slice(0, 5) <= hhmm && hhmm <= times.get(x.period_no)!.end_time.slice(0, 5));
+    const last = [...mine].reverse().find((x) => times.get(x.period_no)!.end_time.slice(0, 5) < hhmm);
+    const pick = on ?? last ?? null;
+    return pick ? { subjectId: pick.subject_id!, period: pick.period_no, now: !!on } : null;
+  })();
   await Promise.all([attach(supabase, corrData ?? [], "subject_id", "subject", "subject", "name"), attach(supabase, corrData ?? [], "student_id", "student", "student", "full_name")]);
   const subjRows = (partData ?? []) as unknown as { id: number; name: string; components: string[]; attendance_minimum: number | null; part_minimum: Record<string, number>; parts_count: string; minimum_by_exams: boolean }[];
   const partsOf = new Map(subjRows.map((x) => [x.id, x.components]));
@@ -139,7 +158,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
           roster={elRoster.map((r) => ({ id: r.student_id, name: r.student_name, roll: r.roll_no, section: r.section_label }))} lockNote={lockNote} />
       ) : <>
       {section.subjects.length === 0 && <p className="text-[13px] text-ink-700">Attendance shortage for {section.label}. Lectures are marked by the course teachers.</p>}
-      {section.subjects.length > 0 && <LectureMarker key={section.id} sectionId={section.id} subjects={section.subjects.map((x) => ({ id: x.id, name: x.name, parts: partsOf.get(x.id) }))} roster={roster.map((r) => ({ id: r.id, name: r.name, roll: r.roll }))} lockNote={lockNote} batches={batches} allowed={allowed} />}
+      {section.subjects.length > 0 && <LectureMarker key={section.id} sectionId={section.id} subjects={section.subjects.map((x) => ({ id: x.id, name: x.name, parts: partsOf.get(x.id) }))} roster={roster.map((r) => ({ id: r.id, name: r.name, roll: r.roll }))} lockNote={lockNote} batches={batches} allowed={allowed} suggest={suggest} />}
       </>}
       <AttendanceShortage rows={(att.data ?? []) as unknown as AttRow[]} minimum={minimum} waiting={waiting} />
       {(() => {

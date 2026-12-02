@@ -15,6 +15,14 @@ const TITLE_MAX = 120;
 const INSTRUCTIONS_MAX = 2000;
 const LINK_MAX = 500;
 
+// a date n days after the given ISO date, moved off a Sunday
+function addDays(iso: string, n: number) {
+  const d = new Date(iso + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  if (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 const linkProblem = (v: string) => {
   const s = v.trim();
   return !!s && (!s.startsWith("https://") || s.length > LINK_MAX || /\s/.test(s));
@@ -32,6 +40,8 @@ function HomeworkFields({
   minDue?: string;
   idPrefix: string;
 }) {
+  // quick due dates (from today, when the form knows it)
+  const chips = minDue ? [["Tomorrow", addDays(minDue, 1)], ["In 2 days", addDays(minDue, 2)], ["Next week", addDays(minDue, 7)]] as const : [];
   return (
     <>
       <Field label="Title" htmlFor={`${idPrefix}-title`}>
@@ -43,6 +53,14 @@ function HomeworkFields({
       <div className="grid grid-cols-2 gap-3">
         <Field label="Due date" htmlFor={`${idPrefix}-due`}>
           <Input id={`${idPrefix}-due`} type="date" value={due} min={minDue} onChange={(e) => setDue(e.target.value)} />
+          {chips.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {chips.map(([label, d]) => (
+                <button key={label} type="button" onClick={() => setDue(d)} aria-pressed={due === d}
+                  className={`h-8 rounded-sm border px-2.5 text-[12px] font-medium ${due === d ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-surface text-ink-700 hover:bg-panel"}`}>{label}</button>
+              ))}
+            </div>
+          )}
         </Field>
         <Field label="Maximum marks" htmlFor={`${idPrefix}-max`} hint="Optional">
           <Input id={`${idPrefix}-max`} type="number" inputMode="decimal" min={1} max={1000} step="any" value={maxMarks} onChange={(e) => setMaxMarks(e.target.value)} />
@@ -71,10 +89,13 @@ export function HomeworkForm({
   );
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
-  const [due, setDue] = useState("");
+  // most homework is due on the next working day
+  const [due, setDue] = useState(() => addDays(today, 1));
   const [link, setLink] = useState("");
   const [maxMarks, setMaxMarks] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  // after setting homework: the section it went to, so the same text can go to another section
+  const [lastSet, setLastSet] = useState<{ sectionId: number; subjectId: number } | null>(null);
   const [progress, setProgress] = useState<{ name: string; f: number } | null>(null);
   const [pending, start] = useTransition();
   const [done, setDone] = useState(false);
@@ -103,6 +124,19 @@ export function HomeworkForm({
     if (!next.some((s) => s.id === subjectId)) setSubjectId(next[0]?.id ?? 0);
   }
 
+  // start a fresh piece of homework (the form keeps the last one's text until then)
+  function clear() {
+    setTitle(""); setInstructions(""); setDue(addDays(today, 1)); setLink(""); setMaxMarks(""); setFiles([]);
+    setDone(false); setLastSet(null);
+  }
+  // the same homework for another section that has this subject
+  const others = lastSet ? sections.filter((x) => x.id !== lastSet.sectionId && x.subjects.some((y) => y.id === lastSet.subjectId)) : [];
+  function sameFor(id: number) {
+    setSectionId(id);
+    if (lastSet) setSubjectId(lastSet.subjectId);
+    setDone(false); setLastSet(null);
+  }
+
   function submit() {
     setErr(null); setDone(false);
     if (linkProblem(link)) { setErr("The link must start with https://"); return; }
@@ -117,8 +151,9 @@ export function HomeworkForm({
         setProgress(null);
         if (problem) { setErr(`Homework set, but a file did not attach: ${problem} Open the homework to attach it again.`); }
       }
-      setTitle(""); setInstructions(""); setDue(""); setLink(""); setMaxMarks(""); setFiles([]);
-      setDone(true); setTimeout(() => setDone(false), 2500);
+      setFiles([]);
+      setLastSet({ sectionId, subjectId });
+      setDone(true);
     });
   }
 
@@ -162,11 +197,23 @@ export function HomeworkForm({
         {progress && <Progress name={progress.name} f={progress.f} />}
         {err && <p className="text-[13px] font-medium text-down" role="alert">{err}</p>}
         <div className="flex items-center gap-3">
-          <Button onClick={submit} disabled={pending || !sectionId || !subjectId || !title.trim() || !due}>
+          <Button onClick={submit} disabled={pending || !sectionId || !subjectId || !title.trim() || !due || (lastSet !== null && lastSet.sectionId === sectionId && lastSet.subjectId === subjectId)}>
             {pending ? "Saving" : "Set homework"}
           </Button>
-          {done && <span className="text-[13px] font-medium text-up">Homework set</span>}
+          {(title || instructions || link || maxMarks) && !pending && <Button variant="ghost" onClick={clear}>{done ? "Set new homework" : "Clear"}</Button>}
         </div>
+        {done && (
+          <div role="status" className="rounded-sm border border-hair bg-panel px-3 py-2 text-[13px] text-ink-900">
+            <span className="font-medium text-up">Homework set for {sections.find((x) => x.id === lastSet?.sectionId)?.label ?? "the section"}.</span>
+            {others.length > 0 && <>
+              <span className="ml-1">Set the same for:</span>
+              <span className="mt-1.5 flex flex-wrap gap-1.5">
+                {others.map((o) => <Button key={o.id} size="sm" variant="subtle" onClick={() => sameFor(o.id)}>{o.label}</Button>)}
+              </span>
+              <span className="mt-1 block text-[12px] text-ink-500">The title and instructions stay filled in; check them, then press Set homework.{canAttach ? " Files are not copied; attach them again if needed." : ""}</span>
+            </>}
+          </div>
+        )}
       </CardBody>
     </Card>
   );

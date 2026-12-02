@@ -20,12 +20,15 @@ function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
 export type SubjectParts = { id: number; name: string; parts?: string[] };
 export type Batch = { label: string; ids: number[] };
 const PART: Record<string, string> = { theory: "Theory", practical: "Practical", tutorial: "Tutorial" };
-export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveSubject, batches = [], allowed }: { sectionId: number; subjects: SubjectParts[]; roster: { id: number; name: string; roll: number | null; section?: string }[]; lockNote: string | null; electiveSubject?: number;
-  batches?: Batch[]; allowed?: { subject_id: number; component: string | null; batch: string | null }[] }) {
+export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveSubject, batches = [], allowed, suggest = null }: { sectionId: number; subjects: SubjectParts[]; roster: { id: number; name: string; roll: number | null; section?: string }[]; lockNote: string | null; electiveSubject?: number;
+  batches?: Batch[]; allowed?: { subject_id: number; component: string | null; batch: string | null }[];
+  /** today's timetable: the lecture on now, or the last one that ended */
+  suggest?: { subjectId: number; period: number; now: boolean } | null }) {
   const uid = useId();
-  const [subjectId, setSubjectId] = useState(subjects[0]?.id ?? 0);
+  const fromTimetable = suggest && subjects.some((x) => x.id === suggest.subjectId) && suggest.period >= 1 && suggest.period <= 10 ? suggest : null;
+  const [subjectId, setSubjectId] = useState(fromTimetable?.subjectId ?? subjects[0]?.id ?? 0);
   const [date, setDate] = useState(todayIST());
-  const [period, setPeriod] = useState("1");
+  const [period, setPeriod] = useState(String(fromTimetable?.period ?? 1));
   const [absent, setAbsent] = useState<Set<number>>(new Set());
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [locked, setLocked] = useState(false);
@@ -58,13 +61,13 @@ export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveS
             {wholeAllowed && <option value="">Whole section</option>}{batchChoices.map((b) => <option key={b.label} value={b.label}>Batch {b.label}</option>)}</Select></Field>}
           <Field label="Date" htmlFor={`${uid}-d`}><Input id={`${uid}-d`} type="date" max={todayIST()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label="Period" htmlFor={`${uid}-p`}><Select id={`${uid}-p`} value={period} onChange={(e) => setPeriod(e.target.value)}>{Array.from({ length: 10 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</Select></Field>
-          <span className="pb-2 text-[12px] text-ink-500">Everyone is present unless tapped absent.</span>
+          <span className="pb-2 text-[12px] text-ink-500">Everyone is present unless tapped absent.{fromTimetable && String(fromTimetable.period) === period && fromTimetable.subjectId === subjectId && date === todayIST() ? ` Filled in from today's timetable (${fromTimetable.now ? "on now" : "last lecture"}).` : ""}</span>
         </div>
         {lockNote && <p className="text-[12px] text-ink-500">{lockNote}</p>}
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-6">
           {shown.map((r) => (
             <button key={r.id} aria-pressed={absent.has(r.id)} aria-label={`${r.name}: absent`} onClick={() => toggle(r.id)}
-              className={`rounded-sm border px-2 py-1.5 text-left text-[12px] ${absent.has(r.id) ? "border-down bg-down text-white" : "border-hair bg-white text-ink-900"}`}>
+              className={`min-h-11 rounded-sm border px-2 py-1.5 text-left text-[13px] sm:min-h-0 sm:text-[12px] ${absent.has(r.id) ? "border-down bg-down text-white" : "border-hair bg-white text-ink-900"}`}>
               <span className="tabular">{r.roll ?? "-"}</span> {r.name}{r.section ? <span className="ml-1 text-[10px] opacity-70">{r.section}</span> : null}</button>
           ))}
         </div>
@@ -84,7 +87,7 @@ export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveS
           setLocked(!res.ok && /lock|frozen/i.test(res.error));
           if (!res.ok && /reason/i.test(res.error)) setNeedReason(true);
           if (res.ok) { setAbsent(new Set()); setNeedReason(false); setReason(""); router.refresh(); }
-        })}>{pending ? "Saving…" : `Save lecture (${absent.size} absent)`}</Button>
+        })}>{pending ? "Saving…" : `Save lecture (${shown.length - [...absent].filter((id) => shown.some((r) => r.id === id)).length} present, ${absent.size} absent)`}</Button>
         {locked && <AskButton key={`${subjectId}-${date}`} label="Ask to unlock this day" ariaLabel="Reason to unlock" send={(reason) => askRelaxation({ kind: "unlock", sectionId, subjectId, date, reason })} />}
       </CardBody>
     </Card>

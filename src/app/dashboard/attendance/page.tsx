@@ -177,7 +177,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   const sections = scope.sections;
   const section = sections.find((s) => s.id === num(sp.section)) ?? sections[0];
   const canMark = ctIds.has(section.id);
-  const date = str(sp.date) ?? (await getLatestAttendanceDate(section.id)) ?? new Date().toISOString().slice(0, 10);
+  // The class teacher marks today, so the register opens on today; a read-only view opens on the last marked day.
+  const date = str(sp.date) ?? (canMark ? daysAgoIST(0) : (await getLatestAttendanceDate(section.id)) ?? daysAgoIST(0));
 
   const supabase = await createClient();
   const [roster, initialMap, summaryMap, onLeave, holidayName, { data: corrData }] = await Promise.all([

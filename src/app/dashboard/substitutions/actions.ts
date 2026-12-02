@@ -35,3 +35,25 @@ export async function unassign(id: number): Promise<R> {
   revalidatePath("/dashboard/substitutions");
   return { ok: true, message: "Removed." };
 }
+
+// Every open lesson of the day gets the top suggested teacher, one lesson at a time. Suggestions are
+// asked again after each assignment, so a teacher just given a lesson is not given another in that period.
+export async function assignAllSuggested(date: string): Promise<{ ok: true; assigned: number; left: number } | { ok: false; error: string }> {
+  const s = await admin();
+  if (!s || !day(date)) return { ok: false, error: "Only the office or the principal can assign substitutions." };
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("substitution_needs" as never, { p_date: date } as never);
+  const open = ((data ?? []) as unknown as { slot_id: number; substitute_id: number | null }[]).filter((n) => !n.substitute_id);
+  let assigned = 0;
+  // up to 15 lessons a press (each lesson is two database calls; keeps the request small)
+  for (const n of open.slice(0, 15)) {
+    const { data: list } = await supabase.rpc("substitution_candidates" as never, { p_date: date, p_slot: n.slot_id } as never);
+    const top = ((list ?? []) as unknown as Candidate[])[0];
+    if (!top) continue;
+    const { error } = await supabase.schema("acad" as never).from("substitution" as never)
+      .upsert({ on_date: date, slot_id: n.slot_id, substitute_staff_id: top.staff_id, created_by: s.staffId } as never, { onConflict: "on_date,slot_id" });
+    if (!error) assigned++;
+  }
+  revalidatePath("/dashboard/substitutions");
+  return { ok: true, assigned, left: open.length - assigned };
+}

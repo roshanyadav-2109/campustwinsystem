@@ -50,14 +50,25 @@ export function ScriptsDesk({ rows, staff }: { rows: PaperProgress[]; staff: { i
 export function MyScripts({ rows }: { rows: MyScript[] }) {
   const [vals, setVals] = useState<Record<number, { marks: string; absent: boolean }>>(Object.fromEntries(rows.map((r) => [r.id, { marks: r.marks == null ? "" : String(Number(r.marks)), absent: r.is_absent }])));
   const { msg, pending, run } = useAct();
+  // a value that isn't a number from 0 to the paper's maximum is flagged and stops the save
+  const wrong = (r: MyScript) => { const v = vals[r.id]; if (!v || v.absent || !v.marks.trim()) return false; const n = Number(v.marks); return !Number.isFinite(n) || n < 0 || n > Number(r.max_marks); };
+  const bad = rows.filter(wrong);
+  // Enter or down goes to the next script, up to the one before
+  const move = (ev: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!["Enter", "ArrowDown", "ArrowUp"].includes(ev.key)) return;
+    ev.preventDefault();
+    const all = [...document.querySelectorAll<HTMLInputElement>("input[data-script-mark]:not(:disabled)")];
+    const next = all[all.indexOf(ev.currentTarget) + (ev.key === "ArrowUp" ? -1 : 1)];
+    if (next) { next.focus(); next.select(); }
+  };
   return (
     <Card>
-      <CardHeader title={`Scripts for you to mark (${rows.length})`} action={<span className="flex items-center gap-2"><M m={msg} /><Button size="sm" disabled={pending} onClick={() => run(() => saveScriptMarks(rows.map((r) => ({ id: r.id, ...vals[r.id] }))))}>Save marks</Button></span>} />
+      <CardHeader title={`Scripts for you to mark (${rows.length})`} action={<span className="flex items-center gap-2">{bad.length > 0 ? <span role="alert" className="text-[12px] font-medium text-down">Check {bad.map((r) => r.code).slice(0, 3).join(", ")}: marks are from 0 to the paper&apos;s maximum.</span> : <M m={msg} />}<Button size="sm" disabled={pending || bad.length > 0} onClick={() => run(() => saveScriptMarks(rows.map((r) => ({ id: r.id, ...vals[r.id] }))))}>Save marks</Button></span>} />
       <CardBody className="p-0">
         <table className="w-full text-[13px]"><thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Code</th><th className="px-4 py-2 font-medium">Paper</th><th className="px-4 py-2 font-medium">Marks</th></tr></thead>
           <tbody>{rows.map((r) => { const v = vals[r.id] ?? { marks: "", absent: false }; return (
             <tr key={r.id} className="border-t border-hair"><td className="px-4 py-1.5 font-mono">{r.code}</td><td className="px-4 py-1.5">{r.subject} <span className="text-ink-500">{r.exam_date}</span></td>
-              <td className="px-4 py-1.5"><span className="inline-flex items-center gap-2"><Input className="h-8 w-20 text-right text-[13px]" aria-label={`Marks for script ${r.code}`} disabled={v.absent} value={v.marks} onChange={(e) => setVals({ ...vals, [r.id]: { ...v, marks: e.target.value } })} />
+              <td className="px-4 py-1.5"><span className="inline-flex items-center gap-2"><Input className={`h-8 w-20 text-right text-[13px] ${wrong(r) ? "border-down text-down" : ""}`} aria-label={`Marks for script ${r.code}`} aria-invalid={wrong(r) || undefined} inputMode="decimal" enterKeyHint="next" data-script-mark disabled={v.absent} value={v.marks} onKeyDown={move} onChange={(e) => setVals({ ...vals, [r.id]: { ...v, marks: e.target.value } })} />
                 <span className="text-ink-500">/ {Number(r.max_marks)}</span><label className="flex items-center gap-1 text-[12px]"><input type="checkbox" checked={v.absent} onChange={(e) => setVals({ ...vals, [r.id]: { ...v, absent: e.target.checked } })} />Absent</label></span></td></tr>); })}</tbody></table>
       </CardBody>
     </Card>
