@@ -23,7 +23,7 @@ const toggleOff = "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA]";
 
 // The office's list of students: find, add, edit, mark as left, bulk upload.
 export function StudentAdmin({
-  rows, total, page, pageSize, sections, yearName,
+  rows, total, page, pageSize, sections, yearName, edition = "school",
 }: {
   rows: AdminRow[];
   total: number;
@@ -31,7 +31,9 @@ export function StudentAdmin({
   pageSize: number;
   sections: SectionRef[];
   yearName: string;
+  edition?: "school" | "college" | "university";
 }) {
+  const place = edition === "school" ? "school" : edition; // Left the school / college / university
   const router = useRouter();
   const navigate = useNavigate();
   const pathname = usePathname();
@@ -112,7 +114,7 @@ export function StudentAdmin({
           </button>
           <button type="button" onClick={() => push({ show: "left" })}
             className={cn("h-10 rounded-sm border px-3.5 text-[14px] transition-colors", showLeft ? toggleOn : toggleOff)}>
-            Left the school
+            Left the {place}
           </button>
         </div>
         <div className="ml-auto flex gap-2">
@@ -170,7 +172,7 @@ export function StudentAdmin({
                         {s.left ? (
                           <Button size="sm" variant="ghost" disabled={pending} onClick={() => markLeft(s, false)}>Bring back</Button>
                         ) : (
-                          <Button size="sm" variant="ghost" onClick={() => openLeft(s)}>Left the school</Button>
+                          <Button size="sm" variant="ghost" onClick={() => openLeft(s)}>Left the {place}</Button>
                         )}
                       </div>
                     </td>
@@ -204,9 +206,9 @@ export function StudentAdmin({
       )}
 
       {open?.kind === "left" && (
-        <Dialog title="Student left the school" onClose={() => setOpen(null)}>
+        <Dialog title={`Student left the ${place}`} onClose={() => setOpen(null)}>
           <p className="text-[14px] text-ink-900">
-            Mark <span className="font-semibold">{open.student.fullName}</span> ({open.student.classSection ?? "no class"}) as left the school?
+            Mark <span className="font-semibold">{open.student.fullName}</span> ({open.student.classSection ?? "no class"}) as left the {place}?
           </p>
           <p className="mt-1 text-[13px] text-ink-500">
             They will no longer be listed as a current student. Their marks and attendance are kept, and you can bring them back later.

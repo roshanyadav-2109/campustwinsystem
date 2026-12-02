@@ -68,6 +68,7 @@ async function ManageStudentsPageBody({ searchParams }: { searchParams: SP }) {
         pageSize={list.pageSize}
         sections={sections}
         yearName={year.name}
+        edition={session?.school.edition}
       />
       <div className="grid items-start gap-5 xl:grid-cols-2">
         {/* identity numbers, certificates, ID cards and UDISE stay with the office */}
@@ -79,7 +80,7 @@ async function ManageStudentsPageBody({ searchParams }: { searchParams: SP }) {
           <UdiseExport sections={sections.map((x) => ({ id: x.id, label: x.label }))} />
           <PhotoBulkUpload />
         </>}
-        {leaving && <LeavingReports yearName={year.name} leavers={leaving.leavers} absentees={leaving.absentees} days={30} provisional={leaving.provisional} />}
+        {leaving && <LeavingReports yearName={year.name} leavers={leaving.leavers} absentees={leaving.absentees} days={30} provisional={leaving.provisional} edition={session?.school.edition} />}
         {session?.school.higherEd && session.isAdminScope && <IncomingTransfers fee={((await (await createClient()).from("school").select("transfer_fee" as "id").eq("id", session.schoolId).maybeSingle()).data as unknown as { transfer_fee: number | null } | null)?.transfer_fee ?? null} />}
       </div>
     </div>

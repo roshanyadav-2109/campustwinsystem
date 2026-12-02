@@ -28,13 +28,13 @@ export default async function LeavePage() {
 
   const [{ data: rowsRaw }, notices, children] = await Promise.all([
     supabase.schema("acad" as never).from("leave_application" as never)
-      .select("id, from_date, to_date, reason, status, kind, file_key, student_id")
+      .select("id, from_date, to_date, reason, status, kind, file_key, student_id, decision_note")
       .order("created_at", { ascending: false }),
     getAbsenceNotices(),
     isGuardian ? getMyChildren() : Promise.resolve([]),
   ]);
   if (rowsRaw) await attach(supabase, rowsRaw, "student_id", "student", "student", "full_name");
-  const rows = (rowsRaw ?? null) as unknown as { id: number; from_date: string; to_date: string; reason: string; status: string; kind: string; file_key: string | null; student: { full_name: string } | null }[] | null;
+  const rows = (rowsRaw ?? null) as unknown as { id: number; from_date: string; to_date: string; reason: string; status: string; kind: string; file_key: string | null; decision_note: string | null; student: { full_name: string } | null }[] | null;
 
   return (
     <div>
@@ -65,6 +65,9 @@ export default async function LeavePage() {
                             {KIND[(l as unknown as { kind: string }).kind] && <div className="mt-0.5 text-[12px] font-medium text-ink-700">{KIND[(l as unknown as { kind: string }).kind]}</div>}
                             <p className="mt-1 text-[14px] text-ink-700">{l.reason}</p>
                             {(l as unknown as { file_key: string | null }).file_key && <ProofLink leaveId={l.id} />}
+                            {(l.status === "rejected" || l.status === "cancelled") && l.decision_note && (
+                              <p className="mt-1.5 text-[13px] text-ink-700"><span className="font-medium">{l.status === "rejected" ? "Declined" : "Cancelled"}:</span> {l.decision_note}</p>
+                            )}
                           </div>
                           <StatusPill status={statusStatus[l.status]}>{t(`leave.${l.status}`)}</StatusPill>
                         </div>

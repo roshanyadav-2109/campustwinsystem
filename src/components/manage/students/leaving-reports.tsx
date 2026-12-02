@@ -14,7 +14,7 @@ const REASON: Record<string, string> = {
   passed_out: "Passed out", other: "Other", "not given": "Not given",
 };
 
-export function LeavingReports({ yearName, leavers, absentees, days, provisional }: { yearName: string; leavers: LeaverRow[]; absentees: AbsenteeRow[]; days: number; provisional: ProvisionalRow[] }) {
+export function LeavingReports({ yearName, leavers, absentees, days, provisional, edition = "school" }: { edition?: "school" | "college" | "university"; yearName: string; leavers: LeaverRow[]; absentees: AbsenteeRow[]; days: number; provisional: ProvisionalRow[] }) {
   const byReason = new Map<string, number>();
   for (const r of leavers) byReason.set(r.reason, (byReason.get(r.reason) ?? 0) + Number(r.students));
   return (
@@ -51,7 +51,7 @@ export function LeavingReports({ yearName, leavers, absentees, days, provisional
                 <span className="text-ink-500"> · {a.class_section ?? a.admission_no} · {a.absent_days} days since {a.absent_since}</span></li>
             ))}</ul>
           )}
-          <p className="mt-2 text-ink-500">Talk to the family first. If the student has stopped coming, use Left the school, Long absence.</p>
+          <p className="mt-2 text-ink-500">Talk to the family first. If the student has stopped coming, use Left the {edition}, Long absence.</p>
         </CardBody>
       </Card>
     </>
