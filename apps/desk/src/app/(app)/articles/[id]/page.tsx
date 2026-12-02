@@ -33,7 +33,7 @@ export default async function Article({ params }: { params: Promise<{ id: string
   const code = ctx.publicCode;
   return (
     <div>
-      <PageHeader title={a.title} sub={`${a.published ? "Published" : "Not published"} · version ${a.version}${stat ? ` · ${stat.views} views · ${stat.yes} found it helpful, ${stat.no} did not · ${stat.deflected} solved without asking` : ""}`}>
+      <PageHeader title={a.title} sub={`${a.published ? "Published" : "Not published"} · v${a.version}${stat ? ` · ${stat.views} views · ${stat.yes} helpful · ${stat.no} not helpful · ${stat.deflected} solved without asking` : ""}`}>
         {code && a.audience === "public" && a.published && <a href={`/help/${code}/kb/${a.slug}`} target="_blank" rel="noreferrer" className={linkCls}>Open the public page</a>}
         <Link href="/articles" className={linkCls}>All articles</Link>
       </PageHeader>
@@ -49,7 +49,7 @@ export default async function Article({ params }: { params: Promise<{ id: string
             </Section>
           ) : <Section><ArticleBody body={a.body} /></Section>}
           {canEdit && (
-            <Section title="Related articles" desc="Up to 5. They show under the article on the public page.">
+            <Section title="Related articles" desc="Up to 5, shown under the article.">
               <ActionForm action={saveRelated} className="space-y-3">
                 <input type="hidden" name="id" value={a.id} />
                 <div className="grid max-h-56 gap-1 overflow-y-auto sm:grid-cols-2">
@@ -63,7 +63,7 @@ export default async function Article({ params }: { params: Promise<{ id: string
           )}
         </div>
         {canEdit && (
-          <Section title="Versions" desc="The last 50 saves. Restoring makes the old text the newest version.">
+          <Section title="Versions" desc="Last 50 saves. Restoring makes the old text the newest.">
             <Table head={[{ label: "Version" }, { label: "Saved" }, { label: "" }]}>
               {((vers ?? []) as { version: number; title: string; created_at: string }[]).map((v) => (
                 <tr key={v.version}>

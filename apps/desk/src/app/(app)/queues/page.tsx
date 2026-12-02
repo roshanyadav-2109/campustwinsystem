@@ -15,9 +15,9 @@ export default async function Queues() {
   const mine = new Set(lk.myTeams);
   return (
     <div>
-      <PageHeader title="Queues" sub="Each team's open requests" />
+      <PageHeader title="Queues" />
       <Section flush>
-        {rows.length === 0 ? <Empty>No teams yet. A desk admin can add them in Settings, Teams, or install the starter set.</Empty> : (
+        {rows.length === 0 ? <Empty>No teams yet. A desk admin adds them in Settings, Teams.</Empty> : (
           <Table head={[{ label: "Team" }, { label: "Open", right: true }, { label: "Nobody has", right: true }, { label: "Requester replied", right: true }, { label: "Overdue", right: true }]}>
             {rows.map((r) => (
               <tr key={r.team_id}>

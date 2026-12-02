@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Table, td, linkCls, Status, Empty, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { claimRequest } from "@/app/(app)/tickets/actions";
-import { fmtWhen, dueText, STATUS_LABEL, STATUS_TONE, PRIORITY_LABEL, DONE } from "@/lib/format";
+import { fmtWhen, dueText, STATUS_LABEL, STATUS_TONE, DONE } from "@/lib/format";
 
 export type Row = {
   id: number; ref: string; subject: string; kind: string; priority: string; status: string;
@@ -31,10 +31,10 @@ export function TicketTable({ rows, agents, types, teams, empty, select, take, f
             {select && <td className={`${td} w-10 max-sm:absolute max-sm:right-2 max-sm:top-2 max-sm:p-2!`}><input type="checkbox" name="ids" value={t.id} form="bulk" aria-label={`Select ${t.ref}`} className="h-4 w-4 accent-cx-text max-sm:h-5 max-sm:w-5" /></td>}
             <td className={`${td} max-sm:block max-sm:p-0! ${select ? "max-sm:pr-10!" : ""}`}>
               <Link href={`/tickets/${t.id}${q}`} data-row-link className={`${linkCls} focus:outline-none focus-visible:underline`}>{t.subject}</Link>
-              <div className="text-[12px] text-cx-muted"><span className="font-mono">{t.ref}</span>, {PRIORITY_LABEL[t.priority]?.toLowerCase()} priority{t.needs_attention && !done ? ", requester replied" : ""}{t.confidential ? ", confidential" : ""}</div>
+              <div className="text-[12px] text-cx-muted"><span className="font-mono">{t.ref}</span>{t.priority === "urgent" || t.priority === "high" ? `, ${t.priority}` : ""}{t.needs_attention && !done ? ", requester replied" : ""}{t.confidential ? ", confidential" : ""}</div>
             </td>
             <td className={cell}>{t.requester_name}<div className="text-[12px] text-cx-muted">{fmtWhen(t.created_at)}</div></td>
-            <td className={cell}>{t.type_id ? types.get(t.type_id) ?? "" : <span className="text-cx-muted">Not typed</span>}<div className="text-[12px] text-cx-muted">{t.team_id ? teams.get(t.team_id) ?? "" : "No team"}</div></td>
+            <td className={cell}>{t.type_id ? types.get(t.type_id) ?? "" : <span className="text-cx-muted">No type</span>}<div className="text-[12px] text-cx-muted">{t.team_id ? teams.get(t.team_id) ?? "" : "No team"}</div></td>
             <td className={cell}><Status tone={STATUS_TONE[t.status] ?? "off"}>{STATUS_LABEL[t.status] ?? t.status}</Status></td>
             <td className={cell}>{next ? <span className={next.late ? "font-medium text-cx-bad" : "text-cx-text-2"}>{replied ? "Reply " : "Resolve "}{next.text}</span> : ""}</td>
             <td className={cell}>{t.assignee_id ? agents.get(t.assignee_id) ?? "Agent" : take && !done ? (

@@ -42,7 +42,7 @@ export function AttachmentPicker({ presign, max = 5, media = false }: { presign:
         <input ref={input} type="file" multiple className="sr-only" onChange={(e) => pick(e.target.files)}
           accept={`.pdf,.jpg,.jpeg,.png,.webp,.docx${media ? ",.mp3,.mp4" : ""}`} />
       </label>
-      <span className="ml-2 text-[12px] text-cx-faint">PDF, JPG, PNG, WEBP, DOCX{media ? ", MP3, MP4 (up to 25 MB)" : ""}. 10 MB each, {max} at most.</span>
+      <span className="ml-2 text-[12px] text-cx-faint">Up to {max} files, 10 MB each{media ? " (audio and video 25 MB)" : ""}.</span>
       {msg && <p role="alert" className="mt-1 text-[12.5px] text-cx-bad">{msg}</p>}
       {items.length > 0 && (
         <ul className="mt-2 space-y-1 text-[13px]">

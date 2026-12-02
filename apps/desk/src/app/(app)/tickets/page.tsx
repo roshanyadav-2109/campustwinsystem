@@ -60,7 +60,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
 
   return (
     <div>
-      <PageHeader title="Requests" sub={ctx.org.name}>{ctx.canWork && <Link href="/tickets/new" className={btnPrimary}>Log a request</Link>}</PageHeader>
+      <PageHeader title="Requests">{ctx.canWork && <Link href="/tickets/new" className={btnPrimary}>Log a request</Link>}</PageHeader>
       <div className="grid items-start gap-4 lg:grid-cols-[210px_minmax(0,1fr)]">
         <nav aria-label="Queues" className="flex gap-1 overflow-x-auto lg:block lg:space-y-0.5">
           {VIEWS.map((v) => (
@@ -86,7 +86,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
           {!text && <RememberView view={view} />}
           {ctx.canWork && rows.length > 0 && <BulkBar action={bulkRequests} total={rows.length} agents={lk.agents.list.map((a) => ({ id: a.id, name: a.name }))} teams={lk.teams.filter((t) => t.active).map((t) => ({ id: t.id, name: t.name }))} />}
           <Section flush>
-            <TicketTable rows={rows} agents={lk.agents.names} types={lk.typeNames} teams={lk.teamNames} empty={text ? "No request matches. Try the reference number, or part of the name, email or phone." : "Nothing here."} select={ctx.canWork} take={ctx.canWork} from={view} />
+            <TicketTable rows={rows} agents={lk.agents.names} types={lk.typeNames} teams={lk.teamNames} empty={text ? "No match. Try the reference, name, email or phone." : "Nothing here."} select={ctx.canWork} take={ctx.canWork} from={view} />
           </Section>
           {rows.length > 0 && <ListKeys />}
           <div className="flex items-center justify-between text-[13px] text-cx-muted">

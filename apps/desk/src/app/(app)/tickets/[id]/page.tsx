@@ -111,13 +111,13 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
           </div>
           {((merged.data ?? []) as { id: number }[]).length > 0 && <p className="text-[13px] text-cx-muted">Merged in: {((merged.data ?? []) as { id: number; ref: string }[]).map((m, i) => <span key={m.id}>{i ? ", " : ""}<Link href={`/tickets/${m.id}`} className="text-cx-link hover:underline">{m.ref}</Link></span>)}</p>}
           {items.map((i) => <div key={i.key}>{i.node}</div>)}
-          {t.merged_into ? <p className="text-[13.5px] text-cx-muted">This request was merged into another one; continue there.</p> : ctx.canWork ? (
+          {t.merged_into ? <p className="text-[13.5px] text-cx-muted">Merged into another request. Continue there.</p> : ctx.canWork ? (
             <Section title="Reply">
               <ReplyBox action={replyRequest} ticketId={id} firstName={first} canned={cannedList} agents={lk.agents.list.filter((a) => a.id !== ctx.userId).map((a) => ({ id: a.id, name: a.name }))}
                 presign={presignAgent} confidential={!!t.confidential} storage={storageReady()}
                 saveCanned={saveCanned} places={{ "{requester}": t.requester_name, "{number}": t.ref, "{agent}": agentName, "{org}": ctx.org.name }} />
             </Section>
-          ) : <p className="text-[13.5px] text-cx-muted">You can read this request but not reply.</p>}
+          ) : <p className="text-[13.5px] text-cx-muted">You can read this request, not reply.</p>}
         </div>
 
         <div className="space-y-4">
@@ -135,13 +135,13 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
                 </div>
                 <div><label htmlFor="category_id" className={labelCls}>About</label>
                   <select id="category_id" name="category_id" defaultValue={t.category_id ?? ""} className={inputCls}><option value="">Not set</option>{((cats.data ?? []) as { id: number; name: string; active: boolean }[]).filter((c) => c.active || c.id === t.category_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
-                <div><label htmlFor="tags" className={labelCls}>Tags (comma separated)</label><input id="tags" name="tags" defaultValue={(t.tags ?? []).join(", ")} className={inputCls} /></div>
+                <div><label htmlFor="tags" className={labelCls}>Tags</label><input id="tags" name="tags" defaultValue={(t.tags ?? []).join(", ")} className={inputCls} /></div>
                 <Submit className={btnGhost}>Save</Submit>
               </ActionForm>
             </Section>
           )}
           {ctx.canWork && (
-            <Section title="Assignment" desc={t.assigned_at ? `Since ${fmtWhen(t.assigned_at)}` : "Not assigned"}>
+            <Section title="Assignment" desc={t.assigned_at ? `Since ${fmtWhen(t.assigned_at)}` : undefined}>
               <ActionForm action={assignRequest} className="space-y-3">
                 <input type="hidden" name="id" value={id} />
                 <div><label htmlFor="team_id" className={labelCls}>Team</label>
@@ -154,7 +154,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
             </Section>
           )}
           {ctx.canWork && ((macros.data ?? []) as { id: number; name: string }[]).length > 0 && (
-            <Section title="Macros" desc="Reply, status and assignment in one click">
+            <Section title="Macros">
               <ActionForm action={runMacro} className="flex gap-2">
                 <input type="hidden" name="id" value={id} />
                 <select name="macro_id" aria-label="Macro" className={inputCls}>{((macros.data ?? []) as { id: number; name: string }[]).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
@@ -173,7 +173,6 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
             {t.requester_email && <p className="text-[13.5px] text-cx-text-2">{t.requester_email}{t.requester_verified ? "" : " (unverified)"}</p>}
             {t.requester_phone && <p className="text-[13.5px] text-cx-text-2">{t.requester_phone}</p>}
             {t.requester_kind && <p className="text-[13px] text-cx-muted">{t.requester_kind}{t.requester_person_ref ? `, id ${t.requester_person_ref}` : ""}</p>}
-            {t.source === "email" && !t.requester_verified && <p className="mt-1 text-[12.5px] text-cx-muted">Unverified sender.</p>}
             <p className="mt-2 break-all text-[12px] text-cx-faint">Tracking link: /t/{t.public_token}</p>
           </Section>
           {t.source === "email" && t.mail_to && (
@@ -185,11 +184,11 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
           {ctx.canWork && !t.merged_into && (
             <Section title="Related">
               {((linkRows ?? []) as { id: number; ref: string; subject: string }[]).map((l) => <p key={l.id} className="text-[13px]"><Link href={`/tickets/${l.id}`} className="text-cx-link hover:underline">{l.ref}</Link> <span className="text-cx-muted">{l.subject}</span></p>)}
-              <ActionForm action={linkRequest} reset className="mt-2 flex gap-2"><input type="hidden" name="id" value={id} /><RefPicker name="other" not={id} placeholder="Request to link: reference, subject or name" className={inputCls} /><Submit className={btnGhost}>Link</Submit></ActionForm>
+              <ActionForm action={linkRequest} reset className="mt-2 flex gap-2"><input type="hidden" name="id" value={id} /><RefPicker name="other" not={id} placeholder="Link to: reference, subject or name" className={inputCls} /><Submit className={btnGhost}>Link</Submit></ActionForm>
               {!t.confidential && <ActionForm action={mergeRequest} className="mt-3 space-y-2">
                 <input type="hidden" name="id" value={id} />
                 <RefPicker name="into" not={id} placeholder="Merge into: reference, subject or name" className={inputCls} /><input name="reason" placeholder="Reason (optional)" maxLength={200} className={inputCls} />
-                <Submit className={btnGhost}>Merge this request</Submit>
+                <Submit className={btnGhost}>Merge</Submit>
               </ActionForm>}
             </Section>
           )}

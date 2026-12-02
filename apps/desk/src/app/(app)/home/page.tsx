@@ -36,7 +36,7 @@ export default async function Home() {
 
   return (
     <div>
-      <PageHeader title="Home" sub="Your queue">
+      <PageHeader title="Home">
         {ctx.canWork && <Link href="/tickets/new" className={btnPrimary}>Log a request</Link>}
       </PageHeader>
       <div className={kpiStrip}>
@@ -50,7 +50,7 @@ export default async function Home() {
         <Section title="Assigned to you" right={<Link href="/tickets?view=mine" className={linkCls}>See all</Link>} flush>
           <TicketTable rows={(mine.data ?? []) as Row[]} agents={lk.agents.names} types={lk.typeNames} teams={lk.teamNames} empty="Nothing assigned to you." from="mine" />
         </Section>
-        <Section title="Nobody has these yet" desc="Oldest first" right={<Link href="/tickets?view=unassigned" className={linkCls}>See all</Link>} flush>
+        <Section title="Nobody has these yet" right={<Link href="/tickets?view=unassigned" className={linkCls}>See all</Link>} flush>
           <TicketTable rows={(queue.data ?? []) as Row[]} agents={lk.agents.names} types={lk.typeNames} teams={lk.teamNames} empty="Every open request has someone on it." take={ctx.canWork} from="unassigned" />
         </Section>
         <ListKeys />

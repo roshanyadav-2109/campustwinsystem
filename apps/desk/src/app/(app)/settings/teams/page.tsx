@@ -22,10 +22,10 @@ export default async function Teams() {
   const m = (members ?? []) as { team_id: number; user_id: string }[];
   return (
     <div className="space-y-4">
-      <PageHeader title="Teams" sub="Queues by department, office and campus" />
+      <PageHeader title="Teams" />
       <Section title="Who sees requests" desc="Confidential cases are always seen only by their case team.">
         <ActionForm action={saveQueueRules} className="grid gap-3 sm:grid-cols-3">
-          <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="team_scoped" defaultChecked={qs.team_scoped} className="accent-cx-text" /> Agents see only their own teams&apos; requests, requests given to them, and requests with no team (desk admins, team leads and viewers see all)</label>
+          <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="team_scoped" defaultChecked={qs.team_scoped} className="accent-cx-text" /> Agents see only their teams&apos; requests, ones given to them, and ones with no team. Admins, leads and viewers see all.</label>
           <div><label htmlFor="close_after_days" className={labelCls}>Close resolved requests after (days, 0 = never)</label><input id="close_after_days" name="close_after_days" type="number" min={0} max={90} defaultValue={qs.close_after_days} className={inputCls} /></div>
           <div><Submit className={btnGhost}>Save</Submit></div>
         </ActionForm>

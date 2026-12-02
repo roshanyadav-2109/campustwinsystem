@@ -37,7 +37,7 @@ export default async function Articles() {
   const code = ctx.publicCode;
   return (
     <div>
-      <PageHeader title="Articles" sub="Answers people find before they ask, and answers your team reuses in replies">
+      <PageHeader title="Articles">
         {code && <a href={`/help/${code}/kb`} target="_blank" rel="noreferrer" className={linkCls}>Open the public help articles</a>}
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
@@ -57,7 +57,7 @@ export default async function Articles() {
                 );
               })}
             </Table>
-          ) : <Empty>No articles yet. Answer the questions you get most often.</Empty>}
+          ) : <Empty>No articles yet.</Empty>}
         </Section>
         <div className="space-y-4">
           {canEdit ? (
@@ -67,9 +67,9 @@ export default async function Articles() {
                 <Submit className={btnPrimary} pending="Saving">Add article</Submit>
               </ActionForm>
             </Section>
-          ) : <p className="rounded-[10px] border border-cx-line bg-cx-card p-4 text-[13px] text-cx-muted">You can read and use articles. Ask a desk admin if you should be able to edit them.</p>}
+          ) : <p className="rounded-[10px] border border-cx-line bg-cx-card p-4 text-[13px] text-cx-muted">You can read articles, not edit them. Ask a desk admin.</p>}
           {admin && (
-            <Section title="Who can edit articles" desc="Owners and desk admins always can. Switch it on for agents and team leads who write answers.">
+            <Section title="Who can edit articles" desc="Owners and desk admins always can.">
               {editors.length === 0 ? <p className="text-[13px] text-cx-muted">No agents yet.</p> : (
                 <ul className="divide-y divide-cx-line">
                   {editors.map((e) => (

@@ -1,9 +1,10 @@
 import { notFound, redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { publicDb, isToken } from "@/lib/public";
 import { storageReady } from "@/lib/r2";
-import { fmtWhen, fmtDate, STATUS_LABEL, STATUS_TONE, KIND_LABEL } from "@/lib/format";
+import { fmtWhen, fmtDate, STATUS_LABEL, KIND_LABEL } from "@/lib/format";
 import { fmtSize } from "@/lib/attachments";
-import { inputCls, btnPrimary, btnGhost, Status } from "@/components/ui";
+import { inputCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit, Toaster } from "@/components/action-form";
 import { AttachmentPicker } from "@/components/attachment-picker";
 import { PrintButton } from "@/components/print-button";
@@ -53,6 +54,8 @@ export default async function Track({ params, searchParams }: { params: Promise<
   const v = data as View | null;
   if (!v) notFound();
   if (v.merged_into_token) redirect(`/t/${v.merged_into_token}`);
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "desk.campustwin.org"}`;
   const embed = sp.embed === "1";
   const fresh = sp.new === "1";
   const bar = /^#[0-9a-fA-F]{6}$/.test((v.org as { colour?: string }).colour ?? "") ? v.org.colour : "#111827";
@@ -74,7 +77,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
         )}
         <h1 className="text-[22px] font-semibold leading-8 text-cx-text text-balance">{v.subject}</h1>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[13px] text-cx-muted">
-          <span className="font-mono text-cx-text-2">{v.ref}</span><span className="hidden sm:inline">{v.type ?? KIND_LABEL[v.kind]}</span><Status tone={STATUS_TONE[v.status] ?? "off"}>{STATUS_LABEL[v.status] ?? v.status}</Status>
+          <span className="font-mono text-cx-text-2">{v.ref}</span><span className="hidden sm:inline">{v.type ?? KIND_LABEL[v.kind]}</span>
         </p>
         <dl className="mt-3 grid gap-x-6 gap-y-1 text-[13.5px] sm:grid-cols-2">
           <div><dt className="inline text-cx-muted">Received </dt><dd className="inline text-cx-text">{fmtWhen(v.created_at)}</dd></div>
@@ -151,7 +154,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
         <section className="mt-8 rounded-[10px] border border-dashed border-cx-line-strong p-4 print:border-solid">
           <h2 className="text-[14px] font-semibold text-cx-text">Your request slip</h2>
           <p className="mt-1 text-[13px] text-cx-text-2">Reference <b className="font-mono text-cx-text">{v.ref}</b>. Quote it when you contact us.</p>
-          <p className="mt-1 break-all text-[12.5px] text-cx-muted">Private link: /t/{token}</p>
+          <p className="mt-1 break-all text-[12.5px] text-cx-muted">Private link: {origin}/t/{token}</p>
           <p className="mt-1 text-[12px] text-cx-faint">Anyone with this link can see this conversation. Do not share it.</p>
           <div className="mt-2 flex flex-wrap items-center gap-3"><PrintButton className={btnGhost} />{v.org.code && !embed && <a href={`/help/${v.org.code}`} className="text-[13px] font-medium text-cx-link hover:underline print:hidden">Raise another request</a>}</div>
         </section>

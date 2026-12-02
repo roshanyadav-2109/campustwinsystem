@@ -24,7 +24,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
     return (
       <div>
         <PageHeader title="Reports" />
-        <Section><p className="text-[13.5px] text-cx-text-2">Reports are for desk admins, team leads and people given the viewer role. Ask your desk admin if you need them.</p></Section>
+        <Section><p className="text-[13.5px] text-cx-text-2">Reports are for desk admins, team leads and viewers. Ask your desk admin.</p></Section>
       </div>
     );
   }
@@ -49,7 +49,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
 
   return (
     <div>
-      <PageHeader title="Reports" sub={`${per.label} (${per.from} to ${per.to}), India time`}>
+      <PageHeader title="Reports" sub={`${per.label} ${per.from} to ${per.to}`}>
         <PrintButton className={btnGhost} />
       </PageHeader>
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2 print:hidden">
@@ -120,7 +120,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       </div>
 
       <div className="mt-4 space-y-4">
-        <Section title="Missed deadlines" desc="Worst first. Up to 50 are shown; the download has up to 500." right={<a className={linkCls + " text-[13px]"} href={q("breaches")}>Download CSV</a>} flush>
+        <Section title="Missed deadlines" desc="Worst first. 50 shown, 500 in the download." right={<a className={linkCls + " text-[13px]"} href={q("breaches")}>Download CSV</a>} flush>
           {br.length ? (
             <Table head={[{ label: "Request" }, { label: "Deadline" }, { label: "Due" }, { label: "Late by", right: true }, { label: "Status" }, { label: "Team" }]}>
               {br.map((r) => (
@@ -165,7 +165,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
           </Section>
         )}
 
-        <Section title="Grievances and statutory cases" desc="Grievance-type requests, confidential cases and committee cases, counted in full. Cases are never listed here."
+        <Section title="Grievances and statutory cases" desc="Counted in full. Cases are never listed here."
           right={<span className="flex gap-3 text-[13px]"><a className={linkCls} href={q("statutory")}>Download CSV</a><a className={linkCls} href={`/api/report-export?r=annual&fy=${fyStart(todayIST())}`}>Annual report CSV</a></span>}>
           <div className={kpiStrip + " !mb-0"}>
             <Kpi label="Received" value={st.received ?? 0} />

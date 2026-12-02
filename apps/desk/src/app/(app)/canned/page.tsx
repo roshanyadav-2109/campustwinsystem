@@ -17,7 +17,7 @@ export default async function Canned() {
   const can = (owner: string | null, scope: string) => scope === "personal" ? owner === ctx.userId : ctx.isDeskAdmin || (scope === "team" && ctx.isLead);
   return (
     <div className="space-y-4">
-      <PageHeader title="Canned replies and macros" sub="Placeholders: {requester} {number} {agent} {org}" />
+      <PageHeader title="Canned replies and macros" sub="Use {requester} {number} {agent} {org}" />
       <Section title="Add a canned reply">
         <ActionForm action={saveCanned} reset className="grid gap-3 sm:grid-cols-3">
           <div><label htmlFor="cn" className={labelCls}>Name</label><input id="cn" name="name" required maxLength={100} className={inputCls} /></div>

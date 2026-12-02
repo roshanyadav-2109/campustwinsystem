@@ -34,7 +34,7 @@ export function ReplyBox({ action, ticketId, firstName, canned, agents, presign,
       const r = await saveCanned?.(null, fd);
       setSaving(false);
       if (r?.error) { setCerr(r.error); return; }
-      window.dispatchEvent(new CustomEvent("eternity:toast", { detail: "Saved as a canned reply (only you can use it; share it from Canned replies)." }));
+      window.dispatchEvent(new CustomEvent("eternity:toast", { detail: "Saved. Only you can use it; share it from Canned replies." }));
       setNaming(false); setCname("");
     });
   };
@@ -88,7 +88,7 @@ export function ReplyBox({ action, ticketId, firstName, canned, agents, presign,
           <option value="">Keep the status</option><option value="in_progress">Set: in progress</option><option value="on_hold">Set: on hold</option><option value="open">Set: open</option>
         </select>
       </div>
-      <p className="text-[12px] text-cx-faint">{mode === "note" ? "Internal notes are only for the desk." : "The requester sees this on their tracking link."} Ctrl+Enter sends.{!canned.length && <> No canned replies yet: <a href="/canned" className="text-cx-link hover:underline">write one</a> to reuse.</>}</p>
+      <p className="text-[12px] text-cx-faint">{mode === "note" ? "Only the desk sees notes." : "The requester will see this."} <span className="max-sm:hidden">Ctrl+Enter sends.</span>{!canned.length && <> No canned replies yet. <a href="/canned" className="text-cx-link hover:underline">Write one</a>.</>}</p>
     </ActionForm>
   );
 }

@@ -22,7 +22,7 @@ export default async function Page() {
   const ppl = (people ?? []) as { user_id: string; email: string }[];
   return (
     <div className="space-y-4">
-      <p className="max-w-3xl text-[13.5px] text-cx-text-2">Committee members read every case routed to their committee, including confidential ones. You cannot add yourself: another desk admin does that, and every change is on the audit trail. Members with a sign-in need a role under People and roles first (committee member or ombudsperson).</p>
+      <p className="max-w-3xl text-[13.5px] text-cx-text-2">Members read every case sent to their committee, including confidential ones. You cannot add yourself; another desk admin does it, and every change is logged. A member who signs in needs a role first under People and roles (committee member or ombudsperson).</p>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {((cs ?? []) as C[]).map((c) => (
           <Section key={c.id} title={c.name} desc={`${KIND_LABEL[c.kind]}, quorum ${c.quorum}`}>
