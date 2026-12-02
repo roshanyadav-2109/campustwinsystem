@@ -44,3 +44,9 @@ export function PendingNote({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return <span aria-live="polite" className="text-[12.5px] text-cx-muted">{pending ? `${label}…` : ""}</span>;
 }
+
+// Puts the cursor in a field once the page shows (a server-rendered autoFocus does nothing).
+export function FocusOn({ id }: { id: string }) {
+  useEffect(() => { document.getElementById(id)?.focus({ preventScroll: true }); }, [id]);
+  return null;
+}

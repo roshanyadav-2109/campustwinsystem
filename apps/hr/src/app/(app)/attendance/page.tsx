@@ -8,6 +8,7 @@ import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, btnPrimary, btnGh
 import { ActionForm, Submit } from "@/components/action-form";
 import { checkIn, checkOut } from "../actions";
 import { requestFix, cancelFix } from "../time-actions";
+import { FocusOn } from "@/components/auto-submit";
 
 export const metadata = { title: "Attendance" };
 
@@ -149,7 +150,8 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
               </div>
               <div>
                 <label htmlFor="fx-why" className={labelCls}>Reason</label>
-                <textarea id="fx-why" name="reason" required rows={2} maxLength={300} autoFocus={!!fixDay} className={inputCls} />
+                <textarea id="fx-why" name="reason" required rows={2} maxLength={300} className={inputCls} />
+                {fixDay && <FocusOn id="fx-why" />}
               </div>
               <Submit className={btnPrimary} pending="Sending">Send for approval</Submit>
             </ActionForm>

@@ -6,6 +6,7 @@ import { PageHeader, Section, Empty, Table, td, inputBase, btnGhost, btnPrimary,
 import { ActionForm, Submit } from "@/components/action-form";
 import { markAttendance, markRestPresent } from "../actions";
 import { AutoSubmit } from "@/components/auto-submit";
+import { loose } from "@/lib/loose";
 
 export const metadata = { title: "Attendance register" };
 
@@ -15,21 +16,27 @@ export default async function Register({ searchParams }: { searchParams: Promise
   const asked = (await searchParams).day;
   const day = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
 
-  const [people, marks, leave, holiday] = await Promise.all([
+  const [people, marks, leave, plans] = await Promise.all([
     db.from("employee").select("id, code, full_name").eq("org_id", org.id).neq("status", "left").order("full_name"),
     db.from("attendance").select("employee_id, status, check_in, check_out, source, late_minutes").eq("org_id", org.id).eq("day", day),
     db.from("leave_request").select("employee_id").eq("org_id", org.id).eq("status", "approved").lte("from_date", day).gte("to_date", day),
-    db.from("holiday").select("name").eq("org_id", org.id).eq("day", day).order("id").limit(1).maybeSingle(),
+    // Each person's plan for the day (work, holiday or week-off by their own shift and calendar).
+    loose(db).rpc("register_day_plan", { p_org: org.id, p_day: day }),
   ]);
+  const planOf = new Map(((plans.data ?? []) as { employee_id: number; plan: string; holiday_name: string | null }[]).map((p) => [p.employee_id, p]));
+  const expected = (id: number) => (planOf.get(id)?.plan ?? "work") === "work";
+  const holidayName = ((plans.data ?? []) as { holiday_name: string | null }[]).find((p) => p.holiday_name)?.holiday_name ?? null;
   const mark = new Map((marks.data ?? []).map((m) => [m.employee_id, m]));
   const onLeave = new Set((leave.data ?? []).map((l) => l.employee_id));
   const list = people.data ?? [];
   const present = (marks.data ?? []).filter((m) => m.status === "present" || m.status === "half_day").length;
-  const notMarked = list.filter((p) => !mark.has(p.id) && !onLeave.has(p.id)).length;
+  // Only people expected at work count as not marked; a week-off or holiday is not a gap.
+  const notMarked = list.filter((p) => expected(p.id) && !mark.has(p.id) && !onLeave.has(p.id)).length;
+  const nobodyExpected = list.length > 0 && !list.some((p) => expected(p.id));
 
   return (
     <div>
-      <PageHeader title="Attendance register" sub={holiday.data ? `${fmtShort(day)}, holiday: ${holiday.data.name}` : fmtShort(day)}>
+      <PageHeader title="Attendance register" sub={holidayName ? `${fmtShort(day)}, holiday: ${holidayName}` : fmtShort(day)}>
         <Link href="/register/month" className={btnGhost}>Monthly summary</Link>
         <Link href={`/register?day=${addDays(day, -1)}`} className={btnGhost}>Previous day</Link>
         {day < today && <Link href={`/register?day=${addDays(day, 1)}`} className={btnGhost}>Next day</Link>}
@@ -48,6 +55,12 @@ export default async function Register({ searchParams }: { searchParams: Promise
         <Kpi label="Not marked" value={notMarked} />
       </div>
 
+      {nobodyExpected && (
+        <p className="mb-4 rounded-[10px] border border-cx-line bg-cx-card px-5 py-3 text-[13.5px] text-cx-text-2">
+          {holidayName ? `Holiday: ${holidayName}. Nobody is expected at work.` : "Week-off: nobody expected today."} Mark anyone who came in below.
+        </p>
+      )}
+
       {isAdmin && notMarked > 0 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-cx-line bg-cx-card px-5 py-3">
           <p className="text-[13.5px] text-cx-text-2">
@@ -65,7 +78,9 @@ export default async function Register({ searchParams }: { searchParams: Promise
           <Table head={[{ label: "Employee" }, { label: "Status" }, { label: "In" }, { label: "Out" }, ...(isAdmin ? [{ label: "Mark" }] : [])]}>
             {list.map((p) => {
               const m = mark.get(p.id);
-              const status = m ? ATTENDANCE_LABEL[m.status] ?? m.status : onLeave.has(p.id) ? "On approved leave" : "Not marked";
+              const pl = planOf.get(p.id);
+              const status = m ? ATTENDANCE_LABEL[m.status] ?? m.status : onLeave.has(p.id) ? "On approved leave"
+                : pl?.plan === "holiday" ? "Holiday" : pl?.plan === "week_off" ? "Week-off" : "Not marked";
               return (
                 <tr key={p.id}>
                   <td className={td}><span className="font-medium text-cx-text">{p.full_name}</span> <span className="text-cx-faint">{p.code}</span></td>
@@ -78,7 +93,8 @@ export default async function Register({ searchParams }: { searchParams: Promise
                         <input type="hidden" name="employee_id" value={p.id} />
                         <input type="hidden" name="day" value={day} />
                         <label htmlFor={`s-${p.id}`} className="sr-only">Status for {p.full_name}</label>
-                        <select id={`s-${p.id}`} name="status" defaultValue={m?.status ?? (onLeave.has(p.id) ? "on_leave" : "present")} className={`${inputBase} w-auto py-1`}>
+                        <select id={`s-${p.id}`} name="status" defaultValue={m?.status ?? ""} className={`${inputBase} w-auto py-1`}>
+                          {!m && <option value="" disabled>Choose</option>}
                           {Object.entries(ATTENDANCE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                           {m && <option value="clear">Clear</option>}
                         </select>

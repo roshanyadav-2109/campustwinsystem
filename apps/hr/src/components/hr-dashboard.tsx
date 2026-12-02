@@ -12,7 +12,7 @@ type D = {
 
 // People numbers for HR roles (and the owner, with fewer), from one database call. Counts only: no
 // salary figures. Shown on Home; renders nothing for everyone else.
-export async function HrDashboard() {
+export async function HrDashboard({ checkedIn }: { checkedIn?: number }) {
   const ctx = await getCtx();
   if (!ctx.roles.some((r) => ["owner", "hr_head", "hr_exec"].includes(r))) return null;
   const { data } = await loose(ctx.db).rpc("home_dashboard", { p_org: ctx.org.id });
@@ -28,6 +28,7 @@ export async function HrDashboard() {
         <Kpi label="Joined, last 30 days" value={d.joined_30} />
         <Kpi label="Left, last 30 days" value={d.left_30} />
         <Kpi label="On leave today" value={d.on_leave_today} href={staffList || ctx.employeeId ? "/leave/team" : undefined} />
+        {checkedIn !== undefined && <Kpi label="Checked in today" value={checkedIn} href="/register" />}
         {hr && <Kpi label="Waiting for approval" value={d.pending_approvals ?? 0} sub="leave, fixes, comp-off" href={staffList || ctx.canDecide ? "/approvals" : undefined} />}
         {hr && <Kpi label="Probation ending" value={d.probation_30 ?? 0} sub="within 30 days or overdue" />}
         {hr && <Kpi label="Documents expiring" value={d.docs_30 ?? 0} sub={d.docs_expired ? `${d.docs_expired} already expired` : "within 30 days"} href="/documents/expiring" />}

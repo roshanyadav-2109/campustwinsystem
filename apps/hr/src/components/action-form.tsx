@@ -82,7 +82,7 @@ export function Toaster() {
     return () => { window.removeEventListener(TOAST_EVENT, on); clearTimeout(timer); };
   }, []);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] lg:bottom-5 flex justify-center px-4">
       {msg && (
         <p key={msg.n} role="status" className="rounded-md bg-cx-text px-4 py-2 text-[13.5px] font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
           {msg.text}

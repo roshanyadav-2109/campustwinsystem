@@ -184,3 +184,42 @@ export async function saveIds(_: ActionResult, f: FormData): Promise<ActionResul
   return call("payroll_save_ids", { p_employee: intOrNull(str(f, "employee")), p_data: {
     uan: str(f, "uan"), esi_ip: str(f, "esi_ip"), pf_applicable: yes("pf"), esi_applicable: yes("esi"), pt_applicable: yes("pt"), gratuity_applicable: yes("gratuity") } }, "Saved.");
 }
+
+// The Statutory details grid's one Save: only rows that changed are sent ("ids:<id>" for UAN, ESI
+// number and schemes; "opt:<id>" for pay options). Each row is checked by the same database rules
+// as a single save; rows that fail are named and keep what was typed.
+export async function savePeopleMany(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db } = await getCtx();
+  const keys = str(f, "changed").split(",").map((k) => /^(ids|opt):(\d{1,18})$/.exec(k)).filter((m): m is RegExpExecArray => !!m);
+  if (!keys.length) return { error: "Nothing has changed." };
+  const name = (id: string) => str(f, `n.${id}`) || "Employee";
+  const v = (k: string, id: string) => str(f, `${k}.${id}`);
+  const on = (k: string, id: string) => f.get(`${k}.${id}`) === "on";
+  const rows = new Map<string, { employee: string; ids?: Record<string, unknown>; opt?: Record<string, unknown> }>();
+  const bad: string[] = [];
+  for (const [, group, id] of keys) {
+    const row = rows.get(id) ?? { employee: id };
+    if (group === "ids") {
+      row.ids = { uan: v("uan", id), esi_ip: v("esi_ip", id), pf_applicable: on("pf", id), esi_applicable: on("esi", id), pt_applicable: on("pt", id), gratuity_applicable: on("gratuity", id) };
+    } else {
+      const fx = v("fx", id);
+      if (fx !== "" && numOrNull(fx) === null) { bad.push(`${name(id)}: the fixed rate must be a number`); continue; }
+      row.opt = { currency: v("currency", id).toUpperCase() || "INR", frequency: v("frequency", id), fx, esi_disability: on("esi_disability", id) };
+    }
+    rows.set(id, row);
+  }
+  let done = 0;
+  const list = [...rows.values()].filter((r) => r.ids || r.opt);
+  if (list.length) {
+    if (list.length > 300) return { error: "Save up to 300 people at a time." };
+    const { data, error } = await loose(db).rpc("payroll_save_many", { p_rows: list });
+    if (error) return fail(error);
+    const r = data as { done: number; failed: { employee: number | null; error: string }[] };
+    done = r.done;
+    for (const x of r.failed) bad.push(`${x.employee ? name(String(x.employee)) : "A row"}: ${fr(x.error)}`);
+  }
+  if (done) revalidatePath("/", "layout");
+  const ok = done ? `Saved ${done} ${done === 1 ? "person" : "people"}.` : undefined;
+  if (!bad.length) return { ok };
+  return { ok, error: `Not saved, fix and save again: ${bad.slice(0, 5).join("; ")}${bad.length > 5 ? `; and ${bad.length - 5} more` : ""}.` };
+}

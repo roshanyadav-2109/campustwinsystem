@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ProductSwitcher } from "@/components/product-switcher";
 import type { Ctx } from "@/lib/context";
 import { NavLink } from "@/components/nav-link";
+import { MobileNav } from "@/components/mobile-nav";
 import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
@@ -74,11 +75,11 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
             <nav className="space-y-0.5">{nav}</nav>
           </aside>
         </div>
-        <nav className="sticky top-12 z-20 flex gap-1 overflow-x-auto border-b border-cx-line bg-cx-side px-2 py-1.5 lg:hidden">{nav}</nav>
+        <MobileNav entries={NAV.filter((n) => n.show(ctx)).map(({ href, icon, label, exact }) => ({ href, icon, label, exact }))} />
         <div className="flex min-w-0 flex-col">
           <Banner ctx={ctx} />
           <main className="mx-auto w-full max-w-[1280px] min-w-0 flex-1 px-4 pb-12 pt-5 sm:px-6">{children}</main>
-          <footer className="px-4 pb-5 text-center text-[12px] text-cx-faint sm:px-6">Powered by Eternity</footer>
+          <footer className="px-4 pb-20 text-center text-[12px] text-cx-faint sm:px-6 lg:pb-5">Powered by Eternity</footer>
         </div>
       </div>
       <Toaster />
