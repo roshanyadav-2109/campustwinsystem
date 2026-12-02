@@ -12,7 +12,7 @@ const TOAST_EVENT = "eternity:toast";
 // there to fix). Success shows as a toast from the page frame, because the form
 // itself often disappears once the page refreshes (an approved request leaves
 // the queue, a check-in button becomes check-out).
-export function ActionForm({ action, children, className, reset }: { action: Action; children: React.ReactNode; className?: string; reset?: boolean }) {
+export function ActionForm({ action, children, className, reset, id }: { action: Action; children: React.ReactNode; className?: string; reset?: boolean; id?: string }) {
   const ref = useRef<HTMLFormElement>(null);
   const kept = useRef<FormData | null>(null);
   const [state, run] = useActionState(async (prev: ActionResult, form: FormData) => {
@@ -38,7 +38,7 @@ export function ActionForm({ action, children, className, reset }: { action: Act
     }
   }, [state]);
   return (
-    <form ref={ref} action={run} className={className}>
+    <form ref={ref} id={id} action={run} className={className}>
       {children}
       {state?.error && <p role="alert" className="mt-2 text-[13px] text-cx-bad">{state.error}</p>}
     </form>
@@ -69,7 +69,7 @@ export function Toaster() {
     return () => { window.removeEventListener(TOAST_EVENT, on); clearTimeout(timer); };
   }, []);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 sm:bottom-5 flex justify-center px-4">
       {msg && (
         <p key={msg.n} role="status" className="rounded-md bg-cx-text px-4 py-2 text-[13.5px] font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
           {msg.text}

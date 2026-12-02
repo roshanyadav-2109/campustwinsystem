@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { requireSetUp } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { PageHeader, btnDanger, inputCls } from "@/components/ui";
+import Link from "next/link";
+import { PageHeader, btnDanger, btnPrimary, inputCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { DonationDoc } from "@/components/receipt-doc";
 import type { DonationReceipt } from "@/lib/receipt";
@@ -21,6 +22,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
   return (
     <div>
       <PageHeader title={r.receipt_number ? `Receipt ${r.receipt_number}` : "Donation"}>
+        {ctx.isFinance && <Link href="/office/donations" className={`${btnPrimary} print:hidden`}>Record another</Link>}
         {ctx.isFinance && r.status !== "cancelled" && (
           <ActionForm action={cancelDonationAction} className="flex items-center gap-2">
             <input type="hidden" name="id" value={r.id} />

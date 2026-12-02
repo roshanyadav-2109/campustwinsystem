@@ -15,12 +15,14 @@ export const metadata = { title: "Manage events" };
 
 const MEET_MSG: Record<string, string> = { connected: "Calendar connected.", failed: "The calendar could not be connected.", norefresh: "The provider did not give lasting access. Connect again and allow offline access.", denied: "Only an office admin can connect a calendar.", off: "Video links through this calendar are not switched on for Eternity Alumni yet." };
 
-export default async function OfficeEvents({ searchParams }: { searchParams: Promise<{ meet?: string }> }) {
+export default async function OfficeEvents({ searchParams }: { searchParams: Promise<{ meet?: string; copy?: string }> }) {
   const c = await requireSetUp();
   if (!c.isOffice) redirect("/home");
   const { db, org } = c;
   const L = loose(db);
-  const meet = (await searchParams).meet;
+  const sp = await searchParams;
+  const meet = sp.meet;
+  const copyId = /^\d+$/.test(sp.copy ?? "") ? Number(sp.copy) : null;
   const admin = c.isOfficeAdmin || c.isOwner;
   const [up, past, ch, conn, set, gw] = await Promise.all([
     L.rpc("event_overview", { p_org: org.id, p_when: "upcoming", p_limit: 200 }), L.rpc("event_overview", { p_org: org.id, p_when: "past", p_limit: 50 }),
@@ -29,6 +31,8 @@ export default async function OfficeEvents({ searchParams }: { searchParams: Pro
     L.from("community_setting").select("paid_tickets, guest_registration, jobs_auto_approve, mentoring_on").eq("org_id", org.id).maybeSingle(),
     gatewayStatus(org.id),
   ]);
+  // "Copy": the new-event form starts from an earlier event; only the dates are left to choose.
+  const { data: src } = copyId ? await L.from("event").select("title, kind, description, venue, capacity, max_guests, waitlist, visibility, chapter_id, batch_year").eq("org_id", org.id).eq("id", copyId).maybeSingle() : { data: null };
   const connected = new Set(((conn.data ?? []) as { provider: string }[]).map((x) => x.provider));
   type Row = { id: number; title: string; kind: string; starts_at: string; status: string; chapter_name: string | null; capacity: number | null; seats_taken: number; visibility: string };
   const list = [...((up.data ?? []) as Row[]), ...((past.data ?? []) as Row[])];
@@ -45,7 +49,7 @@ export default async function OfficeEvents({ searchParams }: { searchParams: Pro
           <Table head={[{ label: "Event" }, { label: "When" }, { label: "Seats" }, { label: "Status" }]}>
             {list.map((e) => (
               <tr key={e.id}>
-                <td className={td}><Link href={`/office/events/${e.id}`} className={linkCls}>{e.title}</Link><div className="text-[12.5px] text-cx-muted">{KIND_LABEL[e.kind] ?? e.kind}{e.chapter_name ? ` · ${e.chapter_name}` : ""}{e.visibility === "public" ? " · public page" : ""}</div></td>
+                <td className={td}><Link href={`/office/events/${e.id}`} className={linkCls}>{e.title}</Link>{canCreate && <Link href={`/office/events?copy=${e.id}#new-event`} className="ml-2 text-[12.5px] text-cx-muted hover:text-cx-link hover:underline">Copy</Link>}<div className="text-[12.5px] text-cx-muted">{KIND_LABEL[e.kind] ?? e.kind}{e.chapter_name ? ` · ${e.chapter_name}` : ""}{e.visibility === "public" ? " · public page" : ""}</div></td>
                 <td className={td}>{fmtWhen(e.starts_at)}</td>
                 <td className={td}>{e.seats_taken}{e.capacity ? ` of ${e.capacity}` : ""}</td>
                 <td className={td}>{e.status === "published" ? <Status tone="ok">Published</Status> : e.status === "draft" ? <Status tone="off">Draft</Status> : <Status tone="bad">Cancelled</Status>}</td>
@@ -55,9 +59,9 @@ export default async function OfficeEvents({ searchParams }: { searchParams: Pro
         ) : <Empty>No events yet.</Empty>}
       </Section>
       {canCreate && (
-        <Section title="New event">
-          <EventForm action={createEvent} chapters={(ch.data ?? []) as { id: number; name: string }[]} meetOn={{ google: connected.has("google"), teams: connected.has("microsoft") }} submit="Create event" />
-        </Section>
+        <div id="new-event" className="scroll-mt-16"><Section title={src ? `New event, copied from ${src.title}` : "New event"} desc={src ? "Check the details and choose the new dates." : undefined}>
+          <EventForm key={copyId ?? "new"} v={src ? { ...src, status: "published" } : undefined} action={createEvent} chapters={(ch.data ?? []) as { id: number; name: string }[]} meetOn={{ google: connected.has("google"), teams: connected.has("microsoft") }} submit="Create event" />
+        </Section></div>
       )}
       {admin && (
         <Section title="Online meetings" desc="Connect the institution's own Google or Microsoft account to make Meet or Teams links for online events. Or paste any link (Zoom, Webex) on the event itself.">

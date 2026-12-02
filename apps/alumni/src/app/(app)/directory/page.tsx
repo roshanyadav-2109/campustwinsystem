@@ -61,18 +61,18 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   return (
     <div>
       <PageHeader title="Directory" sub={`${total} alumni${filtered ? " match" : ""}`}><Link href="/directory?view=map" className={btnGhost}>Map</Link></PageHeader>
-      <form className="mb-3 flex flex-wrap items-center gap-2">
+      <form className="mb-3 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <label htmlFor="q" className="sr-only">Name, company or course</label>
-        <input id="q" name="q" defaultValue={f.q} placeholder="Name, company or course" className={`${inputBase} w-60`} />
+        <input id="q" name="q" defaultValue={f.q} placeholder="Name, company or course" type="search" enterKeyHint="search" className={`${inputBase} col-span-2 w-full sm:w-60`} />
         <label htmlFor="batch" className="sr-only">Batch</label>
-        <input id="batch" name="batch" defaultValue={batch ?? ""} placeholder="Batch, e.g. 2016" inputMode="numeric" className={`${inputBase} w-32`} />
+        <input id="batch" name="batch" defaultValue={batch ?? ""} placeholder="Batch, e.g. 2016" inputMode="numeric" className={`${inputBase} w-full sm:w-32`} />
         <label htmlFor="city" className="sr-only">City</label>
-        <input id="city" name="city" defaultValue={f.city} placeholder="City" className={`${inputBase} w-32`} />
+        <input id="city" name="city" defaultValue={f.city} placeholder="City" className={`${inputBase} w-full sm:w-32`} />
         <label htmlFor="company" className="sr-only">Company</label>
-        <input id="company" name="company" defaultValue={f.company} placeholder="Company" className={`${inputBase} w-36`} />
+        <input id="company" name="company" defaultValue={f.company} placeholder="Company" className={`${inputBase} w-full sm:w-36`} />
         <label htmlFor="skill" className="sr-only">Skill</label>
-        <input id="skill" name="skill" defaultValue={f.skill} placeholder="Skill" className={`${inputBase} w-32`} />
-        <button className={btnGhost}>Search</button>
+        <input id="skill" name="skill" defaultValue={f.skill} placeholder="Skill" className={`${inputBase} w-full sm:w-32`} />
+        <button className={`${btnGhost} w-full sm:w-auto`}>Search</button>
         {filtered && <Link href="/directory" className="text-[13px] text-cx-muted hover:underline">Clear</Link>}
       </form>
       {chips.some((c) => fc[c.dim]?.length) && (

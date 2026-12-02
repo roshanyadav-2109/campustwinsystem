@@ -46,6 +46,7 @@ export async function saveNote(_: ActionResult, f: FormData): Promise<ActionResu
 // office
 export async function createPair(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { org } = await getCtx();
+  if (!num(f, "mentor_id") || !num(f, "mentee_id")) return { error: "Type a name and pick both people from the list." };
   return run("mentor_pair_create", { p_org: org.id, p_mentor: num(f, "mentor_id"), p_mentee: num(f, "mentee_id"), p_goals: str(f, "goals") || null }, "The two are paired.");
 }
 export async function saveProgram(_: ActionResult, f: FormData): Promise<ActionResult> {

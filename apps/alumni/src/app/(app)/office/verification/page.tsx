@@ -5,7 +5,8 @@ import { fmtDate } from "@/lib/format";
 import { sweepSoon } from "@/lib/r2-queue";
 import { PageHeader, Section, Empty, inputBase, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { declineClaim, mergeMembers, reviewProof, verifyMember } from "./actions";
+import { BulkBar } from "@/components/bulk-bar";
+import { declineClaim, mergeMembers, reviewProof, verifyMember, verifyMany } from "./actions";
 
 export const metadata = { title: "Verification" };
 
@@ -18,12 +19,14 @@ const reason = <input name="reason" maxLength={300} placeholder="Reason" aria-la
 
 // Everything waiting on the alumni office: requests to join, claims (the code is read out to the alumnus), documents, and duplicate records.
 // A batch admin sees only the batches they manage (the database decides).
-export default async function Verification() {
+export default async function Verification({ searchParams }: { searchParams: Promise<{ batch?: string }> }) {
   const { db, org, isOfficeAdmin } = await requireStaff();
+  const sp = await searchParams;
+  const batch = /^\d{4}$/.test(sp.batch ?? "") ? Number(sp.batch) : null;
   const l = loose(db);
   if (isOfficeAdmin) await sweepSoon(db, org.id);
   const [pend, claims, proofs, dups] = await Promise.all([
-    l.from("member").select("id, full_name, email, batch_year, programme, roll_number, created_at").eq("org_id", org.id).eq("status", "pending").is("merged_into", null).order("created_at").limit(100),
+    l.from("member").select("id, full_name, email, batch_year, programme, roll_number, created_at").eq("org_id", org.id).eq("status", "pending").is("merged_into", null).order("created_at").limit(300),
     l.from("claim").select("id, member_id, proposed_email, code, attempts, expires_at").eq("org_id", org.id).eq("status", "pending").gt("expires_at", new Date().toISOString()).order("id").limit(50),
     l.from("proof").select("id, member_id, kind, created_at").eq("org_id", org.id).eq("status", "pending").order("created_at").limit(50),
     isOfficeAdmin ? l.rpc("duplicate_candidates", { p_org: org.id }) : Promise.resolve({ data: [] }),
@@ -32,27 +35,48 @@ export default async function Verification() {
   const { data: names } = ids.length ? await l.from("member").select("id, full_name, batch_year").in("id", ids) : { data: [] };
   const nm = new Map<number, string>((names ?? []).map((m: { id: number; full_name: string; batch_year: number | null }) => [m.id, `${m.full_name}${m.batch_year ? `, batch ${m.batch_year}` : ""}`]));
 
+  // Batches waiting, so a whole batch can be checked against the register and verified in one go.
+  const allPend = (pend.data ?? []) as Pending[];
+  const byBatch = new Map<number, number>();
+  for (const m of allPend) if (m.batch_year) byBatch.set(m.batch_year, (byBatch.get(m.batch_year) ?? 0) + 1);
+  const shown = batch ? allPend.filter((m) => m.batch_year === batch) : allPend;
+
   return (
     <div>
       <PageHeader title="Verification" sub="Check each request against your records"><Link href="/office/alumni" className={linkCls}>Alumni records</Link></PageHeader>
       <div className="space-y-4">
-        <Section title={`Requests to join (${pend.data?.length ?? 0})`} flush>
-          {(pend.data as Pending[] | null)?.length ? (
+        <Section title={`Requests to join (${allPend.length})`} desc="Tick several and verify them together, or decide one at a time." flush>
+          {byBatch.size > 1 && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-cx-line px-5 py-2.5 text-[13px]">
+              <span className="text-cx-faint">Batch</span>
+              <Link href="/office/verification" className={batch ? "text-cx-link hover:underline" : "font-semibold text-cx-text"}>All {allPend.length}</Link>
+              {[...byBatch.entries()].sort((a, b) => b[0] - a[0]).map(([y, n]) => (
+                <Link key={y} href={`/office/verification?batch=${y}`} className={batch === y ? "font-semibold text-cx-text" : "text-cx-link hover:underline"}>{y} <span className="text-cx-faint">{n}</span></Link>
+              ))}
+            </div>
+          )}
+          {shown.length ? (
+            <>
+            <BulkBar formId="bulk-verify" action={verifyMany} verb="Verify" pending="Verifying" />
             <ul className="divide-y divide-cx-line">
-              {(pend.data as Pending[]).map((m) => (
+              {shown.map((m) => (
                 <li key={m.id} className="grid gap-2 px-5 py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-                  <div className="min-w-0 text-[14px]">
-                    <Link href={`/office/alumni/${m.id}`} className={linkCls}>{m.full_name}</Link>
-                    <span className="text-cx-muted">, batch {m.batch_year ?? "?"}{m.programme ? `, ${m.programme}` : ""}{m.roll_number ? `, roll ${m.roll_number}` : ""}</span>
-                    <div className="text-[12.5px] text-cx-muted">asked {fmtDate(m.created_at)}</div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex min-w-0 items-start gap-3 text-[14px]">
+                    <input type="checkbox" name="ids" value={m.id} form="bulk-verify" aria-label={`Select ${m.full_name}`} className="mt-0.5 h-5 w-5 shrink-0 accent-cx-text sm:h-4 sm:w-4" />
+                    <span className="min-w-0">
+                      <Link href={`/office/alumni/${m.id}`} className={linkCls}>{m.full_name}</Link>
+                      <span className="text-cx-muted">, batch {m.batch_year ?? "?"}{m.programme ? `, ${m.programme}` : ""}{m.roll_number ? `, roll ${m.roll_number}` : ""}</span>
+                      <span className="block text-[12.5px] text-cx-muted">asked {fmtDate(m.created_at)}</span>
+                    </span>
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2 pl-8 md:pl-0">
                     <ActionForm action={verifyMember}><input type="hidden" name="id" value={m.id} /><input type="hidden" name="decision" value="verified" /><Submit className={btnPrimary} pending="Verifying">Verify</Submit></ActionForm>
                     <ActionForm action={verifyMember} className="flex gap-2"><input type="hidden" name="id" value={m.id} /><input type="hidden" name="decision" value="rejected" />{reason}<Submit className={btnGhost} pending="Declining">Decline</Submit></ActionForm>
                   </div>
                 </li>
               ))}
             </ul>
+            </>
           ) : <Empty>Nobody is waiting.</Empty>}
         </Section>
 

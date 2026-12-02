@@ -7,6 +7,7 @@ import { REG_LABEL, TICKET_PRESETS, toLocalInput } from "@/lib/events";
 import { PageHeader, Section, Empty, Status, Table, td, btnPrimary, btnGhost, btnDanger, btnQuiet, inputCls, labelCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { EventForm } from "@/components/event-form";
+import { PersonPick } from "@/components/person-pick";
 import { updateEvent, cancelEvent, makeMeeting, saveTicketType, deleteTicketType, addCommittee, removeCommittee, photoAction } from "../../../events/actions";
 
 export const metadata = { title: "Manage event" };
@@ -111,7 +112,7 @@ export default async function ManageEvent({ params }: { params: Promise<{ id: st
           </Table>
         ) : <Empty>No registrations yet.</Empty>}
       </Section>
-      <Section title="Committee" desc="Reunion organisers shown on the event page. Use the alumnus number from Alumni records.">
+      <Section title="Committee" desc="Reunion organisers shown on the event page. Type a name and pick the alumnus.">
         <ul className="mb-3 space-y-1 text-[14px]">
           {((crew.data ?? []) as { member_id: number; full_name: string; role: string }[]).map((m) => (
             <li key={m.member_id} className="flex items-center justify-between gap-3"><span>{m.full_name} <span className="text-cx-muted">{m.role}</span></span>
@@ -120,7 +121,7 @@ export default async function ManageEvent({ params }: { params: Promise<{ id: st
         </ul>
         <ActionForm action={addCommittee} reset className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="event_id" value={id} />
-          <div><label className={labelCls} htmlFor="cm">Alumnus number</label><input id="cm" name="member_id" inputMode="numeric" required className={`${inputCls} w-36`} /></div>
+          <div className="w-full sm:w-64"><label className={labelCls} htmlFor="cm">Alumnus</label><PersonPick id="cm" name="member_id" required /></div>
           <div><label className={labelCls} htmlFor="cr">Role</label><input id="cr" name="role" placeholder="Convenor" maxLength={60} className={`${inputCls} w-44`} /></div>
           <Submit className={btnGhost} pending="Adding">Add</Submit>
         </ActionForm>

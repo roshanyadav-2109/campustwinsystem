@@ -88,7 +88,8 @@ export default async function EventPage({ params, searchParams }: { params: Prom
             </Section>
           )}
         </div>
-        <div className="space-y-4">
+        {/* On a phone this panel comes first: registering is why people open the page. */}
+        <div className="order-first space-y-4 xl:order-none">
           {mine ? (
             <Section title="Your registration">
               <p className="mb-2"><Status tone={mine.status === "confirmed" ? "ok" : "warn"}>{REG_LABEL[mine.status] ?? mine.status}</Status>{mine.guests > 0 && <span className="ml-2 text-[13px] text-cx-muted">with {mine.guests} guest{mine.guests > 1 ? "s" : ""}</span>}</p>
@@ -121,8 +122,8 @@ export default async function EventPage({ params, searchParams }: { params: Prom
                       {tickets.map((t, i) => {
                         const off = Number(t.price) > 0 && !paidOk;
                         return (
-                          <label key={t.id} className={`flex items-center justify-between gap-3 rounded-md border border-cx-line px-3 py-2 text-[13.5px] ${off ? "opacity-50" : ""}`}>
-                            <span className="flex items-center gap-2"><input type="radio" name="ticket_id" value={t.id} defaultChecked={i === 0 && !off} disabled={off} required /> {t.name}</span>
+                          <label key={t.id} className={`flex min-h-11 items-center justify-between gap-3 rounded-md border border-cx-line px-3 py-2 text-[14px] sm:min-h-0 sm:text-[13.5px] ${off ? "opacity-50" : ""}`}>
+                            <span className="flex items-center gap-2"><input type="radio" name="ticket_id" value={t.id} defaultChecked={i === 0 && !off} disabled={off} required className="h-5 w-5 accent-cx-text sm:h-4 sm:w-4" /> {t.name}</span>
                             <span className="text-cx-text-2">{Number(t.price) > 0 ? inr(t.price) : "Free"}</span>
                           </label>
                         );
@@ -132,7 +133,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
                   </div>
                 )}
                 {e.max_guests > 0 && <div><label className={labelCls} htmlFor="guests">Guests you are bringing (up to {e.max_guests})</label><input id="guests" name="guests" type="number" min={0} max={e.max_guests} defaultValue={0} className={inputCls} /></div>}
-                <Submit className={btnPrimary} pending="Registering">{left === 0 && e.waitlist ? "Join the waiting list" : "Register"}</Submit>
+                <Submit className={`${btnPrimary} w-full sm:w-auto`} pending="Registering">{left === 0 && e.waitlist ? "Join the waiting list" : "Register"}</Submit>
                 {left === 0 && !e.waitlist && <p className="text-[13px] text-cx-bad">This event is full.</p>}
               </ActionForm>
             </Section>

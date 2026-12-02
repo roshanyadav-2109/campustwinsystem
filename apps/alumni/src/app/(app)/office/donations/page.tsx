@@ -5,6 +5,7 @@ import { todayIST, fmtDate, inr, MODE_LABEL } from "@/lib/format";
 import { currentFy, fyLabel } from "@/lib/giving";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, linkCls, Kpi, kpiStrip } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { PersonPick } from "@/components/person-pick";
 import { recordDonationAction } from "../../giving/actions";
 
 export const metadata = { title: "Donations" };
@@ -71,6 +72,13 @@ export default async function Donations({ searchParams }: { searchParams: Promis
         {isFinance ? (
           <Section title="Record a donation" desc="Cheque, cash, bank transfer or UPI received by the office.">
             {!(campaigns ?? []).length ? <p className="text-[14px] text-cx-text-2">Add a campaign first, under <Link href="/office/campaigns" className={linkCls}>Campaigns</Link>.</p> : (
+              <>
+              <div className="mb-3">
+                <label htmlFor="donor_pick" className={labelCls}>{member.data ? "Donor is the alumnus" : "Donor is an alumnus? Find them (optional)"}</label>
+                {member.data ? (
+                  <p className="text-[14px] text-cx-text">{(member.data as { full_name: string }).full_name} <Link href={`/office/donations?fy=${fy}`} className="ml-2 text-[13px] text-cx-link hover:underline">Someone else</Link></p>
+                ) : <PersonPick id="donor_pick" go={`/office/donations?fy=${fy}&member={id}`} placeholder="Type a name to fill the donor's details" />}
+              </div>
               <ActionForm action={recordDonationAction} reset className="space-y-3">
                 {member.data && <input type="hidden" name="member_id" value={(member.data as { id: number }).id} />}
                 <div>
@@ -99,6 +107,7 @@ export default async function Donations({ searchParams }: { searchParams: Promis
                 <Submit className={btnPrimary} pending="Recording">Record donation</Submit>
                 <p className="text-[12px] leading-5 text-cx-faint">The database issues the 80G receipt number only when the law allows: the campaign is 80G-eligible, the receipt issuer&apos;s 80G details are confirmed by the owner and valid, the donor is Indian or an NRI with a PAN, and it is not cash above ₹2,000. Foreign donors are refused unless the issuer has an FCRA registration.</p>
               </ActionForm>
+              </>
             )}
           </Section>
         ) : (

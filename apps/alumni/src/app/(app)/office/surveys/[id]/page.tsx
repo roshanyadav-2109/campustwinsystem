@@ -3,7 +3,7 @@ import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, Kpi, kpiStrip, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { saveSurvey, saveQuestion, deleteQuestion, setSurveyOpen } from "../../../engage-actions";
+import { saveSurvey, saveQuestion, deleteQuestion, setSurveyOpen, copySurvey } from "../../../engage-actions";
 
 export const metadata = { title: "Survey" };
 
@@ -38,6 +38,7 @@ export default async function OfficeSurvey({ params }: { params: Promise<{ id: s
       <PageHeader title={sv?.title ?? "New survey"} sub={sv ? <Status tone={sv.status === "open" ? "ok" : sv.status === "draft" ? "warn" : "off"}>{sv.status}</Status> : undefined}>
         {sv && canEdit && sv.status !== "open" && <ActionForm action={setSurveyOpen}><input type="hidden" name="id" value={sv.id} /><input type="hidden" name="do" value="open" /><Submit className={btnPrimary}>{sv.status === "closed" ? "Open again" : "Open to alumni"}</Submit></ActionForm>}
         {sv && canEdit && sv.status === "open" && <ActionForm action={setSurveyOpen}><input type="hidden" name="id" value={sv.id} /><input type="hidden" name="do" value="close" /><Submit className={btnGhost}>Close</Submit></ActionForm>}
+        {sv && canEdit && <ActionForm action={copySurvey}><input type="hidden" name="id" value={sv.id} /><Submit className={btnGhost} pending="Copying">Copy as new survey</Submit></ActionForm>}
         {sv && res && res.responses > 0 && !res.suppressed && canEdit && <a href={`/api/report-export?kind=survey&id=${sv.id}`} className={btnGhost}>Download CSV</a>}
       </PageHeader>
       {canEdit && (

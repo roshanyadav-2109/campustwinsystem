@@ -87,6 +87,11 @@ export async function surveyFromTemplate(_: ActionResult, f: FormData): Promise<
   const { data, error } = await loose(db).rpc("survey_from_template", { p_org: org.id, p_template: str(f, "template") });
   return error ? { error: friendly(error.message) } : done("Template added as a draft. Check the wording, then open it.", `/office/surveys/${data}`);
 }
+export async function copySurvey(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db, org } = await getCtx();
+  const { data, error } = await loose(db).rpc("survey_copy", { p_org: org.id, p_id: num(f, "id") });
+  return error ? { error: friendly(error.message) } : done("Copied as a draft with all its questions. Set the dates, then open it.", `/office/surveys/${data}`);
+}
 export async function saveQuestion(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { org } = await getCtx();
   const type = str(f, "type");

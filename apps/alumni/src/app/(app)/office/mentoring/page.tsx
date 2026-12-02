@@ -6,6 +6,7 @@ import { fmtDate, fmtWhen } from "@/lib/format";
 import { PAIR_LABEL } from "@/lib/mentor-match";
 import { PageHeader, Section, Table, td, Status, Empty, Kpi, kpiStrip, btnPrimary, btnGhost, btnQuiet, inputCls, labelCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { PersonPick } from "@/components/person-pick";
 import { createPair, saveProgram, closeProgram } from "../../mentoring/actions";
 
 export const metadata = { title: "Manage mentoring" };
@@ -44,10 +45,10 @@ export default async function OfficeMentoring({ searchParams }: { searchParams: 
         ) : <Empty>No pairs yet.</Empty>}
       </Section>
       {admin && (
-        <Section title="Pair two people" desc="Use the alumnus numbers from Alumni records. The mentor must be a verified alumnus.">
+        <Section title="Pair two people" desc="Type a name and pick each person. The mentor must be a verified alumnus.">
           <ActionForm action={createPair} reset className="grid gap-3 sm:grid-cols-4">
-            <div><label className={labelCls} htmlFor="mentor_id">Mentor number</label><input id="mentor_id" name="mentor_id" inputMode="numeric" required className={inputCls} /></div>
-            <div><label className={labelCls} htmlFor="mentee_id">Mentee number</label><input id="mentee_id" name="mentee_id" inputMode="numeric" required className={inputCls} /></div>
+            <div><label className={labelCls} htmlFor="mentor_id">Mentor</label><PersonPick id="mentor_id" name="mentor_id" required /></div>
+            <div><label className={labelCls} htmlFor="mentee_id">Mentee</label><PersonPick id="mentee_id" name="mentee_id" required /></div>
             <div className="sm:col-span-2"><label className={labelCls} htmlFor="goals">Goals (optional)</label><input id="goals" name="goals" maxLength={1000} className={inputCls} /></div>
             <div><Submit className={btnPrimary} pending="Pairing">Pair</Submit></div>
           </ActionForm>

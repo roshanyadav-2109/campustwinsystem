@@ -2,9 +2,9 @@ import Link from "next/link";
 import { requireOffice } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtWhen } from "@/lib/format";
-import { PageHeader, Section, Empty, Status, Table, td, linkCls, btnPrimary, btnGhost } from "@/components/ui";
+import { PageHeader, Section, Empty, Status, Table, td, linkCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { surveyFromTemplate } from "../../engage-actions";
+import { surveyFromTemplate, copySurvey } from "../../engage-actions";
 
 export const metadata = { title: "Surveys" };
 
@@ -26,13 +26,14 @@ export default async function OfficeSurveys() {
       <p className="mb-3 text-[12.5px] text-cx-muted">Templates are starting points: confirm the wording against the current format of your accreditation body or ranking before you rely on them.</p>
       <Section flush>
         {rows.length ? (
-          <Table head={[{ label: "Survey" }, { label: "Kind" }, { label: "Status" }, { label: "Closes" }]}>
+          <Table head={[{ label: "Survey" }, { label: "Kind" }, { label: "Status" }, { label: "Closes" }, { label: "" }]}>
             {rows.map((s) => (
               <tr key={s.id}>
                 <td className={td}><Link href={`/office/surveys/${s.id}`} className={linkCls}>{s.title}</Link>{s.anonymous ? " (anonymous)" : ""}</td>
                 <td className={td}>{s.kind}</td>
                 <td className={td}><Status tone={s.status === "open" ? "ok" : s.status === "draft" ? "warn" : "off"}>{s.status}</Status></td>
                 <td className={td}>{s.closes_at ? fmtWhen(s.closes_at) : ""}</td>
+                <td className={`${td} text-right`}>{isOfficeAdmin && <ActionForm action={copySurvey}><input type="hidden" name="id" value={s.id} /><Submit className={btnQuiet} pending="Copying">Copy</Submit></ActionForm>}</td>
               </tr>
             ))}
           </Table>

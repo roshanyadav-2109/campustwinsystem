@@ -30,23 +30,23 @@ export default async function Join({ params }: { params: Promise<{ code: string 
         ) : (
           <>
             <p className="mb-6 mt-1 text-[14px] text-cx-muted">Ask to join the alumni network. The alumni office checks every request, then you can sign in with Google using this email.</p>
-            <ActionForm action={requestToJoin} className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
+            <ActionForm action={requestToJoin} reset className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
               <input type="hidden" name="code" value={code} />
               {/* Left empty by people; automated sign-up scripts tend to fill it. */}
               <div aria-hidden className="absolute -left-[9999px]"><label htmlFor="website">Website</label><input id="website" name="website" tabIndex={-1} autoComplete="off" /></div>
-              <div><label htmlFor="full_name" className={labelCls}>Full name</label><input id="full_name" name="full_name" required maxLength={150} className={inputCls} /></div>
-              <div><label htmlFor="email" className={labelCls}>Email (the one you sign in to Google with)</label><input id="email" name="email" type="email" required className={inputCls} /></div>
+              <div><label htmlFor="full_name" className={labelCls}>Full name</label><input id="full_name" name="full_name" required maxLength={150} autoComplete="name" className={inputCls} /></div>
+              <div><label htmlFor="email" className={labelCls}>Email (the one you sign in to Google with)</label><input id="email" name="email" type="email" required autoComplete="email" className={inputCls} /></div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div><label htmlFor="batch_year" className={labelCls}>Year you passed out</label><input id="batch_year" name="batch_year" type="number" min={1950} max={year + 1} required className={inputCls} /></div>
+                <div><label htmlFor="batch_year" className={labelCls}>Year you passed out</label><input id="batch_year" name="batch_year" type="number" inputMode="numeric" min={1950} max={year + 1} required className={inputCls} /></div>
                 <div><label htmlFor="programme" className={labelCls}>Course or class</label><input id="programme" name="programme" maxLength={120} placeholder="B.Com, Class XII" className={inputCls} /></div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div><label htmlFor="roll_number" className={labelCls}>Roll number (if you remember)</label><input id="roll_number" name="roll_number" maxLength={40} className={inputCls} /></div>
-                <div><label htmlFor="city" className={labelCls}>City you live in</label><input id="city" name="city" maxLength={80} className={inputCls} /></div>
+                <div><label htmlFor="city" className={labelCls}>City you live in</label><input id="city" name="city" maxLength={80} autoComplete="address-level2" className={inputCls} /></div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div><label htmlFor="company" className={labelCls}>Where you work</label><input id="company" name="company" maxLength={120} className={inputCls} /></div>
-                <div><label htmlFor="phone" className={labelCls}>Phone</label><input id="phone" name="phone" type="tel" maxLength={20} className={inputCls} /></div>
+                <div><label htmlFor="company" className={labelCls}>Where you work</label><input id="company" name="company" maxLength={120} autoComplete="organization" className={inputCls} /></div>
+                <div><label htmlFor="phone" className={labelCls}>Phone</label><input id="phone" name="phone" type="tel" maxLength={20} autoComplete="tel" className={inputCls} /></div>
               </div>
               <Submit className={`${btnPrimary} w-full`} pending="Sending">Ask to join</Submit>
             </ActionForm>

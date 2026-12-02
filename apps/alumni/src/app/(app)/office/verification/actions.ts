@@ -34,3 +34,12 @@ export async function mergeMembers(_: ActionResult, f: FormData): Promise<Action
   const left = Object.values((data?.moved ?? {}) as Record<string, { left: number }>).reduce((a, x) => a + (x.left ?? 0), 0);
   return done(left ? `Merged. ${left} linked item(s), such as a cancelled donation, stay on the old record.` : "Merged.");
 }
+export async function verifyMany(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db, org } = await getCtx();
+  const ids = f.getAll("ids").map(String).filter((s) => /^\d+$/.test(s)).map(Number);
+  if (!ids.length) return { error: "Tick the people to verify first." };
+  const { data, error } = await loose(db).rpc("verify_members", { p_org: org.id, p_ids: ids });
+  if (error) return { error: friendly(error.message) };
+  const r = (data ?? {}) as { verified?: number; skipped?: number };
+  return done(`Verified ${r.verified ?? 0}.${r.skipped ? ` ${r.skipped} skipped (already decided or not in your batches).` : ""}`);
+}

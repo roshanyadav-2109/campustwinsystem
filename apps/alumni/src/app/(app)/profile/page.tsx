@@ -4,7 +4,7 @@ import { requireSetUp } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate, inr } from "@/lib/format";
 import { LEVELS, PRIVACY_FIELDS, levelOf } from "@/lib/directory";
-import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
+import { PageHeader, Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls, stickySave } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ProfileFields, ProfileExtra } from "@/components/profile-fields";
 import { UploadBox } from "@/components/upload-box";
@@ -47,7 +47,7 @@ export default async function Profile() {
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
-          <Section title="About you" desc="Your batch, roll number and email are kept by the alumni office; ask them to correct these.">
+          <Section sticky title="About you" desc="Your batch, roll number and email are kept by the alumni office; ask them to correct these.">
             <ActionForm action={saveProfile} className="space-y-4">
               <ProfileFields v={m} />
               <ProfileExtra v={m} />
@@ -55,7 +55,7 @@ export default async function Profile() {
                 <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="show_in_directory" defaultChecked={m.show_in_directory} className="h-4 w-4 accent-cx-text" /> Show me in the alumni directory</label>
                 <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="map_pin" defaultChecked={m.map_pin} className="h-4 w-4 accent-cx-text" /> Show me as a pin on the alumni map (city centre only, needs a listed city)</label>
               </div>
-              <Submit className={btnPrimary}>Save</Submit>
+              <div className={stickySave}><Submit className={`${btnPrimary} w-full sm:w-auto`}>Save</Submit></div>
             </ActionForm>
           </Section>
 

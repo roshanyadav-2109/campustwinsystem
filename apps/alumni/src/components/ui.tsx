@@ -1,16 +1,17 @@
 // Server-safe building blocks, in the Eternity console style.
+// On phones, fields use 16px text (iOS does not zoom in on focus) and fields and buttons are taller; from sm up they stay dense.
 
 export const inputBase =
-  "rounded-md border border-cx-line-strong bg-cx-card px-2.5 py-1.5 text-[13.5px] text-cx-text outline-none transition-colors placeholder:text-cx-faint focus:border-cx-text focus:ring-1 focus:ring-cx-text disabled:bg-cx-raised";
+  "rounded-md border border-cx-line-strong bg-cx-card px-2.5 py-2 text-[16px] text-cx-text sm:py-1.5 sm:text-[13.5px] outline-none transition-colors placeholder:text-cx-faint focus:border-cx-text focus:ring-1 focus:ring-cx-text disabled:bg-cx-raised";
 // Full-width field for forms; inline filters use inputBase with their own width.
 export const inputCls = "w-full " + inputBase;
 export const labelCls = "mb-1 block text-[12.5px] font-medium text-cx-text-2";
 export const btnPrimary =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md bg-cx-text px-3 text-[13px] font-medium text-white transition-colors hover:bg-black disabled:opacity-50";
+  "inline-flex h-10 shrink-0 sm:h-8 items-center justify-center gap-1.5 rounded-md bg-cx-text px-3 text-[13px] font-medium text-white transition-colors hover:bg-black disabled:opacity-50";
 export const btnGhost =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-50";
+  "inline-flex h-10 shrink-0 sm:h-8 items-center justify-center gap-1.5 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-50";
 export const btnDanger =
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-bad transition-colors hover:bg-cx-raised disabled:opacity-50";
+  "inline-flex h-10 shrink-0 sm:h-8 items-center justify-center gap-1.5 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-bad transition-colors hover:bg-cx-raised disabled:opacity-50";
 export const linkCls = "font-medium text-cx-link hover:underline";
 // Destructive action in a list: quiet until hovered, so rows are not a wall of red.
 export const btnQuiet = "text-[13px] text-cx-muted underline-offset-2 transition-colors hover:text-cx-bad hover:underline disabled:opacity-50";
@@ -36,9 +37,10 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: Reac
   );
 }
 
-export function Section({ title, desc, right, children, flush }: { title?: string; desc?: string; right?: React.ReactNode; children: React.ReactNode; flush?: boolean }) {
+// `sticky`: lets a save bar inside stick to the bottom of the screen (an overflow-hidden card would hold it in place).
+export function Section({ title, desc, right, children, flush, sticky }: { title?: string; desc?: string; right?: React.ReactNode; children: React.ReactNode; flush?: boolean; sticky?: boolean }) {
   return (
-    <section className="overflow-hidden rounded-[10px] border border-cx-line bg-cx-card">
+    <section className={`${sticky ? "" : "overflow-hidden "}rounded-[10px] border border-cx-line bg-cx-card`}>
       {title && (
         <div className="flex items-center justify-between gap-4 border-b border-cx-line px-5 py-3.5">
           <div className="min-w-0">
@@ -87,3 +89,6 @@ export function Table({ head, children }: { head: { label: string; right?: boole
   );
 }
 export const td = "px-3 py-2.5 align-middle text-cx-text-2 first:pl-5 last:pr-5";
+
+// A save bar that stays at the bottom of a phone screen while a long form scrolls; an ordinary row from sm up.
+export const stickySave = "sticky bottom-0 z-10 -mx-5 -mb-5 rounded-b-[10px] border-t border-cx-line bg-cx-card px-5 py-3 sm:static sm:m-0 sm:border-0 sm:p-0";

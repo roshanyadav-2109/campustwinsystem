@@ -133,7 +133,7 @@ export async function deleteTicketType(_: ActionResult, f: FormData): Promise<Ac
 export async function addCommittee(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org } = await getCtx();
   const event = num(f, "event_id"); const member = num(f, "member_id");
-  if (!event || !member) return { error: "Enter the alumnus number (from Alumni records)." };
+  if (!event || !member) return { error: "Type a name and pick the alumnus from the list." };
   const { error } = await loose(db).from("event_committee").upsert({ org_id: org.id, event_id: event, member_id: member, role: str(f, "role") || "Member" });
   return error ? { error: "That alumnus was not found." } : done("Added to the committee.");
 }

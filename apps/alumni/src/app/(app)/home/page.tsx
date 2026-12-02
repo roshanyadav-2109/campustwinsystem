@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCtx } from "@/lib/context";
+import { loose } from "@/lib/loose";
 import { todayIST, fyOf, inrShort, fmtWhen, fmtDate } from "@/lib/format";
 import { PageHeader, Section, Kpi, kpiStrip, Empty, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -31,7 +32,8 @@ export default async function Home() {
     db.from("event").select("id, title, starts_at, venue").eq("org_id", org.id).eq("status", "published").gte("starts_at", nowIso).order("starts_at").limit(4),
     db.from("post").select("id, title, body, created_at").eq("org_id", org.id).order("created_at", { ascending: false }).limit(3),
     db.from("job").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("status", "open"),
-    db.from("settings").select("display_name").eq("org_id", org.id).single(),
+    // An alumnus's page never shows the display name (their own name is the title), so that read becomes "surveys waiting for you".
+    memberId ? loose(db).rpc("my_surveys", { p_org: org.id }) : db.from("settings").select("display_name").eq("org_id", org.id).single(),
     memberId ? db.from("member").select("full_name, batch_year").eq("id", memberId).single() : Promise.resolve({ data: null }),
     isStaff ? Promise.all([
       db.from("member").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("status", "verified"),
@@ -40,11 +42,13 @@ export default async function Home() {
       db.from("member").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("status", "verified").not("user_id", "is", null),
     ]) : Promise.resolve(null),
   ]);
+  const surveysOpen = memberId ? ((settings.data ?? []) as { done: boolean }[]).filter((x) => !x.done).length : 0;
+  const displayName = memberId ? null : (settings.data as { display_name: string | null } | null)?.display_name;
   const first = me.data?.full_name?.split(/\s+/).find((w) => !/^(dr|mr|mrs|ms|miss|prof|shri|smt|sri)\.?$/i.test(w));
 
   return (
     <div>
-      <PageHeader title={first ? `Welcome back, ${first}` : settings.data?.display_name ?? org.name} sub={me.data?.batch_year ? `Batch of ${me.data.batch_year}` : first ? undefined : "Alumni network"} />
+      <PageHeader title={first ? `Welcome back, ${first}` : displayName ?? org.name} sub={me.data?.batch_year ? `Batch of ${me.data.batch_year}` : first ? undefined : "Alumni network"} />
 
       {staffCounts && (
         <div className={kpiStrip}>
@@ -55,7 +59,13 @@ export default async function Home() {
         </div>
       )}
       {staffCounts && (staffCounts[1].count ?? 0) > 0 && (
-        <p className="mb-4 text-[14px]"><Link href="/office/alumni?status=pending" className={linkCls}>Review {staffCounts[1].count} request{staffCounts[1].count === 1 ? "" : "s"} to join</Link></p>
+        <p className="mb-4 text-[14px]"><Link href="/office/verification" className={linkCls}>Review {staffCounts[1].count} request{staffCounts[1].count === 1 ? "" : "s"} to join</Link></p>
+      )}
+
+      {surveysOpen > 0 && (
+        <Link href="/surveys" className="mb-4 flex min-h-11 items-center justify-between gap-3 rounded-[10px] border border-cx-line bg-cx-card px-5 py-3 text-[14px] text-cx-text hover:bg-cx-raised">
+          <span>{surveysOpen === 1 ? "1 survey is" : `${surveysOpen} surveys are`} waiting for your answers</span><span className="font-medium text-cx-link">Answer</span>
+        </Link>
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -85,8 +95,8 @@ export default async function Home() {
           ) : <Empty>No news yet.</Empty>}
         </Section>
       </div>
-      <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[13.5px]">
-        <Link href="/directory" className={linkCls}>Find classmates</Link>
+      <p className="mt-4 flex flex-wrap gap-x-5 gap-y-3 text-[14px]">
+        <Link href={me.data?.batch_year ? `/directory?batch=${me.data.batch_year}` : "/directory"} className={linkCls}>Find classmates</Link>
         <Link href="/jobs" className={linkCls}>{jobs.count ?? 0} open job{jobs.count === 1 ? "" : "s"}</Link>
         <Link href="/giving" className={linkCls}>Give back</Link>
       </p>

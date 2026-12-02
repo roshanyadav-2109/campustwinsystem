@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
 import { NAV, GROUP_ORDER } from "@/lib/nav";
+import { MobileNav } from "@/components/mobile-nav";
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -52,18 +53,18 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           {ctx.orgs.length > 1 ? (
             <ActionForm action={switchOrg} className="flex items-center gap-2">
               <label htmlFor="org" className="sr-only">Organisation</label>
-              <select id="org" name="org" defaultValue={ctx.org.id} className="max-w-[220px] truncate rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[13px] text-white">
+              <select id="org" name="org" defaultValue={ctx.org.id} className="max-w-[120px] truncate rounded-md border border-white/20 sm:max-w-[220px] bg-white/10 px-2 py-1 text-[13px] text-white">
                 {ctx.orgs.map((o) => <option key={o.id} value={o.id} className="text-cx-text">{o.name}</option>)}
               </select>
               <button className="rounded-md border border-white/20 px-2 py-1 text-[12.5px] text-white/85 hover:bg-white/10">Open</button>
             </ActionForm>
           ) : (
-            <span className="truncate text-[13px] text-white/80">{ctx.org.name}</span>
+            <span className="hidden truncate text-[13px] text-white/80 sm:inline">{ctx.org.name}</span>
           )}
           <ProductSwitcher current="alumni" currentOrg={ctx.org.id} />
           <details className="relative">
             <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10">
-              <span className="max-w-[180px] truncate">{ctx.email ?? "Account"}</span>
+              <span className="hidden max-w-[180px] truncate sm:inline">{ctx.email ?? "Account"}</span><span className="sm:hidden">Account</span>
               <Icon name="chevron-down" size={14} />
             </summary>
             <div className="absolute right-0 mt-1 w-52 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
@@ -85,7 +86,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
             <nav>{nav}</nav>
           </aside>
         </div>
-        <nav className="sticky top-12 z-20 flex gap-1 overflow-x-auto border-b border-cx-line bg-cx-side px-2 py-1.5 lg:hidden">{nav}</nav>
+        <MobileNav groups={GROUP_ORDER} items={[{ href: "/home", icon: "home", label: "Home", group: "", exact: true }, ...visible.map(({ href, icon, label, group, exact }) => ({ href, icon, label, group, exact }))]} />
         <main className="mx-auto w-full max-w-[1280px] min-w-0 px-4 pb-12 pt-5 sm:px-6">
           {ctx.readOnly && (
             <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">
