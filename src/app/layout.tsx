@@ -4,6 +4,7 @@ import "./globals.css";
 import { getLocale } from "@/i18n/server";
 import { I18nProvider } from "@/i18n/provider";
 import { getBrand } from "@/lib/brand-server";
+import { StaleActionNotice } from "@/components/stale-action-notice";
 
 // Reddit Sans — a warm, modern grotesque with even colour and clear figures;
 // the product's primary UI face.
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={locale} className={`${body.variable} ${fraunces.variable}`}>
       <body className="min-h-dvh antialiased">
         <I18nProvider locale={locale}>{children}</I18nProvider>
+        <StaleActionNotice />
       </body>
     </html>
   );
