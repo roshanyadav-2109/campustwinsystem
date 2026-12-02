@@ -14,7 +14,8 @@ import { NaacExport, type ObeSummary } from "@/components/accreditation/naac-exp
 export type Summary = Stats & { phd_students: number; library_books: number; programmes_with_pos: number; courses: number; courses_with_cos: number; courses_tagged: number;
   obe_target_percent: number; registrar_does: boolean; can_edit: boolean;
   /** LINK-D (0591): placement figures from Eternity Placement when that link is on. */
-  placement?: { source: string; placed: string; higher: string; exams: string; nirf: string } | null };
+  placement?: { source: string; placed: string; higher: string; exams: string; nirf: string } | null;
+  exam?: { exams_counted: number; avg_days_to_result: number | null; appeared: number; grievance_students: number; grievance_requests: number } | null };
 type Opt = { id: number; label: string };
 type Row = [string, string, string | number, string];
 const TABS = [["naac", "NAAC"], ["nba", "NBA (outcomes)"], ["nirf", "NIRF"], ["outcomes", "Course outcomes"]] as const;

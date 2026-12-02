@@ -53,8 +53,14 @@ export function LeaveDecision({ id }: { id: number }) {
   const [pending, start] = useTransition();
   return (
     <div className="flex gap-2">
-      <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { await decideLeave(id, "approved"); })}>{t("leave.approve")}</Button>
-      <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { await decideLeave(id, "rejected"); })}>{t("leave.reject")}</Button>
+      <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => {
+        const r = await decideLeave(id, "approved"); if (!r.ok) window.alert(r.error);
+      })}>{t("leave.approve")}</Button>
+      <Button size="sm" variant="ghost" disabled={pending} onClick={() => {
+        const note = window.prompt("Why is this leave declined?");
+        if (!note || note.trim().length < 2) return;
+        start(async () => { const r = await decideLeave(id, "rejected", note.trim()); if (!r.ok) window.alert(r.error); });
+      }}>{t("leave.reject")}</Button>
     </div>
   );
 }

@@ -60,13 +60,10 @@ export async function explainAbsences(ids: number[], reason: string) {
   return { ok: true };
 }
 
-export async function decideLeave(id: number, status: "approved" | "rejected", note?: string) {
+// Decided through public.decide_student_leave (0633): class teacher or office; a decline or a cancellation needs a reason.
+export async function decideLeave(id: number, status: "approved" | "rejected" | "cancelled", note?: string) {
   const supabase = await createClient();
-  const session = await getSession();
-  const { error } = await acad(supabase)
-    .from("leave_application")
-    .update({ status, decided_by: session?.staffId ?? null, decided_at: new Date().toISOString(), decision_note: note ?? null })
-    .eq("id", id);
+  const { error } = await supabase.rpc("decide_student_leave" as never, { p_id: id, p_status: status, p_note: note ?? null } as never);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/dashboard/leave");
   return { ok: true };

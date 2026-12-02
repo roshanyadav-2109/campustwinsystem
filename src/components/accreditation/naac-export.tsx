@@ -19,7 +19,9 @@ export type ObeSummary = { year: string | null; direct_weight: number; target_le
   rubrics: number; courses_with_rubrics: number; surveys: Record<string, { surveys: number; answers: number }>; courses_with_exit_survey: number;
   actions: number; actions_open: number; actions_done: number; pos_with_target: number; cos_mapped: number; cos: number } | null;
 type S = Stats & { phd_students: number; library_books: number; programmes_with_pos: number; courses: number; courses_with_cos: number; courses_tagged: number;
-  placement?: { source: string; placed: string; higher: string; exams: string; nirf: string } | null };
+  placement?: { source: string; placed: string; higher: string; exams: string; nirf: string } | null;
+  /** 0637: NAAC 2.5.1 and 2.5.2 from exam dates, result dates and revaluation requests. */
+  exam?: { exams_counted: number; avg_days_to_result: number | null; appeared: number; grievance_students: number; grievance_requests: number } | null };
 type Metric = { uni: string; col: string; colChecked: boolean; title: string; value: string | number; source: string; missing?: boolean };
 
 const sum = (o?: Record<string, number>, test?: (k: string) => boolean) => Object.entries(o ?? {}).filter(([k]) => !test || test(k)).reduce((a, [, v]) => a + v, 0);
@@ -55,6 +57,12 @@ function metrics(s: S, o: ObeSummary): Metric[] {
     { uni: "2.6.2", col: "2.6.1", colChecked: false, title: "Attainment of POs, PSOs and COs evaluated",
       value: `${s.courses_tagged} courses measured by tests; ${o?.courses_with_questions ?? 0} by question-wise marks; ${o?.courses_with_rubrics ?? 0} by rubrics; ${o?.courses_with_exit_survey ?? 0} with course-exit surveys; direct/indirect ${o?.direct_weight ?? 80}/${100 - (o?.direct_weight ?? 80)}; ${o?.actions ?? 0} action plans (${o?.actions_done ?? 0} done)`,
       source: s.courses_tagged < s.courses ? "Missing: measure the remaining courses (tag tests, question marks or rubrics)" : "CampusTwin (OBE)", missing: s.courses_tagged < s.courses },
+    { uni: "2.5.1", col: "2.5.1", colChecked: false, title: "Average days from the last exam paper to the results (last five regular exams)",
+      value: s.exam?.avg_days_to_result != null ? `${s.exam.avg_days_to_result} days (${s.exam.exams_counted} exam${s.exam.exams_counted === 1 ? "" : "s"})` : "-",
+      source: s.exam?.exams_counted ? "CampusTwin (exam timetable, result publishing)" : "Missing: no regular exam with published results yet", missing: !s.exam?.exams_counted },
+    { uni: "2.5.2", col: "2.5.2", colChecked: false, title: "Students with evaluation grievances (revaluation or re-totalling), last 12 months",
+      value: s.exam?.appeared ? `${s.exam.grievance_students} of ${s.exam.appeared} (${pct(s.exam.grievance_students, s.exam.appeared)}), ${s.exam.grievance_requests} requests` : "-",
+      source: "CampusTwin (revaluation requests, published results)", missing: !s.exam?.appeared },
     { uni: "2.6.3", col: "2.6.2", colChecked: true, title: "Pass percentage of final-year students", value: fy.ap ? `${fy.pa} of ${fy.ap} (${pct(fy.pa, fy.ap)})` : "-",
       source: fy.ap ? "CampusTwin (published results)" : "Missing: no published final-year results this year", missing: !fy.ap },
     { uni: "2.7.1", col: "2.7.1", colChecked: true, title: "Student satisfaction survey", value: "-", source: "Run online by NAAC; not from CampusTwin" },

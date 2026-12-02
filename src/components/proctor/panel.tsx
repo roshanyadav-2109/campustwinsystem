@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
-import { proctorMonitor, proctorEvents, proctorAction, releaseResults, sendMarks, type ProctorView, type ProctorRow, type ProctorEvent } from "@/app/dashboard/tests/proctor-actions";
+import { proctorMonitor, proctorEvents, proctorAction, grantRetake, releaseResults, sendMarks, type ProctorView, type ProctorRow, type ProctorEvent } from "@/app/dashboard/tests/proctor-actions";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
@@ -91,6 +91,11 @@ export function ProctorPanel({ testId }: { testId: number }) {
                   <Button size="sm" variant="ghost" disabled={pending || !text.trim() || !(Number(mins) >= 1)} onClick={() => act(r.attempt_id!, "add_time")}>Add minutes</Button>
                   <Button size="sm" variant="ghost" disabled={pending || !text.trim()} onClick={() => act(r.attempt_id!, "end")}>End attempt</Button></>}
                 <Button size="sm" variant="ghost" disabled={pending || !text.trim()} onClick={() => act(r.attempt_id!, "review")}>Mark reviewed</Button>
+                {r.status === "submitted" && <Button size="sm" variant="ghost" disabled={pending || text.trim().length < 3} onClick={() => start(async () => {
+                  const g = await grantRetake(testId, r.student_id, text.trim());
+                  setMsg(g.ok ? { ok: true, text: g.message ?? "" } : { ok: false, text: g.error });
+                  if (g.ok) setText("");
+                })}>Allow a retake</Button>}
                 <span className="text-[11px] text-ink-500">Each needs a few words (the reason); all are logged with your name. Reviewing keeps the flags and score.</span>
               </div>}
               <Note m={msg} />

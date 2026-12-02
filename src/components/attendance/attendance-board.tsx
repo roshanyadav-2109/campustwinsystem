@@ -40,6 +40,9 @@ export function AttendanceBoard({
   });
   const [pending, start] = useTransition();
   const [saved, setSaved] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [askReason, setAskReason] = useState(false);
+  const [reason, setReason] = useState("");
   // Whole-day holiday toggle: when on, per-student P/A can't be set and the
   // whole section is saved as "holiday" (excluded from attendance %).
   // Already saved as a holiday, or not marked yet and the calendar says holiday.
@@ -54,12 +57,15 @@ export function AttendanceBoard({
 
   function save() {
     setSaved(false);
+    setErr(null);
     start(async () => {
       const res = await saveDailyAttendance({
         sectionId, yearId, date,
         entries: roster.map((r) => ({ studentId: r.id, status: holiday ? "holiday" : marks[r.id] })),
+        reason: askReason ? reason : undefined,
       });
-      if (res.ok) { setSaved(true); setTimeout(() => setSaved(false), 2500); }
+      if (res.ok) { setSaved(true); setAskReason(false); setReason(""); setTimeout(() => setSaved(false), 2500); }
+      else { setErr(res.error ?? "Not saved"); if ("needReason" in res && res.needReason) setAskReason(true); }
     });
   }
 
@@ -115,12 +121,18 @@ export function AttendanceBoard({
             ))}
           </ul>
           {!readOnly && (
-            <div className="mt-4 flex items-center gap-3">
-              <Button onClick={save} disabled={pending}>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              {askReason && (
+                <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300}
+                  placeholder="Reason for changing a saved day"
+                  className="h-9 min-w-[240px] flex-1 rounded-sm border border-hair bg-surface px-3 text-[13px] text-ink-900" />
+              )}
+              <Button onClick={save} disabled={pending || (askReason && reason.trim().length < 3)}>
                 <CheckIcon size={16} />
                 {pending ? t("common.saving") : t("attendance.saveAttendance")}
               </Button>
               {saved && <span className="text-[13px] font-medium text-up">{t("attendance.savedFor", { date: fmtDate(locale, date) })}</span>}
+              {err && <span className="text-[13px] font-medium text-down">{err}</span>}
             </div>
           )}
         </CardBody>

@@ -50,6 +50,14 @@ export async function proctorAction(attempt: number, action: "warn" | "add_time"
   return { ok: true, message: action === "warn" ? "Warning sent: the student sees it now." : action === "add_time" ? "Time added." : action === "end" ? "Attempt ended and submitted." : "Marked as reviewed." };
 }
 
+/** One more attempt for one student (illness, power or network failure); 0634. Reason required, logged, student told. */
+export async function grantRetake(testId: number, studentId: number, reason: string): Promise<R> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("grant_test_retake" as never, { p_test: testId, p_student: studentId, p_reason: reason, p_until: null } as never);
+  if (error) return { ok: false, error: clean(error, "Could not allow the retake.") };
+  return { ok: true, message: "Retake allowed: the student can start once more within 3 days." };
+}
+
 export async function releaseResults(testId: number, release: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("release_test_results" as never, { p_test: testId, p_release: release } as never);
