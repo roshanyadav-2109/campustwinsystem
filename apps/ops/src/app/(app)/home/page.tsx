@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getOpsCtx, AREAS, AREA_LABEL, KIND_LABEL, seesArea, unitsIn } from "@/lib/context";
 import { navFor } from "@/lib/nav";
 import { PageHeader, Section, Empty } from "@/components/ui";
+import { loose } from "@/lib/loose";
 
 export const metadata = { title: "Home" };
 
@@ -19,6 +20,13 @@ const DAILY: [string, string, string][] = [
   ["/transport/live", "/transport/live", "Live buses"], ["/inventory/moves", "/inventory/moves", "Stock in and out"],
   ["/maintenance", "/maintenance", "Maintenance requests"], ["/maintenance/work", "/maintenance/work", "Work orders"],
 ];
+// "Needs you today" (0761, one read): [count key, page it opens, words]; only counts above 0 are shown
+const TODAY: [string, string, string][] = [
+  ["hostel_passes", "/hostel/passes", "hostel passes waiting for approval"], ["hostel_late", "/hostel/passes?v=late", "residents late back from a pass"],
+  ["gate_passes", "/front-desk/passes", "early pick-up passes waiting"], ["visitors_inside", "/front-desk", "visitors not signed out"],
+  ["maintenance_new", "/maintenance?show=new", "problems not assigned yet"], ["my_work", "/maintenance/work?show=mine", "work orders on you"],
+  ["sick_meals", "/mess/sick", "sick meals asked for"], ["purchase_requests", "/inventory/requests", "purchase requests waiting"],
+];
 const UNIT_ROLE: Record<string, string> = { head: "In charge", staff: "Staff", viewer: "View only" };
 
 // Who I am here, which areas and units I work in, and the pages open to me.
@@ -28,9 +36,24 @@ export default async function Home() {
   const links = navFor(ctx).flatMap((g) => g.items).filter((n) => n.href !== "/home");
   const open = new Set(links.map((n) => n.href));
   const daily = ctx.readOnly ? [] : DAILY.filter(([need]) => open.has(need));
+  const { data: counts } = ctx.readOnly ? { data: null } : await loose(ctx.db).rpc("ops_my_today");
+  const c = (counts ?? {}) as Record<string, number>;
+  const needs = TODAY.filter(([k]) => Number(c[k]) > 0);
   return (
     <>
       <PageHeader title={`Hello, ${ctx.staff.name.split(" ")[0] || "there"}`} sub={ctx.roles.map((r) => ROLE_LABEL[r] ?? r).join(" · ")} />
+      {needs.length > 0 && (
+        <div className="mb-4">
+          <Section title="Needs you today" flush>
+            <ul className="divide-y divide-cx-line">
+              {needs.map(([k, href, words]) => (
+                <li key={k}><Link href={href} className="flex items-center gap-3 px-5 py-3 text-[14px] text-cx-text hover:bg-cx-raised">
+                  <span className="w-10 text-right text-[16px] font-semibold tabular-nums">{Number(c[k]) >= 100 ? "100+" : c[k]}</span><span>{words}</span></Link></li>
+              ))}
+            </ul>
+          </Section>
+        </div>
+      )}
       {daily.length > 0 && (
         <nav aria-label="Your daily work" className="mb-4 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(170px,1fr))]">
           {daily.map(([, href, label]) => (

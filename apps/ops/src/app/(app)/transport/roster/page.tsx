@@ -62,6 +62,16 @@ export default async function RosterPage({ searchParams }: { searchParams: SP })
                           <select name="mode" defaultValue={x.status === "cancelled" ? "cancel" : changed ? "relief" : "relief"} className={sel}>
                             <option value="relief">Runs with this crew</option><option value="cancel">Not running</option><option value="regular">Regular crew</option>
                           </select></div>
+                        {(() => {
+                          // later days of this week with the same run and shift: one save can cover them all
+                          const later = days.filter((dd) => dd > d && rows.some((r) => r.bus_assignment_id === run.bus_assignment_id && r.on_date === dd && r.shift === sh));
+                          return later.length ? (
+                            <label className="flex items-center gap-1.5 text-[12.5px] text-cx-text-2">
+                              <input type="checkbox" name="rest" value="1" />Same for the rest of the week ({later.length} more)
+                              {later.map((dd) => <input key={dd} type="hidden" name="later" value={dd} />)}
+                            </label>
+                          ) : null;
+                        })()}
                         <div className="flex items-center gap-2"><Submit className={btnGhost}>Save</Submit>
                           {changed && <Status tone="warn">Relief</Status>}{x.status === "cancelled" && <Status tone="bad">Not running</Status>}</div>
                       </ActionForm>

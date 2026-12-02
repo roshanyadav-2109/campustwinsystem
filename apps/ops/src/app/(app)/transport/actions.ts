@@ -182,22 +182,26 @@ export async function saveDuty(_: ActionResult, f: FormData): Promise<ActionResu
   const run = intOrNull(str(f, "run")); const day = str(f, "day"); const shift = str(f, "shift");
   if (!run || !isDay(day) || !["morning", "afternoon"].includes(shift)) return { error: "Choose the run, day and shift." };
   const mode = str(f, "mode");
+  // "Same for the rest of the week": the later days of the shown week on which this run has this shift (sent by the page)
+  const more = f.get("rest") ? [...new Set(f.getAll("later").map(String).filter((d) => isDay(d) && d > day))].slice(0, 6) : [];
+  const days = [day, ...more];
+  const also = more.length ? ` (${days.length} days)` : "";
   if (mode === "regular") {
-    const { error } = await t.ldb.schema("ops").from("transport_duty").delete().eq("bus_assignment_id", run).eq("on_date", day).eq("shift", shift);
+    const { error } = await t.ldb.schema("ops").from("transport_duty").delete().eq("bus_assignment_id", run).in("on_date", days).eq("shift", shift);
     if (error) return { error: dbError(error) };
-    return ok("Back to the regular crew.");
+    return ok(`Back to the regular crew${also}.`);
   }
   const driver = intOrNull(str(f, "driver")); const conductor = intOrNull(str(f, "conductor"));
   if (mode !== "cancel" && driver && driver === conductor) return { error: "The driver and the conductor should be different people." };
-  const row = {
-    bus_assignment_id: run, on_date: day, shift, status: mode === "cancel" ? "cancelled" : "planned",
+  const rows = days.map((d) => ({
+    bus_assignment_id: run, on_date: d, shift, status: mode === "cancel" ? "cancelled" : "planned",
     driver_staff_id: mode === "cancel" ? null : driver, conductor_staff_id: mode === "cancel" ? null : conductor,
     note: clean(str(f, "note"), 300) || null,
-  };
-  const { data, error } = await t.ldb.schema("ops").from("transport_duty").upsert(row, { onConflict: "bus_assignment_id,on_date,shift" }).select("id");
+  }));
+  const { data, error } = await t.ldb.schema("ops").from("transport_duty").upsert(rows, { onConflict: "bus_assignment_id,on_date,shift" }).select("id");
   if (error) return { error: dbError(error, "The roster could not be saved.") };
   if (none(data)) return NO;
-  return ok(mode === "cancel" ? "Run marked as not running." : "Crew for the run saved.");
+  return ok((mode === "cancel" ? "Run marked as not running" : "Crew for the run saved") + `${also}.`);
 }
 
 // ---------------------------------------------------------------- records: documents, service, fuel

@@ -58,9 +58,10 @@ export function Shell({ ctx, children }: { ctx: OpsCtx; children: React.ReactNod
           ) : null}
           <Bell ctx={ctx} />
           <ProductSwitcher current="ops" currentOrg={ctx.school.slug} />
-          <details className="relative">
+          <details className="relative min-w-0">
             <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10">
-              <span className="max-w-[180px] truncate">{ctx.staff.name || ctx.email || "Account"}</span>
+              {/* short on a phone, so the bar never pushes the page wider than the screen */}
+              <span className="max-w-[88px] truncate sm:max-w-[180px]">{ctx.staff.name || ctx.email || "Account"}</span>
               <Icon name="chevron-down" size={14} />
             </summary>
             <div className="absolute right-0 mt-1 w-56 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
