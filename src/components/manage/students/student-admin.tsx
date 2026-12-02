@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { Dialog, StudentForm, type FormStudent } from "@/components/students/student-form";
 import { BulkUpload } from "@/components/manage/students/bulk-upload";
 import { saveStudent, setStudentLeft } from "@/app/dashboard/students/manage/actions";
-import type { SectionRef } from "@/app/dashboard/students/manage/rules";
+import { LEAVE_LABEL, LEAVE_REASONS, type LeaveReason, type SectionRef } from "@/app/dashboard/students/manage/rules";
 import { useNavigate } from "@/components/nav-progress";
 
 export type AdminRow = FormStudent & { left: boolean };
@@ -41,6 +41,7 @@ export function StudentAdmin({
   const [bulk, setBulk] = useState(false);
   const [note, setNote] = useState<{ text: string; ok: boolean } | null>(null);
   const [pending, start] = useTransition();
+  const [leave, setLeave] = useState<{ reason: LeaveReason | ""; on: string; note: string; dues: string | null; confirm: boolean }>({ reason: "", on: "", note: "", dues: null, confirm: false });
 
   const sectionId = Number(params.get("section")) || 0;
   const showLeft = params.get("show") === "left";
@@ -63,10 +64,21 @@ export function StudentAdmin({
   function markLeft(s: AdminRow, left: boolean) {
     setNote(null);
     start(async () => {
-      const res = await setStudentLeft(s.id, left);
-      if (!res.ok) { setOpen(null); setNote({ text: res.error, ok: false }); return; }
-      done(left ? `${s.fullName} is marked as left the school.` : `${s.fullName} is back on the list of current students.`);
+      const res = left
+        ? await setStudentLeft(s.id, true, { reason: leave.reason as LeaveReason, on: leave.on, note: leave.note, confirmDues: leave.confirm })
+        : await setStudentLeft(s.id, false);
+      if (!res.ok) {
+        if (left && res.dues) { setLeave((l) => ({ ...l, dues: res.error })); return; }
+        setOpen(null); setNote({ text: res.error, ok: false }); return;
+      }
+      done(left ? `${s.fullName} is marked as left.` : `${s.fullName} is back on the list of current students.`);
     });
+  }
+
+  function openLeft(s: AdminRow) {
+    setNote(null);
+    setLeave({ reason: "", on: "", note: "", dues: null, confirm: false });
+    setOpen({ kind: "left", student: s });
   }
 
   return (
@@ -158,7 +170,7 @@ export function StudentAdmin({
                         {s.left ? (
                           <Button size="sm" variant="ghost" disabled={pending} onClick={() => markLeft(s, false)}>Bring back</Button>
                         ) : (
-                          <Button size="sm" variant="ghost" onClick={() => { setNote(null); setOpen({ kind: "left", student: s }); }}>Left the school</Button>
+                          <Button size="sm" variant="ghost" onClick={() => openLeft(s)}>Left the school</Button>
                         )}
                       </div>
                     </td>
@@ -199,9 +211,35 @@ export function StudentAdmin({
           <p className="mt-1 text-[13px] text-ink-500">
             They will no longer be listed as a current student. Their marks and attendance are kept, and you can bring them back later.
           </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label className="t-label mb-1 block" htmlFor="lv-reason">Why</label>
+              <Select id="lv-reason" value={leave.reason} onChange={(e) => setLeave({ ...leave, reason: e.target.value as LeaveReason, dues: null, confirm: false })}>
+                <option value="">Choose…</option>
+                {LEAVE_REASONS.map((r) => <option key={r} value={r}>{LEAVE_LABEL[r]}</option>)}
+              </Select>
+            </div>
+            <div>
+              <label className="t-label mb-1 block" htmlFor="lv-on">Last day</label>
+              <Input id="lv-on" type="date" value={leave.on} onChange={(e) => setLeave({ ...leave, on: e.target.value })} />
+            </div>
+            <div>
+              <label className="t-label mb-1 block" htmlFor="lv-note">Note or order no{["expelled", "rusticated", "other"].includes(leave.reason) ? "" : " (optional)"}</label>
+              <Input id="lv-note" maxLength={200} value={leave.note} onChange={(e) => setLeave({ ...leave, note: e.target.value })} />
+            </div>
+          </div>
+          {leave.dues && (
+            <div role="alert" className="mt-3 rounded-md border border-hair bg-down-soft px-3 py-2 text-[13px] text-down">
+              {leave.dues}
+              <label className="mt-2 flex items-center gap-2 text-ink-900">
+                <input type="checkbox" checked={leave.confirm} onChange={(e) => setLeave({ ...leave, confirm: e.target.checked })} />
+                Mark as left with these dues still open
+              </label>
+            </div>
+          )}
           <div className="mt-5 flex gap-2">
-            <Button variant="danger" disabled={pending} onClick={() => markLeft(open.student, true)}>
-              {pending ? "Saving…" : "Yes, student left the school"}
+            <Button variant="danger" disabled={pending || !leave.reason || (!!leave.dues && !leave.confirm)} onClick={() => markLeft(open.student, true)}>
+              {pending ? "Saving…" : "Yes, student left"}
             </Button>
             <Button variant="ghost" onClick={() => setOpen(null)} disabled={pending}>Cancel</Button>
           </div>

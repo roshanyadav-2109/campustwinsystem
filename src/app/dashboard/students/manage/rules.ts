@@ -4,6 +4,15 @@
 
 export type Gender = "male" | "female" | "other";
 
+// Why a student leaves (public.student_leave, 0620). Expelled and rusticated: the head only.
+export const LEAVE_REASONS = ["transfer", "migration", "dropout", "long_absence", "cancelled", "rusticated", "expelled", "deceased", "other"] as const;
+export type LeaveReason = (typeof LEAVE_REASONS)[number];
+export const LEAVE_LABEL: Record<LeaveReason, string> = {
+  transfer: "Transfer (TC) to another school or college", migration: "Migration to another university", dropout: "Dropped out",
+  long_absence: "Long absence (struck off)", cancelled: "Admission cancelled", rusticated: "Rusticated (head only)",
+  expelled: "Expelled (head only)", deceased: "Passed away", other: "Other",
+};
+
 export type SectionRef = { id: number; label: string; className: string; sectionName: string; classLevel: number };
 
 export type GuardianInput = {

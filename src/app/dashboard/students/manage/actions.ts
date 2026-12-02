@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getStaffScope } from "@/lib/data/scope";
 import {
-  checkStudentInput, parseDate, parseRoll, tidy,
+  checkStudentInput, parseDate, parseRoll, tidy, LEAVE_REASONS, type LeaveReason,
   type ImportRow, type StudentInput,
 } from "./rules";
 
@@ -129,25 +129,34 @@ export async function saveStudent(input: StudentInput): Promise<Result> {
 
 // --- Office: left the school ---------------------------------------------------
 
-// Marks this year's enrollment as transferred (history is kept), or undoes it.
-export async function setStudentLeft(studentId: number, left: boolean): Promise<Result> {
+export type LeaveResult = { ok: true } | { ok: false; error: string; dues?: boolean };
+
+// Marks a student as left through public.student_leave (0620): one place that sets the status and
+// reason, closes the class place, checks dues, revokes the ID card and tells other products. Undo
+// goes through public.student_return.
+export async function setStudentLeft(
+  studentId: number, left: boolean,
+  opts?: { reason: LeaveReason; on?: string; note?: string; confirmDues?: boolean },
+): Promise<LeaveResult> {
   const ctx = await officeContext();
   if ("error" in ctx) return { ok: false, error: ctx.error! };
+  if (!Number.isInteger(studentId) || studentId <= 0) return { ok: false, error: TRY_AGAIN };
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("student_enrollment")
-    .update({ status: left ? "transferred" : "active" })
-    .eq("student_id", studentId)
-    .eq("academic_year_id", ctx.yearId)
-    .select("id");
-  if (error || !data?.length) return { ok: false, error: TRY_AGAIN };
-  // The student's own status matches what the promotion screen writes.
-  await supabase
-    .from("student")
-    .update(left
-      ? { status: "transferred", left_on: new Date().toISOString().slice(0, 10) }
-      : { status: "active", left_on: null })
-    .eq("id", studentId);
+  if (!left) {
+    const { error } = await supabase.rpc("student_return" as never, { p_student: studentId, p_note: opts?.note?.trim() || null } as never);
+    if (error) return { ok: false, error: error.code === "P0001" ? error.message : TRY_AGAIN };
+    refresh();
+    return { ok: true };
+  }
+  if (!opts || !(LEAVE_REASONS as readonly string[]).includes(opts.reason)) return { ok: false, error: "Choose why the student is leaving." };
+  const on = opts.on && /^\d{4}-\d{2}-\d{2}$/.test(opts.on) ? opts.on : null;
+  const { error } = await supabase.rpc("student_leave" as never, {
+    p_student: studentId, p_reason: opts.reason, p_on: on, p_note: opts.note?.trim().slice(0, 200) || null, p_confirm_dues: !!opts.confirmDues,
+  } as never);
+  if (error) {
+    if (error.code !== "P0001") return { ok: false, error: TRY_AGAIN };
+    return { ok: false, error: error.message, dues: error.message.startsWith("Open dues") };
+  }
   refresh();
   return { ok: true };
 }
