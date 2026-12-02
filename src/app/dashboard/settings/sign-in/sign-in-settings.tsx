@@ -1,4 +1,5 @@
 "use client";
+import { useInst } from "@/i18n/provider";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -11,6 +12,7 @@ const METHODS = [
 ];
 
 export function SignInSettingsCard({ settings }: { settings: SignInSettings }) {
+  const inst = useInst();
   const router = useRouter();
   const [methods, setMethods] = useState<string[]>(settings.methods.filter((m) => m !== "email"));
   const [follows, setFollows] = useState(settings.storage_follows);
@@ -52,7 +54,7 @@ export function SignInSettingsCard({ settings }: { settings: SignInSettings }) {
               <span className="block text-[12.5px] text-ink-500">
                 When a student or parent signs in with Google, they are also asked to let CampusTwin keep their homework in their own Google Drive
                 (OneDrive for Microsoft), so there is no separate connect step. CampusTwin can only see the files it puts there. Anyone who says no still
-                signs in, and their files go to the school&apos;s storage.
+                signs in, and their files go to the {inst}&apos;s storage.
               </span>
             </span>
           </label>

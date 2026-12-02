@@ -60,7 +60,7 @@ export async function saveChannel(input: ChannelInput): Promise<Result> {
   }
   if (input.provider === "msg91") {
     const sender = (input.sender ?? "").trim(), route = (input.route ?? "4").trim() || "4", pe_id = (input.peId ?? "").trim();
-    if (!/^[A-Za-z0-9]{6}$/.test(sender)) return { ok: false, error: "The sender id is the 6-character header approved on DLT, for example SCHOOL." };
+    if (!/^[A-Za-z0-9]{6}$/.test(sender)) return { ok: false, error: "The sender id is the 6-character header approved on DLT, for example CAMPUS." };
     if (!/^\d{1,2}$/.test(route)) return { ok: false, error: "The route is a number (4 for transactional SMS)." };
     if (pe_id && !/^\d{10,25}$/.test(pe_id)) return { ok: false, error: "The DLT entity id is a number." };
     config = { sender, route, ...(pe_id ? { pe_id } : {}) };
