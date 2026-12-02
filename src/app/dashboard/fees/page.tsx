@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { getStaffScope } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
+import { chosenChildCookie } from "@/lib/chosen-child-server";
 import {
   FeesNotReady, getConcessionTypes, getDues, getFeeLetters, getFeeHeads, getFeeOverview, getFeeStructure, getInstalments, getRecentPayments, getPaymentsOn,
   getStudentBrief, getStudentConcessions, getStudentLedger, searchStudents, getFeeApprovals, getStudentCredit,
@@ -80,7 +81,8 @@ async function ownerScreen(session: Session, sp: SP) {
   let children: { id: number; full_name: string; admission_no: string }[] = [];
   if (session.role === "guardian") {
     children = await getMyChildren();
-    const asked = numParam(sp.child);
+    // the child in the address, else the one the parent last chose (a payment return has no ?child=)
+    const asked = numParam(sp.child) ?? await chosenChildCookie();
     studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null;
   }
   const student = studentId && year ? await getStudentBrief(studentId, year.id) : null;
@@ -149,7 +151,7 @@ async function adminScreen(session: Session, sp: SP) {
       {body}
     </div>
   );
-  if (!year) return frame(<EmptyState title="No academic year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />);
+  if (!year) return frame(<EmptyState title="No academic year is open yet" hint="The office creates each new year on the Promotion page; if no year is current, the ERP coordinator asks CampusTwin support. See Who to contact." />);
 
   if (view === "overview") {
     const canDecide = session.staffRole === "principal" || session.staffRole === "management" || session.accessTypes.includes("finance_head");

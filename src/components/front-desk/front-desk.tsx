@@ -1,5 +1,6 @@
 "use client";
 import { useId, useState, useTransition } from "react";
+import { useChosenChild } from "@/lib/chosen-child";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -95,7 +96,10 @@ export function VisitorsDesk({ today, stillIn }: { today: VisitorRow[]; stillIn:
 
 function PassForm({ kids }: { kids?: { id: number; name: string }[] }) {
   const uid = useId();
-  const [student, setStudent] = useState<{ id: number; name: string } | null>(kids?.length === 1 ? kids[0] : null);
+  // a parent's form starts on the child they chose on Home (or the only child); undefined = not touched yet
+  const chosen = useChosenChild();
+  const [touched, setStudent] = useState<{ id: number; name: string } | null | undefined>(undefined);
+  const student = touched !== undefined ? touched : (kids?.find((k) => k.id === chosen) ?? (kids?.length === 1 ? kids[0] : null));
   const [f, setF] = useState({ reason: "", pickupName: "", relation: "", phone: "", leaveAt: "" });
   const { msg, pending, run } = useAct();
   return (

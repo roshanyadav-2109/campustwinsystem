@@ -162,6 +162,18 @@ export async function approveStaffLeaves(ids: number[]): Promise<{ done: number;
   return { done, failed };
 }
 
+// Head of Department or Dean: recommend several at once, each through advance_staff_leave (same checks as one by one).
+export async function recommendStaffLeaves(ids: number[]): Promise<{ done: number; failed: { id: number; error: string }[] }> {
+  const list = (Array.isArray(ids) ? ids : []).filter((x) => Number.isInteger(x) && x > 0).slice(0, 100);
+  const failed: { id: number; error: string }[] = [];
+  let done = 0;
+  for (const id of list) {
+    const r = await advanceStaffLeave(id, true, "");
+    if (r.ok) done++; else failed.push({ id, error: r.error });
+  }
+  return { done, failed };
+}
+
 // Head of Department or Dean: pass a teacher's leave on to the next step, or refuse it.
 export async function advanceStaffLeave(id: number, approve: boolean, note: string): Promise<Result> {
   const db = await untyped();

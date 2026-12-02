@@ -18,6 +18,8 @@ function read(): number | null {
 }
 export function setChosenChild(id: number) {
   try { localStorage.setItem(CHILD_KEY, String(id)); } catch { /* storage unavailable */ }
+  // the server sees it too, for pages opened without ?child= (src/lib/chosen-child-server.ts)
+  document.cookie = `ct-child=${id}; path=/; max-age=31536000; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
   window.dispatchEvent(new Event(EVENT));
 }
 function subscribe(cb: () => void) {

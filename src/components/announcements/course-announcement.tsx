@@ -19,10 +19,14 @@ export function CourseAnnouncement({ courses, isAdmin, parents }: { courses: Ann
   const cur = courses.find((c) => c.course_id === course);
   // "" = the whole course; otherwise only the ticked batches (a teacher can tick only batches where they teach the course)
   const [chosen, setChosen] = useState<number[]>([]);
+  // phones: folded to one button above the notices, like the main notice form
+  const [shown, setShown] = useState(false);
   const batches = cur?.sections ?? [];
   const flip = (id: number) => setChosen((cur0) => (cur0.includes(id) ? cur0.filter((x) => x !== id) : [...cur0, id]));
   return (
-    <Card>
+    <div>
+    {!shown && <Button variant="subtle" className="h-12 w-full text-[15px] lg:hidden" onClick={() => setShown(true)}>+ Announce to a course</Button>}
+    <Card className={shown ? undefined : "hidden lg:block"}>
       <CardHeader title="My courses" eyebrow="Announce to a course" />
       <CardBody className="space-y-2 text-[13px]">
         <Select className="h-9 w-full text-[13px]" aria-label="Course" value={course} onChange={(e) => { setCourse(Number(e.target.value)); setChosen([]); }}>
@@ -62,5 +66,6 @@ export function CourseAnnouncement({ courses, isAdmin, parents }: { courses: Ann
         )}
       </CardBody>
     </Card>
+    </div>
   );
 }

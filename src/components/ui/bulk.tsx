@@ -9,11 +9,13 @@ export type BulkResult = { done: number; failed: { id: number; error: string }[]
 type Ctx = { show: boolean; on: Set<number>; flip: (id: number) => void; errors: Record<number, string>; busy: boolean };
 const BulkCtx = createContext<Ctx | null>(null);
 
-export function BulkProvider({ ids, verb, action, children }: {
+export function BulkProvider({ ids, verb, doneLabel, action, children }: {
   /** The rows that can be acted on, in list order. */
   ids: number[];
   /** "Approve" */
   verb: string;
+  /** "Approved" (default: verb + "d") */
+  doneLabel?: string;
   action: (ids: number[]) => Promise<BulkResult>;
   children: React.ReactNode;
 }) {
@@ -29,7 +31,7 @@ export function BulkProvider({ ids, verb, action, children }: {
     const r = await action(live);
     setErrors(Object.fromEntries(r.failed.map((f) => [f.id, f.error])));
     setOn(new Set(r.failed.map((f) => f.id)));
-    setMsg(`${verb}d ${r.done}${r.failed.length ? `. ${r.failed.length} could not be done; the reason is on each.` : "."}`);
+    setMsg(`${doneLabel ?? `${verb}d`} ${r.done}${r.failed.length ? `. ${r.failed.length} could not be done; the reason is on each.` : "."}`);
   });
   return (
     <BulkCtx.Provider value={{ show: ids.length > 1, on, flip, errors, busy }}>
