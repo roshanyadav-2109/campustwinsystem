@@ -21,9 +21,9 @@ import {
 import { DayCloseCard, FeeControlsCard, HostelRentCard, JoinerBilling, RefundQuoteCard, SponsorShares } from "@/components/fees/fees-more";
 import { InstalmentRaise, StudentConcessions } from "@/components/fees/fees-plan";
 import { createClient } from "@/lib/supabase/server";
-import { FeeApprovals, InvoiceActions, RaiseFeesForm, StudentCredit } from "@/components/fees/fees-office";
+import { FeeApprovals, InvoiceActions, PayBills, RaiseFeesForm, StudentCredit } from "@/components/fees/fees-office";
 import { FamilyFeeLetters, OfficeFeeLetters } from "@/components/fees/fees-letters";
-import { DemandNoticesButton, DuesExcelButton, TuitionCertificateButton } from "@/components/fees/fees-downloads";
+import { CopyNumbersButton, DemandNoticesButton, DuesExcelButton, TuitionCertificateButton } from "@/components/fees/fees-downloads";
 import { InvoiceTable, OverviewView, PaymentTable, SegLinks, Stat } from "@/components/fees/fees-views";
 import { PayOnline } from "@/components/fees/pay-online";
 import { SubmitOnChange } from "@/components/fees/submit-on-change";
@@ -151,7 +151,7 @@ async function adminScreen(session: Session, sp: SP) {
       {body}
     </div>
   );
-  if (!year) return frame(<EmptyState title="No academic year is open yet" hint="The office creates each new year on the Promotion page; if no year is current, the ERP coordinator asks CampusTwin support. See Who to contact." />);
+  if (!year) return frame(<EmptyState title="No academic year is open yet" hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. See Who to contact." />);
 
   if (view === "overview") {
     const canDecide = session.staffRole === "principal" || session.staffRole === "management" || session.accessTypes.includes("finance_head");
@@ -238,7 +238,7 @@ async function adminScreen(session: Session, sp: SP) {
           <>
             <Card>
               <CardHeader eyebrow={student.name} title={[student.classLabel, student.admissionNo].filter(Boolean).join(" · ")}
-                action={<span className="flex flex-wrap items-center gap-3"><TuitionCertificateButton studentId={student.id} /><span className="text-[13px] text-ink-700">Total due <span className="font-semibold tabular text-ink-900">{fmtMoney(due)}</span></span></span>} />
+                action={<span className="flex flex-wrap items-center gap-3"><PayBills invoices={ledger.invoices} student={student} loans={session.school.higherEd} /><TuitionCertificateButton studentId={student.id} /><span className="text-[13px] text-ink-700">Total due <span className="font-semibold tabular text-ink-900">{fmtMoney(due)}</span></span></span>} />
               <CardBody className="space-y-3">
                 <StudentCredit studentId={student.id} credit={credit} hasOpen={due > 0} />
                 <InvoiceTable invoices={ledger.invoices} action={(inv) => <InvoiceActions key={inv.id} invoice={inv} loans={session.school.higherEd} student={student} />} />
@@ -267,6 +267,7 @@ async function adminScreen(session: Session, sp: SP) {
     const sec = scope.sections.find((s) => s.id === sectionId);
     const label = sec ? `${sec.class_name}-${sec.name}` : classId ? `Class ${scope.classes.find((c) => c.id === classId)?.name ?? ""}` : higherWords("Whole school", session.school.edition);
     const total = rows.reduce((n, r) => n + r.pending, 0);
+    const phones = rows.some((r) => r.parentPhone);
     return frame(
       <div className="space-y-5">
         <form method="get" action={BASE} className="flex flex-wrap items-end gap-3">
@@ -302,7 +303,7 @@ async function adminScreen(session: Session, sp: SP) {
         </form>
         <Card>
           <CardHeader eyebrow="Dues" title={`${label}, ${rows.length} ${rows.length === 1 ? "student" : "students"}, ${fmtMoney(total)} pending`}
-            action={<span className="flex flex-wrap gap-2"><DemandNoticesButton rows={rows} label={`${label} ${year.name}`} /><DuesExcelButton rows={rows} label={`${label} ${year.name}`} /></span>} />
+            action={<span className="flex flex-wrap gap-2"><CopyNumbersButton rows={rows} /><DemandNoticesButton rows={rows} label={`${label} ${year.name}`} /><DuesExcelButton rows={rows} label={`${label} ${year.name}`} /></span>} />
           <CardBody>
             {rows.length === 0 ? (
               <p className="text-[13px] text-ink-500">No one has fees pending here.</p>
@@ -312,6 +313,7 @@ async function adminScreen(session: Session, sp: SP) {
                   <thead><tr>
                     <th className={TH}>Student</th><th className={TH}>Admission no.</th><th className={TH}>Class</th>
                     <th className={TH_R}>Open invoices</th><th className={TH_R}>Pending</th><th className={`${TH} pl-4`}>Oldest due date</th>
+                    {phones && <th className={`${TH} pl-4`}>Parent phone</th>}
                   </tr></thead>
                   <tbody>
                     {rows.map((r) => (
@@ -328,6 +330,11 @@ async function adminScreen(session: Session, sp: SP) {
                         <td className={`${TD} pl-4 whitespace-nowrap tabular`}>
                           {fmtDay(r.oldestDue)}{r.overdue && <span className="ml-2 text-[12px] font-semibold text-down">{r.daysOverdue} {r.daysOverdue === 1 ? "day" : "days"} overdue</span>}
                         </td>
+                        {phones && (
+                          <td className={`${TD} pl-4 whitespace-nowrap tabular`}>
+                            {r.parentPhone ? <a href={`tel:${r.parentPhone.replace(/[^\d+]/g, "")}`} className="text-[#0F6CBD] hover:underline">{r.parentPhone}</a> : <span className="text-ink-500">—</span>}
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>

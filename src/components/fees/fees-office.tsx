@@ -7,10 +7,10 @@ import Link from "@/components/ui/hover-link";
 import { Dialog } from "@/components/students/student-form";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import {
-  cancelInvoice, cancelReceipt, chequeBounced, chequeCleared, decideFeeApproval, lastYearFeeAmounts, moveStudentCredit, raiseFees, recordPayment, saveFeeHead, saveFeeStructure,
-  waiveLateFee, waivePart, withdrawFeeApproval,
+  cancelInvoice, cancelReceipt, chequeBounced, chequeCleared, decideFeeApproval, lastYearFeeAmounts, moveStudentCredit, payBills, raiseFees, recordPayment, saveFeeHead, saveFeeStructure,
+  waiveLateFee, waivePart, withdrawFeeApproval, type PayBillsLine,
 } from "@/app/dashboard/fees/actions";
-import { FEE_MODES, MODE_LABEL, fmtMoney, fmtDay, todayIST, type FeeApproval, type FeeHead, type FeeMode, type InvoiceView, type PaymentView, type ReceiptData, type StructureRow, type StudentBrief } from "@/components/fees/shared";
+import { FEE_MODES, MODE_LABEL, fmtMoney, fmtDay, round2, todayIST, type FeeApproval, type FeeHead, type FeeMode, type InvoiceView, type PaymentView, type ReceiptData, type StructureRow, type StudentBrief } from "@/components/fees/shared";
 
 type ClassOpt = { id: number; name: string };
 type SectionOpt = { id: number; name: string; class_id: number };
@@ -428,6 +428,159 @@ function PaymentDialog({ invoice, refund, loans, student, onClose }: { invoice: 
           {error && <p role="alert" className={ERR}>{error}</p>}
           <div className="flex gap-2 pt-1">
             <Button onClick={submit} disabled={pending || !valid}>{pending ? "Saving" : refund ? "Record refund" : "Record payment"}</Button>
+            <Button variant="ghost" onClick={onClose} disabled={pending}>Close</Button>
+          </div>
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// One payment over several bills (0801): one amount, split oldest due first (the cashier can change the split),
+// one combined receipt number listing every bill paid.
+// ---------------------------------------------------------------------------
+function splitOldestFirst(bills: InvoiceView[], amount: number): Record<number, string> {
+  let left = Math.round(amount * 100);
+  const out: Record<number, string> = {};
+  for (const b of bills) {
+    const take = Math.max(0, Math.min(Math.round(b.balance * 100), left));
+    left -= take;
+    out[b.id] = take ? String(take / 100) : "";
+  }
+  return out;
+}
+
+export function PayBills({ invoices, student, loans = false }: { invoices: InvoiceView[]; student: StudentBrief; loans?: boolean }) {
+  const bills = useMemo(() => invoices.filter((i) => i.status !== "cancelled" && i.balance > 0)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id - b.id), [invoices]);
+  const [open, setOpen] = useState(false);
+  if (bills.length < 2) return null;
+  return (
+    <>
+      <Button size="sm" variant="subtle" onClick={() => setOpen(true)}>Pay several bills</Button>
+      {open && <PayBillsDialog bills={bills} student={student} loans={loans} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function PayBillsDialog({ bills, student, loans, onClose }: { bills: InvoiceView[]; student: StudentBrief; loans: boolean; onClose: () => void }) {
+  const uid = useId();
+  const total = round2(bills.reduce((n, b) => n + b.balance, 0));
+  const [amount, setAmount] = useState(String(total));
+  const [split, setSplit] = useState<Record<number, string>>(() => splitOldestFirst(bills, total));
+  const [edited, setEdited] = useState(false);
+  const [mode, setMode] = useState<FeeMode>(() => lastMode());
+  const [reference, setReference] = useState("");
+  const [paidOn, setPaidOn] = useState(todayIST());
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<{ receiptNo: string; lines: PayBillsLine[] } | null>(null);
+  const [pending, start] = useTransition();
+
+  const value = Number(amount);
+  const amountOk = amount.trim() !== "" && Number.isFinite(value) && value > 0 && round2(value) <= total;
+  const lineVal = (id: number) => { const v = Number(split[id] || 0); return Number.isFinite(v) ? round2(v) : NaN; };
+  const splitSum = round2(bills.reduce((n, b) => n + (lineVal(b.id) || 0), 0));
+  const lineBad = bills.some((b) => { const v = lineVal(b.id); return Number.isNaN(v) || v < 0 || v > b.balance; });
+  const valid = amountOk && !lineBad && splitSum === round2(value) && !!paidOn && (mode !== "loan" || !!reference.trim());
+
+  function changeAmount(v: string) {
+    setAmount(v);
+    const n = Number(v);
+    if (!edited && Number.isFinite(n) && n > 0) setSplit(splitOldestFirst(bills, Math.min(n, total)));
+  }
+  function changeLine(id: number, v: string) { setEdited(true); setSplit((s) => ({ ...s, [id]: v })); }
+  function resetSplit() { setEdited(false); setSplit(splitOldestFirst(bills, amountOk ? value : 0)); }
+
+  function submit() {
+    setError(null);
+    start(async () => {
+      const res = await payBills({ studentId: student.id, amount: round2(value), mode, reference, paidOn, note,
+        split: bills.map((b) => ({ invoiceId: b.id, amount: lineVal(b.id) || 0 })).filter((l) => l.amount > 0) });
+      if (res.ok) { setDone({ receiptNo: res.receiptNo, lines: res.lines }); rememberMode(mode); } else setError(res.error);
+    });
+  }
+
+  const made: ReceiptData | null = done ? {
+    receiptNo: done.receiptNo, paidOn, studentName: student.name, admissionNo: student.admissionNo, classLabel: student.classLabel,
+    invoiceTitle: "Fees", invoiceAmount: round2(value), lines: [], amount: round2(value), mode,
+    reference: reference.trim() || null, note: note.trim() || null, isRefund: false,
+    combined: { receiptNo: done.receiptNo, bills: done.lines.map((l) => ({ receiptNo: l.receiptNo, title: l.title, amount: l.amount })) },
+  } : null;
+
+  return (
+    <Dialog title="Pay several bills" onClose={onClose}>
+      {done && made ? (
+        <div className="space-y-4 text-left">
+          <p role="status" className="text-[14px] text-ink-900">
+            Payment recorded. Receipt number <span className="font-semibold tabular">{done.receiptNo}</span> for {fmtMoney(round2(value))} over {done.lines.length} {done.lines.length === 1 ? "bill" : "bills"}.
+          </p>
+          <ul className="text-[13px] text-ink-700">
+            {done.lines.map((l) => (<li key={l.paymentId}>{l.title}: {fmtMoney(l.amount)} <span className="tabular text-ink-500">({l.receiptNo})</span></li>))}
+          </ul>
+          <div className="flex flex-wrap items-center gap-2">
+            <ReceiptButton receipt={made} label="Print receipt" />
+            <Button variant="subtle" onClick={onClose}>Done</Button>
+            <Link href="/dashboard/fees?view=collect" className="inline-flex h-10 items-center rounded-sm px-3 text-[14px] font-medium text-[#0F6CBD] hover:bg-panel">Next student</Link>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3 text-left">
+          <p className="text-[13px] text-ink-500">{student.name}: {bills.length} open bills, {fmtMoney(total)} due in all. The amount goes to the oldest due bill first; change the split below if needed.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Amount received" htmlFor={`${uid}-a`} hint={`Up to ${fmtMoney(total)}`}>
+              <Input id={`${uid}-a`} type="number" min={0} max={total} step="0.01" inputMode="decimal" value={amount} autoFocus onChange={(e) => changeAmount(e.target.value)} />
+            </Field>
+            <Field label="Date" htmlFor={`${uid}-d`}>
+              <Input id={`${uid}-d`} type="date" value={paidOn} max={todayIST()} onChange={(e) => setPaidOn(e.target.value)} />
+            </Field>
+            <Field label="Mode" htmlFor={`${uid}-m`}>
+              <Select id={`${uid}-m`} value={mode} onChange={(e) => setMode(e.target.value as FeeMode)}>
+                {FEE_MODES.filter((m) => m !== "loan" || loans).map((m) => (<option key={m} value={m}>{MODE_LABEL[m]}</option>))}
+              </Select>
+            </Field>
+            <Field label={mode === "loan" ? "Lender and loan number" : "Reference"} htmlFor={`${uid}-r`} hint={mode === "loan" ? "For example, SBI 12345678" : "UPI, cheque or bank reference, if any"}>
+              <Input id={`${uid}-r`} value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
+            </Field>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13px]">
+              <thead><tr>
+                <th className="pb-1 pr-3 text-left font-semibold text-muted">Bill</th><th className="pb-1 pr-3 text-left font-semibold text-muted">Due</th>
+                <th className="pb-1 pl-3 text-right font-semibold text-muted">Balance</th><th className="pb-1 pl-3 text-right font-semibold text-muted">Pay now</th>
+              </tr></thead>
+              <tbody>
+                {bills.map((b) => {
+                  const v = lineVal(b.id);
+                  const bad = Number.isNaN(v) || v < 0 || v > b.balance;
+                  return (
+                    <tr key={b.id} className="border-t border-hair">
+                      <td className="py-1.5 pr-3 text-ink-900">{b.title}</td>
+                      <td className="whitespace-nowrap py-1.5 pr-3 tabular text-ink-700">{fmtDay(b.dueDate)}</td>
+                      <td className="py-1.5 pl-3 text-right tabular text-ink-700">{fmtMoney(b.balance)}</td>
+                      <td className="py-1.5 pl-3 text-right">
+                        <Input className={`h-8 w-28 text-right tabular ${bad ? "border-down" : ""}`} type="number" min={0} max={b.balance} step="0.01" inputMode="decimal"
+                          aria-label={`Pay now on ${b.title}`} value={split[b.id] ?? ""} onChange={(e) => changeLine(b.id, e.target.value)} />
+                      </td>
+                    </tr>
+                  );
+                })}
+                <tr className="border-t border-hair font-semibold">
+                  <td className="py-1.5 pr-3 text-ink-900" colSpan={3}>Split total</td>
+                  <td className={`py-1.5 pl-3 text-right tabular ${amountOk && splitSum !== round2(value) ? "text-down" : "text-ink-900"}`}>{fmtMoney(splitSum)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          {amountOk && splitSum !== round2(value) && <p className={ERR}>The split adds up to {fmtMoney(splitSum)}; the amount received is {fmtMoney(round2(value))}.</p>}
+          {edited && <button type="button" className="text-[13px] font-medium text-[#0F6CBD] hover:underline" onClick={resetSplit}>Split oldest due first again</button>}
+          <Field label="Note" htmlFor={`${uid}-n`}>
+            <Input id={`${uid}-n`} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+          {error && <p role="alert" className={ERR}>{error}</p>}
+          <div className="flex gap-2 pt-1">
+            <Button onClick={submit} disabled={pending || !valid}>{pending ? "Saving" : "Record payment"}</Button>
             <Button variant="ghost" onClick={onClose} disabled={pending}>Close</Button>
           </div>
         </div>

@@ -150,6 +150,9 @@ export function PaymentTable({ payments, showStudent, studentHref, empty, manage
   payments: PaymentView[]; showStudent?: boolean; studentHref?: (studentId: number) => string; empty: string; manage?: boolean;
 }) {
   if (!payments.length) return <p className="text-[13px] text-ink-500">{empty}</p>;
+  // lines of one combined receipt (0801), so its download prints the whole payment
+  const groups = new Map<number, PaymentView[]>();
+  for (const p of payments) if (p.groupId && p.kind === "payment") groups.set(p.groupId, [...(groups.get(p.groupId) ?? []), p]);
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[14px]">
@@ -162,7 +165,10 @@ export function PaymentTable({ payments, showStudent, studentHref, empty, manage
         <tbody>
           {payments.map((p) => (
             <tr key={p.id} className="border-t border-hair align-top">
-              <td className={`${TD} whitespace-nowrap tabular font-medium text-ink-900`}>{p.receiptNo}</td>
+              <td className={`${TD} whitespace-nowrap tabular font-medium text-ink-900`}>
+                {p.receiptNo}
+                {p.groupNo && <div className="text-[12px] font-normal text-ink-500">Part of {p.groupNo}</div>}
+              </td>
               <td className={`${TD} whitespace-nowrap tabular`}>{fmtDay(p.paidOn)}</td>
               {showStudent && (
                 <td className={TD}>
@@ -182,7 +188,7 @@ export function PaymentTable({ payments, showStudent, studentHref, empty, manage
               </td>
               <td className={TD}>{MODE_LABEL[p.mode] ?? p.mode}</td>
               <td className={TD_R}>{fmtMoney(p.isRefund ? -p.amount : p.amount)}</td>
-              <td className="py-2 pl-3 text-right"><ReceiptButton receipt={toReceipt(p)} />{manage && <ReceiptActions payment={p} />}</td>
+              <td className="py-2 pl-3 text-right"><ReceiptButton receipt={toReceipt(p, p.groupId ? groups.get(p.groupId) : undefined)} />{manage && <ReceiptActions payment={p} />}</td>
             </tr>
           ))}
         </tbody>
@@ -192,10 +198,14 @@ export function PaymentTable({ payments, showStudent, studentHref, empty, manage
 }
 
 // Only what the receipt needs crosses to the browser.
-function toReceipt(p: PaymentView) {
+function toReceipt(p: PaymentView, group?: PaymentView[]) {
   return {
     receiptNo: p.receiptNo, paidOn: p.paidOn, studentName: p.studentName, admissionNo: p.admissionNo, classLabel: p.classLabel,
     invoiceTitle: p.invoiceTitle, invoiceAmount: p.invoiceAmount, lines: p.lines, amount: p.amount, mode: p.mode,
     reference: p.reference, note: p.note, isRefund: p.isRefund,
+    combined: p.groupNo && group && group.length ? {
+      receiptNo: p.groupNo,
+      bills: [...group].sort((a, b) => a.id - b.id).map((g) => ({ receiptNo: g.receiptNo, title: g.invoiceTitle, amount: g.amount, status: g.status })),
+    } : null,
   };
 }

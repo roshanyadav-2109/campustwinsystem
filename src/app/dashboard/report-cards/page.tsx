@@ -20,7 +20,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
   const denied = await guardTab(BASE_PATH);
   if (denied) return denied;
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
-  if (!session || !year) return <EmptyState art="error" title={higherWords("No school year is open yet", session?.school.edition)} hint="The office creates each new year on the Promotion page; if no year is current, the ERP coordinator asks CampusTwin support. See Who to contact." />;
+  if (!session || !year) return <EmptyState art="error" title={higherWords("No school year is open yet", session?.school.edition)} hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. See Who to contact." />;
   const supabase = await createClient();
 
   // ---------- parents and students: published cards ----------

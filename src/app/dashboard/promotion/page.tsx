@@ -12,8 +12,9 @@ import { getStaffScope } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
 import { attach } from "@/lib/acad-db";
 import {
-  getPromotionYears, getPromotableClasses, getPromotionRoster, getSectionsByLevel, getPromotionSummary,
+  getPromotionYears, getPromotableClasses, getPromotionRoster, getPromotionSummary, getSectionsOfClass, getNextClassSections, getYearSwitchCheck,
 } from "@/lib/data/promotion";
+import { StartYearCard, YearSwitchChecklist } from "@/components/promotion/start-year";
 import { numParam } from "@/lib/utils";
 import { guardTab } from "@/lib/access";
 
@@ -33,6 +34,20 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
     return (<div><PageHeader title={t("nav.promotion")} /><EmptyState art="no-access" title={t("common.noAccess")} /></div>);
   }
 
+  const canStart = isOffice || staffRole === "principal";
+  // "Start the new year" checklist screen (0802)
+  if (sp.start === "1" && canStart) {
+    const check = await getYearSwitchCheck();
+    return (
+      <div>
+        <PageHeader title="Start the new year" description="Check what is ready, then make the next year the current one for everyone." />
+        <p className="mb-4 text-[13px]"><Link prefetch={false} href="/dashboard/promotion" className="font-medium text-[#0F6CBD] hover:underline">Back to promotion</Link></p>
+        {check ? <YearSwitchChecklist check={check} canStart={canStart} /> : <EmptyState art="no-access" title={t("common.noAccess")} />}
+      </div>
+    );
+  }
+  const yearCheck = canStart ? await getYearSwitchCheck() : null;
+
   const { from, to } = await getPromotionYears();
   if (!from) {
     return (<div><PageHeader title={t("nav.promotion")} /><EmptyState art="no-next-year" title={t("x.noNextYear")} hint={t("x.noNextYearHint")} /></div>);
@@ -47,6 +62,7 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
     return (
       <div>
         <PageHeader title={t("nav.promotion")} description={t("x.newSessionHint")} />
+        {yearCheck && <StartYearCard check={yearCheck} />}
         <NewSessionForm name={`${y}-${String((y + 1) % 100).padStart(2, "0")}`} start={`${y}-04-01`} end={`${y + 1}-03-31`} />
       </div>
     );
@@ -66,6 +82,7 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
         <PageHeader title={t("nav.promotion")} description={school
           ? (staffRole === "principal" ? `Approve the class teachers' recommendations for ${to.name}. The office then moves each class.` : `Recommend your class's outcomes for ${to.name}.`)
           : t("x.promotionSummaryDesc", { from: from.name, to: to.name })} />
+        {yearCheck && <StartYearCard check={yearCheck} />}
         {flow && <div className="mb-6">{flow}</div>}
         <PromotionSummary rows={rows} toYearName={to.name} />
       </div>
@@ -79,26 +96,34 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
 
   let console_: React.ReactNode = null;
   if (selected) {
-    const level = selected.level;
-    const graduating = level >= 12;
+    const higherEd = !!session?.school.higherEd;
+    // schools: class XII passes out here; colleges and universities graduate through Graduation, and their next class is the
+    // programme's next year (several programme years can share a level number)
+    const graduating = !higherEd && selected.level >= 12;
     const [roster, same, next] = await Promise.all([
       getPromotionRoster(from.id, to.id, selected.id),
-      getSectionsByLevel(level),
-      graduating ? Promise.resolve(null) : getSectionsByLevel(level + 1),
+      getSectionsOfClass(selected.id),
+      graduating ? Promise.resolve({ sections: [], finalYear: false }) : getNextClassSections(selected.id, higherEd),
     ]);
     console_ = (
-      <PromotionConsole
-        fromYear={from.id} toYear={to.id} toYearName={to.name}
-        className={selected.name} roster={roster}
-        sameSections={same?.sections ?? []} nextSections={next?.sections ?? []}
-        graduating={graduating}
-      />
+      <>
+        {next.finalYear && (
+          <p className="mb-3 text-[13px] text-ink-700">This is the programme&apos;s final year: its students finish through Graduation. Mark here only students kept back or leaving.</p>
+        )}
+        <PromotionConsole
+          fromYear={from.id} toYear={to.id} toYearName={to.name}
+          className={selected.name} roster={roster}
+          sameSections={same} nextSections={next.sections}
+          graduating={graduating} finalYear={next.finalYear}
+        />
+      </>
     );
   }
 
   return (
     <div>
       <PageHeader title={t("nav.promotion")} description={t("x.promotionConsoleDesc", { from: from.name, to: to.name })} />
+      {yearCheck && <StartYearCard check={yearCheck} />}
       {session?.school.edition === "school" && (
         <p className="mb-4 text-[13px] text-ink-700">Where a class teacher has recommended outcomes, a student can be moved only after the principal approves, and only to the approved outcome.</p>
       )}

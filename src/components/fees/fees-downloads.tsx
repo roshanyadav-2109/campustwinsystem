@@ -35,11 +35,23 @@ export function DuesExcelButton({ rows, label }: { rows: DueRow[]; label: string
     <Button variant="subtle" disabled={!rows.length}
       onClick={() => downloadXlsx(
         `Fee dues ${label}`,
-        ["Student", "Admission no.", "Class", "Open invoices", "Pending (Rs.)", "Oldest due date", "Overdue"],
-        rows.map((r) => [r.name, r.admissionNo, r.classLabel, r.invoices, r.pending, fmtDay(r.oldestDue), r.overdue ? "Yes" : "No"]),
+        ["Student", "Admission no.", "Class", "Open invoices", "Pending (Rs.)", "Oldest due date", "Overdue", ...(rows.some((r) => r.parentPhone) ? ["Parent phone"] : [])],
+        rows.map((r) => [r.name, r.admissionNo, r.classLabel, r.invoices, r.pending, fmtDay(r.oldestDue), r.overdue ? "Yes" : "No", ...(rows.some((x) => x.parentPhone) ? [r.parentPhone ?? ""] : [])]),
         "Dues",
       )}>
       <ExcelIcon size={18} /> Download Excel
+    </Button>
+  );
+}
+
+// The parents' phone numbers of the filtered dues list, one per line, for pasting into a phone or a sheet.
+export function CopyNumbersButton({ rows }: { rows: DueRow[] }) {
+  const [copied, setCopied] = useState<number | null>(null);
+  const numbers = [...new Set(rows.map((r) => r.parentPhone).filter((p): p is string => !!p))];
+  if (!numbers.length) return null;
+  return (
+    <Button variant="subtle" onClick={() => { void navigator.clipboard?.writeText(numbers.join("\n")).then(() => setCopied(numbers.length)).catch(() => setCopied(-1)); }}>
+      {copied === null ? `Copy numbers (${numbers.length})` : copied < 0 ? "Could not copy" : `Copied ${copied}`}
     </Button>
   );
 }

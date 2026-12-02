@@ -9,18 +9,21 @@ import { cn } from "@/lib/utils";
 import { commitPromotion, type PromotionDecision } from "@/app/dashboard/promotion/actions";
 import type { PromRow, SectionOpt } from "@/lib/data/promotion";
 
-type Outcome = "promoted" | "retained" | "transferred" | "graduated";
+// "finish": a final programme year in a college or university; nothing is recorded here, the student finishes through Graduation
+type Outcome = "promoted" | "retained" | "transferred" | "graduated" | "finish";
 type Draft = { outcome: Outcome; toSectionId: number | null };
 
 export function PromotionConsole({
-  fromYear, toYear, toYearName, className, roster, sameSections, nextSections, graduating,
+  fromYear, toYear, toYearName, className, roster, sameSections, nextSections, graduating, finalYear = false,
 }: {
   fromYear: number; toYear: number; toYearName: string; className: string;
   roster: PromRow[]; sameSections: SectionOpt[]; nextSections: SectionOpt[]; graduating: boolean;
+  /** colleges and universities: a final programme year, with no next year to promote into (0802) */
+  finalYear?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
-  const promoteOutcome: Outcome = graduating ? "graduated" : "promoted";
+  const promoteOutcome: Outcome = graduating ? "graduated" : finalYear ? "finish" : "promoted";
 
   const defaultSection = (curName: string) => nextSections.find((s) => s.name === curName)?.id ?? nextSections[0]?.id ?? null;
 
@@ -62,16 +65,16 @@ export function PromotionConsole({
   }
 
   const counts = useMemo(() => {
-    const c = { promoted: 0, retained: 0, transferred: 0, graduated: 0 };
+    const c = { promoted: 0, retained: 0, transferred: 0, graduated: 0, finish: 0 };
     for (const r of roster) c[drafts[r.id].outcome]++;
     return c;
   }, [drafts, roster]);
 
   function commit() {
     setErr(null); setDone(null);
-    const rows: PromotionDecision[] = roster.map((r) => ({
+    const rows: PromotionDecision[] = roster.filter((r) => drafts[r.id].outcome !== "finish").map((r) => ({
       student_id: r.id,
-      outcome: drafts[r.id].outcome,
+      outcome: drafts[r.id].outcome as PromotionDecision["outcome"],
       to_section_id: (drafts[r.id].outcome === "promoted" || drafts[r.id].outcome === "retained") ? drafts[r.id].toSectionId : null,
     }));
     start(async () => {
@@ -82,7 +85,7 @@ export function PromotionConsole({
   }
 
   const outcomeStyles: Record<Outcome, string> = {
-    promoted: "text-up", retained: "text-watch", transferred: "text-down", graduated: "text-gold-700",
+    promoted: "text-up", retained: "text-watch", transferred: "text-down", graduated: "text-gold-700", finish: "text-ink-700",
   };
 
   return (
@@ -91,7 +94,7 @@ export function PromotionConsole({
         action={
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[12px] text-muted">{t("x.setAll")}</span>
-            <Button size="sm" variant="ghost" onClick={() => setAllOutcome(promoteOutcome)}>{graduating ? t("x.graduate") : t("x.promote")}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setAllOutcome(promoteOutcome)}>{finalYear ? "Finishes (Graduation)" : graduating ? t("x.graduate") : t("x.promote")}</Button>
             {!graduating && nextSections.length > 0 && (
               <Select className="h-9 w-auto" onChange={(e) => setAllPromoteSection(e.target.value === "auto" ? "auto" : Number(e.target.value))} defaultValue="auto">
                 <option value="auto">{t("x.sameLetter")}</option>
@@ -118,7 +121,7 @@ export function PromotionConsole({
                 <span className="min-w-0 flex-1 truncate text-[14px] text-ink-900">{r.name}</span>
                 <span className="rounded-xs bg-panel px-1.5 py-0.5 text-[11px] tabular text-ink-500">{className}-{r.sectionName}</span>
                 <Select className={cn("h-9 w-auto min-w-[120px] font-medium", outcomeStyles[d.outcome])} value={d.outcome} onChange={(e) => setRow(r.id, { outcome: e.target.value as Outcome })}>
-                  <option value={promoteOutcome}>{graduating ? t("x.graduate") : t("x.promote")}</option>
+                  <option value={promoteOutcome}>{finalYear ? "Finishes (Graduation)" : graduating ? t("x.graduate") : t("x.promote")}</option>
                   <option value="retained">{t("x.retain")}</option>
                   <option value="transferred">{t("x.transfer")}</option>
                 </Select>

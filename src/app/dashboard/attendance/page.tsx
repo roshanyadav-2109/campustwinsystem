@@ -110,7 +110,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   // section for per-student detail.
   if (session.seesAll) {
     const year = await getCurrentYear();
-    if (!year) return (<div><PageHeader title={t("attendance.title")} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="The office creates each new year on the Promotion page; if no year is current, the ERP coordinator asks CampusTwin support. See Who to contact." /></div>);
+    if (!year) return (<div><PageHeader title={t("attendance.title")} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. See Who to contact." /></div>);
 
     const period: "day" | "month" = str(sp.period) === "month" ? "month" : "day";
     const date = str(sp.date) ?? (await getLatestAttendanceDateAll(year.id)) ?? new Date().toISOString().slice(0, 10);

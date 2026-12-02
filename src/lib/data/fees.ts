@@ -168,8 +168,9 @@ type PaymentRow = {
   reference: string | null; receipt_no: string; is_refund: boolean; note: string | null;
   kind: PaymentView["kind"]; status: PaymentView["status"]; cheque_status: PaymentView["chequeStatus"];
   fee_invoice: { title: string; amount: number | string; section_id: number | null } | null;
+  group_id: number | null; receipt_group: { receipt_no: string } | null;
 };
-const PAYMENT_COLS = "id, invoice_id, student_id, amount, paid_on, mode, reference, receipt_no, is_refund, note, kind, status, cheque_status, fee_invoice(title, amount, section_id)";
+const PAYMENT_COLS = "id, invoice_id, student_id, amount, paid_on, mode, reference, receipt_no, is_refund, note, kind, status, cheque_status, fee_invoice(title, amount, section_id), group_id, receipt_group(receipt_no)";
 
 // Fill in the names a receipt shows: student, class and the invoice's fee heads.
 async function toPaymentViews(rows: PaymentRow[], known?: StudentBrief): Promise<PaymentView[]> {
@@ -197,6 +198,7 @@ async function toPaymentViews(rows: PaymentRow[], known?: StudentBrief): Promise
       lines: lines.get(r.invoice_id) ?? [],
       amount: Number(r.amount), mode: r.mode, reference: r.reference, note: r.note, isRefund: r.is_refund,
       kind: r.kind ?? (r.is_refund ? "refund" : "payment"), status: r.status ?? "valid", chequeStatus: r.cheque_status ?? null,
+      groupId: r.group_id ?? null, groupNo: r.receipt_group?.receipt_no ?? null,
     };
   });
 }
@@ -343,8 +345,13 @@ export async function getDues(yearId: number, sectionIds: number[] | null): Prom
   if (sectionIds && !sectionIds.length) return [];
   const db = await untyped();
   const supabase = await createClient();
+  // this year's bills and any still open from earlier years (arrears stay on the list after the new year starts)
+  const { data: yrs } = await supabase.from("academic_year").select("id, start_date").order("start_date");
+  const all = (yrs ?? []) as { id: number; start_date: string }[];
+  const cur = all.find((y) => y.id === yearId);
+  const yearIds = cur ? all.filter((y) => y.start_date <= cur.start_date).map((y) => y.id) : [yearId];
   const invoices = await fetchAll<SlimInvoice>((c) => {
-    let q = db.schema("fees").from("fee_invoice").select(SLIM_COLS, countOpt(c)).eq("academic_year_id", yearId).in("status", ["due", "part"]);
+    let q = db.schema("fees").from("fee_invoice").select(SLIM_COLS, countOpt(c)).in("academic_year_id", yearIds).in("status", ["due", "part"]);
     if (sectionIds) q = q.in("section_id", sectionIds);
     return q.order("id");
   });
@@ -363,12 +370,17 @@ export async function getDues(yearId: number, sectionIds: number[] | null): Prom
   }
 
   const ids = [...agg.keys()];
-  const [students, names] = await Promise.all([
+  const [students, names, parents] = await Promise.all([
     inChunks<{ id: number; full_name: string; admission_no: string }>(ids, (chunk) =>
       supabase.from("student").select("id, full_name, admission_no").in("id", chunk)),
     getNames({ sectionIds: [...agg.values()].map((a) => a.sectionId) }),
+    // the primary parent's phone, read with the viewer's own row rules: a role that can't see parent contacts gets none
+    inChunks<{ student_id: number; guardian: { phone: string | null } | null }>(ids, (chunk) =>
+      supabase.from("guardian_student").select("student_id, guardian:guardian_id(phone)").eq("is_primary", true).in("student_id", chunk)).catch(() => []),
   ]);
   const byId = new Map(students.map((s) => [s.id, s]));
+  const phoneOf = new Map<number, string>();
+  for (const p of parents) { const ph = p.guardian?.phone?.trim(); if (ph && !phoneOf.has(p.student_id)) phoneOf.set(p.student_id, ph); }
 
   return ids.map((id) => {
     const a = agg.get(id)!;
@@ -379,6 +391,7 @@ export async function getDues(yearId: number, sectionIds: number[] | null): Prom
       invoices: a.invoices, pending: round2(a.pending), oldestDue: a.oldest, overdue: a.oldest < today,
       daysOverdue: a.oldest < today ? Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${a.oldest}T00:00:00Z`)) / 86_400_000) : 0,
       items: a.items.sort((x, y) => x.dueDate.localeCompare(y.dueDate)),
+      parentPhone: phoneOf.get(id) ?? null,
     };
   }).sort((x, y) => x.classLabel.localeCompare(y.classLabel, undefined, { numeric: true }) || x.name.localeCompare(y.name));
 }

@@ -263,6 +263,42 @@ export async function recordPayment(input: {
   return { ok: true as const, pending: false, receiptNo };
 }
 
+// One amount over several of a student's bills (0801): split oldest due first unless the cashier changed it.
+// Each bill gets its own line in the books; the payment gets one combined receipt number.
+export type PayBillsLine = { invoiceId: number; paymentId: number; receiptNo: string; title: string; dueDate: string; amount: number };
+export async function payBills(input: {
+  studentId: number; amount: number; mode: string; reference?: string; paidOn: string; note?: string; split: { invoiceId: number; amount: number }[];
+}): Promise<Fail | { ok: true; receiptNo: string; lines: PayBillsLine[] }> {
+  const session = await office();
+  if (!session) return fail(NOT_ALLOWED);
+  if (!isId(input?.studentId)) return fail("Choose a student.");
+  const amount = money(input.amount);
+  if (amount === null) return fail("Enter an amount greater than zero.");
+  if (!FEE_MODES.includes(input.mode as FeeMode)) return fail("Choose how the money was paid.");
+  if (input.mode === "loan" && !session.school.higherEd) return fail("Choose how the money was paid.");
+  if (input.mode === "loan" && !text(input.reference, 80)) return fail("Enter the lender and the loan number.");
+  if (!isDate(input.paidOn)) return fail("Choose the date.");
+  if (input.paidOn > todayIST()) return fail("The date cannot be in the future.");
+  if (!Array.isArray(input.split) || !input.split.length || input.split.length > 100) return fail("Choose the bills to pay.");
+  const split: { invoice_id: number; amount: number }[] = [];
+  for (const l of input.split) {
+    if (!isId(l?.invoiceId)) return fail(TRY_AGAIN);
+    const a = money(l.amount, true);
+    if (a === null) return fail("Check the amount for each bill.");
+    if (a > 0) split.push({ invoice_id: l.invoiceId, amount: a });
+  }
+  if (round2(split.reduce((n, l) => n + l.amount, 0)) !== amount) return fail("The amounts for the bills must add up to the amount received.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fee_pay_bills" as never, {
+    p_student: input.studentId, p_amount: amount, p_mode: input.mode, p_paid_on: input.paidOn,
+    p_reference: text(input.reference, 80) || null, p_note: text(input.note, 300) || null, p_split: split,
+  } as never);
+  if (error) return fail(dbError(error));
+  const j = data as unknown as { receipt_no: string; lines: { invoice_id: number; payment_id: number; receipt_no: string; title: string; due_date: string; amount: number | string }[] };
+  done();
+  return { ok: true, receiptNo: j.receipt_no, lines: j.lines.map((l) => ({ invoiceId: l.invoice_id, paymentId: l.payment_id, receiptNo: l.receipt_no, title: l.title, dueDate: l.due_date, amount: Number(l.amount) })) };
+}
+
 // ---------------------------------------------------------------------------
 // Receipts: cancel, cheque bounced or cleared; credit; waivers; approvals
 // ---------------------------------------------------------------------------
@@ -288,12 +324,13 @@ export async function chequeBounced(input: { paymentId: number; reason: string; 
   if (!reason) return fail("Enter the reason the bank gave.");
   const charge = input.charge ? money(input.charge) : 0;
   if (charge === null) return fail("Enter the bounce charge as an amount, or leave it empty.");
-  return callFee("fee_cheque_bounce", { p_payment: input.paymentId, p_reason: reason, p_charge: charge });
+  // a cheque over several bills (0801) bounces on every line of its combined receipt, charge once; otherwise as before
+  return callFee("fee_cheque_bounce_group", { p_payment: input.paymentId, p_reason: reason, p_charge: charge });
 }
 
 export async function chequeCleared(paymentId: number) {
   if (!isId(paymentId)) return fail(TRY_AGAIN);
-  return callFee("fee_cheque_cleared", { p_payment: paymentId, p_on: todayIST() });
+  return callFee("fee_cheque_cleared_group", { p_payment: paymentId, p_on: todayIST() });
 }
 
 export async function moveStudentCredit(studentId: number) {

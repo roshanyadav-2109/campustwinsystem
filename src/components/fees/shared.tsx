@@ -71,12 +71,15 @@ export type ReceiptData = {
   reference: string | null;
   note: string | null;
   isRefund: boolean;
+  /** One payment over several bills (0801): the combined receipt number and every bill it paid. */
+  combined?: { receiptNo: string; bills: { receiptNo: string; title: string; amount: number; status?: string }[] } | null;
 };
 
 export type PaymentKind = "payment" | "refund" | "cancel" | "bounce" | "credit_in" | "credit_out";
 export type PaymentView = ReceiptData & {
   id: number; invoiceId: number; studentId: number;
   kind: PaymentKind; status: "valid" | "cancelled" | "bounced"; chequeStatus: "received" | "cleared" | "bounced" | null;
+  groupId: number | null; groupNo: string | null;
 };
 export const KIND_LABEL: Record<PaymentKind, string> = {
   payment: "", refund: "Refund", cancel: "Cancellation", bounce: "Cheque bounced", credit_in: "Credit used", credit_out: "Credit moved",
@@ -99,6 +102,8 @@ export type DueRow = {
   items: { title: string; dueDate: string; balance: number }[];
   oldestDue: string;
   overdue: boolean;
+  /** The primary parent's phone, only when the viewer's own row rules let them read parent contacts. */
+  parentPhone?: string | null;
 };
 
 export type FeeOverview = {
@@ -155,6 +160,7 @@ const pdfMoney = (n: number) =>
 
 // A receipt as a printable document; the school letterhead is added by the PDF writer.
 export function receiptPdf(r: ReceiptData): PdfDoc {
+  if (r.combined && r.combined.bills.length) return combinedReceiptPdf(r, r.combined);
   const lines = r.lines.length ? r.lines : [{ name: r.invoiceTitle, amount: r.invoiceAmount }];
   const payment: [string, string][] = [
     [r.isRefund ? "Amount refunded" : "Amount received", pdfMoney(r.amount)],
@@ -177,6 +183,26 @@ export function receiptPdf(r: ReceiptData): PdfDoc {
       { kind: "table", heading: "Fee details", headers: ["Fee head", "Amount"], right: [1],
         rows: [...lines.map((l) => [l.name, pdfMoney(l.amount)]), ["Total billed", pdfMoney(r.invoiceAmount)]] },
       { kind: "facts", heading: r.isRefund ? "Refund" : "Payment", items: payment },
+      { kind: "text", lines: ["This is a computer generated receipt."] },
+    ],
+  };
+}
+
+// One payment over several bills (0801): one receipt number, every bill it paid, each with its line number in the books.
+function combinedReceiptPdf(r: ReceiptData, c: NonNullable<ReceiptData["combined"]>): PdfDoc {
+  const total = c.bills.reduce((n, b) => n + b.amount, 0);
+  const payment: [string, string][] = [["Amount received", pdfMoney(total)], ["Mode", MODE_LABEL[r.mode] ?? r.mode], ["Date", fmtDay(r.paidOn)]];
+  if (r.reference) payment.push(["Reference", r.reference]);
+  if (r.note) payment.push(["Note", r.note]);
+  return {
+    filename: `Receipt ${c.receiptNo}`,
+    title: "Fee receipt",
+    meta: [`Receipt no. ${c.receiptNo}`, `Date: ${fmtDay(r.paidOn)}`],
+    blocks: [
+      { kind: "facts", items: [["Student", r.studentName], ["Admission no.", r.admissionNo], ["Class", r.classLabel]] },
+      { kind: "table", heading: "Bills paid", headers: ["Bill", "Line no.", "Amount"], right: [2],
+        rows: [...c.bills.map((b) => [b.status && b.status !== "valid" ? `${b.title} (${b.status})` : b.title, b.receiptNo, pdfMoney(b.amount)]), ["Total", "", pdfMoney(total)]] },
+      { kind: "facts", heading: "Payment", items: payment },
       { kind: "text", lines: ["This is a computer generated receipt."] },
     ],
   };

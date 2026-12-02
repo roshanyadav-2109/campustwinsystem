@@ -101,7 +101,7 @@ export const SHARED_ROUTES: RouteDef[] = [
   // discipline log: the principal and class teachers record incidents (schools)
   { href: "/dashboard/discipline", icon: LeaveIcon, labelKey: "nav.discipline", roles: ["principal", "class_teacher"], group: "students", editions: ["school"] },
   { href: "/dashboard/allotments", icon: AllotmentIcon, labelKey: "nav.allotments", roles: ["principal", "office"], group: "staff", types: ["erp_coordinator"] },
-  { href: "/dashboard/promotion", icon: PromotionIcon, labelKey: "nav.promotion", roles: ["office", "principal", "class_teacher"], group: "students", editions: ["school"] },
+  { href: "/dashboard/promotion", icon: PromotionIcon, labelKey: "nav.promotion", roles: ["office", "principal", "class_teacher"], group: "students", editions: ["school", "college", "university"] },
   { href: "/dashboard/details", icon: RoleStudentIcon, labelKey: "nav.details", roles: ["student"], group: "students" },
   { href: "/dashboard/id-card", icon: StudentsIcon, labelKey: "nav.idCard", roles: ["student"], group: "students" },
   { href: "/dashboard/id-card", icon: StudentsIcon, labelKey: "nav.idCard", roles: ["guardian"], group: "students", editions: ["school"] },

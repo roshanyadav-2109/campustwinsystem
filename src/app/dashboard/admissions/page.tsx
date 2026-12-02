@@ -25,7 +25,7 @@ export default async function AdmissionsPage({ searchParams }: { searchParams: S
   const sp = await searchParams;
   const year = await getAdmissionYear();
   if (!year) {
-    return <EmptyState art="nothing-yet" title="No academic year is set up yet" hint="The office creates each new year on the Promotion page; if no year is current, the ERP coordinator asks CampusTwin support. Then enquiries can be recorded here." />;
+    return <EmptyState art="nothing-yet" title="No academic year is set up yet" hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. Then enquiries can be recorded here." />;
   }
 
   const [classes, staff] = await Promise.all([getClassList(), getAdmissionStaff()]);
