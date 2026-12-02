@@ -32,6 +32,8 @@ begin
   insert into public.class (school_id, name, level, stage) values (v_school, 'QA 6', 6, (select stage from public.class limit 1)) returning id into v_class;
   insert into public.section (school_id, class_id, name) values (v_school, v_class, 'A') returning id into v_sec;
   insert into public.student (school_id, admission_no, full_name) values (v_school, 'QA-H-1', 'QA Pupil H') returning id into v_stu;
+  -- 0652: the father is on the pick-up list (otherwise the gate asks for a written ID check)
+  insert into ops.pickup_person (school_id, student_id, name, relation) values (v_school, v_stu, 'QA Father', 'Father');
   insert into public.student_enrollment (school_id, student_id, academic_year_id, section_id, status) values (v_school, v_stu, v_year, v_sec, 'active');
   insert into public.id_card (school_id, student_id, academic_year_id, verify_token, status) values (v_school, v_stu, v_year, v_tok, 'active');
 

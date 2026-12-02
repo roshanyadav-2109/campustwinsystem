@@ -22,8 +22,8 @@ do $$ declare
   s1 bigint; s2 bigint; s3 bigint; s4 bigint; wA bigint; wB bigint; wK bigint; vA bigint;
   pA bigint; pK bigint; pB bigint; n int; b boolean; v bigint; c1 bigint; r record;
 begin
-  insert into ops.hostel (school_id, name, kind) values (11, 'QA Hostel A 0315', 'boys') returning id into hA;
-  insert into ops.hostel (school_id, name, kind) values (11, 'QA Hostel B 0315', 'girls') returning id into hB;
+  insert into ops.hostel (school_id, name, kind) values (11, 'QA Hostel A 0315', 'mixed') returning id into hA;
+  insert into ops.hostel (school_id, name, kind) values (11, 'QA Hostel B 0315', 'mixed') returning id into hB;
   uA := app.opsb_hostel_unit(hA); uB := app.opsb_hostel_unit(hB);
   if uA is null or uB is null then raise exception 'FAIL hostels got no ops unit'; end if;
   insert into ops.ops_unit (school_id, kind, name, parent_id) values (11, 'block', 'QA Block A1 0315', uA) returning id into blk;

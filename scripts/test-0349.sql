@@ -161,11 +161,14 @@ begin
   if n > 0 then raise exception 'FAIL 6: anonymous person id leaked into the audit trail (% rows)', n; end if;
   select count(*) into n from desk.audit_event where org_id = o1 and (new_data::text like '%real@example.com%' or new_data::text like '%Real Name%');
   if n > 0 then raise exception 'FAIL 6: real identity in the audit trail'; end if;
-  -- a type that does not allow anonymity ignores the flag
+  -- a type that does not allow anonymity refuses the flag (0653: no longer silently dropped)
   select id into ty2 from desk.ticket_type where org_id = o1 and name = 'Fee query';
-  r := desk.create_ticket(o1, jsonb_build_object('type_id', ty2, 'subject', 's', 'description', 'd', 'anonymous', true, 'requester', jsonb_build_object('name', 'Named One'),
-        'answers', jsonb_build_object('student_id', 'S1', 'topic', 'Refund')));
-  if (select anonymous from desk.ticket where id = (r ->> 'id')::bigint) or (select requester_name from desk.ticket where id = (r ->> 'id')::bigint) <> 'Named One' then raise exception 'FAIL 6: anonymity not allowed but applied'; end if;
+  begin
+    r := desk.create_ticket(o1, jsonb_build_object('type_id', ty2, 'subject', 's', 'description', 'd', 'anonymous', true, 'requester', jsonb_build_object('name', 'Named One'),
+          'answers', jsonb_build_object('student_id', 'S1', 'topic', 'Refund')));
+    raise exception 'FAIL 6: anonymity not allowed but accepted';
+  exception when others then if sqlerrm not like '%cannot be anonymous%' then raise; end if;
+  end;
   -- import hook: idempotent
   r := desk.import_ticket(o1, 'campustwin', 'GR-1', jsonb_build_object('subject', 'From CampusTwin', 'description', 'imported', 'requester', jsonb_build_object('name', 'Parent', 'person_ref', 'P-1', 'kind', 'parent')));
   if not (r ->> 'created')::boolean or r ->> 'public_token' is null then raise exception 'FAIL 6: import %', r; end if;

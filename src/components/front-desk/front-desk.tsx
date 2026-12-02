@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
-import { addVisitor, visitorOut, requestGatePass, decideGatePass, addHealthVisit, findStudents, studentHealth } from "@/app/dashboard/front-desk/actions";
+import { addVisitor, visitorOut, requestGatePass, decideGatePass, addHealthVisit, findStudents, studentHealth, savePickup, removePickup } from "@/app/dashboard/front-desk/actions";
 
 export type VisitorRow = { id: number; name: string; phone: string | null; purpose: string | null; meeting: string | null; badge_no: string | null; in_at: string; out_at: string | null };
 export type PassRow = { id: number; student_id: number; reason: string; pickup_name: string; pickup_relation: string | null; pickup_phone: string | null; leave_at: string; status: string;
-  decision_note: string | null; left_at: string | null; created_at: string; student: { full_name: string; admission_no?: string } | null };
+  decision_note: string | null; left_at: string | null; created_at: string; pickup_check?: string | null; student: { full_name: string; admission_no?: string } | null };
+export type PickupRow = { id: number; student_id: number; name: string; relation: string | null; phone: string | null };
 export type HealthRow = { id: number; student_id: number; visited_at: string; complaint: string; action_taken: string | null; sent_home: boolean; student: { full_name: string } | null };
 
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "-");
@@ -130,7 +131,7 @@ export function GatePassDesk({ passes }: { passes: PassRow[] }) {
               <li key={p.id} className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
                 <span className="w-44 font-medium">{p.student?.full_name}</span>
                 <span className="w-36 tabular text-ink-700">{time(p.leave_at)}</span>
-                <span className="min-w-[220px] flex-1 text-ink-700">{p.reason}; with {p.pickup_name}{p.pickup_relation ? ` (${p.pickup_relation})` : ""}{p.pickup_phone ? `, ${p.pickup_phone}` : ""}</span>
+                <span className="min-w-[220px] flex-1 text-ink-700">{p.reason}; with {p.pickup_name}{p.pickup_relation ? ` (${p.pickup_relation})` : ""}{p.pickup_phone ? `, ${p.pickup_phone}` : ""}{p.pickup_check === "not_listed" && <span className="ml-1 font-medium text-down">Not on the pick-up list: check ID and call a parent</span>}</span>
                 <span className={p.status === "requested" ? "text-down" : p.status === "rejected" ? "text-down" : "text-up"}>{STATUS[p.status]}{p.left_at ? ` ${time(p.left_at)}` : ""}</span>
                 {p.status === "requested" && <>
                   <Input className="h-8 w-44 text-[12px]" aria-label="Note to the parents" placeholder="Note (optional)" value={note[p.id] ?? ""} onChange={(e) => setNote({ ...note, [p.id]: e.target.value })} />
@@ -187,11 +188,12 @@ export function HealthDesk({ visits }: { visits: HealthRow[] }) {
   );
 }
 
-export function FamilyFrontDesk({ kids, passes, visits }: { kids: { id: number; name: string }[]; passes: PassRow[]; visits: HealthRow[] }) {
+export function FamilyFrontDesk({ kids, passes, visits, pickups = null }: { kids: { id: number; name: string }[]; passes: PassRow[]; visits: HealthRow[]; pickups?: PickupRow[] | null }) {
   const { msg, pending, run } = useAct();
   return (
     <div className="space-y-4">
       {kids.length > 0 && <PassForm kids={kids} />}
+      {pickups && kids.length > 0 && <PickupList kids={kids} rows={pickups} />}
       <Card>
         <CardHeader title="Early pick-ups" action={<Msg m={msg} />} />
         <CardBody className="p-0">
@@ -218,5 +220,32 @@ export function FamilyFrontDesk({ kids, passes, visits }: { kids: { id: number; 
         </CardBody>
       </Card>
     </div>
+  );
+}
+
+// 0652: people besides the guardians who may pick the child up. The gate asks for an ID check for anyone else.
+function PickupList({ kids, rows }: { kids: { id: number; name: string }[]; rows: PickupRow[] }) {
+  const { msg, pending, run } = useAct();
+  const [f, setF] = useState({ child: kids[0]?.id ?? 0, name: "", relation: "", phone: "" });
+  return (
+    <Card>
+      <CardHeader title="Who may pick up" action={<Msg m={msg} />} />
+      <CardBody className="space-y-3 text-[13px]">
+        <p className="text-ink-500">Parents on record may always pick up. Add anyone else (a driver, a relative). Anyone not listed is stopped at the gate until their ID is checked and a parent is called.</p>
+        {rows.length > 0 && <ul>{rows.map((r) => (
+          <li key={r.id} className="flex items-center gap-2 border-b border-hair py-1.5 last:border-b-0">
+            {kids.length > 1 && <span className="text-ink-500">{kids.find((k) => k.id === r.student_id)?.name}:</span>}
+            <span className="font-medium">{r.name}</span><span className="text-ink-700">{r.relation ?? ""}{r.phone ? `, ${r.phone}` : ""}</span><span className="flex-1" />
+            <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => removePickup(r.id))}>Remove</Button>
+          </li>))}</ul>}
+        <div className="flex flex-wrap items-end gap-2">
+          {kids.length > 1 && <label>Child<Select className="mt-1 h-8" aria-label="Child" value={f.child} onChange={(e) => setF({ ...f, child: Number(e.target.value) })}>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select></label>}
+          <label>Full name<Input className="mt-1 h-8" aria-label="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+          <label>Relation<Input className="mt-1 h-8 w-28" aria-label="Relation" value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} /></label>
+          <label>Phone<Input className="mt-1 h-8 w-32" aria-label="Phone" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
+          <Button size="sm" disabled={pending || f.name.trim().length < 2} onClick={() => run(() => savePickup(f.child, f.name, f.relation, f.phone), () => setF({ ...f, name: "", relation: "", phone: "" }))}>Add</Button>
+        </div>
+      </CardBody>
+    </Card>
   );
 }

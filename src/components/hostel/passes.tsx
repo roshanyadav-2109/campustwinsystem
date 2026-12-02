@@ -11,10 +11,10 @@ const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} cla
 const when = (s: string) => new Date(s).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const fromLocal = (v: string) => new Date(`${v}:00+05:30`).toISOString();
 const STATUS: Record<string, string> = { pending: "Waiting", approved: "Approved", declined: "Declined", cancelled: "Cancelled", out: "Out now", back: "Back" };
-export type PassRow = { id: number; student_id: number; kind: string; reason: string; out_at: string; back_by: string; status: string; decision_note: string | null; left_at: string | null; returned_at: string | null; student?: { full_name: string } | null };
+export type PassRow = { id: number; student_id: number; kind: string; reason: string; out_at: string; back_by: string; status: string; decision_note: string | null; left_at: string | null; returned_at: string | null; needs_parent?: boolean; parent_ok_at?: string | null; student?: { full_name: string } | null };
 
 // The family or the student: ask for a pass; see the passes.
-export function FamilyPasses({ kids, passes }: { kids: { id: number; name: string }[]; passes: PassRow[] }) {
+export function FamilyPasses({ kids, passes, isParent = false }: { kids: { id: number; name: string }[]; passes: PassRow[]; isParent?: boolean }) {
   const [f, setF] = useState({ child: kids[0]?.id ?? 0, kind: "outing", reason: "", out: "", back: "" });
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
@@ -35,8 +35,8 @@ export function FamilyPasses({ kids, passes }: { kids: { id: number; name: strin
         <table className="w-full"><tbody>{passes.map((p) => (
           <tr key={p.id} className="border-t border-hair first:border-t-0">
             <td className="px-4 py-1.5">{p.kind === "home" ? "Home" : "Outing"}: {p.reason}<span className="block text-[12px] text-ink-500">{when(p.out_at)} to {when(p.back_by)}</span></td>
-            <td className="px-2 py-1.5">{STATUS[p.status]}{p.decision_note ? ` (${p.decision_note})` : ""}</td>
-            <td className="px-4 py-1.5 text-right">{["pending", "approved"].includes(p.status) && <button type="button" className="text-[12px] text-ink-500 hover:text-down" onClick={() => start(async () => { const r = await passStep(p.id, "cancel"); setMsg(r.ok ? { ok: true, text: "Cancelled." } : { ok: false, text: r.error }); router.refresh(); })}>cancel</button>}</td>
+            <td className="px-2 py-1.5">{p.status === "pending" && p.needs_parent && !p.parent_ok_at ? "Waiting for a parent's OK" : STATUS[p.status]}{p.decision_note ? ` (${p.decision_note})` : ""}</td>
+            <td className="px-4 py-1.5 text-right">{isParent && p.status === "pending" && p.needs_parent && !p.parent_ok_at && <Button size="sm" variant="subtle" className="mr-2" disabled={pending} onClick={() => start(async () => { const r = await passStep(p.id, "parent_ok"); setMsg(r.ok ? { ok: true, text: "Your OK is sent to the warden." } : { ok: false, text: r.error }); router.refresh(); })}>Give OK</Button>}{["pending", "approved"].includes(p.status) && <button type="button" className="text-[12px] text-ink-500 hover:text-down" onClick={() => start(async () => { const r = await passStep(p.id, "cancel"); setMsg(r.ok ? { ok: true, text: "Cancelled." } : { ok: false, text: r.error }); router.refresh(); })}>cancel</button>}</td>
           </tr>))}</tbody></table>)}</CardBody></Card>
     </div>
   );

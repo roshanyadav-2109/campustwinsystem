@@ -15,7 +15,7 @@ import { attachPeople, type PersonLink } from "@/lib/data/attach-people";
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const today = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
-const PASS_COLS = "id, student_id, kind, reason, out_at, back_by, status, decision_note, left_at, returned_at";
+const PASS_COLS = "id, student_id, kind, reason, out_at, back_by, status, decision_note, left_at, returned_at, needs_parent, parent_ok_at";
 // hostel passes and allocations are in ops; the student (public) is attached after the read, not embedded
 const STUDENT_NAME: PersonLink[] = [{ col: "student_id", as: "student", table: "student", cols: "full_name" }];
 
@@ -60,7 +60,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
     } else if (tab === "passes") {
       const { data: raw } = await supabase.schema("ops").from("hostel_pass" as never).select(PASS_COLS).order("out_at", { ascending: false }).limit(50);
       const data = await attachPeople(supabase, (raw ?? []) as Record<string, unknown>[], STUDENT_NAME);
-      body = <FamilyPasses kids={kids} passes={(data ?? []) as unknown as PassRow[]} />;
+      body = <FamilyPasses kids={kids} isParent={session.role === "guardian"} passes={(data ?? []) as unknown as PassRow[]} />;
     } else {
       body = <EmptyState art="nothing-yet" title="No student here" />;
     }

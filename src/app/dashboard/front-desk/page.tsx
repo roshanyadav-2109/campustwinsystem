@@ -9,7 +9,7 @@ import { opsStaffIn } from "@/lib/ops-redirect";
 import { opsUrl } from "@/lib/ops-link";
 import { redirect } from "next/navigation";
 import { attachPeople } from "@/lib/data/attach-people";
-import { VisitorsDesk, GatePassDesk, HealthDesk, FamilyFrontDesk, type VisitorRow, type PassRow, type HealthRow } from "@/components/front-desk/front-desk";
+import { VisitorsDesk, GatePassDesk, HealthDesk, FamilyFrontDesk, type VisitorRow, type PassRow, type HealthRow, type PickupRow } from "@/components/front-desk/front-desk";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const startOfTodayIST = () => { const d = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); return `${d}T00:00:00+05:30`; };
@@ -20,23 +20,24 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
   if (denied) return denied;
   const session = await getSession();
   const supabase = await createClient();
-  const passSel = "id, student_id, reason, pickup_name, pickup_relation, pickup_phone, leave_at, status, decision_note, left_at, created_at";
+  const passSel = "id, student_id, reason, pickup_name, pickup_relation, pickup_phone, leave_at, status, decision_note, left_at, created_at, pickup_check";
   // gate passes are in ops; the student (public) is attached after the read, not embedded
   const withStudent = (r: { data: unknown }) => attachPeople(supabase, (r.data ?? []) as Record<string, unknown>[], [{ col: "student_id", as: "student", table: "student", cols: "full_name, admission_no" }]).then((data) => ({ data }));
   const healthSel = "id, student_id, visited_at, complaint, action_taken, sent_home, student:student_id(full_name)";
 
   if (session?.role === "guardian" || session?.role === "student") {
     const kids = session.role === "guardian" ? (await getMyChildren()).map((k) => ({ id: k.id, name: k.full_name })) : [];
-    const [passes, visits, meds, doses] = await Promise.all([
+    const [passes, visits, meds, doses, pickups] = await Promise.all([
       supabase.schema("ops").from("gate_pass" as never).select(passSel).order("leave_at", { ascending: false }).limit(50).then(withStudent),
       supabase.from("health_visit" as never).select(healthSel).order("visited_at", { ascending: false }).limit(50),
       supabase.from("student_medicine" as never).select("id, student_id, medicine, dose, times, from_date, to_date, instructions, doctor, status").eq("status", "active").order("from_date", { ascending: false }).limit(50),
       supabase.from("medicine_dose" as never).select("id, medicine_id, due_on, due_at, status, note, given_at").order("given_at", { ascending: false }).limit(50),
+      supabase.schema("ops").from("pickup_person" as never).select("id, student_id, name, relation, phone").eq("active" as never, true as never).order("created_at").limit(100),
     ]);
     return (
       <div className="space-y-4">
         <PageHeader title="Pick-up and medicines" description="Ask the school for an early pick-up, or ask the school to give your child a medicine. Health room visits and the full health record are under Health record." />
-        <FamilyFrontDesk kids={kids} passes={(passes.data ?? []) as unknown as PassRow[]} visits={(visits.data ?? []) as unknown as HealthRow[]} />
+        <FamilyFrontDesk kids={kids} pickups={session.role === "guardian" ? ((pickups.data ?? []) as unknown as PickupRow[]) : null} passes={(passes.data ?? []) as unknown as PassRow[]} visits={(visits.data ?? []) as unknown as HealthRow[]} />
         {session.role === "guardian" && <FamilyMedicines kids={kids} active={(meds.data ?? []) as unknown as MedicineRow[]} doses={(doses.data ?? []) as unknown as DoseRow[]} />}
       </div>
     );

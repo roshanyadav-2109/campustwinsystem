@@ -96,3 +96,22 @@ export async function findStudents(q: string): Promise<{ id: number; name: strin
   const { data } = await supabase.from("student").select("id, full_name, admission_no").eq("status", "active").or(`full_name.ilike.${like},admission_no.ilike.${like}`).limit(10);
   return (data ?? []).map((s) => ({ id: s.id, name: s.full_name, admission_no: s.admission_no }));
 }
+
+// 0652: the pick-up list (a parent for their own child, or the office). The database checks who may.
+const pickupFail = "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).";
+const known = (e: { message: string; code?: string } | null) => (e && e.code === "P0001" ? e.message : pickupFail);
+export async function savePickup(studentId: number, name: string, relation: string, phone: string): Promise<R> {
+  if (name.trim().length < 2) return { ok: false, error: "Write the person's full name." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("ops_pickup_save" as never, { p_student: studentId, p_name: t(name, 80), p_relation: t(relation, 40) || null, p_phone: t(phone, 16) || null } as never);
+  if (error) return { ok: false, error: known(error) };
+  revalidatePath(PATH);
+  return { ok: true, message: "Added to the pick-up list." };
+}
+export async function removePickup(id: number): Promise<R> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("ops_pickup_remove" as never, { p_id: id } as never);
+  if (error) return { ok: false, error: known(error) };
+  revalidatePath(PATH);
+  return { ok: true, message: "Removed." };
+}

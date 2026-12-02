@@ -32,6 +32,7 @@ export function FamilyComplaints({ studentId, rows }: { studentId: number; rows:
           <label>About<Select className="mt-1 h-8" aria-label="What it is about" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
             {CATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
           <label className="min-w-[200px] flex-1">Title<Input className="mt-1 h-8" aria-label="Title" maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+          {["roommate", "security", "other"].includes(f.category) && <p className="w-full text-[12px] text-ink-700">For ragging, bullying, harassment or anything you do not want hostel staff to read, raise it confidentially under <a href="/dashboard/my-requests" className="underline">My requests</a>. Only the committee sees it.</p>}
           <label className="w-full">Details (optional)<Input className="mt-1 h-8" aria-label="Details" maxLength={1000} value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} /></label>
           <Button size="sm" disabled={pending || f.title.trim().length < 3} onClick={() => start(async () => {
             const r = await raiseComplaint(studentId, f.kind, f.category, f.title, f.detail);
