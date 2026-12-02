@@ -76,7 +76,8 @@ export default async function AnnouncementsPage() {
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
       {feed}
-      <div className="space-y-5">
+      {/* phones: posting comes first (folded to one button), then the notices; side by side on a wide screen */}
+      <div className="order-first space-y-5 lg:order-none">
         {(!session.school.higherEd || session.isAdminScope || batchSections.length > 0) && (
           <AnnouncementForm sections={batchSections} allowSchool={session.school.higherEd ? !!session.isAdminScope : scope.isAdmin}
             sectionsLabel={session.school.higherEd ? (session.isAdminScope ? "Choose batches" : "My batch") : undefined} />

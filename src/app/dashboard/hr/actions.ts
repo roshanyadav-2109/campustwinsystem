@@ -149,6 +149,19 @@ export async function decideStaffLeave(id: number, status: "approved" | "rejecte
   return { ok: true };
 }
 
+// Approve several at once: each one goes through decideStaffLeave (balance, not your own, step order),
+// one after the other; the ones that could not be approved come back with the reason.
+export async function approveStaffLeaves(ids: number[]): Promise<{ done: number; failed: { id: number; error: string }[] }> {
+  const list = (Array.isArray(ids) ? ids : []).filter((x) => Number.isInteger(x) && x > 0).slice(0, 100);
+  const failed: { id: number; error: string }[] = [];
+  let done = 0;
+  for (const id of list) {
+    const r = await decideStaffLeave(id, "approved");
+    if (r.ok) done++; else failed.push({ id, error: r.error });
+  }
+  return { done, failed };
+}
+
 // Head of Department or Dean: pass a teacher's leave on to the next step, or refuse it.
 export async function advanceStaffLeave(id: number, approve: boolean, note: string): Promise<Result> {
   const db = await untyped();

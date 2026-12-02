@@ -26,6 +26,12 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel }: { sec
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // phones: the form sits above the notices, folded to one button until needed; "Post a notice" on Home opens it
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the address once after mount so the server and browser render the same first frame
+    if (window.location.hash === "#new-notice") setShown(true);
+  }, []);
 
   // Sections grouped by class, in class order, for the tick list.
   const classes = useMemo(() => {
@@ -101,7 +107,11 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel }: { sec
   const busyLabel = stage === "uploading" ? t("announce.uploading") : t("common.saving");
 
   return (
-    <Card>
+    <div id="new-notice" className="scroll-mt-20">
+    {!shown && (
+      <Button className="h-12 w-full text-[15px] lg:hidden" onClick={() => setShown(true)}>+ {t("announce.new")}</Button>
+    )}
+    <Card className={cn(!shown && "hidden lg:block")}>
       <CardHeader eyebrow={t("announce.new")} title="" />
       <CardBody className="space-y-3 pt-3">
         <Field label={t("common.subject")}>
@@ -192,5 +202,6 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel }: { sec
         </div>
       </CardBody>
     </Card>
+    </div>
   );
 }

@@ -69,6 +69,22 @@ export async function decideLeave(id: number, status: "approved" | "rejected" | 
   return { ok: true };
 }
 
+// Approve several student leave requests at once, each through decide_student_leave (same checks as one by one).
+export async function approveLeaves(ids: number[]): Promise<{ done: number; failed: { id: number; error: string }[] }> {
+  const list = (Array.isArray(ids) ? ids : []).filter((x) => Number.isInteger(x) && x > 0).slice(0, 100);
+  if (!list.length) return { done: 0, failed: [] };
+  const supabase = await createClient();
+  const failed: { id: number; error: string }[] = [];
+  let done = 0;
+  for (const id of list) {
+    const { error } = await supabase.rpc("decide_student_leave" as never, { p_id: id, p_status: "approved", p_note: null } as never);
+    if (error) failed.push({ id, error: error.message.length < 160 ? error.message : "Could not be approved." }); else done++;
+  }
+  revalidatePath("/dashboard/leave");
+  revalidatePath("/dashboard");
+  return { done, failed };
+}
+
 // Leave with a kind (leave; in colleges also medical or on duty) and proof uploaded to the student's own folder.
 const PROOF: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
 export async function signLeaveProof(studentId: number, contentType: string, size: number): Promise<{ ok: true; key: string; uploadUrl: string } | { ok: false; error: string }> {

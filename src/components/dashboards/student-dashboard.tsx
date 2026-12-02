@@ -137,10 +137,12 @@ async function MainContent({ name, standing, att, session, today }: { name: stri
   // the student's everyday places, not the whole menu again
   const he = !!session.school.higherEd;
   const TOP = he
-    ? ["/dashboard/courses", "/dashboard/schedule", "/dashboard/lectures", "/dashboard/homework", "/dashboard/tests", "/dashboard/results", "/dashboard/exam-timetable", "/dashboard/library"]
-    : ["/dashboard/homework", "/dashboard/schedule", "/dashboard/attendance", "/dashboard/tests", "/dashboard/report-cards", "/dashboard/results", "/dashboard/exam-timetable", "/dashboard/library"];
+    ? ["/dashboard/courses", "/dashboard/schedule", "/dashboard/lectures", "/dashboard/homework", "/dashboard/results", "/dashboard/exam-timetable", "/dashboard/fees", "/dashboard/tests", "/dashboard/library"]
+    : ["/dashboard/homework", "/dashboard/schedule", "/dashboard/attendance", "/dashboard/tests", "/dashboard/report-cards", "/dashboard/exam-timetable", "/dashboard/fees", "/dashboard/library"];
   // college words for the same pages (as in the side menu)
   const HE_LABEL: Record<string, string> = { "/dashboard/homework": "nav.assignments", "/dashboard/lectures": "nav.attendanceTopics" };
+  // say where the hall ticket (college, university) or admit card (school) is, so nobody has to guess
+  const SAYS: Record<string, string> = { "/dashboard/exam-timetable": he ? "Exam timetable and hall ticket" : "Exam timetable and admit card" };
   const picked = TOP.map((h) => allLinks.find((l) => l.href === h)).filter((l): l is (typeof allLinks)[number] => !!l);
   const links = (picked.length >= 4 ? picked : allLinks).slice(0, 8);
   // A distinct, lively colour per quick link.
@@ -190,7 +192,7 @@ async function MainContent({ name, standing, att, session, today }: { name: stri
                 className="group flex items-center gap-3 rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#0F6CBD]/40 hover:bg-[#0F6CBD]/[0.05]"
               >
                 <Icon size={32} className={linkColor[l.href] ?? "text-ink-900"} />
-                <span className="text-[15px] font-medium text-ink-900">{t(he && HE_LABEL[l.href] ? HE_LABEL[l.href] : l.labelKey)}</span>
+                <span className="text-[15px] font-medium text-ink-900">{SAYS[l.href] ?? t(he && HE_LABEL[l.href] ? HE_LABEL[l.href] : l.labelKey)}</span>
               </Link>
             );
           })}

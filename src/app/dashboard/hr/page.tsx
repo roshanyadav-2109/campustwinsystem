@@ -13,6 +13,8 @@ import {
 } from "@/lib/data/hr";
 import { ApplyLeaveForm, CancelLeaveButton, LeaveDecision } from "@/components/hr/leave-ui";
 import { LeaveTypesEditor } from "@/components/hr/leave-types";
+import { BulkProvider, BulkTick } from "@/components/ui/bulk";
+import { approveStaffLeaves } from "./actions";
 import { fmtDate, fmtDays, fmtRange, LEAVE_STATUS_LABEL, roleLabel } from "@/components/hr/format";
 import { higherWords } from "@/i18n/translate";
 
@@ -197,6 +199,9 @@ async function Requests({ staffId, yearId, types, status }: { staffId: number; y
   ]);
   const staffById = new Map<number, StaffRef>(staff.map((s) => [s.id, s]));
   const typeById = new Map(types.map((t) => [t.id, t]));
+  // requests this person can approve now: waiting, not their own, not still with the Head of Department or Dean
+  const decidable = (l: (typeof requests)[number]) => l.status === "pending" && l.staff_id !== staffId && (!l.step || l.step === "final");
+  const bulkIds = requests.filter(decidable).map((l) => l.id);
   const balanceLeft = (sid: number, t: LeaveType | undefined) =>
     !t ? "-" : !t.is_paid ? "No limit" : `${round1(Math.max(0, t.days_per_year - (approved.get(`${sid}:${t.id}`) ?? 0)))} of ${t.days_per_year}`;
 
@@ -212,6 +217,7 @@ async function Requests({ staffId, yearId, types, status }: { staffId: number; y
           <Card><EmptyState art={filter === "pending" ? "all-done" : "nothing-yet"}
             title={filter === "pending" ? "No requests are waiting" : "No requests to show"} /></Card>
         ) : (
+          <BulkProvider ids={bulkIds} verb="Approve" action={approveStaffLeaves}>
           <div className="space-y-3">
             {requests.map((l) => {
               const person = staffById.get(l.staff_id);
@@ -222,6 +228,7 @@ async function Requests({ staffId, yearId, types, status }: { staffId: number; y
                   <CardBody>
                     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                       <div className="min-w-0">
+                        {decidable(l) && <BulkTick id={l.id} label={person?.full_name ?? "Staff member"} />}
                         <div className="text-[15px] font-semibold text-ink-900">{person?.full_name ?? "Staff member"}</div>
                         <div className="text-[13px] text-ink-500">{roleLabel(person?.role)}{person?.employee_code ? `, ${person.employee_code}` : ""}</div>
                       </div>
@@ -253,6 +260,7 @@ async function Requests({ staffId, yearId, types, status }: { staffId: number; y
               );
             })}
           </div>
+          </BulkProvider>
         )}
       </div>
       <div>

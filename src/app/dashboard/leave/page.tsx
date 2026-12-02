@@ -12,6 +12,8 @@ import { AbsenceList } from "@/components/leave/absence-ui";
 import { getMyChildren } from "@/lib/data/analytics";
 import { getAbsenceNotices } from "@/lib/data/absence";
 import { guardTab } from "@/lib/access";
+import { BulkProvider, BulkTick } from "@/components/ui/bulk";
+import { approveLeaves } from "./actions";
 
 const statusStatus: Record<string, Status> = { pending: "watch", approved: "up", rejected: "down", cancelled: "flat" };
 
@@ -34,7 +36,10 @@ export default async function LeavePage() {
     isGuardian ? getMyChildren() : Promise.resolve([]),
   ]);
   if (rowsRaw) await attach(supabase, rowsRaw, "student_id", "student", "student", "full_name");
-  const rows = (rowsRaw ?? null) as unknown as { id: number; from_date: string; to_date: string; reason: string; status: string; kind: string; file_key: string | null; decision_note: string | null; student: { full_name: string } | null }[] | null;
+  const rowsAll = (rowsRaw ?? null) as unknown as { id: number; from_date: string; to_date: string; reason: string; status: string; kind: string; file_key: string | null; decision_note: string | null; student: { full_name: string } | null }[] | null;
+  // waiting requests first (newest first within each), so the ones to decide are at the top
+  const rows = rowsAll ? [...rowsAll].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending")) : null;
+  const bulkIds = !isOwner && rows ? rows.filter((l) => l.status === "pending").map((l) => l.id) : [];
 
   return (
     <div>
@@ -54,12 +59,15 @@ export default async function LeavePage() {
               <CardHeader title={t("leave.title")} />
               <CardBody className="space-y-3 pt-1">
                 {rows && rows.length ? (
-                  rows.map((l) => {
+                  <BulkProvider ids={bulkIds} verb="Approve" action={approveLeaves}>
+                  <div className="space-y-3">
+                  {rows.map((l) => {
                     const name = (l.student as unknown as { full_name: string } | null)?.full_name ?? "—";
                     return (
                       <div key={l.id} className="rounded-md border border-hair bg-surface p-3">
                         <div className="flex items-start justify-between gap-3">
                           <div>
+                            {!isOwner && l.status === "pending" && <BulkTick id={l.id} label={name} />}
                             <div className="text-[14px] font-semibold text-ink-900">{name}</div>
                             <div className="mt-0.5 text-[13px] text-ink-500 tabular">{fmtDate(locale, l.from_date)} – {fmtDate(locale, l.to_date)}</div>
                             {KIND[(l as unknown as { kind: string }).kind] && <div className="mt-0.5 text-[12px] font-medium text-ink-700">{KIND[(l as unknown as { kind: string }).kind]}</div>}
@@ -76,7 +84,9 @@ export default async function LeavePage() {
                         )}
                       </div>
                     );
-                  })
+                  })}
+                  </div>
+                  </BulkProvider>
                 ) : (
                   <EmptyState title={t("common.noData")} hint={isGuardian ? t("leave.apply") : undefined} />
                 )}

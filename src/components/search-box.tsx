@@ -29,6 +29,7 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
   const [active, setActive] = useState(-1);
   const [pending, start] = useTransition();
   const box = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
 
   // Results only count while there is a real search term.
@@ -61,6 +62,21 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
     return () => document.removeEventListener("mousedown", close);
   }, []);
 
+  // "/" or Ctrl+K (Cmd+K) puts the cursor in search from anywhere, unless the person is typing in a field
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+        e.preventDefault();
+        input.current?.focus();
+        setOpen(true);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   function go(href: string) { setOpen(false); setQ(""); setGroups([]); navigate(href); }
 
   function onKey(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -81,12 +97,15 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
       <div className="flex items-center gap-2 rounded-md border border-hair bg-surface px-3 focus-within:border-[#0F6CBD]">
         <SearchIcon size={18} />
         <input
+          ref={input}
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKey}
           placeholder={hint}
           aria-label={placeholder}
+          aria-keyshortcuts="/ Control+K"
+          enterKeyHint="search"
           role="combobox"
           aria-expanded={open && term.length >= 2}
           className="h-9 w-full bg-transparent text-[14px] text-ink-900 outline-none placeholder:text-ink-500"

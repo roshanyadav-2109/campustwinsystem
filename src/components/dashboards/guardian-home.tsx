@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useChosenChild, setChosenChild } from "@/lib/chosen-child";
 import Link from "@/components/ui/hover-link";
 import { cn } from "@/lib/utils";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
@@ -18,19 +18,12 @@ export type ChildHome = {
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (iso: string) => { const [, m, d] = iso.split("-").map(Number); return `${String(d).padStart(2, "0")} ${MON[m - 1]}`; };
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
-const KEY = "ct-guardian-child";
 
 export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts = {}, apaar = {}, apaarLabel = "APAAR ID" }: { kids: ChildHome[]; today: string; feesOn: boolean; healthOn?: boolean; receipts?: Record<number, ReceiptData>; apaar?: Record<number, string | null>; apaarLabel?: string }) {
-  const [id, setId] = useState(kids[0]?.id);
-  useEffect(() => {
-    try {
-      const saved = Number(localStorage.getItem(KEY));
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after mount so the server and browser render the same first frame
-      if (saved && kids.some((k) => k.id === saved)) setId(saved);
-    } catch { /* storage unavailable */ }
-  }, [kids]);
-  const pick = (v: number) => { setId(v); try { localStorage.setItem(KEY, String(v)); } catch { /* ignore */ } };
-  const c = kids.find((k) => k.id === id) ?? kids[0];
+  // the choice is kept in this browser and follows the parent to the other pages (menu, phone bar, home links)
+  const saved = useChosenChild();
+  const pick = (v: number) => setChosenChild(v);
+  const c = kids.find((k) => k.id === saved) ?? kids[0];
   if (!c) return null;
   const att = c.attendance;
   const initials = c.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
@@ -99,7 +92,7 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
                 ))}
               </ul>
             ) : <p className="mt-1 text-[13px] text-ink-500">Nothing due.</p>}
-            <Link href="/dashboard/homework" className="mt-1 inline-block text-[12px] text-[#0F6CBD] hover:underline">All homework</Link>
+            <Link href={`/dashboard/homework?child=${c.id}`} className="mt-1 inline-block text-[12px] text-[#0F6CBD] hover:underline">All homework</Link>
           </div>
         </div>
       </div>

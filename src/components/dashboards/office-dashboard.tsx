@@ -28,11 +28,11 @@ export async function OfficeDashboard({ session, lead }: { session: Session; lea
       <ActionButtons actions={higherEd ? [
         { href: "/dashboard/students", label: "Student records", icon: StudentsIcon },
         { href: "/dashboard/admissions", label: "Admission enquiries", icon: AdmissionsIcon },
-        { href: "/dashboard/announcements", label: t("dashboard.ctaPostNotice"), icon: AnnounceIcon },
+        { href: "/dashboard/announcements#new-notice", label: t("dashboard.ctaPostNotice"), icon: AnnounceIcon },
       ] : [
         { href: "/dashboard/fees", label: "Collect fees", icon: FeesIcon },
         { href: "/dashboard/admissions", label: "Admission enquiries", icon: AdmissionsIcon },
-        { href: "/dashboard/announcements", label: t("dashboard.ctaPostNotice"), icon: AnnounceIcon },
+        { href: "/dashboard/announcements#new-notice", label: t("dashboard.ctaPostNotice"), icon: AnnounceIcon },
       ]} />
       <TodoPanel session={session} />
       {!higherEd && (

@@ -15,6 +15,7 @@ import type { TFunction } from "@/i18n/translate";
 import { cn } from "@/lib/utils";
 import { TrendArrow } from "@/components/ui/status";
 import { transportOn } from "@/lib/transport-on";
+import { ChildLink } from "@/components/ui/child-link";
 
 // A distinct, premium colour per destination — icons only, no block behind.
 export const NAV_COLOR: Record<string, string> = {
@@ -63,14 +64,14 @@ export function StatCard({ label, value, sub, tone = "ink", href }: { label: str
 // The two or three things this person most often comes to do, as big buttons
 // right under the greeting. The first is the main one and is filled in.
 export type DashAction = { href: string; label: string; icon: IconComponent };
-export function ActionButtons({ actions }: { actions: DashAction[] }) {
+export function ActionButtons({ actions, followChild = false }: { actions: DashAction[]; followChild?: boolean }) {
   if (!actions.length) return null;
   return (
     <div className="mb-6 flex flex-wrap gap-3">
       {actions.map((a, i) => {
         const Icon = a.icon;
         return (
-          <Link key={a.href + a.label} href={a.href}
+          <ChildLink key={a.href + a.label} href={a.href} follow={followChild}
             className={cn(
               "inline-flex h-12 items-center gap-2.5 rounded-md px-5 text-[15px] font-semibold transition-colors",
               // Main action: soft school-blue tint with a blue edge; the others
@@ -81,7 +82,7 @@ export function ActionButtons({ actions }: { actions: DashAction[] }) {
             )}>
             <Icon size={22} />
             {a.label}
-          </Link>
+          </ChildLink>
         );
       })}
     </div>
@@ -160,14 +161,15 @@ export async function QuickLinks({ role }: { role: NavRole }) {
         {links.map((l) => {
           const Icon = l.icon;
           return (
-            <Link
+            <ChildLink
               key={l.href + l.labelKey}
               href={l.href}
+              follow={role === "guardian"}
               className="group flex items-center gap-3 rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#0F6CBD]/40 hover:bg-[#0F6CBD]/[0.05]"
             >
               <Icon size={32} />
               <span className="text-[15px] font-medium text-ink-900">{t(l.labelKey)}</span>
-            </Link>
+            </ChildLink>
           );
         })}
       </div>

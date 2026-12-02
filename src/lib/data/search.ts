@@ -13,6 +13,28 @@ export type SearchGroup = { key: "pages" | "students" | "staff" | "sections" | "
 
 const STAFF_ROLES: NavRole[] = ["principal", "office", "class_teacher", "subject_teacher"];
 
+// Words people type for a page that its menu label doesn't contain (English; matched both ways).
+const PAGE_WORDS: Record<string, string[]> = {
+  "/dashboard/exam-timetable": ["hall ticket", "admit card", "exam dates", "date sheet", "exams"],
+  "/dashboard/schedule": ["timetable", "time table", "periods", "classes today"],
+  "/dashboard/fees": ["dues", "pay", "payment", "receipt", "fee"],
+  "/dashboard/results": ["marks", "grades", "sgpa", "cgpa", "result"],
+  "/dashboard/report-cards": ["results", "result", "marks", "report card"],
+  "/dashboard/progress": ["marks", "grades", "performance"],
+  "/dashboard/reports": ["monthly report"],
+  "/dashboard/homework": ["assignment", "assignments"],
+  "/dashboard/leave": ["absence", "absent", "sick"],
+  "/dashboard/hr": ["leave", "my leave", "apply leave", "staff leave"],
+  "/dashboard/contacts": ["phone", "contact", "help", "who to ask"],
+  "/dashboard/calendar": ["holiday", "holidays", "events"],
+  "/dashboard/transport": ["bus", "route"],
+  "/dashboard/id-card": ["identity card"],
+  "/dashboard/announcements": ["notice", "notices", "circular"],
+  "/dashboard/notifications": ["alerts"],
+};
+const wordsHit = (href: string, lower: string) =>
+  (PAGE_WORDS[href] ?? []).some((w) => w.includes(lower) || (lower.length >= 4 && lower.includes(w)));
+
 // Characters that would break PostgREST's filter syntax are dropped.
 const clean = (q: string) => q.replace(/[,()%*\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 
@@ -29,7 +51,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
 
   // Pages: the person's own menu, matched on its label.
   const pages: SearchHit[] = navFor(role, session.school.modules, session.school.edition, session.accessTypes)
-    .filter((n) => t(n.labelKey).toLowerCase().includes(lower))
+    .filter((n) => t(n.labelKey).toLowerCase().includes(lower) || wordsHit(n.href, lower))
     .map((n) => ({ href: n.href, title: t(n.labelKey), detail: t("x.searchPage") }));
 
   const year = await getCurrentYear();

@@ -29,7 +29,7 @@ export async function GuardianDashboard({ session }: { session: Session }) {
   return (
     <div>
       <DashHeader name={session.fullName} emoji="🙏" />
-      <ActionButtons actions={[
+      <ActionButtons followChild actions={[
         { href: "/dashboard/progress", label: t("dashboard.ctaChildProgress"), icon: ProgressIcon },
         // a college parent doesn't apply leave (the student does); report cards are a school thing, colleges have Results
         ...(session.school.higherEd ? [] : [{ href: "/dashboard/leave", label: t("dashboard.ctaApplyLeave"), icon: LeaveIcon }]),

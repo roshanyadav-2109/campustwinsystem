@@ -39,7 +39,7 @@ export async function TeacherDashboard({ session, lead }: { session: Session; le
       ] : [
         { href: "/dashboard/marks", label: t("dashboard.ctaEnterMarks"), icon: MarksIcon },
         { href: "/dashboard/progress", label: t("nav.progress"), icon: ProgressIcon },
-        { href: "/dashboard/announcements", label: t("dashboard.ctaPostNotice"), icon: AnnounceIcon },
+        { href: "/dashboard/announcements#new-notice", label: t("dashboard.ctaPostNotice"), icon: AnnounceIcon },
       ]} />
 
       {!session.school.higherEd && <Suspense fallback={<PanelSkeleton height={190} />}><MyDayPanel /></Suspense>}

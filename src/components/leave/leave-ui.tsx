@@ -4,11 +4,15 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea, Select } from "@/components/ui/field";
 import { useT } from "@/i18n/provider";
+import { useChosenChild } from "@/lib/chosen-child";
 import { signLeaveProof, applyStudentLeave, leaveProofLink, applyLeave, decideLeave } from "@/app/dashboard/leave/actions";
 
 export function LeaveForm({ students }: { students: { id: number; full_name: string }[] }) {
   const t = useT();
-  const [studentId, setStudentId] = useState<number | "">(students[0]?.id ?? "");
+  // the child the parent chose on Home (or any page) is preselected
+  const chosen = useChosenChild();
+  const [picked, setStudentId] = useState<number | null>(null);
+  const studentId = picked ?? students.find((c) => c.id === chosen)?.id ?? students[0]?.id ?? "";
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [reason, setReason] = useState("");
@@ -48,19 +52,34 @@ export function LeaveForm({ students }: { students: { id: number; full_name: str
   );
 }
 
+// Approve in one tap; Decline asks for the reason right here in the row (no pop-up box), and errors show under it.
 export function LeaveDecision({ id }: { id: number }) {
   const t = useT();
   const [pending, start] = useTransition();
+  const [declining, setDeclining] = useState(false);
+  const [note, setNote] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const decide = (status: "approved" | "rejected") => start(async () => {
+    setErr(null);
+    const r = await decideLeave(id, status, status === "rejected" ? note.trim() : undefined);
+    if (!r.ok) setErr(r.error ?? "That did not work. Please try again.");
+  });
   return (
-    <div className="flex gap-2">
-      <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => {
-        const r = await decideLeave(id, "approved"); if (!r.ok) window.alert(r.error);
-      })}>{t("leave.approve")}</Button>
-      <Button size="sm" variant="ghost" disabled={pending} onClick={() => {
-        const note = window.prompt("Why is this leave declined?");
-        if (!note || note.trim().length < 2) return;
-        start(async () => { const r = await decideLeave(id, "rejected", note.trim()); if (!r.ok) window.alert(r.error); });
-      }}>{t("leave.reject")}</Button>
+    <div className="space-y-2">
+      {declining ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Input autoFocus aria-label="Why is this leave declined?" placeholder="Why is it declined? (the family sees this)" className="h-10 min-w-0 flex-1 text-[14px]"
+            maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && note.trim().length >= 2) decide("rejected"); }} />
+          <Button size="md" variant="danger" disabled={pending || note.trim().length < 2} onClick={() => decide("rejected")}>{t("leave.reject")}</Button>
+          <Button size="md" variant="ghost" disabled={pending} onClick={() => { setDeclining(false); setNote(""); }}>Back</Button>
+        </div>
+      ) : (
+        <div className="flex gap-2">
+          <Button size="md" variant="subtle" disabled={pending} onClick={() => decide("approved")}>{pending ? t("common.saving") : t("leave.approve")}</Button>
+          <Button size="md" variant="ghost" disabled={pending} onClick={() => setDeclining(true)}>{t("leave.reject")}</Button>
+        </div>
+      )}
+      {err && <p role="alert" className="text-[13px] font-medium text-down">{err}</p>}
     </div>
   );
 }

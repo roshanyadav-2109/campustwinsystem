@@ -597,6 +597,8 @@ const en = {
     enquiries: "new admission enquiries to call back",
     overdue: "fee bills are past their due date",
     letters: "fee letter requests are waiting",
+    staffLeave: "staff leave requests are waiting for your decision",
+    desk: "requests from students, parents and staff are open",
     open: "Open",
   },
 } as const;

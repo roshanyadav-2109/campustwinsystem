@@ -21,7 +21,7 @@ export async function PrincipalDashboard({ session }: { session: Session }) {
       <ActionButtons actions={[
         { href: "/dashboard/progress", label: t("dashboard.ctaNeedHelp"), icon: StudentsIcon },
         { href: "/dashboard/attendance", label: t("dashboard.ctaAttendanceToday"), icon: AttendanceIcon },
-        { href: "/dashboard/announcements", label: t("dashboard.ctaPostNotice"), icon: AnnounceIcon },
+        { href: "/dashboard/announcements#new-notice", label: t("dashboard.ctaPostNotice"), icon: AnnounceIcon },
       ]} />
       <TodoPanel session={session} />
       <Suspense fallback={<div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-[92px] animate-pulse rounded-md border border-hair bg-surface" />)}</div>}>

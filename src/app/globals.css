@@ -246,3 +246,8 @@ main .overflow-x-auto {
   background: #0f6cbd;
   animation: nav-progress 1s ease-in-out infinite;
 }
+
+/* Phones: a page's own sticky Save bar sits above the phone bar at the bottom of the screen (app-shell.tsx). */
+@media (max-width: 1023px) {
+  main .sticky.bottom-0 { bottom: calc(56px + env(safe-area-inset-bottom)); }
+}

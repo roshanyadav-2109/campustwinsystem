@@ -19,6 +19,9 @@ import { ManageIcon } from "@/components/icons";
 import { SignOutModal } from "@/components/dashboards/profile-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ProductSwitcher } from "@/components/product-switcher";
+import { phoneBarHrefs } from "@/lib/phone-bar";
+import { useChosenChild, setChosenChild, withChild } from "@/lib/chosen-child";
+import { DashboardIcon } from "@/components/icons";
 
 // The standard three-line menu button, drawn plainly rather than from the illustrated set.
 function HamburgerIcon() {
@@ -91,6 +94,18 @@ export function AppShell({
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const items = navFor(role, modules, edition, types, trim);
+  // a parent's chosen child follows them: links to pages that read ?child= carry it (src/lib/chosen-child.ts)
+  const chosen = useChosenChild();
+  const child = role === "guardian" ? chosen : null;
+  const hrefFor = (href: string) => withChild(href, child);
+  useEffect(() => {
+    if (role !== "guardian") return;
+    const asked = Number(new URLSearchParams(window.location.search).get("child"));
+    if (Number.isInteger(asked) && asked > 0 && asked !== chosen) setChosenChild(asked);
+  }, [role, pathname, chosen]);
+  // phones: Home, the role's three daily pages and Menu at the bottom of the screen
+  const barItems = role === "transport" ? [] : phoneBarHrefs(role, edition, items.map((i) => i.href))
+    .map((h) => items.find((i) => i.href === h)!).filter(Boolean);
 
   // Desktop side menu can be hidden from the top bar for more room.
   const [collapsed, setCollapsed] = useState(false);
@@ -149,11 +164,11 @@ export function AppShell({
               return (
                 <Link
                   key={item.href + item.labelKey}
-                  href={item.labelKey === "nav.talk" && talkHref ? talkHref : item.href}
+                  href={item.labelKey === "nav.talk" && talkHref ? talkHref : hrefFor(item.href)}
                   onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group relative flex items-center gap-3 rounded-sm px-3 py-2 text-[14px] transition-colors",
+                    "group relative flex min-h-11 items-center gap-3 rounded-sm px-3 py-2 text-[15px] transition-colors lg:min-h-0 lg:text-[14px]",
                     active ? "font-semibold text-ink-900" : "font-normal text-ink-500 hover:text-ink-900",
                   )}
                 >
@@ -267,6 +282,10 @@ export function AppShell({
                 <SchoolEmblem size={32} logo={bLogo} monogram={bMono} name={bName} />
                 <span className="text-[13px] font-bold text-ink-900">{bName}</span>
               </div>
+              <button type="button" aria-label="Close menu" onClick={() => setOpen(false)}
+                className="flex h-11 w-11 items-center justify-center rounded-sm text-ink-700 hover:bg-panel">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
             </div>
             <div className="flex-1 overflow-y-auto">
               {navList}
@@ -287,7 +306,7 @@ export function AppShell({
       <div className="flex min-w-0 flex-col">
         {/* Top bar: menu button, student search for staff, a parent's language picker. */}
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-hair bg-white px-3 sm:px-4">
-          <button aria-label="Menu" onClick={() => setOpen(true)} className="rounded-sm p-1.5 text-ink-700 hover:bg-panel lg:hidden">
+          <button aria-label="Menu" onClick={() => setOpen(true)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink-700 hover:bg-panel lg:hidden">
             <HamburgerIcon />
           </button>
           <button aria-label={collapsed ? "Show menu" : "Hide menu"} title={collapsed ? "Show menu" : "Hide menu"} onClick={toggleCollapsed}
@@ -304,7 +323,7 @@ export function AppShell({
             {role === "guardian" && isDashboard && <LocaleSwitcher />}
             {role !== "student" && role !== "guardian" && role !== "transport" && <ProductSwitcher />}
             <Link href="/dashboard/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} title="Notifications"
-              className="relative rounded-sm p-1.5 text-ink-700 hover:bg-panel">
+              className="relative flex h-11 w-11 items-center justify-center rounded-sm text-ink-700 hover:bg-panel lg:h-auto lg:w-auto lg:p-1.5">
               <BellIcon />
               {unread > 0 && (
                 <span className="absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full bg-down px-1 text-center text-[10px] font-semibold leading-4 text-white">{unread > 99 ? "99+" : unread}</span>
@@ -314,9 +333,37 @@ export function AppShell({
         </header>
 
         {/* Each section is its own block on the page — no shared wrapper. */}
-        <main className="w-full flex-1 p-3 lg:px-5 lg:py-4">
+        <main className={cn("w-full flex-1 p-3 lg:px-5 lg:py-4", barItems.length > 0 && "pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-4")}>
           {children}
         </main>
+
+        {/* Phones: Home, three daily pages and Menu, one tap away at the bottom (src/lib/phone-bar.ts) */}
+        {barItems.length > 0 && (
+          <nav aria-label="Quick pages" className="fixed inset-x-0 bottom-0 z-30 border-t border-hair bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+            <ul className="grid h-14 grid-cols-5">
+              {[{ href: "/dashboard", labelKey: "nav.dashboard", icon: DashboardIcon }, ...barItems].map((item) => {
+                const active = item.href === "/dashboard" ? isDashboard : isActive(item.href);
+                const Icon = item.icon;
+                return (
+                  <li key={item.href} className="min-w-0">
+                    <Link href={hrefFor(item.href)} aria-current={active ? "page" : undefined}
+                      className={cn("flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-tight", active ? "font-semibold text-[#0F6CBD]" : "text-ink-700")}>
+                      <Icon size={22} active={active} />
+                      <span className="block max-w-full truncate">{t(item.labelKey)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+              <li className="min-w-0">
+                <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
+                  className="flex h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-tight text-ink-700">
+                  <HamburgerIcon />
+                  <span>Menu</span>
+                </button>
+              </li>
+            </ul>
+          </nav>
+        )}
       </div>
     </div>
     </NavProgress>
