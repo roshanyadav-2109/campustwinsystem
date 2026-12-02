@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { ActionForm, Submit, type ActionResult } from "@/components/action-form";
 import { inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
+import { Remember } from "@/components/remember";
 
 type Opt = { id: number; name: string };
 type Party = Opt & { state_code: string | null };
@@ -50,6 +51,16 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
   ]);
   const [amount, setAmount] = useState(initial.amount ? String(initial.amount) : "");
   const [alloc, setAlloc] = useState<Record<number, string>>(initial.allocations ?? {});
+  // Until the person types a matched amount themselves, money is matched to the oldest open documents first.
+  const [touched, setTouched] = useState(Object.keys(initial.allocations ?? {}).length > 0);
+  const oldestFirst = (total: number, forParty: string) => {
+    let left = total;
+    const next: Record<number, string> = {};
+    for (const d of openDocs.filter((x) => String(x.party_id) === forParty)) { const take = r2(Math.min(left, d.due)); if (take > 0) next[d.id] = String(take); left = r2(left - take); }
+    return next;
+  };
+  const pickParty = (p: string) => { setParty(p); if (!touched) setAlloc(oldestFirst(num(amount), p)); };
+  const typeAmount = (v: string) => { setAmount(v); if (!touched) setAlloc(oldestFirst(num(v), party)); };
 
   const partyState = parties.find((p) => String(p.id) === party)?.state_code ?? null;
   const interstate = !!orgState && !!partyState && orgState !== partyState;
@@ -76,7 +87,7 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
         {kind !== "journal" && (
           <div className="lg:col-span-2">
             <label htmlFor="party_id" className={labelCls}>{text.party}</label>
-            <select id="party_id" name="party_id" value={party} onChange={(e) => setParty(e.target.value)} required className={inputCls}>
+            <select id="party_id" name="party_id" value={party} onChange={(e) => pickParty(e.target.value)} required className={inputCls}>
               <option value="" disabled>Choose</option>
               {partyOpts}
             </select>
@@ -96,13 +107,14 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
           <>
             <div>
               <label htmlFor="amount" className={labelCls}>Amount (₹)</label>
-              <input id="amount" name="amount" inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} className={`${inputCls} text-right tabular-nums`} />
+              <input id="amount" name="amount" inputMode="decimal" required value={amount} onChange={(e) => typeAmount(e.target.value)} className={`${inputCls} text-right tabular-nums`} />
             </div>
             <div className="sm:col-span-2 lg:col-span-1">
               <label htmlFor="cash_account_id" className={labelCls}>{kind === "receipt" ? "Into" : "From"}</label>
               <select id="cash_account_id" name="cash_account_id" required defaultValue={initial.cash_account_id ?? cashAccounts[0]?.id ?? ""} className={inputCls}>
                 {cashAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
+              {!initial.id && !initial.cash_account_id && <Remember scope={kind} fields={["cash_account_id"]} />}
             </div>
           </>
         )}
@@ -183,7 +195,7 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
                         <td className="px-3 py-1.5 text-right tabular-nums">{fmt(d.due)}</td>
                         <td className="px-3 py-1.5">
                           <input type="hidden" name="alloc_id" value={d.id} />
-                          <input aria-label={`Amount for ${d.number}`} name="alloc_amount" inputMode="decimal" value={alloc[d.id] ?? ""} onChange={(e) => setAlloc((a) => ({ ...a, [d.id]: e.target.value }))} className={`${inputCls} text-right tabular-nums`} />
+                          <input aria-label={`Amount for ${d.number}`} name="alloc_amount" inputMode="decimal" value={alloc[d.id] ?? ""} onChange={(e) => { setTouched(true); setAlloc((a) => ({ ...a, [d.id]: e.target.value })); }} className={`${inputCls} text-right tabular-nums`} />
                         </td>
                       </tr>
                     ))}
@@ -193,12 +205,7 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
             ) : <p className="text-[13.5px] text-cx-muted">Nothing is due. The whole amount is kept as an advance.</p>}
           {party && docs.length > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-3 text-[13px] text-cx-muted">
-              <button type="button" className={btnGhost} onClick={() => {
-                let left = num(amount);
-                const next: Record<number, string> = {};
-                for (const d of docs) { const take = r2(Math.min(left, d.due)); if (take > 0) next[d.id] = String(take); left = r2(left - take); }
-                setAlloc(next);
-              }}>Match oldest first</button>
+              {touched && <button type="button" className={btnGhost} onClick={() => { setTouched(false); setAlloc(oldestFirst(num(amount), party)); }}>Match oldest first</button>}
               <span>Matched ₹{fmt(matched)} of ₹{fmt(num(amount))}{num(amount) > matched ? `; ₹${fmt(r2(num(amount) - matched))} kept as advance` : ""}</span>
             </div>
           )}
@@ -237,7 +244,19 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
             </table>
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-            <button type="button" onClick={() => setLines((xs) => [...xs, { account: "", party: "", debit: "", credit: "", memo: "" }])} className={btnGhost}>Add line</button>
+            <span className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setLines((xs) => [...xs, { account: "", party: "", debit: "", credit: "", memo: "" }])} className={btnGhost}>Add line</button>
+              {jTotals.dr !== jTotals.cr && (
+                <button type="button" className={btnGhost} onClick={() => setLines((xs) => {
+                  // put the difference on the last line that has no amount yet, or on a new line
+                  const gap = r2(jTotals.dr - jTotals.cr);
+                  const fill = (l: Line): Line => ({ ...l, debit: gap < 0 ? String(-gap) : "", credit: gap > 0 ? String(gap) : "" });
+                  let at = -1;
+                  for (let i = xs.length - 1; i >= 0; i--) if (!num(xs[i].debit) && !num(xs[i].credit)) { at = i; break; }
+                  return at >= 0 ? xs.map((x, j) => (j === at ? fill(x) : x)) : [...xs, fill({ account: "", party: "", debit: "", credit: "", memo: "" })];
+                })}>Fill the difference</button>
+              )}
+            </span>
             <p className={`text-[13.5px] tabular-nums ${jTotals.dr === jTotals.cr && jTotals.dr > 0 ? "text-cx-text-2" : "text-cx-bad"}`}>
               Debits ₹{fmt(jTotals.dr)}, credits ₹{fmt(jTotals.cr)}{jTotals.dr !== jTotals.cr ? `, difference ₹${fmt(Math.abs(r2(jTotals.dr - jTotals.cr)))}` : ""}
             </p>

@@ -12,19 +12,41 @@ const TOAST_EVENT = "eternity:toast";
 // there to fix). Success shows as a toast from the page frame, because the form
 // itself often disappears once the page refreshes (an approved request leaves
 // the queue, a check-in button becomes check-out).
-export function ActionForm({ action, children, className, reset }: { action: Action; children: React.ReactNode; className?: string; reset?: boolean }) {
+export function ActionForm({ action, children, className, reset, id }: { action: Action; children: React.ReactNode; className?: string; reset?: boolean; id?: string }) {
   const ref = useRef<HTMLFormElement>(null);
+  const sent = useRef<FormData | null>(null);
   const [state, run] = useActionState(async (prev: ActionResult, form: FormData) => {
+    sent.current = form;
     const result = await action(prev, form);
     if (result?.ok) {
+      sent.current = null;
       window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: result.ok }));
       if (reset) ref.current?.reset();
     }
     if (result?.go && result.go.startsWith("/") && !result.go.startsWith("//")) window.location.assign(result.go);
     return result;
   }, null);
+  // React clears a form after its action runs. When the server said no, put back what was typed so it can be fixed.
+  useEffect(() => {
+    const form = ref.current, data = sent.current;
+    if (!state?.error || !form || !data) return;
+    for (const el of Array.from(form.elements)) {
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) || !el.name) continue;
+      if (el instanceof HTMLInputElement && (el.type === "hidden" || el.type === "file" || el.type === "submit")) continue;
+      const vals = data.getAll(el.name).map(String);
+      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) el.checked = vals.includes(el.value);
+      else if (el instanceof HTMLSelectElement && el.multiple) for (const o of Array.from(el.options)) o.selected = vals.includes(o.value);
+      else {
+        // several fields can share a name (table rows): take this field's turn
+        const same = Array.from(form.elements).filter((x) => (x as HTMLInputElement).name === el.name && (x as HTMLInputElement).type !== "hidden");
+        const v = vals[same.indexOf(el)];
+        if (v !== undefined) el.value = v;
+      }
+      if (el instanceof HTMLSelectElement) el.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }, [state]);
   return (
-    <form ref={ref} action={run} className={className}>
+    <form ref={ref} id={id} action={run} className={className}>
       {children}
       {state?.error && <p role="alert" className="mt-2 text-[13px] text-cx-bad">{state.error}</p>}
     </form>

@@ -32,17 +32,24 @@ export default async function Home() {
 
   const today = todayIST();
   const fy = fyOf(today);
-  const [tb, receivable, payable, recent, drafts] = await Promise.all([
+  const decides = ctx.isApprover || ctx.isHead || ctx.isOwner;
+  const [tb, receivable, payable, recent, drafts, syncQ, waitingQ] = await Promise.all([
     balances(db, org.id, fy.start, today),
     openDocs(db, org.id, "sales_invoice"),
     openDocs(db, org.id, "purchase_bill"),
     db.from("voucher").select("id, kind, number, date, total, amount, status, party:party!voucher_org_id_party_id_fkey(name)").eq("org_id", org.id).neq("status", "draft").order("posted_at", { ascending: false, nullsFirst: false }).limit(8),
     db.from("voucher").select("kind").eq("org_id", org.id).eq("status", "draft").limit(500),
+    // H4: fee entries from CampusTwin that could not be posted overnight (the nightly job carries on with the others)
+    ctx.hasAny(["owner", "finance_head"])
+      ? loose(db).from("fee_sync_error").select("paid_on, message, tries").eq("org_id", org.id).is("resolved_at", null).order("last_at", { ascending: false }).limit(5)
+      : Promise.resolve({ data: null }),
+    // requests waiting for a second person that this person could decide (the list itself sorts out the checker role)
+    decides
+      ? loose(db).from("approval").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("status", "pending").neq("maker_id", ctx.userId)
+      : Promise.resolve({ count: 0 }),
   ]);
-  // H4: fee entries from CampusTwin that could not be posted overnight (the nightly job carries on with the others)
-  const { data: syncErr } = ctx.hasAny(["owner", "finance_head"])
-    ? await loose(db).from("fee_sync_error").select("paid_on, message, tries").eq("org_id", org.id).is("resolved_at", null).order("last_at", { ascending: false }).limit(5)
-    : { data: null };
+  const syncErr = syncQ.data as unknown[] | null;
+  const waitingCount = (waitingQ as { count: number | null }).count ?? 0;
   const cash = tb.filter((r) => r.account_type === "bank" || r.account_type === "cash");
   const cashTotal = cash.reduce((s, r) => s + r.closing, 0);
   const income = -tb.filter((r) => r.root_type === "income").reduce((s, r) => s + r.closing, 0);
@@ -63,6 +70,12 @@ export default async function Home() {
         {canWrite && <Link href="/receipts/new" className={btnGhost}>Record a receipt</Link>}
       </PageHeader>
 
+      {waitingCount > 0 && (
+        <p role="status" className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text">
+          <Status tone="warn">{waitingCount} request{waitingCount === 1 ? " is" : "s are"} waiting for approval</Status>
+          <Link href="/approvals" className={linkCls}>Open Approvals</Link>
+        </p>
+      )}
       {syncErr?.length ? (
         <p role="alert" className="mb-3 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text">
           Some fee collections from CampusTwin could not be posted to the books and are waiting:{" "}
@@ -108,7 +121,7 @@ export default async function Home() {
           {overdue.length > 0 && (
             <div className="border-t border-cx-line px-5 py-3">
               <Status tone="warn">{overdue.length} invoice{overdue.length === 1 ? " is" : "s are"} past due</Status>
-              <div className="mt-1"><Link href="/invoices" className={linkCls}>See overdue invoices</Link></div>
+              <div className="mt-1"><Link href="/invoices?show=overdue" className={linkCls}>See overdue invoices</Link></div>
             </div>
           )}
         </Section>

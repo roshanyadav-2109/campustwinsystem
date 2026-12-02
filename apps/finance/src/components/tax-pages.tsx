@@ -1,20 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireBooks, requireWriter } from "@/lib/context";
-import { formChoices } from "@/lib/data";
+import { formChoices, openDocs } from "@/lib/data";
 import { todayIST, fmtDate, amt, STATES } from "@/lib/format";
 import { loose } from "@/lib/loose";
 import { CATEGORIES, INVOICE_TYPES, einvoice, type TdsSection, type TaxRate } from "@/lib/tax";
 import { PageHeader, Section, Empty, Table, td, inputBase, btnPrimary, btnGhost, linkCls, Status } from "@/components/ui";
 import { TaxDocForm, type TaxDocInitial } from "@/components/tax-fields";
 import { saveTaxDoc, tdsPreview } from "@/app/(app)/tax-actions";
+import { BulkPostBar } from "@/components/voucher-pages";
 
 type Kind = "sales_invoice" | "purchase_bill";
 const T = { sales_invoice: { list: "Invoices", one: "invoice", base: "/invoices", sub: "Sales with GST, HSN or SAC and place of supply" },
             purchase_bill: { list: "Bills", one: "bill", base: "/bills", sub: "Purchases with input credit, reverse charge and TDS" } } as const;
 const PAGE = 50;
 
-export async function TaxList({ kind, searchParams }: { kind: Kind; searchParams: Promise<{ status?: string; q?: string; page?: string }> }) {
+export async function TaxList({ kind, searchParams }: { kind: Kind; searchParams: Promise<{ status?: string; q?: string; page?: string; show?: string }> }) {
   const ctx = await requireBooks();
   const { db, org, canWrite } = ctx;
   const sp = await searchParams;
@@ -25,6 +26,9 @@ export async function TaxList({ kind, searchParams }: { kind: Kind; searchParams
   let query = db.from("voucher").select("id, number, date, subtotal, tax_total, total, status, reference, party:party!voucher_org_id_party_id_fkey(name)", { count: "exact" }).eq("org_id", org.id).eq("kind", kind);
   if (status !== "all") query = query.eq("status", status);
   if (q) query = query.or(`number.ilike.%${q}%,reference.ilike.%${q}%`);
+  // Home's "See overdue invoices" lands here (the open documents are read only for this view)
+  const overdueOnly = sp.show === "overdue" && kind === "sales_invoice";
+  if (overdueOnly) { const today = todayIST(); query = query.in("id", (await openDocs(db, org.id, kind)).filter((d) => d.due_date && d.due_date < today).map((d) => d.id).concat([-1])); }
   const { data: rows, count } = await query.order("date", { ascending: false }).order("id", { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1);
   const ids = (rows ?? []).map((r) => r.id);
   const [tds, ein] = await Promise.all([
@@ -33,10 +37,11 @@ export async function TaxList({ kind, searchParams }: { kind: Kind; searchParams
   ]);
   const tdsBy = new Map<number, number>((tds.data ?? []).map((d: { voucher_id: number; tds_amount: number }) => [d.voucher_id, Number(d.tds_amount)]));
   const total = count ?? 0;
+  const bulk = canWrite && status === "draft" && (rows?.length ?? 0) > 1;
   const link = (p: number) => `${t.base}?${new URLSearchParams({ ...(status !== "all" && { status }), ...(q && { q }), page: String(p) })}`;
   return (
     <div>
-      <PageHeader title={t.list} sub={t.sub}>{canWrite && <Link href={`${t.base}/new`} className={btnPrimary}>New {t.one}</Link>}</PageHeader>
+      <PageHeader title={overdueOnly ? "Overdue invoices" : t.list} sub={overdueOnly ? <Link href={t.base} className={linkCls}>Show all invoices</Link> : t.sub}>{canWrite && <Link href={`${t.base}/new`} className={btnPrimary}>New {t.one}</Link>}</PageHeader>
       {ein?.required && (
         <p className="mb-3 rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13px] text-cx-text-2">
           Your turnover is above the e-invoice limit (₹{amt(ein.threshold)}). Invoices to registered businesses and exports need an invoice reference number (IRN) from the government portal, which you generate with your own provider. Eternity does not call the portal: add the IRN on the invoice once you have it.
@@ -51,12 +56,14 @@ export async function TaxList({ kind, searchParams }: { kind: Kind; searchParams
         </select>
         <button className={btnGhost}>Show</button>
       </form>
+      {bulk && <BulkPostBar />}
       <Section flush>
         {rows?.length ? (
           <Table head={[{ label: "Number" }, { label: kind === "sales_invoice" ? "Customer" : "Vendor" }, { label: "Date" }, { label: "Before tax", right: true }, { label: "GST", right: true }, ...(kind === "purchase_bill" ? [{ label: "TDS", right: true }] : []), { label: "Total", right: true }]}>
             {rows.map((v) => (
               <tr key={v.id}>
                 <td className={td}>
+                  {bulk && <input type="checkbox" name="pick" value={v.id} form="bulk-post" aria-label={`Tick draft ${v.id}`} className="mr-2.5 h-4 w-4 align-middle" />}
                   <Link href={v.status === "draft" ? `${t.base}/${v.id}/edit` : `/v/${v.id}`} className={linkCls}>{v.number ?? "Draft"}</Link>
                   {v.status === "cancelled" && <span className="ml-2 text-[12px] text-cx-muted">cancelled</span>}
                 </td>
@@ -69,7 +76,7 @@ export async function TaxList({ kind, searchParams }: { kind: Kind; searchParams
               </tr>
             ))}
           </Table>
-        ) : <Empty>{q || status !== "all" ? "Nothing matches." : `No ${t.list.toLowerCase()} yet.`}</Empty>}
+        ) : <Empty>{q || status !== "all" || overdueOnly ? "Nothing matches." : `No ${t.list.toLowerCase()} yet.`}</Empty>}
         {total > PAGE && (
           <div className="flex items-center justify-between border-t border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
             <span>{(page - 1) * PAGE + 1} to {Math.min(page * PAGE, total)} of {total}</span>
@@ -84,7 +91,7 @@ export async function TaxList({ kind, searchParams }: { kind: Kind; searchParams
   );
 }
 
-export async function TaxEdit({ kind, id, party }: { kind: Kind; id?: number; party?: number | null }) {
+export async function TaxEdit({ kind, id, party, copy }: { kind: Kind; id?: number; party?: number | null; copy?: string }) {
   const { db, org } = await requireWriter();
   const t = T[kind];
   const l = loose(db);
@@ -102,14 +109,24 @@ export async function TaxEdit({ kind, id, party }: { kind: Kind; id?: number; pa
   const parties = choices.parties.map((p) => ({ ...p, gstin: gst.get(p.id) ?? null, pan: pan.get(p.id) ?? null }));
 
   let initial: TaxDocInitial = { date: todayIST(), party_id: party ?? null };
-  if (id) {
+  // ?copy=<id> or ?copy=last: a new draft that starts with the lines of an earlier invoice or bill (read only when asked for)
+  let src = id ?? null, copied = false;
+  if (!id && copy) {
+    if (/^\d+$/.test(copy)) src = Number(copy);
+    else if (copy === "last") src = (await db.from("voucher").select("id").eq("org_id", org.id).eq("kind", kind).eq("status", "posted").order("posted_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false }).limit(1).maybeSingle()).data?.id ?? null;
+    copied = !!src;
+  }
+  if (src) {
+    const id = src;
     const [{ data: v }, { data: items }, { data: it }, { data: vt }] = await Promise.all([
       db.from("voucher").select("id, status, kind, date, due_date, party_id, reference, narration").eq("org_id", org.id).eq("id", id).maybeSingle(),
       db.from("voucher_item").select("line_no, description, account_id, qty, rate, tax_rate").eq("voucher_id", id).order("line_no"),
       l.from("voucher_item_tax").select("line_no, hsn_sac, category, rcm_rate").eq("voucher_id", id),
       l.from("voucher_tax").select("place_of_supply, reverse_charge, itc, invoice_type, tds_apply, tds_section").eq("voucher_id", id).maybeSingle(),
     ]);
-    if (!v || v.kind !== kind || v.status !== "draft") notFound();
+    if (copied && (!v || v.kind !== kind)) copied = false;
+    else if (!v || v.kind !== kind || (!copied && v.status !== "draft")) notFound();
+    if (v && v.kind === kind) {
     type TX = { line_no: number; hsn_sac: string | null; category: string; rcm_rate: number };
     const tx = new Map<number, TX>(((it ?? []) as TX[]).map((x) => [x.line_no, x]));
     initial = {
@@ -118,10 +135,15 @@ export async function TaxEdit({ kind, id, party }: { kind: Kind; id?: number; pa
       tds_apply: vt?.tds_apply ?? false, tds_section: vt?.tds_section ?? null,
       lines: (items ?? []).map((x) => { const y = tx.get(x.line_no); return { description: x.description, account: String(x.account_id), hsn: y?.hsn_sac ?? "", category: y?.category ?? "taxable", qty: String(x.qty), rate: String(x.rate), tax: String(Number(x.tax_rate)), rcm: String(Number(y?.rcm_rate ?? 0)) }; }),
     };
+    if (copied) initial = { ...initial, id: undefined, date: todayIST(), due_date: null, reference: kind === "purchase_bill" ? null : initial.reference };
+    }
   }
   return (
     <div>
-      <PageHeader title={id ? `Edit ${t.one}` : `New ${t.one}`} sub={t.sub} />
+      <PageHeader title={id ? `Edit ${t.one}` : `New ${t.one}`} sub={copied ? "A copy, dated today. Check it, then save." : t.sub}>
+        {!id && !copied && <Link href={`${t.base}/new?copy=last`} className={btnGhost}>Copy the last {t.one}</Link>}
+        {!id && copy && !copied && <span className="text-[13px] text-cx-muted">Nothing to copy yet.</span>}
+      </PageHeader>
       {!profQ.data && <p className="mb-3 rounded-md border border-cx-line bg-cx-raised px-4 py-2.5 text-[13px] text-cx-text-2">Tax is not set up yet: input credit and TDS accounts are missing. <Link href="/gst/settings" className={linkCls}>Open tax settings</Link>.</p>}
       {!parties.length ? <Section><p className="text-[14px] text-cx-text-2">Add a {kind === "sales_invoice" ? "customer" : "vendor"} first, under <Link href="/parties" className={linkCls}>Customers and vendors</Link>.</p></Section> : (
         <Section>

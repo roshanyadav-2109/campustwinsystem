@@ -28,3 +28,21 @@ export async function withdraw(_: ActionResult, f: FormData): Promise<ActionResu
   revalidatePath("/approvals");
   return { ok: "Withdrawn." };
 }
+
+// Approve several at once. Each one goes through the same database check as a single Approve (who may decide,
+// nobody approves their own), one after another; at most 25 per press so each stays well inside the time limit.
+export async function decideMany(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await getCtx();
+  const ids = [...new Set(f.getAll("pick").map((v) => Number(String(v))).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 25);
+  if (!ids.length) return { error: "Tick the requests to approve." };
+  let done = 0;
+  const failed: string[] = [];
+  for (const id of ids) {
+    const { error } = await loose(ctx.db).rpc("approval_decide", { p_id: id, p_approve: true, p_reason: null });
+    if (error) failed.push(`#${id}: ${friendly(error.message)}`);
+    else done++;
+  }
+  revalidatePath("/", "layout");
+  if (failed.length) return { error: `${done} approved. Not approved: ${failed.join("; ")}` };
+  return { ok: `${done} approved.` };
+}

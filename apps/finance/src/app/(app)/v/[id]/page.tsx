@@ -141,6 +141,8 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
         <Link href={KIND_PATH[kind]} className={btnGhost}>All {KIND_LABEL[kind].toLowerCase()}s</Link>
         {["sales_invoice", "purchase_bill", "receipt", "payment", "credit_note", "debit_note"].includes(v.kind) && <Link href={`/print/doc/${v.id}`} className={btnGhost}>Print</Link>}
         {canWrite && (v.kind === "sales_invoice" || v.kind === "purchase_bill") && <Link href={`/recurring?doc=${v.id}`} className={btnGhost}>Repeat</Link>}
+        {canWrite && ["sales_invoice", "purchase_bill", "receipt", "payment", "journal"].includes(v.kind) && <Link href={`${KIND_PATH[kind]}/new?copy=${v.id}`} className={btnGhost}>Copy</Link>}
+        {canWrite && ["sales_invoice", "purchase_bill", "receipt", "payment", "journal"].includes(v.kind) && <Link href={`${KIND_PATH[kind]}/new`} className={btnPrimary}>{v.kind === "receipt" || v.kind === "payment" ? "Record another" : `New ${KIND_LABEL[kind].toLowerCase()}`}</Link>}
         {canWrite && v.status === "posted" && (
           <ActionForm action={cancelVoucher}><input type="hidden" name="id" value={v.id} /><Submit className={btnDanger} pending="Cancelling">Cancel</Submit></ActionForm>
         )}

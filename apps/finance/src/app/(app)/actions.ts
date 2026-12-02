@@ -295,3 +295,24 @@ export async function supportAccess(_: ActionResult, f: FormData): Promise<Actio
   const { error } = await loose(db).rpc("support_access_set", { p_org: org.id, p_days: days, p_reason: str(f, "reason") || null });
   return error ? { error: friendly(error.message) } : done(days === 0 ? "Support access taken back." : `Support access given for ${days} day${days === 1 ? "" : "s"}.`);
 }
+
+// Post several drafts at once (ticked in a Drafts list). Each goes through the same posting checks and approval rule
+// as a single Post, one after another; at most 25 per press.
+export async function postMany(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db, canWrite } = await getCtx();
+  if (!canWrite) return { error: "You have view-only access." };
+  const ids = [...new Set(all(f, "pick").map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 25);
+  if (!ids.length) return { error: "Tick the drafts to post." };
+  let posted = 0, waiting = 0;
+  const failed: string[] = [];
+  for (const id of ids) {
+    const { data, error } = await db.rpc("post_voucher", { p_voucher: id });
+    if (error) failed.push(friendly(error.message));
+    else if (typeof data === "string" && data.startsWith("pending:")) waiting++;
+    else posted++;
+  }
+  revalidatePath("/", "layout");
+  const said = [`${posted} posted`, ...(waiting ? [`${waiting} sent for approval`] : [])].join(", ");
+  if (failed.length) return { error: `${said}. ${failed.length} not posted: ${[...new Set(failed)].join("; ")}` };
+  return { ok: `${said}.` };
+}

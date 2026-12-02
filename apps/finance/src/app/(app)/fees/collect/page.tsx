@@ -5,6 +5,7 @@ import { amt, fmtDate, inr, todayIST } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { collect } from "../actions";
+import { Remember, ShowWhen } from "@/components/remember";
 
 export const metadata = { title: "Collect fees" };
 
@@ -13,12 +14,15 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const l = loose(db);
   const q = (sp.q ?? "").trim().replace(/[%_,()\\"*:]/g, " ").trim().slice(0, 60);
-  const payerId = /^\d+$/.test(sp.payer ?? "") ? Number(sp.payer) : null;
+  let payerId = /^\d+$/.test(sp.payer ?? "") ? Number(sp.payer) : null;
 
   let found: { id: number; admission_no: string; name: string; class_key: string | null }[] = [];
   if (q && !payerId) {
     const { data } = await l.from("payer").select("id, admission_no, name, class_key").eq("org_id", org.id).eq("status", "active").or(`name.ilike.%${q}%,admission_no.ilike.%${q}%`).order("name").limit(20);
     found = data ?? [];
+    // one person found (or an exact admission number): open their dues straight away
+    const exact = found.filter((f) => f.admission_no.toLowerCase() === q.toLowerCase());
+    if (found.length === 1 || exact.length === 1) payerId = (found.length === 1 ? found[0] : exact[0]).id;
   }
   const accts = (await db.from("account").select("id, code, name, account_type").eq("org_id", org.id).eq("is_group", false).eq("active", true).in("account_type", ["bank", "cash"]).order("code")).data ?? [];
 
@@ -80,17 +84,20 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
               </div>
               <div><label className={labelCls} htmlFor="c-mode">Mode</label><select id="c-mode" name="mode" className={inputCls}>{MODES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="c-ref">Transaction reference (UPI, bank, card, gateway)</label><input id="c-ref" name="reference" className={inputCls} /></div>
-              <div className="grid grid-cols-3 gap-3">
-                <div><label className={labelCls} htmlFor="c-chq">Cheque or draft no</label><input id="c-chq" name="cheque_no" className={inputCls} /></div>
-                <div><label className={labelCls} htmlFor="c-bank">Bank</label><input id="c-bank" name="cheque_bank" className={inputCls} /></div>
-                <div><label className={labelCls} htmlFor="c-cd">Cheque date</label><input id="c-cd" type="date" name="cheque_date" className={inputCls} /></div>
-              </div>
+              <ShowWhen field="mode" values={["cheque", "dd"]}>
+                <div className="grid grid-cols-3 gap-3">
+                  <div><label className={labelCls} htmlFor="c-chq">Cheque or draft no</label><input id="c-chq" name="cheque_no" className={inputCls} /></div>
+                  <div><label className={labelCls} htmlFor="c-bank">Bank</label><input id="c-bank" name="cheque_bank" className={inputCls} /></div>
+                  <div><label className={labelCls} htmlFor="c-cd">Cheque date</label><input id="c-cd" type="date" name="cheque_date" className={inputCls} /></div>
+                </div>
+              </ShowWhen>
               <div><label className={labelCls} htmlFor="c-acc">Into account</label>
                 <select id="c-acc" name="account_id" className={inputCls}><option value="">Default for the mode{fs ? "" : ""}</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
               <div className="grid grid-cols-2 gap-3">
                 <div><label className={labelCls} htmlFor="c-ctr">Counter</label><input id="c-ctr" name="counter" className={inputCls} placeholder="Counter 1" /></div>
                 <div><label className={labelCls} htmlFor="c-nar">Note</label><input id="c-nar" name="narration" className={inputCls} /></div>
               </div>
+              <Remember scope="collect" fields={["mode", "account_id", "counter"]} />
               <div><Submit className={btnPrimary} pending="Saving">Save and print receipt</Submit></div>
             </div>
           </Section>

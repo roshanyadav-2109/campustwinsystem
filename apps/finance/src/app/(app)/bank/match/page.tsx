@@ -4,6 +4,7 @@ import { loose } from "@/lib/loose";
 import { amt, fmtDate } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { TickTotals } from "@/components/select-all";
 import { autoMatch, matchManual, unmatch, ignoreLine, lineVoucher } from "../actions";
 
 export const metadata = { title: "Match statement" };
@@ -98,7 +99,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
         </div>
       )}
 
-      <ActionForm action={matchManual}>
+      <ActionForm action={matchManual} id="tick-match">
         <input type="hidden" name="bank" value={pick.id} />
         <div className="grid items-start gap-4 xl:grid-cols-2">
           <Section title={`Statement lines to match (${ls.length}${ls.length === 120 ? "+" : ""})`} flush right={<Link href={q(showIgnored ? {} : { show: "all" })} className={linkCls}>{showIgnored ? "Hide set aside" : "Show set aside"}</Link>}>
@@ -106,7 +107,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
               <Table head={[{ label: "" }, { label: "Date" }, { label: "Description" }, { label: "Out", right: true }, { label: "In", right: true }]}>
                 {ls.map((x) => (
                   <tr key={x.id} className={cur?.id === x.id ? "bg-cx-raised" : ""}>
-                    <td className={td}>{ctx.manage && x.status === "open" && <input type="checkbox" name="line" value={x.id} aria-label={`Select line ${x.id}`} />}</td>
+                    <td className={td}>{ctx.manage && x.status === "open" && <input type="checkbox" name="line" value={x.id} data-amount={Number(x.credit) - Number(x.debit)} aria-label={`Select line ${x.id}`} />}</td>
                     <td className={`${td} whitespace-nowrap`}>{fmtDate(x.txn_date)}</td>
                     <td className={td}><Link href={q({ line: String(x.id) })} className={linkCls}>{x.description || "(no description)"}</Link>{x.reference ? <span className="text-cx-faint"> {x.reference}</span> : null}{x.status === "ignored" ? <span className="text-cx-faint"> (set aside)</span> : null}{x.note ? <span className="block text-[12px] text-cx-bad">{x.note}</span> : null}</td>
                     <td className={`${td} text-right tabular-nums`}>{x.debit ? amt(x.debit) : ""}</td><td className={`${td} text-right tabular-nums`}>{x.credit ? amt(x.credit) : ""}</td>
@@ -120,7 +121,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
               <Table head={[{ label: "" }, { label: "Date" }, { label: "Voucher" }, { label: "Out", right: true }, { label: "In", right: true }]}>
                 {bk.map((x) => (
                   <tr key={x.gl_id}>
-                    <td className={td}>{ctx.manage && <input type="checkbox" name="gl" value={x.gl_id} aria-label={`Select entry ${x.gl_id}`} />}</td>
+                    <td className={td}>{ctx.manage && <input type="checkbox" name="gl" value={x.gl_id} data-amount={Number(x.debit) - Number(x.credit)} aria-label={`Select entry ${x.gl_id}`} />}</td>
                     <td className={`${td} whitespace-nowrap`}>{fmtDate(x.date)}</td>
                     <td className={td}><Link href={`/v/${x.voucher_id}`} className={linkCls}>{x.number ?? x.kind}</Link> {x.party ?? ""}{x.reference ? <span className="text-cx-faint"> {x.reference}</span> : null}</td>
                     <td className={`${td} text-right tabular-nums`}>{x.credit ? amt(x.credit) : ""}</td><td className={`${td} text-right tabular-nums`}>{x.debit ? amt(x.debit) : ""}</td>
@@ -130,7 +131,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             ) : <Empty>Every book entry of this bank account is matched.</Empty>}
           </Section>
         </div>
-        {ctx.manage && <div className="mt-3"><Submit className={btnPrimary} pending="Matching">Match the ticked items</Submit> <span className="text-[12.5px] text-cx-muted">The ticked statement lines and book entries must add up to the same amount.</span></div>}
+        {ctx.manage && (
+          <div className="sticky bottom-0 z-10 mt-3 flex flex-wrap items-center gap-3 border-t border-cx-line bg-cx-card/95 py-2.5">
+            <Submit className={btnPrimary} pending="Matching">Match the ticked items</Submit>
+            <TickTotals form="tick-match" groups={[{ name: "line", label: "Statement ticked" }, { name: "gl", label: "Books ticked" }]} />
+          </div>
+        )}
       </ActionForm>
 
       {ctx.manage && ((recent ?? []) as { id: number }[]).length > 0 && (

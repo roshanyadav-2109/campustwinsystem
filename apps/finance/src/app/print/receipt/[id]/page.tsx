@@ -27,7 +27,10 @@ export default async function ReceiptPrint({ params }: { params: Promise<{ id: s
     <div className="mx-auto max-w-[720px] bg-white p-6 text-[14px] text-black print:p-0">
       <style>{`@media print { .no-print { display: none !important; } body { background: #fff; } } @page { margin: 12mm; }`}</style>
       <div className="no-print mb-4 flex items-center justify-between">
-        <a href={`/fees/payers/${p.id}`} className="text-[13px] text-cx-link hover:underline">Back to {p.name}</a>
+        <span className="flex flex-wrap items-center gap-4">
+          <a href="/fees/collect" className="text-[13px] font-medium text-cx-link hover:underline">Collect the next fee</a>
+          <a href={`/fees/payers/${p.id}`} className="text-[13px] text-cx-link hover:underline">Back to {p.name}</a>
+        </span>
         <PrintButton />
       </div>
       <div className="border border-black p-5">
