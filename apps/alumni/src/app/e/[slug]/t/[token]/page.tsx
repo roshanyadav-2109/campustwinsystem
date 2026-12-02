@@ -29,12 +29,12 @@ export default async function GuestTicket({ params, searchParams }: { params: Pr
         <p className="mt-1 text-[14px] text-cx-text-2">{fmtWhen(t.starts_at)}{t.venue ? `, ${t.venue}` : ""}</p>
         <p className="mt-3 text-[14.5px] text-cx-text">{t.name} · {t.seats} seat{t.seats > 1 ? "s" : ""}{t.ticket ? ` · ${t.ticket}` : ""}</p>
         <p className="mt-1"><Status tone={t.status === "confirmed" ? "ok" : t.status === "cancelled" ? "off" : "warn"}>{REG_LABEL[t.status] ?? t.status}</Status></p>
-        {pay === "paid" && t.status !== "confirmed" && <p className="mt-3 text-[13.5px] text-cx-text-2">Thank you. Your payment is being confirmed. Refresh this page in a moment.</p>}
-        {pay === "failed" && <p className="mt-3 text-[13.5px] text-cx-bad">The payment did not go through. You can try again.</p>}
+        {pay === "paid" && t.status !== "confirmed" && <p className="mt-3 text-[13.5px] text-cx-text-2">Confirming your payment. Refresh in a moment.</p>}
+        {pay === "failed" && <p className="mt-3 text-[13.5px] text-cx-bad">Payment failed. Try again.</p>}
         {t.status === "confirmed" && (
           <div className="mt-4">
             <div className="inline-block rounded-md border border-cx-line bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg(t.qr_token, 200).svg }} />
-            <p className="mt-1 text-[12.5px] text-cx-muted">Show this code at the entrance. Keep this page link private.{t.checked_in ? " You have been checked in." : ""}</p>
+            <p className="mt-1 text-[12.5px] text-cx-muted">Show this code at the door. Keep this link private.{t.checked_in ? " You are checked in." : ""}</p>
             {t.online_url && <p className="mt-3 text-[14px]"><a href={t.online_url} target="_blank" rel="noreferrer" className="font-medium text-cx-link hover:underline">Join online</a></p>}
             <p className="mt-3 text-[13px]"><a href={`/api/ics/${t.slug}`} className="text-cx-link hover:underline">Add to calendar</a></p>
           </div>
@@ -46,11 +46,11 @@ export default async function GuestTicket({ params, searchParams }: { params: Pr
             <Submit className={btnPrimary} pending="Opening payment">Pay {inr(t.amount_due)}</Submit>
           </ActionForm>
         )}
-        {t.status === "waitlisted" && <p className="mt-3 text-[13.5px] text-cx-text-2">You are on the waiting list. Bookmark this page and check back: if a seat frees up it will show here.</p>}
+        {t.status === "waitlisted" && <p className="mt-3 text-[13.5px] text-cx-text-2">You are on the waiting list. Bookmark this page; if a seat frees up it shows here.</p>}
         {(t.status === "confirmed" || t.status === "waitlisted" || t.status === "pending_payment") && !t.checked_in && (
           <ActionForm action={cancelGuest} className="mt-5"><input type="hidden" name="token" value={token} /><input type="hidden" name="slug" value={slug} /><Submit className={btnDanger} pending="Cancelling">Cancel registration</Submit></ActionForm>
         )}
-        <p className="mt-5 text-[13px]"><Link href={`/e/${slug}`} className="text-cx-link hover:underline">Back to the event</Link></p>
+        <p className="mt-5 text-[13px]"><Link href={`/e/${slug}`} className="text-cx-link hover:underline">Back to event</Link></p>
       </div>
     </EventFrame>
   );

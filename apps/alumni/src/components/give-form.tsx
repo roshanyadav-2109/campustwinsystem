@@ -51,7 +51,7 @@ export function GiveForm({ action, c, defaults, guest }: { action: Action; c: Gi
       )}
       {c.teams.length > 0 && (
         <div>
-          <label htmlFor={`${id}t`} className={labelCls}>Give through a team (optional)</label>
+          <label htmlFor={`${id}t`} className={labelCls}>Team (optional)</label>
           <select id={`${id}t`} name="team_id" defaultValue="" className={inputCls}><option value="">No team</option>{c.teams.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
         </div>
       )}
@@ -59,7 +59,7 @@ export function GiveForm({ action, c, defaults, guest }: { action: Action; c: Gi
       <label className="flex items-start gap-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="anonymous" className="mt-1 h-4 w-4 accent-cx-text" /> I want to give anonymously (the institution still keeps its records)</label>
       <Submit className={btnPrimary} pending="Opening payment">Continue to payment</Submit>
       <p className="text-[12px] leading-5 text-cx-faint">
-        Your payment goes straight to the institution&apos;s own account.{c.tax80g ? " An 80G receipt is issued when the institution is registered and your PAN is given." : ""} {c.foreignOk ? "" : "Donations from foreign citizens cannot be accepted here."}
+        Your payment goes straight to the institution&apos;s account.{c.tax80g ? " You get an 80G receipt if the institution is registered and you give your PAN." : ""} {c.foreignOk ? "" : "Donations from foreign citizens cannot be accepted here."}
       </p>
     </ActionForm>
   );

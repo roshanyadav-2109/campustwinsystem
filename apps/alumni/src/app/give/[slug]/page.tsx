@@ -38,12 +38,11 @@ export default async function GivePage({ params, searchParams }: { params: Promi
       {result === "paid" && sp.ref && (
         <div className="mb-4 rounded-[10px] border border-cx-line bg-cx-card p-5" role="status">
           <p className="text-[16px] font-semibold text-cx-text">Thank you. Your gift was received.</p>
-          <p className="mt-1 text-[14px] leading-6 text-cx-text-2">Your receipt is ready to open and print.</p>
           <Link href={`/give/receipt/${sp.ref}`} className={`${btnGhost} mt-3`}>Open my receipt</Link>
         </div>
       )}
-      {result === "pending" && <p className="mb-4 rounded-[10px] border border-cx-line bg-cx-card p-4 text-[14px] text-cx-text-2" role="status">Your payment is being confirmed by the bank. This can take a few minutes. If it succeeded you will see your receipt when you open this page again.</p>}
-      {result === "failed" && <p className="mb-4 rounded-[10px] border border-cx-line bg-cx-card p-4 text-[14px] text-cx-bad" role="alert">The payment did not go through and nothing was taken. You can try again below.</p>}
+      {result === "pending" && <p className="mb-4 rounded-[10px] border border-cx-line bg-cx-card p-4 text-[14px] text-cx-text-2" role="status">Confirming your payment. This can take a few minutes. Open this page again to see your receipt.</p>}
+      {result === "failed" && <p className="mb-4 rounded-[10px] border border-cx-line bg-cx-card p-4 text-[14px] text-cx-bad" role="alert">Payment failed. Nothing was taken. Try again below.</p>}
 
       <h1 className="text-[26px] font-semibold leading-9 text-cx-text">{c.title}</h1>
       <p className="mt-1 text-[13.5px] text-cx-muted">{c.entity_name} · {FUND_LABEL[c.fund_type]} fund{c.tax_80g ? " · 80G receipt available" : ""}{c.deadline ? ` · until ${fmtDate(c.deadline)}` : ""}</p>
@@ -59,7 +58,7 @@ export default async function GivePage({ params, searchParams }: { params: Promi
       <div className="mt-5 rounded-[10px] border border-cx-line bg-cx-card p-5">
         <h2 className="mb-3 text-[16px] font-semibold text-cx-text">Give</h2>
         {!c.active ? <p className="text-[14px] text-cx-text-2">This campaign is closed. Thank you to everyone who gave.</p>
-          : !c.gateway?.on ? <p className="text-[14px] text-cx-text-2">Online giving is not switched on yet. Please contact the alumni office to give by cheque or bank transfer.</p>
+          : !c.gateway?.on ? <p className="text-[14px] text-cx-text-2">Online giving is off. Ask the alumni office to give by cheque or bank transfer.</p>
           : <GiveForm action={donatePublic} guest c={{ id: c.campaign_id, slug, suggested: c.suggested, min: Number(c.min_amount), tax80g: c.tax_80g, foreignOk: c.foreign_ok, teams: c.teams }} />}
       </div>
 

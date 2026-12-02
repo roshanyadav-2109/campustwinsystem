@@ -32,7 +32,7 @@ export default async function PublicEvent({ params }: { params: Promise<{ slug: 
   return (
     <EventFrame org={e.institution}>
       <div className="rounded-[10px] border border-cx-line bg-cx-card p-6">
-        <p className="text-[12.5px] text-cx-muted">{KIND_LABEL[e.kind] ?? e.kind}</p>
+        <p className="hidden text-[12.5px] text-cx-muted sm:block">{KIND_LABEL[e.kind] ?? e.kind}</p>
         <h1 className="mt-1 text-[24px] font-semibold leading-8 text-cx-text">{e.title}</h1>
         <p className="mt-1 text-[14px] text-cx-text-2">{fmtWhen(e.starts_at)}{e.venue ? `, ${e.venue}` : ""}</p>
         {e.status === "cancelled" && <p className="mt-3 text-[14px] font-medium text-cx-bad">This event has been cancelled.</p>}
@@ -68,12 +68,12 @@ export default async function PublicEvent({ params }: { params: Promise<{ slug: 
                 </div>
               )}
               {e.tickets.length > 0 && guestTickets.length === 0 && <p className="text-[13.5px] text-cx-text-2">All tickets for this event are for alumni. Sign in to register.</p>}
-              {e.max_guests > 0 && <div><label className={labelCls} htmlFor="guests">People coming with you (up to {e.max_guests})</label><input id="guests" name="guests" type="number" min={0} max={e.max_guests} defaultValue={0} className={inputCls} /></div>}
+              {e.max_guests > 0 && <div><label className={labelCls} htmlFor="guests">Guests (up to {e.max_guests})</label><input id="guests" name="guests" type="number" min={0} max={e.max_guests} defaultValue={0} className={inputCls} /></div>}
               {(e.tickets.length === 0 || guestTickets.length > 0) && <Submit className={btnPrimary} pending="Registering">{full && e.waitlist ? "Join the waiting list" : "Register"}</Submit>}
             </ActionForm>
           </>
         )}
-        <p className="mt-4 text-[13px] text-cx-muted">Alumni of {e.institution}? <Link href="/login" className="text-cx-link hover:underline">Sign in</Link> to register with your alumni record and see who is coming.</p>
+        <p className="mt-4 text-[13px] text-cx-muted">Alumni of {e.institution}? <Link href="/login" className="text-cx-link hover:underline">Sign in</Link> to register.</p>
       </div>
     </EventFrame>
   );

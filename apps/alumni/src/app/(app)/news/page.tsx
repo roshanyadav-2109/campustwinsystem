@@ -43,7 +43,9 @@ export default async function News() {
         {controls && isStaff && <ActionForm action={deletePost}><input type="hidden" name="id" value={p.id} /><Submit className={btnQuiet} pending="Removing">Remove</Submit></ActionForm>}
       </div>
       <p className="text-[12px] text-cx-faint"><span className="hidden sm:inline">{KIND[p.kind] ?? p.kind} · </span>{fmtWhen(p.created_at)}{p.audience !== "all" ? ` · ${AUD[p.audience]}` : ""}{p.status !== "published" ? ` · ${p.status}` : ""}</p>
-      <p className="mt-1.5 whitespace-pre-line text-[14px] leading-6 text-cx-text-2">{p.body}</p>
+      <input id={`nb${p.id}`} type="checkbox" className="peer sr-only" aria-label="Read more" />
+      <p className="mt-1.5 line-clamp-1 whitespace-pre-line text-[14px] leading-6 text-cx-text-2 peer-checked:line-clamp-none sm:line-clamp-none">{p.body}</p>
+      <label htmlFor={`nb${p.id}`} className="mt-0.5 inline-block cursor-pointer text-[13px] font-medium text-cx-link peer-checked:hidden sm:hidden">Read more</label>
       {p.proof_url && <a href={p.proof_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[13px] text-cx-link hover:underline">Proof link</a>}
       {p.reject_reason && <p className="mt-1 text-[13px] text-cx-bad">Not published: {p.reject_reason}</p>}
     </li>

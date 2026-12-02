@@ -27,7 +27,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
         <div className="w-full max-w-[460px]">
           <h1 className="text-[24px] font-semibold leading-8 text-cx-text">Start your free trial</h1>
           <p className="mb-6 mt-1 text-[14px] leading-6 text-cx-muted">
-            14 days with everything included. One place for your institution to keep its graduates connected: a verified directory, batches and chapters, events, jobs and mentoring, and giving with 80G receipts, paid straight to your own account. Graduates sign in with Google, Microsoft or a password.
+            14 days with everything included: verified directory, events, jobs, mentoring and 80G giving, paid straight to your own account. Graduates sign in with Google, Microsoft or a password.
           </p>
           {sp.error === "expired" && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">That sign-up took too long or did not finish. Please start again.</p>}
           <div className="rounded-[10px] border border-cx-line bg-cx-card p-5">
@@ -63,7 +63,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
                     <div className="mt-3 space-y-3">
                       <div><label htmlFor="password" className={labelCls}>Password</label><input id="password" name="password" type="password" autoComplete="new-password" minLength={10} className={inputCls} /></div>
                       <div><label htmlFor="again" className={labelCls}>Type it again</label><input id="again" name="again" type="password" autoComplete="new-password" minLength={10} className={inputCls} /></div>
-                      <p className="text-[12px] text-cx-faint">At least 10 characters. You will then set up a second step: a code from an authenticator app.</p>
+                      <p className="text-[12px] text-cx-faint">At least 10 characters. You will then set up a code from an authenticator app.</p>
                       <button name="method" value="password" className={`${btnPrimary} w-full`}>Create with a password</button>
                     </div>
                   </details>
@@ -72,7 +72,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
             </ActionForm>
           </div>
           <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">
-            Already have an account? <Link href="/login" className={linkCls}>Sign in</Link>. After 14 days your records stay safe and read-only until you choose a plan; nothing is ever deleted.
+            Already have an account? <Link href="/login" className={linkCls}>Sign in</Link>. After 14 days your records stay safe and read-only until you choose a plan. Nothing is deleted.
           </p>
         </div>
       </main>
