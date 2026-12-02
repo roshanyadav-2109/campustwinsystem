@@ -41,8 +41,6 @@ export default async function Home() {
       </PageHeader>
       <div className={kpiStrip}>
         <Kpi label="Open requests" value={c.all_open} href="/tickets?view=open" />
-        <Kpi label="Assigned to you" value={c.mine} href="/tickets?view=mine" />
-        <Kpi label="Nobody has these" value={c.unassigned} href="/tickets?view=unassigned" />
         <Kpi label="Requester replied" value={c.replied} href="/tickets?view=replied" />
         <Kpi label="Overdue" value={c.overdue} href="/tickets?view=overdue" />
       </div>
