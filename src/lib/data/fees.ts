@@ -435,3 +435,61 @@ export async function getStudentCredit(studentId: number): Promise<number> {
   if (error) return 0;
   return Number(data ?? 0);
 }
+
+export type SponsorShare = { id: number; invoiceId: number; sponsor: string; scheme: string | null; amount: number; claimRef: string | null; status: string; note: string | null };
+/** Sponsor and scholarship shares on a student's bills (0647). */
+export async function getSponsorShares(studentId: number): Promise<SponsorShare[]> {
+  const db = await untyped();
+  const { data, error } = await db.schema("fees").from("invoice_sponsor").select("id, invoice_id, sponsor, scheme, amount, claim_ref, status, note")
+    .eq("student_id", studentId).order("id", { ascending: false }).limit(50);
+  if (error) return [];
+  return ((data ?? []) as { id: number; invoice_id: number; sponsor: string; scheme: string | null; amount: number | string; claim_ref: string | null; status: string; note: string | null }[])
+    .map((r) => ({ id: r.id, invoiceId: r.invoice_id, sponsor: r.sponsor, scheme: r.scheme, amount: Number(r.amount), claimRef: r.claim_ref, status: r.status, note: r.note }));
+}
+
+export type MyDay = { day: string; cash: number; other: number; receipts: number; closed: boolean; counted: number | null; difference: number | null; closeId: number | null };
+/** What the signed-in cashier entered on a day, and whether they closed it (0648). */
+export async function getMyDay(day: string): Promise<MyDay | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fee_my_day" as never, { p_day: day } as never);
+  if (error || !data) return null;
+  const j = data as unknown as { day: string; cash: number; other: number; receipts: number; closed: boolean | null; counted: number | null; difference: number | null; close_id: number | null };
+  return { day: j.day, cash: Number(j.cash), other: Number(j.other), receipts: j.receipts, closed: !!j.closed, counted: j.counted === null ? null : Number(j.counted), difference: j.difference === null ? null : Number(j.difference), closeId: j.close_id };
+}
+
+export type DayClose = { id: number; staffName: string; systemCash: number; counted: number; difference: number; status: string; note: string | null };
+/** Every cashier's close for a day (office, principal, finance head). */
+export async function getDayCloses(day: string): Promise<DayClose[]> {
+  const db = await untyped();
+  const { data, error } = await db.schema("fees").from("cash_day").select("id, staff_id, system_cash, counted_cash, difference, status, note").eq("day", day);
+  if (error || !data?.length) return [];
+  const rows = data as { id: number; staff_id: number; system_cash: number | string; counted_cash: number | string; difference: number | string; status: string; note: string | null }[];
+  const supabase = await createClient();
+  const { data: st } = await supabase.from("staff").select("id, full_name").in("id", rows.map((r) => r.staff_id));
+  const names = new Map(((st ?? []) as { id: number; full_name: string }[]).map((s) => [s.id, s.full_name]));
+  return rows.map((r) => ({ id: r.id, staffName: names.get(r.staff_id) ?? "Staff", systemCash: Number(r.system_cash), counted: Number(r.counted_cash), difference: Number(r.difference), status: r.status, note: r.note }));
+}
+
+export type FeeControls = {
+  lastAdmissionDate: string | null; office: { id: number; name: string; cashierOnly: boolean }[];
+  hostels: { id: number; name: string }[]; rents: { hostelId: number | null; monthly: number }[];
+};
+/** Refund policy, "collects only" staff and hostel rent rates for this year. */
+export async function getFeeControls(yearId: number): Promise<FeeControls> {
+  const db = await untyped();
+  const supabase = await createClient();
+  const [pol, cash, staff, hostels, rents] = await Promise.all([
+    db.schema("fees").from("refund_policy").select("last_admission_date").eq("academic_year_id", yearId).maybeSingle(),
+    db.schema("fees").from("fee_cashier").select("staff_id"),
+    supabase.from("staff").select("id, full_name").eq("role", "office").order("full_name").limit(100),
+    db.schema("ops").from("hostel").select("id, name").order("name").limit(50),
+    db.schema("fees").from("hostel_rent").select("hostel_id, monthly").eq("academic_year_id", yearId),
+  ]);
+  const cashiers = new Set(((cash.data ?? []) as { staff_id: number }[]).map((c) => c.staff_id));
+  return {
+    lastAdmissionDate: (pol.data as { last_admission_date: string } | null)?.last_admission_date ?? null,
+    office: ((staff.data ?? []) as { id: number; full_name: string }[]).map((s) => ({ id: s.id, name: s.full_name, cashierOnly: cashiers.has(s.id) })),
+    hostels: (hostels.data ?? []) as { id: number; name: string }[],
+    rents: ((rents.data ?? []) as { hostel_id: number | null; monthly: number | string }[]).map((r) => ({ hostelId: r.hostel_id, monthly: Number(r.monthly) })),
+  };
+}

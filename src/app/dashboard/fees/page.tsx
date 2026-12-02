@@ -14,7 +14,9 @@ import { getMyChildren } from "@/lib/data/analytics";
 import {
   FeesNotReady, getConcessionTypes, getDues, getFeeLetters, getFeeHeads, getFeeOverview, getFeeStructure, getInstalments, getRecentPayments, getPaymentsOn,
   getStudentBrief, getStudentConcessions, getStudentLedger, searchStudents, getFeeApprovals, getStudentCredit,
+  getSponsorShares, getMyDay, getDayCloses, getFeeControls,
 } from "@/lib/data/fees";
+import { DayCloseCard, FeeControlsCard, HostelRentCard, JoinerBilling, RefundQuoteCard, SponsorShares } from "@/components/fees/fees-more";
 import { InstalmentRaise, StudentConcessions } from "@/components/fees/fees-plan";
 import { createClient } from "@/lib/supabase/server";
 import { FeeApprovals, InvoiceActions, RaiseFeesForm, StudentCredit } from "@/components/fees/fees-office";
@@ -149,10 +151,14 @@ async function adminScreen(session: Session, sp: SP) {
 
   if (view === "overview") {
     const canDecide = session.staffRole === "principal" || session.staffRole === "management" || session.accessTypes.includes("finance_head");
-    const [data, approvals] = await Promise.all([getFeeOverview(year.id, scope.sections), isOffice || canDecide ? getFeeApprovals() : Promise.resolve([])]);
+    const [data, approvals, controls] = await Promise.all([
+      getFeeOverview(year.id, scope.sections), isOffice || canDecide ? getFeeApprovals() : Promise.resolve([]),
+      canDecide ? getFeeControls(year.id) : Promise.resolve(null),
+    ]);
     return frame(
       <div className="space-y-5">
         <FeeApprovals items={approvals} myUid={session.userId} canDecide={canDecide} />
+        {controls && <FeeControlsCard controls={controls} higherEd={session.school.higherEd} />}
         <OverviewView data={data} yearName={year.name} />
       </div>,
     );
@@ -164,15 +170,17 @@ async function adminScreen(session: Session, sp: SP) {
     const classTotals: Record<number, number> = {};
     for (const r of structure) if (active.has(r.fee_head_id)) classTotals[r.class_id] = (classTotals[r.class_id] ?? 0) + r.amount;
     const supabase = await createClient();
-    const [instalments, { count: enrolled }] = await Promise.all([
+    const [instalments, { count: enrolled }, controls] = await Promise.all([
       getInstalments(year.id),
       supabase.from("student_enrollment").select("id", { count: "exact", head: true }).eq("academic_year_id", year.id).neq("status", "transferred"),
+      getFeeControls(year.id),
     ]);
     const sections = scope.sections.map((s) => ({ id: s.id, name: s.name, class_id: s.class_id }));
     return frame(
       <div className="space-y-5">
         <InstalmentRaise instalments={instalments} classes={scope.classes} sections={sections} enrolled={enrolled ?? 0} />
         <RaiseFeesForm classes={scope.classes} classTotals={classTotals} sections={sections} />
+        <HostelRentCard controls={controls} />
       </div>,
     );
   }
@@ -184,9 +192,9 @@ async function adminScreen(session: Session, sp: SP) {
       q && !studentId ? searchStudents(q, year.id) : Promise.resolve([]),
       studentId ? getStudentBrief(studentId, year.id) : Promise.resolve(null),
     ]);
-    const [ledger, granted, types, credit] = student
-      ? await Promise.all([getStudentLedger(student, { includeCancelled: true }), getStudentConcessions(student.id, year.id), getConcessionTypes(), getStudentCredit(student.id)])
-      : [null, [], [], 0];
+    const [ledger, granted, types, credit, shares] = student
+      ? await Promise.all([getStudentLedger(student, { includeCancelled: true }), getStudentConcessions(student.id, year.id), getConcessionTypes(), getStudentCredit(student.id), getSponsorShares(student.id)])
+      : [null, [], [], 0, []];
     const due = ledger ? ledger.invoices.reduce((n, i) => n + i.balance, 0) : 0;
     return frame(
       <div className="space-y-5">
@@ -235,6 +243,9 @@ async function adminScreen(session: Session, sp: SP) {
               <CardBody><PaymentTable payments={ledger.payments} manage empty="No payments have been recorded for this student." /></CardBody>
             </Card>
             <StudentConcessions studentId={student.id} granted={granted} types={types} />
+            <SponsorShares shares={shares} invoices={ledger.invoices} />
+            <JoinerBilling studentId={student.id} />
+            {session.school.higherEd && <RefundQuoteCard studentId={student.id} />}
           </>
         )}
       </div>,
@@ -327,7 +338,8 @@ async function adminScreen(session: Session, sp: SP) {
   // Day-end: what the counter took today, by mode, to tally the cash box before closing
   if (view === "dayend") {
     const day = /^\d{4}-\d{2}-\d{2}$/.test(strParam(sp.day) ?? "") ? strParam(sp.day)! : schoolTodayISO();
-    const rows = await getPaymentsOn(day);
+    const canReopen = session.staffRole === "principal" || session.staffRole === "management" || session.accessTypes.includes("finance_head");
+    const [rows, mine, closes] = await Promise.all([getPaymentsOn(day), getMyDay(day), getDayCloses(day)]);
     const by = new Map<string, { n: number; inAmt: number; outAmt: number }>();
     for (const r of rows) {
       const m = by.get(r.mode) ?? { n: 0, inAmt: 0, outAmt: 0 };
@@ -359,6 +371,7 @@ async function adminScreen(session: Session, sp: SP) {
             {rows.length > 0 && <p className="mt-2 text-[12px] text-ink-500">Match the Cash line with the cash box before closing the counter.</p>}
           </CardBody>
         </Card>
+        <DayCloseCard mine={mine} closes={closes} canReopen={canReopen} />
         {rows.length > 0 && (
           <Card><CardHeader eyebrow="Receipts" title="This day's receipts" />
             <CardBody><PaymentTable payments={rows} showStudent empty="" studentHref={(id) => `${BASE}?view=collect&student=${id}`} /></CardBody></Card>

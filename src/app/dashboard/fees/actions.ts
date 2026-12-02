@@ -606,3 +606,81 @@ export async function decideFeeLetter(input: { id: number; issue: boolean; offic
   done();
   return { ok: true as const };
 }
+
+// ---------------------------------------------------------------------------
+// Joiners, sponsor shares, hostel rent, day close, refund policy, cashiers (0646–0649)
+// ---------------------------------------------------------------------------
+async function rpcJson(fn: string, args: Record<string, unknown>, who: "office" | "any" = "office") {
+  const session = who === "office" ? await office() : await getSession();
+  if (!session?.staffId) return fail(NOT_ALLOWED);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(fn as never, args as never);
+  if (error) return fail(dbError(error));
+  done();
+  return { ok: true as const, data: (data ?? null) as unknown };
+}
+
+export async function billJoiner(input: { studentId: number; joinedOn: string; mode: "full" | "prorata" }) {
+  if (!isId(input?.studentId) || !isDate(input?.joinedOn)) return fail("Choose the joining day.");
+  return rpcJson("fee_bill_joiner", { p_student: input.studentId, p_join: input.joinedOn, p_mode: input.mode === "prorata" ? "prorata" : "full", p_grace: 15 });
+}
+
+export async function saveSponsorShare(input: { invoiceId: number; sponsor: string; scheme?: string; amount: number; claimRef?: string }) {
+  if (!isId(input?.invoiceId)) return fail("Choose a bill.");
+  const amount = money(input.amount);
+  if (amount === null) return fail("Enter the amount the sponsor pays.");
+  const sponsor = text(input.sponsor, 120);
+  if (sponsor.length < 2) return fail("Enter the sponsor or scheme.");
+  return rpcJson("fee_sponsor_save", { p_invoice: input.invoiceId, p_sponsor: sponsor, p_scheme: text(input.scheme, 120) || null, p_amount: amount, p_claim_ref: text(input.claimRef, 80) || null, p_note: null });
+}
+
+export async function setSponsorStatus(input: { id: number; status: "claimed" | "received" | "rejected"; note?: string }) {
+  if (!isId(input?.id)) return fail(TRY_AGAIN);
+  return rpcJson("fee_sponsor_status", { p_id: input.id, p_status: input.status, p_claim_ref: null, p_note: text(input.note, 300) || null });
+}
+
+export async function setHostelRent(input: { hostelId: number | null; monthly: number }) {
+  const monthly = money(input?.monthly, true);
+  if (monthly === null) return fail("Enter the monthly rent.");
+  return rpcJson("fee_hostel_rent_set", { p_hostel: input.hostelId && isId(input.hostelId) ? input.hostelId : null, p_monthly: monthly });
+}
+
+export async function billHostelRent(month: string) {
+  if (!/^\d{4}-\d{2}$/.test(month ?? "")) return fail("Choose the month.");
+  return rpcJson("fee_bill_hostel_rent", { p_month: `${month}-01`, p_due: null });
+}
+
+export async function closeMyDay(input: { day: string; counted: number; note?: string }) {
+  if (!isDate(input?.day)) return fail("Choose the day.");
+  const counted = money(input.counted, true);
+  if (counted === null) return fail("Enter the cash counted.");
+  return rpcJson("fee_day_close", { p_day: input.day, p_counted: counted, p_note: text(input.note, 300) || null });
+}
+
+export async function reopenDay(input: { id: number; reason: string }) {
+  if (!isId(input?.id)) return fail(TRY_AGAIN);
+  return rpcJson("fee_day_reopen", { p_id: input.id, p_reason: text(input.reason, 300) }, "any");
+}
+
+export async function setRefundPolicy(lastDate: string) {
+  if (!isDate(lastDate)) return fail("Enter the last date of admission.");
+  return rpcJson("fee_refund_policy_set", { p_last_date: lastDate, p_slabs: null, p_processing_pct: null, p_processing_cap: null }, "any");
+}
+
+export type RefundQuote = {
+  percent: number; paid: number; deposits: number; processing_fee: number; refund: number; days_from_last_date: number;
+  bills: { invoice_id: number; title: string; paid: number; refund: number }[];
+};
+export async function refundQuote(input: { studentId: number; on: string }) {
+  if (!(await office())) return fail(NOT_ALLOWED);
+  if (!isId(input?.studentId) || !isDate(input?.on)) return fail("Choose the withdrawal day.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fee_refund_quote" as never, { p_student: input.studentId, p_withdraw_on: input.on } as never);
+  if (error) return fail(dbError(error));
+  return { ok: true as const, data: data as unknown as RefundQuote };
+}
+
+export async function setCashierOnly(input: { staffId: number; on: boolean }) {
+  if (!isId(input?.staffId)) return fail(TRY_AGAIN);
+  return rpcJson("fee_set_cashier_only", { p_staff: input.staffId, p_on: !!input.on }, "any");
+}
