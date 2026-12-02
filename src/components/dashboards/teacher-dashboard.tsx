@@ -81,7 +81,7 @@ export async function TeacherDashboard({ session, lead }: { session: Session; le
                 className="group rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#0F6CBD]/40 hover:bg-[#0F6CBD]/[0.05]">
                 <div className="flex items-center justify-between">
                   <span className="text-[15px] font-semibold text-ink-900">{m.label}</span>
-                  {!session.school.higherEd && <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-900">{t("dashboard.subjectOnly")}</span>}
+                  
                 </div>
                 <div className="mt-1 text-[13px] text-ink-900"><span className="text-ink-900">{t("dashboard.teaches")}: </span>{m.subjects.map((s) => s.name).join(", ") || "—"}</div>
               </Link>

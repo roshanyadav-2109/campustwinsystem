@@ -29,7 +29,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
   const tel = (p: string) => `tel:${p.replace(/[^0-9+]/g, "")}`;
   return (
     <div>
-      <PageHeader title="Who to contact" description={session.staffId ? "Everyone at the institution and what they handle." : "The people who look after you, and what each of them handles."} />
+      <PageHeader title="Who to contact" />
       {office?.phone && (
         <p className="mb-4 text-[13px] text-ink-700">
           Institution office: <a href={tel(office.phone)} className="text-[#0F6CBD] hover:underline">{office.phone}</a>

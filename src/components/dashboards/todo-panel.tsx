@@ -20,7 +20,6 @@ export async function TodoPanel({ session }: { session: Session }) {
               <Link href={i.href} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[#F5F9FE]">
                 <span className="min-w-10 rounded-sm bg-[#EBF3FC] px-2 py-0.5 text-center text-[14px] font-semibold tabular text-[#0F6CBD]">{i.count.toLocaleString("en-IN")}</span>
                 <span className="flex-1 text-[14px] text-ink-900">{t(`todo.${i.key}`)}</span>
-                <span className="text-[13px] font-medium text-[#0F6CBD]">{t("todo.open")}</span>
               </Link>
             </li>
           ))}

@@ -39,7 +39,7 @@ export function CourseOutcomes({ courses, canDeleteActions = false }: { courses:
     setMsg(r.ok ? (r.message ? { ok: true, text: r.message } : null) : { ok: false, text: r.error ?? "Failed." });
     if (r.ok) { const d = await loadCourse(course); if (d.ok) setData(d); }
   });
-  if (!courses.length) return <p className="text-[13px] text-ink-500">No courses yet. Courses you teach this year appear here once the office allots them.</p>;
+  if (!courses.length) return <p className="text-[13px] text-ink-500">No courses yet. They appear once the office allots them.</p>;
   const label = courses.find((c) => c.id === course)?.label ?? "Course";
   const level = (coId: number, poId: number) => data?.map.find((m) => m.co_id === coId && m.po_id === poId)?.level ?? 0;
   return (

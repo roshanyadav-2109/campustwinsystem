@@ -57,7 +57,7 @@ export async function MyDayPanel() {
             <ul className="mt-1.5 space-y-0.5">
               {d.periods.map((p) => <PeriodRow key={p.period} p={p} highlight={p === now ? "Now" : p === next ? "Next" : undefined} />)}
             </ul>
-          ) : <p className="mt-1.5 text-[13px] text-ink-500">No periods on your timetable today.</p>}
+          ) : <p className="mt-1.5 text-[13px] text-ink-500">No periods today.</p>}
           {d.substitutions.length > 0 && (
             <>
               <div className={cn(sub, "mt-3")}>Substitution duty</div>
@@ -83,7 +83,7 @@ export async function MyDayPanel() {
                 </Link>
               </li>
             ))}
-            {!d.marks.length && <li className="text-ink-500">No marks waiting.</li>}
+            {!d.marks.length && <li className="text-ink-500">None waiting.</li>}
           </ul>
         </div>
         <div className="min-w-0">
@@ -97,7 +97,7 @@ export async function MyDayPanel() {
                 </li>
               ))}
             </ul>
-          ) : <p className="mt-1.5 text-[13px] text-ink-500">No leave types set up.</p>}
+          ) : <p className="mt-1.5 text-[13px] text-ink-500">None.</p>}
           <Link href="/dashboard/hr" className="mt-2 inline-block text-[13px] font-medium text-[#0F6CBD] hover:underline">Apply for leave</Link>
         </div>
       </div>
@@ -148,7 +148,7 @@ export async function ClassSummaryPanel({ sectionId }: { sectionId: number }) {
           )}
         </div>
       )}
-      <p className="mt-2 text-[12px] text-ink-500">Fees overdue is a count only, to follow up with parents.</p>
+      
     </section>
   );
 }
@@ -169,7 +169,7 @@ export async function StudentTodayPanel() {
           <div className={sub}>Timetable</div>
           {d.periods.length ? (
             <ul className="mt-1.5 space-y-0.5">{d.periods.map((p) => <PeriodRow key={p.period} p={p} highlight={p === now ? "Now" : p === next ? "Next" : undefined} />)}</ul>
-          ) : <p className="mt-1.5 text-[13px] text-ink-500">No classes on the timetable today.</p>}
+          ) : <p className="mt-1.5 text-[13px] text-ink-500">No classes today.</p>}
         </div>
         <div className="min-w-0">
           <div className={sub}>Homework due</div>
@@ -182,7 +182,7 @@ export async function StudentTodayPanel() {
                 </Link></li>
               ))}
             </ul>
-          ) : <p className="mt-1.5 text-[13px] text-ink-500">Nothing due this week.</p>}
+          ) : <p className="mt-1.5 text-[13px] text-ink-500">Nothing due.</p>}
         </div>
         <div className="min-w-0">
           <div className={sub}>Upcoming tests</div>
@@ -195,7 +195,7 @@ export async function StudentTodayPanel() {
                 </Link></li>
               ))}
             </ul>
-          ) : <p className="mt-1.5 text-[13px] text-ink-500">No tests this week.</p>}
+          ) : <p className="mt-1.5 text-[13px] text-ink-500">No tests.</p>}
         </div>
       </div>
     </section>

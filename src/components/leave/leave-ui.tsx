@@ -99,7 +99,7 @@ export function StudentLeaveForm({ students }: { students: { id: number; full_na
       <CardBody className="space-y-3 pt-1">
         {students.length > 1 && <Field label="Student"><Select value={studentId} onChange={(e) => setStudentId(Number(e.target.value))}>{students.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</Select></Field>}
         <Field label="Kind"><Select aria-label="Kind of request" value={kind} onChange={(e) => setKind(e.target.value as "leave" | "medical" | "on_duty")}>
-          <option value="leave">Leave</option><option value="medical">Medical leave (with a certificate)</option><option value="on_duty">Event or sports: took part for the college (with proof)</option></Select></Field>
+          <option value="leave">Leave</option><option value="medical">Medical leave (with a certificate)</option><option value="on_duty">Event or sports (with proof)</option></Select></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="From"><Input type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
           <Field label="To"><Input type="date" aria-label="To date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
@@ -118,7 +118,7 @@ export function StudentLeaveForm({ students }: { students: { id: number; full_na
               key = s.key;
             }
             const r = await applyStudentLeave({ studentId, fromDate: from, toDate: to, reason, kind, fileKey: key });
-            setMsg(r.ok ? { ok: true, text: "Sent for review. You will be told the decision." } : { ok: false, text: r.error });
+            setMsg(r.ok ? { ok: true, text: "Sent. You will be told the decision." } : { ok: false, text: r.error });
             if (r.ok) { setFrom(""); setTo(""); setReason(""); setFile(null); }
           })}>{pending ? "Sending…" : "Send"}</Button>
           {msg && <span role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</span>}

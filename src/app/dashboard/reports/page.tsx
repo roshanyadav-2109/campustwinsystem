@@ -59,7 +59,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
     const r = await getStudentReport(studentId, start, end);
     return (
       <div>
-        <PageHeader title={t("nav.monthlyReport")} description="Attendance and marks for one month. The term report card is under Report cards." />
+        <PageHeader title={t("nav.monthlyReport")} description="Attendance and marks for one month." />
         {session.role === "guardian" && children.length > 1 && (
           <div className="seg no-print mb-3 flex flex-wrap gap-2">
             {children.map((c) => (

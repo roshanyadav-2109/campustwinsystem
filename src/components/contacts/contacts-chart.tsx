@@ -19,7 +19,7 @@ function Line({ c }: { c: Contact }) {
         {c.work_email && <a href={`mailto:${c.work_email}`} className="break-all text-[#0F6CBD] hover:underline">{c.work_email}</a>}
         {c.office_room && <span className="text-ink-700">{c.office_room}</span>}
         {c.hours && <span className="text-ink-700">{c.hours}</span>}
-        {!c.work_phone && !c.work_email && <span className="text-ink-500">Reach them through the institution office</span>}
+        {!c.work_phone && !c.work_email && <span className="text-ink-500">Via the institution office</span>}
       </div>
     </li>
   );

@@ -32,13 +32,13 @@ export const NAV_COLOR: Record<string, string> = {
   "/dashboard/promotion": "text-[rgb(5,150,105)]",
 };
 
-export async function DashHeader({ name, subtitleKey = "dashboard.overview", emoji }: { name: string; subtitleKey?: string; emoji?: string }) {
+export async function DashHeader({ name, subtitleKey }: { name: string; subtitleKey?: string }) {
   const { t } = await getDashT();
   const firstName = name.split(" ").slice(-1)[0];
   return (
-    <div className="mb-6">
-      <h1 className="t-h1 text-ink-900">{t("dashboard.hello", { name: firstName })}{emoji ? ` ${emoji}` : ""}</h1>
-      <p className="mt-1 text-[14px] text-ink-900">{t(subtitleKey)}</p>
+    <div className="mb-4 sm:mb-6">
+      <h1 className="t-h1 text-ink-900">{t("dashboard.hello", { name: firstName })}</h1>
+      {subtitleKey && <p className="mt-1 text-[14px] text-ink-900">{t(subtitleKey)}</p>}
     </div>
   );
 }
@@ -125,7 +125,7 @@ export async function EventsPanel() {
                 <CalendarIcon size={26} className="shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="text-[14px] font-semibold text-ink-900">{e.title}</div>
-                  <div className="text-[12px] capitalize text-ink-900">{e.event_type}</div>
+                  <div className="hidden text-[12px] capitalize text-ink-900 sm:block">{e.event_type}</div>
                 </div>
                 <div className="shrink-0 text-[13px] font-normal text-ink-900 tabular">{fmtDate(locale, e.start_date)}</div>
               </li>

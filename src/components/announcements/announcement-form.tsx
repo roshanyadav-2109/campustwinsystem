@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- local preview of a picked file (blob URL) */
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card, CardBody } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { useT } from "@/i18n/provider";
@@ -112,8 +112,7 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel }: { sec
       <Button className="h-12 w-full text-[15px] lg:hidden" onClick={() => setShown(true)}>+ {t("announce.new")}</Button>
     )}
     <Card className={cn(!shown && "hidden lg:block")}>
-      <CardHeader eyebrow={t("announce.new")} title="" />
-      <CardBody className="space-y-3 pt-3">
+      <CardBody className="space-y-3">
         <Field label={t("common.subject")}>
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("x.announceTitle")} />
         </Field>
@@ -197,7 +196,7 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel }: { sec
 
         {err && <p className="text-[13px] font-medium text-down">{err}</p>}
         <div className="flex items-center gap-3">
-          <Button onClick={submit} disabled={pending || !title || !body}>{pending ? busyLabel : t("announce.new")}</Button>
+          <Button onClick={submit} disabled={pending || !title || !body}>{pending ? busyLabel : "Post"}</Button>
           {done && <span className={cn("text-[13px] font-medium text-up")}>{t("common.saved")}</span>}
         </div>
       </CardBody>

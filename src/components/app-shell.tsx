@@ -247,7 +247,7 @@ export function AppShell({
         <form action={switchViewAction.bind(null, switchView)} className="mb-2">
           <button type="submit" className="w-full rounded-md border border-hair px-3 py-2 text-left text-[13px] text-[#0F6CBD] hover:bg-panel">
             {switchView === "guardian" ? "Switch to parent view" : "Switch to staff view"}
-            <span className="block text-[11px] text-ink-500">{switchView === "guardian" ? "See your own children" : "Back to your work"}</span>
+            
           </button>
         </form>
       )}

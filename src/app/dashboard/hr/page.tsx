@@ -51,7 +51,7 @@ export default async function HrPage({ searchParams }: { searchParams: SP }) {
   if (typeRes.missing) {
     return (<div><PageHeader title={TITLE} /><EmptyState art="coming-soon" title="Staff leave isn't set up yet" hint={higherWords("It will appear here once the school office has switched it on.", session.school.edition)} /></div>);
   }
-  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. See Who to contact." /></div>);
+  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="The office creates each new year on the Promotion page; if no year is current, the ERP coordinator asks CampusTwin support." /></div>);
   const types = typeRes.types;
 
   const isAdmin = session.isAdminScope;
@@ -70,8 +70,8 @@ export default async function HrPage({ searchParams }: { searchParams: SP }) {
 
   const description: Record<View, string> = {
     my: `Your leave for ${year.name}.`,
-    requests: "Leave asked for by staff, and who is away today.",
-    types: "The kinds of leave staff can take, and how many days a year each allows.",
+    requests: "Staff leave requests, and who is away today.",
+    types: "Kinds of leave, and days allowed a year.",
   };
 
   return (
@@ -133,7 +133,7 @@ async function MyLeave({ staffId, yearId, types }: { staffId: number; yearId: nu
           <CardHeader title="My leave history" />
           <CardBody>
             {leaves.length === 0 ? (
-              <EmptyState title="No leave yet this year" hint="Requests you send appear here with their status." />
+              <EmptyState title="No leave yet this year"  />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[620px] text-[14px]">
@@ -170,7 +170,7 @@ async function MyLeave({ staffId, yearId, types }: { staffId: number; yearId: nu
         </Card>
         <div>
           {inHr ? (
-            <Card><CardHeader title="Apply for leave" /><CardBody><p className="text-[13.5px] text-ink-700">Your leave is managed in Eternity HR. Apply there. Approved leave marks you away for substitutions automatically.</p></CardBody></Card>
+            <Card><CardHeader title="Apply for leave" /><CardBody><p className="text-[13.5px] text-ink-700">Your leave is managed in Eternity HR. Apply there.</p></CardBody></Card>
           ) : (
             <ApplyLeaveForm types={types.filter((t) => t.active).map((t) => ({ id: t.id, name: t.name, code: t.code, isPaid: t.is_paid, remaining: remaining(t) }))} />
           )}

@@ -73,11 +73,11 @@ export function SetupForm({ next, fingerprint = true }: { next: string; fingerpr
         <>
           {fingerprint && <div>
             <button type="button" className={primaryCls} disabled={busy !== null} onClick={passkey}>{busy === "passkey" ? "Waiting for your device…" : "Use your fingerprint or face (recommended)"}</button>
-            <p className="mt-1.5 text-[12.5px] leading-5 text-cx-muted">One touch with your phone or laptop&apos;s fingerprint, face or screen lock. It is kept safe by your Google, Microsoft or Apple account, so a new phone is no problem. You can also use it to sign in without a password.</p>
+            <p className="mt-1.5 text-[12.5px] leading-5 text-cx-muted">One touch with your fingerprint, face or screen lock. You can also sign in with it, with no password.</p>
           </div>}
           <div>
             <button type="button" className={fingerprint ? plainCls : primaryCls} disabled={busy !== null} onClick={startApp}>{busy === "app" ? "One moment…" : fingerprint ? "Use an authenticator app instead" : "Set up an authenticator app"}</button>
-            <p className="mt-1.5 text-[12.5px] leading-5 text-cx-muted">Google Authenticator, Microsoft Authenticator or similar. The same QR code can be scanned on more than one phone, so scan it on each phone that should have the code.</p>
+            <p className="mt-1.5 text-[12.5px] leading-5 text-cx-muted">Google Authenticator, Microsoft Authenticator or similar. Scan the QR code on each phone that needs it.</p>
           </div>
         </>
       ) : (

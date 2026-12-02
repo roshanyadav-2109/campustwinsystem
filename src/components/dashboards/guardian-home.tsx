@@ -56,9 +56,8 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
           <div className="min-w-0 flex-1">
             <div className="truncate text-[16px] font-semibold text-ink-900">{c.name}</div>
             <div className="text-[13px] text-ink-700">{c.section ? `Class ${c.section}` : "—"}{c.roll != null ? ` · Roll ${c.roll}` : ""}</div>
-            <div className="text-[12px] text-ink-500">{apaarLabel}: {apaar[c.id] ? apaar[c.id]!.replace(/(\d{4})(?=\d)/g, "$1 ") : "not recorded yet (ask the office)"}</div>
+            <div className="text-[12px] text-ink-500">{apaarLabel}: {apaar[c.id] ? apaar[c.id]!.replace(/(\d{4})(?=\d)/g, "$1 ") : "ask the office"}</div>
           </div>
-          <Link href={`/dashboard/progress?child=${c.id}`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Progress</Link>
           {healthOn && <Link href={`/dashboard/health?child=${c.id}`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Health</Link>}
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -90,7 +89,7 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
             </div>
           )}
           <div className="rounded-sm border border-hair p-3">
-            <div className="text-[12px] font-semibold text-ink-700">Homework due today and tomorrow</div>
+            <div className="text-[12px] font-semibold text-ink-700">Homework due</div>
             {c.homework.length ? (
               <ul className="mt-1 space-y-0.5 text-[13px]">
                 {c.homework.slice(0, 4).map((hw) => (

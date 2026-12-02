@@ -30,10 +30,10 @@ export default async function NotificationsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Notifications" description="Messages from your institution." />
+      <PageHeader title="Notifications" />
       <NotificationPrefs prefs={prefs} />
       {rows.length === 0 ? (
-        <EmptyState art="all-done" title="No notifications yet" hint={higherWords("When the school sends you something, it appears here.", session?.school.edition)} />
+        <EmptyState art="all-done" title="No notifications yet" />
       ) : (
         <>
           {unread.length > 0 && <MarkAllRead ids={unread} />}

@@ -79,7 +79,7 @@ export function ParentJoin({ initial, signedIn, signedInEmail }: { initial: stri
           <button type="button" className={plainCls} disabled={busy} onClick={() => provider("google")}>Continue with Google</button>
           <button type="button" className={plainCls} disabled={busy} onClick={() => provider("microsoft")}>Continue with Microsoft</button>
           <button type="button" className={plainCls} disabled={busy} onClick={() => setMode("password")}>Use a password</button>
-          <p className="pt-1 text-[12.5px] leading-5 text-cx-muted">Google or Microsoft is quickest. With a password you also set up a fingerprint or authenticator app as your second step.</p>
+          <p className="pt-1 text-[12.5px] leading-5 text-cx-muted">Google or Microsoft is quickest.</p>
         </div>
       ) : (
         <form onSubmit={withPassword} className="mt-4 space-y-2">
@@ -87,7 +87,7 @@ export function ParentJoin({ initial, signedIn, signedInEmail }: { initial: stri
           <input value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} placeholder="Relation (Mother, Father, Guardian)" className={inputCls} />
           <input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="Mobile number (optional)" autoComplete="tel" className={inputCls} />
           <input required type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="Your email (you sign in with it)" autoComplete="email" className={inputCls} />
-          <p className="text-[12.5px] leading-5 text-cx-muted">Next you choose your password, then sign in and set up your second step.</p>
+          <p className="text-[12.5px] leading-5 text-cx-muted">Next you choose a password.</p>
           {error && <p role="alert" className="text-[13px] text-cx-bad">{error}</p>}
           <button type="submit" className={primaryCls} disabled={busy}>{busy ? "Working…" : "Continue"}</button>
           <button type="button" className="w-full text-[13px] text-cx-muted underline" onClick={() => { setMode("choose"); setError(null); }}>Back</button>

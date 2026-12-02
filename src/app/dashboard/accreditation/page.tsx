@@ -29,10 +29,10 @@ export default async function AccreditationPage({ searchParams }: { searchParams
   const { data: pctx } = summary ? await supabase.rpc("accreditation_placement_ctx" as never) : { data: null };
   const pc = pctx as { on?: boolean; orgs?: string[]; year?: number } | null;
   const figures = pc?.on && pc.orgs?.length && pc.year ? await placementFigures(pc.orgs, pc.year) : null;
-  if (!summary) return <EmptyState art="no-results" title="You don't have access to this page" hint="Accreditation is run by the IQAC coordinator. Ask the head of the institution to give you the IQAC title (see Who to contact)." />;
+  if (!summary) return <EmptyState art="no-results" title="You don't have access to this page" hint="Only the IQAC coordinator can open this. Ask the head to give you the IQAC title." />;
   return (
     <div className="space-y-4">
-      <PageHeader title="Accreditation" description="NAAC (SSR, AQAR), NBA (SAR) and NIRF data from what CampusTwin already holds, what is still missing, and outcome-based education: outcomes, question-wise marks, rubrics, surveys, attainment against targets and action plans." />
+      <PageHeader title="Accreditation" description="NAAC, NBA and NIRF data from what CampusTwin holds, what is missing, and outcome-based education." />
       <AccreditationTabs summary={{ ...(summary as unknown as Summary), placement: figures ? placementText(figures) : null, exam: (examM ?? null) as unknown as Summary["exam"] }} obe={(obe ?? null) as unknown as ObeSummary} initial={sp.tab} canSwitch={roles.registrar_switch}
         switchNote={roles.registrar_switch ? null : roles.erp_here ? erpHandles(roles, "this switch (Settings, Roles and positions)") : "Only the head of the institution changes this."}
         programmes={((progs ?? []) as unknown as { id: number; code: string; name: string }[]).map((p) => ({ id: p.id, label: `${p.code} ${p.name}` }))}

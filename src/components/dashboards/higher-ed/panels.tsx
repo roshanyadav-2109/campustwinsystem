@@ -51,7 +51,7 @@ export async function HeadPanel({ schoolId }: { schoolId: number }) {
         <StatCard label="Fees overdue" value={inr(s.fees?.overdue)} tone={(s.fees?.overdue ?? 0) > 0 ? "down" : "up"} href="/dashboard/fees" />
       </Grid>
       <Card className="mb-5">
-        <CardHeader eyebrow="Departments" title="How each department is doing" />
+        <CardHeader title="Departments" />
         <CardBody className="overflow-x-auto pt-1">
           {s.departments.length === 0 ? <p className="text-[13px] text-ink-500">No departments set up yet.</p> : (
             <table className="w-full min-w-[600px]">
@@ -67,7 +67,7 @@ export async function HeadPanel({ schoolId }: { schoolId: number }) {
       </Card>
       <div className="mb-5 grid gap-5 lg:grid-cols-2">
         <Card>
-          <CardHeader eyebrow="Examinations" title={s.exam ? s.exam.session : "No exam session this year"} action={<Link href="/dashboard/exam-cell" className="text-[13px] text-[#0F6CBD] hover:underline">Exam cell</Link>} />
+          <CardHeader title={s.exam ? s.exam.session : "No exam session this year"} action={<Link href="/dashboard/exam-cell" className="text-[13px] text-[#0F6CBD] hover:underline">Exam cell</Link>} />
           {s.exam && <CardBody className="pt-1"><Steps steps={[
             { label: "Registered", done: s.exam.registrations }, { label: "Hall tickets", done: s.exam.admit_cards },
             { label: "Papers ready", done: s.exam.papers_ready, of: s.exam.papers }, { label: "Papers held", done: s.exam.papers_held, of: s.exam.papers },
@@ -75,12 +75,12 @@ export async function HeadPanel({ schoolId }: { schoolId: number }) {
           ]} /></CardBody>}
         </Card>
         <Card>
-          <CardHeader eyebrow="Admissions" title="Enquiries this year" action={<Link href="/dashboard/admissions" className="text-[13px] text-[#0F6CBD] hover:underline">Admissions</Link>} />
+          <CardHeader title="Enquiries this year" action={<Link href="/dashboard/admissions" className="text-[13px] text-[#0F6CBD] hover:underline">Admissions</Link>} />
           <CardBody className="pt-1"><Steps steps={funnel.map((f) => ({ label: f.k[0].toUpperCase() + f.k.slice(1), done: f.n }))} /></CardBody>
         </Card>
       </div>
       <Card className="mb-5">
-        <CardHeader eyebrow="Teaching load" title="Workload" action={<Link href="/dashboard/workload" className="text-[13px] text-[#0F6CBD] hover:underline">Workload</Link>} />
+        <CardHeader title="Workload" action={<Link href="/dashboard/workload" className="text-[13px] text-[#0F6CBD] hover:underline">Workload</Link>} />
         <CardBody className="pt-1 text-[13px] text-ink-900">
           {s.overloaded > 0 ? `${s.overloaded} teacher${s.overloaded === 1 ? " has" : "s have"} more than 24 periods a week.` : "No teacher has more than 24 periods a week."}
         </CardBody>
@@ -95,7 +95,7 @@ export async function RegistrarPanel() {
   if (!s) return null;
   return (
     <Card className="mb-5">
-      <CardHeader eyebrow="Registrar" title="Student records and requests waiting" />
+      <CardHeader title="Requests waiting" />
       <CardBody className="pt-1">
         <Grid>
           <StatCard label="Letters to issue" value={s.letters_pending} tone={s.letters_pending ? "watch" : "up"} href="/dashboard/fees" />
@@ -114,7 +114,7 @@ export async function FinancePanel() {
   if (!s) return null;
   return (
     <Card className="mb-5">
-      <CardHeader eyebrow="Finance" title="Fee collection" action={<Link href="/dashboard/fees" className="text-[13px] text-[#0F6CBD] hover:underline">Fees</Link>} />
+      <CardHeader title="Fee collection" action={<Link href="/dashboard/fees" className="text-[13px] text-[#0F6CBD] hover:underline">Fees</Link>} />
       <CardBody className="pt-1">
         <Grid>
           <StatCard label="Collected today" value={inr(s.today)} />
@@ -140,7 +140,7 @@ export async function CoePanel() {
   if (!s) return null;
   return (
     <Card className="mb-5">
-      <CardHeader eyebrow="Controller of Examinations" title="Exam sessions this year" action={<Link href="/dashboard/exam-cell" className="text-[13px] text-[#0F6CBD] hover:underline">Exam cell</Link>} />
+      <CardHeader title="Exam sessions this year" action={<Link href="/dashboard/exam-cell" className="text-[13px] text-[#0F6CBD] hover:underline">Exam cell</Link>} />
       <CardBody className="grid gap-4 pt-1">
         {s.sessions.length === 0 && <p className="text-[13px] text-ink-500">No exam sessions this year yet.</p>}
         {s.sessions.map((x) => (
@@ -185,7 +185,6 @@ export async function AffairsPanel() {
           <li>Letters (bonafide, fee): <span className="tabular">{s.letters_pending}</span></li>
           <li>Transcripts: <span className="tabular">{s.transcripts_pending}</span></li>
         </ul>
-        <p className="mt-2 text-[12px] text-ink-500">Complaints and service requests will come here from Eternity Desk once it is linked.</p>
       </CardBody>
     </Card>
   );
@@ -197,7 +196,7 @@ export async function WardenPanel() {
   if (!rows || rows.length === 0) return null;
   return (
     <Card className="mb-5">
-      <CardHeader eyebrow="Hostel" title="Your hostels now" action={<Link href="/dashboard/hostel" className="text-[13px] text-[#0F6CBD] hover:underline">Hostel</Link>} />
+      <CardHeader title="Your hostels" action={<Link href="/dashboard/hostel" className="text-[13px] text-[#0F6CBD] hover:underline">Hostel</Link>} />
       <CardBody className="grid gap-3 pt-1">
         {rows.map((h) => (
           <div key={h.hostel} className="rounded-sm border border-hair bg-white p-3 text-[13px] text-ink-900">
@@ -299,7 +298,7 @@ export async function TodayStrip() {
   const notMarked = d.lectures.filter((l) => !l.marked).length;
   return (
     <Card className="mb-5">
-      <CardHeader eyebrow="Today" title={d.lectures.length ? `${d.lectures.length} lecture${d.lectures.length === 1 ? "" : "s"} today` : "No lectures today"} />
+      <CardHeader title={d.lectures.length ? `${d.lectures.length} lecture${d.lectures.length === 1 ? "" : "s"} today` : "No lectures today"} />
       <CardBody className="pt-1">
         {d.lectures.length > 0 && (
           <ul className="mb-3 flex flex-wrap gap-2">{d.lectures.map((l) => (
@@ -333,7 +332,7 @@ export async function LibrarianPanel() {
   ]);
   return (
     <Card className="mb-5">
-      <CardHeader eyebrow="Library" title="The library today" action={<Link href="/dashboard/library" className="text-[13px] text-[#0F6CBD] hover:underline">Issue or return a book</Link>} />
+      <CardHeader title="Library today" action={<Link href="/dashboard/library" className="text-[13px] text-[#0F6CBD] hover:underline">Issue or return a book</Link>} />
       <CardBody>
         <Grid>
           <StatCard label="Books out now" value={out.count ?? 0} href="/dashboard/library" />

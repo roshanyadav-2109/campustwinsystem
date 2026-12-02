@@ -23,7 +23,7 @@ export async function SetupHealthPanel() {
   return (
     <section className="mb-6" aria-label="Setup health">
       <div className="mb-2.5 text-[13px] font-semibold text-ink-900">Setup health</div>
-      {!h.year_set && <p className="mb-3 text-[13px] text-down">No academic year is open yet. Open one first: allotments and class teachers depend on it.</p>}
+      {!h.year_set && <p className="mb-3 text-[13px] text-down">No academic year is current. The office creates it on the Promotion page; if none is current, ask CampusTwin support.</p>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard label="Logins never used" value={n(h.logins_never_used)} sub={few(h.logins_never_used_sample, n(h.logins_never_used))} tone={n(h.logins_never_used) ? "watch" : "ink"} href="/dashboard/settings/access" />
         <StatCard label="Teachers without classes" value={n(h.staff_without_allotment)} sub={few(h.staff_without_allotment_sample, n(h.staff_without_allotment))} tone={n(h.staff_without_allotment) ? "watch" : "ink"} href="/dashboard/settings/teachers" />
@@ -50,7 +50,7 @@ export function ErpLinks() {
       {links.map(([href, title, sub]) => (
         <Link key={href} href={href} className="rounded-sm border border-hair bg-surface p-4 transition-colors hover:border-[#B4D6FA] hover:bg-[#F5F9FE]">
           <div className="text-[14px] font-semibold text-ink-900">{title}</div>
-          <div className="mt-1 text-[13px] text-ink-700">{sub}</div>
+          <div className="mt-1 hidden text-[13px] text-ink-700 sm:block">{sub}</div>
         </Link>
       ))}
     </div>

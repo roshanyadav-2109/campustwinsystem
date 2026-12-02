@@ -154,7 +154,7 @@ export function HierarchyChart({ nodes, institution, office }: { nodes: ChartNod
         {uni.length > 0 && <h2 className="mb-3 text-center text-[13px] font-semibold text-ink-900">{institution}</h2>}
         <Level first label="Management" nodes={sorted("top", own)} office={office} hits={hits} />
         <Level first={!sorted("top", own).length} label="Head of the institution" nodes={sorted("head", own)} office={office} hits={hits} />
-        <Level label="Offices: contact for fees, records, exams, hostel, transport, health" nodes={offices} office={office} hits={hits} />
+        <Level label="Offices" nodes={offices} office={office} hits={hits} />
         <Level label="Academic" nodes={academicNoDept} office={office} hits={hits} />
 
         {departments.length > 0 && (
@@ -175,7 +175,7 @@ export function HierarchyChart({ nodes, institution, office }: { nodes: ChartNod
         {sections.length > 0 && (
           <div className="flex flex-col items-center">
             <span aria-hidden className="h-5 w-px bg-hair" />
-            <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Classes: class teacher and subject teachers</div>
+            <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Classes</div>
             <div className="grid w-full gap-2 md:grid-cols-2 xl:grid-cols-3">
               {sections.map((s) => {
                 const ct = s.list.find((n) => n.access === "class_teacher");

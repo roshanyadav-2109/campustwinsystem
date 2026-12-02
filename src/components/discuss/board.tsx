@@ -36,7 +36,7 @@ export function CourseBoard({ startThread }: { startThread: number | null }) {
   const staff = !!boards?.some((b) => ["teacher", "lead", "admin"].includes(b.role));
   if (!boards) return <p className="text-[13px] text-ink-500">Loading your courses...</p>;
   if (err) return <p role="alert" className="text-[13px] text-down">{err}</p>;
-  if (!boards.length && !thread) return <EmptyState art="nothing-yet" title="No course boards" hint="Each course you are registered for, or teach, this semester has a discussion board here." />;
+  if (!boards.length && !thread) return <EmptyState art="nothing-yet" title="No course boards" hint="A board appears for each course you take or teach." />;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1.5" role="navigation" aria-label="Choose a course">
@@ -58,7 +58,7 @@ function Queue({ onOpen }: { onOpen: (id: number) => void }) {
   const [rows, setRows] = useState<QueueRow[] | null>(null);
   useEffect(() => { let live = true; boardQueue().then((r) => { if (live) setRows(r.ok ? r.data ?? [] : []); }); return () => { live = false; }; }, []);
   if (!rows) return <p className="text-[13px] text-ink-500">Loading...</p>;
-  if (!rows.length) return <EmptyState art="nothing-yet" title="Nothing waiting" hint="Doubts nobody from the teaching team has answered, and reported posts, appear here." />;
+  if (!rows.length) return <EmptyState art="nothing-yet" title="Nothing waiting" hint="Unanswered doubts and reported posts appear here." />;
   return (
     <Card><CardHeader title={`To answer (${rows.length})`} /><CardBody className="p-0">
       <ul>{rows.map((r) => (
@@ -112,7 +112,7 @@ function ThreadList({ board, onOpen }: { board: Board; onOpen: (id: number) => v
           {composing && <Composer board={board} onDone={(id) => { setComposing(false); onOpen(id); }} />}
         </CardBody>
       </Card>
-      {rows.length === 0 && !loading ? <EmptyState art="nothing-yet" title={query ? "Nothing matches" : "No threads yet"} hint="Ask a doubt about the course; classmates, TAs and teachers answer." /> : (
+      {rows.length === 0 && !loading ? <EmptyState art="nothing-yet" title={query ? "Nothing matches" : "No threads yet"} hint="Ask a doubt about the course." /> : (
         <Card><CardBody className="p-0">
           <ul>{rows.map((t) => (
             <li key={t.id} className="border-t border-hair px-4 py-2.5 first:border-t-0">

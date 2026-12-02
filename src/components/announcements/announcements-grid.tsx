@@ -16,7 +16,7 @@ export function AnnouncementsGrid({ items }: { items: AnnItem[] }) {
           <button
             key={a.id}
             onClick={() => setSel(a)}
-            className="flex flex-col rounded-sm border border-hair bg-surface p-5 text-left transition-colors hover:border-[#0F6CBD]/40"
+            className="flex flex-col rounded-sm border border-hair bg-surface p-4 text-left sm:p-5 transition-colors hover:border-[#0F6CBD]/40"
           >
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center">
@@ -36,7 +36,7 @@ export function AnnouncementsGrid({ items }: { items: AnnItem[] }) {
             <div className="mt-4 flex gap-3">
               <div className="min-w-0 flex-1">
                 <h2 className="text-[16px] font-bold leading-snug text-ink-900">{a.title}</h2>
-                <div className="relative mt-1.5 max-h-[5.5rem] overflow-hidden">
+                <div className="relative mt-1.5 max-h-[3rem] overflow-hidden sm:max-h-[5.5rem]">
                   <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-ink-900">{a.body}</p>
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-surface to-transparent" />
                 </div>
@@ -44,8 +44,7 @@ export function AnnouncementsGrid({ items }: { items: AnnItem[] }) {
               <span aria-hidden className="w-[3px] shrink-0 self-stretch rounded-full bg-[#0F6CBD]/25" />
             </div>
 
-            <div className="mt-4 border-t border-dashed border-hair" />
-            <div className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-ink-900">{a.scope}</div>
+            <div className="mt-3 text-[12px] font-medium text-ink-700">{a.scope}</div>
           </button>
         ))}
       </div>

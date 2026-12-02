@@ -25,7 +25,7 @@ export function CentralValuation({ campusId, exams }: { campusId: number; exams:
         <h2 className="t-h3 text-ink-900">Central valuation</h2>
         <Select className="h-8 w-60" aria-label="Common exam for central valuation" value={exam} onChange={(e) => setExam(Number(e.target.value))}>{exams.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
       </div>
-      <p className="mt-1 text-[12px] text-ink-500">Each campus codes its scripts after attendance. Send them here to evaluators of any campus; a script goes to someone from another campus whenever one is chosen.</p>
+      <p className="mt-1 text-[12px] text-ink-500">Each campus codes its scripts after attendance. Send them to evaluators of any campus.</p>
       {rows.length === 0 ? <p className="mt-2 text-ink-500">No papers in this exam.</p> : (
         <table className="mt-2 w-full"><tbody>{rows.map((r) => (
           <tr key={r.paper_id} className="border-t border-hair align-top">

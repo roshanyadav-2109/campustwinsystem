@@ -23,19 +23,19 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
   const chosen = types.find((t) => t.id === typeId) ?? null;
   return (
     <div className="max-w-3xl space-y-4">
-      <PageHeader title="My requests" description="Ask the institution's offices for certificates, records, help or anything else, and follow the answer here." />
-      {!d.can ? <p className="text-[14px] text-ink-500">Requests can be raised here by students and staff.</p>
-        : !d.on ? <p className="text-[14px] text-ink-500">Your institution has not switched on requests here yet.</p> : (
+      <PageHeader title="My requests" description="Ask the offices for certificates, records or help." />
+      {!d.can ? <p className="text-[14px] text-ink-500">Only students and staff can raise requests.</p>
+        : !d.on ? <p className="text-[14px] text-ink-500">Requests are not switched on yet.</p> : (
         <>
           <Card>
             <CardHeader title="Your requests" />
-            {(d.rows ?? []).length === 0 ? <CardBody><p className="text-[13.5px] text-ink-500">You have not raised any requests yet.</p></CardBody> : (
+            {(d.rows ?? []).length === 0 ? <CardBody><p className="text-[13.5px] text-ink-500">No requests yet.</p></CardBody> : (
               <ul className="divide-y divide-hair">
                 {(d.rows ?? []).map((r) => (
                   <li key={r.ref} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <Link href={`/dashboard/my-requests/${encodeURIComponent(r.ref)}`} className="text-[14px] font-medium text-[#0F6CBD] hover:underline">{r.subject ?? r.type ?? "Request"}</Link>
-                      <p className="mt-0.5 text-[12.5px] text-ink-500">{r.ref}{r.type ? ` · ${r.type}` : ""} · raised {day(r.created_at)}</p>
+                      <p className="mt-0.5 text-[12.5px] text-ink-500">{r.ref}{r.type ? ` · ${r.type}` : ""} · {day(r.created_at)}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-[13px] text-ink-700">{MY_STATUS[r.status] ?? r.status}</p>
@@ -49,14 +49,14 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
           <Card>
             <CardHeader title="Raise a request" />
             <CardBody className="space-y-3">
-              {d.form_open === false ? <p className="text-[13.5px] text-ink-500">The help desk is not taking new requests at the moment.</p> : (
+              {d.form_open === false ? <p className="text-[13.5px] text-ink-500">New requests are closed for now.</p> : (
                 <>
                   <div className="flex flex-wrap gap-1.5">
                     {types.map((t) => (
                       <Link key={t.id} href={`/dashboard/my-requests?type=${t.id}`} aria-current={t.id === typeId ? "true" : undefined}
                         className={`rounded-md border px-2.5 py-1 text-[13px] ${t.id === typeId ? "border-ink-900 bg-panel font-medium" : "border-hair text-ink-700 hover:border-ink-500"}`}>{t.name}</Link>
                     ))}
-                    {types.length === 0 && <p className="text-[13.5px] text-ink-500">No request types are open to you yet.</p>}
+                    {types.length === 0 && <p className="text-[13.5px] text-ink-500">No request types yet.</p>}
                   </div>
                   {chosen && <NewRequestForm key={chosen.id} type={chosen} action={createMyRequest} />}
                 </>

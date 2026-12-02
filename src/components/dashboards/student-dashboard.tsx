@@ -157,8 +157,7 @@ async function MainContent({ name, standing, att, session, today }: { name: stri
   return (
     <section className="flex flex-col gap-3">
       <div>
-        <h1 className="t-h1 text-ink-900">{t("dashboard.hello", { name: firstName })} 👋</h1>
-        <p className="mt-1 text-[14px] text-ink-900">{t("dashboard.overview")}</p>
+        <h1 className="t-h1 text-ink-900">{t("dashboard.hello", { name: firstName })}</h1>
       </div>
 
       <ActionButtons actions={he ? [
@@ -199,15 +198,6 @@ async function MainContent({ name, standing, att, session, today }: { name: stri
         </div>
       </div>
 
-      {/* Progress call-to-action (schools; a college student's results are under Results) */}
-      {!he && <div className="rounded-sm border border-hair bg-surface p-5">
-        <h3 className="t-h3 text-ink-900">{t("progress.title")}</h3>
-        <p className="mt-1.5 text-[14px] leading-relaxed text-ink-900">{t("dashboard.progressCta")}</p>
-        <Link href="/dashboard/progress" className="mt-3 inline-flex items-center gap-1.5 rounded-sm bg-[#0F6CBD] px-3.5 py-2 text-[13px] font-normal text-white transition-colors hover:bg-[#115EA3]">
-          {t("nav.myProgress")}
-          <ArrowRightIcon size={14} />
-        </Link>
-      </div>}
     </section>
   );
 }
@@ -277,7 +267,7 @@ async function EventCalendarCard() {
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-[13px] font-semibold text-ink-900 group-hover:text-[#0F6CBD]">{e.title}</span>
-                      <span className="block text-[11px] capitalize text-ink-900">{e.event_type}</span>
+                      <span className="hidden text-[11px] capitalize text-ink-900 sm:block">{e.event_type}</span>
                     </span>
                   </Link>
                 </li>

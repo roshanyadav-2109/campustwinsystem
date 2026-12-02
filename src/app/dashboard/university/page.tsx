@@ -69,7 +69,6 @@ export default async function UniversityPage() {
                     </span>
                   )}
                 </div>
-                <div className="mt-0.5 text-[12px] text-muted">{c.slug}.campustwin.org</div>
                 <div className="mt-3 flex gap-5 text-[13px] text-ink-700">
                   <span><span className="font-semibold text-ink-900">{c.students.toLocaleString()}</span> students</span>
                   <span><span className="font-semibold text-ink-900">{c.staff.toLocaleString()}</span> staff</span>
@@ -82,7 +81,7 @@ export default async function UniversityPage() {
                   disabled={active}
                   className="w-full rounded-md border border-hair px-3 py-2 text-[13px] font-medium text-ink-900 hover:bg-panel disabled:cursor-default disabled:opacity-50"
                 >
-                  {active ? "Working in this campus" : "Open this campus"}
+                  {active ? "Current campus" : "Open this campus"}
                 </button>
               </form>
             </div>

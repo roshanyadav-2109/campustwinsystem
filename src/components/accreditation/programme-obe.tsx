@@ -94,7 +94,6 @@ export function ProgrammeObe({ programmes, canEdit, weight }: { programmes: Opt[
                   <td className="tabular py-1 pr-2 text-right">{lv(c.target)}</td><td className="py-1"><Met met={c.met} /></td></tr>)}</tbody></table></div>}
           </CardBody>
         </Card>
-        <p className="text-[12.5px] text-ink-500">PO/PSO attainment (PO attainment tab) and the actions taken on gaps (Action plans tab) complete the data-driven SAR sections. Narrative sections are written by the department.</p>
       </>}
 
       {sub === "surveys" && <Surveys scope={{ programme: prog }} />}

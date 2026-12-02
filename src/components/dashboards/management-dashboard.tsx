@@ -29,7 +29,7 @@ export async function ManagementDashboard({ session }: { session: Session }) {
 
 async function Overview() {
   const ov = await getManagementOverview();
-  if (!ov) return <p className="mb-6 text-[14px] text-ink-500">The overview could not be loaded. Try again in a minute.</p>;
+  if (!ov) return <p className="mb-6 text-[14px] text-ink-500">Could not load this. Try again in a minute.</p>;
   const ageing = ov.fees.ageing;
   const overdue = Number(ageing.d0_30) + Number(ageing.d31_60) + Number(ageing.d61_90) + Number(ageing.d90_plus);
   const collectedPct = ov.fees.billed_year > 0 ? Math.round((100 * ov.fees.collected_year) / ov.fees.billed_year) : null;
@@ -45,7 +45,7 @@ async function Overview() {
 
       <div className="mb-6 grid gap-5 lg:grid-cols-2">
         <Card>
-          <CardHeader eyebrow="Fees this year" title={`${inr(ov.fees.collected_year)} collected${collectedPct != null ? ` (${collectedPct}% of ${inr(ov.fees.billed_year)})` : ""}`} />
+          <CardHeader title="Fees this year" />
           <CardBody className="pt-1">
             <p className="mb-3 text-[13px] text-ink-700">This month: <span className="font-semibold tabular">{inr(ov.fees.collected_month)}</span> · Overdue: <span className="font-semibold tabular">{inr(overdue)}</span></p>
             <table className="w-full text-[13px]">
@@ -59,7 +59,7 @@ async function Overview() {
           </CardBody>
         </Card>
         <Card>
-          <CardHeader eyebrow="Admissions this year" title={`${Object.values(ov.admissions).reduce((a, b) => a + Number(b), 0)} enquiries`} />
+          <CardHeader title={`${Object.values(ov.admissions).reduce((a, b) => a + Number(b), 0)} enquiries`} />
           <CardBody className="pt-1">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {ENQ.map(([k, l]) => (
@@ -75,14 +75,14 @@ async function Overview() {
 
       {ov.enrolment.length > 1 && (
         <Card className="mb-6">
-          <CardHeader eyebrow="Enrolment" title="Students by year" />
+          <CardHeader title="Students by year" />
           <CardBody className="pt-2"><KVBarChart data={ov.enrolment.map((e) => ({ name: e.year, students: Number(e.students) }))} xKey="name" valueKey="students" height={220} /></CardBody>
         </Card>
       )}
 
       {ov.campuses && ov.campuses.length > 1 && (
         <Card className="mb-6">
-          <CardHeader eyebrow="Campuses" title="Campuses compared" />
+          <CardHeader title="Campuses" />
           <CardBody className="overflow-x-auto pt-1">
             <table className="w-full min-w-[560px] text-[13px]">
               <thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">Campus</th><th className="py-1 text-right font-medium">Students</th><th className="py-1 text-right font-medium">Attendance (30 days)</th><th className="py-1 text-right font-medium">Fees this month</th></tr></thead>
@@ -98,7 +98,7 @@ async function Overview() {
       )}
 
       <Card className="mb-6">
-        <CardHeader eyebrow="Recent activity" title="What changed lately" />
+        <CardHeader title="Recent activity" />
         <CardBody className="pt-1">
           {ov.activity.length === 0 ? <p className="text-[13px] text-ink-500">Nothing yet.</p> : (
             <ul className="divide-y divide-hair text-[13px]">

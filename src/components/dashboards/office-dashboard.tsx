@@ -48,7 +48,7 @@ export async function OfficeDashboard({ session, lead }: { session: Session; lea
         {/* schools: marks are the teachers' and the principal's job, so the office card is report cards instead */}
         {higherEd
           ? <StatCard label={t("marks.released")} value={`${s?.released ?? 0}`} sub={`${s?.draft ?? 0} ${t("marks.draft").toLowerCase()}`} tone="up" />
-          : <StatCard label={t("nav.reportCards")} value="Print" sub="Report cards for a class, once marks are released" href="/dashboard/report-cards" />}
+          : <StatCard label={t("nav.reportCards")} value="Print" href="/dashboard/report-cards" />}
       </div>
 
       <FleetStrip />
@@ -68,10 +68,10 @@ async function TodayNumbers() {
   const open = Object.values(d.enquiries ?? {}).reduce((a, b) => a + Number(b), 0);
   return (
     <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <StatCard label="Fees collected today" value={inr(d.collected_today)} sub={`${d.receipts_today} receipt${d.receipts_today === 1 ? "" : "s"} · day-end summary`} tone="gold" href="/dashboard/fees?view=dayend" />
-      <StatCard label="Open enquiries" value={open} sub={d.follow_ups_due ? `${d.follow_ups_due} follow-up${d.follow_ups_due === 1 ? "" : "s"} due` : "No follow-ups due"} tone={d.follow_ups_due ? "watch" : "ink"} href="/dashboard/admissions" />
-      <StatCard label="Visitors today" value={d.visitors_today} sub={d.visitors_inside ? `${d.visitors_inside} still inside` : "None inside now"} href="/dashboard/front-desk" />
-      <StatCard label="ID cards to print" value={d.id_cards_to_print} sub={`${d.certificates_month} certificate${d.certificates_month === 1 ? "" : "s"} issued this month`} tone={d.id_cards_to_print ? "watch" : "ink"} href="/dashboard/students" />
+      <StatCard label="Fees collected today" value={inr(d.collected_today)} sub={`${d.receipts_today} receipt${d.receipts_today === 1 ? "" : "s"}`} tone="gold" href="/dashboard/fees?view=dayend" />
+      <StatCard label="Open enquiries" value={open} sub={d.follow_ups_due ? `${d.follow_ups_due} follow-up${d.follow_ups_due === 1 ? "" : "s"} due` : undefined} tone={d.follow_ups_due ? "watch" : "ink"} href="/dashboard/admissions" />
+      <StatCard label="Visitors today" value={d.visitors_today} sub={d.visitors_inside ? `${d.visitors_inside} still inside` : undefined} href="/dashboard/front-desk" />
+      <StatCard label="ID cards to print" value={d.id_cards_to_print} sub={`${d.certificates_month} certificate${d.certificates_month === 1 ? "" : "s"} this month`} tone={d.id_cards_to_print ? "watch" : "ink"} href="/dashboard/students" />
     </div>
   );
 }

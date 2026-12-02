@@ -19,7 +19,7 @@ export async function GuardianDashboard({ session }: { session: Session }) {
   const { data } = await supabase.rpc("guardian_home" as never);
   const kids = ((data ?? []) as ChildHome[]);
   if (!kids.length) {
-    return (<div><DashHeader name={session.fullName} emoji="🙏" /><EmptyState title={t("common.noData")} /></div>);
+    return (<div><DashHeader name={session.fullName} /><EmptyState title={t("common.noData")} /></div>);
   }
   // APAAR IDs: only the office reads identity records, so read them here for this parent's own children (guardian_home is theirs only)
   const { data: idn } = await createAdminClient().from("student_identity" as never).select("student_id, apaar_id").in("student_id", kids.map((k) => k.id));
@@ -28,7 +28,7 @@ export async function GuardianDashboard({ session }: { session: Session }) {
 
   return (
     <div>
-      <DashHeader name={session.fullName} emoji="🙏" />
+      <DashHeader name={session.fullName} />
       <ActionButtons followChild actions={[
         { href: "/dashboard/progress", label: t("dashboard.ctaChildProgress"), icon: ProgressIcon },
         // a college parent doesn't apply leave (the student does); report cards are a school thing, colleges have Results

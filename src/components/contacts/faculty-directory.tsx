@@ -35,7 +35,7 @@ export function FacultyDirectory({ rows, enabled, canSwitch, student }: { rows: 
       )}
       {err && <p role="alert" className="text-[13px] font-medium text-down">{err}</p>}
       {student && !enabled ? (
-        <p className="text-[13px] text-ink-500">The faculty directory is not available. Please contact the institution office.</p>
+        <p className="text-[13px] text-ink-500">The faculty directory is off. Contact the institution office.</p>
       ) : (
         <>
           <Input aria-label="Search faculty by name, department or course" placeholder="Search by name, department or course" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-md" />

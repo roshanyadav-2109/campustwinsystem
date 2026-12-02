@@ -60,13 +60,13 @@ function TransportHome({ name }: { name: string | null }) {
   ];
   return (
     <div>
-      <PageHeader title={name ? `Welcome, ${name}` : "Transport"} description="You run the institution's transport." />
+      <PageHeader title={name ? `Welcome, ${name}` : "Transport"} />
       <TransportHeadPanel />
       <div className="grid gap-3 sm:grid-cols-3">
         {links.map(([href, title, sub]) => (
           <Link key={href} href={href} className="rounded-sm border border-hair bg-surface p-4 transition-colors hover:border-[#B4D6FA] hover:bg-[#F5F9FE]">
             <div className="text-[14px] font-semibold text-ink-900">{title}</div>
-            <div className="mt-1 text-[13px] text-ink-700">{sub}</div>
+            <div className="mt-1 hidden text-[13px] text-ink-700 sm:block">{sub}</div>
           </Link>
         ))}
       </div>
@@ -78,7 +78,7 @@ function TransportHome({ name }: { name: string | null }) {
 function NurseHome({ name }: { name: string | null }) {
   return (
     <div>
-      <PageHeader title={name ? `Welcome, ${name}` : "Health room"} description="You keep the school's medical records and run the health room." />
+      <PageHeader title={name ? `Welcome, ${name}` : "Health room"} />
       <HealthRoomHome />
     </div>
   );
@@ -88,7 +88,7 @@ function NurseHome({ name }: { name: string | null }) {
 function ErpHome({ name }: { name: string | null }) {
   return (
     <div>
-      <PageHeader title={name ? `Welcome, ${name}` : "Setup"} description="You look after the institution's CampusTwin setup." />
+      <PageHeader title={name ? `Welcome, ${name}` : "Setup"} />
       <SetupHealthPanel />
       <ErpLinks />
     </div>

@@ -45,8 +45,8 @@ export function EmptyState({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}>
-      <Illustration name={art} className="mb-4" />
+    <div className={cn("flex flex-col items-center justify-center px-6 py-8 text-center sm:py-12", className)}>
+      <Illustration name={art} className="mb-3 max-sm:!h-20 max-sm:!w-20 sm:mb-4" />
       <p className="t-h3 text-ink-900">{title}</p>
       {hint && <p className="mt-1 max-w-sm text-[14px] text-ink-500">{hint}</p>}
       {children && <div className="mt-4">{children}</div>}

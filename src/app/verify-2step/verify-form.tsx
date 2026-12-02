@@ -46,7 +46,6 @@ export function VerifyForm({ next, passkeys, totp }: { next: string; passkeys: b
       {passkeys && (
         <div>
           <button type="button" className={primaryCls} disabled={busy !== null} onClick={passkey}>{busy === "passkey" ? "Waiting for your device…" : "Use your fingerprint or face"}</button>
-          <p className="mt-1.5 text-[12.5px] text-cx-muted">Your phone or laptop asks for its screen lock or fingerprint.</p>
         </div>
       )}
       {totp && (
