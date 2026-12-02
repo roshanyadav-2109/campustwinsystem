@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { requireBooks, type Ctx } from "@/lib/context";
 import { loose } from "@/lib/loose";
@@ -18,16 +19,20 @@ export const MODE_LABEL: Record<string, string> = Object.fromEntries(MODES);
 export const HEAD_KINDS: [string, string][] = [["fee", "Fee"], ["deposit", "Refundable deposit"], ["fine", "Fine"], ["charge", "Other charge"]];
 
 // Signed-in person's context for the fee screens; sends people without a fee role home.
-export async function feeCtx(need: keyof FeeCaps = "read"): Promise<FeeCtx> {
+// The layout and the page both ask; one set of database calls per request serves both.
+const feeBase = cache(async (): Promise<FeeCtx> => {
   const ctx = await requireBooks();
   const l = loose(ctx.db);
   const [{ data: caps }, { data: fs }] = await Promise.all([
     l.rpc("fee_caps", { p_org: ctx.org.id }),
     l.from("fee_settings").select("*").eq("org_id", ctx.org.id).maybeSingle(),
   ]);
-  const c = (caps ?? {}) as FeeCaps;
-  if (!c[need]) redirect("/home");
-  return { ...ctx, caps: c, fs: (fs ?? null) as FeeSettings };
+  return { ...ctx, caps: (caps ?? {}) as FeeCaps, fs: (fs ?? null) as FeeSettings };
+});
+export async function feeCtx(need: keyof FeeCaps = "read"): Promise<FeeCtx> {
+  const c = await feeBase();
+  if (!c.caps[need]) redirect("/home");
+  return c;
 }
 
 // Whole rupees and paise in words, Indian style: "Rupees Twelve Thousand Three Hundred and Fifty Paise Fifty Only".
