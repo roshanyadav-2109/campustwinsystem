@@ -60,7 +60,7 @@ export default async function Rooms({ searchParams }: { searchParams: Promise<{ 
                                 <span className="min-w-32 flex-1 text-cx-text">{o.name} <span className="text-cx-muted">· {o.adm}{o.to ? ` · leaving ${o.to}` : ""}</span></span>
                                 {r.can_edit && s.canAct && (
                                   <>
-                                    <ActionForm action={moveBed} className="flex items-center gap-1.5">
+                                    <ActionForm action={moveBed} className="flex flex-wrap items-center gap-1.5">
                                       <Hidden name="allocation" value={o.allocation_id} />
                                       <select name="target" aria-label="New bed" className={`${inputBase} w-44`} defaultValue="">
                                         <option value="">Move to…</option>{free.map((f) => <option key={`${f.room}:${f.bed}`} value={`${f.room}:${f.bed}`}>{f.label}</option>)}
