@@ -47,7 +47,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
       <PageHeader title={`${a.code} · ${a.name}`} sub={<>{a.category ?? ""}{a.facility ? ` · ${a.facility.name}` : ""}{unit ? ` · ${unit.name}` : ""}{a.holder ? ` · with ${a.holder.full_name}` : ""}</>}>
         <Status tone={a.status === "in_use" || a.status === "in_store" ? "ok" : a.status === "under_repair" ? "warn" : "off"}>{assetStatusLabel(a.status)}</Status>
         {canEdit && !editing && <Link className={btnGhost} href="?edit=1">Edit</Link>}
-        {!ctx.readOnly && <Link className={btnGhost} href="/maintenance">Report a problem</Link>}
+        {!ctx.readOnly && <Link className={btnGhost} href={`/maintenance?asset=${id}`}>Report a problem</Link>}
       </PageHeader>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">

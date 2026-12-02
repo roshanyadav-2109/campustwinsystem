@@ -98,7 +98,7 @@ export default async function RidersPage({ searchParams }: { searchParams: SP })
                       <input type="hidden" name="student_id" value={p.student_id} /><input type="hidden" name="route_id" value={r!.id} />
                       <p className="min-w-48 flex-1 text-[13.5px]"><span className="text-cx-text">{p.student_name}</span> <span className="text-cx-muted">{p.admission_no} · {p.class_label}{p.route_code ? ` · now on ${p.route_code}` : ""}</span></p>
                       <div><label className={labelCls}>Boards at</label><select name="pickup" className={inputBase + " w-48"}>{stopOpts}</select></div>
-                      <div><label className={labelCls}>Gets off at</label><select name="drop" className={inputBase + " w-48"}>{stopOpts}</select></div>
+                      <div><label className={labelCls}>Gets off at</label><select name="drop" defaultValue="" className={inputBase + " w-48"}><option value="">Same as boarding</option>{stopOpts}</select></div>
                       <Submit className={btnPrimary}>{p.route_code ? "Move here" : "Add"}</Submit>
                     </ActionForm>
                   </li>

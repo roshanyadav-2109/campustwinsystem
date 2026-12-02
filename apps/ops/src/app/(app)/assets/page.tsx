@@ -42,6 +42,9 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
     adding ? db.rpc("fac_staff_options") : Promise.resolve({ data: [] }),
   ]);
   const rows = (data ?? []) as Row[];
+  // a scanned or typed tag that matches one asset exactly opens it
+  const exact = term ? rows.filter((r) => r.code.toLowerCase() === term.toLowerCase()) : [];
+  if (exact.length === 1) redirect(`/assets/${exact[0].id}`);
   const s = (sum ?? {}) as Record<string, number>;
   const unitName = new Map(units.map((u) => [u.id, u.name]));
   const soon = (d: string | null, days: number) => !!d && d >= today && d <= addDays(today, days);
@@ -60,7 +63,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<{
       <div className={adding ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : ""}>
         <Section flush title={`${rows.length}${rows.length === 500 ? "+" : ""} asset${rows.length === 1 ? "" : "s"}`} right={
           <form className="flex flex-wrap items-center gap-2 text-[13px]">
-            <input name="q" defaultValue={sp.q ?? ""} placeholder="Tag, name, serial" aria-label="Search" className="w-40 rounded-md border border-cx-line-strong bg-cx-card px-2 py-1" />
+            <input name="q" defaultValue={sp.q ?? ""} placeholder="Scan or type a tag, name, serial" aria-label="Search" autoComplete="off" className="w-40 rounded-md border border-cx-line-strong bg-cx-card px-2 py-1" />
             <select name="show" defaultValue={show} aria-label="Show" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1">{SHOW.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             {units.length > 1 && <select name="unit" defaultValue={sp.unit ?? ""} aria-label="Where" className="rounded-md border border-cx-line-strong bg-cx-card px-2 py-1"><option value="">Everywhere</option>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>}
             <button type="submit" className={btnGhost}>Show</button>

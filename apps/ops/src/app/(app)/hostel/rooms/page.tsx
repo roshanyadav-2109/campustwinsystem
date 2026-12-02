@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { hostelScope } from "@/lib/hostel/data";
 import { todayIST } from "@/lib/format";
 import { PageHeader, Section, Empty, inputCls, inputBase, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
@@ -12,7 +13,7 @@ type Room = { room_id: number; name: string; floor: number | null; beds: number;
 type Found = { student_id: number; name: string; admission_no: string; class_label: string | null; hostel: string | null; room: string | null; bed: number | null };
 
 // Rooms and beds of the chosen hostel (block staff: their block's rooms only): give a bed, move, move out; heads add rooms.
-export default async function Rooms({ searchParams }: { searchParams: Promise<{ h?: string; b?: string; q?: string }> }) {
+export default async function Rooms({ searchParams }: { searchParams: Promise<{ h?: string; b?: string; q?: string; bed?: string }> }) {
   const sp = await searchParams;
   const s = await hostelScope(sp);
   if (!s.hostel) return <><PageHeader title="Rooms and beds" /><NoHostel /></>;
@@ -28,6 +29,9 @@ export default async function Rooms({ searchParams }: { searchParams: Promise<{ 
   const groups = [...new Set(rooms.map((r) => r.block_name ?? ""))];
   const taken = rooms.reduce((n, r) => n + r.occupants.length, 0); const beds = rooms.reduce((n, r) => n + r.beds, 0);
   const today = todayIST();
+  // "Give" on a free bed keeps that bed chosen while the student is found
+  const bed = free.some((f) => `${f.room}:${f.bed}` === sp.bed) ? sp.bed! : "";
+  const bedLabel = free.find((f) => `${f.room}:${f.bed}` === bed)?.label;
 
   return (
     <>
@@ -68,7 +72,12 @@ export default async function Rooms({ searchParams }: { searchParams: Promise<{ 
                                   </>
                                 )}
                               </>
-                            ) : <span className="text-cx-faint">Free</span>}
+                            ) : (
+                              <>
+                                <span className="flex-1 text-cx-faint">Free</span>
+                                {r.can_edit && s.canAct && <Link href={`/hostel/rooms${s.qs}&bed=${r.room_id}:${bed}${q ? `&q=${encodeURIComponent(q)}` : ""}#give`} className="text-[13px] text-cx-link hover:underline">Give</Link>}
+                              </>
+                            )}
                           </li>
                         );
                       })}
@@ -97,10 +106,10 @@ export default async function Rooms({ searchParams }: { searchParams: Promise<{ 
         </div>
         <div className="space-y-4">
           {s.canAct && (
-            <Section title="Give a bed">
+            <div id="give"><Section title="Give a bed" desc={bedLabel ? `${bedLabel}: now find the student.` : "Tap Give on a free bed, or find the student first."}>
               <form className="mb-3 flex gap-2" action="/hostel/rooms">
-                <Hidden name="h" value={s.hostel.hostel_id} /><Hidden name="b" value={s.block} />
-                <input name="q" defaultValue={q} placeholder="Student name or admission no." aria-label="Find a student" className={`${inputBase} min-w-0 flex-1`} />
+                <Hidden name="h" value={s.hostel.hostel_id} /><Hidden name="b" value={s.block} />{bed && <Hidden name="bed" value={bed} />}
+                <input name="q" defaultValue={q} autoFocus={!!bed && !q} placeholder="Student name or admission no." aria-label="Find a student" className={`${inputBase} min-w-0 flex-1`} />
                 <button className={btnGhost}>Find</button>
               </form>
               {q.length >= 2 && !results.length && <p className="mb-3 text-[13px] text-cx-muted">No student found.</p>}
@@ -111,13 +120,13 @@ export default async function Rooms({ searchParams }: { searchParams: Promise<{ 
                       {results.map((r) => <option key={r.student_id} value={r.student_id} disabled={!!r.room}>{r.name} · {r.admission_no}{r.class_label ? ` · ${r.class_label}` : ""}{r.room ? ` (has ${r.hostel} ${r.room})` : ""}</option>)}
                     </select></div>
                   <div><label className={labelCls} htmlFor="bedpick">Bed</label>
-                    <BedPick free={free} /></div>
+                    <BedPick free={free} chosen={bed} /></div>
                   <div><label className={labelCls} htmlFor="from">From</label><input id="from" name="from" type="date" defaultValue={today} className={inputCls} /></div>
                   <Submit className={`${btnPrimary} w-full`} pending="Saving">Give the bed</Submit>
                   <p className="text-[12px] text-cx-faint">A student who already has a bed is moved with Move instead.</p>
                 </ActionForm>
               )}
-            </Section>
+            </Section></div>
           )}
           {s.isHead && (
             <Section title="Add a room">
@@ -142,10 +151,10 @@ export default async function Rooms({ searchParams }: { searchParams: Promise<{ 
 }
 
 // room and bed travel as one value "room:bed"; split into the two fields the action expects
-function BedPick({ free }: { free: { room: number; bed: number; label: string }[] }) {
+function BedPick({ free, chosen }: { free: { room: number; bed: number; label: string }[]; chosen: string }) {
   return (
     <>
-      <select id="bedpick" name="roombed" className={inputCls} required>{free.map((f) => <option key={`${f.room}:${f.bed}`} value={`${f.room}:${f.bed}`}>{f.label}</option>)}</select>
+      <select id="bedpick" name="roombed" className={inputCls} required defaultValue={chosen || undefined}>{free.map((f) => <option key={`${f.room}:${f.bed}`} value={`${f.room}:${f.bed}`}>{f.label}</option>)}</select>
       {free.length === 0 && <p className="mt-1 text-[12px] text-cx-bad">No free bed in your rooms.</p>}
     </>
   );

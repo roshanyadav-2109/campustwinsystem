@@ -5,7 +5,8 @@ import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { MaintenanceTabs } from "@/lib/facilities/tabs";
 import { CATEGORIES, PRIORITIES, WO_STATUS, OPEN_WO, catLabel, prioLabel, prioTone, dueIn, fmtWhen } from "@/lib/facilities/labels";
-import { createWork } from "../actions";
+import { createWork, updateWork } from "../actions";
+import { ActBtn } from "@/lib/library/buttons";
 import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Work orders" };
@@ -46,7 +47,7 @@ export default async function WorkOrders({ searchParams }: { searchParams: Promi
           <div className="flex flex-wrap gap-1 text-[13px]">{SHOW.filter(([k]) => zones.length || k === "mine" || k === "done").map(([k, l]) => (
             <Link key={k} href={`?show=${k}`} className={`rounded-md px-2 py-1 ${show === k ? "bg-cx-raised font-medium text-cx-text" : "text-cx-text-2 hover:text-cx-text"}`}>{l}</Link>))}</div>}>
           {rows.length ? (
-            <Table head={[{ label: "#" }, { label: "Work" }, { label: "Who" }, { label: "Priority" }, { label: "Status" }, { label: "Due" }]}>
+            <Table head={[{ label: "#" }, { label: "Work" }, { label: "Who" }, { label: "Priority" }, { label: "Status" }, { label: "Due" }, { label: "" }]}>
               {rows.map((w) => (
                 <tr key={w.id}>
                   <td className={`${td} tabular-nums text-cx-muted`}>{w.id}</td>
@@ -56,6 +57,10 @@ export default async function WorkOrders({ searchParams }: { searchParams: Promi
                   <td className={td}><Status tone={prioTone(w.priority)}>{prioLabel(w.priority)}</Status></td>
                   <td className={td}><Status tone={w.status === "done" ? "ok" : w.status === "cancelled" ? "off" : "warn"}>{WO_STATUS[w.status]}</Status></td>
                   <td className={`${td} whitespace-nowrap`}>{OPEN_WO.includes(w.status) ? dueIn(w.due_at) : fmtWhen(w.finished_at)}</td>
+                  {/* the technician's own work: start and finish from the list, no page to open (notes and costs stay on the work order) */}
+                  <td className={`${td} whitespace-nowrap text-right`}>{!ctx.readOnly && w.assignee_staff_id === ctx.staff.id && (
+                    w.status === "in_progress" ? <ActBtn action={updateWork} fields={{ id: w.id, status: "done" }} label="Done" />
+                      : w.status === "assigned" || w.status === "on_hold" ? <ActBtn action={updateWork} fields={{ id: w.id, status: "in_progress" }} label="Start" /> : null)}</td>
                 </tr>
               ))}
             </Table>

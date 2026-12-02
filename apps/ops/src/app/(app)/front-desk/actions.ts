@@ -41,6 +41,22 @@ export async function visitorOut(_: ActionResult, f: FormData): Promise<ActionRe
   return { ok: "Signed out." };
 }
 
+// Sign out by the badge handed back (scan or type it): the latest visitor at this desk still inside with that badge.
+export async function visitorOutByBadge(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { ldb, ro } = await writer();
+  if (ro) return RO;
+  const badge = t(f, "badge", 20).trim();
+  if (!badge) return { error: "Scan or type the badge number." };
+  const { data: found } = await ldb.schema("ops").from("visitor").select("id, name").eq("ops_unit_id", id(f, "unit")).eq("badge_no", badge).is("out_at", null)
+    .order("in_at", { ascending: false }).limit(1);
+  const v = (found ?? [])[0] as { id: number; name: string } | undefined;
+  if (!v) return { error: `Nobody inside has badge ${badge}.` };
+  const { data, error } = await ldb.schema("ops").from("visitor").update({ out_at: new Date().toISOString() }).eq("id", v.id).is("out_at", null).select("id");
+  if (error || !data?.length) return { error: dbError(error, "Already signed out, or not at your desk.") };
+  refresh();
+  return { ok: `${v.name} signed out.` };
+}
+
 export async function findStudents(q: string): Promise<{ id: number; name: string; detail: string }[]> {
   const { ldb } = await writer();
   const { data } = await ldb.rpc("ops_find_member", { p_q: String(q ?? "").slice(0, 60), p_students: true, p_staff: false });

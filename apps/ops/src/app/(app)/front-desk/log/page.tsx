@@ -6,6 +6,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, 
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
 import { logAdd, logClose } from "../actions";
+import { KeepFields } from "@/components/keep-fields";
 import { withPeople, staffLink } from "@/lib/attach-people";
 
 export const metadata = { title: "Calls, couriers, keys" };
@@ -38,12 +39,13 @@ export default async function DeskLog({ searchParams }: { searchParams: Promise<
               <div><label className={labelCls} htmlFor="l-kind">What</label>
                 <select id="l-kind" name="kind" className={inputCls}>{Object.entries(LOG_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="l-name">Name (caller, courier firm, who took the key)</label><input id="l-name" name="name" maxLength={80} className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor="l-phone">Phone</label><input id="l-phone" name="phone" maxLength={16} className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="l-phone">Phone</label><input id="l-phone" name="phone" maxLength={16} inputMode="tel" className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="l-sub">About (parcel, key name, question)</label><input id="l-sub" name="subject" maxLength={160} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="l-for">For whom</label><input id="l-for" name="for_person" maxLength={80} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="l-ref">Docket or key number</label><input id="l-ref" name="ref_no" maxLength={40} className={inputCls} /></div>
               <div className="sm:col-span-2"><label className={labelCls} htmlFor="l-det">Notes</label><input id="l-det" name="detail" maxLength={500} className={inputCls} /></div>
               <div className="flex items-end"><Submit className={btnPrimary}>Add</Submit></div>
+              <KeepFields names={["kind"]} />
             </ActionForm>
           </Section>
         </div>

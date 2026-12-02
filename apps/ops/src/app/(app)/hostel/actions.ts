@@ -64,6 +64,19 @@ export async function passStep(_: ActionResult, f: FormData): Promise<ActionResu
   if ((step === "decline" || step === "cancel") && !str(f, "note")) return { error: "Say why." };
   return call("ops_hostel_pass_step", { p_id: id(f, "id"), p_step: step, p_note: str(f, "note") || null }, msg[step], "Could not save.");
 }
+// Many waiting passes approved together (0760): each one still goes through ops_hostel_pass_step, so the family of
+// each is told as before; passes already decided are skipped.
+export async function approvePasses(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ids = f.getAll("pass").map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0);
+  if (!ids.length) return { error: "Tick the passes to approve." };
+  const ctx = await getOpsCtx();
+  if (ctx.readOnly) return { error: "You can look here, but not change anything." };
+  const { data, error } = await loose(ctx.db).rpc("ops_hostel_pass_approve_many", { p_ids: ids.slice(0, 200) });
+  if (error) return { error: dbError(error, "Could not approve the passes.") };
+  revalidatePath("/hostel", "layout");
+  const r = (data ?? {}) as { approved?: number; skipped?: number };
+  return { ok: `${r.approved ?? 0} approved; each family is told.${r.skipped ? ` ${r.skipped} could not be approved (already decided, or not your hostel).` : ""}` };
+}
 export async function issuePass(_: ActionResult, f: FormData): Promise<ActionResult> {
   const out = localToIso(str(f, "out")); const back = localToIso(str(f, "back"));
   if (!id(f, "student")) return { error: "Choose the student." };

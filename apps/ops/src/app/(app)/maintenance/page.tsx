@@ -16,7 +16,7 @@ type Req = { id: number; unit_id: number; title: string; category: string; prior
 const FILTERS: [string, string][] = [["open", "Open"], ["new", "New (not assigned)"], ["overdue", "Late"], ["done", "Done, not confirmed"], ["closed", "Closed"], ["all", "All"]];
 
 // The request queue: what is reported in my zones (and in the hostels I look after), late ones first.
-export default async function Maintenance({ searchParams }: { searchParams: Promise<{ show?: string; zone?: string; cat?: string }> }) {
+export default async function Maintenance({ searchParams }: { searchParams: Promise<{ show?: string; zone?: string; cat?: string; asset?: string }> }) {
   const ctx = await requireArea("facilities");
   const sp = await searchParams;
   const show = FILTERS.some(([k]) => k === sp.show) ? sp.show! : "open";
@@ -31,11 +31,15 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
   if (zone) q = q.eq("unit_id", zone);
   if (sp.cat && CATEGORIES.some(([k]) => k === sp.cat)) q = q.eq("category", sp.cat);
   q = OPEN_REQ.includes(show) || show === "open" || show === "overdue" ? q.order("sla_due_at", { ascending: true }) : q.order("created_at", { ascending: false });
-  const [{ data }, { data: sum }, { data: facs }] = await Promise.all([
+  // "Report a problem" on an asset carries the asset here, so the room and place need not be typed
+  const assetId = Number(sp.asset) || 0;
+  const [{ data }, { data: sum }, { data: facs }, { data: assetRow }] = await Promise.all([
     withPeople(db, q.limit(300), [staffLink("raised_staff_id", "raised_staff"), studentLink("raised_student_id", "raised_student")]),
     db.rpc("facilities_summary"),
     db.schema("ops").from("facility").select("id, name").eq("active", true).order("name").limit(2000),
+    assetId && !ctx.readOnly ? db.schema("ops").from("asset").select("id, code, name").eq("id", assetId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const asset = assetRow as { id: number; code: string; name: string } | null;
   const rows = (data ?? []) as Req[];
   const s = (sum ?? {}) as Record<string, number>;
   const canLog = !ctx.readOnly;
@@ -78,19 +82,20 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
           ) : <Empty>{show === "open" ? "Nothing open. Well done." : "Nothing here."} {show !== "all" && <Link className={linkCls} href={link({ show: "all" })}>Show all</Link>}</Empty>}
         </Section>
         {canLog && (
-          <Section title="Log a problem" desc="For a call or a walk-in. Staff and hostel students can also report from CampusTwin.">
+          <div className="order-first lg:order-none"><Section title="Log a problem" desc={asset ? `For ${asset.code} ${asset.name}.` : "For a call or a walk-in. Staff and hostel students can also report from CampusTwin."}>
             <ActionForm action={raiseRequest} className="space-y-3">
+              {asset && <input type="hidden" name="asset" value={asset.id} />}
               <div><label htmlFor="title" className={labelCls}>Problem</label><input id="title" name="title" required maxLength={160} className={inputCls} placeholder="Water leaking from the ceiling" /></div>
               <div className="grid grid-cols-2 gap-2">
                 <div><label htmlFor="category" className={labelCls}>Kind</label><select id="category" name="category" className={inputCls}>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
                 <div><label htmlFor="priority" className={labelCls}>Priority</label><select id="priority" name="priority" defaultValue="normal" className={inputCls}>{PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
               </div>
               <div><label htmlFor="facility" className={labelCls}>Room</label><select id="facility" name="facility" className={inputCls} defaultValue=""><option value="">Not in the list</option>{((facs ?? []) as { id: number; name: string }[]).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></div>
-              <div><label htmlFor="location" className={labelCls}>Where exactly</label><input id="location" name="location" maxLength={200} className={inputCls} /></div>
+              <div><label htmlFor="location" className={labelCls}>Where exactly{asset ? " (optional)" : ""}</label><input id="location" name="location" maxLength={200} className={inputCls} /></div>
               <div><label htmlFor="description" className={labelCls}>Detail (optional)</label><textarea id="description" name="description" rows={3} maxLength={2000} className={inputCls} /></div>
               <Submit className={`${btnPrimary} w-full`} pending="Saving">Log it</Submit>
             </ActionForm>
-          </Section>
+          </Section></div>
         )}
       </div>
     </>

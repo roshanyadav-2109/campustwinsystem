@@ -2,12 +2,12 @@
 import { gateScope, DESK_TABS, startOfTodayIso } from "@/lib/frontdesk/data";
 import { UnitSwitch, SectionTabs } from "@/lib/library/ui";
 import { ActBtn } from "@/lib/library/buttons";
-import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, inputCls, labelCls, btnPrimary } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, Kpi, kpiStrip, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtTime } from "@/lib/format";
 import Link from "next/link";
 import { wordsFor } from "@/lib/words";
-import { visitorIn, visitorOut } from "./actions";
+import { visitorIn, visitorOut, visitorOutByBadge } from "./actions";
 
 export const metadata = { title: "Front desk" };
 
@@ -27,9 +27,11 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   ]);
   const k = (sum.data ?? {}) as Record<string, number>;
   const rows = s.canAct ? [...((still.data ?? []) as any[]), ...((today.data ?? []) as any[])] : ((brief.data ?? []) as any[]);
-  const field = (n: string, l: string, p = "", max = 80) => (
-    <div><label className={labelCls} htmlFor={`v-${n}`}>{l}</label><input id={`v-${n}`} name={n} placeholder={p} maxLength={max} className={inputCls} /></div>
+  const field = (n: string, l: string, p = "", max = 80, extra: { list?: string; inputMode?: "tel" } = {}) => (
+    <div><label className={labelCls} htmlFor={`v-${n}`}>{l}</label><input id={`v-${n}`} name={n} placeholder={p} maxLength={max} autoComplete="off" {...extra} className={inputCls} /></div>
   );
+  // suggestions from the visitors already on screen: the same purposes and people come up all day
+  const uniq = (k: "purpose" | "meeting") => [...new Set(rows.map((v) => (v[k] ?? "").trim()).filter(Boolean))].slice(0, 30);
   return (
     <>
       <PageHeader title="Front desk" sub={wordsFor(s.ctx.school)("Visitors in and out. Health room visits and medicines stay with the school nurse in CampusTwin.")} />
@@ -46,9 +48,17 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
           <Section title="Sign a visitor in">
             <ActionForm action={visitorIn} reset className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
               <input type="hidden" name="unit" value={s.unit.id} />
-              {field("name", "Name")}{field("phone", "Phone", "", 16)}{field("purpose", "Purpose", "Admission enquiry", 120)}{field("meeting", "To meet", "Principal")}
+              {field("name", "Name")}{field("phone", "Phone", "", 16, { inputMode: "tel" })}{field("purpose", "Purpose", "Admission enquiry", 120, { list: "fd-purpose" })}{field("meeting", "To meet", "Principal", 80, { list: "fd-meeting" })}
+              <datalist id="fd-purpose">{uniq("purpose").map((x) => <option key={x} value={x} />)}</datalist>
+              <datalist id="fd-meeting">{uniq("meeting").map((x) => <option key={x} value={x} />)}</datalist>
               {field("id_proof", "ID seen", "Driving licence", 60)}{field("vehicle", "Vehicle number", "", 20)}{field("badge", "Badge number", "V-12", 20)}
               <div className="flex items-end"><Submit className={btnPrimary}>Sign in</Submit></div>
+            </ActionForm>
+            <ActionForm action={visitorOutByBadge} reset className="mt-4 flex flex-wrap items-end gap-2 border-t border-cx-line pt-3">
+              <input type="hidden" name="unit" value={s.unit.id} />
+              <div className="min-w-48 flex-1 sm:max-w-xs"><label className={labelCls} htmlFor="v-out">Sign out by badge: scan or type the number and press Enter</label>
+                <input id="v-out" name="badge" maxLength={20} autoComplete="off" className={inputCls} /></div>
+              <Submit className={btnGhost}>Sign out</Submit>
             </ActionForm>
           </Section>
         </div>

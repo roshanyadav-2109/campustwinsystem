@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { hostelScope, fmtWhen, CHECKIN_KIND } from "@/lib/hostel/data";
 import { addDays, fmtShort, todayIST } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm } from "@/components/action-form";
 import { checkin } from "../actions";
+import { DeskScan } from "./desk-scan";
 import { HostelFrame, Hidden, NoHostel } from "../parts";
 
 export const metadata = { title: "Hostel desk" };
@@ -13,7 +13,7 @@ type Log = { id: number; at: string; kind: string; student_id: number | null; st
 type Resident = { student_id: number; student_name: string; room: string };
 
 // The hostel desk: residents going out and coming in (an approved pass is marked out / back on the scan), and the visitor book.
-export default async function Desk({ searchParams }: { searchParams: Promise<{ h?: string; b?: string; day?: string; dir?: string }> }) {
+export default async function Desk({ searchParams }: { searchParams: Promise<{ h?: string; b?: string; day?: string }> }) {
   const sp = await searchParams;
   const s = await hostelScope(sp);
   if (!s.hostel) return <><PageHeader title="Desk" /><NoHostel /></>;
@@ -24,8 +24,6 @@ export default async function Desk({ searchParams }: { searchParams: Promise<{ h
     s.canAct ? s.ldb.rpc("ops_hostel_roll_sheet", { p_hostel: s.hostel.hostel_id, p_block: s.block, p_day: today }) : Promise.resolve({ data: [] }),
   ]);
   const log = (data ?? []) as Log[];
-  // the direction stays chosen while a queue is scanned (a scanner's Enter submits the one form)
-  const dir = sp.dir === "out" ? "out" : "in";
   const residents = (res ?? []) as Resident[];
   return (
     <>
@@ -53,20 +51,9 @@ export default async function Desk({ searchParams }: { searchParams: Promise<{ h
           ) : <Empty>Nothing written down on this day.</Empty>}
         </Section>
         {s.canAct && day === today && (
-          <div className="space-y-4">
+          <div className="order-first space-y-4 lg:order-none">
             <Section title="Resident in or out" desc="Choose the direction, then scan the ID card or type the admission number and press Enter.">
-              <div className="mb-3 grid grid-cols-2 gap-2">
-                {(["in", "out"] as const).map((d) => (
-                  <Link key={d} href={`/hostel/desk${s.qs}&dir=${d}`} aria-current={dir === d ? "true" : undefined}
-                    className={dir === d ? btnPrimary : btnGhost}>{d === "in" ? "Coming in" : "Going out"}</Link>
-                ))}
-              </div>
-              <ActionForm action={checkin} className="space-y-3" reset>
-                <Hidden name="hostel" value={s.hostel.hostel_id} /><Hidden name="kind" value={dir} />
-                <input name="code" autoFocus autoComplete="off" placeholder={dir === "in" ? "Scan: coming in" : "Scan: going out"} aria-label="ID card or admission number" className={inputCls} />
-                <div><label className={labelCls} htmlFor="note">Note (optional)</label><input id="note" name="note" maxLength={200} className={inputCls} /></div>
-                <button className={`${btnPrimary} w-full`}>{dir === "in" ? "Mark in" : "Mark out"}</button>
-              </ActionForm>
+              <DeskScan hostel={s.hostel.hostel_id} />
             </Section>
             <Section title="Visitor">
               <ActionForm action={checkin} className="space-y-3" reset>
@@ -74,7 +61,7 @@ export default async function Desk({ searchParams }: { searchParams: Promise<{ h
                 <div><label className={labelCls} htmlFor="visitor">Visitor&apos;s name</label><input id="visitor" name="visitor" maxLength={80} required className={inputCls} /></div>
                 <div className="grid grid-cols-2 gap-2">
                   <div><label className={labelCls} htmlFor="relation">Relation</label><input id="relation" name="relation" maxLength={40} className={inputCls} placeholder="Father" /></div>
-                  <div><label className={labelCls} htmlFor="phone">Phone</label><input id="phone" name="phone" maxLength={16} className={inputCls} /></div>
+                  <div><label className={labelCls} htmlFor="phone">Phone</label><input id="phone" name="phone" maxLength={16} inputMode="tel" className={inputCls} /></div>
                 </div>
                 <div><label className={labelCls} htmlFor="vstudent">To see</label>
                   <select id="vstudent" name="student" className={inputCls} defaultValue=""><option value="">No one in particular</option>{residents.map((r) => <option key={r.student_id} value={r.student_id}>{r.student_name} · {r.room}</option>)}</select></div>

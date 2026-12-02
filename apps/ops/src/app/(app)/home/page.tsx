@@ -11,6 +11,14 @@ const ROLE_LABEL: Record<string, string> = {
   inventory_head: "Stores Officer", warden: "Warden", front_desk: "Front Desk Officer", office: "Office", principal: "Principal",
   management: "Management (view only)", erp: "ERP Coordinator", crew: "Bus crew", unit_staff: "Unit staff",
 };
+// The day's main tasks, shown first when the person's menu has them: [menu page that must be open to them, page, label]
+const DAILY: [string, string, string][] = [
+  ["/gate", "/gate", "Scan at the gate"], ["/front-desk", "/front-desk", "Sign a visitor in"], ["/hostel", "/hostel/roll", "Roll call"],
+  ["/hostel", "/hostel/desk", "Hostel desk"], ["/hostel", "/hostel/passes", "Hostel passes"], ["/mess", "/mess/meals", "Meal counter"],
+  ["/library/desk", "/library/desk", "Lend and take back"], ["/transport/conductor", "/transport/conductor", "Crew console"],
+  ["/transport/live", "/transport/live", "Live buses"], ["/inventory/moves", "/inventory/moves", "Stock in and out"],
+  ["/maintenance", "/maintenance", "Maintenance requests"], ["/maintenance/work", "/maintenance/work", "Work orders"],
+];
 const UNIT_ROLE: Record<string, string> = { head: "In charge", staff: "Staff", viewer: "View only" };
 
 // Who I am here, which areas and units I work in, and the pages open to me.
@@ -18,9 +26,18 @@ export default async function Home() {
   const ctx = await getOpsCtx();
   const areas = AREAS.filter((a) => seesArea(ctx, a));
   const links = navFor(ctx).flatMap((g) => g.items).filter((n) => n.href !== "/home");
+  const open = new Set(links.map((n) => n.href));
+  const daily = ctx.readOnly ? [] : DAILY.filter(([need]) => open.has(need));
   return (
     <>
       <PageHeader title={`Hello, ${ctx.staff.name.split(" ")[0] || "there"}`} sub={ctx.roles.map((r) => ROLE_LABEL[r] ?? r).join(" · ")} />
+      {daily.length > 0 && (
+        <nav aria-label="Your daily work" className="mb-4 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(170px,1fr))]">
+          {daily.map(([, href, label]) => (
+            <Link key={href} href={href} className="rounded-[10px] border border-cx-line bg-cx-card px-4 py-3 text-[14px] font-medium text-cx-text hover:bg-cx-raised">{label}</Link>
+          ))}
+        </nav>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="My areas" desc={ctx.readOnly ? "You can look at these; changes are made by the people in charge." : "Areas you head see every unit; otherwise only your own units."} flush>
           {areas.length ? (

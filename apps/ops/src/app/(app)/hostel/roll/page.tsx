@@ -1,7 +1,8 @@
 import { hostelScope } from "@/lib/hostel/data";
 import { addDays, fmtShort, todayIST } from "@/lib/format";
-import { PageHeader, Section, Empty, inputBase, btnPrimary, btnGhost, Status } from "@/components/ui";
+import { PageHeader, Empty, inputBase, btnPrimary, btnGhost, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { TickBar } from "@/components/tick-bar";
 import { markRoll } from "../actions";
 import { HostelFrame, Hidden, NoHostel } from "../parts";
 
@@ -31,27 +32,40 @@ export default async function Roll({ searchParams }: { searchParams: Promise<{ h
         </form>
       </PageHeader>
       <HostelFrame s={s} at="/roll" />
-      <Section flush>
+      <div className="rounded-[10px] border border-cx-line bg-cx-card">
         {rows.length ? (
           <ActionForm action={markRoll}>
             <Hidden name="hostel" value={s.hostel.hostel_id} /><Hidden name="block" value={s.block} /><Hidden name="day" value={day} />
             <ul className="divide-y divide-cx-line">
               {rows.map((r) => (
-                <li key={r.student_id} className="flex items-center gap-3 px-5 py-2 text-[13.5px]">
-                  <span className="w-28 shrink-0 text-cx-muted">{r.room}</span>
-                  <span className="min-w-0 flex-1 truncate text-cx-text">{r.student_name}</span>
-                  {r.on_pass ? <Status tone="off">On a pass</Status> : editable ? (
-                    <label className="flex items-center gap-1.5 text-[13px] text-cx-text-2">
-                      <input type="checkbox" name="absent" value={r.student_id} defaultChecked={r.status === "absent"} className="h-4 w-4" /> Absent
+                <li key={r.student_id}>
+                  {/* the whole row is the tap target for the absent tick (phones) */}
+                  {editable && !r.on_pass ? (
+                    <label className="flex cursor-pointer items-center gap-3 px-5 py-2.5 text-[13.5px] hover:bg-cx-raised has-[:checked]:bg-cx-raised">
+                      <span className="w-28 shrink-0 text-cx-muted">{r.room}</span>
+                      <span className="min-w-0 flex-1 truncate text-cx-text">{r.student_name}</span>
+                      <span className="flex items-center gap-1.5 text-[13px] text-cx-text-2">
+                        <input type="checkbox" name="absent" value={r.student_id} defaultChecked={r.status === "absent"} className="h-4 w-4" /> Absent
+                      </span>
                     </label>
-                  ) : r.status ? <Status tone={r.status === "absent" ? "bad" : "ok"}>{r.status === "absent" ? "Absent" : r.status === "on_pass" ? "On a pass" : "Present"}</Status> : <span className="text-cx-faint">Not taken</span>}
+                  ) : (
+                    <div className="flex items-center gap-3 px-5 py-2 text-[13.5px]">
+                      <span className="w-28 shrink-0 text-cx-muted">{r.room}</span>
+                      <span className="min-w-0 flex-1 truncate text-cx-text">{r.student_name}</span>
+                      {r.on_pass ? <Status tone="off">On a pass</Status> : r.status ? <Status tone={r.status === "absent" ? "bad" : "ok"}>{r.status === "absent" ? "Absent" : r.status === "on_pass" ? "On a pass" : "Present"}</Status> : <span className="text-cx-faint">Not taken</span>}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
-            {editable && <div className="border-t border-cx-line px-5 py-3"><Submit className={btnPrimary} pending="Saving">{taken ? "Save the roll again" : "Save the roll"}</Submit></div>}
+            {editable && (
+              <TickBar name="absent" none="Untick all" total={rows.length - counts.pass} text="{rest} present, {n} absent">
+                <Submit className={btnPrimary} pending="Saving">{taken ? "Save the roll again" : "Save the roll"}</Submit>
+              </TickBar>
+            )}
           </ActionForm>
         ) : <Empty>No residents{s.block ? " in this block" : ""} on this day.</Empty>}
-      </Section>
+      </div>
     </>
   );
 }

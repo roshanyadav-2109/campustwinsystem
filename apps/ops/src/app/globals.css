@@ -31,3 +31,11 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid var(--color-cx-link); outline-offset: 2px; }
 table { border-collapse: collapse; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Phones and tablets (touch screens only; the desk look is unchanged): 16px text in fields so iPhone does not zoom in
+   on focus, and tap targets of about 44px. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea { font-size: 16px; min-height: 44px; }
+  button, a.h-8, [role="button"] { min-height: 44px; }
+  input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
+}

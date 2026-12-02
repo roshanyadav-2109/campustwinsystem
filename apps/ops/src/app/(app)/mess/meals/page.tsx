@@ -4,6 +4,7 @@ import { messScope, MEALS, MEAL_LABEL, DIET_LABEL, AVOID_LABEL, SERVICE_LABEL, m
 import { addDays, fmtShort, todayIST } from "@/lib/format";
 import { PageHeader, Section, Empty, inputCls, inputBase, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { TickBar } from "@/components/tick-bar";
 import { addGuest, mark, removeGuest, scan } from "../actions";
 import { Hidden, MessFrame, NoMess } from "../parts";
 
@@ -41,28 +42,35 @@ export default async function Meals({ searchParams }: { searchParams: Promise<{ 
         {MEALS.map(([k, l]) => <Link key={k} href={q({ meal: k })} className={`rounded-md px-2.5 py-1 ${meal === k ? "bg-cx-raised font-medium text-cx-text" : "text-cx-text-2 hover:text-cx-text"}`}>{l}</Link>)}
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Section flush>
+        <div className="min-w-0 rounded-[10px] border border-cx-line bg-cx-card">
           {rows.length ? (
             <ActionForm action={mark}>
               <Hidden name="mess" value={s.mess.unit_id} /><Hidden name="day" value={day} /><Hidden name="meal" value={meal} />
               <ul className="divide-y divide-cx-line">
                 {rows.map((r) => (
-                  <li key={r.student_id} className="flex flex-wrap items-center gap-3 px-5 py-2 text-[13.5px]">
-                    {editable ? <input type="checkbox" name="present" value={r.student_id} defaultChecked={r.status === "present"} aria-label={`${r.name} served`} className="h-4 w-4" /> : null}
+                  <li key={r.student_id}>
+                  {/* the whole row is the tap target (phones); "tick everyone expected" leaves out those away or skipping */}
+                  <label className={`flex flex-wrap items-center gap-3 px-5 py-2.5 text-[13.5px] ${editable ? "cursor-pointer hover:bg-cx-raised" : ""}`}>
+                    {editable ? <input type="checkbox" name="present" value={r.student_id} defaultChecked={r.status === "present"} data-skip={r.away || r.status === "skipped" ? "1" : undefined} aria-label={`${r.name} served`} className="h-4 w-4" /> : null}
                     <span className="min-w-0 flex-1 truncate text-cx-text">{r.name} <span className="text-cx-muted">· {r.admission_no}{r.room ? ` · ${r.room}` : ""}</span></span>
                     <span className="text-[12.5px] text-cx-text-2">{DIET_LABEL[r.diet] ?? r.diet}{r.avoid.length ? `, no ${r.avoid.map((a) => AVOID_LABEL[a] ?? a).join(", ").toLowerCase()}` : ""}</span>
                     {r.sick && <Status tone="warn">{SERVICE_LABEL[r.sick]}</Status>}
                     {r.away && <Status tone="off">Away on a pass</Status>}
                     {r.status === "skipped" && <Status tone="off">Skipped</Status>}
                     {!editable && r.status === "present" && <Status tone="ok">Served</Status>}
+                  </label>
                   </li>
                 ))}
               </ul>
-              {editable && <div className="border-t border-cx-line px-5 py-3"><Submit className={btnPrimary} pending="Saving">Save ticks</Submit></div>}
+              {editable && (
+                <TickBar name="present" text="{n} ticked as served" all="Tick everyone expected" none="Untick all">
+                  <Submit className={btnPrimary} pending="Saving">Save ticks</Submit>
+                </TickBar>
+              )}
             </ActionForm>
           ) : <Empty>Nobody is on this mess&apos;s plan for this meal. Put students on the plan under Members.</Empty>}
-        </Section>
-        <div className="space-y-4">
+        </div>
+        <div className="order-first space-y-4 lg:order-none">
           {s.canAct && day === today && (
             <Section title="Scan" desc="ID card, or the admission number and Enter. Each student is served once.">
               <ActionForm action={scan} reset>
