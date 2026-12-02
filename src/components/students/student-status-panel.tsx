@@ -14,7 +14,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 type Props = {
   studentId: number; status: string; suspendedFrom: string | null; suspendedUntil: string | null; suspensionNote: string | null;
-  higherEd: boolean; isHead: boolean; canAct: boolean; provisionalUntil: string | null; provisionalNote: string | null;
+  higherEd: boolean; edition?: "school" | "college" | "university"; isHead: boolean; canAct: boolean; provisionalUntil: string | null; provisionalNote: string | null;
 };
 
 export function StudentStatusPanel(p: Props) {
@@ -79,7 +79,7 @@ export function StudentStatusPanel(p: Props) {
             <div className="sm:col-span-3"><Button size="sm" variant="danger" disabled={pending || !note.trim() || (mode === "revoke" && !order.trim())} onClick={() => run(() => withdrawGraduation(p.studentId, mode, note, order), "Graduation withdrawn.")}>Withdraw graduation</Button></div>
           </div>
         )}
-        {!onRolls && p.status !== "alumni" && <p className="text-ink-500">To bring the student back, use Students, Left the school, Bring back.</p>}
+        {!onRolls && p.status !== "alumni" && <p className="text-ink-500">To bring the student back, use Students, Left the {p.edition ?? "school"}, Bring back.</p>}
         {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-up" : "text-down"}>{msg.text}</p>}
       </CardBody>
     </Card>

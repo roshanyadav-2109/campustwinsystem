@@ -89,7 +89,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         {admin && session?.staffRole !== "management" && s.status === "active" && session?.school.higherEd && <AskTransfer studentId={s.id} />}
         {admin && session?.staffRole !== "management" && (
           <StudentStatusPanel studentId={s.id} status={s.status} suspendedFrom={susp?.suspended_from ?? null} suspendedUntil={susp?.suspended_until ?? null}
-            suspensionNote={susp?.suspension_note ?? null} higherEd={!!session?.school.higherEd} isHead={!!session?.isHead}
+            suspensionNote={susp?.suspension_note ?? null} higherEd={!!session?.school.higherEd} edition={session?.school.edition} isHead={!!session?.isHead}
             canAct={session?.staffRole === "office" || !!session?.isHead || !!session?.erpCoordinator}
             provisionalUntil={susp?.provisional_until ?? null} provisionalNote={susp?.provisional_note ?? null} />
         )}

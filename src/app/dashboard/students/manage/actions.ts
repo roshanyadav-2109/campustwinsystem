@@ -211,7 +211,7 @@ export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
   const existing = new Set((await findExistingAdmissionNos(rows.map((r) => r.admissionNo))).map((a) => a.toUpperCase()));
 
   // A student who has left is not put back in a class by an upload (their status would stay "left").
-  // Bring them back first in Left the school (0621).
+  // Bring them back first in Left the school / college / university (0621).
   const existingList = [...existing];
   const leftNos: string[] = [];
   for (let i = 0; i < existingList.length; i += 300) {
@@ -223,7 +223,8 @@ export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
     }
   }
   if (leftNos.length) {
-    return { ok: false, error: `These students have left: ${leftNos.slice(0, 10).join(", ")}${leftNos.length > 10 ? ` and ${leftNos.length - 10} more` : ""}. Remove them from the file, or bring them back first (Left the school, Bring back).` };
+    const place = (await getSession())?.school.edition ?? "school";
+    return { ok: false, error: `These students have left: ${leftNos.slice(0, 10).join(", ")}${leftNos.length > 10 ? ` and ${leftNos.length - 10} more` : ""}. Remove them from the file, or bring them back first (Left the ${place}, Bring back).` };
   }
 
   // 1. Students. Rows are grouped by which optional columns are filled in, so
