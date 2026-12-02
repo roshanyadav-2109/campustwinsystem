@@ -301,7 +301,8 @@ export async function supportAccess(_: ActionResult, f: FormData): Promise<Actio
 export async function postMany(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, canWrite } = await getCtx();
   if (!canWrite) return { error: "You have view-only access." };
-  const ids = [...new Set(all(f, "pick").map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 25);
+  const ids = [...new Set(all(f, "pick").map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  if (ids.length > 25) return { error: "Tick at most 25 at a time." };
   if (!ids.length) return { error: "Tick the drafts to post." };
   let posted = 0, waiting = 0;
   const failed: string[] = [];

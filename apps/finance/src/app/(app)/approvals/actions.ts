@@ -33,7 +33,8 @@ export async function withdraw(_: ActionResult, f: FormData): Promise<ActionResu
 // nobody approves their own), one after another; at most 25 per press so each stays well inside the time limit.
 export async function decideMany(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await getCtx();
-  const ids = [...new Set(f.getAll("pick").map((v) => Number(String(v))).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 25);
+  const ids = [...new Set(f.getAll("pick").map((v) => Number(String(v))).filter((n) => Number.isInteger(n) && n > 0))];
+  if (ids.length > 25) return { error: "Tick at most 25 at a time." };
   if (!ids.length) return { error: "Tick the requests to approve." };
   let done = 0;
   const failed: string[] = [];

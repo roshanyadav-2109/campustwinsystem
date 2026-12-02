@@ -40,6 +40,8 @@ export function ShowWhen({ field, values, children }: { field: string; values: s
     const sync = () => {
       const el = form.elements.namedItem(field) as HTMLSelectElement | null;
       box.hidden = !el || !values.includes(el.value);
+      // hidden fields are not sent with stale values
+      if (box.hidden) for (const i of Array.from(box.querySelectorAll("input"))) i.value = "";
     };
     sync();
     form.addEventListener("change", sync);

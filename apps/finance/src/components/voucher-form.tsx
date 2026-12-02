@@ -50,15 +50,17 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
     { account: "", party: "", debit: "", credit: "", memo: "" }, { account: "", party: "", debit: "", credit: "", memo: "" },
   ]);
   const [amount, setAmount] = useState(initial.amount ? String(initial.amount) : "");
-  const [alloc, setAlloc] = useState<Record<number, string>>(initial.allocations ?? {});
-  // Until the person types a matched amount themselves, money is matched to the oldest open documents first.
-  const [touched, setTouched] = useState(Object.keys(initial.allocations ?? {}).length > 0);
+  // Until the person types a matched amount themselves, money is matched to the oldest open documents first
+  // (also when the form opens with a party and an amount, as a copy or a draft saved without matches).
   const oldestFirst = (total: number, forParty: string) => {
     let left = total;
     const next: Record<number, string> = {};
     for (const d of openDocs.filter((x) => String(x.party_id) === forParty)) { const take = r2(Math.min(left, d.due)); if (take > 0) next[d.id] = String(take); left = r2(left - take); }
     return next;
   };
+  const hasInitialAlloc = Object.keys(initial.allocations ?? {}).length > 0;
+  const [alloc, setAlloc] = useState<Record<number, string>>(() => hasInitialAlloc ? initial.allocations! : oldestFirst(Number(initial.amount) || 0, initial.party_id ? String(initial.party_id) : ""));
+  const [touched, setTouched] = useState(hasInitialAlloc);
   const pickParty = (p: string) => { setParty(p); if (!touched) setAlloc(oldestFirst(num(amount), p)); };
   const typeAmount = (v: string) => { setAmount(v); if (!touched) setAlloc(oldestFirst(num(v), party)); };
 
@@ -205,7 +207,7 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
             ) : <p className="text-[13.5px] text-cx-muted">Nothing is due. The whole amount is kept as an advance.</p>}
           {party && docs.length > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-3 text-[13px] text-cx-muted">
-              {touched && <button type="button" className={btnGhost} onClick={() => { setTouched(false); setAlloc(oldestFirst(num(amount), party)); }}>Match oldest first</button>}
+              <button type="button" className={btnGhost} onClick={() => { setTouched(false); setAlloc(oldestFirst(num(amount), party)); }}>Match oldest first</button>
               <span>Matched ₹{fmt(matched)} of ₹{fmt(num(amount))}{num(amount) > matched ? `; ₹${fmt(r2(num(amount) - matched))} kept as advance` : ""}</span>
             </div>
           )}

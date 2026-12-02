@@ -113,7 +113,7 @@ export async function TaxEdit({ kind, id, party, copy }: { kind: Kind; id?: numb
   let src = id ?? null, copied = false;
   if (!id && copy) {
     if (/^\d+$/.test(copy)) src = Number(copy);
-    else if (copy === "last") src = (await db.from("voucher").select("id").eq("org_id", org.id).eq("kind", kind).eq("status", "posted").order("posted_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false }).limit(1).maybeSingle()).data?.id ?? null;
+    else if (copy === "last") src = ((await l.from("voucher").select("id").eq("org_id", org.id).eq("kind", kind).eq("status", "posted").is("source_product", null).eq("book_mode", "regular").order("posted_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false }).limit(1).maybeSingle()).data as { id: number } | null)?.id ?? null;
     copied = !!src;
   }
   if (src) {

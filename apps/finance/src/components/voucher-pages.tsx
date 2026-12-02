@@ -96,11 +96,12 @@ export async function VoucherList({ kind, searchParams }: { kind: Kind; searchPa
 // A new draft that starts as a copy of an earlier document of the same kind (?copy=<id>, or ?copy=last for the latest posted one).
 // Read only when asked for, so the plain new-document page costs nothing extra.
 async function copyOf(db: Awaited<ReturnType<typeof requireWriter>>["db"], org: string, kind: Kind, copy: string): Promise<Initial | null> {
-  let q = db.from("voucher").select("id, party_id, reference, narration, amount, cash_account_id").eq("org_id", org).eq("kind", kind);
-  if (copy === "last") q = q.eq("status", "posted").order("posted_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false }).limit(1);
+  let q = loose(db).from("voucher").select("id, party_id, reference, narration, amount, cash_account_id").eq("org_id", org).eq("kind", kind);
+  // "the last" is the last one a person entered here: not a posting from another product, not an automatic reversal
+  if (copy === "last") q = q.eq("status", "posted").is("source_product", null).is("reverses_id", null).eq("book_mode", "regular").order("posted_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false }).limit(1);
   else if (/^\d+$/.test(copy)) q = q.eq("id", Number(copy));
   else return null;
-  const { data: v } = await q.maybeSingle();
+  const { data: v } = (await q.maybeSingle()) as { data: { id: number; party_id: number | null; reference: string | null; narration: string | null; amount: number | null; cash_account_id: number | null } | null };
   if (!v) return null;
   const l = loose(db);
   const [items, lines] = await Promise.all([
