@@ -1,7 +1,6 @@
 import type { Ctx } from "@/lib/context";
 import { loose } from "@/lib/loose";
-import { STATUS_LABEL, missingItems } from "@/lib/student";
-import { APPROVAL_LABEL } from "@/lib/resume";
+import { missingItems } from "@/lib/student";
 import { Kpi, kpiStrip } from "@/components/ui";
 
 // What is still missing from the student's placement profile (shown on My profile and on the student home).
@@ -28,13 +27,10 @@ export async function StudentDashboard({ ctx }: { ctx: Ctx }) {
   const docs = (data.documents ?? []) as { status: string }[];
   const reqs = (data.requests ?? []) as { status: string }[];
   const resumes = (mine ?? []) as { kind: string; title: string; is_default: boolean; approval: string }[];
-  const def = resumes.find((r) => r.is_default);
   return (
     <div className="space-y-4">
       <div className={kpiStrip}>
-        <Kpi label="Status" value={STATUS_LABEL[String(s.status)] ?? String(s.status)} />
         <Kpi label="CGPA" value={s.cgpa === null ? "—" : Number(s.cgpa).toFixed(2)} sub={`${s.active_backlogs ?? 0} backlogs`} />
-        <Kpi label="Resumes" value={resumes.length} sub={def ? `Default: ${def.title} (${APPROVAL_LABEL[def.approval] ?? def.approval})` : "No default yet"} />
         <Kpi label="With the office" value={docs.filter((d) => d.status === "pending").length + reqs.filter((r) => r.status === "pending").length} />
       </div>
       <StudentChecklist profile={data.profile} student={s} documents={docs} resumes={resumes.length} />

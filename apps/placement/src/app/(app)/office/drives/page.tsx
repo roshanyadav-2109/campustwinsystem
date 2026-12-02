@@ -45,7 +45,6 @@ export default async function Drives({ searchParams }: { searchParams: Promise<{
       <PageHeader title="Drives">
         {c.isStaff && <Link href="/office/drives/new" className={btnPrimary}>Set up a drive</Link>}
         <Link href="/office/calendar" className={btnGhost}>Calendar</Link>
-        <a href={`/api/ics?org=${c.org.id}&office=1`} className={btnGhost}>Calendar file</a>
       </PageHeader>
       {sp.meet && MEET_MSG[sp.meet] && <p role="status" className="rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">{MEET_MSG[sp.meet]}</p>}
       <Section title={`Drives (${total})`} flush right={

@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { requireStudent } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fileUrl } from "@/lib/files";
@@ -41,12 +40,6 @@ export default async function MyOffers() {
     const c = (data ?? [])[0];
     if (c) checks.set(o.id, { allowed: c.allowed, reason: c.reason });
   }));
-  const tokens = new Map<number, string>();
-  await Promise.all(list.filter((o) => ["issued", "accepted", "joined"].includes(o.status)).map(async (o) => {
-    const { data } = await l.rpc("offer_verify_token", { p_offer: o.id });
-    if (typeof data === "string") tokens.set(o.id, data);
-  }));
-  const host = (await headers()).get("host");
 
   return (
     <div className="max-w-[900px] space-y-4">
@@ -55,7 +48,6 @@ export default async function MyOffers() {
         const st = OFFER_STATUS[o.status];
         const c = checks.get(o.id);
         const parts = BREAKUP.filter(([k]) => o.ctc_breakup?.[k] != null);
-        const tok = tokens.get(o.id);
         return (
           <Section key={o.id} title={`${o.company}: ${o.title}`} desc={`${OFFER_KIND[o.kind]} · offered ${fmtDate(o.offered_on)}`}
             right={<Status tone={st?.tone ?? "off"}>{st?.label ?? o.status}</Status>}>
@@ -68,7 +60,6 @@ export default async function MyOffers() {
             {o.status_reason && <p className="mt-2 text-[13px] text-cx-muted">{o.status_reason}</p>}
             <div className="mt-3 flex flex-wrap items-center gap-4 text-[13px]">
               {o.has_letter && <a className={linkCls} href={fileUrl("offer_letter", o.id)}>{o.letter_name ?? "Offer letter"}</a>}
-              {tok && host && <span className="text-cx-muted">Anyone with this link can check the offer: <code className="break-all">{`https://${host}/v/${tok}`}</code></span>}
             </div>
             {o.status === "issued" && !readOnly && (
               <div className="mt-4 border-t border-cx-line pt-4">

@@ -24,7 +24,7 @@ export default async function Home() {
       {(ctx.isStaff || ctx.isFaculty) && <OfficeToday ctx={ctx} />}
       {ctx.isStudent && <StudentToday ctx={ctx} />}
       {ctx.isStudent && <StudentDashboard ctx={ctx} />}
-      <Section title="Open" flush>
+      <div className="lg:hidden"><Section title="Open" flush>
         {links.length ? (
           <ul className="divide-y divide-cx-line">
             {links.map((e) => (
@@ -32,7 +32,7 @@ export default async function Home() {
             ))}
           </ul>
         ) : <p className="px-5 py-6 text-[13.5px] text-cx-muted">Nothing here yet. Ask the placement office.</p>}
-      </Section>
+      </Section></div>
     </div>
   );
 }
