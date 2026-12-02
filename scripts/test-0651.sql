@@ -40,7 +40,8 @@ begin
   update public.student set status = 'transferred' where id = v_stu;
   perform set_config('request.jwt.claims', json_build_object('sub', v_office, 'role', 'authenticated')::text, true);
   j := public.ops_verify_bus_pass(v_code);
-  if j ->> 'result' <> 'inactive' then raise exception 'FAIL left student pass shows %', j ->> 'result'; end if;
+  -- (0656 also revokes the pass when the student leaves; either way it is refused)
+  if j ->> 'result' not in ('inactive', 'revoked') then raise exception 'FAIL left student pass shows %', j ->> 'result'; end if;
 
   -- 5. an expired driving licence stops the run
   select a.* into v_asg from ops.bus_assignment a where a.school_id = v_school and a.is_active and a.driver_staff_id is not null
