@@ -30,7 +30,7 @@ function BookFields({ b }: { b?: Book }) {
 export default async function Catalogue({ searchParams }: { searchParams: Promise<{ u?: string; q?: string; p?: string; book?: string; all?: string }> }) {
   const sp = await searchParams;
   const s = await libScope(sp);
-  if (!s.branch) return (<><PageHeader title="Catalogue" /><Section><Empty>No library branch is assigned to you yet.</Empty></Section></>);
+  if (!s.branch) return (<><PageHeader title="Catalogue" /><Section><Empty>No branch yet. Ask the office to add you under Units.</Empty></Section></>);
   const page = Math.max(0, Number(sp.p) || 0);
   const q = (sp.q ?? "").slice(0, 60);
   const { data } = await s.ldb.rpc("ops_lib_books", { p_branch: s.branch.id, p_q: q || null, p_offset: page * 50, p_inactive: sp.all === "1" });
@@ -55,7 +55,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
   const others = s.branches.filter((b) => b.id !== s.branch!.id);
   return (
     <>
-      <PageHeader title="Catalogue" sub="Titles of this branch with copies out and free. Students and teachers search the same catalogue in CampusTwin." />
+      <PageHeader title="Catalogue" sub="Copies out and free, by title." />
       <UnitSwitch units={s.branches} current={s.branch.id} base="/library/catalogue" label="Branch" />
       <SectionTabs items={LIB_TABS} at="/library/catalogue" qs={s.qs} />
 
@@ -119,7 +119,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
                   </tr>
                 ))}
               </Table>
-            ) : <p className="text-[13px] text-cx-muted">No copy has a barcode or tag yet. Add them one by one here or load a file under Tags and barcodes.</p>}
+            ) : <p className="text-[13px] text-cx-muted">No tagged copy yet. Add one here or load a file under Tags and barcodes.</p>}
             <h3 className="mb-2 mt-5 text-[14px] font-semibold text-cx-text">Online copies</h3>
             {links.length ? (
               <ul className="space-y-1 text-[13.5px]">
@@ -131,7 +131,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-[13px] text-cx-muted">No e-book, journal or video link yet.</p>}
+            ) : <p className="text-[13px] text-cx-muted">No links yet.</p>}
             {s.canAct && (
               <ActionForm action={saveLink} reset className="mt-2 flex flex-wrap items-end gap-2">
                 <input type="hidden" name="book" value={open.id} />
@@ -188,7 +188,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
               <Submit className={btnPrimary}>Add to {s.branch.name}</Submit>
             </ActionForm>
           </Section>
-          <Section title="Add books from a file" desc="Accession numbers already in the catalogue are left as they are.">
+          <Section title="Add books from a file" desc="Existing accession numbers are left as they are.">
             <BookImport branch={s.branch.id} />
           </Section>
         </div>

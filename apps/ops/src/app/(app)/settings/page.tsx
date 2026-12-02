@@ -16,10 +16,10 @@ export default async function Settings() {
   const canEdit = !ctx.readOnly;
   return (
     <>
-      <PageHeader title="Settings" sub="Operations areas this institution uses. Every change is recorded under Activity.">
+      <PageHeader title="Settings" sub="Areas this institution uses.">
         <Link href="/settings/linked" className={btnGhost}>Linked products</Link>
       </PageHeader>
-      <Section flush title="Areas" desc="Hostel, transport and library are CampusTwin modules of your plan: switching one off here also hides it in CampusTwin for staff, students and families. To add one, ask Eternity.">
+      <Section flush title="Areas" phone desc="Switching hostel, transport or library off here also hides it in CampusTwin. To add one, ask Eternity.">
         <ul className="divide-y divide-cx-line">
           {AREAS.map((a) => {
             const on = !!ctx.modules[a];

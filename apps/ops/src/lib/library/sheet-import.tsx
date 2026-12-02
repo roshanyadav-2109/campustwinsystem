@@ -57,8 +57,8 @@ export function SheetImport({ columns, send, template, max, disabled, hint }: {
         table = (await readXlsxFile(file)) as unknown[][];
       } else if (/\.(csv|txt)$/i.test(file.name)) {
         table = parseCsv(await file.text());
-      } else throw new Error("Choose an Excel file (.xlsx) or a CSV file. Save an older .xls file as .xlsx first.");
-      if (table.length < 2) throw new Error("The file has no rows. The first row must be the headings.");
+      } else throw new Error("Choose an .xlsx or CSV file. Save an old .xls as .xlsx first.");
+      if (table.length < 2) throw new Error("No rows. The first row must be the headings.");
       const keys = (table[0] ?? []).map((h) => {
         const n = norm(cellText(h));
         return columns.find((c) => norm(c.head) === n || (c.aliases ?? []).some((a) => norm(a) === n))?.key ?? null;
@@ -72,7 +72,7 @@ export function SheetImport({ columns, send, template, max, disabled, hint }: {
         keys.forEach((k, c) => { if (!k) return; const t = cellText((table[i] ?? [])[c]); if (t) { o[k] = t; any = true; } });
         if (any) parsed.push(o);
       }
-      if (!parsed.length) throw new Error("The file has no rows under the headings.");
+      if (!parsed.length) throw new Error("No rows under the headings.");
       if (parsed.length > max) throw new Error(`Up to ${max} rows per file. Split the file and load it in parts.`);
       setRows(parsed);
     } catch (e) {
@@ -86,7 +86,7 @@ export function SheetImport({ columns, send, template, max, disabled, hint }: {
       const r = await send(rows, fileName);
       if (r.error) setProblem(r.error); else { setResult(r); setRows([]); }
     } catch {
-      setProblem("The file could not be sent. Try again.");
+      setProblem("File not sent. Try again.");
     } finally { setBusy(false); }
   }
 

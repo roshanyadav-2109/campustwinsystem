@@ -28,7 +28,7 @@ export default async function Units({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <PageHeader title="Units" sub="Each unit has its own staff, who see only that unit. Heads of an area see all its units.">
+      <PageHeader title="Units" sub="Staff see only their own unit. Heads see all units in their area.">
         <Link href={sp.archived ? "/units" : "/units?archived=1"} className="text-[13px] font-medium text-cx-link hover:underline">{sp.archived ? "Hide archived" : "Show archived"}</Link>
       </PageHeader>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -41,7 +41,7 @@ export default async function Units({ searchParams }: { searchParams: Promise<{ 
                 ))}
               </ul>
             </Section>
-          )) : <Section><Empty>No units yet. Add the campus&apos;s hostels, libraries, gates and stores on the right.</Empty></Section>}
+          )) : <Section><Empty>No units yet. Add hostels, libraries, gates and stores.</Empty></Section>}
         </div>
         {kinds.length > 0 && (
           <Section title="Add a unit">
@@ -55,9 +55,9 @@ export default async function Units({ searchParams }: { searchParams: Promise<{ 
                   <option value="">Not inside another unit</option>
                   {tops.map((t) => <option key={t.id} value={t.id}>{t.name} ({KIND_LABEL[t.kind]})</option>)}
                 </select>
-                <p className="mt-1 text-[12px] text-cx-faint">A block inside a hostel, a reading room inside a library. Staff of the outer unit see the inner one too.</p></div>
+                <p className="mt-1 text-[12px] text-cx-faint">E.g. a block in a hostel. Staff of the outer unit see it too.</p></div>
               <Submit className={`${btnPrimary} w-full`} pending="Adding">Add unit</Submit>
-              <p className="text-[12px] leading-5 text-cx-faint">Hostels come from CampusTwin&apos;s hostel list and appear here by themselves.</p>
+              <p className="text-[12px] leading-5 text-cx-faint">Hostels from CampusTwin appear here by themselves.</p>
             </ActionForm>
           </Section>
         )}

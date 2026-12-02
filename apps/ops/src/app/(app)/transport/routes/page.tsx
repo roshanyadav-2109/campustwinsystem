@@ -19,7 +19,7 @@ export default async function RoutesPage() {
 
   return (
     <div>
-      <PageHeader title="Routes and stops" sub="Each route belongs to a route group (depot or transport desk); a group's staff run only its routes." />
+      <PageHeader title="Routes and stops" sub="A route group's staff run only its routes." />
       <Section title="Routes" flush>
         {f.routes.length === 0 ? <Empty>No routes yet.</Empty> : (
           <Table head={[{ label: "Route" }, { label: "Group" }, { label: "Stops", right: true }, { label: "Riders", right: true }, { label: "Bus" }, { label: "Fee a year", right: true }, { label: "" }]}>

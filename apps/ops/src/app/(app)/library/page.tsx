@@ -39,7 +39,6 @@ export default async function LibraryHome({ searchParams }: { searchParams: Prom
       <UnitSwitch units={s.branches} current={b.id} base="/library" label="Branch" />
       <SectionTabs items={LIB_TABS} at="/library" qs={s.qs} />
       <div className={kpiStrip}>
-        <Kpi label="Titles" value={k.titles ?? 0} sub={`${k.copies ?? 0} copies`} />
         <Kpi label="Out on loan" value={k.out ?? 0} sub={`${k.overdue ?? 0} overdue`} />
         <Kpi label="Today" value={k.issued_today ?? 0} sub={`lent · ${k.returned_today ?? 0} back`} />
         <Kpi label="Reservations" value={k.holds_waiting ?? 0} sub={`${k.holds_ready ?? 0} ready`} />

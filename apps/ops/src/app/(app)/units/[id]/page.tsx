@@ -55,7 +55,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
       </PageHeader>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
-          <Section title="Who works here" desc="In charge and staff can work in this unit (and the units inside it); view only can look." flush>
+          <Section title="Who works here" desc="In charge and staff can work here. View only can look." flush>
             {current.length ? (
               <Table head={[{ label: "Name" }, { label: "Access" }, { label: "From" }, { label: "Until" }, { label: "" }]}>
                 {current.map((r) => (
@@ -72,10 +72,10 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
                   </tr>
                 ))}
               </Table>
-            ) : <Empty>No one is assigned yet.</Empty>}
+            ) : <Empty>No one yet.</Empty>}
           </Section>
           {linksKind === "store" && (
-            <Section title="Who draws from this store" desc="Messes and facilities zones linked here can take stock from this store. Only this store's staff and linked units can." flush>
+            <Section title="Who draws from this store" desc="Linked messes and zones can take stock from this store." flush>
               {takers.length ? (
                 <ul className="divide-y divide-cx-line">
                   {takers.map((t) => (
@@ -90,16 +90,16 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
                     </li>
                   ))}
                 </ul>
-              ) : <Empty>There is no mess or facilities zone yet.</Empty>}
+              ) : <Empty>No mess or zone yet.</Empty>}
             </Section>
           )}
           {linksKind === "taker" && (
-            <Section title="Stores it draws from" desc="Stock for this unit can be taken only from these stores. The stores head links them, on the store's page." flush>
+            <Section title="Stores it draws from" desc="Stock can be taken only from these stores." flush>
               {stores.filter((x) => x.linked).length ? (
                 <ul className="divide-y divide-cx-line">
                   {stores.filter((x) => x.linked).map((x) => <li key={x.store_id} className="px-5 py-2.5 text-[13.5px]">{x.store_name}</li>)}
                 </ul>
-              ) : <Empty>No store is linked yet.</Empty>}
+              ) : <Empty>No store linked yet.</Empty>}
             </Section>
           )}
           {past.length > 0 && (
@@ -126,7 +126,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
         </div>
         {canAssign && (
           <div className="space-y-4">
-            <Section title="Assign staff" desc={unitHead ? "You are in charge here: you can add staff and view-only people. The head of the area makes someone in charge." : undefined}>
+            <Section title="Assign staff" desc={unitHead ? "You can add staff and view-only people. The area head makes someone in charge." : undefined}>
               <ActionForm action={setUnitStaff} className="space-y-3" reset>
                 <input type="hidden" name="unit" value={unit.id} />
                 <div><label htmlFor="staff" className={labelCls}>Staff member</label>
@@ -143,7 +143,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
                   <div><label htmlFor="ends" className={labelCls}>Until (optional)</label><input id="ends" name="ends" type="date" className={`${inputBase} w-full`} /></div>
                 </div>
                 <Submit className={`${btnPrimary} w-full`} pending="Saving">Assign</Submit>
-                <p className="text-[12px] leading-5 text-cx-faint">You cannot assign yourself. One person can work in several units.</p>
+                <p className="text-[12px] leading-5 text-cx-faint">You can't assign yourself.</p>
               </ActionForm>
             </Section>
             {canEdit && <Section title="Details">

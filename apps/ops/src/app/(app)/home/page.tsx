@@ -81,7 +81,7 @@ export default async function Home() {
             </ul>
           ) : <Empty>No area yet. Ask the office to add you under Units.</Empty>}
         </Section>
-        <Section title="Open" flush>
+        <div className="lg:hidden"><Section title="Open" flush>
           {links.length ? (
             <ul className="divide-y divide-cx-line">
               {links.map((n) => (
@@ -89,7 +89,7 @@ export default async function Home() {
               ))}
             </ul>
           ) : <Empty>Nothing here yet.</Empty>}
-        </Section>
+        </Section></div>
       </div>
       {ctx.units.some((u) => !ctx.readAreas.includes(u.area)) && (
         <div className="mt-4">

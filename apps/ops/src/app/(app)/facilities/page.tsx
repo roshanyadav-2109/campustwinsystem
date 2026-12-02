@@ -31,7 +31,7 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Rooms and halls" sub="The rooms teachers can book in CampusTwin, and the places problems are reported against. Halls marked “needs approval” wait for the facilities desk." />
+      <PageHeader title="Rooms and halls" sub="Halls marked “needs approval” wait for the facilities desk." />
       <FacilityTabs desk={desk} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Section flush title={`${rows.length} room${rows.length === 1 ? "" : "s"}`} right={
@@ -55,7 +55,7 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
                 </tr>
               ))}
             </Table>
-          ) : <Empty>{headZones.length ? "No rooms yet. Add them on the right, or bring in the exam rooms." : "No rooms in your zones yet."}</Empty>}
+          ) : <Empty>{headZones.length ? "No rooms yet. Add one, or bring in the exam rooms." : "No rooms in your zones yet."}</Empty>}
         </Section>
         {headZones.length > 0 && (
           <div className="space-y-4">
@@ -73,14 +73,14 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
                   <div><label htmlFor="floor" className={labelCls}>Floor</label><input id="floor" name="floor" maxLength={30} defaultValue={editing?.floor ?? ""} className={inputCls} /></div>
                 </div>
                 <div><label htmlFor="code" className={labelCls}>Short code (optional)</label><input id="code" name="code" maxLength={30} defaultValue={editing?.code ?? ""} className={inputCls} /></div>
-                <div><label htmlFor="features" className={labelCls}>Has (optional)</label><input id="features" name="features" maxLength={500} defaultValue={editing?.features ?? ""} className={inputCls} placeholder="Projector, AC, sound system" /></div>
+                <div><label htmlFor="features" className={labelCls}>Has</label><input id="features" name="features" maxLength={500} defaultValue={editing?.features ?? ""} className={inputCls} placeholder="Projector, AC, sound system" /></div>
                 <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="bookable" defaultChecked={editing ? editing.bookable : true} /> Staff can book it</label>
                 <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="needs_approval" defaultChecked={editing?.needs_approval ?? false} /> Bookings need approval (halls)</label>
                 {editing && <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="active" value="off" defaultChecked={!editing.active} /> Closed (kept for history)</label>}
                 <div className="flex gap-2"><Submit className={`${btnPrimary} flex-1`} pending="Saving">{editing ? "Save" : "Add"}</Submit>{editing && <Link href={zoneId ? `?zone=${zoneId}` : "/facilities"} className={btnGhost}>Cancel</Link>}</div>
               </ActionForm>
             </Section>
-            <Section title="Exam rooms" desc="Rooms already set up for exam seating can be added in one step.">
+            <Section title="Exam rooms" desc="Add rooms set up for exam seating in one step.">
               <ActionForm action={importExamRooms} className="flex gap-2">
                 <select name="zone" aria-label="Zone" className={inputCls} defaultValue={headZones[0].id}>{headZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select>
                 <Submit className={btnGhost} pending="Adding">Add them</Submit>

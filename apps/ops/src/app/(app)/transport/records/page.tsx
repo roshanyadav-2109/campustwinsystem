@@ -75,7 +75,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
               </Section>
             )}
             {crewIds.length > 0 && (
-              <Section title="Add a crew paper" desc="Driving licence, badge or police verification of a driver or conductor on your routes.">
+              <Section title="Add a crew paper" desc="Licence, badge or police check of a driver or conductor.">
                 <ActionForm action={saveDocument} className="grid gap-3 sm:grid-cols-2" reset>
                   <div><label className={labelCls}>Crew member</label>
                     <select name="staff_id" className={inputCls}>{crewIds.map((id) => <option key={id} value={id}>{crewName(id)}</option>)}</select></div>
@@ -167,7 +167,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
           <div><label className={labelCls} htmlFor="from">From</label><input id="from" name="from" type="date" defaultValue={from} className={inputBase} /></div>
           <button className={btnGhost}>Show</button>
         </form>
-        <Section title="By bus" desc="Km per litre counts the litres filled after the first reading in the period." flush>
+        <Section title="By bus" desc="Km per litre counts litres filled after the first reading." flush>
           {s.length === 0 ? <Empty>No fuel fills in this period.</Empty> : (
             <Table head={[{ label: "Bus" }, { label: "Fills", right: true }, { label: "Litres", right: true }, { label: "Spent", right: true }, { label: "Km", right: true }, { label: "Km per litre", right: true }]}>
               {s.map((x) => (
@@ -228,7 +228,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
         ))}
       </nav>
       {body}
-      {!t.canWrite && <p className="mt-3 text-[12.5px] text-cx-muted">You can look at these records; your route group&apos;s staff change them. <Link href="/transport" className={linkCls}>Back</Link></p>}
+      {!t.canWrite && <p className="mt-3 text-[12.5px] text-cx-muted">View only. Your route group&apos;s staff make changes. <Link href="/transport" className={linkCls}>Back</Link></p>}
     </div>
   );
 }

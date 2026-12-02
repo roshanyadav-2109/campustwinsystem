@@ -41,7 +41,6 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
         <Kpi label="Visitors today" value={k.visitors_today ?? 0} sub={`${k.visitors_inside ?? 0} inside`} />
         {!s.ctx.school.higherEd && <Kpi label="Passes waiting" value={k.passes_waiting ?? 0} sub={`${k.passes_today ?? 0} for today`} />}
         <Kpi label="Open items" value={k.open_items ?? 0} sub={`${k.keys_out ?? 0} keys out`} />
-        <Kpi label="Gate today" value={k.moves_today ?? 0} sub={`${k.flagged_today ?? 0} flagged`} />
       </div>
       {s.canAct && (
         <div className="mb-4">

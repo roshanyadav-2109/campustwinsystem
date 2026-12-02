@@ -12,16 +12,16 @@ export const metadata = { title: "Tags and barcodes" };
 // the stock check then accept a scanned tag or barcode.
 export default async function LibraryTags({ searchParams }: { searchParams: Promise<{ u?: string }> }) {
   const s = await libScope(await searchParams);
-  if (!s.branch) return (<><PageHeader title="Tags and barcodes" /><Section><Empty>No library branch is assigned to you yet.</Empty></Section></>);
+  if (!s.branch) return (<><PageHeader title="Tags and barcodes" /><Section><Empty>No branch yet. Ask the office to add you under Units.</Empty></Section></>);
   const { data } = await withPeople(s.ldb, s.ldb.schema("ops").from("library_rfid_import").select("id, file_name, rows_total, rows_ok, rows_failed, errors, created_at, by_staff")
     .eq("branch_unit_id", s.branch.id).order("created_at", { ascending: false }).limit(30), [staffLink("by_staff", "by")]);
   const runs = (data ?? []) as any[];
   return (
     <>
-      <PageHeader title="Tags and barcodes" sub="Load the tag list from your RFID encoder or barcode printer. Each row links a tag or barcode to a copy of a title." />
+      <PageHeader title="Tags and barcodes" sub="Each row links a tag or barcode to one copy." />
       <UnitSwitch units={s.branches} current={s.branch.id} base="/library/rfid" label="Branch" />
       <SectionTabs items={LIB_TABS} at="/library/rfid" qs={s.qs} />
-      <Section title="Load a file" desc={`Titles must already be in ${s.branch.name}'s catalogue (by accession number). A tag or barcode can be on one copy only.`}>
+      <Section title="Load a file" desc="Titles must already be in the catalogue. One tag per copy.">
         {s.canAct ? <TagImport branch={s.branch.id} /> : <p className="text-[13.5px] text-cx-text-2">Only this branch&apos;s staff load tag files.</p>}
       </Section>
       <div className="mt-4">

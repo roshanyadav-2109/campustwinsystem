@@ -28,7 +28,7 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
 
   return (
     <div>
-      <PageHeader title={`${r.code} ${r.name}`} sub={`${stops.length} stops · about ${km} km straight-line · morning runs top to bottom, afternoon bottom to top`}>
+      <PageHeader title={`${r.code} ${r.name}`} sub={`${stops.length} stops · about ${km} km`}>
         <Link href="/transport/routes" className={btnGhost}>All routes</Link>
       </PageHeader>
 
@@ -50,7 +50,7 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
       )}
 
       <div className="mt-4">
-        <Section title="Stops" desc="Times are the timetable (morning pickup, afternoon drop). The radius is how close the bus must come to count as arrived." flush>
+        <Section title="Stops" desc="Times: morning pickup, afternoon drop. Radius: how close the bus must come to count as arrived." flush>
           {stops.length === 0 ? <Empty>No stops yet.</Empty> : (
             <ul className="divide-y divide-cx-line">
               {stops.map((s, i) => (
@@ -90,7 +90,7 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
 
       {write && (
         <div className="mt-4">
-          <Section title="Add a stop" desc="Added at the end; move it up into place. Paste &quot;lat, lng&quot; from a map into Latitude if you like.">
+          <Section title="Add a stop" desc="Added at the end. Move it into place after.">
             <ActionForm action={saveStop} className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(130px,1fr))]" reset>
               <input type="hidden" name="route_id" value={r.id} />
               <div><label className={labelCls} htmlFor="sn">Stop</label><input id="sn" name="name" required className={inputCls} /></div>
