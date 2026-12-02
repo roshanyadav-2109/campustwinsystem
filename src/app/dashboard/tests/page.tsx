@@ -34,7 +34,12 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const rows = (data ?? []) as unknown as { id: number; title: string; subject: string; opens_at: string; closes_at: string; minutes: number; attempts: number; used: number; open_attempt: number | null; best: number | null; total: number; to_mark: number; can_review: boolean; has_code: boolean; pass_marks: number | null; questions: number; kind: string; location_mode: string }[];
     if (take) { const r = rows.find((x) => x.id === take); return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Test" /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} /></div>; }
     const now = Date.now();
-    const { data: lastAtt } = rows.length ? await supabase.rpc("my_test_attempts" as never) : { data: [] };
+    const [{ data: lastAtt }, { data: retakeData }] = rows.length ? await Promise.all([supabase.rpc("my_test_attempts" as never),
+      // a retake the invigilator allowed (0634): start_test lets this student start once more, even after the test closed
+      exam(supabase).from("test_retake" as never).select("test_id, used_at, attempt_id").gt("until" as never, new Date().toISOString() as never)]) : [{ data: [] }, { data: [] }];
+    const retakeRows = (retakeData ?? []) as unknown as { test_id: number; used_at: string | null; attempt_id: number | null }[];
+    const retakes = new Set(retakeRows.filter((x) => !x.used_at).map((x) => x.test_id));
+    const retakeAttempts = new Set(retakeRows.map((x) => x.attempt_id).filter((x): x is number => x != null));
     const lastOf = new Map(((lastAtt ?? []) as unknown as { test_id: number; attempt_id: number }[]).map((x) => [x.test_id, x.attempt_id]));
     return (
       <div className="space-y-4">
@@ -42,12 +47,13 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
         <Card><CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">{testsError ? "Your tests could not be loaded just now. Refresh the page to try again." : "No tests yet."}</p> : (
           <table className="w-full text-[13px]"><tbody>{rows.map((t) => {
             const open = now >= new Date(t.opens_at).getTime() && now <= new Date(t.closes_at).getTime();
-            const canStart = open && (t.open_attempt || t.used < t.attempts);
+            const retake = retakes.has(t.id) && !t.open_attempt;
+            const canStart = (open && (t.open_attempt || t.used < t.attempts)) || retake || (!!t.open_attempt && retakeAttempts.has(t.open_attempt));
             return (
               <tr key={t.id} className="border-t border-hair first:border-t-0">
                 <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey</span>}<span className="block text-[12px] text-ink-500">{t.subject} · {t.questions} question{t.questions === 1 ? "" : "s"} · {t.minutes} min · {when(t.opens_at)} to {when(t.closes_at)}{t.has_code ? " · access code needed" : ""}{t.location_mode === "inside" ? " · must be taken inside the exam area (location needed)" : t.location_mode === "record" ? " · asks for your location" : ""}{rules[String(t.id)]?.proctor ? ` · proctored${rules[String(t.id)].fullscreen ? " in full screen" : ""} (no camera)` : ""}{rules[String(t.id)]?.ip_rules ? " · allowed network only" : ""}{rules[String(t.id)]?.late_minutes != null ? ` · entry closes ${rules[String(t.id)].late_minutes} min after opening` : ""}</span></td>
                 <td className="px-2 py-2 tabular">{t.best == null && t.used > 0 && !t.open_attempt && rules[String(t.id)]?.held ? <span className="text-ink-500">results not released yet</span> : t.best != null ? `${Number(t.best)} / ${Number(t.total)}${t.to_mark ? " (marking)" : t.pass_marks != null ? (Number(t.best) >= Number(t.pass_marks) ? " · passed" : " · not passed") : ""}` : ""}</td>
-                <td className="px-4 py-2 text-right">{canStart ? <Link href={`?take=${t.id}`} className="font-medium text-[#0F6CBD] hover:underline">{t.open_attempt ? "Continue" : "Start"}</Link>
+                <td className="px-4 py-2 text-right">{canStart ? <Link href={`?take=${t.id}`} className="font-medium text-[#0F6CBD] hover:underline">{t.open_attempt ? "Continue" : retake ? "Retake" : "Start"}</Link>
                   : now < new Date(t.opens_at).getTime() ? <span className="text-ink-500">opens {when(t.opens_at)}</span>
                   : lastOf.get(t.id) ? <Link href={`?review=${lastOf.get(t.id)}`} className="text-[#0F6CBD] hover:underline">{t.can_review ? "See answers" : "See score"}</Link> : <span className="text-ink-500">closed</span>}</td>
               </tr>); })}</tbody></table>)}
