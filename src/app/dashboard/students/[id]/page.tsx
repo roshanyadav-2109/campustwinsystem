@@ -14,9 +14,13 @@ import { untyped } from "@/lib/data/schedule";
 import { StudentPhoto } from "@/components/students/student-photo";
 import { AskTransfer } from "@/components/students/ask-transfer";
 import { SignInHelp } from "@/components/sign-in-help";
+import { StudentStatusPanel } from "@/components/students/student-status-panel";
 
 // One student, everything in one place: admission, address, family,
 // medical and, for the office and principal, identity and category.
+const LEFT_LABEL: Record<string, string> = {
+  transferred: "Left the institution", discontinued: "Discontinued", expelled: "Expelled", deceased: "Passed away", alumni: "Graduated / passed out",
+};
 const CATEGORY: Record<string, string> = { general: "General", sc: "SC", st: "ST", obc: "OBC", ews: "EWS" };
 
 function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
@@ -48,8 +52,12 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   const address = [p.address_line, p.city, p.state, p.pincode].filter(Boolean).join(", ");
   let certs: CertRow[] = [];
   let hasCard = false;
+  type Susp = { suspended_from: string | null; suspended_until: string | null; suspension_note: string | null };
+  let susp = null as Susp | null;
   if (admin) {
     const db = await untyped();
+    const { data: sd } = await db.from("student").select("suspended_from, suspended_until, suspension_note").eq("id", s.id).maybeSingle();
+    susp = (sd ?? null) as Susp | null;
     if (year) {
       const { count } = await db.from("id_card").select("id", { count: "exact", head: true }).eq("student_id", s.id).eq("academic_year_id", year.id).eq("status", "active");
       hasCard = (count ?? 0) > 0;
@@ -69,14 +77,21 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         description={[s.classLabel && `Class ${s.classLabel}`, s.rollNo && `Roll ${s.rollNo}`, `Admission no. ${s.admissionNo}`].filter(Boolean).join(" · ")}
         actions={canEdit ? <EditProfileButton studentId={s.id} profile={p} /> : undefined}
       />
-      {s.status !== "active" && (
+      {LEFT_LABEL[s.status] && (
         <p className="mb-4 rounded-sm border border-hair bg-panel px-3 py-2 text-[14px] text-ink-900">
-          Left the school{s.leftOn ? ` on ${fmtDay(s.leftOn)}` : ""}{s.exitRemark ? `: ${s.exitRemark}` : ""}.
+          {LEFT_LABEL[s.status]}{s.leftOn ? ` on ${fmtDay(s.leftOn)}` : ""}{s.exitRemark ? `: ${s.exitRemark}` : ""}.
         </p>
       )}
+      {s.status === "suspended" && <p className="mb-4 rounded-sm border border-hair bg-panel px-3 py-2 text-[14px] text-ink-900">Suspended{susp?.suspended_until ? ` until ${fmtDay(susp.suspended_until)}` : ""}.</p>}
+      {s.status === "completed_pending" && <p className="mb-4 rounded-sm border border-hair bg-panel px-3 py-2 text-[14px] text-ink-900">Studies over; backlogs or result pending.</p>}
       <div className="grid items-start gap-5 xl:grid-cols-2">
         {canEdit && <Card><CardHeader title="Photo" /><CardBody><StudentPhoto studentId={s.id} url={s.photoUrl} name={s.fullName} /></CardBody></Card>}
         {admin && session?.staffRole !== "management" && s.status === "active" && session?.school.higherEd && <AskTransfer studentId={s.id} />}
+        {admin && session?.staffRole !== "management" && (
+          <StudentStatusPanel studentId={s.id} status={s.status} suspendedFrom={susp?.suspended_from ?? null} suspendedUntil={susp?.suspended_until ?? null}
+            suspensionNote={susp?.suspension_note ?? null} higherEd={!!session?.school.higherEd} isHead={!!session?.isHead}
+            canAct={session?.staffRole === "office" || !!session?.isHead || !!session?.erpCoordinator} />
+        )}
         <Card>
           <CardHeader title="Admission and personal" />
           <CardBody className="pt-1">

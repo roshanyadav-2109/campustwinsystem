@@ -70,6 +70,19 @@ export async function updateClass(id: number, input: { name: string; stage: Stag
   return { ok: true };
 }
 
+// A final class that is not the highest level (a school that ends at class 10 in
+// a building that also has 11-12, say): its students pass out at Promotion (0620).
+export async function setExitClass(id: number, on: boolean): Promise<ActionResult> {
+  const denied = await officeOnly();
+  if (denied) return { ok: false, error: denied };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("class").update({ exit_class: !!on } as never).eq("id", id).select("id");
+  if (error) return { ok: false, error: "This could not be saved. Please try again." };
+  if (!data?.length) return { ok: false, error: "This class could not be found. Please reload the page." };
+  refresh();
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------------------
 // Sections
 // ---------------------------------------------------------------------------

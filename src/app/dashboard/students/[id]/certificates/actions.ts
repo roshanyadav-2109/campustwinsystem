@@ -11,7 +11,7 @@ import type { CertificateKind } from "@/core/certificates";
 
 type Fail = { ok: false; error: string };
 const fail = (error: string): Fail => ({ ok: false, error });
-const KINDS: CertificateKind[] = ["transfer", "bonafide", "character"];
+const KINDS: CertificateKind[] = ["transfer", "bonafide", "character", "migration", "provisional_degree"];
 const txt = (v: unknown, max = 200) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 async function office() {

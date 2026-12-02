@@ -11,6 +11,7 @@ const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const KIND: Record<string, string> = {
   transfer: "transfer", tc: "transfer", transfercertificate: "transfer", leaving: "transfer", lc: "transfer", schoolleavingcertificate: "transfer",
   bonafide: "bonafide", bc: "bonafide", bonafidecertificate: "bonafide", character: "character", cc: "character", charactercertificate: "character",
+  migration: "migration", mc: "migration", migrationcertificate: "migration", provisionaldegree: "provisional_degree", pdc: "provisional_degree", provisionaldegreecertificate: "provisional_degree",
 };
 function isoDate(v: string): string | null {
   const t = v.trim();
@@ -34,7 +35,7 @@ function read(table: string[][]): { rows: RegisterRow[]; problem?: string } {
     rows: t.slice(1).map((r, i) => {
       const row: RegisterRow = { line: i + 2, admissionNo: (r[a] ?? "").trim(), kind: k >= 0 ? (KIND[squash(r[k] ?? "")] ?? "") : "transfer", number: (r[n] ?? "").trim(), issuedOn: isoDate(r[d] ?? "") ?? "", errors: [] };
       if (!row.admissionNo) row.errors.push("admission no is empty");
-      if (!row.kind) row.errors.push("certificate type is not Transfer, Bonafide or Character");
+      if (!row.kind) row.errors.push("certificate type is not Transfer, Bonafide, Character, Migration or Provisional degree");
       if (!row.number) row.errors.push("number is empty");
       if (!row.issuedOn) row.errors.push("date of issue is not a date");
       return row;

@@ -9,7 +9,7 @@ import { PlusIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/database.types";
 import {
-  addClass, updateClass, addSection, renameSection, deleteSection, type ActionResult,
+  addClass, updateClass, setExitClass, addSection, renameSection, deleteSection, type ActionResult,
 } from "@/app/dashboard/settings/classes/actions";
 
 type Stage = Database["public"]["Enums"]["nep_stage"];
@@ -18,6 +18,7 @@ export type ClassRow = {
   name: string;
   level: number;
   stage: Stage;
+  exitClass?: boolean;
   sections: { id: number; name: string; pupils: number }[];
 };
 
@@ -123,7 +124,13 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
                         <h3 className="text-[15px] font-semibold text-ink-900">Class {c.name}</h3>
                         <span className="text-[13px] text-ink-500">Level <span className="tabular text-ink-900">{c.level}</span> · {STAGE_LABEL[c.stage]} stage</span>
                       </div>
-                      <Button size="sm" variant="subtle" onClick={() => choose({ kind: "edit-class", id: c.id })}>Rename</Button>
+                      <div className="flex items-center gap-2">
+                        <label className="flex items-center gap-1.5 text-[13px] text-ink-700" title="Students of a final class pass out (alumni) at Promotion. The highest class is always final.">
+                          <input type="checkbox" checked={!!c.exitClass} disabled={pending} onChange={(e) => run(() => setExitClass(c.id, e.target.checked), "Saved.")} />
+                          Final class
+                        </label>
+                        <Button size="sm" variant="subtle" onClick={() => choose({ kind: "edit-class", id: c.id })}>Rename</Button>
+                      </div>
                     </div>
                   )}
 

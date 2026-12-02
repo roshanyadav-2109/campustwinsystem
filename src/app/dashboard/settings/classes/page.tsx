@@ -30,7 +30,7 @@ async function ManageClassesPageBody() {
   const year = await getCurrentYear();
 
   const [classRes, sectionRes, subjectRes, csRes, pupils] = await Promise.all([
-    supabase.from("class").select("id, name, level, stage").order("level"),
+    supabase.from("class").select("id, name, level, stage, exit_class" as "id, name, level, stage").order("level"),
     supabase.from("section").select("id, class_id, name").order("name"),
     supabase.from("subject").select("id, name, code").order("name"),
     supabase.from("class_subject").select("class_id, subject_id"),
@@ -42,6 +42,7 @@ async function ManageClassesPageBody() {
     name: c.name,
     level: c.level,
     stage: c.stage,
+    exitClass: !!(c as unknown as { exit_class?: boolean }).exit_class,
     sections: (sectionRes.data ?? [])
       .filter((s) => s.class_id === c.id)
       .map((s) => ({ id: s.id, name: s.name, pupils: pupils.get(s.id) ?? 0 })),
