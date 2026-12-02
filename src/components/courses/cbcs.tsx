@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
@@ -17,8 +18,8 @@ function useAct() {
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
-  const run = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) => start(async () => {
-    const r = await fn(); setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error ?? "Failed." }); if (r.ok) router.refresh();
+  const run = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>, after?: () => void) => start(async () => {
+    const r = await fn(); setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error ?? "Failed." }); if (r.ok) { after?.(); router.refresh(); }
   });
   return { msg, setMsg, pending, run, start };
 }
@@ -26,6 +27,7 @@ const Note = ({ m }: { m: Msg }) => (m ? <span role={m.ok ? "status" : "alert"} 
 const dmy = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "");
 const TH = "px-3 py-2 font-medium";
 const TD = "px-3 py-1.5";
+const PLATFORMS = ["SWAYAM", "NPTEL", "MOOC", "Other"];
 
 // ---------- student ----------
 export type MyWait = { id: number; programme_course_id: number; code: string; name: string; place: number | null; waiting: number; status: string; note: string | null };
@@ -39,17 +41,14 @@ export function MyWaitlists({ waits }: { waits: MyWait[] }) {
   return (
     <Card>
       <CardHeader title="My waiting lists" action={<Note m={msg} />} />
-      <CardBody className="p-0">
-        <ul>{waits.map((w) => (
-          <li key={w.id} className="flex flex-wrap items-center gap-3 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
-            <span className="w-20 font-medium">{w.code}</span><span className="flex-1">{w.name}</span>
-            {w.status === "waiting" ? <>
-              <span className="tabular">Number {w.place} of {w.waiting} waiting</span>
-              <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => leaveWaitlist(w.id))}>Leave</Button></>
-              : <span className={w.status === "promoted" ? "text-up" : "text-ink-500"}>{label[w.status] ?? w.status}{w.note ? ` (${w.note})` : ""}</span>}
-          </li>))}</ul>
-        <p className="hidden px-4 py-2 text-[12px] text-ink-500 sm:block">When a seat frees up, the next student is registered and notified.</p>
-      </CardBody>
+      <ul>{waits.map((w) => (
+        <li key={w.id} className="flex flex-wrap items-center gap-3 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
+          <span className="w-20 font-medium">{w.code}</span><span className="flex-1">{w.name}</span>
+          {w.status === "waiting" ? <>
+            <span className="tabular text-ink-700">{w.place} of {w.waiting}</span>
+            <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => leaveWaitlist(w.id))}>Leave</Button></>
+            : <span className={w.status === "promoted" ? "text-up" : "text-ink-500"}>{label[w.status] ?? w.status}{w.note ? ` (${w.note})` : ""}</span>}
+        </li>))}</ul>
     </Card>
   );
 }
@@ -63,20 +62,21 @@ export function MyExternalCredits({ studentId, rows, summary }: { studentId: num
   const [open, setOpen] = useState(false);
   return (
     <Card>
-      <CardHeader title="Credits from SWAYAM, NPTEL and other online courses" action={<Note m={msg} />} />
+      <CardHeader title="Outside credits" action={<span className="flex items-center gap-3"><Note m={msg} />{!open && <Button size="sm" variant="subtle" onClick={() => setOpen(true)}>Add a course</Button>}</span>} />
       <CardBody className="space-y-3 text-[13px]">
-        {summary && <p className="text-ink-700">Credits earned here <b className="tabular">{Number(summary.earned)}</b> + approved outside credits <b className="tabular">{Number(summary.external)}</b> = total <b className="tabular">{Number(summary.total)}</b>.</p>}
-        {rows.length > 0 && <table className="w-full"><thead className="text-left text-ink-500"><tr><th className={TH}>Course</th><th className={TH}>Platform</th><th className={`${TH} text-right`}>Credits</th><th className={TH}>Completed</th><th className={TH}>Status</th><th /></tr></thead>
+        {summary && <p className="text-ink-700">Credits: <b className="tabular">{Number(summary.earned)}</b> here + <b className="tabular">{Number(summary.external)}</b> outside = <b className="tabular">{Number(summary.total)}</b></p>}
+        {rows.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[32rem]"><thead className="text-left text-ink-500"><tr><th className={TH}>Course</th><th className={TH}>Platform</th><th className={`${TH} text-right`}>Credits</th><th className={TH}>Completed</th><th className={TH}>Status</th><th /></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id} className="border-t border-hair"><td className={TD}>{r.course_name}{r.provider ? <span className="text-ink-500"> · {r.provider}</span> : null}</td><td className={TD}>{r.platform}</td>
               <td className={`${TD} text-right tabular`}>{Number(r.credits)}</td><td className={TD}>{dmy(r.completed_on)}</td>
-              <td className={`${TD} ${r.status === "approved" ? "text-up" : r.status === "rejected" ? "text-down" : ""}`}>{r.status === "pending" ? "Waiting for the office" : r.status === "approved" ? "Approved" : `Not approved${r.note ? `: ${r.note}` : ""}`}</td>
+              <td className={`${TD} ${r.status === "approved" ? "text-up" : r.status === "rejected" ? "text-down" : ""}`}>{r.status === "pending" ? "With the office" : r.status === "approved" ? "Approved" : `Not approved${r.note ? `: ${r.note}` : ""}`}</td>
               <td className={`${TD} text-right`}>
                 {r.has_file && <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const x = await creditCertificateLink(r.id); if (x.ok) window.open(x.url, "_blank", "noopener"); else setMsg({ ok: false, text: x.error }); })}>Certificate</Button>}
-                {r.status === "pending" && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => withdrawExternalCredit(r.id))}>Withdraw</Button>}</td></tr>))}</tbody></table>}
-        {!open ? <Button size="sm" variant="subtle" onClick={() => setOpen(true)}>Add a completed course</Button> : (
+                {r.status === "pending" && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => withdrawExternalCredit(r.id))}>Withdraw</Button>}</td></tr>))}</tbody></table></div>}
+        {!rows.length && !open && <p className="text-ink-500">SWAYAM, NPTEL or other online courses you have finished.</p>}
+        {open && (
           <div className="grid gap-2 sm:grid-cols-3">
-            <label>Platform<Select className="mt-1" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })}>{["SWAYAM", "NPTEL", "MOOC", "Other"].map((p) => <option key={p}>{p}</option>)}</Select></label>
+            <label>Platform<Select className="mt-1" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })}>{PLATFORMS.map((p) => <option key={p}>{p}</option>)}</Select></label>
             <label className="sm:col-span-2">Course name<Input className="mt-1" value={f.courseName} onChange={(e) => setF({ ...f, courseName: e.target.value })} /></label>
             <label>Offered by<Input className="mt-1" placeholder="For example IIT Madras" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} /></label>
             <label>Course code<Input className="mt-1" value={f.courseCode} onChange={(e) => setF({ ...f, courseCode: e.target.value })} /></label>
@@ -110,71 +110,93 @@ export type PcOption = { id: number; label: string };
 const KIND: Record<string, string> = { prerequisite: "Prerequisite", seat: "Over the seat limit", clash: "Timetable clash", window: "Outside the dates", credit: "Over the credit limit",
   waitlist_move: "Queue moved", waitlist_remove: "Removed from queue", waitlist_promote: "Registered from queue" };
 
-export function WaitlistDesk({ semesterId, rows, courses, log, provisional }: { semesterId: number; rows: BoardWait[]; courses: PcOption[]; log: OverrideRow[]; provisional: number }) {
-  const { msg, pending, run } = useAct();
-  const [o, setO] = useState({ adm: "", pc: courses[0]?.id ?? 0, reason: "", kinds: new Set<string>(["prerequisite"]) });
+// The courses for the override form, read only when the form is opened (it can be a long list).
+async function loadCourseOptions(): Promise<PcOption[]> {
+  const db = createClient();
+  const { data } = await db.schema("acad" as never).from("programme_course" as never).select("id, semester_no, elective_group, programme_id, course:course_id(code, name)").order("programme_id").limit(2000);
+  const pcs = (data ?? []) as unknown as { id: number; semester_no: number; elective_group: string | null; programme_id: number; course: { code: string; name: string } }[];
+  const ids = [...new Set(pcs.map((p) => p.programme_id))];
+  const code = new Map<number, string>();
+  for (let i = 0; i < ids.length; i += 300) {
+    const { data: pr } = await db.from("programme" as never).select("id, code").in("id", ids.slice(i, i + 300));
+    for (const p of (pr ?? []) as unknown as { id: number; code: string }[]) code.set(p.id, p.code);
+  }
+  return pcs.map((x) => ({ id: x.id, label: `${code.get(x.programme_id) ?? ""} sem ${x.semester_no}: ${x.course.code} ${x.course.name}${x.elective_group ? ` (${x.elective_group})` : ""}` }));
+}
+
+export function WaitlistDesk({ semesterId, rows, provisional }: { semesterId: number; rows: BoardWait[]; provisional: number }) {
+  const { msg, setMsg, pending, run, start } = useAct();
+  const [courses, setCourses] = useState<PcOption[] | null>(null);
+  const [o, setO] = useState({ adm: "", pc: 0, reason: "", kinds: new Set<string>(["prerequisite"]) });
+  const [log, setLog] = useState<OverrideRow[] | null>(null);
   const groups = [...new Set(rows.map((r) => r.programme_course_id))];
+  const openForm = () => start(async () => { const c = await loadCourseOptions(); setCourses(c); setO((x) => ({ ...x, pc: c[0]?.id ?? 0 })); });
+  const loadLog = () => {
+    if (log) return;
+    void (createClient().rpc("registration_override_log" as never, { p_semester: semesterId } as never) as unknown as Promise<{ data: OverrideRow[] | null; error: { message: string } | null }>)
+      .then(({ data, error }) => { if (error) setMsg({ ok: false, text: "Couldn't load the overrides. Refresh the page." }); setLog(data ?? []); });
+  };
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader title={`Waiting lists (${rows.length} waiting)`} action={<Note m={msg} />} />
-        <CardBody className="p-0">
-          {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody is waiting.</p> : groups.map((g) => {
-            const list = rows.filter((r) => r.programme_course_id === g); const h = list[0];
-            return (
-              <div key={g} className="border-b border-hair last:border-b-0">
-                <p className="bg-[#fafafa] px-4 py-1.5 text-[13px] font-medium">{h.code} {h.name} · {h.programme} · {h.used}{h.seat_limit != null ? ` / ${h.seat_limit}` : ""} seats{h.shared_limit != null ? ` (shared limit ${h.shared_limit})` : ""}</p>
-                <ul>{list.map((r) => <WaitRow key={r.id} r={r} />)}</ul>
-              </div>);
-          })}
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Register a student with an override" />
-        <CardBody className="flex flex-wrap items-end gap-2 text-[13px]">
+        <CardHeader title={`Waiting lists (${rows.length})`} action={<span className="flex items-center gap-2"><Note m={msg} />{!courses && <Button size="sm" variant="subtle" disabled={pending} onClick={openForm}>Register with an override</Button>}</span>} />
+        {courses && <div className="flex flex-wrap items-end gap-2 border-b border-hair bg-[#fafafa] px-4 py-3 text-[13px]">
           <label>Admission no.<Input className="mt-1 h-8 w-36" value={o.adm} onChange={(e) => setO({ ...o, adm: e.target.value })} /></label>
-          <label>Course<Select className="mt-1 h-8 w-72" value={o.pc} onChange={(e) => setO({ ...o, pc: Number(e.target.value) })}>{courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select></label>
-          <fieldset className="flex flex-wrap gap-3"><legend className="sr-only">Overrides</legend>{["prerequisite", "seat", "clash", "credit"].map((k) => (
+          <label className="min-w-0 max-w-full">Course<Select className="mt-1 h-8 w-72 max-w-full" value={o.pc} onChange={(e) => setO({ ...o, pc: Number(e.target.value) })}>{courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select></label>
+          <fieldset className="flex flex-wrap gap-3 pb-1.5"><legend className="sr-only">Rules to set aside</legend>{["prerequisite", "seat", "clash", "credit"].map((k) => (
             <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={o.kinds.has(k)} onChange={(e) => setO((p) => { const n = new Set(p.kinds); if (e.target.checked) n.add(k); else n.delete(k); return { ...p, kinds: n }; })} />{KIND[k]}</label>))}</fieldset>
-          <label className="flex-1">Reason<Input className="mt-1 h-8 min-w-56" value={o.reason} onChange={(e) => setO({ ...o, reason: e.target.value })} /></label>
-          <Button size="sm" disabled={pending || !o.adm.trim() || o.reason.trim().length < 3 || !o.pc} onClick={() => run(() => registerWithOverride(semesterId, o.adm, o.pc, o.reason, [...o.kinds]))}>Register</Button>
-          <p className="w-full text-[12px] text-ink-500">Only ticked rules are set aside. Each override is saved with your name and reason.</p>
-        </CardBody>
+          <label className="flex-1">Reason<Input className="mt-1 h-8 min-w-48" value={o.reason} onChange={(e) => setO({ ...o, reason: e.target.value })} /></label>
+          <Button size="sm" disabled={pending || !o.adm.trim() || o.reason.trim().length < 3 || !o.pc} onClick={() => run(() => registerWithOverride(semesterId, o.adm, o.pc, o.reason, [...o.kinds]), () => { setO({ ...o, adm: "", reason: "" }); setLog(null); })}>Register</Button>
+          <Button size="sm" variant="ghost" onClick={() => setCourses(null)}>Close</Button>
+        </div>}
+        {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody is waiting.</p> : groups.map((g) => {
+          const list = rows.filter((r) => r.programme_course_id === g); const h = list[0];
+          return (
+            <div key={g} className="border-b border-hair last:border-b-0">
+              <p className="flex flex-wrap justify-between gap-x-3 px-4 pb-1 pt-2.5 text-[13px]"><span className="font-medium text-ink-900">{h.code} {h.name} <span className="font-normal text-ink-500">· {h.programme}</span></span>
+                <span className="tabular text-ink-500">{h.used}{h.seat_limit != null ? ` / ${h.seat_limit}` : ""} seats{h.shared_limit != null ? `, shared ${h.shared_limit}` : ""}</span></p>
+              <ul>{list.map((r) => <WaitRow key={r.id} r={r} />)}</ul>
+            </div>);
+        })}
       </Card>
-      <Card>
-        <CardHeader title="Unpaid seats" />
+      {provisional > 0 && <Card>
         <CardBody className="flex flex-wrap items-center gap-3 text-[13px]">
-          <p className="text-ink-700">{provisional} registration{provisional === 1 ? "" : "s"} waiting for payment. Release the seats whose bill is past its due date with nothing paid; the bill is cancelled and the waiting list moves.</p>
+          <p className="flex-1 text-ink-700"><b className="tabular">{provisional}</b> seat{provisional === 1 ? "" : "s"} waiting for payment. Releasing cancels bills past due with nothing paid, and the waiting list moves.</p>
           <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => releaseUnpaid(semesterId))}>Release unpaid seats</Button>
         </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Overrides this semester" />
-        <CardBody className="p-0">
-          {log.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">None yet.</p> : (
-            <table className="w-full text-[13px]"><thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className={TH}>When</th><th className={TH}>Student</th><th className={TH}>Course</th><th className={TH}>What</th><th className={TH}>Reason</th><th className={TH}>By</th></tr></thead>
-              <tbody>{log.map((l) => (
-                <tr key={l.id} className="border-t border-hair"><td className={TD}>{dmy(l.created_at)}</td><td className={TD}>{l.student_name ?? ""} <span className="text-ink-500">{l.admission_no ?? ""}</span></td><td className={TD}>{l.course ?? ""}</td>
-                  <td className={TD}>{KIND[l.kind] ?? l.kind}{l.label ? <span className="text-ink-500"> · {l.label}</span> : null}</td><td className={TD}>{l.reason}</td><td className={TD}>{l.by_name ?? ""}</td></tr>))}</tbody></table>)}
-        </CardBody>
-      </Card>
+      </Card>}
+      <details className="rounded-md border border-hair bg-surface" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) loadLog(); }}>
+        <summary className="cursor-pointer px-4 py-2.5 text-[14px] font-semibold text-ink-900">Overrides this semester{log ? ` (${log.length})` : ""}</summary>
+        {!log ? <p className="px-4 pb-3 text-[13px] text-ink-500">Loading…</p> : log.length === 0 ? <p className="px-4 pb-3 text-[13px] text-ink-500">None yet.</p> : (
+          <div className="overflow-x-auto"><table className="w-full min-w-[40rem] text-[13px]"><thead className="text-left text-ink-500"><tr><th className={TH}>When</th><th className={TH}>Student</th><th className={TH}>Course</th><th className={TH}>What</th><th className={TH}>Reason</th><th className={TH}>By</th></tr></thead>
+            <tbody>{log.map((l) => (
+              <tr key={l.id} className="border-t border-hair"><td className={TD}>{dmy(l.created_at)}</td><td className={TD}>{l.student_name ?? ""} <span className="text-ink-500">{l.admission_no ?? ""}</span></td><td className={TD}>{l.course ?? ""}</td>
+                <td className={TD}>{KIND[l.kind] ?? l.kind}{l.label ? <span className="text-ink-500"> · {l.label}</span> : null}</td><td className={TD}>{l.reason}</td><td className={TD}>{l.by_name ?? ""}</td></tr>))}</tbody></table></div>)}
+      </details>
     </div>
   );
 }
 
 function WaitRow({ r }: { r: BoardWait }) {
   const { msg, pending, run } = useAct();
+  const [mode, setMode] = useState<null | "move" | "promote" | "remove">(null);
   const [reason, setReason] = useState("");
   const [place, setPlace] = useState(String(r.place));
+  const close = () => { setMode(null); setReason(""); };
   return (
     <li className="flex flex-wrap items-center gap-2 border-t border-hair px-4 py-1.5 text-[13px]">
-      <span className="w-6 tabular">{r.place}</span><span className="min-w-48 flex-1">{r.student_name} <span className="text-ink-500">{r.admission_no}</span></span>
-      <span className="text-ink-500">since {dmy(r.joined_at)}</span>
-      <Input className="h-8 w-14 text-[12px]" aria-label={`New place for ${r.student_name}`} inputMode="numeric" value={place} onChange={(e) => setPlace(e.target.value)} />
-      <Input className="h-8 w-56 text-[12px]" aria-label={`Reason for ${r.student_name}`} placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-      <Button size="sm" variant="ghost" disabled={pending || reason.trim().length < 3 || !(Number(place) >= 1)} onClick={() => run(() => moveWaitlist(r.id, Number(place), reason))}>Move</Button>
-      <Button size="sm" variant="ghost" disabled={pending || reason.trim().length < 3} onClick={() => run(() => promoteWaitlist(r.id, reason))}>Register now</Button>
-      <Button size="sm" variant="ghost" disabled={pending || reason.trim().length < 3} onClick={() => run(() => removeWaitlist(r.id, reason))}>Remove</Button>
+      <span className="w-6 tabular text-ink-500">{r.place}</span><span className="min-w-40 flex-1"><span className="text-ink-900">{r.student_name}</span> <span className="text-ink-500">{r.admission_no} · since {dmy(r.joined_at)}</span></span>
+      {mode ? <span className="inline-flex flex-wrap items-center gap-1">
+        {mode === "move" && <Input className="h-8 w-14 text-[12px]" aria-label={`New place for ${r.student_name}`} inputMode="numeric" value={place} onChange={(e) => setPlace(e.target.value)} />}
+        <Input autoFocus className="h-8 w-48 text-[12px]" aria-label={`Reason for ${r.student_name}`} placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <Button size="sm" disabled={pending || reason.trim().length < 3 || (mode === "move" && !(Number(place) >= 1))}
+          onClick={() => run(() => (mode === "move" ? moveWaitlist(r.id, Number(place), reason) : mode === "promote" ? promoteWaitlist(r.id, reason) : removeWaitlist(r.id, reason)), close)}>
+          {mode === "move" ? "Move" : mode === "promote" ? "Register" : "Remove"}</Button>
+        <Button size="sm" variant="ghost" onClick={close}>Cancel</Button></span>
+        : <span className="inline-flex gap-1">
+          <Button size="sm" variant="ghost" onClick={() => setMode("promote")}>Register now</Button>
+          <Button size="sm" variant="ghost" onClick={() => setMode("move")}>Move</Button>
+          <Button size="sm" variant="ghost" onClick={() => setMode("remove")}>Remove</Button></span>}
       <Note m={msg} />
     </li>
   );
@@ -193,69 +215,67 @@ export function CbcsRules({ semesterId, settings, window: win, history, fees, op
   const [s, setS] = useState({ clash: settings.clash_mode, pay: settings.pay_to_confirm, perCredit: settings.fee_per_credit == null ? "" : String(Number(settings.fee_per_credit)), payDays: String(settings.pay_days), oeOtherDept: settings.oe_other_dept });
   const [w, setW] = useState({ opens: win.opens ?? "", closes: win.closes ?? "", reason: "" });
   const [oe, setOe] = useState({ course: courses[0]?.id ?? 0, progs: new Set<number>(), sem: "1", group: "Open elective", seats: "" });
+  const [offering, setOffering] = useState(false);
   const edit = settings.can_edit;
   return (
-    <div className="space-y-4">
-      <Note m={msg} />
+    <>
+      {msg && <Note m={msg} />}
+      <Card>
+        <CardHeader title="Add and drop" action={win.regCloses ? <span className="text-[13px] text-ink-500">Registration closes {dmy(win.regCloses)}</span> : undefined} />
+        <CardBody className="space-y-2 text-[13px]">
+          <div className="flex flex-wrap items-end gap-2">
+            <label>Opens<Input className="mt-1 h-8" type="date" disabled={!edit} value={w.opens} onChange={(e) => setW({ ...w, opens: e.target.value })} /></label>
+            <label>Closes<Input className="mt-1 h-8" type="date" disabled={!edit} value={w.closes} onChange={(e) => setW({ ...w, closes: e.target.value })} /></label>
+            <label className="flex-1">Reason for the change<Input className="mt-1 h-8 min-w-48" disabled={!edit} value={w.reason} onChange={(e) => setW({ ...w, reason: e.target.value })} /></label>
+            {edit && <Button size="sm" disabled={pending} onClick={() => run(() => saveAddDrop(semesterId, w.opens, w.closes, w.reason))}>Save dates</Button>}
+          </div>
+          {history.length > 0 && <details><summary className="cursor-pointer text-[#0F6CBD]">Changes ({history.length})</summary>
+            <div className="overflow-x-auto"><table className="w-full min-w-[32rem]"><thead className="text-left text-ink-500"><tr><th className={TH}>When</th><th className={TH}>Date</th><th className={TH}>From</th><th className={TH}>To</th><th className={TH}>Reason</th><th className={TH}>By</th></tr></thead>
+              <tbody>{history.map((h, i) => <tr key={i} className="border-t border-hair"><td className={TD}>{dmy(h.changed_at)}</td><td className={TD}>{h.field}</td><td className={TD}>{dmy(h.old_value) || "none"}</td><td className={TD}>{dmy(h.new_value) || "none"}</td><td className={TD}>{h.reason ?? ""}</td><td className={TD}>{h.changed_by}</td></tr>)}</tbody></table></div></details>}
+        </CardBody>
+      </Card>
       <Card>
         <CardHeader title="Registration rules" />
         <CardBody className="grid gap-3 text-[13px] sm:grid-cols-2">
-          <label>Timetable clashes when a student picks a course<Select className="mt-1" disabled={!edit} value={s.clash} onChange={(e) => setS({ ...s, clash: e.target.value as typeof s.clash })}>
+          <label>Timetable clashes<Select className="mt-1" disabled={!edit} value={s.clash} onChange={(e) => setS({ ...s, clash: e.target.value as typeof s.clash })}>
             <option value="off">Not checked</option><option value="warn">Warn the student</option><option value="block">Block (the office may override)</option></Select></label>
-          <label className="flex items-center gap-2 pt-5"><input type="checkbox" disabled={!edit} checked={s.oeOtherDept} onChange={(e) => setS({ ...s, oeOtherDept: e.target.checked })} />Open electives only from another department</label>
+          <label className="flex items-center gap-2 sm:pt-5"><input type="checkbox" disabled={!edit} checked={s.oeOtherDept} onChange={(e) => setS({ ...s, oeOtherDept: e.target.checked })} />Open electives only from another department</label>
           <label className="flex items-center gap-2"><input type="checkbox" disabled={!edit} checked={s.pay} onChange={(e) => setS({ ...s, pay: e.target.checked })} />Pay to confirm: an elective stays provisional until its fee is paid</label>
           <div className="flex gap-2">
             <label>Fee per credit (Rs)<Input className="mt-1 w-28" disabled={!edit} inputMode="decimal" value={s.perCredit} onChange={(e) => setS({ ...s, perCredit: e.target.value })} /></label>
             <label>Days to pay<Input className="mt-1 w-20" disabled={!edit} inputMode="numeric" value={s.payDays} onChange={(e) => setS({ ...s, payDays: e.target.value })} /></label>
           </div>
-          <p className="text-[12px] text-ink-500 sm:col-span-2">Seat limits are optional (set per course in Settings, Programmes). No limit means no waiting list. The bill goes to Fees; core and repeat courses are not billed here.</p>
           {edit && <div><Button size="sm" disabled={pending} onClick={() => run(() => saveCbcsRules(s))}>Save rules</Button></div>}
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Add and drop" />
-        <CardBody className="space-y-2 text-[13px]">
-          <p className="text-ink-700">{win.regCloses ? `Registration closes ${dmy(win.regCloses)}. ` : ""}Students can&apos;t change courses between registration closing and add and drop opening. After add and drop closes, only the office can.</p>
-          <div className="flex flex-wrap items-end gap-2">
-            <label>Opens<Input className="mt-1 h-8" type="date" disabled={!edit} value={w.opens} onChange={(e) => setW({ ...w, opens: e.target.value })} /></label>
-            <label>Closes<Input className="mt-1 h-8" type="date" disabled={!edit} value={w.closes} onChange={(e) => setW({ ...w, closes: e.target.value })} /></label>
-            <label className="flex-1">Reason for the change<Input className="mt-1 h-8 min-w-56" disabled={!edit} value={w.reason} onChange={(e) => setW({ ...w, reason: e.target.value })} /></label>
-            {edit && <Button size="sm" disabled={pending} onClick={() => run(() => saveAddDrop(semesterId, w.opens, w.closes, w.reason))}>Save dates</Button>}
-          </div>
-          {history.length > 0 && <table className="w-full"><thead className="text-left text-ink-500"><tr><th className={TH}>When</th><th className={TH}>Date</th><th className={TH}>From</th><th className={TH}>To</th><th className={TH}>Reason</th><th className={TH}>By</th></tr></thead>
-            <tbody>{history.map((h, i) => <tr key={i} className="border-t border-hair"><td className={TD}>{dmy(h.changed_at)}</td><td className={TD}>{h.field}</td><td className={TD}>{dmy(h.old_value) || "none"}</td><td className={TD}>{dmy(h.new_value) || "none"}</td><td className={TD}>{h.reason ?? ""}</td><td className={TD}>{h.changed_by}</td></tr>)}</tbody></table>}
         </CardBody>
       </Card>
       {s.pay && fees.length > 0 && <Card>
         <CardHeader title="Fee per elective" />
-        <CardBody className="p-0"><ul>{fees.map((f) => <FeeLine key={f.id} f={f} perCredit={Number(s.perCredit) || null} edit={edit} />)}</ul></CardBody>
+        <ul>{fees.map((f) => <FeeLine key={f.id} f={f} perCredit={Number(s.perCredit) || null} edit={edit} />)}</ul>
       </Card>}
       <Card>
-        <CardHeader title="Open and cross-department electives" />
-        <CardBody className="space-y-2 text-[13px]">
-          <p className="text-ink-700">Offer a course as an elective in other programmes. Seats per programme (empty = unlimited).</p>
-          {edit && <div className="flex flex-wrap items-end gap-2">
-            <label>Course<Select className="mt-1 h-8 w-64" value={oe.course} onChange={(e) => setOe({ ...oe, course: Number(e.target.value) })}>{courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select></label>
+        <CardHeader title="Open electives" action={edit && !offering ? <Button size="sm" variant="subtle" onClick={() => setOffering(true)}>Offer a course</Button> : undefined} />
+        <CardBody className="space-y-2 p-0 text-[13px]">
+          {edit && offering && <div className="flex flex-wrap items-end gap-2 border-b border-hair px-4 py-3">
+            <label>Course<Select className="mt-1 h-8 w-64 max-w-full" value={oe.course} onChange={(e) => setOe({ ...oe, course: Number(e.target.value) })}>{courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select></label>
             <label>Semester<Input className="mt-1 h-8 w-16" inputMode="numeric" value={oe.sem} onChange={(e) => setOe({ ...oe, sem: e.target.value })} /></label>
             <label>Choice group<Input className="mt-1 h-8 w-40" value={oe.group} onChange={(e) => setOe({ ...oe, group: e.target.value })} /></label>
-            <label>Seats each<Input className="mt-1 h-8 w-20" inputMode="numeric" value={oe.seats} onChange={(e) => setOe({ ...oe, seats: e.target.value })} /></label>
-            <fieldset className="flex w-full flex-wrap gap-3"><legend className="mb-1 text-ink-500">Programmes</legend>{programmes.map((p) => (
+            <label>Seats each<Input className="mt-1 h-8 w-24" inputMode="numeric" placeholder="No limit" value={oe.seats} onChange={(e) => setOe({ ...oe, seats: e.target.value })} /></label>
+            <fieldset className="flex w-full flex-wrap gap-3"><legend className="mb-1 text-ink-500">Offer in</legend>{programmes.map((p) => (
               <label key={p.id} className="flex items-center gap-1"><input type="checkbox" checked={oe.progs.has(p.id)} onChange={(e) => setOe((x) => { const n = new Set(x.progs); if (e.target.checked) n.add(p.id); else n.delete(p.id); return { ...x, progs: n }; })} />{p.label}</label>))}</fieldset>
             <Button size="sm" disabled={pending || !oe.course || oe.progs.size === 0 || !(Number(oe.sem) >= 1)} onClick={() => run(() => offerOpenElective(oe.course, [...oe.progs], Number(oe.sem), oe.group, oe.seats))}>Offer</Button>
+            <Button size="sm" variant="ghost" onClick={() => setOffering(false)}>Close</Button>
           </div>}
-          {open.length > 0 && <table className="w-full"><thead className="text-left text-ink-500"><tr><th className={TH}>Course</th><th className={TH}>Department</th><th className={TH}>Programme</th><th className={TH}>Sem</th><th className={TH}>Group</th><th className={`${TH} text-right`}>Seats</th><th className={`${TH} text-right`}>Waiting</th></tr></thead>
+          {open.length > 0 ? <div className="overflow-x-auto"><table className="w-full min-w-[40rem]"><thead className="text-left text-ink-500"><tr><th className={TH}>Course</th><th className={TH}>Department</th><th className={TH}>Programme</th><th className={TH}>Sem</th><th className={TH}>Group</th><th className={`${TH} text-right`}>Seats</th><th className={`${TH} text-right`}>Waiting</th></tr></thead>
             <tbody>{open.map((r) => <tr key={r.programme_course_id} className="border-t border-hair"><td className={TD}>{r.code} {r.name}</td><td className={TD}>{r.department ?? ""}</td><td className={TD}>{r.programme}</td><td className={TD}>{r.semester_no}</td><td className={TD}>{r.elective_group}</td>
-              <td className={`${TD} text-right tabular`}>{r.used}{r.seat_limit != null ? ` / ${r.seat_limit}` : ""}</td><td className={`${TD} text-right tabular`}>{r.waiting || ""}</td></tr>)}</tbody></table>}
+              <td className={`${TD} text-right tabular`}>{r.used}{r.seat_limit != null ? ` / ${r.seat_limit}` : ""}</td><td className={`${TD} text-right tabular`}>{r.waiting || ""}</td></tr>)}</tbody></table></div>
+            : <p className="px-4 py-3 text-ink-500">None offered.</p>}
         </CardBody>
       </Card>
       {prereqs.length > 0 && <Card>
         <CardHeader title="Prerequisite minimum grades" />
-        <CardBody className="p-0">
-          <p className="px-4 pt-3 text-[13px] text-ink-700">Add prerequisites in Settings, Programmes. Set a minimum grade point for a passed one (empty = any pass). To register a student who misses one, use Waiting lists, Register with an override.</p>
-          <ul className="mt-2">{prereqs.map((p) => <PrereqLine key={`${p.course_id}-${p.needs_course_id}`} p={p} edit={edit} />)}</ul>
-        </CardBody>
+        <ul>{prereqs.map((p) => <PrereqLine key={`${p.course_id}-${p.needs_course_id}`} p={p} edit={edit} />)}</ul>
       </Card>}
-    </div>
+    </>
   );
 }
 function FeeLine({ f, perCredit, edit }: { f: FeeRow; perCredit: number | null; edit: boolean }) {
@@ -264,7 +284,7 @@ function FeeLine({ f, perCredit, edit }: { f: FeeRow; perCredit: number | null; 
   return (
     <li className="flex flex-wrap items-center gap-2 border-t border-hair px-4 py-1.5 text-[13px] first:border-t-0">
       <span className="flex-1">{f.label}</span>
-      <span className="text-ink-500">{perCredit != null ? `By credits: Rs ${perCredit * Number(f.credits)}` : "No fee per credit set"}</span>
+      <span className="text-ink-500">{perCredit != null ? `By credits: Rs ${perCredit * Number(f.credits)}` : "No fee per credit"}</span>
       <Input className="h-8 w-24 text-[12px]" aria-label={`Fee for ${f.label}`} placeholder="Own fee" disabled={!edit} inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} />
       {edit && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => saveCourseFee(f.id, v))}>Save</Button>}
       <Note m={msg} />
@@ -275,7 +295,7 @@ function PrereqLine({ p, edit }: { p: PrereqRow; edit: boolean }) {
   const { msg, pending, run } = useAct();
   const [v, setV] = useState(p.min_point == null ? "" : String(Number(p.min_point)));
   return (
-    <li className="flex flex-wrap items-center gap-2 border-t border-hair px-4 py-1.5 text-[13px]">
+    <li className="flex flex-wrap items-center gap-2 border-t border-hair px-4 py-1.5 text-[13px] first:border-t-0">
       <span className="flex-1">{p.course} needs {p.needs} {p.kind === "taken" ? "(taken earlier or alongside)" : "(passed)"}</span>
       {p.kind === "passed" && <><Input className="h-8 w-20 text-[12px]" aria-label={`Minimum grade point for ${p.needs}`} placeholder="Any pass" disabled={!edit} inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} />
         {edit && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => savePrereqGrade(p.course_id, p.needs_course_id, v))}>Save</Button>}</>}
@@ -291,39 +311,52 @@ const ABC_HEADERS = ["APAAR_ID", "ADMISSION_NO", "UNIVERSITY_REG_NO", "STUDENT_N
 
 export function ExternalCreditDesk({ rows }: { rows: DeskExternal[] }) {
   const { msg, setMsg, pending, run, start } = useAct();
+  const router = useRouter();
   const [dates, setDates] = useState(() => { const t = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); return { from: `${t.slice(0, 4)}-01-01`, to: t }; });
   const [abc, setAbc] = useState<AbcRow[] | null>(null);
   const blank = { adm: "", platform: "SWAYAM", courseName: "", provider: "", courseCode: "", credits: "", grade: "", completedOn: "" };
   const [f, setF] = useState(blank);
+  const [recording, setRecording] = useState(false);
+  const [sel, setSel] = useState<Set<number>>(new Set());
+  const [errs, setErrs] = useState<Record<number, string>>({});
+  // Approve the ticked ones straight through the database (it checks the right again for each), then refresh once.
+  const approveSelected = () => start(async () => {
+    const db = createClient(); const failed: Record<number, string> = {}; let done = 0;
+    for (const id of sel) {
+      const { error } = await db.rpc("decide_external_credit" as never, { p_id: id, p_approve: true, p_note: null } as never);
+      if (error) failed[id] = error.code === "P0001" ? error.message : "Couldn't approve. Try again."; else done++;
+    }
+    setErrs(failed); setSel(new Set(Object.keys(failed).map(Number)));
+    setMsg({ ok: !Object.keys(failed).length, text: `${done} approved${Object.keys(failed).length ? `; ${Object.keys(failed).length} not (reason on each)` : ""}.` });
+    router.refresh();
+  });
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader title="Record a course for a student" />
-        <CardBody className="flex flex-wrap items-end gap-2 text-[13px]">
+        <CardHeader title={`Waiting for approval (${rows.length})`} action={<span className="flex items-center gap-2"><Note m={msg} />
+          {sel.size > 0 && <Button size="sm" disabled={pending} onClick={approveSelected}>Approve {sel.size}</Button>}
+          {!recording && <Button size="sm" variant="subtle" onClick={() => setRecording(true)}>Record a course</Button>}</span>} />
+        {recording && <div className="flex flex-wrap items-end gap-2 border-b border-hair px-4 py-3 text-[13px]">
           <label>Admission no.<Input className="mt-1 h-8 w-32" value={f.adm} onChange={(e) => setF({ ...f, adm: e.target.value })} /></label>
-          <label>Platform<Select className="mt-1 h-8" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })}>{["SWAYAM", "NPTEL", "MOOC", "Other"].map((p) => <option key={p}>{p}</option>)}</Select></label>
+          <label>Platform<Select className="mt-1 h-8" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })}>{PLATFORMS.map((p) => <option key={p}>{p}</option>)}</Select></label>
           <label>Course name<Input className="mt-1 h-8 w-56" value={f.courseName} onChange={(e) => setF({ ...f, courseName: e.target.value })} /></label>
           <label>Offered by<Input className="mt-1 h-8 w-36" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} /></label>
           <label>Code<Input className="mt-1 h-8 w-28" value={f.courseCode} onChange={(e) => setF({ ...f, courseCode: e.target.value })} /></label>
           <label>Credits<Input className="mt-1 h-8 w-16" inputMode="decimal" value={f.credits} onChange={(e) => setF({ ...f, credits: e.target.value })} /></label>
           <label>Grade<Input className="mt-1 h-8 w-16" value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value })} /></label>
           <label>Completed on<Input className="mt-1 h-8" type="date" value={f.completedOn} onChange={(e) => setF({ ...f, completedOn: e.target.value })} /></label>
-          <Button size="sm" disabled={pending || !f.adm.trim() || !f.courseName.trim() || !f.credits || !f.completedOn} onClick={() => { run(() => recordExternalCreditFor(f.adm, { ...f, fileKey: null })); }}>Record</Button>
-          <Button size="sm" variant="ghost" onClick={() => setF(blank)}>Clear</Button>
-          <p className="hidden w-full text-[12px] text-ink-500 sm:block">For a certificate you have seen. Students add their own on My courses.</p>
-        </CardBody>
+          <Button size="sm" disabled={pending || !f.adm.trim() || !f.courseName.trim() || !f.credits || !f.completedOn} onClick={() => run(() => recordExternalCreditFor(f.adm, { ...f, fileKey: null }), () => setF(blank))}>Record</Button>
+          <Button size="sm" variant="ghost" onClick={() => { setF(blank); setRecording(false); }}>Close</Button>
+        </div>}
+        {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nothing waiting.</p> : <ul>
+          {rows.length > 1 && <li className="flex items-center gap-2 border-b border-hair px-4 py-1.5 text-[12px] text-ink-500">
+            <input type="checkbox" aria-label="Select all outside credits" checked={rows.every((r) => sel.has(r.id))} onChange={(e) => setSel(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} />Select</li>}
+          {rows.map((r) => <ExternalLine key={r.id} r={r} on={sel.has(r.id)} error={errs[r.id]} flip={() => setSel((s) => { const n = new Set(s); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} />)}</ul>}
       </Card>
       <Card>
-        <CardHeader title={`Outside credits waiting (${rows.length})`} action={<Note m={msg} />} />
-        <CardBody className="p-0">
-          {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nothing waiting.</p> : <ul>{rows.map((r) => <ExternalLine key={r.id} r={r} />)}</ul>}
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Credit list for the Academic Bank of Credits" />
+        <CardHeader title="Academic Bank of Credits list" />
         <CardBody className="space-y-2 text-[13px]">
-          <p className="text-ink-700">One line per course, by APAAR ID. Add missing APAAR IDs on the student&apos;s details.</p>
-          <p className="rounded-sm bg-[#FFF4CE] px-3 py-2 text-[#7A4A00]">This is a general layout. We could not confirm the exact columns of the ABC / NAD upload template from a public source, so check the headings against the current template on the NAD portal before you upload.</p>
+          <p className="text-[#7A4A00]">Check the columns against the current NAD template before you upload.</p>
           <div className="flex flex-wrap items-end gap-2">
             <label>From<Input className="mt-1 h-8" type="date" value={dates.from} onChange={(e) => setDates({ ...dates, from: e.target.value })} /></label>
             <label>To<Input className="mt-1 h-8" type="date" value={dates.to} onChange={(e) => setDates({ ...dates, to: e.target.value })} /></label>
@@ -337,16 +370,24 @@ export function ExternalCreditDesk({ rows }: { rows: DeskExternal[] }) {
     </div>
   );
 }
-function ExternalLine({ r }: { r: DeskExternal }) {
+function ExternalLine({ r, on, error, flip }: { r: DeskExternal; on: boolean; error?: string; flip: () => void }) {
   const { msg, setMsg, pending, run, start } = useAct();
   const [note, setNote] = useState("");
+  const [rejecting, setRejecting] = useState(false);
   return (
     <li className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
-      <span className="min-w-64 flex-1"><b>{r.student_name}</b> <span className="text-ink-500">{r.admission_no}</span>: {r.course_name} ({r.platform}{r.provider ? `, ${r.provider}` : ""}{r.course_code ? `, ${r.course_code}` : ""}) · <span className="tabular">{Number(r.credits)}</span> credits{r.grade ? `, grade ${r.grade}` : ""}, completed {dmy(r.completed_on)}</span>
+      <input type="checkbox" aria-label={`Select ${r.student_name}, ${r.course_name}`} checked={on} onChange={flip} />
+      <span className="min-w-56 flex-1"><span className="font-medium text-ink-900">{r.student_name}</span> <span className="text-ink-500">{r.admission_no}</span> · {r.course_name}
+        <span className="block text-[12px] text-ink-500">{r.platform}{r.provider ? `, ${r.provider}` : ""}{r.course_code ? `, ${r.course_code}` : ""} · <span className="tabular">{Number(r.credits)}</span> cr{r.grade ? `, grade ${r.grade}` : ""} · {dmy(r.completed_on)}</span>
+        {error && <span role="alert" className="block text-[12px] font-medium text-down">{error}</span>}</span>
       {r.has_file && <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const x = await creditCertificateLink(r.id); if (x.ok) window.open(x.url, "_blank", "noopener"); else setMsg({ ok: false, text: x.error }); })}>Certificate</Button>}
-      <Input className="h-8 w-48 text-[12px]" aria-label={`Note for ${r.student_name}`} placeholder="Reason if not approved" value={note} onChange={(e) => setNote(e.target.value)} />
-      <Button size="sm" disabled={pending} onClick={() => run(() => decideExternalCredit(r.id, true, note))}>Approve</Button>
-      <Button size="sm" variant="ghost" disabled={pending || note.trim().length < 3} onClick={() => run(() => decideExternalCredit(r.id, false, note))}>Not approve</Button>
+      {rejecting ? <span className="inline-flex items-center gap-1">
+        <Input autoFocus className="h-8 w-48 text-[12px]" aria-label={`Reason for ${r.student_name}`} placeholder="Reason" value={note} onChange={(e) => setNote(e.target.value)} />
+        <Button size="sm" disabled={pending || note.trim().length < 3} onClick={() => run(() => decideExternalCredit(r.id, false, note))}>Not approve</Button>
+        <Button size="sm" variant="ghost" onClick={() => setRejecting(false)}>Cancel</Button></span>
+        : <span className="inline-flex gap-1">
+          <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => decideExternalCredit(r.id, true, note))}>Approve</Button>
+          <Button size="sm" variant="ghost" disabled={pending} onClick={() => setRejecting(true)}>Not approve</Button></span>}
       <Note m={msg} />
     </li>
   );

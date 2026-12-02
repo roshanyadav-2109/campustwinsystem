@@ -56,30 +56,28 @@ export function RepeatAndWithdraw({ semesterId, studentId, data }: { semesterId:
   if (!canWithdraw && !repeats.length && !withdrawn.length && !options.length) return null;
   return (
     <Card>
-      <CardHeader title="Withdraw or take a course again" action={<Msg m={msg} />} />
+      <CardHeader title="Withdraw or retake" action={<Msg m={msg} />} />
       <CardBody className="space-y-3 text-[13px]">
         {canWithdraw && (
           <div className="space-y-1">
-            <p className="text-ink-700">You can withdraw from a course until {dmy(data.withdraw_until)}. It shows W on the grade card: no credit, not in your SGPA or CGPA. You retake it later.
-              {data.withdraw_core ? "" : " Core courses are withdrawn through the office."}</p>
+            <p className="text-ink-700">Withdraw by {dmy(data.withdraw_until)}. The course shows W: no credit.{data.withdraw_core ? "" : " Core courses: through the office."}</p>
             <table className="w-full"><tbody>{active.map((r) => (
               <tr key={r.pc} className="border-t border-hair">
-                <td className="py-1 pr-3"><b>{r.code}</b> {r.name}{r.repeat ? " (taken again)" : ""}</td><td className="py-1 pr-3 tabular">{Number(r.credits)} credits</td>
-                <td className="py-1 text-right">{!r.core || r.repeat || data.withdraw_core ? <WithdrawButton semesterId={semesterId} studentId={studentId} pc={r.pc} label={r.code} /> : <span className="text-ink-500">Through the office</span>}</td>
+                <td className="py-1 pr-3"><b>{r.code}</b> {r.name}{r.repeat ? " (retake)" : ""}</td><td className="py-1 pr-3 text-right tabular text-ink-500">{Number(r.credits)} cr</td>
+                <td className="py-1 text-right">{!r.core || r.repeat || data.withdraw_core ? <WithdrawButton semesterId={semesterId} studentId={studentId} pc={r.pc} label={r.code} /> : <span className="text-ink-500">Office</span>}</td>
               </tr>))}</tbody></table>
           </div>
         )}
         {withdrawn.length > 0 && <div>{withdrawn.map((r) => <p key={r.pc} className="text-ink-700"><b>{r.code}</b> {r.name}: withdrawn (W){r.reason ? `: ${r.reason}` : ""}</p>)}</div>}
         {repeats.filter((r) => r.status !== "withdrawn").map((r) => (
           <div key={r.pc} className="flex flex-wrap items-center gap-2">
-            <span><b>{r.code}</b> {r.name}: taken again (semester {r.semester_no} course){r.section ? `, with section ${r.section}` : ""}{r.status === "approved" ? ", approved" : ""}</span>
+            <span><b>{r.code}</b> {r.name}: retake (semester {r.semester_no}){r.section ? `, with ${r.section}` : ""}{r.status === "approved" ? ", approved" : ""}</span>
             {r.status === "registered" && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => cancelRepeat(semesterId, studentId, r.pc))}>Cancel</Button>}
           </div>
         ))}
         {options.length > 0 && (
           <div className="space-y-1">
-            <p className="text-ink-700">Courses not yet passed. Retake one with a junior section; the new result replaces the old one in your CGPA.
-              {data.repeat_fee ? ` Fee Rs ${Number(data.repeat_fee)} a course.` : ""}{data.max_attempts ? ` At most ${data.max_attempts} attempts a course.` : ""}</p>
+            <p className="text-ink-700">Not yet passed.{data.repeat_fee ? ` Fee Rs ${Number(data.repeat_fee)} a course.` : ""}{data.max_attempts ? ` At most ${data.max_attempts} attempts.` : ""}</p>
             <table className="w-full"><tbody>{options.map((o) => (
               <tr key={o.pc} className="border-t border-hair">
                 <td className="py-1 pr-3"><b>{o.code}</b> {o.name}</td>
@@ -87,7 +85,7 @@ export function RepeatAndWithdraw({ semesterId, studentId, data }: { semesterId:
                 <td className="py-1 text-right">
                   {o.in_supp ? <span className="text-ink-500">In a supplementary exam</span>
                     : !o.this_half ? <span className="text-ink-500">Taught in {data.kind === "odd" ? "even" : "odd"} semesters</span>
-                    : <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => repeatCourse(semesterId, studentId, o.pc))}>Take again</Button>}
+                    : <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => repeatCourse(semesterId, studentId, o.pc))}>Retake</Button>}
                 </td>
               </tr>))}</tbody></table>
           </div>
@@ -97,8 +95,8 @@ export function RepeatAndWithdraw({ semesterId, studentId, data }: { semesterId:
   );
 }
 
-// The exam department's (or office's) rules, and the semester's list of withdrawals and courses taken again.
-export function CourseChangeDesk({ rules, rows, canSet = true }: { rules: ChangeRules; rows: ChangeRow[]; canSet?: boolean }) {
+// Setup (examinations department or office): the rules for withdrawing and retaking.
+export function ChangeRulesCard({ rules }: { rules: ChangeRules }) {
   const [redo, setRedo] = useState(rules.redo);
   const [core, setCore] = useState(rules.withdraw_core);
   const [fee, setFee] = useState(rules.repeat_fee == null ? "" : String(Number(rules.repeat_fee)));
@@ -107,15 +105,14 @@ export function CourseChangeDesk({ rules, rows, canSet = true }: { rules: Change
   const { msg, pending, run } = useAct();
   return (
     <Card>
-      <CardHeader title="Withdrawing and taking courses again" action={<Msg m={msg} />} />
+      <CardHeader title="Withdraw and retake" action={<Msg m={msg} />} />
       <CardBody className="space-y-3 text-[13px]">
-        {canSet && <>
         <label className="flex items-center gap-2"><input type="checkbox" checked={redo} onChange={(e) => setRedo(e.target.checked)} />
-          Students may retake a failed or withdrawn course with a junior section (otherwise only in supplementary exams)</label>
+          Students may retake a failed or withdrawn course with a junior section</label>
         {redo && (
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="text-[12px] text-ink-700">Fee per course taken again, Rs (optional)<Input className="mt-0.5 h-9 w-28 text-[13px]" value={fee} onChange={(e) => setFee(e.target.value)} /></label>
-            <label className="text-[12px] text-ink-700">Most attempts a course (optional)<Input className="mt-0.5 h-9 w-20 text-[13px]" value={attempts} onChange={(e) => setAttempts(e.target.value)} /></label>
+          <div className="flex flex-wrap items-end gap-2 pl-6">
+            <label className="text-[12px] text-ink-700">Fee per retake (Rs)<Input className="mt-0.5 h-9 w-28 text-[13px]" placeholder="None" value={fee} onChange={(e) => setFee(e.target.value)} /></label>
+            <label className="text-[12px] text-ink-700">Most attempts<Input className="mt-0.5 h-9 w-20 text-[13px]" placeholder="Any" value={attempts} onChange={(e) => setAttempts(e.target.value)} /></label>
           </div>
         )}
         <div className="flex flex-wrap items-end gap-2">
@@ -123,22 +120,28 @@ export function CourseChangeDesk({ rules, rows, canSet = true }: { rules: Change
             min={rules.add_drop_until ?? rules.starts_on ?? undefined} max={rules.ends_on ?? undefined} onChange={(e) => setUntil(e.target.value)} /></label>
           {rules.add_drop_until && <span className="pb-2 text-[12px] text-ink-500">Add and drop ends {dmy(rules.add_drop_until)}</span>}
         </div>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={core} onChange={(e) => setCore(e.target.checked)} />Students may withdraw from core courses themselves (otherwise via the office)</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={core} onChange={(e) => setCore(e.target.checked)} />Students may withdraw from core courses themselves</label>
         <Button size="sm" disabled={pending} onClick={() => run(() => saveChangeRules(redo, core, fee, attempts, rules.semester_id, until))}>Save</Button>
-        </>}
-        {rows.length > 0 && (
-          <table className="w-full">
-            <thead><tr className="text-left text-[12px] text-ink-500"><th className="py-1 pr-3 font-medium">Student</th><th className="py-1 pr-3 font-medium">Course</th><th className="py-1 pr-3 font-medium">Change</th><th className="py-1 font-medium">Details</th></tr></thead>
-            <tbody>{rows.map((r, i) => (
-              <tr key={i} className="border-t border-hair">
-                <td className="py-1 pr-3">{r.student_name} <span className="text-ink-500">{r.admission_no}{r.section_label ? `, ${r.section_label}` : ""}</span></td>
-                <td className="py-1 pr-3"><b>{r.course_code}</b> {r.course_name}</td>
-                <td className="py-1 pr-3">{r.kind === "withdrawn" ? "Withdrawn (W)" : `Taken again${r.status === "approved" ? ", approved" : ""}`}</td>
-                <td className="py-1 text-ink-700">{r.kind === "withdrawn" ? r.reason ?? "" : r.attend_section ? `With ${r.attend_section}` : ""}</td>
-              </tr>))}</tbody>
-          </table>
-        )}
       </CardBody>
     </Card>
+  );
+}
+
+// Reports: this semester's withdrawals and retakes.
+export function ChangeList({ rows }: { rows: ChangeRow[] }) {
+  if (!rows.length) return <p className="px-4 py-3 text-[13px] text-ink-500">No withdrawals or retakes this semester.</p>;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[36rem] text-[13px]">
+        <thead><tr className="text-left text-[12px] text-ink-500"><th className="px-4 py-2 font-medium">Student</th><th className="px-2 py-2 font-medium">Course</th><th className="px-2 py-2 font-medium">Change</th><th className="px-2 py-2 font-medium">Details</th></tr></thead>
+        <tbody>{rows.map((r, i) => (
+          <tr key={i} className="border-t border-hair">
+            <td className="px-4 py-1.5">{r.student_name} <span className="text-ink-500">{r.admission_no}{r.section_label ? `, ${r.section_label}` : ""}</span></td>
+            <td className="px-2 py-1.5"><b>{r.course_code}</b> {r.course_name}</td>
+            <td className="px-2 py-1.5">{r.kind === "withdrawn" ? "Withdrawn (W)" : `Retake${r.status === "approved" ? ", approved" : ""}`}</td>
+            <td className="px-2 py-1.5 text-ink-700">{r.kind === "withdrawn" ? r.reason ?? "" : r.attend_section ? `With ${r.attend_section}` : ""}</td>
+          </tr>))}</tbody>
+      </table>
+    </div>
   );
 }
