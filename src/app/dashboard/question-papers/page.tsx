@@ -38,14 +38,14 @@ export default async function QuestionPapersPage({ searchParams }: { searchParam
   const my = (mine ?? []) as unknown as MyPaper[];
   return (
     <div className="space-y-4">
-      <PageHeader title="Question papers" description="Name a setter and a moderator for each paper. The setter uploads the paper privately; the moderator approves it. The exam cell opens it only shortly before the paper starts." />
+      <PageHeader title="Question papers" description="Name a setter and a moderator per paper. The setter uploads; the moderator approves. The exam cell opens it just before the paper." />
       {my.length > 0 && <MyQuestionPapers rows={my} />}
       {runs && <>
         <div className="flex flex-wrap gap-1.5">{sessions.map((s) => (
           <Link key={s.id} href={`?session=${s.id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === sessionId ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{s.name}</Link>))}</div>
         {sessionId ? <SessionQuestionPapers rows={rows} staff={staff} /> : <p className="text-[13px] text-ink-500">No exams this year yet.</p>}
       </>}
-      {!runs && my.length === 0 && <p className="text-[13px] text-ink-500">You have no question papers to set or moderate.</p>}
+      {!runs && my.length === 0 && <p className="text-[13px] text-ink-500">No papers to set or moderate.</p>}
     </div>
   );
 }

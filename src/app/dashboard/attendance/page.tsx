@@ -49,7 +49,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       children = await getMyChildren();
       { const asked = num(sp.child) ?? await chosenChildCookie(); studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null; }
     }
-    if (!studentId || !year) return <EmptyState title={t("common.noData")} hint={higherWords("If a child is missing or nothing shows, ask the class teacher or the school office. See Who to contact.", session.school.edition)} />;
+    if (!studentId || !year) return <EmptyState title={t("common.noData")} hint={higherWords("Child missing? Ask the class teacher or the school office.", session.school.edition)} />;
     const since = daysAgoIST(15);
     const supabase = await createClient();
     const [att, { data: absData }, { data: corrData }] = await Promise.all([
@@ -110,7 +110,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   // section for per-student detail.
   if (session.seesAll) {
     const year = await getCurrentYear();
-    if (!year) return (<div><PageHeader title={t("attendance.title")} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. See Who to contact." /></div>);
+    if (!year) return (<div><PageHeader title={t("attendance.title")} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="The office starts the new year on the Promotion page." /></div>);
 
     const period: "day" | "month" = str(sp.period) === "month" ? "month" : "day";
     const date = str(sp.date) ?? (await getLatestAttendanceDateAll(year.id)) ?? new Date().toISOString().slice(0, 10);

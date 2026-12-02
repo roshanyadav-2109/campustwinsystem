@@ -90,7 +90,7 @@ export function MarksGrid({ cols, roster, initial }: { cols: Col[]; roster: Row[
 
   return (
     <Card>
-      <CardHeader eyebrow="All exams" title="Type across and down" action={<span className="text-[12px] text-ink-500">Enter goes down, Tab goes across. Paste a block from Excel. AB absent, EX exempt.</span>} />
+      <CardHeader eyebrow="All exams" title="Type across and down" action={<span className="text-[12px] text-ink-500">Enter down, Tab across. AB absent, EX exempt.</span>} />
       <CardBody className="pt-2">
         <UnsavedGuard dirty={changed.length > 0 && !pending} what="marks" />
         <div className="overflow-x-auto">

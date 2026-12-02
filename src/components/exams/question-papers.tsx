@@ -96,7 +96,7 @@ export function SessionQuestionPapers({ rows, staff }: { rows: SessionPaper[]; s
                 {r.can_manage && <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => setLog({ qp: r.qp_id!, rows: await paperLog(r.qp_id!) }))}>Who opened it</Button>}</span>}</td>
             </tr>); })}</tbody></table>
         {log && <div className="border-t border-hair px-4 py-2 text-[12px]">{log.rows.length ? log.rows.map((x, i) => <p key={i}>{new Date(x.at).toLocaleString("en-IN")} · {x.who}{x.campus ? ` · ${x.campus}` : ""}</p>) : <p className="text-ink-500">Not opened yet.</p>}</div>}
-        <p className="px-4 pb-3 pt-1 text-[12px] text-ink-500">The exam cell can open an approved paper only from the set minutes before it starts until it ends; each opening is recorded.</p>
+        <p className="px-4 pb-3 pt-1 text-[12px] text-ink-500">The exam cell can open an approved paper only shortly before it starts. Each opening is recorded.</p>
       </CardBody>
     </Card>
   );

@@ -212,7 +212,7 @@ export function HomeworkForm({
               <span className="mt-1.5 flex flex-wrap gap-1.5">
                 {others.map((o) => <Button key={o.id} size="sm" variant="subtle" onClick={() => sameFor(o.id)}>{o.label}</Button>)}
               </span>
-              <span className="mt-1 block text-[12px] text-ink-500">The title and instructions stay filled in; check them, then press Set homework.{canAttach ? " Files are not copied; attach them again if needed." : ""}</span>
+              <span className="mt-1 hidden text-[12px] text-ink-500 sm:block">Text is kept. Check it, then press Set homework.{canAttach ? " Attach files again." : ""}</span>
             </>}
           </div>
         )}

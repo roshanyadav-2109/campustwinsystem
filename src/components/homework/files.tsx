@@ -175,7 +175,7 @@ function Preview({ file, onClose }: { file: ShownFile; onClose: () => void }) {
   else if (file.kind === "word" || file.kind === "excel" || file.kind === "powerpoint") body = <OfficePreview id={file.id} kind={file.kind} name={file.name} />;
   else body = (
     <div className="mx-auto mt-16 max-w-sm text-center text-[14px] text-ink-700">
-      <p>This file can&apos;t be previewed here. Download it to open it.</p>
+      <p>No preview. Download it to open.</p>
       <a href={`${src}?download=1`} className="mt-3 inline-block font-medium text-[#0F6CBD] hover:underline">Download {file.name}</a>
     </div>
   );

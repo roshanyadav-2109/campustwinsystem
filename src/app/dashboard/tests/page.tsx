@@ -44,14 +44,14 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     return (
       <div className="space-y-4">
         <PageHeader title="Tests" description={`Tests and quizzes from your ${session.school.higherEd ? "faculty" : "teachers"}. The time starts when you open a test; answers are saved as you choose them.`} />
-        <Card><CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">{testsError ? "Your tests could not be loaded just now. Refresh the page to try again." : "No tests yet."}</p> : (
+        <Card><CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">{testsError ? "Couldn't load your tests. Refresh the page." : "No tests yet."}</p> : (
           <table className="w-full text-[13px]"><tbody>{rows.map((t) => {
             const open = now >= new Date(t.opens_at).getTime() && now <= new Date(t.closes_at).getTime();
             const retake = retakes.has(t.id) && !t.open_attempt;
             const canStart = (open && (t.open_attempt || t.used < t.attempts)) || retake || (!!t.open_attempt && retakeAttempts.has(t.open_attempt));
             return (
               <tr key={t.id} className="border-t border-hair first:border-t-0">
-                <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey</span>}<span className="block text-[12px] text-ink-500">{t.subject} · {t.questions} question{t.questions === 1 ? "" : "s"} · {t.minutes} min · {when(t.opens_at)} to {when(t.closes_at)}{t.has_code ? " · access code needed" : ""}{t.location_mode === "inside" ? " · must be taken inside the exam area (location needed)" : t.location_mode === "record" ? " · asks for your location" : ""}{rules[String(t.id)]?.proctor ? ` · proctored${rules[String(t.id)].fullscreen ? " in full screen" : ""} (no camera)` : ""}{rules[String(t.id)]?.ip_rules ? " · allowed network only" : ""}{rules[String(t.id)]?.late_minutes != null ? ` · entry closes ${rules[String(t.id)].late_minutes} min after opening` : ""}</span></td>
+                <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey</span>}<span className="block text-[12px] text-ink-500">{t.subject} · {t.questions} question{t.questions === 1 ? "" : "s"} · {t.minutes} min · {when(t.opens_at)} to {when(t.closes_at)}{t.has_code ? " · access code needed" : ""}{t.location_mode === "inside" ? " · inside the exam area only" : t.location_mode === "record" ? " · asks for your location" : ""}{rules[String(t.id)]?.proctor ? ` · proctored${rules[String(t.id)].fullscreen ? " in full screen" : ""} (no camera)` : ""}{rules[String(t.id)]?.ip_rules ? " · allowed network only" : ""}{rules[String(t.id)]?.late_minutes != null ? ` · entry closes ${rules[String(t.id)].late_minutes} min after opening` : ""}</span></td>
                 <td className="px-2 py-2 tabular">{t.best == null && t.used > 0 && !t.open_attempt && rules[String(t.id)]?.held ? <span className="text-ink-500">results not released yet</span> : t.best != null ? `${Number(t.best)} / ${Number(t.total)}${t.to_mark ? " (marking)" : t.pass_marks != null ? (Number(t.best) >= Number(t.pass_marks) ? " · passed" : " · not passed") : ""}` : ""}</td>
                 <td className="px-4 py-2 text-right">{canStart ? <Link href={`?take=${t.id}`} className="font-medium text-[#0F6CBD] hover:underline">{t.open_attempt ? "Continue" : retake ? "Retake" : "Start"}</Link>
                   : now < new Date(t.opens_at).getTime() ? <span className="text-ink-500">opens {when(t.opens_at)}</span>
@@ -82,7 +82,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   if (send || uni) {
     const id = send || uni;
     const t = tests.find((x) => x.id === id);
-    if (!t || !uniIds.has(id)) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">Only the university sends this test to campuses.</p></div>);
+    if (!t || !uniIds.has(id)) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">Only the university can send this test to campuses.</p></div>);
     const [{ data: cs }, { data: sm }] = await Promise.all([supabase.rpc("test_campuses" as never, { p_test: id } as never), supabase.rpc("university_test_summary" as never, { p_test: id } as never)]);
     return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} · ${when(t.opens_at)} to ${when(t.closes_at)}`} />{back}
       <div className="flex gap-1.5">{[["send", "Send to campuses"], ["uni", "All campuses"]].map(([k, l]) => (
@@ -99,20 +99,20 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   }
   if (invigilate) {
     const t = tests.find((x) => x.id === invigilate);
-    if (!t || !(runsCampus || t.my_role === "setter")) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">The examinations department or the test&apos;s teacher picks invigilators.</p></div>);
+    if (!t || !(runsCampus || t.my_role === "setter")) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">Only the examinations department or the test&apos;s teacher can pick invigilators.</p></div>);
     const [{ data: ids }, { data: st }] = await Promise.all([supabase.rpc("test_invigilator_ids" as never, { p_test: t.id } as never), supabase.from("staff").select("id, full_name").order("full_name").limit(1000)]);
     return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} · ${t.sections} · ${when(t.opens_at)} to ${when(t.closes_at)}`} />{back}
       <InvigilatorPicker testId={t.id} initial={((ids ?? []) as unknown as number[]).map(Number)} staff={((st ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} /></div>);
   }
   if (one(sp.bank)) {
     const subs = [...new Map(pairs.map((p) => [p.subject_id, p.subject])).entries()].map(([id, name]) => ({ id, name }));
-    return (<div className="space-y-3"><PageHeader title="Question bank" description="Each subject's questions, kept by its teachers and reused in tests. Pick them in a test with From the question bank; put a test's pools to pick N per student." />{back}
+    return (<div className="space-y-3"><PageHeader title="Question bank" description="Each subject's questions, reused across tests." />{back}
       <BankManager subjects={subs} /></div>);
   }
   const watch = Number(one(sp.monitor)) || 0;
   if (watch) {
     const t = tests.find((x) => x.id === watch);
-    if (!t) return (<div className="space-y-3"><PageHeader title="Test" /><p className="text-[13px] text-ink-700">This test is not one you can watch.</p></div>);
+    if (!t) return (<div className="space-y-3"><PageHeader title="Test" /><p className="text-[13px] text-ink-700">You can&apos;t watch this test.</p></div>);
     const live = t.my_role !== "exams";
     const proctored = !!flags[String(t.id)]?.proctor || !!flags[String(t.id)]?.exam;
     const view = one(sp.view) === "students" || !proctored ? "students" : "proctor";
@@ -166,12 +166,12 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   }
   return (
     <div className="space-y-4">
-      <PageHeader title="Tests" description="Online tests and quizzes for your sections, built like a form: choices, checkboxes, dropdowns, short answers, numbers and paragraphs, with a timer, sections and pictures. Answers are marked at once; you mark the paragraphs." />
+      <PageHeader title="Tests" description="Online tests and quizzes for your sections. Choice answers are marked at once; you mark the paragraphs." />
       {pairs.length > 0 && <div className="flex gap-2"><Link href="?new=1" className="inline-block rounded-sm bg-ink-900 px-3 py-1.5 text-[13px] font-medium text-white">New test or quiz</Link>
         <Link href="?new=survey" className="inline-block rounded-sm border border-hair bg-white px-3 py-1.5 text-[13px] font-medium text-ink-900">New survey</Link>
         <Link href="?bank=1" className="inline-block rounded-sm border border-hair bg-white px-3 py-1.5 text-[13px] font-medium text-ink-900">Question bank</Link></div>}
       {isExamsDept(session) && <p className="text-[13px]"><Link href="/dashboard/exam-cell/online" className="text-[#0F6CBD] hover:underline">Online exams from the exam timetable</Link></p>}
-      {isExamsDept(session) && <p className="text-[13px] text-ink-700">As the examinations department you see every test here, with each student&apos;s time, page leaves, location and device under Summary.</p>}
+      {isExamsDept(session) && <p className="text-[13px] text-ink-700">You see every test here. Each student&apos;s time, page leaves, location and device are under Summary.</p>}
       <Card><CardHeader title="Your tests" /><CardBody className="p-0">{tests.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No tests yet.</p> : (
         <table className="w-full text-[13px]"><tbody>{tests.map((t) => (
           <tr key={t.id} className="border-t border-hair first:border-t-0">

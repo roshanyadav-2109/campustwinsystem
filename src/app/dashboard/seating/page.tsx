@@ -40,7 +40,7 @@ export default async function SeatingPage({ searchParams }: { searchParams: SP }
   const { count: seated } = sessionId ? await exam(supabase).from("exam_seat" as never).select("id", { count: "exact", head: true }).eq("session_id", sessionId) : { count: 0 };
   return (
     <div className="space-y-4">
-      <PageHeader title="Seating and invigilation" description="Exam rooms, who sits where for each paper, and who invigilates. Plans are made per exam; re-plan after adding papers or candidates." />
+      <PageHeader title="Seating and invigilation" description="Rooms, seats and invigilators per exam. Re-plan after adding papers or candidates." />
       <div className="flex flex-wrap gap-1.5">{sessions.map((s) => (
         <Link key={s.id} href={`?session=${s.id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === sessionId ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{s.name}</Link>))}</div>
       <SeatingDesk rooms={(rooms ?? []) as unknown as RoomRow[]} sessionId={sessionId} sessionName={sessions.find((s) => s.id === sessionId)?.name ?? ""} seated={seated ?? 0} school={session.school.name}

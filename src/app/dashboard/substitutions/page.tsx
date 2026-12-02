@@ -17,7 +17,7 @@ export default async function SubstitutionsPage({ searchParams }: { searchParams
   const { data } = await supabase.rpc("substitution_needs" as never, { p_date: date } as never);
   return (
     <div className="space-y-4">
-      <PageHeader title="Substitutions" description="Lessons of teachers who are absent or on leave (from staff attendance and approved leave), with free teachers suggested: those who teach the subject or the class first, then the least busy." />
+      <PageHeader title="Substitutions" description="Lessons of teachers who are away, with free teachers suggested." />
       <SubstitutionBoard key={date} date={date} needs={(data ?? []) as unknown as Need[]} />
     </div>
   );

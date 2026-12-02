@@ -43,7 +43,7 @@ export function NewSupplementary({ semesters }: { semesters: { id: number; label
       <CardBody className="flex flex-wrap items-end gap-2">
         <Select className="h-9 text-[13px]" aria-label="Kind of exam" value={kind} onChange={(e) => setKind(e.target.value as "supplementary" | "improvement")}><option value="supplementary">Supplementary (backlogs)</option><option value="improvement">Improvement (passed courses)</option></Select>
         <Select className="h-9 text-[13px]" aria-label="For semester" value={sem} onChange={(e) => setSem(Number(e.target.value))}>
-          {kind === "supplementary" && <option value={0}>Every semester (the courses listed in the exam)</option>}
+          {kind === "supplementary" && <option value={0}>Every semester</option>}
           {semesters.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>
         <Input className="h-9 w-64 text-[13px]" aria-label="Exam name" placeholder="Name, for example Supplementary May 2027" value={name} onChange={(e) => setName(e.target.value)} />
         <label className="text-[12px] text-ink-700">Fee per course, Rs (optional)<Input className="mt-0.5 h-9 w-28 text-[13px]" value={fee} onChange={(e) => setFee(e.target.value)} /></label>
@@ -80,7 +80,7 @@ export function SupplementaryDesk({ sessionId, name, kind = "supplementary", sem
       <CardBody className="p-0">
         {kind === "supplementary" && regulars.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[12px]">
-            <span className="text-ink-700">Backlog papers with a regular exam (same date and time):</span>
+            <span className="text-ink-700">Backlog papers on the same date and time as a regular exam:</span>
             <Select className="h-8 text-[12px]" aria-label="Regular exam to copy papers from" value={from} onChange={(e) => setFrom(Number(e.target.value))}>
               {regulars.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select>
             <Button size="sm" variant="subtle" disabled={pending || !from} onClick={() => run(() => copyBacklogPapers(sessionId, from))}>Copy papers for courses with backlogs</Button>
@@ -88,9 +88,9 @@ export function SupplementaryDesk({ sessionId, name, kind = "supplementary", sem
         )}
         <p className="px-4 py-2 text-[12px] text-ink-500">
           {openBacklogs} open backlog{openBacklogs === 1 ? "" : "s"} {semester ? "in this semester" : `in the ${papers} course${papers === 1 ? "" : "s"} listed in this exam`}; {rows.length} registered{fee ? `, fee Rs ${n(fee)} per course (an invoice per student)` : ""}.
-          {!canPublish && " Results are published by the Controller of Examinations."}
+          {!canPublish && " The Controller of Examinations publishes results."}
         </p>
-        {rows.length === 0 ? <p className="px-4 pb-3 text-[13px] text-ink-500">Nobody registered yet. Register all backlogs to start.</p> : (
+        {rows.length === 0 ? <p className="px-4 pb-3 text-[13px] text-ink-500">Nobody registered. Register all backlogs to start.</p> : (
           <table className="w-full text-[13px]">
             <thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Course</th><th className="px-4 py-2 font-medium">Student</th><th className="px-4 py-2 font-medium">Attempt</th>
               <th className="px-4 py-2 text-right font-medium">Internal (kept)</th><th className="px-4 py-2 font-medium">End-semester marks</th><th className="px-4 py-2 font-medium">Result</th></tr></thead>
@@ -134,7 +134,7 @@ export function MyBacklogs({ studentId, backlogs, attempts, open, applied, stand
     <Card>
       <CardHeader title={backlogs.length ? `Backlogs (${backlogs.length})` : "Supplementary results"} action={<Msg m={msg} />} />
       <CardBody className="space-y-2 text-[13px]">
-        {standing && <p className="text-ink-700">Now: CGPA <b>{n(standing.cgpa)}</b>, {n(standing.credits_earned)} credits earned, {standing.backlogs} backlog{standing.backlogs === 1 ? "" : "s"}. Published grade cards stay as they were issued.</p>}
+        {standing && <p className="text-ink-700">Now: CGPA <b>{n(standing.cgpa)}</b>, {n(standing.credits_earned)} credits earned, {standing.backlogs} backlog{standing.backlogs === 1 ? "" : "s"}. Issued grade cards don&apos;t change.</p>}
         {backlogs.map((b) => {
           const mine = applied.find((a) => a.course_id === b.course_id && a.status === "registered");
           const sess = open.find((o) => o.kind !== "improvement" && (o.for_semester_id === b.semester_id || (o.all_semesters && (o.course_ids ?? []).includes(b.course_id))));

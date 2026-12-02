@@ -31,7 +31,7 @@ export default async function PortfolioPrintPage({ searchParams }: { searchParam
         <div>
           <h1 className="text-[22px] font-semibold text-ink-900">{st.full_name}</h1>
           <p className="text-[13.5px] text-ink-500">{session.school.name}{session.school.place ? `, ${session.school.place}` : ""}. Admission no {st.admission_no}.</p>
-          <p className="text-[12px] text-muted">Portfolio printed on {day(today)}. Items marked verified were checked by the institution.</p>
+          <p className="text-[12px] text-muted">Portfolio printed on {day(today)}. Verified items were checked by the institution.</p>
         </div>
         <PrintButton />
       </div>

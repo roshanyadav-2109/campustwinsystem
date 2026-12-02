@@ -20,7 +20,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
   const denied = await guardTab(BASE_PATH);
   if (denied) return denied;
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
-  if (!session || !year) return <EmptyState art="error" title={higherWords("No school year is open yet", session?.school.edition)} hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. See Who to contact." />;
+  if (!session || !year) return <EmptyState art="error" title={higherWords("No school year is open yet", session?.school.edition)} hint="The office starts the new year on the Promotion page." />;
   const supabase = await createClient();
 
   // ---------- parents and students: published cards ----------
@@ -32,9 +32,9 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
     const cards = ((data ?? []) as unknown as { id: number; student_id: number; term: number; snapshot: Record<string, unknown>; verify_token: string; published_at: string }[]);
     return (
       <div className="space-y-4">
-        <PageHeader title="Report cards" description={higherWords("Report cards the school has published. Download and keep a copy.", session.school.edition)} />
+        <PageHeader title="Report cards" description="Download a copy." />
         {cards.length === 0
-          ? <EmptyState art="no-marks" title="No report cards yet" hint={higherWords("When the school publishes a report card, it appears here and you get a notification.", session.school.edition)} />
+          ? <EmptyState art="no-marks" title="No report cards yet" hint={higherWords("Report cards show here once the school publishes them. You'll be notified.", session.school.edition)} />
           : <FamilyCards cards={cards.map((c) => ({ id: c.id, studentId: c.student_id, snapshot: c.snapshot, token: c.verify_token, publishedAt: c.published_at.slice(0, 10).split("-").reverse().join("/") }))} />}
       </div>
     );
@@ -46,7 +46,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
     ? scope.sections.map((s) => ({ id: s.id, label: `${s.class_name}-${s.name}`, level: s.class_level }))
     : scope.sectionMeta.filter((m) => m.isClassTeacher).map((m) => ({ id: m.id, label: m.label, level: m.classLevel }));
   sections.sort((a, b) => a.level - b.level || a.label.localeCompare(b.label));
-  if (!sections.length) return (<div><PageHeader title="Report cards" /><EmptyState art="no-sections" title="No sections to show" hint="Report cards are prepared by class teachers and the office." /></div>);
+  if (!sections.length) return (<div><PageHeader title="Report cards" /><EmptyState art="no-sections" title="No sections to show" hint="Class teachers and the office prepare report cards." /></div>);
   const sectionId = Number(one(sp.section)) || sections[0].id;
   const section = sections.find((s) => s.id === sectionId) ?? sections[0];
 
@@ -65,7 +65,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
         <PageHeader title="Report cards" />
         {picker}
         <EmptyState art="coming-soon" title={`No report card scheme for ${section.label} yet`}
-          hint={session.staffRole === "office" ? "Choose one in Settings, Report cards." : "Ask the office to choose a report card scheme for this class."}>
+          hint={session.staffRole === "office" ? "Choose one in Settings, Report cards." : "Ask the office to choose a scheme for this class."}>
           {session.staffRole === "office" && <Link className="text-[14px] font-medium text-[#0F6CBD] hover:underline" href="/dashboard/settings/report-cards">Open Settings, Report cards</Link>}
         </EmptyState>
       </div>

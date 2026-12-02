@@ -96,7 +96,7 @@ export function Returns({ stats, semesters, sections, canImport, collegeCode }: 
             <input type="file" accept=".csv,text/csv" aria-label="University results file" disabled={pending} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; start(async () => {
               const rows = parseCsv(await file.text()); const head = (rows.shift() ?? []).map((h) => h.trim().toLowerCase().replace(/[^a-z]+/g, "_").replace(/^_|_$/g, ""));
               const at = (k: string) => head.indexOf(k);
-              if ((at("admission_no") < 0 && at("register_no") < 0) || at("course_code") < 0 || at("grade") < 0) { setMsg({ ok: false, text: "The first row must name register_no or admission_no, course_code and grade." }); return; }
+              if ((at("admission_no") < 0 && at("register_no") < 0) || at("course_code") < 0 || at("grade") < 0) { setMsg({ ok: false, text: "The first row needs the headings register_no or admission_no, course_code and grade." }); return; }
               const yes = (v: string | undefined) => v == null || v.trim() === "" ? null : /^(y|yes|p|pass|passed|true|1)$/i.test(v.trim());
               const data: ImportRow[] = rows.map((r) => ({ admission_no: at("admission_no") >= 0 ? r[at("admission_no")]?.trim() || null : null, register_no: at("register_no") >= 0 ? r[at("register_no")]?.trim() || null : null, course_code: r[at("course_code")]?.trim() ?? "", grade: r[at("grade")]?.trim() ?? "",
                 point: at("point") >= 0 && r[at("point")]?.trim() ? Number(r[at("point")]) : null, passed: at("passed") >= 0 ? yes(r[at("passed")]) : null }));
@@ -108,7 +108,7 @@ export function Returns({ stats, semesters, sections, canImport, collegeCode }: 
             <input type="file" accept=".csv,text/csv" aria-label="Register numbers file" disabled={pending} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; start(async () => {
               const rows = parseCsv(await file.text()); const head = (rows.shift() ?? []).map((h) => h.trim().toLowerCase().replace(/[^a-z]+/g, "_").replace(/^_|_$/g, ""));
               const a = head.indexOf("admission_no"), g = head.indexOf("register_no");
-              if (a < 0 || g < 0) { setMsg({ ok: false, text: "The first row must name admission_no and register_no." }); return; }
+              if (a < 0 || g < 0) { setMsg({ ok: false, text: "The first row needs the headings admission_no and register_no." }); return; }
               show(await setRegisterNumbers(rows.map((r) => ({ admission_no: r[a]?.trim() ?? "", register_no: r[g]?.trim() ?? "" })).filter((r) => r.admission_no)));
             }); }} />
           </div>

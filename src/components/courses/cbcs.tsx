@@ -48,7 +48,7 @@ export function MyWaitlists({ waits }: { waits: MyWait[] }) {
               <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => leaveWaitlist(w.id))}>Leave</Button></>
               : <span className={w.status === "promoted" ? "text-up" : "text-ink-500"}>{label[w.status] ?? w.status}{w.note ? ` (${w.note})` : ""}</span>}
           </li>))}</ul>
-        <p className="px-4 py-2 text-[12px] text-ink-500">When a seat frees you are registered automatically, in queue order, and told in your notifications. A course you hold in the same choice group then gives way.</p>
+        <p className="hidden px-4 py-2 text-[12px] text-ink-500 sm:block">When a seat frees up, the next student is registered and notified.</p>
       </CardBody>
     </Card>
   );
@@ -119,7 +119,7 @@ export function WaitlistDesk({ semesterId, rows, courses, log, provisional }: { 
       <Card>
         <CardHeader title={`Waiting lists (${rows.length} waiting)`} action={<Note m={msg} />} />
         <CardBody className="p-0">
-          {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody is waiting. Waiting lists exist only for courses with a seat limit, once they are full.</p> : groups.map((g) => {
+          {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody is waiting.</p> : groups.map((g) => {
             const list = rows.filter((r) => r.programme_course_id === g); const h = list[0];
             return (
               <div key={g} className="border-b border-hair last:border-b-0">
@@ -138,7 +138,7 @@ export function WaitlistDesk({ semesterId, rows, courses, log, provisional }: { 
             <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={o.kinds.has(k)} onChange={(e) => setO((p) => { const n = new Set(p.kinds); if (e.target.checked) n.add(k); else n.delete(k); return { ...p, kinds: n }; })} />{KIND[k]}</label>))}</fieldset>
           <label className="flex-1">Reason<Input className="mt-1 h-8 min-w-56" value={o.reason} onChange={(e) => setO({ ...o, reason: e.target.value })} /></label>
           <Button size="sm" disabled={pending || !o.adm.trim() || o.reason.trim().length < 3 || !o.pc} onClick={() => run(() => registerWithOverride(semesterId, o.adm, o.pc, o.reason, [...o.kinds]))}>Register</Button>
-          <p className="w-full text-[12px] text-ink-500">Only the rules you tick are set aside; every override is kept with your name and the reason.</p>
+          <p className="w-full text-[12px] text-ink-500">Only ticked rules are set aside. Each override is saved with your name and reason.</p>
         </CardBody>
       </Card>
       <Card>
@@ -208,14 +208,14 @@ export function CbcsRules({ semesterId, settings, window: win, history, fees, op
             <label>Fee per credit (Rs)<Input className="mt-1 w-28" disabled={!edit} inputMode="decimal" value={s.perCredit} onChange={(e) => setS({ ...s, perCredit: e.target.value })} /></label>
             <label>Days to pay<Input className="mt-1 w-20" disabled={!edit} inputMode="numeric" value={s.payDays} onChange={(e) => setS({ ...s, payDays: e.target.value })} /></label>
           </div>
-          <p className="text-[12px] text-ink-500 sm:col-span-2">Seat limits are optional (set them per course in Settings, Programmes and courses). A course without a limit never fills and has no waiting list. The bill goes to Fees; core courses and courses taken again are never billed here.</p>
+          <p className="text-[12px] text-ink-500 sm:col-span-2">Seat limits are optional (set per course in Settings, Programmes). No limit means no waiting list. The bill goes to Fees; core and repeat courses are not billed here.</p>
           {edit && <div><Button size="sm" disabled={pending} onClick={() => run(() => saveCbcsRules(s))}>Save rules</Button></div>}
         </CardBody>
       </Card>
       <Card>
         <CardHeader title="Add and drop" />
         <CardBody className="space-y-2 text-[13px]">
-          <p className="text-ink-700">{win.regCloses ? `Registration closes ${dmy(win.regCloses)}. ` : ""}Between the close of registration and the opening of add and drop, students cannot change courses; after add and drop closes only the office can.</p>
+          <p className="text-ink-700">{win.regCloses ? `Registration closes ${dmy(win.regCloses)}. ` : ""}Students can&apos;t change courses between registration closing and add and drop opening. After add and drop closes, only the office can.</p>
           <div className="flex flex-wrap items-end gap-2">
             <label>Opens<Input className="mt-1 h-8" type="date" disabled={!edit} value={w.opens} onChange={(e) => setW({ ...w, opens: e.target.value })} /></label>
             <label>Closes<Input className="mt-1 h-8" type="date" disabled={!edit} value={w.closes} onChange={(e) => setW({ ...w, closes: e.target.value })} /></label>
@@ -233,7 +233,7 @@ export function CbcsRules({ semesterId, settings, window: win, history, fees, op
       <Card>
         <CardHeader title="Open and cross-department electives" />
         <CardBody className="space-y-2 text-[13px]">
-          <p className="text-ink-700">Offer a course as an elective in other programmes. Each programme gets its own seats (empty = unlimited) in the choice group you name.</p>
+          <p className="text-ink-700">Offer a course as an elective in other programmes. Seats per programme (empty = unlimited).</p>
           {edit && <div className="flex flex-wrap items-end gap-2">
             <label>Course<Select className="mt-1 h-8 w-64" value={oe.course} onChange={(e) => setOe({ ...oe, course: Number(e.target.value) })}>{courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select></label>
             <label>Semester<Input className="mt-1 h-8 w-16" inputMode="numeric" value={oe.sem} onChange={(e) => setOe({ ...oe, sem: e.target.value })} /></label>
@@ -251,7 +251,7 @@ export function CbcsRules({ semesterId, settings, window: win, history, fees, op
       {prereqs.length > 0 && <Card>
         <CardHeader title="Prerequisite minimum grades" />
         <CardBody className="p-0">
-          <p className="px-4 pt-3 text-[13px] text-ink-700">Prerequisites are added in Settings, Programmes and courses. Here a "passed" prerequisite can ask for a minimum grade point (empty = any pass). The office can register a student who misses one only with a reason (Waiting lists, Register with an override).</p>
+          <p className="px-4 pt-3 text-[13px] text-ink-700">Add prerequisites in Settings, Programmes. Set a minimum grade point for a passed one (empty = any pass). To register a student who misses one, use Waiting lists, Register with an override.</p>
           <ul className="mt-2">{prereqs.map((p) => <PrereqLine key={`${p.course_id}-${p.needs_course_id}`} p={p} edit={edit} />)}</ul>
         </CardBody>
       </Card>}
@@ -310,19 +310,19 @@ export function ExternalCreditDesk({ rows }: { rows: DeskExternal[] }) {
           <label>Completed on<Input className="mt-1 h-8" type="date" value={f.completedOn} onChange={(e) => setF({ ...f, completedOn: e.target.value })} /></label>
           <Button size="sm" disabled={pending || !f.adm.trim() || !f.courseName.trim() || !f.credits || !f.completedOn} onClick={() => { run(() => recordExternalCreditFor(f.adm, { ...f, fileKey: null })); }}>Record</Button>
           <Button size="sm" variant="ghost" onClick={() => setF(blank)}>Clear</Button>
-          <p className="w-full text-[12px] text-ink-500">For a certificate the office has seen. Students add their own with the certificate file on My courses.</p>
+          <p className="hidden w-full text-[12px] text-ink-500 sm:block">For a certificate you have seen. Students add their own on My courses.</p>
         </CardBody>
       </Card>
       <Card>
         <CardHeader title={`Outside credits waiting (${rows.length})`} action={<Note m={msg} />} />
         <CardBody className="p-0">
-          {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nothing waiting. Students add SWAYAM, NPTEL and other online courses on their My courses page.</p> : <ul>{rows.map((r) => <ExternalLine key={r.id} r={r} />)}</ul>}
+          {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nothing waiting.</p> : <ul>{rows.map((r) => <ExternalLine key={r.id} r={r} />)}</ul>}
         </CardBody>
       </Card>
       <Card>
         <CardHeader title="Credit list for the Academic Bank of Credits" />
         <CardBody className="space-y-2 text-[13px]">
-          <p className="text-ink-700">Passed courses published in the period and outside credits approved in it, one line per course, by APAAR ID. Students without an APAAR ID have an empty first column: add it on the student&apos;s details.</p>
+          <p className="text-ink-700">One line per course, by APAAR ID. Add missing APAAR IDs on the student&apos;s details.</p>
           <p className="rounded-sm bg-[#FFF4CE] px-3 py-2 text-[#7A4A00]">This is a general layout. We could not confirm the exact columns of the ABC / NAD upload template from a public source, so check the headings against the current template on the NAD portal before you upload.</p>
           <div className="flex flex-wrap items-end gap-2">
             <label>From<Input className="mt-1 h-8" type="date" value={dates.from} onChange={(e) => setDates({ ...dates, from: e.target.value })} /></label>

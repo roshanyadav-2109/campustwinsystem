@@ -40,7 +40,7 @@ export function BankPicker({ subjectId, onAdd, onClose }: { subjectId: number; o
     <Card className="border-[#0F6CBD]">
       <CardHeader title="Add from the question bank" />
       <CardBody className="space-y-2 text-[13px]">
-        {rows === undefined ? <p className="text-ink-500">Loading…</p> : rows === null ? <p className="text-down">The bank could not be opened.</p> : rows.length === 0 ? <p className="text-ink-500">This subject&apos;s bank is empty. Save a test&apos;s questions to it, or add questions under Question bank.</p> : <>
+        {rows === undefined ? <p className="text-ink-500">Loading…</p> : rows === null ? <p className="text-down">Couldn&apos;t open the bank.</p> : rows.length === 0 ? <p className="text-ink-500">Bank is empty. Save a test&apos;s questions to it.</p> : <>
           <Filters rows={rows} f={f} setF={setF} />
           <div className="max-h-80 space-y-1 overflow-y-auto">{shown.map((r) => (
             <label key={r.id} className="flex items-start gap-2 rounded-sm px-1 py-1 hover:bg-panel">
@@ -69,7 +69,7 @@ export function BankManager({ subjects }: { subjects: { id: number; name: string
   const [d, setD] = useState<Draft>(blank);
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
-  if (!subjects.length) return <p className="text-[13px] text-ink-500">You teach no subject this year, so there is no bank to keep.</p>;
+  if (!subjects.length) return <p className="text-[13px] text-ink-500">You teach no subject this year.</p>;
   const choice = ["single", "multi", "dropdown"].includes(d.kind);
   const add = () => start(async () => {
     const opts = d.options.split("\n").map((x) => x.trim()).filter(Boolean);

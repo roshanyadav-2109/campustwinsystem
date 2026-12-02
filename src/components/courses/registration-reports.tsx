@@ -30,7 +30,7 @@ export function RegistrationReports({ rows, courses }: { rows: ReportRow[]; cour
         <CardHeader title="Semester registration by department" action={rows.length ? <Button size="sm" variant="ghost" onClick={() => csv("registration-by-section.csv", ["Department", "Programme", "Section", "Students", "Not registered", "On hold", "Waiting", "Approved", "Electives not chosen"],
           rows.map((r) => [r.department, r.programme, r.section, r.total, r.open, r.held, r.registered, r.approved, r.electives_open]))}>Download as a spreadsheet</Button> : undefined} />
         <CardBody className="overflow-x-auto p-0">
-          {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Semester registration has not opened, or none of your sections is on it.</p> : (
+          {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Registration hasn&apos;t opened, or none of your sections is on it.</p> : (
             <table className="w-full min-w-[44rem] text-[13px]">
               <thead className="text-left text-[12px] text-ink-500"><tr><th className={TH}>Department, programme, section</th><th className={`${TH} text-right`}>Students</th><th className={`${TH} text-right`}>Not registered</th><th className={`${TH} text-right`}>On hold</th>
                 <th className={`${TH} text-right`}>Waiting</th><th className={`${TH} text-right`}>Approved</th><th className={`${TH} text-right`}>Electives open</th><th className={`${TH} text-right`}>Done</th></tr></thead>

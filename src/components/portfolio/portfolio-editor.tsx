@@ -42,7 +42,7 @@ export function PortfolioEditor({ studentId, items, shares, shareBase, higherEd 
 
   return (
     <div className="space-y-4">
-      <Note>Choose who sees each item: only you{higherEd ? "" : " and your parents"}, the institution (your teachers and the office), or also anyone you send a share link to. Teachers can mark an item verified; changing it later removes the mark.</Note>
+      <Note>Choose who sees each item: only you{higherEd ? "" : " and your parents"}, the institution, or anyone with your share link. Teachers can verify an item; editing it removes the mark.</Note>
       {!form && <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => setForm(blank(studentId))}>Add to portfolio</Button></div>}
       {form && (
         <Card>
@@ -79,7 +79,7 @@ export function PortfolioEditor({ studentId, items, shares, shareBase, higherEd 
       )}
       {msg && <p className={msg.ok ? "text-[13px] text-up" : "text-[13px] text-down"}>{msg.text}</p>}
 
-      <PortfolioView items={view} showVisibility empty="Your portfolio is empty. Add projects, certificates, achievements, clubs, internships, publications and skills."
+      <PortfolioView items={view} showVisibility empty="Your portfolio is empty. Add your first item."
         fileSlot={(it) => <FileLink itemId={it.id} name={it.file_name} />}
         actionSlot={(it) => {
           const full = items.find((x) => x.id === it.id)!;
@@ -122,7 +122,7 @@ function ShareLinks({ studentId, shares, shareBase, sharedCount }: { studentId: 
     <Card>
       <CardHeader title="Share links" />
       <CardBody className="space-y-3 text-[13.5px]">
-        <p className="text-ink-500">A link shows only items set to &quot;Shared by link&quot; ({sharedCount} now), with their verified marks, to anyone who has it, until it expires. No sign-in is needed.</p>
+        <p className="text-ink-500">A link shows only items set to &quot;Shared by link&quot; ({sharedCount} now), with verified marks, to anyone with the link until it expires. No sign-in needed.</p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="block"><span className="t-label mb-1.5 block">For</span><Input value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} placeholder="Scholarship application" /></label>
           <label className="block w-32"><span className="t-label mb-1.5 block">Lasts (days)</span>

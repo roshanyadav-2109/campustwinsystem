@@ -33,7 +33,7 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
     const items = await pendingMarks();
     return (
       <div>
-        <PageHeader title="Marks for approval" description="Teachers send each exam's marks here. Release them to students and parents, or return them with a note." />
+        <PageHeader title="Marks for approval" description="Release marks, or return them with a note." />
         <MarksApprovals items={items} />
       </div>
     );

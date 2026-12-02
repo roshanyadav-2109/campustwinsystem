@@ -28,7 +28,7 @@ export default async function RevaluationPage() {
   const rows = (await attachInvoices(supabase, reqs as unknown as { invoice_id: number | null }[], "status, amount, paid_amount")) as unknown as RevalRow[];
   return (
     <div className="space-y-4">
-      <PageHeader title="Revaluation" description="Requests from students for revaluation (the answer script marked again) or retotalling (the marks added up again). A revised result replaces the issued one; the earlier one is kept on record." />
+      <PageHeader title="Revaluation" description="Revaluation (script marked again) and retotalling (marks added again). A revised result replaces the issued one; the old one is kept." />
       <RevaluationDesk rows={rows} canDecide={pub === true} />
     </div>
   );

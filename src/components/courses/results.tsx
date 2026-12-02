@@ -53,15 +53,15 @@ export function ResultsDesk({ semesterId, sectionId, rows, published, canPublish
       <CardBody className="p-0">
         {revise !== null && (
           <div className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px]">
-            <span>Revising recalculates published results from the current marks. The earlier results are kept on record.</span>
+            <span>Revising recalculates published results from current marks. Earlier results are kept.</span>
             <Input className="h-8 w-72 text-[13px]" aria-label="Reason for revising" placeholder="Reason, for example revaluation" value={revise} onChange={(e) => setRevise(e.target.value)} />
             <Button size="sm" disabled={pending || !revise.trim()} onClick={() => act(async () => { const r = await publishResults(semesterId, sectionId, revise); if (r.ok) setRevise(null); return r; })}>Revise</Button>
             <Button size="sm" variant="ghost" onClick={() => setRevise(null)}>Cancel</Button>
           </div>
         )}
-        {noScheme && <p className="px-4 py-2 text-[13px] text-down">This programme has no evaluation scheme yet. The office chooses one in Settings, Evaluation and grading.</p>}
-        {incomplete > 0 && <p className="px-4 py-2 text-[13px] text-ink-700">{incomplete} students still have marks missing (for example the end-semester exam); they are published once complete.</p>}
-        {students.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No course registrations in this section for this semester.</p> : (
+        {noScheme && <p className="px-4 py-2 text-[13px] text-down">No evaluation scheme. Choose one in Settings, Evaluation and grading.</p>}
+        {incomplete > 0 && <p className="px-4 py-2 text-[13px] text-ink-700">{incomplete} students have marks missing. They publish once complete.</p>}
+        {students.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No registrations in this section.</p> : (
           <table className="w-full text-[13px]">
             <thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Roll</th><th className="px-4 py-2 font-medium">Student</th><th className="px-4 py-2 font-medium">Courses</th><th className="px-4 py-2 text-right font-medium">SGPA</th><th className="px-4 py-2 text-right font-medium">Published</th><th /></tr></thead>
             <tbody>{students.map((s) => {
@@ -191,7 +191,7 @@ export function RankList({ semesterId }: { semesterId: number }) {
             <table className="w-full text-[13px]"><thead className="text-left text-ink-500"><tr><th className="py-1 font-medium">Rank</th><th className="py-1 font-medium">Student</th><th className="py-1 text-right font-medium">SGPA</th></tr></thead>
               <tbody>{list.map((r, i) => <tr key={i} className="border-t border-hair"><td className="py-1 tabular">{r.rank}</td><td className="py-1">{r.student_name} <span className="text-ink-500">{r.admission_no}</span></td><td className="py-1 text-right tabular">{n(r.sgpa)}</td></tr>)}</tbody></table></div>);
       })}
-        <p className="text-[12px] text-ink-500">Students who passed every course at the first attempt without grace marks; ties share a rank.</p></CardBody>}
+        <p className="hidden text-[12px] text-ink-500 sm:block">Passed every course first time, no grace marks. Ties share a rank.</p></CardBody>}
     </Card>
   );
 }

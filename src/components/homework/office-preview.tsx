@@ -134,7 +134,7 @@ export function OfficePreview({ id, kind, name }: { id: number; kind: Kind; name
           {!sl.lines.length && !sl.images.length && <p className="text-[13px] text-ink-500">(No text on this slide)</p>}
         </section>
       ))}
-      <p className="text-center text-[12px] text-ink-500">Text and pictures of each slide. Download the file to see the full design.</p>
+      <p className="hidden text-center text-[12px] text-ink-500 sm:block">Download the file for the full design.</p>
     </div>
   );
 }

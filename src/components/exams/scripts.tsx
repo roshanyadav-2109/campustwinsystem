@@ -66,7 +66,7 @@ export function MyScripts({ rows }: { rows: MyScript[] }) {
   };
   return (
     <Card>
-      <CardHeader title={`Scripts for you to mark (${rows.length})`} action={<span className="flex items-center gap-2">{bad.length > 0 ? <span role="alert" className="text-[12px] font-medium text-down">Check {bad.map((r) => r.code).slice(0, 3).join(", ")}: marks are from 0 to the paper&apos;s maximum.</span> : <M m={msg} />}<Button size="sm" disabled={pending || bad.length > 0} onClick={() => run(() => saveScriptMarks(rows.map((r) => ({ id: r.id, ...vals[r.id] }))))}>Save marks</Button></span>} />
+      <CardHeader title={`Scripts for you to mark (${rows.length})`} action={<span className="flex items-center gap-2">{bad.length > 0 ? <span role="alert" className="text-[12px] font-medium text-down">Check {bad.map((r) => r.code).slice(0, 3).join(", ")}: marks are 0 to the maximum.</span> : <M m={msg} />}<Button size="sm" disabled={pending || bad.length > 0} onClick={() => run(() => saveScriptMarks(rows.map((r) => ({ id: r.id, ...vals[r.id] }))))}>Save marks</Button></span>} />
       <CardBody className="p-0">
         <UnsavedGuard dirty={changed && !pending} what="script marks" />
         <table className="w-full text-[13px]"><thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Code</th><th className="px-4 py-2 font-medium">Paper</th><th className="px-4 py-2 font-medium">Marks</th></tr></thead>

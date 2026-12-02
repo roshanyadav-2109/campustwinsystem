@@ -29,7 +29,7 @@ export default async function BacklogClassesPage() {
   const courses = ((modes ?? []) as unknown as ModeRow[]).filter((m) => m.backlog_mode === "separate" && m.can_change).map((m) => ({ id: m.course_id, code: m.code, name: m.name }));
   return (
     <div className="space-y-4">
-      <PageHeader title="Backlog classes" description="Students taking a failed course again in a class of its own: its own teachers, lectures on any day and at any time, and its own marks. Set which courses have backlog classes in Settings, Programmes." />
+      <PageHeader title="Backlog classes" description="Failed courses taken again in a class of their own. Choose the courses in Settings, Programmes." />
       <Link href="/dashboard/lectures" className="text-[13px] text-[#0F6CBD] underline">Back to lectures</Link>
       <BacklogDesk semesterId={sem.id} batches={(b ?? []) as unknown as Batch[]} waiting={(w ?? []) as unknown as Waiting[]}
         staff={((st ?? []) as unknown as { id: number; full_name: string }[]).map((s) => ({ id: s.id, name: s.full_name }))}

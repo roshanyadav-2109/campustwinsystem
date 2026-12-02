@@ -16,9 +16,9 @@ export default async function GeneratePage() {
   if (denied) return denied;
   const [session, year, bell] = await Promise.all([getSession(), getCurrentYear(), getPeriods()]);
   if (!session?.isAdminScope) return <EmptyState art="no-access" title={higherWords("The timetable is made by the school office", session?.school.edition)} />;
-  if (!year) return <EmptyState art="nothing-yet" title={higherWords("No school year is open yet", session.school.edition)} hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. See Who to contact." />;
+  if (!year) return <EmptyState art="nothing-yet" title={higherWords("No school year is open yet", session.school.edition)} hint="The office starts the new year on the Promotion page." />;
   if (bell.missing || !bell.periods.length) return (
-    <div><PageHeader title="Generate timetable" /><EmptyState art="nothing-yet" title="Set the bell times first" hint="Schedule, Bell times: the periods of the day and the breaks." /></div>
+    <div><PageHeader title="Generate timetable" /><EmptyState art="nothing-yet" title="Set the bell times first" hint="Add periods and breaks under Schedule, Bell times." /></div>
   );
   const supabase = await createClient();
   const db = await untyped();

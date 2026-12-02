@@ -40,7 +40,7 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
     const check = await getYearSwitchCheck();
     return (
       <div>
-        <PageHeader title="Start the new year" description="Check what is ready, then make the next year the current one for everyone." />
+        <PageHeader title="Start the new year" description="Check what is ready, then start the next year." />
         <p className="mb-4 text-[13px]"><Link prefetch={false} href="/dashboard/promotion" className="font-medium text-[#0F6CBD] hover:underline">Back to promotion</Link></p>
         {check ? <YearSwitchChecklist check={check} canStart={canStart} /> : <EmptyState art="no-access" title={t("common.noAccess")} />}
       </div>
@@ -108,7 +108,7 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
     console_ = (
       <>
         {next.finalYear && (
-          <p className="mb-3 text-[13px] text-ink-700">This is the programme&apos;s final year: its students finish through Graduation. Mark here only students kept back or leaving.</p>
+          <p className="mb-3 text-[13px] text-ink-700">Final year: students finish through Graduation. Mark here only those kept back or leaving.</p>
         )}
         <PromotionConsole
           fromYear={from.id} toYear={to.id} toYearName={to.name}
@@ -125,7 +125,7 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
       <PageHeader title={t("nav.promotion")} description={t("x.promotionConsoleDesc", { from: from.name, to: to.name })} />
       {yearCheck && <StartYearCard check={yearCheck} />}
       {session?.school.edition === "school" && (
-        <p className="mb-4 text-[13px] text-ink-700">Where a class teacher has recommended outcomes, a student can be moved only after the principal approves, and only to the approved outcome.</p>
+        <p className="mb-4 text-[13px] text-ink-700">Students move only after the principal approves the class teacher&apos;s recommended outcome.</p>
       )}
 
       <Card className="mb-5">

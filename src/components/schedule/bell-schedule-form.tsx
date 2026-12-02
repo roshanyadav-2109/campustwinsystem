@@ -71,7 +71,7 @@ export function BellScheduleForm({ periods }: { periods: Period[] }) {
           <Button size="sm" onClick={save} disabled={pending}><CheckIcon size={14} />{pending ? "Saving…" : "Save bell times"}</Button>
           {msg && <span className={cn("text-[13px] font-medium", msg.ok ? "text-up" : "text-down")}>{msg.text}</span>}
         </div>
-        <p className="text-[12px] text-ink-500">Tick &quot;Break&quot; for short breaks and lunch. No lessons are put in a break.</p>
+        <p className="hidden text-[12px] text-ink-500 sm:block">Tick Break for breaks and lunch. No lessons go in a break.</p>
       </CardBody>
     </Card>
   );

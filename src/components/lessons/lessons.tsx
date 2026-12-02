@@ -27,7 +27,7 @@ function units(rows: ProgressRow[]) {
 export function Progress({ rows }: { rows: ProgressRow[] }) {
   const us = units(rows);
   const all = us.flatMap((u) => u.topics), done = all.filter((t) => t.covered).length;
-  if (!us.length) return <p className="text-[13px] text-ink-500">The syllabus for this subject has not been added yet.</p>;
+  if (!us.length) return <p className="text-[13px] text-ink-500">No syllabus yet.</p>;
   return (
     <div className="space-y-3 text-[13px]">
       <div>
@@ -138,8 +138,8 @@ export function TeacherLessons({ sectionId, subjectId, classId, progress, today,
               <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">{u.topics.map((t) => (
                 <label key={t.id} className={`flex items-center gap-1.5 ${t.covered ? "text-ink-500" : "text-ink-900"}`}>
                   <input type="checkbox" checked={picked.includes(t.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, t.id] : picked.filter((x) => x !== t.id))} />{t.title}{t.covered ? " ✓" : ""}</label>))}</div>
-            </fieldset>))}</div> : <p className="text-ink-500">Add the syllabus below to pick topics; until then, describe the lesson.</p>}
-          <label className="block">What was taught<Textarea className="mt-1" rows={3} aria-label="What was taught" placeholder="For example: worked through examples 3 to 7; homework is exercise 2.1" value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} /></label>
+            </fieldset>))}</div> : <p className="text-ink-500">No syllabus yet. Describe the lesson.</p>}
+          <label className="block">What was taught<Textarea className="mt-1" rows={3} aria-label="What was taught" placeholder="e.g. Examples 3 to 7; homework exercise 2.1" value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} /></label>
           <div className="space-y-1.5">{links.map((l, i) => (
             <div key={i} className="flex flex-wrap gap-2">
               <Input className="h-8 w-48" aria-label={`Link title ${i + 1}`} placeholder="Link title (optional)" value={l.title} onChange={(e) => setLinks(links.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
@@ -159,7 +159,7 @@ export function TeacherLessons({ sectionId, subjectId, classId, progress, today,
               setMsg(r.ok ? { ok: true, text: `${r.message}${also.length ? ` (${also.length + 1} sections)` : ""} Add files to it in the list below.` } : { ok: false, text: r.error });
               if (r.ok) { setPicked([]); setF({ ...f, summary: "" }); setLinks([{ title: "", url: "" }]); setAlso([]); router.refresh(); }
             })}>Save the lesson</Button>
-            <span className="text-[12px] text-ink-500">Saving the same date and period again updates that lesson.</span>
+            <span className="hidden text-[12px] text-ink-500 sm:inline">Same date and period: updates that lesson.</span>
           </div>
         </CardBody>
       </Card>
@@ -167,7 +167,7 @@ export function TeacherLessons({ sectionId, subjectId, classId, progress, today,
         <CardHeader title="Syllabus" action={!editing ? <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button> : undefined} />
         <CardBody className="space-y-3 text-[13px]">
           {!editing ? <Progress rows={progress} /> : <>
-            <p className="text-ink-500">Each unit with its topics, one per line. Topics keep their place, so lessons already logged keep them.</p>
+            <p className="text-ink-500">One topic per line, under each unit.</p>
             {draft.map((u, i) => (
               <div key={i} className="space-y-1 rounded-sm border border-hair p-2">
                 <Input className="h-8" aria-label={`Unit ${i + 1} title`} placeholder={`Unit ${i + 1} title`} value={u.title} onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />

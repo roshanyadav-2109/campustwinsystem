@@ -28,7 +28,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   const supabase = await createClient();
   const { data: sem } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on, elective_mode, electives_allotted_at").eq("is_current", true).maybeSingle();
   const s = sem as unknown as { id: number; kind: string; starts_on: string; ends_on: string; elective_mode: "choose" | "preference"; electives_allotted_at: string | null } | null;
-  if (!s) return (<div><PageHeader title="Courses" /><EmptyState art="nothing-yet" title="No current semester" hint="The office sets the semester in Settings, Programmes and courses." /></div>);
+  if (!s) return (<div><PageHeader title="Courses" /><EmptyState art="nothing-yet" title="No current semester" hint="Ask the office to set the semester." /></div>);
 
   // parents: each child's semester registration (they may register for them)
   if (session?.role === "guardian") {
@@ -36,14 +36,14 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     const regs = await Promise.all(kids.map(async (k) => ({ k, r: (await supabase.rpc("my_semester_registration" as never, { p_student: k.id, p_semester: s.id } as never)).data as unknown as MyReg | null,
       ch: (await supabase.rpc("course_changes" as never, { p_student: k.id, p_semester: s.id } as never)).data as unknown as CourseChanges | null })));
     const shown = regs.filter((x) => x.r);
-    return (<div className="space-y-4"><PageHeader title="Semester registration" description="Your children's registration for this semester. You can register for them; electives are chosen by the student." />
-      {shown.length === 0 ? <EmptyState art="nothing-yet" title="No semester registration open" hint="Registration opens when the office starts it for your semester. You get a notification when it does." /> : shown.map(({ k, r }) => <MySemesterRegistration key={k.id} semesterId={s.id} studentId={k.id} reg={r!} name={k.full_name} />)}
+    return (<div className="space-y-4"><PageHeader title="Semester registration" description="Register your children for this semester. Electives are chosen by the student." />
+      {shown.length === 0 ? <EmptyState art="nothing-yet" title="No semester registration open" hint="You'll be notified when the office opens it." /> : shown.map(({ k, r }) => <MySemesterRegistration key={k.id} semesterId={s.id} studentId={k.id} reg={r!} name={k.full_name} />)}
       {regs.map(({ k, ch }) => ch ? <RepeatAndWithdraw key={`ch-${k.id}`} semesterId={s.id} studentId={k.id} data={ch} /> : null)}</div>);
   }
   if (session?.role === "student" && session.studentId) {
     const { data: mine } = await supabase.rpc("student_semester" as never, { p_student: session.studentId, p_semester: s.id } as never);
     const st = ((mine ?? []) as unknown as { programme_id: number; semester_no: number }[])[0];
-    if (!st) return (<div><PageHeader title="My courses" /><EmptyState art="nothing-yet" title="Your programme is not set up yet" hint="Ask the office to add you to your programme and semester." /></div>);
+    if (!st) return (<div><PageHeader title="My courses" /><EmptyState art="nothing-yet" title="Your programme is not set up yet" hint="Ask the office to add you to a programme." /></div>);
     const [pcs, regs, rej, prefData] = await Promise.all([
       supabase.schema("acad" as never).from("programme_course" as never).select("id, elective_group, seat_limit, course:course_id(id, code, name, kind, credits, shared_seat_limit)").eq("programme_id", st.programme_id).eq("semester_no", st.semester_no),
       supabase.schema("acad" as never).from("course_registration" as never).select("programme_course_id, status").eq("semester_id", s.id).eq("student_id", session.studentId).neq("status", "dropped"),
@@ -96,7 +96,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     const needsReg = semReg && (semReg.status === "open" || semReg.status === "held");
     return (
       <div className="space-y-4">
-        <PageHeader title="My courses" description={`Semester ${st.semester_no} (${s.kind} semester). ${needsReg ? "Register for the semester first, then choose one course in each choice group." : "Choose one course in each choice group."}`} />
+        <PageHeader title="My courses" description={`Semester ${st.semester_no} (${s.kind} semester). ${needsReg ? "Register for the semester, then pick one course per group." : "Pick one course per group."}`} />
         {semReg && <MySemesterRegistration semesterId={s.id} studentId={session.studentId} reg={semReg} />}
         {rejected.length > 0 && <div className="rounded-sm border border-down bg-white px-3 py-2 text-[13px] text-down">{rejected.map((r, i) => <p key={i}>{r.course}: not approved{r.reason ? ` (${r.reason})` : ""}. You can choose again.</p>)}</div>}
         {!needsReg && <MyCourses semesterId={s.id} studentId={session.studentId} courses={courses} locked={semReg?.status === "approved"} mode={s.elective_mode ?? "choose"} prefs={prefs} allotted={!!s.electives_allotted_at} />}
@@ -131,7 +131,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
       .map((x) => ({ id: x.id, label: `${x.programme.code} sem ${x.semester_no}: ${x.course.code} ${x.course.name}${x.elective_group ? ` (${x.elective_group})` : ""}` }));
     return (
       <div className="space-y-4">
-        <PageHeader title="Course registration" description="Waiting lists for full courses with a seat limit, registrations past a rule with the reason kept, and seats waiting for payment." />
+        <PageHeader title="Course registration" description="Waiting lists, overrides and seats waiting for payment." />
         {tabs}
         <WaitlistDesk semesterId={s.id} rows={(board ?? []) as unknown as BoardWait[]} courses={courses} log={(log ?? []) as unknown as OverrideRow[]} provisional={prov ?? 0} />
       </div>
@@ -154,7 +154,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     const progCode = new Map(((progs ?? []) as unknown as { id: number; code: string }[]).map((p) => [p.id, p.code]));
     return (
       <div className="space-y-4">
-        <PageHeader title="Course registration" description="Clash checks, pay to confirm, add and drop dates, open electives and minimum grades for prerequisites." />
+        <PageHeader title="Course registration" description="Clash checks, pay to confirm, add and drop dates, open electives, prerequisites." />
         {tabs}
         <CbcsRules semesterId={s.id} settings={st as unknown as CbcsSettings} window={{ opens: w.add_drop_opens ?? null, closes: w.add_drop_until ?? null, regCloses: w.registration_closes ?? null }}
           history={(hist ?? []) as unknown as WindowChange[]}
@@ -172,7 +172,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     const { data } = await supabase.rpc("external_credit_desk" as never, { p_status: "pending" } as never);
     return (
       <div className="space-y-4">
-        <PageHeader title="Course registration" description="Credits students earned on SWAYAM, NPTEL and other online courses: approve them to count in the credit total and transcript." />
+        <PageHeader title="Course registration" description="Approve SWAYAM, NPTEL and other online credits." />
         {tabs}
         <ExternalCreditDesk rows={(data ?? []) as unknown as DeskExternal[]} />
       </div>
@@ -187,7 +187,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     const rows = (list ?? []) as unknown as ChangeRow[];
     return (
       <div className="space-y-4">
-        <PageHeader title="Course registration" description="Students withdrawing from a course (W on the grade card) and taking failed courses again with a junior section. Both stay off until set here." />
+        <PageHeader title="Course registration" description="Withdrawing from a course, and retaking failed ones. Both are off until set here." />
         {tabs}
         {rules && (canSet || rows.length) ? <CourseChangeDesk rules={rules as unknown as ChangeRules} rows={rows} canSet={canSet} />
           : <EmptyState art="nothing-yet" title="No withdrawals or repeats this semester" />}
@@ -201,7 +201,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     ]);
     return (
       <div className="space-y-4">
-        <PageHeader title="Course registration" description="Registration by department, programme and section, and seats per course. Heads of department and Deans see their own sections." />
+        <PageHeader title="Course registration" description="Registration by department, programme and section; seats per course." />
         {tabs}
         <RegistrationReports rows={(rep ?? []) as unknown as ReportRow[]} courses={(cc ?? []) as unknown as CourseCount[]} />
       </div>

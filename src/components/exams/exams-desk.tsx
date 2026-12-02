@@ -48,7 +48,7 @@ function SessionForm({ s, types, onSaved }: { s: SessionView | null; types: Opt[
       </div>
       <Field label="Instructions on the admit card (optional)" htmlFor={`${uid}-i`}><Textarea id={`${uid}-i`} rows={3} value={instructions} onChange={(e) => setInstructions(e.target.value)} /></Field>
       <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={withhold} onChange={(e) => setWithhold(e.target.checked)} className="h-4 w-4 accent-[#0F6CBD]" />
-        Hold back admit cards of students with fees overdue before the first paper</label>
+        Hold back admit cards of students with overdue fees before the first paper</label>
       <div className="flex items-center gap-3">
         <Button disabled={pending} onClick={() => start(async () => { const r = await saveSession({ id: s?.id, name, term, typeId, instructions, withhold }); setMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error }); if (r.ok) onSaved(r.id); })}>{s ? "Save exam" : "Create exam"}</Button>
         <Msg m={msg} />
@@ -324,9 +324,9 @@ function FamilyCard({ s, k, mine, school, verifyBase, higherEd, setMsg }: {
         {info?.held && <p role="alert" className="border-b border-hair px-4 py-2 text-[13px] font-medium text-down">Hall ticket held back: {info.held}. Please contact the office.</p>}
         {info && info.barred.length > 0 && (
           <div role="alert" className="border-b border-hair px-4 py-2 text-[13px]">
-            <p className="font-medium text-down">Debarred from {info.barred.length === 1 ? "one paper" : `${info.barred.length} papers`}. The hall ticket prints with {info.barred.length === 1 ? "it" : "them"} marked Debarred; you may sit the other papers.</p>
+            <p className="font-medium text-down">Debarred from {info.barred.length === 1 ? "one paper" : `${info.barred.length} papers`}. Your hall ticket shows {info.barred.length === 1 ? "it" : "them"} as Debarred. You may sit the other papers.</p>
             <ul className="mt-0.5 text-ink-900">{info.barred.map((b) => <li key={b.subject_id}>{b.reason}</li>)}</ul>
-            <p className="mt-0.5 text-ink-500">Speak to your department or the exam department if you think this is wrong.</p>
+            <p className="mt-0.5 text-ink-500">Think this is wrong? Ask your department or the exam department.</p>
           </div>
         )}
         <table className="w-full text-[13px]">

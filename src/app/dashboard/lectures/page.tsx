@@ -32,12 +32,12 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
   if (denied) return denied;
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
   if (session?.role === "student" && one(sp.tab) === "topics")
-    return (<div className="space-y-4"><PageHeader title="Attendance and topics" description="What each lecture covered, the material shared, and how much of the syllabus is done." />
+    return (<div className="space-y-4"><PageHeader title="Attendance and topics" description="What was covered, and how much of the syllabus is done." />
       <StudentTabs tab="topics" /><LessonsView sp={sp} embedded /></div>);
   const supabase = await createClient();
   const { data: semData } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on").eq("is_current", true).maybeSingle();
   const sem = semData as unknown as { id: number; kind: string; starts_on: string; ends_on: string } | null;
-  if (!session || !year || !sem) return (<div className="space-y-4"><PageHeader title={session?.role === "student" ? "Attendance and topics" : "Lectures"} />{session?.role === "student" && <StudentTabs tab="attendance" />}<EmptyState art="nothing-yet" title="No current semester" hint="The office marks the current semester in Settings → Programmes and courses." /></div>);
+  if (!session || !year || !sem) return (<div className="space-y-4"><PageHeader title={session?.role === "student" ? "Attendance and topics" : "Lectures"} />{session?.role === "student" && <StudentTabs tab="attendance" />}<EmptyState art="nothing-yet" title="No current semester" hint="Ask the office to set the current semester." /></div>);
   const { data: sch } = await supabase.from("school").select("attendance_minimum, attendance_lock_mode, attendance_edit_days" as "id").eq("id", session.schoolId).maybeSingle();
   const rules = sch as unknown as { attendance_minimum: number; attendance_lock_mode: string; attendance_edit_days: number } | null;
   const minimum = Number(rules?.attendance_minimum ?? 75);
@@ -80,7 +80,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     const { data: scoped } = await supabase.rpc("my_scope_sections" as never);
     for (const x of (scoped ?? []) as unknown as { id: number; label: string }[]) if (!sections.some((o) => o.id === x.id)) sections.push({ id: x.id, label: x.label, subjects: [] });
   }
-  if (!sections.length) return (<div className="space-y-4"><PageHeader title="Lectures" /><Link href="/dashboard/lectures/backlog" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Backlog classes</Link><EmptyState art="no-sections" title="No sections to show" hint="Your lectures appear here once the office assigns you courses for this semester." /></div>);
+  if (!sections.length) return (<div className="space-y-4"><PageHeader title="Lectures" /><Link href="/dashboard/lectures/backlog" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Backlog classes</Link><EmptyState art="no-sections" title="No sections to show" hint="Your lectures show once the office assigns you courses." /></div>);
   // electives this teacher takes across sections: one roster for the whole course
   const { data: elData } = await supabase.rpc("my_elective_courses" as never);
   const electives = (elData ?? []) as unknown as { subject_id: number; subject_name: string; sections: number }[];
@@ -130,7 +130,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     const { data: staffData } = await supabase.from("staff").select("id, full_name").in("role", ["subject_teacher", "class_teacher", "principal"]).order("full_name").limit(1000);
     return (
       <div className="space-y-4">
-        <PageHeader title="Lectures: set-up" description="Theory and practical parts of each subject, the section's lab batches, and which teacher takes which part or batch." />
+        <PageHeader title="Lectures: set-up" description="Theory and practical parts, lab batches and teachers." />
         <Link href={`?section=${section.id}`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Back to marking</Link>
         <div className="flex flex-wrap gap-1.5">{sections.map((s) => (
           <Link key={s.id} href={`?section=${s.id}&view=setup`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === section.id ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{s.label}</Link>))}</div>
@@ -148,7 +148,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
       {electives.length > 0 && <div className="flex flex-wrap gap-1.5">{electives.map((e) => (
         <Link key={e.subject_id} href={`?elective=${e.subject_id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${e.subject_id === electiveId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-white text-ink-700"}`}>Elective: {e.subject_name} ({e.sections} sections)</Link>))}</div>}
       <Link href="/dashboard/lectures/backlog" className="mr-4 text-[13px] font-medium text-[#0F6CBD] hover:underline">Backlog classes</Link>
-      {(scope.isAdmin || isCt) && <Link href={`?section=${section.id}&view=setup`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Set-up: theory and practical, lab batches, teachers per part</Link>}
+      {(scope.isAdmin || isCt) && <Link href={`?section=${section.id}&view=setup`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Set-up: parts, batches, teachers</Link>}
       <CorrectionsInbox rows={inbox} />
       <div className="flex flex-wrap gap-1.5">{sections.map((s) => (
         <Link key={s.id} href={`?section=${s.id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === section.id ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>{s.label}</Link>))}

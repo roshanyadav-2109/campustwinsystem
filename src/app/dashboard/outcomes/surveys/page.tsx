@@ -17,7 +17,7 @@ export default async function CourseSurveysPage() {
   const { data } = await supabase.rpc("obe_my_surveys" as never);
   return (
     <div className="space-y-4">
-      <PageHeader title="Course surveys" description="Rate how well your courses helped you reach their outcomes. Your answers are anonymous: teachers see only totals." />
+      <PageHeader title="Course surveys" description="Rate how well each course met its outcomes. Anonymous: teachers see only totals." />
       <StudentSurveys surveys={(data ?? []) as unknown as MySurvey[]} />
     </div>
   );

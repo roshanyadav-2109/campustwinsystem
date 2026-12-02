@@ -54,7 +54,7 @@ export function SubstitutionBoard({ date, needs }: { date: string; needs: Need[]
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <Input type="date" className="h-9 w-44 text-[13px]" aria-label="Date" value={date} onChange={(e) => router.push(`?date=${e.target.value}`)} />
-        <span className="text-[13px] text-ink-700">{needs.length === 0 ? "No lessons need a substitute on this day." : `${needs.length} lessons need a substitute; ${open} still open.`}</span>
+        <span className="text-[13px] text-ink-700">{needs.length === 0 ? "No substitutes needed." : `${needs.length} lessons need a substitute; ${open} open.`}</span>
         {open > 1 && (
           <Button size="sm" disabled={pending} onClick={() => start(async () => {
             setMsg(null);

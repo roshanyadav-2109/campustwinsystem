@@ -36,7 +36,7 @@ export function BacklogModes({ rows }: { rows: ModeRow[] }) {
     <Card>
       <CardHeader title="Backlogs: classes or exam only" action={<Msg m={msg} />} />
       <CardBody className="space-y-2 text-[13px]">
-        <p className="text-ink-700">For each course, how a student who failed it clears it: attend its classes again with a junior section, attend a backlog class of its own (any day and time, its own teacher), or only sit the supplementary exam. Re-registering must also be on (Courses, Withdrawals and repeats).</p>
+        <p className="text-ink-700">How a student clears a failed course: attend with a junior section, attend a backlog class of its own, or only sit the supplementary exam. Also turn on re-registering (Courses, Withdrawals and repeats).</p>
         <Input className="h-9 w-64 text-[13px]" aria-label="Find a course" placeholder="Find a course" value={q} onChange={(e) => setQ(e.target.value)} />
         <table className="w-full">
           <tbody>{shown.map((r) => (
@@ -86,7 +86,7 @@ export function BacklogDesk({ semesterId, batches, waiting, staff, courses, type
             <Select className="h-9 text-[13px]" aria-label="Teacher" value={teacher} onChange={(e) => setTeacher(Number(e.target.value))}>
               <option value={0}>Teacher</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
             <Button size="sm" disabled={pending || !course || !name.trim()} onClick={() => run(() => saveBatch({ id: null, semesterId, courseId: course, name, teachers: teacher ? [teacher] : [], note: "" }), () => setName(""))}>Create</Button>
-            {unplaced.length > 0 && <span className="text-ink-700">{unplaced.length} student{unplaced.length > 1 ? "s" : ""} taking a course again still without a backlog class.</span>}
+            {unplaced.length > 0 && <span className="text-ink-700">{unplaced.length} student{unplaced.length > 1 ? "s" : ""} retaking a course without a backlog class.</span>}
           </CardBody>
         </Card>
       )}
@@ -131,7 +131,7 @@ function BatchPanel({ b, waiting, staff, types, semesterId }: { b: Batch; waitin
             <label key={w.student_id} className="flex items-center gap-1"><input type="checkbox" checked={picked.has(w.student_id)}
               onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(w.student_id); else n.delete(w.student_id); return n; })} />
               {w.student_name} <span className="text-ink-500">{w.section_label}{w.batch_id && w.batch_id !== b.id ? ", in another class" : ""}</span></label>))}
-            {!waiting.length && <span className="text-ink-500">Nobody is taking this course again this semester.</span>}
+            {!waiting.length && <span className="text-ink-500">Nobody is retaking this course.</span>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => setMembers(b.id, [...picked]))}>Save students</Button>

@@ -73,8 +73,8 @@ export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveS
               <span className="tabular">{r.roll ?? "-"}</span> {r.name}{r.section ? <span className="ml-1 text-[10px] opacity-70">{r.section}</span> : null}</button>
           ))}
         </div>
-        {needReason && <Field label="Reason for changing this lecture" htmlFor={`${uid}-r`} hint="This lecture was already marked; the change and its reason are recorded.">
-          <Input id={`${uid}-r`} value={reason} placeholder="For example: was in the library on the HoD's work; marked absent by mistake" onChange={(e) => setReason(e.target.value)} /></Field>}
+        {needReason && <Field label="Reason for changing this lecture" htmlFor={`${uid}-r`} hint="Already marked. The change and reason are saved.">
+          <Input id={`${uid}-r`} value={reason} placeholder="e.g. Marked absent by mistake" onChange={(e) => setReason(e.target.value)} /></Field>}
         <Button disabled={pending || !subjectId || (needReason && !reason.trim())} onClick={() => start(async () => {
           // a clash (another class marked by this teacher in the period, or another subject in the timetable): warn once
           const key = `${sectionId}-${subjectId}-${date}-${period}`;
@@ -116,7 +116,7 @@ export function AttendanceShortage({ rows, minimum, waiting }: { rows: AttRow[];
 }
 
 export function MyAttendance({ rows, minimum, waiting = [] }: { rows: AttRow[]; minimum: number; waiting?: string[] }) {
-  if (!rows.length) return <p className="text-[13px] text-ink-500">No lectures have been marked yet this semester.</p>;
+  if (!rows.length) return <p className="text-[13px] text-ink-500">No lectures marked yet.</p>;
   return (
     <Card>
       <CardBody className="p-0">

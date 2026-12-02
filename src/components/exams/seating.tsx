@@ -69,7 +69,7 @@ export function SeatingDesk({ rooms, sessionId, sessionName, seated, duties, sch
               <Button size="sm" variant="subtle" disabled={pending || !seated} onClick={charts}>Room charts</Button>
             </div>} />
           {onLeave.length > 0 && <p className="px-4 pt-2 text-[13px] font-medium text-down">On leave but on duty: {onLeave.map((x) => `${x.staff_name} (${x.exam_date})`).join(", ")}. Change the invigilator below.</p>}
-          <CardBody className="p-0">{duties.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No duties yet. Plan the seating, then assign duties.</p> : (
+          <CardBody className="p-0">{duties.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No duties. Plan seating, then assign duties.</p> : (
             <table className="w-full text-[13px]"><thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Date</th><th className="px-4 py-2 font-medium">Time</th><th className="px-4 py-2 font-medium">Room</th><th className="px-4 py-2 font-medium">Invigilator</th></tr></thead>
               <tbody>{duties.map((d) => <tr key={d.id} className={`border-t border-hair ${onLeave.some((x) => x.duty_id === d.id) ? "bg-down/[0.06]" : ""}`}><td className="px-4 py-1.5">{d.exam_date}</td><td className="px-4 py-1.5 tabular">{t5(d.starts_at)}</td><td className="px-4 py-1.5">{d.room.name}{onLeave.some((x) => x.duty_id === d.id) && <span className="ml-1.5 text-[12px] font-medium text-down">on leave</span>}</td>
                 <td className="px-4 py-1.5"><Select className="mr-1 h-8 w-32 text-[12px]" aria-label={`Role on ${d.room.name} ${d.exam_date}`} value={d.role ?? "invigilator"} disabled={pending} onChange={(e) => run(() => setDutyRole(d.id, e.target.value))}>
@@ -102,7 +102,7 @@ export function SeatingDesk({ rooms, sessionId, sessionName, seated, duties, sch
         <CardBody className="flex flex-wrap items-end gap-2 text-[13px]">
           {([["duty", "Invigilation"], ["chief", "Chief superintendent"], ["squad", "Squad"], ["relieving", "Relieving"], ["script", "Per script valued"]] as const).map(([k, l]) => (
             <label key={k}>{l} (Rs)<Input className="mt-1 h-8 w-24" aria-label={`Rate: ${l}`} inputMode="decimal" disabled={!canSetRates} value={rate[k]} onChange={(e) => setRate({ ...rate, [k]: e.target.value })} /></label>))}
-          {canSetRates && <label className="flex items-center gap-1 text-[12px]"><input type="checkbox" checked={rateExam} onChange={(e) => { setRateExam(e.target.checked); setRate(rateForm(e.target.checked ? examRates ?? {} : rates)); }} />For this exam only (blank: the usual rate)</label>}
+          {canSetRates && <label className="flex items-center gap-1 text-[12px]"><input type="checkbox" checked={rateExam} onChange={(e) => { setRateExam(e.target.checked); setRate(rateForm(e.target.checked ? examRates ?? {} : rates)); }} />This exam only (blank: usual rate)</label>}
           {canSetRates && <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => saveRates(rate, rateExam ? sessionId : null))}>Save rates</Button>}
           <Button size="sm" disabled={pending} onClick={() => start(async () => {
             const rows = await remuneration(sessionId);

@@ -36,14 +36,14 @@ export function ExamShortage({ sessionId, rule }: { sessionId: number; rule: Rul
       <CardBody className="space-y-3 text-[13px]">
         <div className="flex flex-wrap items-center gap-2">
           <Select className="h-9 text-[13px]" aria-label="Students short of attendance" value={r} onChange={(e) => setR(e.target.value as Rule)}>
-            <option value="withhold">No one short of attendance sits (no hall ticket, no seat)</option>
+            <option value="withhold">Short of attendance: no hall ticket, no seat</option>
             <option value="approve">Only the students the exam department allows</option>
             <option value="allow">Everyone sits, short or not</option>
           </Select>
           <Button size="sm" disabled={pending || r === rule} onClick={() => act(() => setShortageRule(sessionId, r))}>Save</Button>
         </div>
-        <p className="text-[12px] text-ink-500">Condoned or relaxed shortages already count as not short. Seating follows this rule; plan the seating again after changes.</p>
-        {rows === null ? <p className="text-ink-500">Loading…</p> : rows.length === 0 ? <p className="text-ink-500">Nobody sitting this exam is short of attendance.</p> : (
+        <p className="hidden text-[12px] text-ink-500 sm:block">Condoned or relaxed shortages count as not short. Plan seating again after changes.</p>
+        {rows === null ? <p className="text-ink-500">Loading…</p> : rows.length === 0 ? <p className="text-ink-500">Nobody is short of attendance.</p> : (
           <table className="w-full">
             <thead><tr className="text-left text-[12px] text-ink-500"><th className="py-1 pr-3 font-medium">Student</th><th className="py-1 pr-3 font-medium">Short in</th><th className="py-1 font-medium">{rule === "approve" ? "Allowed" : "Status"}</th></tr></thead>
             <tbody>{rows.map((x) => (
@@ -53,7 +53,7 @@ export function ExamShortage({ sessionId, rule }: { sessionId: number; rule: Rul
                 <td className="py-1.5">
                   {rule === "allow" ? <span className="text-ink-500">Sits (everyone sits)</span>
                     : rule === "withhold" ? (x.whole === false && x.barred
-                      ? <span><span className="text-down">Barred from some papers only</span><span className="block text-ink-700">{x.barred}</span><span className="block text-ink-500">Hall ticket prints with those papers marked Debarred; the other papers keep their seats.</span></span>
+                      ? <span><span className="text-down">Barred from some papers only</span><span className="block text-ink-700">{x.barred}</span><span className="block text-ink-500">Those papers show as Debarred on the hall ticket. Other seats stay.</span></span>
                       : <span className="text-down">Held back</span>)
                     : x.allowed ? (
                       <span className="inline-flex flex-wrap items-center gap-2"><span className="text-up">Allowed: {x.reason}</span>

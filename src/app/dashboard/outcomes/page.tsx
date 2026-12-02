@@ -25,7 +25,7 @@ export default async function OutcomesPage() {
   const courses = courseIds.map((id) => byId.get(id)).filter((c): c is { id: number; code: string; name: string } => !!c).map((c) => ({ id: c.id, label: `${c.code} ${c.name}` }));
   return (
     <div className="space-y-4">
-      <PageHeader title="Course outcomes" description="Write the outcomes (CO) of the courses you teach, map them to the programme outcomes, and tick which tests measure each. Attainment comes from the marks you enter." />
+      <PageHeader title="Course outcomes" description="Write each course's outcomes (CO), map them to programme outcomes, and tick the tests that measure them." />
       <CourseOutcomes courses={courses} />
     </div>
   );

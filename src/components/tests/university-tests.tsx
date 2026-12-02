@@ -35,12 +35,12 @@ const fmt = (iso: string) => { const d = new Date(new Date(iso).getTime() + IST)
 export function SendToCampuses({ testId, campuses }: { testId: number; campuses: CampusRow[] }) {
   const [pick, setPick] = useState<number[]>(campuses.filter((c) => c.copy_id).map((c) => c.id));
   const { msg, pending, run } = useAct();
-  if (!campuses.length) return <p className="text-[13px] text-ink-500">This campus has no other campuses in its university.</p>;
+  if (!campuses.length) return <p className="text-[13px] text-ink-500">No other campuses in this university.</p>;
   return (
     <Card>
       <CardHeader title="Send to campuses" />
       <CardBody className="space-y-3 text-[13px]">
-        <p className="text-ink-700">Each campus gets its own copy with these questions and settings, its own subject (same course code, else the same name) and the sections of the classes with the same names. Each campus&apos;s examinations department chooses its exam areas, invigilators and times inside your window. Sending again updates every copy nobody has started.</p>
+        <p className="text-ink-700">Each campus gets its own copy, matched by course code or name. Its examinations department picks exam areas, invigilators and times inside your window. Sending again updates every copy nobody has started.</p>
         <div className="flex gap-3 text-[12px]">
           <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setPick(campuses.map((c) => c.id))}>Tick all</button>
           <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setPick([])}>Untick all</button>
@@ -106,7 +106,7 @@ export function CampusCopySettings({ testId, from, opens, closes, uniOpens, uniC
     <Card>
       <CardHeader title={`From ${from}`} />
       <CardBody className="space-y-3 text-[13px]">
-        <p className="text-ink-700">The questions and marking are set by the university; this campus sets when its students sit it (between {fmt(uniOpens)} and {fmt(uniCloses)}), where, and who invigilates.</p>
+        <p className="text-ink-700">The university sets questions and marking. This campus sets when (between {fmt(uniOpens)} and {fmt(uniCloses)}), where, and who invigilates.</p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-[12px] text-ink-700">Opens<Input type="datetime-local" className="mt-0.5 h-9 text-[13px]" value={o} onChange={(e) => setO(e.target.value)} /></label>
           <label className="text-[12px] text-ink-700">Closes<Input type="datetime-local" className="mt-0.5 h-9 text-[13px]" value={c} onChange={(e) => setC(e.target.value)} /></label>
@@ -117,7 +117,7 @@ export function CampusCopySettings({ testId, from, opens, closes, uniOpens, uniC
           <div className="flex flex-wrap gap-x-4 gap-y-1">{zones.map((x) => (
             <label key={x.id} className="flex items-center gap-1"><input type="checkbox" checked={z.includes(x.id)} onChange={(e) => setZ(e.target.checked ? [...z, x.id] : z.filter((y) => y !== x.id))} />{x.name} ({x.radius_m} m)</label>))}
             <span className="text-[12px] text-ink-500">{z.length ? "" : "None ticked: any of the campus's areas."}</span></div>
-        ) : <p className="text-down">This campus has no exam areas yet: add them in Settings, Exam areas.</p>)}
+        ) : <p className="text-down">No exam areas. Add them in Settings, Exam areas.</p>)}
         <label className="flex items-center gap-2"><input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} />Published (students can see it)</label>
         <Button size="sm" disabled={pending} onClick={() => run(() => setCampusTest(testId, fromLocal(o), fromLocal(c), loc, loc === "inside" ? z : [], pub))}>Save</Button>
         <Msg m={msg} />
@@ -135,7 +135,7 @@ export function InvigilatorPicker({ testId, staff, initial }: { testId: number; 
     <Card>
       <CardHeader title={`Invigilators${invig.length ? ` (${invig.length})` : ""}`} />
       <CardBody className="space-y-2 text-[13px]">
-        <p className="text-[12px] text-ink-500">Invigilators watch the test live: who is on which question, online, inside the area, how often they left the page. They cannot change the test. They are told when you save.</p>
+        <p className="text-[12px] text-ink-500">Invigilators can watch live but can&apos;t change the test. They are told when you save.</p>
         <Input className="h-8 w-64" aria-label="Find staff" placeholder="Find a member of staff" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="flex max-h-56 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">{staff.filter((x) => invig.includes(x.id) || (q.trim().length > 1 && x.name.toLowerCase().includes(q.trim().toLowerCase()))).slice(0, 80).map((x) => (
           <label key={x.id} className="flex items-center gap-1"><input type="checkbox" checked={invig.includes(x.id)} onChange={(e) => setInvig(e.target.checked ? [...invig, x.id] : invig.filter((y) => y !== x.id))} />{x.name}</label>))}</div>

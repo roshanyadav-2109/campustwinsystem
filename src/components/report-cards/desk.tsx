@@ -105,9 +105,9 @@ export function ReportCardsDesk({ sectionId, term, termLocked, canUnlock, rows, 
         <Button size="sm" variant="subtle" disabled={pending || !publishedCount} onClick={download}>Download PDFs</Button>
       </div>
       {msg && <div className="px-4 py-2"><Msg m={msg} /></div>}
-      {confirmAll && <p className="px-4 py-2 text-[12px] text-down">This replaces every published card in this section with a new copy (old printed copies will show as replaced). Parents are not told again.</p>}
-      {!termLocked && <p className="px-4 py-2 text-[12px] text-ink-500">{isFinal ? "Lock every term's marks to publish the year-end result." : "Lock the marks when they are final. After that, marks and exams cannot change until the office unlocks."}</p>}
-      {termLocked && unpublished.length > readyNew.length && <p className="px-4 py-2 text-[12px] text-ink-500">{unpublished.length - readyNew.length} students with marks missing are not published. Enter their marks (or mark them exempt), then publish.</p>}
+      {confirmAll && <p className="px-4 py-2 text-[12px] text-down">This replaces every published card in this section. Old printed copies show as replaced. Parents are not told again.</p>}
+      {!termLocked && <p className="px-4 py-2 text-[12px] text-ink-500">{isFinal ? "Lock every term's marks to publish the year-end." : "Lock marks when final. Marks and exams can't change until the office unlocks."}</p>}
+      {termLocked && unpublished.length > readyNew.length && <p className="px-4 py-2 text-[12px] text-ink-500">{unpublished.length - readyNew.length} students with missing marks are not published. Enter marks (or mark exempt) first.</p>}
 
       {mode === "results" ? (
         <div className="overflow-x-auto">
@@ -155,7 +155,7 @@ export function ReportCardsDesk({ sectionId, term, termLocked, canUnlock, rows, 
               <Input className="h-7 w-16 text-[12px]" aria-label="Working days for everyone" inputMode="numeric" value={allWorking} onChange={(e) => setAllWorking(e.target.value)} />
               <Button size="sm" variant="ghost" onClick={() => setEdits((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, { ...v, working: allWorking }])))}>Apply</Button>
             </label>
-            <span className="text-ink-500">Leave attendance empty to count it from the register (needs term dates).</span>
+            <span className="text-ink-500">Empty attendance is counted from the register (needs term dates).</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-[13px]">
@@ -189,7 +189,7 @@ export function ReportCardsDesk({ sectionId, term, termLocked, canUnlock, rows, 
           <UnsavedGuard dirty={changed.length > 0 && !pending} what="report card details" />
           <div className="flex items-center gap-3 border-t border-hair px-4 py-2.5">
             <Button disabled={pending || changed.length === 0} onClick={save}>{pending ? "Saving…" : changed.length ? `Save ${changed.length} ${changed.length === 1 ? "student" : "students"}` : "No changes"}</Button>
-            {changed.length > 0 && <span className="text-[12px] text-ink-500">Unsaved changes stay here while you switch to Results.</span>}
+            {changed.length > 0 && <span className="text-[12px] text-ink-500">Unsaved changes stay while you switch to Results.</span>}
           </div>
         </div>
       )}

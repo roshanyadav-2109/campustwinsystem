@@ -89,7 +89,7 @@ function rows(c: YearSwitchCheck): Row[] {
 // The full checklist screen.
 export function YearSwitchChecklist({ check, canStart }: { check: YearSwitchCheck; canStart: boolean }) {
   if (check.state !== "ready" || !check.to || !check.from || !check.facts) {
-    return <p className="text-[14px] text-ink-700">There is no next year to start. The office creates it on this page first.</p>;
+    return <p className="text-[14px] text-ink-700">No next year yet. Create it on this page first.</p>;
   }
   const list = rows(check);
   const blocked = list.some((r) => r.state === "block");
@@ -114,14 +114,14 @@ export function YearSwitchChecklist({ check, canStart }: { check: YearSwitchChec
         </ul>
         <div className="space-y-2 border-t border-hair px-4 py-3">
           <p className="text-[13px] text-ink-700">
-            Starting {check.to.name} makes it the current year for everyone: staff, students and parents see {check.to.name} straight away.
+            Starting {check.to.name} makes it the current year for staff, students and parents at once.
             {" "}{check.from.name} stays readable (marks, attendance, fees and reports). It can&apos;t be undone from here; if it was started by mistake, ask CampusTwin Support the same day.
           </p>
           {blocked
             ? <p className="text-[13px] font-medium text-down">Finish promotion first. Nothing else stops the start.</p>
             : canStart
               ? <StartYearButton fromYear={check.from.id} toYear={check.to.id} toName={check.to.name} warnings={warns} />
-              : <p className="text-[13px] text-ink-500">The office or the head starts the new year.</p>}
+              : <p className="text-[13px] text-ink-500">Only the office or the head can start the year.</p>}
         </div>
       </CardBody>
     </Card>

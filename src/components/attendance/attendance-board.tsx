@@ -102,7 +102,7 @@ export function AttendanceBoard({
           )}
           {!readOnly && unmarked && !holiday && (
             <p className="mb-2 rounded-sm border border-hair bg-panel px-3 py-2 text-[13px] text-ink-700">
-              {sunday ? "This day is a Sunday and is not marked. Mark it as a holiday, or choose another date. " : "Not marked yet. Everyone starts as present: tap the students who are absent, then save. "}
+              {sunday ? "Sunday. Mark it as a holiday or pick another date. " : "Not marked yet. Everyone starts present. Tap the absent ones, then save. "}
             </p>
           )}
           {holidayName && (

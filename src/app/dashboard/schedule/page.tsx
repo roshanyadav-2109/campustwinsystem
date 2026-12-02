@@ -27,7 +27,7 @@ function NotSetUp() {
   return (
     <div>
       <PageHeader title={TITLE} />
-      <EmptyState art="coming-soon" title="The timetable isn't set up yet" hint="The office can set it up once the timetable is entered." />
+      <EmptyState art="coming-soon" title="The timetable isn't set up yet" hint="The office will set it up." />
     </div>
   );
 }
@@ -39,7 +39,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
   const [session, year, bell] = await Promise.all([getSession(), getCurrentYear(), getPeriods()]);
   if (!session) return null;
   if (bell.missing) return <NotSetUp />;
-  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. See Who to contact." /></div>);
+  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="The office starts the new year on the Promotion page." /></div>);
 
   const periods = bell.periods;
   const today = schoolToday();
@@ -72,7 +72,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
         )}
         {section ? (
           <WeekGrid periods={periods} cells={cells} today={today} printTitle={section.label}
-            note={Object.keys(cells).length ? undefined : "The lessons for this class haven't been entered yet."} />
+            note={Object.keys(cells).length ? undefined : "No lessons entered yet."} />
         ) : (
           <EmptyState art="no-sections" title="No class found for this year" hint={higherWords("Please contact the school office.", session.school.edition)} />
         )}
@@ -104,7 +104,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
     ) : undefined;
 
     const header = (
-      <PageHeader title={TITLE} description="See the week for any class or any teacher." actions={actions} />
+      <PageHeader title={TITLE} actions={actions} />
     );
 
     if (bellOpen) {
@@ -130,7 +130,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
           {header}
           {picker}
           <WeekGrid periods={periods} cells={cells} today={today} printTitle={teachers.find((t) => t.id === teacherId)?.name}
-            note={Object.keys(cells).length ? undefined : "This teacher has no periods on the timetable yet."} />
+            note={Object.keys(cells).length ? undefined : "No periods yet."} />
         </div>
       );
     }
@@ -176,7 +176,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
   return (
     <div>
       <PageHeader title={TITLE}
-        description={view === "class" ? "Every lesson of your class this week, with the teacher who takes it." : "Every period you teach this week."} />
+        description={view === "class" ? "Your class this week, with teachers." : "Your periods this week."} />
       {myClass && (
         <div className="mb-5 flex flex-wrap gap-2">
           <Link prefetch={false} href="/dashboard/schedule" className={pill(view === "mine")}>My week</Link>
@@ -185,7 +185,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
       )}
       <WeekGrid periods={periods} cells={cells} today={today} printTitle={view === "class" && myClass ? myClass.label : "My week"}
         note={Object.keys(cells).length ? undefined
-          : view === "class" ? "The lessons for your class haven't been entered yet." : "You have no periods on the timetable yet."} />
+          : view === "class" ? "No lessons entered yet." : "You have no periods yet."} />
     </div>
   );
 }

@@ -16,7 +16,7 @@ export default async function InvigilationPage() {
     .eq("staff_id", session.staffId ?? 0).gte("exam_date", new Date(Date.now() + 5.5 * 3600 * 1000 - 86400000).toISOString().slice(0, 10)).order("exam_date").order("starts_at").limit(100);
   return (
     <div className="space-y-4">
-      <PageHeader title="My invigilation duties" description="Your exam duties. Open a duty to mark who is present and to report malpractice." />
+      <PageHeader title="My invigilation duties" description="Open a duty to mark attendance or report malpractice." />
       <InvigilationDesk duties={(data ?? []) as unknown as Duty[]} />
     </div>
   );

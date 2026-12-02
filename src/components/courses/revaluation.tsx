@@ -57,7 +57,7 @@ export function RevaluationDesk({ rows, canDecide }: { rows: RevalRow[]; canDeci
     <Card>
       <CardHeader title={`Waiting (${waiting.length}) · all requests (${rows.length})`} />
       <CardBody className="p-0">
-        {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No requests yet. Students ask from their Results page within the set number of days.</p> : (
+        {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No requests yet.</p> : (
           <table className="w-full text-[13px]">
             <thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Student</th><th className="px-4 py-2 font-medium">Course</th><th className="px-4 py-2 font-medium">Asked for</th><th className="px-4 py-2 font-medium">End-semester · grade</th><th className="px-4 py-2 font-medium">Decision</th></tr></thead>
             <tbody>{[...waiting, ...rows.filter((r) => r.status !== "requested")].map((r) => <Row key={r.id} r={r} canDecide={canDecide} />)}</tbody>

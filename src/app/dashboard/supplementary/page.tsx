@@ -69,11 +69,11 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
   }
   return (
     <div className="space-y-4">
-      <PageHeader title="Supplementary and improvement exams" description="Supplementary exams clear backlogs; improvement exams let students try to better a passed course (the better grade counts). Internal marks carry forward; the original grade card stays as published." />
+      <PageHeader title="Supplementary and improvement exams" description="Supplementary exams clear backlogs. Improvement exams let students better a passed course; the better grade counts. Internal marks carry forward." />
       <div className="flex flex-wrap gap-1.5">{sessions.map((s) => (
         <Link key={s.id} href={`?session=${s.id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === sessionId ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{s.name}</Link>))}
       </div>
-      {sems.length ? <NewSupplementary semesters={sems} /> : <p className="text-[13px] text-ink-500">Supplementary exams can be set up once results for a semester are published.</p>}
+      {sems.length ? <NewSupplementary semesters={sems} /> : <p className="text-[13px] text-ink-500">Available once a semester&apos;s results are published.</p>}
       {cur && courses.length > 1 && (
         <div className="flex flex-wrap gap-1.5">{courses.map((c) => (
           <Link key={c.id} href={`?session=${cur.id}&course=${c.id}`} className={`rounded-sm border px-2.5 py-1 text-[12px] ${c.id === courseId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-white text-ink-700"}`}>{c.code}</Link>))}
@@ -82,7 +82,7 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
       {cur ? (
         <SupplementaryDesk key={cur.id} sessionId={cur.id} name={cur.name} kind={cur.kind} fee={cur.fee_per_course} rows={rows} openBacklogs={backlogCount} canPublish={pub === true}
           semester={cur.for_semester_id == null ? "" : allSems.find((s) => s.id === cur.for_semester_id)?.label ?? ""} regulars={cur.kind === "supplementary" ? regulars : []} papers={paperCount} />
-      ) : <EmptyState art="nothing-yet" title="No supplementary exam yet" hint="Create one for the semester whose backlogs are to be cleared." />}
+      ) : <EmptyState art="nothing-yet" title="No supplementary exam yet" hint="Create one for a semester's backlogs." />}
     </div>
   );
 }

@@ -36,7 +36,7 @@ export function CourseOffice({ semesterId, electives, pending: waiting, canEdit,
         <Card>
           <CardHeader title="Core courses" action={<Msg m={msg} />} />
           <CardBody className="flex flex-wrap items-center gap-3">
-            <p className="text-[13px] text-ink-700">Register every student for the core courses of their semester. Running it again only adds what is missing.</p>
+            <p className="text-[13px] text-ink-700">Register every student for their semester&apos;s core courses. Running it again adds only what&apos;s missing.</p>
             <Button disabled={pending} onClick={() => run(() => registerCore(semesterId))}>Register core courses</Button>
           </CardBody>
         </Card>
@@ -44,7 +44,7 @@ export function CourseOffice({ semesterId, electives, pending: waiting, canEdit,
       <Card>
         <CardHeader title="Electives" />
         <CardBody className="p-0">
-          {electives.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No electives yet. Add courses with a choice group in Settings, Programmes and courses.</p> : (
+          {electives.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No electives. Add a course with a choice group in Settings, Programmes.</p> : (
             <table className="w-full text-[13px]"><thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Programme</th><th className="px-4 py-2 font-medium">Sem</th><th className="px-4 py-2 font-medium">Choice group</th><th className="px-4 py-2 font-medium">Course</th><th className="px-4 py-2 text-right font-medium">Taken</th></tr></thead>
               <tbody>{electives.map((e) => (
                 <tr key={e.id} className="border-t border-hair"><td className="px-4 py-1.5">{e.programme}</td><td className="px-4 py-1.5">{e.semester}</td><td className="px-4 py-1.5">{e.group}</td><td className="px-4 py-1.5">{e.code} {e.name}</td>
@@ -146,7 +146,7 @@ function RankGroup({ group, courses, saved, semesterId, studentId, closed }: { g
     <Card>
       <CardHeader title={`Rank your choices: ${group}`} action={<Msg m={msg} />} />
       <CardBody className="space-y-2 p-0 pb-3 text-[13px]">
-        <p className="px-4 pt-3 text-ink-700">{closed ? "Seats are allotted; ask the office to change yours." : saved.length ? "Your ranking is saved. You can change it until seats are allotted." : "Put the course you want most first. Seats are given from these rankings; untick a course you would not take."}</p>
+        <p className="px-4 pt-3 text-ink-700">{closed ? "Seats are allotted. Ask the office to change yours." : saved.length ? "Saved. You can change it until seats are allotted." : "Put your first choice on top. Untick courses you won't take."}</p>
         <ol>{order.map((id, i) => { const c = by.get(id)!; const on = picked.has(id); return (
           <li key={id} className={`flex flex-wrap items-center gap-2 border-t border-hair px-4 py-1.5 ${on ? "" : "text-ink-500"}`}>
             <span className="w-6 tabular">{on ? ranked.indexOf(id) + 1 : "-"}</span>

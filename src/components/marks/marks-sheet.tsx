@@ -18,7 +18,7 @@ export function MarksSheet({ sectionId, sectionLabel, yearId }: { sectionId: num
   const router = useRouter();
   return (
     <Card className="mt-4">
-      <CardHeader title="Whole section in Excel" action={<span className="text-[12px] text-ink-500">Every subject&apos;s exams for a term in one sheet</span>} />
+      <CardHeader title="Whole section in Excel" action={<span className="text-[12px] text-ink-500">One term, all subjects</span>} />
       <CardBody className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <Select className="h-9 w-28 text-[13px]" aria-label="Term for the Excel sheet" value={term} onChange={(e) => setTerm(Number(e.target.value))}>
@@ -47,7 +47,7 @@ export function MarksSheet({ sectionId, sectionLabel, yearId }: { sectionId: num
               });
             }} />
           </label>
-          <span className="text-[12px] text-ink-500">Write a number, AB for absent, EX for exempt. Empty cells are left as they are.</span>
+          <span className="text-[12px] text-ink-500">A number, AB or EX. Empty cells stay as they are.</span>
         </div>
         {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
         {problems.length > 0 && (

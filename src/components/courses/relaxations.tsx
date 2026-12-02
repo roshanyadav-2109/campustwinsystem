@@ -98,7 +98,7 @@ export function FeeExtensionForm() {
     <Card>
       <CardHeader title="Ask for a fee extension" action={<Msg m={msg} />} />
       <CardBody className="flex flex-wrap items-end gap-2">
-        <p className="w-full text-[12px] text-ink-500">Overdue fees can hold back the hall ticket and results. An approved extension releases them until the date given.</p>
+        <p className="hidden w-full text-[12px] text-ink-500 sm:block">Overdue fees hold back the hall ticket and results. An extension releases them until the date.</p>
         <Input className="h-9 w-40 text-[13px]" aria-label="Admission number" placeholder="Admission no." value={adm} onChange={(e) => setAdm(e.target.value)} />
         <label className="text-[12px] text-ink-700">Will pay by<Input type="date" className="mt-0.5 h-9 text-[13px]" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
         <Input className="h-9 w-72 text-[13px]" aria-label="Reason for the extension" placeholder="Reason, for example scholarship pending" value={reason} onChange={(e) => setReason(e.target.value)} />

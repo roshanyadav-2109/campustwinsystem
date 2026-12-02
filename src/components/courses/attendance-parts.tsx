@@ -165,7 +165,7 @@ function SubjectRulesForm({ subjects, schoolMinimum, isExams }: { subjects: Subj
     <Card>
       <CardHeader title="Attendance rule per subject" action={rows.length > 8 ? <Input className="h-7 w-48 text-[12px]" aria-label="Find a subject" placeholder="Find a subject" value={q} onChange={(e) => setQ(e.target.value)} /> : undefined} />
       <CardBody className="space-y-2 text-[13px]">
-        <p className="text-ink-500">Leave the minimum empty for the institution&apos;s {schoolMinimum}%. With parts counted separately, theory and practical must each reach their minimum as well as the whole course. Only the examinations department sets these rules.</p>
+        <p className="text-ink-500">Empty means the institution&apos;s {schoolMinimum}%. With parts counted separately, theory and practical must each reach their minimum too. Set by the examinations department.</p>
         <Note m={msg} />
         {shown.slice(0, 200).map((r) => {
           const locked = r.byExams && !isExams;

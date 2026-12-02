@@ -35,8 +35,8 @@ export function MySemesterRegistration({ semesterId, studentId, reg, onSlip, nam
           setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh();
         })}>Register for semester {reg.semester_no}{late && reg.fine ? ` (late fee Rs ${Number(reg.fine)})` : ""}</Button>
       </>}
-      {reg.status === "registered" && <p className="text-ink-700">Registered {dmy(reg.registered_at)}{reg.late ? ` (late${reg.late_fine ? `; a late fee of Rs ${Number(reg.late_fine)} ${reg.fine_charged ? "is billed in Fees" : "applies"}` : ""})` : ""}. Choose your electives below{reg.add_drop_until ? ` by ${dmy(reg.add_drop_until)}` : ""}; your class teacher or Head of Department then approves the whole slip.</p>}
-      {reg.status === "approved" && <p className="text-ink-700">Approved {dmy(reg.approved_at)}{reg.approved_by ? ` by ${reg.approved_by}` : ""}. To change a course now, ask the office.</p>}
+      {reg.status === "registered" && <p className="text-ink-700">Registered {dmy(reg.registered_at)}{reg.late ? ` (late${reg.late_fine ? `; a late fee of Rs ${Number(reg.late_fine)} ${reg.fine_charged ? "is billed in Fees" : "applies"}` : ""})` : ""}. Choose your electives below{reg.add_drop_until ? ` by ${dmy(reg.add_drop_until)}` : ""}; your class teacher or Head of Department then approves the slip.</p>}
+      {reg.status === "approved" && <p className="text-ink-700">Approved {dmy(reg.approved_at)}{reg.approved_by ? ` by ${reg.approved_by}` : ""}. To change a course, ask the office.</p>}
       {(reg.status === "registered" || reg.status === "approved") && !onSlip && !name && <a href="?slip=1" className="inline-block text-[#0F6CBD] hover:underline">Registration slip (print or save as PDF)</a>}
       <Note m={msg} />
     </CardBody></Card>
@@ -90,7 +90,7 @@ export function RegistrationDesk({ semesterId, sections, runs, semester, summer 
     <div className="space-y-4 text-[13px]">
       <Note m={msg} />
       {loadErr && <p role="alert" className="text-[13px] font-medium text-down">{loadErr}</p>}
-      {summer && <p className="rounded-sm border border-hair bg-panel px-3 py-2">This is a summer semester: students are registered course by course (Electives and approvals), not through semester registration.</p>}
+      {summer && <p className="rounded-sm border border-hair bg-panel px-3 py-2">Summer semester: register students course by course in Electives and approvals.</p>}
       {runs && !summer && <Card><CardHeader title={sections.length ? "Registration dates" : "Open semester registration"} /><CardBody className="space-y-2">
         <div className="grid gap-3 sm:grid-cols-4">
           <label>Opens<Input type="date" className="mt-1" aria-label="Registration opens" value={f.opens} onChange={(e) => setF({ ...f, opens: e.target.value })} /></label>
@@ -98,11 +98,11 @@ export function RegistrationDesk({ semesterId, sections, runs, semester, summer 
           <label>Late until (optional)<Input type="date" className="mt-1" aria-label="Late registration until" value={f.late} onChange={(e) => setF({ ...f, late: e.target.value })} /></label>
           <label>Late fee (Rs)<Input className="mt-1" inputMode="decimal" aria-label="Late fee" value={f.fine} onChange={(e) => setF({ ...f, fine: e.target.value })} /></label>
         </div>
-        <p className="text-[12px] text-ink-500">Opening adds every student of a programme to the list (running it again adds new students and keeps what is done). Students cannot register while fees are overdue (unless an extension is given), a library book is overdue or you hold them. Course choices stay open until the add/drop date.</p>
+        <p className="hidden text-[12px] text-ink-500 sm:block">Opening adds every student of a programme. Running it again adds only new students. Students can&apos;t register with overdue fees (unless extended), an overdue library book, or a hold. Course choices stay open until the add/drop date.</p>
         <Button size="sm" disabled={pending || !f.closes || (f.fine.trim() !== "" && !(Number(f.fine) >= 0))} onClick={() => start(async () => done(await openRegistration(semesterId, f.opens || null, f.closes, f.late || null, f.fine ? Number(f.fine) : null)))}>{sections.length ? "Save the dates and add new students" : "Open registration"}</Button>
       </CardBody></Card>}
       {runs && !summer && <ElectiveAllotment semesterId={semesterId} mode={electiveMode} allottedAt={allottedAt} onDone={done} />}
-      {!runs && sections.length === 0 && <p className="text-ink-500">Semester registration has not opened, or none of your sections is on it.</p>}
+      {!runs && sections.length === 0 && <p className="text-ink-500">Registration hasn&apos;t opened, or none of your sections is on it.</p>}
       {sections.length > 0 && <>
         <div className="flex flex-wrap items-center gap-2">
           <Select className="h-8 w-64" aria-label="Section" value={String(sec)} onChange={(e) => { setSec(Number(e.target.value)); setSel(new Set()); }}>
@@ -154,10 +154,10 @@ function ElectiveAllotment({ semesterId, mode, allottedAt, onDone }: { semesterI
         <label className="flex items-center gap-1.5"><input type="radio" name="elective-mode" checked={mode === "preference"} disabled={pending} onChange={() => start(async () => onDone(await setElectiveMode(semesterId, "preference")))} />Students rank, seats are allotted</label>
       </div>
       {mode === "preference" && (allottedAt
-        ? <div className="flex flex-wrap items-center gap-2"><span className="text-up">Allotment confirmed {dmy(allottedAt)}.</span><span className="text-ink-500">Change single students by choosing for them in Electives and approvals.</span>
+        ? <div className="flex flex-wrap items-center gap-2"><span className="text-up">Allotment confirmed {dmy(allottedAt)}.</span><span className="text-ink-500">Change one student in Electives and approvals.</span>
             <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => onDone(await confirmAllotment(semesterId, false)))}>Reopen</Button></div>
         : <>
-          <p className="text-[12px] text-ink-500">Students registered for the semester rank the courses of each choice group. Allot when registration closes: students go in order (highest CGPA first, or who ranked first) and each gets their best-ranked course with a seat left and its prerequisites met. Run it again after any change; it replaces only its own earlier allotments. Confirm when it is final.</p>
+          <p className="text-[12px] text-ink-500">Students rank the courses in each choice group. Allot when registration closes: each student gets their best-ranked course that has a seat and prerequisites met. Run it again after any change. Confirm when final.</p>
           <div className="flex flex-wrap gap-2">
             {(["cgpa", "first_come"] as const).map((m) => <Button key={m} size="sm" variant={m === "cgpa" ? "primary" : "subtle"} disabled={pending} onClick={() => start(async () => {
               const r = await allotElectives(semesterId, m);

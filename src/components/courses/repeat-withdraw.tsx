@@ -60,7 +60,7 @@ export function RepeatAndWithdraw({ semesterId, studentId, data }: { semesterId:
       <CardBody className="space-y-3 text-[13px]">
         {canWithdraw && (
           <div className="space-y-1">
-            <p className="text-ink-700">You can withdraw from a course until {dmy(data.withdraw_until)}. It shows W on the grade card: no credit, not counted in your SGPA or CGPA, and you take it again later.
+            <p className="text-ink-700">You can withdraw from a course until {dmy(data.withdraw_until)}. It shows W on the grade card: no credit, not in your SGPA or CGPA. You retake it later.
               {data.withdraw_core ? "" : " Core courses are withdrawn through the office."}</p>
             <table className="w-full"><tbody>{active.map((r) => (
               <tr key={r.pc} className="border-t border-hair">
@@ -78,7 +78,7 @@ export function RepeatAndWithdraw({ semesterId, studentId, data }: { semesterId:
         ))}
         {options.length > 0 && (
           <div className="space-y-1">
-            <p className="text-ink-700">Courses not yet passed. Take one again: attend its lectures and exams with a junior section; the new result replaces the old one in your CGPA.
+            <p className="text-ink-700">Courses not yet passed. Retake one with a junior section; the new result replaces the old one in your CGPA.
               {data.repeat_fee ? ` Fee Rs ${Number(data.repeat_fee)} a course.` : ""}{data.max_attempts ? ` At most ${data.max_attempts} attempts a course.` : ""}</p>
             <table className="w-full"><tbody>{options.map((o) => (
               <tr key={o.pc} className="border-t border-hair">
@@ -111,7 +111,7 @@ export function CourseChangeDesk({ rules, rows, canSet = true }: { rules: Change
       <CardBody className="space-y-3 text-[13px]">
         {canSet && <>
         <label className="flex items-center gap-2"><input type="checkbox" checked={redo} onChange={(e) => setRedo(e.target.checked)} />
-          Students may register again for a course they failed or withdrew from (they attend it with a junior section; otherwise backlogs are cleared only in supplementary exams)</label>
+          Students may retake a failed or withdrawn course with a junior section (otherwise only in supplementary exams)</label>
         {redo && (
           <div className="flex flex-wrap items-end gap-2">
             <label className="text-[12px] text-ink-700">Fee per course taken again, Rs (optional)<Input className="mt-0.5 h-9 w-28 text-[13px]" value={fee} onChange={(e) => setFee(e.target.value)} /></label>
@@ -119,11 +119,11 @@ export function CourseChangeDesk({ rules, rows, canSet = true }: { rules: Change
           </div>
         )}
         <div className="flex flex-wrap items-end gap-2">
-          <label className="text-[12px] text-ink-700">Last day to withdraw this semester (empty: not allowed)<Input type="date" className="mt-0.5 h-9 text-[13px]" value={until}
+          <label className="text-[12px] text-ink-700">Last day to withdraw (empty: not allowed)<Input type="date" className="mt-0.5 h-9 text-[13px]" value={until}
             min={rules.add_drop_until ?? rules.starts_on ?? undefined} max={rules.ends_on ?? undefined} onChange={(e) => setUntil(e.target.value)} /></label>
           {rules.add_drop_until && <span className="pb-2 text-[12px] text-ink-500">Add and drop ends {dmy(rules.add_drop_until)}</span>}
         </div>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={core} onChange={(e) => setCore(e.target.checked)} />Students may withdraw from core courses themselves (otherwise only through the office)</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={core} onChange={(e) => setCore(e.target.checked)} />Students may withdraw from core courses themselves (otherwise via the office)</label>
         <Button size="sm" disabled={pending} onClick={() => run(() => saveChangeRules(redo, core, fee, attempts, rules.semester_id, until))}>Save</Button>
         </>}
         {rows.length > 0 && (

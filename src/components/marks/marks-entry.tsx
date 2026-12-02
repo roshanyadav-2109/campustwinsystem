@@ -157,7 +157,7 @@ export function MarksEntry({
           <p className="mb-2 rounded-sm border border-down/30 bg-down-soft px-3 py-2 text-[13px] text-ink-900"><b className="font-semibold">Principal&apos;s note: </b>{approvalNote}</p>
         )}
         {relErr && <p className="mb-2 text-[13px] font-medium text-down" role="alert">{relErr}</p>}
-        <p className="mb-1 text-[12px] text-ink-500">Enter goes to the next student. Type AB for absent or EX for exempt. You can paste a column of marks from Excel.</p>
+        <p className="mb-1 hidden text-[12px] text-ink-500 sm:block">Enter: next student. AB absent, EX exempt. You can paste from Excel.</p>
         <ul className="divide-y divide-hair">
           {roster.map((r, i) => {
             const e = entries[r.id];
@@ -167,7 +167,7 @@ export function MarksEntry({
               <li key={r.id} className="flex items-center gap-3 py-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-panel text-[11px] font-semibold text-ink-700 tabular">{r.roll ?? "–"}</span>
                 <span className="flex-1 truncate text-[14px] text-ink-900">{r.name}</span>
-                <BandChip band={band(pct)} />
+                <span className="hidden sm:inline-flex"><BandChip band={band(pct)} /></span>
                 <input
                   ref={(el) => { boxes.current[i] = el; }}
                   type="text" inputMode="decimal" autoComplete="off" enterKeyHint="next"

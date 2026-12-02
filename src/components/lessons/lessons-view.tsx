@@ -49,9 +49,9 @@ export async function LessonsView({ sp, embedded = false }: { sp: Record<string,
   const qs = (p: Pair) => `?${embedded ? "tab=topics&" : ""}p=${p.section_id}:${p.subject_id}${student && session.role === "guardian" ? `&child=${student}` : ""}`;
   return (
     <div className="space-y-4">
-      {!embedded && <PageHeader title="Lessons" description={isStaff ? "Log what each lecture covered and share the material; students and parents see it, with the syllabus covered so far." : "What each lecture covered, the material shared, and how much of the syllabus is done."} />}
+      {!embedded && <PageHeader title="Lessons" description={isStaff ? "Log what each lecture covered. Students and parents see it." : "What was covered, and how much of the syllabus is done."} />}
       {kids.length > 1 && <div className="flex flex-wrap gap-1.5">{kids.map((k) => <Link key={k.id} href={`?${embedded ? "tab=topics&" : ""}child=${k.id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${k.id === student ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{k.name}</Link>)}</div>}
-      {uniq.length === 0 ? <p className="text-[13px] text-ink-500">{isStaff ? "No subjects are allotted to you this year." : "No subjects found for this year yet."}</p> : <>
+      {uniq.length === 0 ? <p className="text-[13px] text-ink-500">{isStaff ? "No subjects allotted to you yet." : "No subjects found for this year yet."}</p> : <>
         <div className="flex flex-wrap gap-1.5">{uniq.slice(0, 60).map((p) => (
           <Link key={`${p.section_id}:${p.subject_id}`} href={qs(p)} className={`rounded-sm border px-2.5 py-1 text-[13px] ${p === cur ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{p.label}</Link>))}</div>
         {cur && <div className="grid gap-4 lg:grid-cols-[1fr_320px]">

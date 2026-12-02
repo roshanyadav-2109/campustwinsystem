@@ -34,8 +34,8 @@ export default async function ExamCellPage() {
   ].filter(Boolean) as [string, string][];
   return (
     <div className="space-y-4">
-      <PageHeader title="Exam cell" description="Exams this year and their stage, results by semester, and what is waiting." />
-      <p className="text-[13px]"><Link href="/dashboard/exam-cell/online" className="text-[#0F6CBD] hover:underline">Online exams</Link> <span className="text-ink-500">· take timetable papers online, proctored without a camera</span></p>
+      <PageHeader title="Exam cell" description="Exams by stage, results by semester, and what is waiting." />
+      <p className="text-[13px]"><Link href="/dashboard/exam-cell/online" className="text-[#0F6CBD] hover:underline">Online exams</Link> <span className="text-ink-500">· proctored, no camera</span></p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[["Revaluations waiting", o.reval_waiting, "/dashboard/revaluation"], ["Scripts to mark", o.scripts_unmarked, "/dashboard/scripts"], ["Scripts to decode", o.scripts_to_decode, "/dashboard/scripts"], ["Invigilation duties today", o.duties_today, "/dashboard/seating"]].map(([k, v, href]) => (
           <Link key={k as string} href={href as string} className="rounded-sm border border-hair bg-white p-3 hover:bg-panel"><div className="text-[22px] font-semibold tabular">{v as number}</div><div className="text-[12px] text-ink-700">{k}</div></Link>))}
@@ -59,7 +59,7 @@ export default async function ExamCellPage() {
           <tr key={m.id} className="border-t border-hair first:border-t-0"><td className="px-4 py-1.5 font-medium">{m.kind === "odd" ? "Odd" : "Even"} semester {m.starts_on.slice(0, 4)}</td>
             <td className="px-4 py-1.5 tabular">{m.published} of {m.registered} students published</td>
             <td className="px-4 py-1.5 text-right"><Link href={`/dashboard/results?semester=${m.id}`} className="text-[#0F6CBD] hover:underline">Results</Link></td></tr>))}</tbody></table>
-          {!o.can_publish && <p className="px-4 pb-3 text-[12px] text-ink-500">Results are published by the Controller of Examinations.</p>}
+          {!o.can_publish && <p className="px-4 pb-3 text-[12px] text-ink-500">The Controller of Examinations publishes results.</p>}
         </CardBody>
       </Card>
     </div>
