@@ -3,12 +3,14 @@ import { useId, useMemo, useState, useTransition } from "react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
+import Link from "@/components/ui/hover-link";
 import { Dialog } from "@/components/students/student-form";
+import { ReceiptButton } from "@/components/fees/fees-downloads";
 import {
-  cancelInvoice, cancelReceipt, chequeBounced, chequeCleared, decideFeeApproval, moveStudentCredit, raiseFees, recordPayment, saveFeeHead, saveFeeStructure,
+  cancelInvoice, cancelReceipt, chequeBounced, chequeCleared, decideFeeApproval, lastYearFeeAmounts, moveStudentCredit, raiseFees, recordPayment, saveFeeHead, saveFeeStructure,
   waiveLateFee, waivePart, withdrawFeeApproval,
 } from "@/app/dashboard/fees/actions";
-import { FEE_MODES, MODE_LABEL, fmtMoney, fmtDay, todayIST, type FeeApproval, type FeeHead, type FeeMode, type InvoiceView, type PaymentView, type StructureRow } from "@/components/fees/shared";
+import { FEE_MODES, MODE_LABEL, fmtMoney, fmtDay, todayIST, type FeeApproval, type FeeHead, type FeeMode, type InvoiceView, type PaymentView, type ReceiptData, type StructureRow, type StudentBrief } from "@/components/fees/shared";
 
 type ClassOpt = { id: number; name: string };
 type SectionOpt = { id: number; name: string; class_id: number };
@@ -94,7 +96,26 @@ export function FeeStructureGrid({ classes, heads, structure, yearName }: { clas
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
 
+  const [filled, setFilled] = useState<string | null>(null);
   const valueOf = (k: string) => values[k] ?? saved[k] ?? "";
+
+  // a new year starts empty: put last year's amounts in the boxes, to check and change before saving
+  function fillFromLastYear() {
+    setError(null); setFilled(null);
+    start(async () => {
+      const res = await lastYearFeeAmounts();
+      if (!res.ok) { setError(res.error); return; }
+      const shown = new Set(classes.flatMap((c) => heads.map((h) => `${c.id}:${h.id}`)));
+      const next: Record<string, string> = {};
+      for (const r of res.rows) {
+        const k = `${r.classId}:${r.headId}`;
+        if (shown.has(k) && String(r.amount) !== (saved[k] ?? "")) next[k] = String(r.amount);
+      }
+      setValues((v) => ({ ...v, ...next }));
+      const n = Object.keys(next).length;
+      setFilled(n ? `${n} ${n === 1 ? "amount" : "amounts"} filled in from ${res.yearName}. Change any that went up, then Save amounts.` : `The amounts already match ${res.yearName}.`);
+    });
+  }
   const changed = Object.keys(values).filter((k) => (values[k].trim() || "0") !== (saved[k] ?? "0"));
   const rowTotal = (classId: number) => heads.reduce((n, h) => n + (Number(valueOf(`${classId}:${h.id}`)) || 0), 0);
 
@@ -109,13 +130,14 @@ export function FeeStructureGrid({ classes, heads, structure, yearName }: { clas
     }
     start(async () => {
       const res = await saveFeeStructure(entries);
-      if (res.ok) { setValues({}); setDone(true); setTimeout(() => setDone(false), 2500); } else setError(res.error);
+      if (res.ok) { setValues({}); setFilled(null); setDone(true); setTimeout(() => setDone(false), 2500); } else setError(res.error);
     });
   }
 
   return (
     <Card>
-      <CardHeader eyebrow="Amounts by class" title={yearName} />
+      <CardHeader eyebrow="Amounts by class" title={yearName}
+        action={heads.length > 0 && <Button size="sm" variant="subtle" disabled={pending} onClick={fillFromLastYear}>Fill from last year</Button>} />
       <CardBody>
         {heads.length === 0 ? (
           <p className="text-[13px] text-ink-500">Add a fee head first, then set its amount for each class.</p>
@@ -155,6 +177,7 @@ export function FeeStructureGrid({ classes, heads, structure, yearName }: { clas
               {done && <span className={OK}>Saved</span>}
               {error && <span role="alert" className={ERR}>{error}</span>}
             </div>
+            {filled && <p role="status" className="mt-2 text-[13px] text-ink-700">{filled}</p>}
           </>
         )}
       </CardBody>
@@ -166,7 +189,7 @@ export function FeeStructureGrid({ classes, heads, structure, yearName }: { clas
 // Raise fees
 // ---------------------------------------------------------------------------
 export function RaiseFeesForm({ classes, sections, classTotals }: { classes: ClassOpt[]; sections: SectionOpt[]; classTotals: Record<number, number> }) {
-  const [classId, setClassId] = useState<number | "">("");
+  const [classId, setClassId] = useState<number | "" | "all">("");
   const [sectionId, setSectionId] = useState<number | "">("");
   const [title, setTitle] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -174,13 +197,29 @@ export function RaiseFeesForm({ classes, sections, classTotals }: { classes: Cla
   const [result, setResult] = useState<{ created: number; skipped: number } | null>(null);
   const [pending, start] = useTransition();
 
+  // every class that has amounts set: one title and due date raises them all (the same skip rule per class)
+  const billable = classes.filter((c) => (classTotals[c.id] ?? 0) > 0);
   const classSections = sections.filter((s) => s.class_id === classId);
-  const perStudent = classId === "" ? 0 : classTotals[classId] ?? 0;
+  const perStudent = classId === "" || classId === "all" ? 0 : classTotals[classId] ?? 0;
 
   function submit() {
     if (classId === "") return;
     setError(null); setResult(null);
     start(async () => {
+      if (classId === "all") {
+        let created = 0, skipped = 0;
+        for (const c of billable) {
+          const res = await raiseFees({ classId: c.id, sectionId: null, title, dueDate });
+          if (!res.ok) {
+            // a class with no sections or no students this year has nothing to bill: go on to the next
+            if (/no sections|No students are enrolled/.test(res.error)) continue;
+            setResult({ created, skipped }); setError(`Class ${c.name}: ${res.error} The classes before it were billed; raising again skips them.`); return;
+          }
+          created += res.created; skipped += res.skipped;
+        }
+        setResult({ created, skipped });
+        return;
+      }
       const res = await raiseFees({ classId, sectionId: sectionId === "" ? null : sectionId, title, dueDate });
       if (res.ok) setResult({ created: res.created, skipped: res.skipped }); else setError(res.error);
     });
@@ -193,13 +232,14 @@ export function RaiseFeesForm({ classes, sections, classTotals }: { classes: Cla
         <p className="text-[13px] text-ink-500">Creates one invoice for every enrolled student, using the amounts in Fee setup. Students who already have an invoice with the same title this year are skipped.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Class">
-            <Select value={classId} onChange={(e) => { setClassId(e.target.value ? Number(e.target.value) : ""); setSectionId(""); setResult(null); }}>
+            <Select value={classId} onChange={(e) => { const v = e.target.value; setClassId(v === "all" ? "all" : v ? Number(v) : ""); setSectionId(""); setResult(null); }}>
               <option value="">Choose a class</option>
+              {billable.length > 1 && <option value="all">Every class with amounts ({billable.length})</option>}
               {classes.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
             </Select>
           </Field>
           <Field label="Section">
-            <Select value={sectionId} disabled={classId === ""} onChange={(e) => setSectionId(e.target.value ? Number(e.target.value) : "")}>
+            <Select value={sectionId} disabled={classId === "" || classId === "all"} onChange={(e) => setSectionId(e.target.value ? Number(e.target.value) : "")}>
               <option value="">All sections</option>
               {classSections.map((s) => (<option key={s.id} value={s.id}>{s.name}</option>))}
             </Select>
@@ -211,13 +251,16 @@ export function RaiseFeesForm({ classes, sections, classTotals }: { classes: Cla
             <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
           </Field>
         </div>
-        {classId !== "" && (
+        {classId === "all" && (
+          <p className="text-[13px] text-ink-700">Each student is billed their own class&apos;s amount from Fee setup. Classes with no amounts are left out.</p>
+        )}
+        {classId !== "" && classId !== "all" && (
           perStudent > 0
             ? <p className="text-[13px] text-ink-700">Each student will be billed <span className="font-semibold tabular text-ink-900">{fmtMoney(perStudent)}</span>.</p>
             : <p className={ERR}>No amounts are set for this class yet. Set them in Fee setup first.</p>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={submit} disabled={pending || classId === "" || !title.trim() || !dueDate || perStudent <= 0}>{pending ? "Creating invoices" : "Raise fees"}</Button>
+          <Button onClick={submit} disabled={pending || classId === "" || !title.trim() || !dueDate || (classId !== "all" && perStudent <= 0)}>{pending ? "Creating invoices" : "Raise fees"}</Button>
           {error && <span role="alert" className={ERR}>{error}</span>}
         </div>
         {result && (
@@ -234,7 +277,7 @@ export function RaiseFeesForm({ classes, sections, classTotals }: { classes: Cla
 // ---------------------------------------------------------------------------
 // Collect: buttons on each invoice row
 // ---------------------------------------------------------------------------
-export function InvoiceActions({ invoice, loans = false }: { invoice: InvoiceView; loans?: boolean }) {
+export function InvoiceActions({ invoice, loans = false, student = null }: { invoice: InvoiceView; loans?: boolean; student?: StudentBrief | null }) {
   const [open, setOpen] = useState<"pay" | "refund" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -285,16 +328,29 @@ export function InvoiceActions({ invoice, loans = false }: { invoice: InvoiceVie
       )}
       {info && <span role="status" className="text-[12px] text-ink-700">{info}</span>}
       {error && <span role="alert" className="text-[12px] text-down">{error}</span>}
-      {open && <PaymentDialog invoice={invoice} refund={open === "refund"} loans={loans} onClose={() => setOpen(null)} />}
+      {open && <PaymentDialog invoice={invoice} refund={open === "refund"} loans={loans} student={student} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-function PaymentDialog({ invoice, refund, loans, onClose }: { invoice: InvoiceView; refund: boolean; loans: boolean; onClose: () => void }) {
+// The counter's last payment mode (cash, UPI...) is offered first next time, on this browser only.
+const MODE_KEY = "ct-fee-mode";
+function lastMode(): FeeMode {
+  try {
+    const m = window.localStorage.getItem(MODE_KEY) as FeeMode | null;
+    if (m && FEE_MODES.includes(m) && m !== "loan") return m;
+  } catch { /* storage blocked: fall back to cash */ }
+  return "cash";
+}
+function rememberMode(m: FeeMode) {
+  try { if (m !== "loan") window.localStorage.setItem(MODE_KEY, m); } catch { /* storage blocked */ }
+}
+
+function PaymentDialog({ invoice, refund, loans, student, onClose }: { invoice: InvoiceView; refund: boolean; loans: boolean; student: StudentBrief | null; onClose: () => void }) {
   const uid = useId();
   const limit = refund ? invoice.paid : invoice.balance;
   const [amount, setAmount] = useState(refund ? "" : String(limit));
-  const [mode, setMode] = useState<FeeMode>("cash");
+  const [mode, setMode] = useState<FeeMode>(() => (refund ? "cash" : lastMode()));
   const [reference, setReference] = useState("");
   const [paidOn, setPaidOn] = useState(todayIST());
   const [note, setNote] = useState("");
@@ -311,9 +367,16 @@ function PaymentDialog({ invoice, refund, loans, onClose }: { invoice: InvoiceVi
     setError(null);
     start(async () => {
       const res = await recordPayment({ invoiceId: invoice.id, amount: value, mode, reference, paidOn, note, isRefund: refund, payee });
-      if (res.ok) setReceipt(res.pending ? "" : res.receiptNo ?? ""); else setError(res.error);
+      if (res.ok) { setReceipt(res.pending ? "" : res.receiptNo ?? ""); if (!refund) rememberMode(mode); } else setError(res.error);
     });
   }
+
+  // the receipt just made, built from what is on screen, so it can be printed without hunting for it below
+  const made: ReceiptData | null = receipt && student ? {
+    receiptNo: receipt, paidOn, studentName: student.name, admissionNo: student.admissionNo, classLabel: student.classLabel,
+    invoiceTitle: invoice.title, invoiceAmount: invoice.amount, lines: invoice.lines, amount: value, mode,
+    reference: reference.trim() || null, note: note.trim() || null, isRefund: refund,
+  } : null;
 
   return (
     <Dialog title={refund ? "Record a refund" : "Record a payment"} onClose={onClose}>
@@ -322,12 +385,16 @@ function PaymentDialog({ invoice, refund, loans, onClose }: { invoice: InvoiceVi
           {receipt === "" ? (
             <p className="text-[14px] text-ink-900">The refund was sent to the principal or finance head for approval. It is paid out once approved.</p>
           ) : (
-            <p className="text-[14px] text-ink-900">
+            <p role="status" className="text-[14px] text-ink-900">
               {refund ? "Refund recorded." : "Payment recorded."} Receipt number <span className="font-semibold tabular">{receipt}</span>.
             </p>
           )}
-          {receipt !== "" && <p className="text-[13px] text-ink-500">The receipt can be downloaded from the payment history below.</p>}
-          <Button onClick={onClose}>Done</Button>
+          {receipt !== "" && !made && <p className="text-[13px] text-ink-500">The receipt can be downloaded from the payment history below.</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            {made && <ReceiptButton receipt={made} label="Print receipt" />}
+            <Button variant={made ? "subtle" : "primary"} onClick={onClose}>Done</Button>
+            {!refund && <Link href="/dashboard/fees?view=collect" className="inline-flex h-10 items-center rounded-sm px-3 text-[14px] font-medium text-[#0F6CBD] hover:bg-panel">Next student</Link>}
+          </div>
         </div>
       ) : (
         <div className="space-y-3 text-left">

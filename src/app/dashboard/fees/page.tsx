@@ -25,6 +25,7 @@ import { FamilyFeeLetters, OfficeFeeLetters } from "@/components/fees/fees-lette
 import { DemandNoticesButton, DuesExcelButton, TuitionCertificateButton } from "@/components/fees/fees-downloads";
 import { InvoiceTable, OverviewView, PaymentTable, SegLinks, Stat } from "@/components/fees/fees-views";
 import { PayOnline } from "@/components/fees/pay-online";
+import { SubmitOnChange } from "@/components/fees/submit-on-change";
 import { createClient as createSupabase } from "@/lib/supabase/server";
 import { TD, TD_R, TH, TH_R, fmtDay, fmtMoney, MODE_LABEL } from "@/components/fees/shared";
 import { schoolTodayISO } from "@/lib/data/homework";
@@ -189,10 +190,12 @@ async function adminScreen(session: Session, sp: SP) {
   if (view === "collect") {
     const q = (strParam(sp.q) ?? "").slice(0, 60);
     const studentId = numParam(sp.student);
-    const [matches, student] = await Promise.all([
+    const [matches, asked] = await Promise.all([
       q && !studentId ? searchStudents(q, year.id) : Promise.resolve([]),
       studentId ? getStudentBrief(studentId, year.id) : Promise.resolve(null),
     ]);
+    // one match: open that student straight away instead of a one-line list to tap
+    const student = asked ?? (matches.length === 1 ? await getStudentBrief(matches[0].id, year.id) : null);
     const [ledger, granted, types, credit, shares] = student
       ? await Promise.all([getStudentLedger(student, { includeCancelled: true }), getStudentConcessions(student.id, year.id), getConcessionTypes(), getStudentCredit(student.id), getSponsorShares(student.id)])
       : [null, [], [], 0, []];
@@ -205,12 +208,12 @@ async function adminScreen(session: Session, sp: SP) {
               <input type="hidden" name="view" value="collect" />
               <div className="min-w-0 flex-1 sm:max-w-md">
                 <Field label="Find a student" htmlFor="fee-q">
-                  <Input id="fee-q" name="q" type="search" defaultValue={q} maxLength={60} placeholder="Name or admission number" />
+                  <Input id="fee-q" name="q" type="search" defaultValue={student ? "" : q} maxLength={60} placeholder="Name or admission number" autoFocus={!student} />
                 </Field>
               </div>
               <Button type="submit">Search</Button>
             </form>
-            {q && !studentId && (
+            {q && !student && (
               matches.length === 0 ? (
                 <p className="mt-3 text-[13px] text-ink-500">No student matches that. Type at least two letters of the name, or the admission number.</p>
               ) : (
@@ -236,7 +239,7 @@ async function adminScreen(session: Session, sp: SP) {
                 action={<span className="flex flex-wrap items-center gap-3"><TuitionCertificateButton studentId={student.id} /><span className="text-[13px] text-ink-700">Total due <span className="font-semibold tabular text-ink-900">{fmtMoney(due)}</span></span></span>} />
               <CardBody className="space-y-3">
                 <StudentCredit studentId={student.id} credit={credit} hasOpen={due > 0} />
-                <InvoiceTable invoices={ledger.invoices} action={(inv) => <InvoiceActions key={inv.id} invoice={inv} loans={session.school.higherEd} />} />
+                <InvoiceTable invoices={ledger.invoices} action={(inv) => <InvoiceActions key={inv.id} invoice={inv} loans={session.school.higherEd} student={student} />} />
               </CardBody>
             </Card>
             <Card>
@@ -266,6 +269,7 @@ async function adminScreen(session: Session, sp: SP) {
       <div className="space-y-5">
         <form method="get" action={BASE} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="view" value="dues" />
+          <SubmitOnChange />
           <div className="w-44">
             <Field label="Class" htmlFor="fee-class">
               <Select id="fee-class" name="class" defaultValue={classId ?? ""}>

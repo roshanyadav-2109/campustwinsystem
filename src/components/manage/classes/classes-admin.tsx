@@ -46,6 +46,8 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [note, setNote] = useState<Note>(null);
   const [pending, start] = useTransition();
+  // a class just added opens its "add sections" box by itself (found by its level once the list reloads)
+  const [openLevel, setOpenLevel] = useState<number | null>(null);
 
   function run(action: () => Promise<ActionResult>, okText: string) {
     setNote(null);
@@ -61,6 +63,7 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
 
   function choose(next: Focus) {
     setNote(null);
+    setOpenLevel(null);
     setConfirmDelete(null);
     setFocus(next);
   }
@@ -95,7 +98,7 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
               pending={pending}
               submitLabel="Add class"
               onCancel={() => setFocus(null)}
-              onSave={(v) => run(() => addClass(v), `Class ${v.name.trim()} was added. Now add its sections.`)}
+              onSave={(v) => { setOpenLevel(v.level); run(() => addClass(v), `Class ${v.name.trim()} was added. Now add its sections, for example A, B, C.`); }}
             />
           </div>
         )}
@@ -106,7 +109,8 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
           <ul className="divide-y divide-hair">
             {classes.map((c) => {
               const editing = focus?.kind === "edit-class" && focus.id === c.id;
-              const addingSection = focus?.kind === "add-section" && focus.classId === c.id;
+              const addingSection = (focus?.kind === "add-section" && focus.classId === c.id)
+                || (focus === null && openLevel === c.level && c.sections.length === 0);
               const openSection = focus?.kind === "section" ? c.sections.find((s) => s.id === focus.id) ?? null : null;
               return (
                 <li key={c.id} className="py-3 first:pt-0">
@@ -158,12 +162,23 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
                   {addingSection && (
                     <NameForm
                       key={`add-${c.id}`}
-                      label={`New section for Class ${c.name}`}
-                      placeholder="e.g. E or Sci-A"
-                      submitLabel="Add section"
+                      label={`New sections for Class ${c.name} (one, or several with commas)`}
+                      placeholder="e.g. A, B, C"
+                      submitLabel="Add"
+                      maxLength={80}
                       pending={pending}
-                      onCancel={() => setFocus(null)}
-                      onSave={(name) => run(() => addSection(c.id, name), `Section ${c.name}-${name.trim()} was added.`)}
+                      onCancel={() => { setFocus(null); setOpenLevel(null); }}
+                      onSave={(raw) => {
+                        const names = [...new Set(raw.split(",").map((n) => n.trim()).filter(Boolean))];
+                        setOpenLevel(null);
+                        run(async () => {
+                          for (const n of names) {
+                            const res = await addSection(c.id, n);
+                            if (!res.ok) return { ok: false, error: `${n}: ${res.error}` };
+                          }
+                          return { ok: true };
+                        }, names.length === 1 ? `Section ${c.name}-${names[0]} was added.` : `Sections ${names.map((n) => `${c.name}-${n}`).join(", ")} were added.`);
+                      }}
                     />
                   )}
 
@@ -259,7 +274,7 @@ function ClassForm({
 }
 
 function NameForm({
-  label, initial, placeholder, submitLabel, pending, onSave, onCancel, bare,
+  label, initial, placeholder, submitLabel, pending, onSave, onCancel, bare, maxLength = 20,
 }: {
   label: string;
   initial?: string;
@@ -269,6 +284,7 @@ function NameForm({
   onSave: (name: string) => void;
   onCancel: () => void;
   bare?: boolean;
+  maxLength?: number;
 }) {
   const [name, setName] = useState(initial ?? "");
   return (
@@ -276,7 +292,7 @@ function NameForm({
       className={cn("flex flex-wrap items-end gap-2", !bare && "mt-3 border-l-2 border-[#0F6CBD] pl-3")}>
       <div className="min-w-[200px]">
         <Field label={label}>
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={placeholder} maxLength={20} required />
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={placeholder} maxLength={maxLength} required autoFocus />
         </Field>
       </div>
       <Button type="submit" size="sm" disabled={pending || !name.trim()}>{pending ? "Saving…" : submitLabel}</Button>

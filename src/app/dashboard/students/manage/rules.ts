@@ -280,3 +280,22 @@ export function readImport(cells: string[][], sections: SectionRef[]): ReadResul
   if (!rows.length) return { rows: [], problem: "The file has the column names but no students under them." };
   return { rows, problem: null };
 }
+
+// The next admission number in the school's own pattern: the most common
+// "letters + digits" shape, with the highest number + 1 and the same width.
+export function nextAdmissionNo(existing: string[]): string {
+  const shapes = new Map<string, { count: number; max: number; width: number }>();
+  for (const a of existing) {
+    const m = a.trim().match(/^(.*?)(\d+)$/);
+    if (!m) continue;
+    const key = `${m[1]}|${m[2].length}`;
+    const cur = shapes.get(key) ?? { count: 0, max: 0, width: m[2].length };
+    cur.count += 1;
+    cur.max = Math.max(cur.max, Number(m[2]));
+    shapes.set(key, cur);
+  }
+  if (!shapes.size) return "";
+  const [key, best] = [...shapes.entries()].sort((a, b) => b[1].count - a[1].count)[0];
+  const prefix = key.split("|")[0];
+  return prefix + String(best.max + 1).padStart(best.width, "0");
+}

@@ -1,4 +1,5 @@
 import { AccessBeacon } from "@/components/access-beacon";
+import { isFinance } from "@/lib/roles";
 import Link from "@/components/ui/hover-link";
 import { notFound } from "next/navigation";
 import { getSession, getCurrentYear } from "@/lib/session";
@@ -49,6 +50,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   const p = s.profile ?? EMPTY_PROFILE;
   const canHelp = !!session && session.staffRole !== "management" && (session.isHead || session.erpCoordinator || session.staffRole === "office");
   const canEdit = (admin && session?.staffRole !== "management") || !!session?.isClassTeacher;
+  // the office and finance go straight to this student's fees (the Fees page checks access itself)
+  const canFees = !!session && isFinance(session) && session.school.modules?.fees !== false;
   const address = [p.address_line, p.city, p.state, p.pincode].filter(Boolean).join(", ");
   let certs: CertRow[] = [];
   let hasCard = false;
@@ -75,7 +78,11 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
       <PageHeader
         title={s.fullName}
         description={[s.classLabel && `Class ${s.classLabel}`, s.rollNo && `Roll ${s.rollNo}`, `Admission no. ${s.admissionNo}`].filter(Boolean).join(" · ")}
-        actions={canEdit ? <EditProfileButton studentId={s.id} profile={p} /> : undefined}
+        actions={(canEdit || canFees) ? <span className="flex flex-wrap items-center gap-2">
+          {canFees && <Link href={`/dashboard/fees?view=collect&student=${s.id}`} prefetch={false}
+            className="inline-flex h-9 items-center rounded-sm border border-hair bg-surface px-3 text-[14px] font-medium text-ink-900 hover:bg-panel">Fees</Link>}
+          {canEdit && <EditProfileButton studentId={s.id} profile={p} />}
+        </span> : undefined}
       />
       {LEFT_LABEL[s.status] && (
         <p className="mb-4 rounded-sm border border-hair bg-panel px-3 py-2 text-[14px] text-ink-900">
@@ -141,7 +148,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         {admin && (
           <div className="xl:col-span-2">
             <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
-              <CertificatesPanel studentId={s.id} rows={certs} canUpload={session?.staffRole === "office"} />
+              <CertificatesPanel studentId={s.id} rows={certs} canUpload={session?.staffRole === "office"} higherEd={!!session?.school.higherEd} />
               {session?.staffRole === "office" && s.status === "active" && <IdCardForStudent studentId={s.id} name={s.fullName} hasCard={hasCard} />}
             </div>
           </div>

@@ -82,6 +82,26 @@ export async function saveFeeStructure(entries: { classId: number; headId: numbe
   return { ok: true as const };
 }
 
+// Last year's amounts, to fill the grid for a new year (read only: nothing is saved until Save amounts).
+export async function lastYearFeeAmounts() {
+  if (!(await office())) return fail(NOT_ALLOWED);
+  const year = await getCurrentYear();
+  if (!year) return fail("No academic year is set as current.");
+  const supabase = await createClient();
+  const { data: cur } = await supabase.from("academic_year").select("start_date").eq("id", year.id).maybeSingle();
+  if (!cur) return fail(TRY_AGAIN);
+  const { data: prev } = await supabase.from("academic_year").select("id, name")
+    .lt("start_date", cur.start_date).order("start_date", { ascending: false }).limit(1).maybeSingle();
+  if (!prev) return fail("There is no earlier year to copy from.");
+  const db = await untyped();
+  const { data, error } = await db.schema("fees").from("fee_structure").select("class_id, fee_head_id, amount").eq("academic_year_id", prev.id).limit(5000);
+  if (error) return fail(TRY_AGAIN);
+  const rows = ((data ?? []) as { class_id: number; fee_head_id: number; amount: number | string }[])
+    .map((r) => ({ classId: r.class_id, headId: r.fee_head_id, amount: Number(r.amount) }));
+  if (!rows.length) return fail(`No amounts were set in ${prev.name}.`);
+  return { ok: true as const, yearName: prev.name as string, rows };
+}
+
 // ---------------------------------------------------------------------------
 // Raise fees: one invoice per enrolled student, built from the class's amounts
 // ---------------------------------------------------------------------------

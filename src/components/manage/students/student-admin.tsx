@@ -10,7 +10,7 @@ import { PlusIcon, SearchIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { Dialog, StudentForm, type FormStudent } from "@/components/students/student-form";
 import { BulkUpload } from "@/components/manage/students/bulk-upload";
-import { saveStudent, setStudentLeft } from "@/app/dashboard/students/manage/actions";
+import { saveStudent, setStudentLeft, suggestAdmissionNo } from "@/app/dashboard/students/manage/actions";
 import { LEAVE_LABEL, LEAVE_REASONS, type LeaveReason, type SectionRef } from "@/app/dashboard/students/manage/rules";
 import { useNavigate } from "@/components/nav-progress";
 
@@ -18,6 +18,7 @@ export type AdminRow = FormStudent & { left: boolean };
 
 type Open = { kind: "add" } | { kind: "edit"; student: AdminRow } | { kind: "left"; student: AdminRow } | null;
 
+const todayIndia = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 const toggleOn = "border-[#0F6CBD] bg-[#EBF3FC] font-semibold text-[#0F6CBD]";
 const toggleOff = "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA]";
 
@@ -40,8 +41,10 @@ export function StudentAdmin({
   const params = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
   const [open, setOpen] = useState<Open>(null);
+  // "Add and add another": a fresh form, in the class just used
+  const [addRound, setAddRound] = useState<{ n: number; sectionId: number | null; added: number }>({ n: 0, sectionId: null, added: 0 });
   const [bulk, setBulk] = useState(false);
-  const [note, setNote] = useState<{ text: string; ok: boolean } | null>(null);
+  const [note, setNote] = useState<{ text: string; ok: boolean; link?: { href: string; label: string } } | null>(null);
   const [pending, start] = useTransition();
   const [leave, setLeave] = useState<{ reason: LeaveReason | ""; on: string; note: string; dues: string | null; confirm: boolean }>({ reason: "", on: "", note: "", dues: null, confirm: false });
 
@@ -57,9 +60,9 @@ export function StudentAdmin({
     navigate(`${pathname}?${next.toString()}`);
   }
 
-  function done(text: string) {
+  function done(text: string, link?: { href: string; label: string }) {
     setOpen(null);
-    setNote({ text, ok: true });
+    setNote({ text, ok: true, link });
     router.refresh();
   }
 
@@ -73,13 +76,15 @@ export function StudentAdmin({
         if (left && res.dues) { setLeave((l) => ({ ...l, dues: res.error })); return; }
         setOpen(null); setNote({ text: res.error, ok: false }); return;
       }
-      done(left ? `${s.fullName} is marked as left.` : `${s.fullName} is back on the list of current students.`);
+      done(left ? `${s.fullName} is marked as left.` : `${s.fullName} is back on the list of current students.`,
+        left ? { href: `/dashboard/students/${s.id}`, label: "Upload the transfer certificate on the profile" } : undefined);
     });
   }
 
   function openLeft(s: AdminRow) {
     setNote(null);
-    setLeave({ reason: "", on: "", note: "", dues: null, confirm: false });
+    // the last day is usually today; change it if not
+    setLeave({ reason: "", on: todayIndia(), note: "", dues: null, confirm: false });
     setOpen({ kind: "left", student: s });
   }
 
@@ -89,6 +94,7 @@ export function StudentAdmin({
         <div role="status" className={cn("rounded-md border border-hair px-4 py-2.5 text-[13px] font-medium",
           note.ok ? "bg-up-soft text-up" : "bg-down-soft text-down")}>
           {note.text}
+          {note.link && <>{" "}<Link href={note.link.href} className="text-[#0F6CBD] underline">{note.link.label}</Link></>}
         </div>
       )}
 
@@ -119,7 +125,7 @@ export function StudentAdmin({
         </div>
         <div className="ml-auto flex gap-2">
           <Button variant="subtle" onClick={() => setBulk((b) => !b)}>{bulk ? "Close upload" : "Upload a list"}</Button>
-          <Button onClick={() => { setNote(null); setOpen({ kind: "add" }); }}><PlusIcon size={16} />Add student</Button>
+          <Button onClick={() => { setNote(null); setAddRound({ n: 0, sectionId: null, added: 0 }); setOpen({ kind: "add" }); }}><PlusIcon size={16} />Add student</Button>
         </div>
       </div>
 
@@ -193,14 +199,23 @@ export function StudentAdmin({
       </Card>
 
       {(open?.kind === "add" || open?.kind === "edit") && (
-        <Dialog title={open.kind === "add" ? "Add student" : `Edit ${open.student.fullName}`} onClose={() => setOpen(null)}>
+        <Dialog title={open.kind === "add" ? "Add student" : `Edit ${open.student.fullName}`}
+          onClose={() => { setOpen(null); if (addRound.added) done(`${addRound.added} ${addRound.added === 1 ? "student" : "students"} added.`); }}>
+          {open.kind === "add" && addRound.added > 0 && (
+            <p role="status" className="mb-3 rounded-sm bg-up-soft px-3 py-2 text-[13px] font-medium text-up">
+              {addRound.added} added. Next student, same class.
+            </p>
+          )}
           <StudentForm
+            key={addRound.n}
             student={open.kind === "edit" ? open.student : null}
             sections={sections}
-            defaultSectionId={sectionId || null}
+            defaultSectionId={addRound.sectionId ?? (sectionId || null)}
             onSave={saveStudent}
-            onCancel={() => setOpen(null)}
-            onDone={() => done(open.kind === "add" ? "Student added." : "Changes saved.")}
+            onCancel={() => { setOpen(null); if (addRound.added) done(`${addRound.added} ${addRound.added === 1 ? "student" : "students"} added.`); }}
+            onSuggest={open.kind === "add" ? suggestAdmissionNo : undefined}
+            onDoneAnother={open.kind === "add" ? (sec) => setAddRound((r) => ({ n: r.n + 1, sectionId: sec, added: r.added + 1 })) : undefined}
+            onDone={() => done(open.kind === "add" ? (addRound.added ? `${addRound.added + 1} students added.` : "Student added.") : "Changes saved.")}
           />
         </Dialog>
       )}

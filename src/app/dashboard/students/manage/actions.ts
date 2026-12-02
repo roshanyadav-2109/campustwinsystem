@@ -4,9 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getStaffScope } from "@/lib/data/scope";
 import {
-  checkStudentInput, parseDate, parseRoll, tidy, LEAVE_REASONS, type LeaveReason,
+  checkStudentInput, nextAdmissionNo, parseDate, parseRoll, tidy, LEAVE_REASONS, type LeaveReason,
   type ImportRow, type StudentInput,
 } from "./rules";
+import { listStudentsForEdit } from "./data";
 
 // Every change to a student goes through here. The database's own rules
 // (RLS) are the real lock; the checks below only turn its refusals into
@@ -125,6 +126,40 @@ export async function saveStudent(input: StudentInput): Promise<Result> {
   refresh();
   if (gErr) return { ok: false, error: `The student was added, but ${gErr.charAt(0).toLowerCase()}${gErr.slice(1)} Open Edit to try again.` };
   return { ok: true };
+}
+
+// The next free admission number in the institution's own pattern, to prefill Add student
+// (the same suggestion the Admit step on an enquiry gives).
+export async function suggestAdmissionNo(): Promise<string> {
+  const ctx = await officeContext();
+  if ("error" in ctx) return "";
+  const supabase = await createClient();
+  const { data } = await supabase.from("student").select("admission_no").order("id", { ascending: false }).limit(5000);
+  return nextAdmissionNo((data ?? []).map((n) => n.admission_no ?? "").filter(Boolean));
+}
+
+// A class's students as rows of the upload sheet, so the office can change many in Excel
+// and upload the same file back (blank cells never wipe anything).
+export async function studentsForEdit(sectionId: number | null): Promise<{ ok: true; rows: string[][] } | { ok: false; error: string }> {
+  const ctx = await officeContext();
+  if ("error" in ctx) return { ok: false, error: ctx.error! };
+  if (sectionId !== null && (!Number.isInteger(sectionId) || sectionId <= 0)) return { ok: false, error: TRY_AGAIN };
+  try {
+    const list = await listStudentsForEdit(ctx.yearId, sectionId);
+    const dmy = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "");
+    const G = { male: "Male", female: "Female", other: "Other" } as const;
+    list.sort((a, b) => (a.classSection ?? "").localeCompare(b.classSection ?? "", undefined, { numeric: true })
+      || (a.rollNo ?? 9999) - (b.rollNo ?? 9999) || a.fullName.localeCompare(b.fullName));
+    return {
+      ok: true,
+      rows: list.map((s) => [
+        s.fullName, s.admissionNo, dmy(s.dob), s.gender ? G[s.gender] : "", s.classSection ?? "", s.rollNo == null ? "" : String(s.rollNo),
+        s.guardian?.fullName ?? "", s.guardian?.relation ?? "", s.guardian?.phone ?? "", s.guardian?.email ?? "", s.email ?? "", s.phone ?? "",
+      ]),
+    };
+  } catch {
+    return { ok: false, error: TRY_AGAIN };
+  }
 }
 
 // --- Office: left the school ---------------------------------------------------
@@ -272,42 +307,19 @@ export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
     }
   }
 
-  // 3. Parents: update the student's existing parent, or add one.
+  // 3. Parents: update the student's existing parent, or add one, all in one database step (0780)
+  //    so a list of 2000 finishes within the hosting limits. Blank cells keep what is saved.
   const parentRows = rows.filter((r) => tidy(r.parentName) && idByAdm.has(tidy(r.admissionNo).toUpperCase()));
   if (parentRows.length) {
-    const ids = parentRows.map((r) => idByAdm.get(tidy(r.admissionNo).toUpperCase())!);
-    const linkByStudent = new Map<number, number>();
-    for (let i = 0; i < ids.length; i += 300) {
-      const { data } = await supabase
-        .from("guardian_student")
-        .select("guardian_id, student_id, is_primary")
-        .in("student_id", ids.slice(i, i + 300))
-        .order("is_primary", { ascending: false });
-      for (const l of data ?? []) if (!linkByStudent.has(l.student_id)) linkByStudent.set(l.student_id, l.guardian_id);
-    }
-    let failed = 0;
-    const jobs = parentRows.map((r) => async () => {
-      const studentId = idByAdm.get(tidy(r.admissionNo).toUpperCase())!;
-      const guardianId = linkByStudent.get(studentId);
-      if (guardianId) {
-        const patch: { full_name: string; relation?: string; phone?: string; email?: string } = { full_name: tidy(r.parentName) };
-        if (tidy(r.relation)) patch.relation = tidy(r.relation);
-        if (tidy(r.phone)) patch.phone = tidy(r.phone);
-        if (tidy(r.email)) patch.email = tidy(r.email).toLowerCase();
-        const { error } = await supabase.from("guardian").update(patch).eq("id", guardianId);
-        if (error) failed++;
-      } else {
-        const err = await saveGuardian(supabase, studentId, {
-          fullName: r.parentName, relation: r.relation, phone: r.phone, email: r.email,
-        });
-        if (err) failed++;
-      }
-    });
-    // A few at a time: quick, without flooding the database.
-    for (let i = 0; i < jobs.length; i += 8) await Promise.all(jobs.slice(i, i + 8).map((j) => j()));
-    if (failed) {
+    const { error } = await supabase.rpc("import_student_parents" as never, {
+      p_rows: parentRows.map((r) => ({
+        student_id: idByAdm.get(tidy(r.admissionNo).toUpperCase())!,
+        full_name: tidy(r.parentName), relation: tidy(r.relation), phone: tidy(r.phone), email: tidy(r.email),
+      })),
+    } as never);
+    if (error) {
       refresh();
-      return { ok: false, error: `The students were saved, but ${failed} parent record${failed === 1 ? "" : "s"} could not be saved.` };
+      return { ok: false, error: "The students were saved, but the parents could not be saved. Please upload the file again." };
     }
   }
 

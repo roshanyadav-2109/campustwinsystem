@@ -1,4 +1,5 @@
 "use server";
+import { nextAdmissionNo } from "@/app/dashboard/students/manage/rules";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
@@ -188,24 +189,6 @@ export type AdmitOptions =
   | { ok: true; sections: { id: number; name: string }[]; suggestedAdmissionNo: string }
   | { ok: false; error: string };
 
-// The next admission number in the school's own pattern: the most common
-// "letters + digits" shape, with the highest number + 1 and the same width.
-function nextAdmissionNo(existing: string[]): string {
-  const shapes = new Map<string, { count: number; max: number; width: number }>();
-  for (const a of existing) {
-    const m = a.trim().match(/^(.*?)(\d+)$/);
-    if (!m) continue;
-    const key = `${m[1]}|${m[2].length}`;
-    const cur = shapes.get(key) ?? { count: 0, max: 0, width: m[2].length };
-    cur.count += 1;
-    cur.max = Math.max(cur.max, Number(m[2]));
-    shapes.set(key, cur);
-  }
-  if (!shapes.size) return "";
-  const [key, best] = [...shapes.entries()].sort((a, b) => b[1].count - a[1].count)[0];
-  const prefix = key.split("|")[0];
-  return prefix + String(best.max + 1).padStart(best.width, "0");
-}
 
 export async function getAdmitOptions(enquiryId: number): Promise<AdmitOptions> {
   const session = await officeSession();

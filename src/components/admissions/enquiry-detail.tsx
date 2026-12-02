@@ -129,7 +129,8 @@ export function EnquiryDetail({
         {enquiry.studentId ? (
           <p className="mt-3 rounded-sm border border-hair bg-panel px-3 py-2 text-[13px] text-ink-700">
             Admitted. The student and parent records were created.{" "}
-            <Link href="/dashboard/students/manage" className="font-medium text-[#0F6CBD] hover:underline">Open Students</Link>
+            <Link href={`/dashboard/students/${enquiry.studentId}`} className="font-medium text-[#0F6CBD] hover:underline">Open profile</Link>
+            {canEdit && <>{" · "}<Link href={`/dashboard/fees?view=collect&student=${enquiry.studentId}`} prefetch={false} className="font-medium text-[#0F6CBD] hover:underline">Collect fees</Link></>}
           </p>
         ) : canEdit && enquiry.status !== "not_interested" ? (
           <>

@@ -14,6 +14,7 @@ export type CertRow = {
   status: "issued" | "cancelled"; hasFile: boolean; cancelReason: string | null;
 };
 const day = (iso: string) => iso.split("-").reverse().join("/");
+const todayIndia = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 export const CERT_TYPES = "application/pdf,image/jpeg,image/png";
 
 export async function uploadCertificateFile(studentId: number, file: File): Promise<{ ok: true; key: string } | { ok: false; error: string }> {
@@ -24,7 +25,7 @@ export async function uploadCertificateFile(studentId: number, file: File): Prom
   return put.ok ? { ok: true, key: t.key } : { ok: false, error: `${file.name} could not be uploaded. Please try again.` };
 }
 
-export function CertificatesPanel({ studentId, rows, canUpload }: { studentId: number; rows: CertRow[]; canUpload: boolean }) {
+export function CertificatesPanel({ studentId, rows, canUpload, higherEd = true }: { studentId: number; rows: CertRow[]; canUpload: boolean; higherEd?: boolean }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -79,16 +80,17 @@ export function CertificatesPanel({ studentId, rows, canUpload }: { studentId: n
         )}
         {error && <p role="alert" className="mt-2 text-[13px] text-down">{error}</p>}
       </CardBody>
-      {open && <UploadDialog studentId={studentId} onClose={() => setOpen(false)} />}
+      {open && <UploadDialog studentId={studentId} higherEd={higherEd} onClose={() => setOpen(false)} />}
     </Card>
   );
 }
 
-function UploadDialog({ studentId, onClose }: { studentId: number; onClose: () => void }) {
+function UploadDialog({ studentId, higherEd, onClose }: { studentId: number; higherEd: boolean; onClose: () => void }) {
   const uid = useId();
   const [kind, setKind] = useState<CertificateKind>("transfer");
   const [number, setNumber] = useState("");
-  const [issuedOn, setIssuedOn] = useState("");
+  // most certificates are uploaded the day they are given
+  const [issuedOn, setIssuedOn] = useState(todayIndia);
   const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -105,7 +107,7 @@ function UploadDialog({ studentId, onClose }: { studentId: number; onClose: () =
       <div className="grid gap-3 text-left sm:grid-cols-2">
         <Field label="Certificate" htmlFor={`${uid}-k`}>
           <Select id={`${uid}-k`} value={kind} onChange={(e) => setKind(e.target.value as CertificateKind)}>
-            {(Object.keys(KIND_LABEL) as CertificateKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+            {(Object.keys(KIND_LABEL) as CertificateKind[]).filter((k) => higherEd || k !== "provisional_degree").map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
           </Select>
         </Field>
         <Field label="Date of issue" htmlFor={`${uid}-d`}><Input id={`${uid}-d`} type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value)} /></Field>

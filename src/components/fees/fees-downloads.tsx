@@ -9,7 +9,7 @@ import { getTuitionCertificate } from "@/app/dashboard/fees/actions";
 import { fmtDay, receiptPdf, round2, todayIST, type DueRow, type ReceiptData } from "@/components/fees/shared";
 
 // Download one receipt as a PDF.
-export function ReceiptButton({ receipt }: { receipt: ReceiptData }) {
+export function ReceiptButton({ receipt, label = "Receipt" }: { receipt: ReceiptData; label?: string }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   async function save() {
@@ -22,7 +22,7 @@ export function ReceiptButton({ receipt }: { receipt: ReceiptData }) {
   return (
     <span className="inline-flex flex-col items-end">
       <Button size="sm" variant="subtle" onClick={save} disabled={busy} aria-busy={busy} aria-label={`Download receipt ${receipt.receiptNo}`}>
-        <ReportIcon size={16} /> {busy ? "Making PDF" : "Receipt"}
+        <ReportIcon size={16} /> {busy ? "Making PDF" : label}
       </Button>
       {failed && <span role="alert" className="mt-1 text-[12px] text-down">Could not make the PDF. Please try again.</span>}
     </span>

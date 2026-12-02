@@ -95,3 +95,20 @@ export async function getStudentRecords(ids: number[], yearId: number): Promise<
     .in("id", ids);
   return new Map(((data ?? []) as unknown as Raw[]).map((r) => [r.id, toRecord(r)]));
 }
+
+// Every current student of one section (or of all sections) this year, for the office's
+// "download to edit" sheet. At most 2000, the same as one upload.
+export async function listStudentsForEdit(yearId: number, sectionId: number | null): Promise<StudentRecord[]> {
+  const supabase = await createClient();
+  const out: StudentRecord[] = [];
+  for (let from = 0; from < 2000; from += 1000) {
+    let query = supabase.from("student").select(SELECT)
+      .eq("student_enrollment.academic_year_id", yearId).neq("student_enrollment.status", "transferred");
+    if (sectionId) query = query.eq("student_enrollment.section_id", sectionId);
+    const { data, error } = await query.order("id").range(from, from + 999);
+    if (error) throw error;
+    out.push(...((data ?? []) as unknown as Raw[]).map(toRecord));
+    if ((data ?? []).length < 1000) break;
+  }
+  return out;
+}

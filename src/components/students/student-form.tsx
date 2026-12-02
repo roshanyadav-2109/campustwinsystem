@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { CloseIcon } from "@/components/icons";
@@ -54,7 +54,7 @@ function fromStudent(s: FormStudent): StudentInput {
 // Add or edit one student. `limited` is the class teacher's version: the
 // admission no and class are shown but cannot be changed.
 export function StudentForm({
-  student, sections, defaultSectionId = null, limited = false, onSave, onDone, onCancel,
+  student, sections, defaultSectionId = null, limited = false, onSave, onDone, onCancel, onSuggest, onDoneAnother,
 }: {
   student: FormStudent | null;
   sections: SectionRef[];
@@ -63,11 +63,23 @@ export function StudentForm({
   onSave: (input: StudentInput) => Promise<Result>;
   onDone: () => void;
   onCancel: () => void;
+  /** New student: the next free admission number, filled in if the box is still empty. */
+  onSuggest?: () => Promise<string>;
+  /** New student: "Add and add another" saves, then asks for a fresh form in the same class. */
+  onDoneAnother?: (sectionId: number | null) => void;
 }) {
   const id = useId();
   const [v, setV] = useState<StudentInput>(() => (student ? fromStudent(student) : blank(defaultSectionId)));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+
+  const another = useRef(false);
+  useEffect(() => {
+    if (student || !onSuggest) return;
+    let live = true;
+    void onSuggest().then((no) => { if (live && no) setV((p) => (p.admissionNo ? p : { ...p, admissionNo: no })); });
+    return () => { live = false; };
+  }, [student, onSuggest]);
 
   const set = <K extends keyof StudentInput>(k: K, val: StudentInput[K]) => setV((p) => ({ ...p, [k]: val }));
   const setG = (k: keyof StudentInput["guardian"], val: string) => setV((p) => ({ ...p, guardian: { ...p.guardian, [k]: val } }));
@@ -80,7 +92,7 @@ export function StudentForm({
     start(async () => {
       const res = await onSave(v);
       if (!res.ok) { setError(res.error); return; }
-      onDone();
+      if (another.current && onDoneAnother) onDoneAnother(v.sectionId); else onDone();
     });
   }
 
@@ -165,9 +177,12 @@ export function StudentForm({
 
       {error && <p role="alert" className="mt-4 text-[13px] font-medium text-down">{error}</p>}
       <div className="mt-5 flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} onClick={() => { another.current = false; }}>
           {pending ? "Saving…" : student ? "Save changes" : "Add student"}
         </Button>
+        {!student && onDoneAnother && (
+          <Button type="submit" variant="subtle" disabled={pending} onClick={() => { another.current = true; }}>Add and add another</Button>
+        )}
         <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>Cancel</Button>
       </div>
     </form>
