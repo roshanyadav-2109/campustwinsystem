@@ -87,3 +87,9 @@ export function Table({ head, children }: { head: { label: string; right?: boole
   );
 }
 export const td = "px-3 py-2.5 align-middle text-cx-text-2 first:pl-5 last:pr-5";
+
+// Line tables (invoice, bill and journal lines): a table on wider screens, one stacked card per line on a phone.
+export const lineWrap = "rounded-md border border-cx-line sm:overflow-x-auto";
+export const lineHead = "max-sm:hidden";
+export const lineRow = "max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:gap-y-2 max-sm:p-3";
+export const lineCell = "px-2 py-1.5 max-sm:p-0 max-sm:before:mb-0.5 max-sm:before:block max-sm:before:text-[12px] max-sm:before:text-cx-muted max-sm:before:content-[attr(data-label)]";

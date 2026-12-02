@@ -4,7 +4,8 @@ import { loose } from "@/lib/loose";
 import { amt, fmtDate, todayIST } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { chequeMove, chequeBounce } from "../actions";
+import { chequeMove, chequeBounce, chequeMoveMany } from "../actions";
+import { SelectAll } from "@/components/select-all";
 
 export const metadata = { title: "Cheque register" };
 
@@ -21,6 +22,7 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
   const [{ data }, heads] = await Promise.all([q, l.from("fee_head").select("id, name").eq("org_id", org.id).eq("kind", "charge").eq("active", true)]);
   const rows = (data ?? []) as Row[];
   const today = todayIST();
+  const open = rows.filter((r) => r.status === "received" || r.status === "deposited").length;
   return (
     <div>
       <PageHeader title="Cheque register" sub="Cheques and drafts taken at the counter">
@@ -30,12 +32,20 @@ export default async function Cheques({ searchParams }: { searchParams: Promise<
           <button className={btnGhost}>Show</button>
         </form>
       </PageHeader>
+      {open > 1 && (
+        <ActionForm action={chequeMoveMany} id="bulk-cheque" className="mb-3 flex flex-wrap items-center gap-3">
+          <SelectAll form="bulk-cheque" name="pick" />
+          <input type="date" name="on" defaultValue={today} max={today} aria-label="On" className={`${inputBase} w-auto`} />
+          <button name="status" value="deposited" className={btnGhost}>Mark ticked deposited</button>
+          <button name="status" value="cleared" className={btnPrimary}>Mark ticked cleared</button>
+        </ActionForm>
+      )}
       <Section flush>
         {rows.length ? (
           <Table head={[{ label: "Cheque" }, { label: "Payer" }, { label: "Receipt" }, { label: "Amount", right: true }, { label: "Status" }, { label: "" }]}>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className={td}>{r.cheque_no}<div className="text-[12px] text-cx-muted">{r.bank}{r.cheque_date ? `, dated ${fmtDate(r.cheque_date)}` : ""}</div></td>
+                <td className={td}>{open > 1 && (r.status === "received" || r.status === "deposited") && <input type="checkbox" name="pick" value={r.id} form="bulk-cheque" aria-label={`Tick cheque ${r.cheque_no}`} className="mr-2 h-4 w-4 align-middle" />}{r.cheque_no}<div className="text-[12px] text-cx-muted">{r.bank}{r.cheque_date ? `, dated ${fmtDate(r.cheque_date)}` : ""}</div></td>
                 <td className={td}>{r.receipt.payer.name} <span className="text-cx-faint">{r.receipt.payer.admission_no}</span></td>
                 <td className={td}><Link href={`/print/receipt/${r.receipt.id}`} className={linkCls}>{r.receipt.number}</Link></td>
                 <td className={`${td} text-right tabular-nums`}>{amt(r.receipt.amount)}</td>

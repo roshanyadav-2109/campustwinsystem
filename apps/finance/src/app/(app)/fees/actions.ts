@@ -277,3 +277,23 @@ export async function reopenDay(_: ActionResult, f: FormData): Promise<ActionRes
   if (error) return { error: friendly(error.message) };
   return done("Day reopened.");
 }
+
+// Mark several cheques at once (a deposit slip, or the day's clearing): each goes through cheque_move as a single one does.
+export async function chequeMoveMany(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ids = [...new Set(f.getAll("pick").map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0))];
+  const status = str(f, "status");
+  if (!ids.length) return { error: "Tick the cheques first." };
+  if (ids.length > 50) return { error: "Tick at most 50 at a time." };
+  if (status !== "deposited" && status !== "cleared") return { error: "Choose deposited or cleared." };
+  const on = isDay(str(f, "on")) ? str(f, "on") : null;
+  const ctx = await feeCtx("setup");
+  let ok = 0;
+  const failed: string[] = [];
+  for (const id of ids) {
+    const { error } = await loose(ctx.db).rpc("cheque_move", { p_cheque: id, p_status: status, p_on: on });
+    if (error) failed.push(friendly(error.message)); else ok++;
+  }
+  revalidatePath("/", "layout");
+  if (failed.length) return { error: `${ok} marked ${status}. ${failed.length} not: ${[...new Set(failed)].join("; ")}` };
+  return { ok: `${ok} cheque${ok === 1 ? "" : "s"} marked ${status}.` };
+}

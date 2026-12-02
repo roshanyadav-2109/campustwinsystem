@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import { switchOrg } from "@/app/(app)/actions";
 import { Toaster, ActionForm } from "@/components/action-form";
 import { NAV, GROUP_ORDER } from "@/lib/nav";
+import { SelectSearch } from "@/components/select-search";
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -45,8 +46,13 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
       <header className="sticky top-0 z-30 flex h-12 items-center gap-3 bg-cx-bar px-4 text-white">
         <Link href="/home" className="flex items-baseline gap-2">
           <span className="text-[15px] font-semibold tracking-[-0.01em]">Eternity</span>
-          <span className="text-[15px] text-white/70">Finance</span>
+          <span className="hidden text-[15px] text-white/70 sm:inline">Finance</span>
         </Link>
+        <form action="/search" role="search" className="ml-2 min-w-0 flex-1 sm:max-w-[320px]">
+          <label htmlFor="top-search" className="sr-only">Search by number, party or payer</label>
+          <input id="top-search" name="q" type="search" placeholder="Search number, party or payer" maxLength={60}
+            className="h-8 w-full rounded-md border border-white/20 bg-white/10 px-2.5 text-[13px] text-white outline-none placeholder:text-white/55 focus:border-white/60" />
+        </form>
         <div className="ml-auto flex min-w-0 items-center gap-3">
           {ctx.orgs.length > 1 ? (
             <ActionForm action={switchOrg} className="flex items-center gap-2">
@@ -57,12 +63,12 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
               <button className="rounded-md border border-white/20 px-2 py-1 text-[12.5px] text-white/85 hover:bg-white/10">Open</button>
             </ActionForm>
           ) : (
-            <span className="truncate text-[13px] text-white/80">{ctx.org.name}</span>
+            <span className="hidden truncate text-[13px] text-white/80 md:inline">{ctx.org.name}</span>
           )}
           <ProductSwitcher current="finance" currentOrg={ctx.org.id} />
           <details className="relative">
             <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10">
-              <span className="max-w-[180px] truncate">{ctx.email ?? "Account"}</span>
+              <span className="hidden max-w-[180px] truncate sm:inline">{ctx.email ?? "Account"}</span><span className="sm:hidden" aria-hidden>Account</span>
               <Icon name="chevron-down" size={14} />
             </summary>
             <div className="absolute right-0 mt-1 w-52 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
@@ -101,6 +107,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
         </main>
       </div>
       <Toaster />
+      <SelectSearch />
     </div>
   );
 }

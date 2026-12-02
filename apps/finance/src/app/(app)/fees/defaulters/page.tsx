@@ -8,7 +8,7 @@ export const metadata = { title: "Defaulters" };
 const PAGE = 100;
 
 export default async function Defaulters({ searchParams }: { searchParams: Promise<{ asof?: string; days?: string; cls?: string; page?: string }> }) {
-  const { db, org } = await feeCtx("all");
+  const { db, org, caps } = await feeCtx("all");
   const sp = await searchParams;
   const today = todayIST();
   const asOf = /^\d{4}-\d{2}-\d{2}$/.test(sp.asof ?? "") ? sp.asof! : today;
@@ -24,6 +24,7 @@ export default async function Defaulters({ searchParams }: { searchParams: Promi
   return (
     <div>
       <PageHeader title="Defaulters" sub={`Overdue on ${fmtDate(asOf)}: ${total} payers`}>
+        <Link href={`/fees/reminders?${new URLSearchParams({ asof: asOf, ...(cls ? { cls } : {}) })}`} className={btnGhost}>Print reminder letters</Link>
         <Link href={`/fees/defaulters/csv?${qs(1)}`} className={btnGhost}>Download CSV</Link>
       </PageHeader>
       <form className="mb-3 flex flex-wrap items-center gap-2">
@@ -37,10 +38,10 @@ export default async function Defaulters({ searchParams }: { searchParams: Promi
         {rows.length ? (
           <Table head={[{ label: "Payer" }, { label: "Class" }, { label: "Phone" }, { label: "Oldest due" }, { label: "0-30", right: true }, { label: "31-60", right: true }, { label: "61-90", right: true }, { label: "Over 90", right: true }, { label: "Overdue", right: true }]}>
             {rows.map((r) => (
-              <tr key={r.payer_id}><td className={td}><Link href={`/fees/payers/${r.payer_id}`} className={linkCls}>{r.name}</Link> <span className="text-cx-faint">{r.admission_no}</span></td><td className={td}>{r.class_key}{r.section ? ` ${r.section}` : ""}</td><td className={td}>{r.phone}</td>
+              <tr key={r.payer_id}><td className={td}><Link href={`/fees/payers/${r.payer_id}`} className={linkCls}>{r.name}</Link> <span className="text-cx-faint">{r.admission_no}</span></td><td className={td}>{r.class_key}{r.section ? ` ${r.section}` : ""}</td><td className={td}>{r.phone ? <a href={`tel:${r.phone}`} className={linkCls}>{r.phone}</a> : ""}</td>
                 <td className={td}>{fmtDate(r.oldest_due)} ({r.days_overdue} d)</td>
                 <td className={`${td} text-right tabular-nums`}>{amt(r.age_0_30, true)}</td><td className={`${td} text-right tabular-nums`}>{amt(r.age_31_60, true)}</td><td className={`${td} text-right tabular-nums`}>{amt(r.age_61_90, true)}</td><td className={`${td} text-right tabular-nums`}>{amt(r.age_over_90, true)}</td>
-                <td className={`${td} text-right font-medium tabular-nums`}>{amt(r.overdue)}</td></tr>
+                <td className={`${td} text-right font-medium tabular-nums`}>{amt(r.overdue)}{caps.collect && <Link href={`/fees/collect?payer=${r.payer_id}`} className={`${linkCls} block text-[12.5px]`}>Collect</Link>}</td></tr>
             ))}
           </Table>
         ) : <Empty>No one is overdue.</Empty>}

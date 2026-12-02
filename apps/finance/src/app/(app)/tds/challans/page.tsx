@@ -31,7 +31,7 @@ export default async function Page() {
               <div><label htmlFor="serial_no" className={labelCls}>Challan serial number</label><input id="serial_no" name="serial_no" required pattern="[0-9]{1,5}" inputMode="numeric" className={inputCls} /></div>
               <div><label htmlFor="date" className={labelCls}>Date paid</label><input id="date" name="date" type="date" required defaultValue={todayIST()} className={inputCls} /></div>
               <div><label htmlFor="bank" className={labelCls}>Paid from</label><select id="bank" name="bank" required className={inputCls}>{(banks ?? []).map((b) => <option key={b.id} value={b.id}>{b.code} {b.name}</option>)}</select></div>
-              <div><label htmlFor="tax" className={labelCls}>Tax (whole ₹)</label><input id="tax" name="tax" required inputMode="numeric" className={`${inputCls} tabular-nums`} /></div>
+              <div><label htmlFor="tax" className={labelCls}>Tax (whole ₹)</label><input id="tax" name="tax" required inputMode="numeric" defaultValue={Math.ceil(due.reduce((x, d) => x + Number(d.tds_amount), 0))} className={`${inputCls} tabular-nums`} /></div>
               <div><label htmlFor="interest" className={labelCls}>Interest</label><input id="interest" name="interest" inputMode="numeric" defaultValue="0" className={`${inputCls} tabular-nums`} /></div>
               <div><label htmlFor="fee" className={labelCls}>Late filing fee</label><input id="fee" name="fee" inputMode="numeric" defaultValue="0" className={`${inputCls} tabular-nums`} /></div>
               <div><label htmlFor="other" className={labelCls}>Penalty or other</label><input id="other" name="other" inputMode="numeric" defaultValue="0" className={`${inputCls} tabular-nums`} /></div>

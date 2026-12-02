@@ -4,6 +4,7 @@ import { loose } from "@/lib/loose";
 import { amt, fmtDate, todayIST } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { SelectAll } from "@/components/select-all";
 import { createBatch } from "../../actions";
 
 export const metadata = { title: "New payment batch" };
@@ -23,13 +24,13 @@ export default async function Page() {
   return (
     <div>
       <PageHeader title="New payment batch" sub="Tick the vendor bills to pay. Vendors need bank details; bills already in an open batch cannot be picked again." />
-      <ActionForm action={createBatch}>
+      <ActionForm action={createBatch} id="new-batch">
         <div className="mb-4 grid max-w-3xl gap-3 md:grid-cols-3">
           <div><label className={labelCls} htmlFor="n-t">Name of the batch</label><input id="n-t" name="title" className={inputCls} defaultValue={`Vendor payments ${today}`} /></div>
           <div><label className={labelCls} htmlFor="n-b">Pay from</label><select id="n-b" name="bank" className={inputCls}>{as.map((a) => <option key={a.id} value={a.id}>{a.label} ({a.pay_format.toUpperCase()} layout)</option>)}</select></div>
           <div><label className={labelCls} htmlFor="n-d">Payment date</label><input id="n-d" name="value_date" type="date" defaultValue={today} className={inputCls} required /></div>
         </div>
-        <Section flush>
+        <Section flush right={bs.some((b) => b.has_bank && !b.in_batch) ? <SelectAll form="new-batch" name="bill" label="Tick every bill that can be paid" /> : undefined}>
           {error ? <Empty>{error.message}</Empty> : bs.length ? (
             <Table head={[{ label: "" }, { label: "Bill" }, { label: "Vendor" }, { label: "Due" }, { label: "Outstanding", right: true }, { label: "Pay now", right: true }]}>
               {bs.map((b) => {

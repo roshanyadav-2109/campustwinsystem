@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { ActionForm, Submit, type ActionResult } from "@/components/action-form";
-import { inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
+import { lineWrap, lineHead, lineRow, lineCell, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 
 type Opt = { id: number; name: string };
 type Acc = Opt & { code: string };
@@ -89,9 +89,9 @@ export function NoteForm({ kind, action, initial, parties, accounts, originals, 
       </div>
       <div>
         <p className="mb-2 text-[13px] font-medium text-cx-text-2">{credit ? "What you are giving back or reducing" : "What you are returning or reducing"}</p>
-        <div className="overflow-x-auto rounded-md border border-cx-line">
-          <table className="w-full min-w-[760px] text-[13.5px]">
-            <thead>
+        <div className={lineWrap}>
+          <table className="w-full text-[13.5px] sm:min-w-[760px]">
+            <thead className={lineHead}>
               <tr className="border-b border-cx-line bg-cx-raised text-left text-[12.5px] text-cx-muted">
                 <th className="px-2 py-2 font-medium">Description</th><th className="px-2 py-2 font-medium">Account</th>
                 <th className="w-20 px-2 py-2 text-right font-medium">Qty</th><th className="w-32 px-2 py-2 text-right font-medium">Rate (₹)</th>
@@ -100,16 +100,16 @@ export function NoteForm({ kind, action, initial, parties, accounts, originals, 
             </thead>
             <tbody className="divide-y divide-cx-line">
               {items.map((it, i) => (
-                <tr key={i}>
-                  <td className="px-2 py-1.5"><input aria-label={`Line ${i + 1} description`} name="item_description" value={it.description} onChange={(e) => set(i, "description", e.target.value)} maxLength={300} className={inputCls} /></td>
-                  <td className="px-2 py-1.5"><select aria-label={`Line ${i + 1} account`} name="item_account" value={it.account} onChange={(e) => set(i, "account", e.target.value)} className={inputCls}><option value="">Choose</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></td>
-                  <td className="px-2 py-1.5"><input aria-label={`Line ${i + 1} quantity`} name="item_qty" inputMode="decimal" value={it.qty} onChange={(e) => set(i, "qty", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
-                  <td className="px-2 py-1.5"><input aria-label={`Line ${i + 1} rate`} name="item_rate" inputMode="decimal" value={it.rate} onChange={(e) => set(i, "rate", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
-                  <td className="px-2 py-1.5"><select aria-label={`Line ${i + 1} GST`} name="item_tax" value={it.tax} onChange={(e) => set(i, "tax", e.target.value)} className={inputCls}>{RATES.map((r) => <option key={r} value={r}>{r}%</option>)}</select></td>
+                <tr key={i} className={lineRow}>
+                  <td data-label="Description" className={`${lineCell} max-sm:col-span-2`}><input aria-label={`Line ${i + 1} description`} name="item_description" value={it.description} onChange={(e) => set(i, "description", e.target.value)} maxLength={300} className={inputCls} /></td>
+                  <td data-label="Account" className={`${lineCell} max-sm:col-span-2`}><select aria-label={`Line ${i + 1} account`} name="item_account" value={it.account} onChange={(e) => set(i, "account", e.target.value)} className={inputCls}><option value="">Choose</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></td>
+                  <td data-label="Qty" className={`${lineCell}`}><input aria-label={`Line ${i + 1} quantity`} name="item_qty" inputMode="decimal" value={it.qty} onChange={(e) => set(i, "qty", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
+                  <td data-label="Rate (₹)" className={`${lineCell}`}><input aria-label={`Line ${i + 1} rate`} name="item_rate" inputMode="decimal" value={it.rate} onChange={(e) => set(i, "rate", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
+                  <td data-label="GST" className={`${lineCell}`}><select aria-label={`Line ${i + 1} GST`} name="item_tax" value={it.tax} onChange={(e) => set(i, "tax", e.target.value)} className={inputCls}>{RATES.map((r) => <option key={r} value={r}>{r}%</option>)}</select></td>
                   {costCentres.length > 0
-                    ? <td className="px-2 py-1.5"><select aria-label={`Line ${i + 1} cost centre`} name="item_cc" value={it.cc} onChange={(e) => set(i, "cc", e.target.value)} className={inputCls}><option value="">None</option>{costCentres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></td>
+                    ? <td data-label="Cost centre" className={`${lineCell}`}><select aria-label={`Line ${i + 1} cost centre`} name="item_cc" value={it.cc} onChange={(e) => set(i, "cc", e.target.value)} className={inputCls}><option value="">None</option>{costCentres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></td>
                     : <td className="hidden"><input type="hidden" name="item_cc" value="" /></td>}
-                  <td className="px-2 py-1.5 text-center">{items.length > 1 && <button type="button" aria-label={`Remove line ${i + 1}`} onClick={() => setItems((xs) => xs.filter((_, j) => j !== i))} className={btnQuiet}>Remove</button>}</td>
+                  <td data-label="" className={`${lineCell} text-center max-sm:col-span-2 max-sm:text-right max-sm:before:hidden`}>{items.length > 1 && <button type="button" aria-label={`Remove line ${i + 1}`} onClick={() => setItems((xs) => xs.filter((_, j) => j !== i))} className={btnQuiet}>Remove</button>}</td>
                 </tr>
               ))}
             </tbody>
