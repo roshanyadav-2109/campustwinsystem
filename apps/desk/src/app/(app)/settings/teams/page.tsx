@@ -3,7 +3,7 @@ import { loose } from "@/lib/loose";
 import { agentMap } from "@/lib/agents";
 import { PageHeader, Section, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { saveTeam, addTeamPerson, removeTeamPerson } from "../config-actions";
+import { saveTeam, addTeamPerson, removeTeamPerson, saveQueueRules } from "../config-actions";
 
 export const metadata = { title: "Teams" };
 
@@ -11,16 +11,25 @@ export const metadata = { title: "Teams" };
 export default async function Teams() {
   const ctx = await requireAdmin();
   const db = loose(ctx.db);
-  const [{ data: teams }, { data: members }, agents] = await Promise.all([
+  const [{ data: teams }, { data: members }, agents, { data: st }] = await Promise.all([
     db.from("team_unit").select("id, name, department, campus_ref, lead_user, active").eq("org_id", ctx.org.id).order("name"),
     db.from("team_member").select("team_id, user_id").eq("org_id", ctx.org.id),
     agentMap(ctx.db, ctx.org.id),
+    db.from("settings").select("team_scoped, close_after_days").eq("org_id", ctx.org.id).maybeSingle(),
   ]);
+  const qs = (st ?? { team_scoped: false, close_after_days: 7 }) as { team_scoped: boolean; close_after_days: number };
   const t = (teams ?? []) as { id: number; name: string; department: string | null; campus_ref: string | null; lead_user: string | null; active: boolean }[];
   const m = (members ?? []) as { team_id: number; user_id: string }[];
   return (
     <div className="space-y-4">
       <PageHeader title="Teams" sub="Queues by department, office and campus" />
+      <Section title="Who sees requests" desc="Confidential cases are always seen only by their case team.">
+        <ActionForm action={saveQueueRules} className="grid gap-3 sm:grid-cols-3">
+          <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="team_scoped" defaultChecked={qs.team_scoped} className="accent-cx-text" /> Agents see only their own teams&apos; requests, requests given to them, and requests with no team (desk admins, team leads and viewers see all)</label>
+          <div><label htmlFor="close_after_days" className={labelCls}>Close resolved requests after (days, 0 = never)</label><input id="close_after_days" name="close_after_days" type="number" min={0} max={90} defaultValue={qs.close_after_days} className={inputCls} /></div>
+          <div><Submit className={btnGhost}>Save</Submit></div>
+        </ActionForm>
+      </Section>
       <Section title="Add a team">
         <ActionForm action={saveTeam} reset className="grid gap-3 sm:grid-cols-4">
           <div><label htmlFor="name" className={labelCls}>Name</label><input id="name" name="name" required maxLength={100} className={inputCls} /></div>

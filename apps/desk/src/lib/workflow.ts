@@ -11,6 +11,7 @@ export const OUTCOME_LABEL: Record<string, string> = {
 export const outcomeText = (o: string | null | undefined) => (o ? OUTCOME_LABEL[o] ?? o.replace(/_/g, " ") : "");
 export const CAPACITY = ["presiding", "member", "secretary", "investigator", "counsellor", "observer"] as const;
 export const EVENT_LABEL: Record<string, string> = {
+  legal_hold_on: "Put on legal hold", legal_hold_off: "Legal hold ended",
   case_started: "Case started", stage_started: "Stage opened", decision: "Decision recorded", decision_superseded: "Decision superseded", case_closed: "Case closed",
   member_added: "Person named on the case", member_removed: "Person removed from the case", recused: "Member stepped back", routed: "Routed to a committee",
   break_glass: "Emergency read access by the platform owner", exported: "Case file exported", stage_overdue: "Deadline passed", requester_action: "Requester action",

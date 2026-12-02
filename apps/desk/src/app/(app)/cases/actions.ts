@@ -53,6 +53,14 @@ export async function recuse(_: ActionResult, f: FormData): Promise<ActionResult
   return error ? fail(error.message) : { ok: "You have stepped back from this case.", go: "/cases" };
 }
 
+// 0653: a case under a court challenge is kept (never redacted) while on legal hold
+export async function legalHold(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db } = await getCtx();
+  const on = str(f, "on") === "1";
+  const { error } = await loose(db).rpc("case_legal_hold", { p_ticket: id(f, "ticket"), p_on: on, p_reason: str(f, "reason") });
+  return error ? fail(error.message) : done(on ? "The case is on legal hold." : "The legal hold has ended.");
+}
+
 export async function routeCase(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db } = await getCtx();
   const { error } = await loose(db).rpc("case_route", { p_ticket: id(f, "ticket"), p_committee: id(f, "committee") });

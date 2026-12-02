@@ -204,3 +204,15 @@ export async function saveEmbed(_: ActionResult, f: FormData): Promise<ActionRes
     return error ? { error: friendly(error.message) } : ok("Saved.");
   });
 }
+
+// 0653: who sees ordinary requests (team scope) and how long a resolved request stays open before it closes
+export async function saveQueueRules(_: ActionResult, f: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const { ctx, db } = await admin();
+    const days = Math.min(90, Math.max(0, Number(str(f, "close_after_days")) || 0));
+    const { error } = await db.from("settings").update({ close_after_days: days }).eq("org_id", ctx.org.id);
+    if (error) return { error: friendly(error.message) };
+    const r = await db.rpc("set_team_scoped", { p_org: ctx.org.id, p_on: f.get("team_scoped") === "on" });
+    return r.error ? { error: friendly(r.error.message) } : ok("Saved.");
+  });
+}

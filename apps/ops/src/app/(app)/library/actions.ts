@@ -84,6 +84,12 @@ export async function returnLoan(_: ActionResult, f: FormData): Promise<ActionRe
   const fine = Number(data?.fine ?? 0);
   return { ok: fine > 0 ? `Taken back. ${data.days_late} days late: fine ₹${fine}.` : "Taken back." + (data?.hold_ready ? " A reservation is now ready." : "") };
 }
+// 0651: the borrower lost the book: the loan closes, the copy is marked lost, the late fine plus the replacement cost is due
+export async function lostLoan(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const charge = Number(str(f, "charge").replace(/[₹,\s]/g, ""));
+  if (!Number.isFinite(charge) || charge < 0) return { error: "Enter the replacement cost (0 if the borrower brings a new copy)." };
+  return call("ops_lib_lost", { p_issue: id(f, "issue"), p_charge: charge, p_note: str(f, "note") || null }, "Recorded as lost. The charge is under Fines to collect.", "Could not record the loss.");
+}
 export async function renewLoan(_: ActionResult, f: FormData): Promise<ActionResult> {
   return call("ops_lib_renew", { p_issue: id(f, "issue") }, "Renewed.", "Could not renew.");
 }

@@ -6,7 +6,7 @@ import { fmtDate, fmtWhen } from "@/lib/format";
 import { OWNER_LABEL, EVENT_LABEL, CAPACITY, outcomeText, type Stage } from "@/lib/workflow";
 import { PageHeader, Section, Status, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { decideStage, supersedeStage, postNote, addMember, removeMember, recuse } from "../actions";
+import { decideStage, supersedeStage, postNote, addMember, removeMember, recuse, legalHold } from "../actions";
 
 export const metadata = { title: "Case" };
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   if (!/^\d+$/.test(raw)) notFound();
   const id = Number(raw);
   const l = loose(db);
-  const { data: t } = await l.from("ticket").select("id, ref, number, subject, description, status, confidential, requester_name, committee_id, workflow_id, created_at").eq("org_id", org.id).eq("id", id).maybeSingle();
+  const { data: t } = await l.from("ticket").select("id, ref, number, subject, description, status, confidential, requester_name, committee_id, workflow_id, created_at, legal_hold_at, legal_hold_reason").eq("org_id", org.id).eq("id", id).maybeSingle();
   if (!t) notFound();
   const [{ data: stages }, { data: events }, { data: msgs }, { data: members }, { data: committee }, { data: steps }, { data: people }] = await Promise.all([
     l.from("ticket_stage").select("*").eq("ticket_id", id).order("seq"),
@@ -141,6 +141,12 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               <select name="capacity" className={inputCls} aria-label="Capacity">{CAPACITY.map((c) => <option key={c} value={c}>{c}</option>)}</select>
               <input name="reason" required minLength={10} placeholder="Reason (logged)" className={inputCls} aria-label="Reason" />
               <Submit className={btnGhost}>Add to the case</Submit>
+            </ActionForm>
+            <ActionForm action={legalHold} className="mt-3 space-y-2 border-t border-cx-line pt-3">
+              <input type="hidden" name="ticket" value={id} /><input type="hidden" name="on" value={t.legal_hold_at ? "0" : "1"} />
+              {t.legal_hold_at && <p className="text-[12.5px] text-cx-text-2">On legal hold since {fmtWhen(t.legal_hold_at)}: {t.legal_hold_reason}. It will not be redacted while on hold.</p>}
+              <input name="reason" required minLength={3} placeholder={t.legal_hold_at ? "Why the hold ends (logged)" : "Court case or reason (logged)"} className={inputCls} aria-label="Reason for the legal hold" />
+              <Submit className={btnQuiet}>{t.legal_hold_at ? "End the legal hold" : "Put on legal hold (never redacted)"}</Submit>
             </ActionForm>
             <ActionForm action={recuse} className="mt-3 space-y-2 border-t border-cx-line pt-3">
               <input type="hidden" name="ticket" value={id} />

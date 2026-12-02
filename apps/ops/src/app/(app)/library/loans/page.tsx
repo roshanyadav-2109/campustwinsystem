@@ -5,7 +5,7 @@ import { ActBtn } from "@/lib/library/buttons";
 import { PageHeader, Section, Empty, Table, td, inputCls, btnGhost, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtDate } from "@/lib/format";
-import { returnLoan, renewLoan, settleFine } from "../actions";
+import { returnLoan, renewLoan, settleFine, lostLoan } from "../actions";
 
 export const metadata = { title: "Loans and fines" };
 
@@ -19,7 +19,7 @@ export default async function LibraryLoans({ searchParams }: { searchParams: Pro
   const canWaive = s.isBranchHead || s.isHead;
   return (
     <>
-      <PageHeader title="Loans and fines" sub="Take back books without a tag, renew a loan, collect or waive a fine." />
+      <PageHeader title="Loans and fines" sub="Take back books without a tag, renew a loan, record a lost book (late fine plus the replacement cost), collect or waive a fine." />
       <UnitSwitch units={s.branches} current={s.branch?.id ?? null} base="/library/loans" label="Branch" />
       <SectionTabs items={LIB_TABS} at="/library/loans" qs={s.qs} />
       <div className="mb-3 flex flex-wrap gap-1.5">
@@ -47,6 +47,11 @@ export default async function LibraryLoans({ searchParams }: { searchParams: Pro
                     <span className="inline-flex gap-1.5">
                       <ActBtn action={returnLoan} fields={{ issue: l.id }} label="Take back" />
                       {l.days_late === 0 && <ActBtn action={renewLoan} fields={{ issue: l.id }} label="Renew" />}
+                      <ActionForm action={lostLoan} className="inline-flex gap-1">
+                        <input type="hidden" name="issue" value={l.id} />
+                        <input name="charge" inputMode="decimal" required placeholder="₹ to replace" aria-label="Replacement cost of the lost book" className={`${inputCls} !w-28`} />
+                        <Submit className={btnGhost}>Lost</Submit>
+                      </ActionForm>
                     </span>
                   )}
                   {s.canAct && view === "fines" && (
