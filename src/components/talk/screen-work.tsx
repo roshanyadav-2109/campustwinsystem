@@ -24,9 +24,16 @@ export function InboxScreen() {
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [decline, setDecline] = useState<string | null>(null);
   const [answer, setAnswer] = useState<string | null>(null);
-  const pending = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  // decisions inside their undo window: the timer and what it sends (sent at once if the person leaves the screen)
+  const pending = useRef(new Map<string, { t: ReturnType<typeof setTimeout>; send: () => void }>());
   const load = () => waiting().then((r) => (r.ok ? setW(r.data) : setErr(r.error)));
-  useEffect(() => { load(); const p = pending.current; return () => { p.forEach((t) => clearTimeout(t)); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    load();
+    const p = pending.current;
+    const flush = () => { p.forEach((x) => { clearTimeout(x.t); x.send(); }); p.clear(); };
+    window.addEventListener("pagehide", flush);
+    return () => { window.removeEventListener("pagehide", flush); flush(); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (err) return <div className="in"><div className="pad"><MsgBox type="err" lead="Couldn’t load." detail={err} /></div></div>;
   if (!w) return <div className="in"><div className="pad"><div className="skel" style={{ height: 28, width: 200 }} /></div></div>;
@@ -46,17 +53,17 @@ export function InboxScreen() {
   const commit = (it: Item, word: string, send: () => Promise<{ ok: boolean; error?: string }>) => {
     setDone((d) => ({ ...d, [it.key]: word }));
     setWaitingN(Math.max(0, total - 1));
-    const t = setTimeout(async () => {
+    const go = async () => {
       pending.current.delete(it.key);
       const r = await send();
       if (!r.ok) { toast((r as { error: string }).error, { type: "err" }); setDone((d) => { const n = { ...d }; delete n[it.key]; return n; }); }
-    }, UNDO_MS);
-    pending.current.set(it.key, t);
+    };
+    pending.current.set(it.key, { t: setTimeout(go, UNDO_MS), send: () => { void go(); } });
     toast(`${word}${it.who ? ` for ${it.who}` : ""}.`, { undo: () => undo(it) });
   };
   const undo = (it: Item) => {
-    const t = pending.current.get(it.key);
-    if (t) { clearTimeout(t); pending.current.delete(it.key); }
+    const x = pending.current.get(it.key);
+    if (x) { clearTimeout(x.t); pending.current.delete(it.key); }
     setDone((d) => { const n = { ...d }; delete n[it.key]; return n; });
     toast("Undone.", { type: "info" });
   };
