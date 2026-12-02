@@ -24,7 +24,7 @@ export function AttachmentPicker({ presign, max = 5, media = false }: { presign:
         const r = await presign({ name: f.name, size: f.size, type: f.type });
         if ("error" in r) throw new Error(r.error);
         const put = await fetch(r.url, { method: "PUT", headers: { "Content-Type": r.contentType }, body: f });
-        if (!put.ok) throw new Error("The upload did not complete. Please try again.");
+        if (!put.ok) throw new Error("Upload failed. Try again.");
         setItems((a) => a.map((i) => (i.id === id ? { ...i, key: r.key, state: "done" } : i)));
       } catch (e) {
         setItems((a) => a.map((i) => (i.id === id ? { ...i, state: "bad", note: e instanceof Error ? e.message : "Upload failed" } : i)));

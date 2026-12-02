@@ -14,7 +14,7 @@ export async function Csat({ token }: { token: string }) {
     return (
       <section className="rounded-[10px] border border-cx-line bg-cx-card p-5">
         <h2 className="text-[16px] font-semibold text-cx-text">Your rating</h2>
-        <p className="mt-1 text-[14px] text-cx-text-2">You rated this {st.score} out of 5. Thank you.</p>
+        <p className="mt-1 text-[14px] text-cx-text-2">You rated this {st.score} out of 5.</p>
       </section>
     );
   }
@@ -24,7 +24,7 @@ export async function Csat({ token }: { token: string }) {
       <ActionForm action={submitCsat} className="mt-3 space-y-3">
         <input type="hidden" name="token" value={token} />
         <fieldset>
-          <legend className={labelCls}>Rate how this was handled (5 is best)</legend>
+          <legend className={labelCls}>Rate our help (5 is best)</legend>
           <div className="flex gap-2">
             {[1, 2, 3, 4, 5].map((n) => (
               <label key={n} className="cursor-pointer">

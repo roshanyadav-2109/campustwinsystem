@@ -46,9 +46,9 @@ export const KIND_LABEL: Record<string, string> = { request: "Request", complain
 export const DONE = ["resolved", "closed"];
 
 export function friendly(message: string | undefined | null): string {
-  if (!message) return "Something went wrong. Please try again.";
+  if (!message) return "Something went wrong. Try again.";
   if (/category_org_id_name_key/.test(message)) return "A category with this name already exists.";
-  if (/row-level security|permission denied/.test(message)) return "You do not have permission to do this.";
-  if (/violates check constraint/.test(message)) return "Some details are not valid. Please check and try again.";
-  return message.length < 200 ? message : "Something went wrong. Please try again.";
+  if (/row-level security|permission denied/.test(message)) return "You cannot do this. Ask the office.";
+  if (/violates check constraint/.test(message)) return "Check the details and try again.";
+  return message.length < 200 ? message : "Something went wrong. Try again.";
 }

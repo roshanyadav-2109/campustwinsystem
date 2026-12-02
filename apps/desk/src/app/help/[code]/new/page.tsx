@@ -31,13 +31,13 @@ export default async function NewRequest({ params, searchParams }: { params: Pro
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-12 items-center px-4 text-white" style={{ backgroundColor: bar }}>
         <span className="text-[15px] font-semibold">{pi.name}</span>
-        <span className="ml-2 text-[13px] text-white/70">Help</span>
+        
       </header>
       <main className="mx-auto w-full max-w-[640px] px-4 pb-16 pt-8">
-        <Link href={`/help/${code}`} className="text-[13px] text-cx-link hover:underline">Back to help</Link>
+        <Link href={`/help/${code}`} className="text-[13px] text-cx-link hover:underline">Back</Link>
         <h1 className="mt-2 text-[22px] font-semibold leading-8 text-cx-text">{ty?.name ?? "Send us a request"}</h1>
-        {ty?.description && <p className="mt-0.5 text-[13.5px] text-cx-muted">{ty.description}</p>}
-        {!pi.form_open ? <p className="mt-4 text-[14px] text-cx-text-2">Requests are not being taken here at the moment.</p> : (
+        {ty?.description && <p className="mt-0.5 hidden text-[13.5px] text-cx-muted sm:block">{ty.description}</p>}
+        {!pi.form_open ? <p className="mt-4 text-[14px] text-cx-text-2">Requests are closed right now.</p> : (
           <ActionForm action={submitTicket} className="mt-4 space-y-3 rounded-[10px] border border-cx-line bg-cx-card p-5">
             <input type="hidden" name="code" value={code} />
             {ty && <input type="hidden" name="type_id" value={ty.id} />}
@@ -46,15 +46,15 @@ export default async function NewRequest({ params, searchParams }: { params: Pro
             {ty?.anonymous_allowed && (
               <label className="flex items-start gap-2 rounded-md border border-cx-line bg-cx-raised p-3 text-[13.5px] text-cx-text-2">
                 <input type="checkbox" name="anonymous" className="mt-0.5 accent-cx-text" />
-                <span><b className="font-medium text-cx-text">File anonymously.</b> Your name and contact are not recorded. You can follow the request only through the private link you receive.</span>
+                <span><b className="font-medium text-cx-text">File anonymously.</b> We do not record your name or contact. You can follow it only through your private link.</span>
               </label>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="requester_name" className={labelCls}>Your name{ty?.anonymous_allowed ? " (not needed if anonymous)" : ""}</label><input id="requester_name" name="requester_name" maxLength={150} required={!ty?.anonymous_allowed} autoComplete="name" className={inputCls} /></div>
+              <div><label htmlFor="requester_name" className={labelCls}>Your name</label><input id="requester_name" name="requester_name" maxLength={150} required={!ty?.anonymous_allowed} autoComplete="name" className={inputCls} /></div>
               <div><label htmlFor="requester_phone" className={labelCls}>Phone (optional)</label><input id="requester_phone" name="requester_phone" type="tel" maxLength={20} autoComplete="tel" className={inputCls} /></div>
             </div>
             <div><label htmlFor="requester_email" className={labelCls}>Email (optional)</label><input id="requester_email" name="requester_email" type="email" autoComplete="email" className={inputCls} /></div>
-            <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="remember_me" className="h-4 w-4 accent-cx-text" /> Remember my name and contact on this device (not on a shared computer)</label>
+            <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="remember_me" className="h-4 w-4 accent-cx-text" /> Remember me on this device (not on a shared computer)</label>
             {!ty && (
               <div>
                 <label htmlFor="kind" className={labelCls}>This is a</label>
@@ -67,7 +67,7 @@ export default async function NewRequest({ params, searchParams }: { params: Pro
             <div><label htmlFor="description" className={labelCls}>Details</label><textarea id="description" name="description" required rows={5} maxLength={8000} className={inputCls} /></div>
             {storageReady() && <AttachmentPicker presign={presignPortal.bind(null, code, ty?.id ?? null)} media={!!ty?.allow_media} />}
             <Submit className={`${btnPrimary} w-full`} pending="Sending">Send</Submit>
-            <p className="text-[12px] leading-5 text-cx-faint">You get a reference number and a private link to follow your request and reply. Anyone with the link can see the conversation, so keep it safe.</p>
+            <p className="text-[12px] leading-5 text-cx-faint">You get a reference number and a private link. Anyone with the link can see this conversation, so keep it safe.</p>
           </ActionForm>
         )}
       </main>

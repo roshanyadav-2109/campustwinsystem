@@ -12,11 +12,11 @@ type Info = { org_id: string; ticket_id: number; allow_media: boolean };
 export async function requesterReply(_: ActionResult, f: FormData): Promise<ActionResult> {
   const token = String(f.get("token") ?? "");
   const body = String(f.get("body") ?? "").trim();
-  if (!isToken(token)) return { error: "This link is not valid." };
+  if (!isToken(token)) return { error: "This link does not work." };
   if (!body) return { error: "Write your reply." };
   if (body.length > 8000) return { error: "Keep it under 8,000 characters." };
   const key = `desk-reply:${await clientIp()}`;
-  if ((await lockedFor(key)) > 0) return { error: "Too many messages. Please wait a few minutes." };
+  if ((await lockedFor(key)) > 0) return { error: "Too many tries. Wait a few minutes, then try again." };
   await failed(key, 25);
   const db = publicDb();
   const { data: info } = await db.rpc("track_upload_info", { p_token: token });
@@ -36,9 +36,9 @@ export async function requesterReply(_: ActionResult, f: FormData): Promise<Acti
 
 export async function reopenRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
   const token = String(f.get("token") ?? "");
-  if (!isToken(token)) return { error: "This link is not valid." };
+  if (!isToken(token)) return { error: "This link does not work." };
   const key = `desk-reopen:${await clientIp()}`;
-  if ((await lockedFor(key)) > 0) return { error: "Too many tries. Please wait a few minutes." };
+  if ((await lockedFor(key)) > 0) return { error: "Too many tries. Wait a few minutes, then try again." };
   await failed(key, 10);
   const { error } = await publicDb().rpc("track_reopen", { p_token: token, p_reason: String(f.get("reason") ?? "").slice(0, 1000) });
   if (error) return { error: friendly(error.message) };
@@ -47,14 +47,14 @@ export async function reopenRequest(_: ActionResult, f: FormData): Promise<Actio
 }
 
 export async function presignTrack(token: string, i: { name: string; size: number; type: string }): Promise<UploadAnswer> {
-  if (!isToken(token)) return { error: "This link is not valid." };
+  if (!isToken(token)) return { error: "This link does not work." };
   const key = `desk-up:${await clientIp()}`;
-  if ((await lockedFor(key)) > 0) return { error: "Too many uploads. Please wait a few minutes." };
+  if ((await lockedFor(key)) > 0) return { error: "Too many uploads. Wait a few minutes, then try again." };
   await failed(key, 40);
   const db = publicDb();
   const { data } = await db.rpc("track_upload_info", { p_token: token });
   const ti = data as Info | null;
-  if (!ti) return { error: "This request no longer takes new messages." };
+  if (!ti) return { error: "This request is closed. Raise a new one from the help page." };
   const up = await makeUpload({ org: ti.org_id, subject: `track:${token}`, scope: "track", name: i.name, size: i.size, type: i.type, allowMedia: ti.allow_media });
   if ("key" in up) await db.from("upload_note").insert({ r2_key: up.key, org_id: ti.org_id });
   return up;
@@ -64,10 +64,10 @@ export async function presignTrack(token: string, i: { name: string; size: numbe
 export async function fileAppeal(_: ActionResult, f: FormData): Promise<ActionResult> {
   const token = String(f.get("token") ?? "");
   const reasons = String(f.get("reasons") ?? "").trim().slice(0, 4000);
-  if (!isToken(token)) return { error: "This link is not valid." };
+  if (!isToken(token)) return { error: "This link does not work." };
   if (!reasons) return { error: "Say why you are appealing." };
   const key = `desk-appeal:${await clientIp()}`;
-  if ((await lockedFor(key)) > 0) return { error: "Too many tries. Please wait a few minutes." };
+  if ((await lockedFor(key)) > 0) return { error: "Too many tries. Wait a few minutes, then try again." };
   await failed(key, 5);
   const { error } = await publicDb().rpc("case_appeal_by_token", { p_token: token, p_reasons: reasons });
   if (error) return { error: friendly(error.message) };

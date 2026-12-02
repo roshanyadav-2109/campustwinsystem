@@ -21,7 +21,6 @@ export default async function Kb({ params, searchParams }: { params: Promise<{ c
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-12 items-center bg-cx-bar px-4 text-white">
         <Link href={`/help/${code}`} className="text-[15px] font-semibold">{d.org_name}</Link>
-        <span className="ml-2 text-[13px] text-white/60">Help articles</span>
       </header>
       <main className="mx-auto w-full max-w-[860px] px-4 pb-16 pt-8">
         <h1 className="text-[24px] font-semibold leading-8 text-cx-text">Help articles</h1>
@@ -44,13 +43,13 @@ export default async function Kb({ params, searchParams }: { params: Promise<{ c
             <li key={a.id}>
               <Link href={`/help/${code}/kb/${a.slug}`} className="block px-5 py-3 hover:bg-cx-raised">
                 <span className="text-[14.5px] font-medium text-cx-text">{a.title}</span>
-                {a.category && <span className="ml-2 text-[12px] text-cx-muted">{a.category}</span>}
-                <span className="mt-0.5 block text-[13px] text-cx-muted">{a.excerpt}</span>
+                
+                <span className="mt-0.5 hidden text-[13px] text-cx-muted sm:block">{a.excerpt}</span>
               </Link>
             </li>
-          )) : <li className="px-5 py-8 text-center text-[13.5px] text-cx-muted">{q ? "No answers match. Ask us instead." : "No answers published yet."}</li>}
+          )) : <li className="px-5 py-8 text-center text-[13.5px] text-cx-muted">{q ? "No answers found." : "No answers yet."}</li>}
         </ul>
-        {d.form_open && <p className="mt-5 text-[13.5px] text-cx-text-2">Did not find it? <Link href={`/help/${code}`} className="font-medium text-cx-link hover:underline">Ask us</Link>.</p>}
+        {d.form_open && <p className="mt-5 text-[13.5px] text-cx-text-2">Not here? <Link href={`/help/${code}`} className="font-medium text-cx-link hover:underline">Ask us</Link>.</p>}
       </main>
       <Toaster />
     </div>

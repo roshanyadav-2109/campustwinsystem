@@ -23,8 +23,8 @@ export default async function PublicCommittees({ params }: { params: Promise<{ c
       <header className="flex h-12 items-center bg-cx-bar px-4 text-white"><span className="text-[15px] font-semibold">{data.institution ?? "Help"}</span><span className="ml-2 text-[13px] text-white/60">Grievance committees</span></header>
       <main className="mx-auto w-full max-w-[860px] space-y-5 px-4 pb-16 pt-8">
         <h1 className="text-[24px] font-semibold leading-8 text-cx-text">Where to take a grievance</h1>
-        <p className="text-[14px] text-cx-text-2">You can raise a complaint on the <a className="font-medium text-cx-link hover:underline" href={`/help/${code}`}>help page</a>. Complaints to these committees are handled in confidence where the law requires it, and you can follow yours with the link you receive.</p>
-        {list.length === 0 && <p className="text-[14px] text-cx-muted">No committees are listed yet.</p>}
+        <p className="text-[14px] text-cx-text-2">Raise a complaint on the <a className="font-medium text-cx-link hover:underline" href={`/help/${code}`}>help page</a>. Where the law requires it, complaints are handled in confidence. You can follow yours with the link you get.</p>
+        {list.length === 0 && <p className="text-[14px] text-cx-muted">No committees listed.</p>}
         {list.map((c) => (
           <section key={c.name} className="rounded-[10px] border border-cx-line bg-cx-card p-5">
             <h2 className="text-[17px] font-semibold text-cx-text">{c.name}</h2>

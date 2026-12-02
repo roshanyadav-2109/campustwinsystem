@@ -64,27 +64,26 @@ export default async function Track({ params, searchParams }: { params: Promise<
       {!embed && (
         <header className="flex h-12 items-center px-4 text-white print:hidden" style={{ backgroundColor: bar }}>
           <span className="text-[15px] font-semibold">{v.org.name}</span>
-          <span className="ml-2 text-[13px] text-white/70">Your request</span>
         </header>
       )}
       <main className={`mx-auto w-full max-w-[760px] px-4 pb-16 ${embed ? "pt-4" : "pt-8"}`}>
         {fresh && (
           <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-4 py-3 text-[14px] text-cx-text-2">
-            <b className="font-semibold text-cx-text">Your request has been received. Your reference is {v.ref}.</b> Bookmark this page or print the slip below: it is your private link to follow the request and reply.
+            <b className="font-semibold text-cx-text">Request sent. Your reference is {v.ref}.</b> Bookmark this page or print the slip below. It is your private link.
           </p>
         )}
         <h1 className="text-[22px] font-semibold leading-8 text-cx-text text-balance">{v.subject}</h1>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[13px] text-cx-muted">
-          <span className="font-mono text-cx-text-2">{v.ref}</span><span>{v.type ?? KIND_LABEL[v.kind]}</span><Status tone={STATUS_TONE[v.status] ?? "off"}>{STATUS_LABEL[v.status] ?? v.status}</Status>
+          <span className="font-mono text-cx-text-2">{v.ref}</span><span className="hidden sm:inline">{v.type ?? KIND_LABEL[v.kind]}</span><Status tone={STATUS_TONE[v.status] ?? "off"}>{STATUS_LABEL[v.status] ?? v.status}</Status>
         </p>
         <dl className="mt-3 grid gap-x-6 gap-y-1 text-[13.5px] sm:grid-cols-2">
           <div><dt className="inline text-cx-muted">Received </dt><dd className="inline text-cx-text">{fmtWhen(v.created_at)}</dd></div>
-          {!done && v.expected_by && <div><dt className="inline text-cx-muted">We aim to resolve it by </dt><dd className="inline text-cx-text">{fmtDate(v.expected_by)}</dd></div>}
+          {!done && v.expected_by && <div><dt className="inline text-cx-muted">Expected by </dt><dd className="inline text-cx-text">{fmtDate(v.expected_by)}</dd></div>}
           {done && <div><dt className="inline text-cx-muted">{v.status === "closed" ? "Closed " : "Resolved "}</dt><dd className="inline text-cx-text">{fmtWhen(v.closed_at ?? v.resolved_at)}</dd></div>}
         </dl>
 
         <ol className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[13px]" aria-label="Progress">
-          {st.map((s) => <li key={s.label} className="text-cx-text-2"><span className="font-medium text-cx-text">{s.label}</span>{s.at && <span className="text-cx-muted"> {fmtWhen(s.at)}</span>}</li>)}
+          {st.map((s) => <li key={s.label} className="text-cx-text-2"><span className="font-medium text-cx-text">{s.label}</span>{s.at && <span className="hidden text-cx-muted sm:inline"> {fmtWhen(s.at)}</span>}</li>)}
         </ol>
         {v.stages.length > 0 && (
           <div className="mt-3 rounded-[10px] border border-cx-line bg-cx-card p-4">
@@ -122,7 +121,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
           </li>
           {v.messages.map((m) => (
             <li key={m.id} className={`rounded-[10px] border p-4 ${m.formal ? "border-cx-text bg-cx-card" : !m.mine ? "border-cx-line-strong bg-cx-raised" : "border-cx-line bg-cx-card"}`}>
-              <p className="text-[12.5px] text-cx-muted">{m.formal ? "Formal notice, " : ""}{m.mine ? "You" : `${m.name}, ${v.org.name}`}, {fmtWhen(m.created_at)}</p>
+              <p className="text-[12.5px] text-cx-muted">{m.formal ? "Formal notice, " : ""}{m.mine ? "You" : m.name}, {fmtWhen(m.created_at)}</p>
               <p className="mt-1 whitespace-pre-line text-[14px] leading-6 text-cx-text">{m.body}</p>
               <Files token={token} files={m.files} />
             </li>
@@ -132,28 +131,28 @@ export default async function Track({ params, searchParams }: { params: Promise<
         {v.can_reopen && (
           <ActionForm action={reopenRequest} className="mt-5 space-y-2 print:hidden">
             <input type="hidden" name="token" value={token} />
-            <p className="text-[13.5px] text-cx-text-2">Not solved? You can reopen this until {fmtDate(v.reopen_until)}.</p>
+            <p className="text-[13.5px] text-cx-text-2">Not solved? Reopen it until {fmtDate(v.reopen_until)}.</p>
             <input name="reason" maxLength={1000} placeholder="What is still wrong (optional)" className={inputCls} />
-            <Submit className={btnGhost} pending="Reopening">Reopen this request</Submit>
+            <Submit className={btnGhost} pending="Reopening">Reopen</Submit>
           </ActionForm>
         )}
         {v.can_reply && !v.can_reopen ? (
           <ActionForm action={requesterReply} reset className="mt-5 space-y-2 print:hidden">
             <input type="hidden" name="token" value={token} />
-            <label htmlFor="body" className="text-[13px] font-medium text-cx-text-2">Add a reply or more information</label>
+            <label htmlFor="body" className="text-[13px] font-medium text-cx-text-2">Your reply</label>
             <textarea id="body" name="body" rows={4} maxLength={8000} required className={inputCls} />
             {storageReady() && <AttachmentPicker presign={presignTrack.bind(null, token)} media={v.allow_media} />}
             <Submit className={btnPrimary} pending="Sending">Send reply</Submit>
           </ActionForm>
-        ) : !v.can_reply && !v.can_reopen ? <p className="mt-5 text-[13.5px] text-cx-muted">This request is closed. To ask again, please raise a new request from the {v.org.code && !embed ? <a href={`/help/${v.org.code}`} className="text-cx-link hover:underline">help page</a> : "help page"}.</p> : null}
+        ) : !v.can_reply && !v.can_reopen ? <p className="mt-5 text-[13.5px] text-cx-muted">This request is closed. To ask again, use the {v.org.code && !embed ? <a href={`/help/${v.org.code}`} className="text-cx-link hover:underline">help page</a> : "help page"}.</p> : null}
 
         {done && <div className="mt-5 print:hidden"><Csat token={token} /></div>}
 
         <section className="mt-8 rounded-[10px] border border-dashed border-cx-line-strong p-4 print:border-solid">
           <h2 className="text-[14px] font-semibold text-cx-text">Your request slip</h2>
-          <p className="mt-1 text-[13px] text-cx-text-2">Reference <b className="font-mono text-cx-text">{v.ref}</b>. Quote it if you contact {v.org.name}.</p>
+          <p className="mt-1 text-[13px] text-cx-text-2">Reference <b className="font-mono text-cx-text">{v.ref}</b>. Quote it when you contact us.</p>
           <p className="mt-1 break-all text-[12.5px] text-cx-muted">Private link: /t/{token}</p>
-          <p className="mt-1 text-[12px] text-cx-faint">Anyone with this link can see the conversation. Do not forward it.</p>
+          <p className="mt-1 text-[12px] text-cx-faint">Anyone with this link can see this conversation. Do not share it.</p>
           <div className="mt-2 flex flex-wrap items-center gap-3"><PrintButton className={btnGhost} />{v.org.code && !embed && <a href={`/help/${v.org.code}`} className="text-[13px] font-medium text-cx-link hover:underline print:hidden">Raise another request</a>}</div>
         </section>
       </main>

@@ -31,7 +31,7 @@ export default async function Help({ params, searchParams }: { params: Promise<{
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-12 items-center px-4 text-white" style={{ backgroundColor: bar }}>
         <span className="text-[15px] font-semibold">{pi.name}</span>
-        <span className="ml-2 text-[13px] text-white/70">Help</span>
+        
       </header>
       <main className="mx-auto grid w-full max-w-[1100px] gap-8 px-4 pb-16 pt-8 lg:grid-cols-[minmax(0,1fr)_420px]">
         <section>
@@ -39,7 +39,7 @@ export default async function Help({ params, searchParams }: { params: Promise<{
           <form className="mt-3 flex gap-2">
             {aud && <input type="hidden" name="for" value={aud} />}
             <label htmlFor="q" className="sr-only">Search the answers</label>
-            <input id="q" name="q" defaultValue={q} placeholder="Search the answers, e.g. fee receipt" className={inputCls} />
+            <input id="q" name="q" defaultValue={q} placeholder="Search, e.g. fee receipt" className={inputCls} />
             <button className="inline-flex h-8 shrink-0 items-center rounded-md border border-cx-line-strong bg-cx-card px-3 text-[13px] font-medium text-cx-text hover:bg-cx-raised">Search</button>
           </form>
           <ul className="mt-4 divide-y divide-cx-line overflow-hidden rounded-[10px] border border-cx-line bg-cx-card">
@@ -50,14 +50,14 @@ export default async function Help({ params, searchParams }: { params: Promise<{
                   <p className="mt-2 whitespace-pre-line text-[14px] leading-6 text-cx-text-2">{a.body}</p>
                 </details>
               </li>
-            )) : <li className="px-5 py-8 text-center text-[13.5px] text-cx-muted">{q ? "No answers match. Ask us instead." : "No answers published yet."}</li>}
+            )) : <li className="px-5 py-8 text-center text-[13.5px] text-cx-muted">{q ? "No answers found." : "No answers yet."}</li>}
           </ul>
         </section>
 
         <section className="lg:pt-10">
           <h2 className="text-[16px] font-semibold text-cx-text">Ask us</h2>
           {!pi.form_open ? (
-            <p className="mt-3 rounded-[10px] border border-cx-line bg-cx-card p-5 text-[14px] text-cx-text-2">Requests are not being taken here at the moment.</p>
+            <p className="mt-3 rounded-[10px] border border-cx-line bg-cx-card p-5 text-[14px] text-cx-text-2">Requests are closed right now.</p>
           ) : (
             <>
               <nav aria-label="Who is asking" className="mt-2 flex flex-wrap gap-1 text-[13px]">
@@ -70,7 +70,7 @@ export default async function Help({ params, searchParams }: { params: Promise<{
                   <li key={t.id}>
                     <Link href={`/help/${code}/new?type=${t.id}`} className="block px-5 py-3 hover:bg-cx-raised">
                       <span className="text-[14.5px] font-medium text-cx-text">{t.name}</span>
-                      {t.description && <span className="mt-0.5 block text-[13px] text-cx-muted">{t.description}</span>}
+                      {t.description && <span className="mt-0.5 line-clamp-1 text-[13px] text-cx-muted sm:line-clamp-none">{t.description}</span>}
                     </Link>
                   </li>
                 ))}
@@ -78,7 +78,6 @@ export default async function Help({ params, searchParams }: { params: Promise<{
                   <li><Link href={`/help/${code}/new`} className="block px-5 py-3 text-[14.5px] font-medium text-cx-text hover:bg-cx-raised">Send us a request</Link></li>
                 )}
               </ul>
-              <p className="mt-3 text-[12px] leading-5 text-cx-faint">You get a private link and a reference number to follow your request and reply. Keep them safe.</p>
             </>
           )}
         </section>
