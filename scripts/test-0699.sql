@@ -150,6 +150,12 @@ begin
   if o.id is null then raise exception 'FAIL no student notice queued'; end if;
   sent := public.fan_out_one(o);
   if sent < 1 then raise exception 'FAIL students not notified (%)', sent; end if;
+  -- the single-batch path and the batch-list path both leave an inbox row for the batch's student, and none for another batch
+  select * into o from comms.notification_outbox where ref_id = a1 and event_key = 'announcement_students';
+  perform public.fan_out_one(o);
+  if not exists (select 1 from comms.notification where student_id = ka and dedupe_key = 'announcement:' || a1 || ':s' || ka) then raise exception 'FAIL no inbox row for the batch student (single batch)'; end if;
+  if not exists (select 1 from comms.notification where student_id = ka and dedupe_key = 'announcement:' || a2 || ':s' || ka) then raise exception 'FAIL no inbox row for the batch student (batch list)'; end if;
+  if exists (select 1 from comms.notification where student_id = kc and dedupe_key in ('announcement:' || a1 || ':s' || kc, 'announcement:' || a2 || ':s' || kc)) then raise exception 'FAIL another batch''s student got an inbox row'; end if;
 
   -- ===== course announcements =====
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true); set local role authenticated;
