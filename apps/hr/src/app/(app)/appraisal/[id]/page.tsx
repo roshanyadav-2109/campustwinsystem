@@ -112,7 +112,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
                 </li>
               ))}
             </ul>
-          ) : <Empty>No one is in this cycle yet. Use "Add people to the cycle".</Empty>}
+          ) : <Empty>No one is in this cycle yet. Use &quot;Add people to the cycle&quot;.</Empty>}
         </Section>
       </div>
 

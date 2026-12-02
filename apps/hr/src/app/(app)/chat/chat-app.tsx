@@ -48,14 +48,14 @@ export function ChatApp({ initial, openId }: { initial: Inbox; openId: number | 
   const [mobileConv, setMobileConv] = useState(openId !== null);
   const rev = useRef(0);
   const convRef = useRef<Conv | null>(null);
-  convRef.current = conv;
+  useEffect(() => { convRef.current = conv; }, [conv]);
 
   const refreshInbox = useCallback(async () => {
     try { const r = await fetch("/api/chat?op=inbox", { cache: "no-store" }); if (r.ok) setInbox(await r.json()); } catch { /* try again next time */ }
   }, []);
 
-  const open = useCallback(async (id: number) => {
-    setActive(id); setMobileConv(true); setPanel(null); setErr(null);
+  // fetch a conversation and show it; the caller has already chosen it on screen
+  const load = useCallback(async (id: number) => {
     const r = await openConversation(id, null);
     if ("error" in r && r.error) { setErr(r.error); setConv(null); return; }
     const c = (r as { data: Conv }).data;
@@ -64,7 +64,12 @@ export function ChatApp({ initial, openId }: { initial: Inbox; openId: number | 
     refreshInbox();
   }, [refreshInbox]);
 
-  useEffect(() => { if (openId) open(openId); }, [openId, open]);
+  const open = useCallback(async (id: number) => {
+    setActive(id); setMobileConv(true); setPanel(null); setErr(null);
+    await load(id);
+  }, [load]);
+
+  useEffect(() => { if (openId) void load(openId); }, [openId, load]);
 
   // polling: the open conversation every 10 s (while the tab is in view), the list every 20 s
   useEffect(() => {
