@@ -1,5 +1,6 @@
 "use client";
-import { useChosenChild, setChosenChild } from "@/lib/chosen-child";
+import { useEffect } from "react";
+import { useChosenChild, setChosenChild, CHILD_KEY } from "@/lib/chosen-child";
 import Link from "@/components/ui/hover-link";
 import { cn } from "@/lib/utils";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
@@ -24,6 +25,14 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
   const saved = useChosenChild();
   const pick = (v: number) => setChosenChild(v);
   const c = kids.find((k) => k.id === saved) ?? kids[0];
+  // nothing chosen yet, or a child who isn't this parent's (another parent used this browser): the child shown here
+  // becomes the chosen one, so the menu and links open the same child
+  useEffect(() => {
+    // read the browser's copy directly: during the first render the stored choice isn't loaded yet
+    let stored = 0;
+    try { stored = Number(localStorage.getItem(CHILD_KEY)); } catch { /* storage unavailable */ }
+    if (kids[0] && !kids.some((k) => k.id === stored)) setChosenChild(kids[0].id);
+  }, [kids]);
   if (!c) return null;
   const att = c.attendance;
   const initials = c.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();

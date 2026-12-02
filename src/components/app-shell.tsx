@@ -1,9 +1,9 @@
 "use client";
 import { TalkUnreadBadge } from "@/components/talk/unread-badge";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { setPdfSchool } from "@/lib/pdf";
 import Link from "@/components/ui/hover-link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { SearchBox } from "@/components/search-box";
 import { NavProgress } from "@/components/nav-progress";
 import { cn } from "@/lib/utils";
@@ -20,8 +20,21 @@ import { SignOutModal } from "@/components/dashboards/profile-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ProductSwitcher } from "@/components/product-switcher";
 import { phoneBarHrefs } from "@/lib/phone-bar";
-import { useChosenChild, setChosenChild, withChild } from "@/lib/chosen-child";
+import { useChosenChild, setChosenChild, withChild, CHILD_KEY } from "@/lib/chosen-child";
 import { DashboardIcon } from "@/components/icons";
+
+// A parent who opens a page for one child (?child= in the address, or a page's own child picker) keeps that
+// child for the next pages. Runs only when the address changes, so two open tabs never fight over it.
+function ChildFromUrl() {
+  const asked = Number(useSearchParams().get("child"));
+  useEffect(() => {
+    if (!Number.isInteger(asked) || asked <= 0) return;
+    let stored = 0;
+    try { stored = Number(localStorage.getItem(CHILD_KEY)); } catch { /* storage unavailable */ }
+    if (stored !== asked) setChosenChild(asked);
+  }, [asked]);
+  return null;
+}
 
 // The standard three-line menu button, drawn plainly rather than from the illustrated set.
 function HamburgerIcon() {
@@ -98,11 +111,6 @@ export function AppShell({
   const chosen = useChosenChild();
   const child = role === "guardian" ? chosen : null;
   const hrefFor = (href: string) => withChild(href, child);
-  useEffect(() => {
-    if (role !== "guardian") return;
-    const asked = Number(new URLSearchParams(window.location.search).get("child"));
-    if (Number.isInteger(asked) && asked > 0 && asked !== chosen) setChosenChild(asked);
-  }, [role, pathname, chosen]);
   // phones: Home, the role's three daily pages and Menu at the bottom of the screen
   const barItems = role === "transport" ? [] : phoneBarHrefs(role, edition, items.map((i) => i.href))
     .map((h) => items.find((i) => i.href === h)!).filter(Boolean);
@@ -333,7 +341,8 @@ export function AppShell({
         </header>
 
         {/* Each section is its own block on the page — no shared wrapper. */}
-        <main className={cn("w-full flex-1 p-3 lg:px-5 lg:py-4", barItems.length > 0 && "pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-4")}>
+        <main data-phonebar={barItems.length > 0 ? "" : undefined} className={cn("w-full flex-1 p-3 lg:px-5 lg:py-4", barItems.length > 0 && "pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-4")}>
+          {role === "guardian" && <Suspense fallback={null}><ChildFromUrl /></Suspense>}
           {children}
         </main>
 

@@ -249,5 +249,5 @@ main .overflow-x-auto {
 
 /* Phones: a page's own sticky Save bar sits above the phone bar at the bottom of the screen (app-shell.tsx). */
 @media (max-width: 1023px) {
-  main .sticky.bottom-0 { bottom: calc(56px + env(safe-area-inset-bottom)); }
+  main[data-phonebar] .sticky.bottom-0 { bottom: calc(56px + env(safe-area-inset-bottom)); }
 }

@@ -32,8 +32,9 @@ const PAGE_WORDS: Record<string, string[]> = {
   "/dashboard/announcements": ["notice", "notices", "circular"],
   "/dashboard/notifications": ["alerts"],
 };
-const wordsHit = (href: string, lower: string) =>
-  (PAGE_WORDS[href] ?? []).some((w) => w.includes(lower) || (lower.length >= 4 && lower.includes(w)));
+// a word must start with what was typed (3+ letters), or the whole word must be in the query ("my hall ticket")
+const wordsHit = (href: string, lower: string) => lower.length >= 3 &&
+  (PAGE_WORDS[href] ?? []).some((w) => w.startsWith(lower) || w.split(" ").some((part) => part.startsWith(lower)) || (lower.length >= 4 && lower.includes(w)));
 
 // Characters that would break PostgREST's filter syntax are dropped.
 const clean = (q: string) => q.replace(/[,()%*\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
