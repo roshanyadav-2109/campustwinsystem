@@ -31,7 +31,7 @@ begin
   perform core.account_move_org(o_al, a_m, 'qa@example.com');
   o_al2 := alum.signup_organisation('QA ALS Lakeview Alumni', 'college', 'qa-als-l@example.com');
   perform core.account_move_org(o_al2, a_l, 'qa@example.com');
-  insert into alum.member (org_id, full_name, email, batch_year, status, user_id) values (o_al, 'QA Alumnus', 'qa-als-m@example.com', 2022, 'verified', mu) returning id into v_m;
+  insert into alum.member (org_id, full_name, email, batch_year, status, user_id, programme) values (o_al, 'QA Alumnus', 'qa-als-m@example.com', 2022, 'verified', mu, (select name from public.programme where id = 25)) returning id into v_m;  -- 0610: programme alumni only
   insert into alum.member (org_id, full_name, email, batch_year, status) values (o_al2, 'QA Other Alumnus', 'qa-als-o@example.com', 2022, 'verified') returning id into v_m2;
 
   -- off: sending is refused and nothing is queued

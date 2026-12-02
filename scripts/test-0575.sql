@@ -20,11 +20,12 @@ begin
   if core.link_holidays_send(v_acc) <> 0 then raise exception 'FAIL: backfill while off'; end if;
 
   -- on: backfill copies every wanted holiday to all three campuses and Desk, once
-  insert into core.link_setting (account_id, link_key, enabled) values (v_acc, 'campustwin_hr_holidays', true), (v_acc, 'desk_hr_holidays', true);
+  insert into core.link_setting (account_id, link_key, enabled, settings) values (v_acc, 'campustwin_hr_holidays', true, '{"for_students": true}'), (v_acc, 'desk_hr_holidays', true, '{}');  -- 0614: student holidays only when asked
   if core.link_holidays_send(v_acc) < 1 then raise exception 'FAIL: nothing sent'; end if;
   perform core.link_dispatch(200); perform core.link_holidays_send(v_acc); perform core.link_dispatch(200);
   select count(*) into v_want from hr.holiday where calendar_id = v_cal and day >= current_date - 30;
-  select count(*) into v_n from core.link_holiday where account_id = v_acc and target = 'campustwin';
+  select count(*) into v_n from core.link_holiday where account_id = v_acc and target = 'campustwin'
+     and hr_holiday_id in (select id from hr.holiday where calendar_id = v_cal and day >= current_date - 30);  -- older copies stay as they were
   if v_n <> v_want * 3 then raise exception 'FAIL: % campus copies for % holidays', v_n, v_want; end if;
   if (select count(*) from public.event e join core.link_holiday l on l.target = 'campustwin' and l.target_id = e.id where l.hr_holiday_id = h1 and e.event_type = 'holiday' and e.start_date = v_day) <> 3 then
     raise exception 'FAIL: campus calendar copies';
