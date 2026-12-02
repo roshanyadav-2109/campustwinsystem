@@ -39,18 +39,18 @@ export default async function Home() {
         {ctx.canWork && <Link href="/tickets/new" className={btnPrimary}>Log a request</Link>}
       </PageHeader>
       <div className={kpiStrip}>
-        <Kpi label="Open requests" value={c.all_open} />
-        <Kpi label="Assigned to you" value={c.mine} />
-        <Kpi label="Nobody has these" value={c.unassigned} />
-        <Kpi label="Requester replied" value={c.replied} />
-        <Kpi label="Overdue" value={c.overdue} />
+        <Kpi label="Open requests" value={c.all_open} href="/tickets?view=open" />
+        <Kpi label="Assigned to you" value={c.mine} href="/tickets?view=mine" />
+        <Kpi label="Nobody has these" value={c.unassigned} href="/tickets?view=unassigned" />
+        <Kpi label="Requester replied" value={c.replied} href="/tickets?view=replied" />
+        <Kpi label="Overdue" value={c.overdue} href="/tickets?view=overdue" />
       </div>
       <div className="space-y-4">
         <Section title="Assigned to you" right={<Link href="/tickets?view=mine" className={linkCls}>See all</Link>} flush>
-          <TicketTable rows={(mine.data ?? []) as Row[]} agents={lk.agents.names} types={lk.typeNames} teams={lk.teamNames} empty="Nothing assigned to you." />
+          <TicketTable rows={(mine.data ?? []) as Row[]} agents={lk.agents.names} types={lk.typeNames} teams={lk.teamNames} empty="Nothing assigned to you." from="mine" />
         </Section>
         <Section title="Nobody has these yet" desc="Oldest first" right={<Link href="/tickets?view=unassigned" className={linkCls}>See all</Link>} flush>
-          <TicketTable rows={(queue.data ?? []) as Row[]} agents={lk.agents.names} types={lk.typeNames} teams={lk.teamNames} empty="Every open request has someone on it." />
+          <TicketTable rows={(queue.data ?? []) as Row[]} agents={lk.agents.names} types={lk.typeNames} teams={lk.teamNames} empty="Every open request has someone on it." take={ctx.canWork} from="unassigned" />
         </Section>
         {set.data && (
           <p className="text-[13px] text-cx-muted">Public help page: <a href={`/help/${set.data.public_code}`} className="font-mono text-cx-link hover:underline">/help/{set.data.public_code}</a></p>

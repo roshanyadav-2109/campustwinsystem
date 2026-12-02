@@ -145,7 +145,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
             {storageReady() && <AttachmentPicker presign={presignTrack.bind(null, token)} media={v.allow_media} />}
             <Submit className={btnPrimary} pending="Sending">Send reply</Submit>
           </ActionForm>
-        ) : !v.can_reply && !v.can_reopen ? <p className="mt-5 text-[13.5px] text-cx-muted">This request is closed. To ask again, please raise a new request from the help page.</p> : null}
+        ) : !v.can_reply && !v.can_reopen ? <p className="mt-5 text-[13.5px] text-cx-muted">This request is closed. To ask again, please raise a new request from the {v.org.code && !embed ? <a href={`/help/${v.org.code}`} className="text-cx-link hover:underline">help page</a> : "help page"}.</p> : null}
 
         {done && <div className="mt-5 print:hidden"><Csat token={token} /></div>}
 
@@ -154,7 +154,7 @@ export default async function Track({ params, searchParams }: { params: Promise<
           <p className="mt-1 text-[13px] text-cx-text-2">Reference <b className="font-mono text-cx-text">{v.ref}</b>. Quote it if you contact {v.org.name}.</p>
           <p className="mt-1 break-all text-[12.5px] text-cx-muted">Private link: /t/{token}</p>
           <p className="mt-1 text-[12px] text-cx-faint">Anyone with this link can see the conversation. Do not forward it.</p>
-          <div className="mt-2"><PrintButton className={btnGhost} /></div>
+          <div className="mt-2 flex flex-wrap items-center gap-3"><PrintButton className={btnGhost} />{v.org.code && !embed && <a href={`/help/${v.org.code}`} className="text-[13px] font-medium text-cx-link hover:underline print:hidden">Raise another request</a>}</div>
         </section>
       </main>
       <Toaster />

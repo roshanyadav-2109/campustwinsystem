@@ -47,6 +47,13 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           <span className="text-[15px] font-semibold tracking-[-0.01em]">Eternity</span>
           <span className="text-[15px] text-white/70">Desk</span>
         </Link>
+        {ctx.setUp && (
+          <form action="/tickets" role="search" className="ml-2 hidden min-w-0 md:block">
+            <input type="hidden" name="view" value="all" />
+            <label htmlFor="find" className="sr-only">Find a request</label>
+            <input id="find" name="q" placeholder="Find a request: reference, name, email, phone" className="h-8 w-[300px] rounded-md border border-white/20 bg-white/10 px-2.5 text-[13px] text-white outline-none placeholder:text-white/55 focus:border-white/50" />
+          </form>
+        )}
         <div className="ml-auto flex min-w-0 items-center gap-3">
           {ctx.orgs.length > 1 ? (
             <ActionForm action={switchOrg} className="flex items-center gap-2">

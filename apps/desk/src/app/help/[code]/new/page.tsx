@@ -7,6 +7,7 @@ import { ActionForm, Submit, Toaster } from "@/components/action-form";
 import { FormRender } from "@/components/form-render";
 import { ArticleSuggest } from "@/components/article-suggest";
 import { AttachmentPicker } from "@/components/attachment-picker";
+import { Remember } from "@/components/queue-tools";
 import type { TypeSpec } from "@/lib/forms";
 import { submitTicket, presignPortal } from "../actions";
 
@@ -40,6 +41,7 @@ export default async function NewRequest({ params, searchParams }: { params: Pro
           <ActionForm action={submitTicket} className="mt-4 space-y-3 rounded-[10px] border border-cx-line bg-cx-card p-5">
             <input type="hidden" name="code" value={code} />
             {ty && <input type="hidden" name="type_id" value={ty.id} />}
+            <Remember store={`desk-requester-${code}`} fields={["requester_name", "requester_phone", "requester_email"]} unless="anonymous" when="remember_me" />
             <div aria-hidden className="absolute -left-[9999px]"><label htmlFor="website">Website</label><input id="website" name="website" tabIndex={-1} autoComplete="off" /></div>
             {ty?.anonymous_allowed && (
               <label className="flex items-start gap-2 rounded-md border border-cx-line bg-cx-raised p-3 text-[13.5px] text-cx-text-2">
@@ -48,10 +50,11 @@ export default async function NewRequest({ params, searchParams }: { params: Pro
               </label>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="requester_name" className={labelCls}>Your name{ty?.anonymous_allowed ? " (not needed if anonymous)" : ""}</label><input id="requester_name" name="requester_name" maxLength={150} required={!ty?.anonymous_allowed} className={inputCls} /></div>
-              <div><label htmlFor="requester_phone" className={labelCls}>Phone (optional)</label><input id="requester_phone" name="requester_phone" type="tel" maxLength={20} className={inputCls} /></div>
+              <div><label htmlFor="requester_name" className={labelCls}>Your name{ty?.anonymous_allowed ? " (not needed if anonymous)" : ""}</label><input id="requester_name" name="requester_name" maxLength={150} required={!ty?.anonymous_allowed} autoComplete="name" className={inputCls} /></div>
+              <div><label htmlFor="requester_phone" className={labelCls}>Phone (optional)</label><input id="requester_phone" name="requester_phone" type="tel" maxLength={20} autoComplete="tel" className={inputCls} /></div>
             </div>
-            <div><label htmlFor="requester_email" className={labelCls}>Email (optional)</label><input id="requester_email" name="requester_email" type="email" className={inputCls} /></div>
+            <div><label htmlFor="requester_email" className={labelCls}>Email (optional)</label><input id="requester_email" name="requester_email" type="email" autoComplete="email" className={inputCls} /></div>
+            <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="remember_me" className="h-4 w-4 accent-cx-text" /> Remember my name and contact on this device (not on a shared computer)</label>
             {!ty && (
               <div>
                 <label htmlFor="kind" className={labelCls}>This is a</label>

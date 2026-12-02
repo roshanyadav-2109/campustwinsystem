@@ -2,6 +2,7 @@
 //   Account owner, Desk admin, Team lead, Agent, Committee member, Ombudsperson, Viewer (requesters never sign in to Desk)
 // Idempotent: run again any time. It makes missing logins, then rebuilds the demo organisation
 // (the database also does this by itself every night, just after midnight in India: desk.demo_rebuild, 0348).
+// The rebuild also adds three canned replies for the whole demo desk (desk.demo_extend_zz_canned, 0731).
 // Undo with: select desk.demo_remove();  (then delete the logins)
 // Usage (repo root): node scripts/demo-desk.mjs
 // Needs SUPABASE_ACCESS_TOKEN and SUPABASE_REF in .env.tokens.local (gitignored). The shared password is DESK_DEMO_PASSWORD

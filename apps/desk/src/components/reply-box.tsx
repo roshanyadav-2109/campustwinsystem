@@ -38,7 +38,8 @@ export function ReplyBox({ action, ticketId, firstName, canned, agents, presign,
       </div>
       <label htmlFor="body" className="sr-only">Message</label>
       <ArticlePicker target="body" />
-      <textarea ref={area} id="body" name="body" rows={6} maxLength={8000} required className={`${inputCls} ${mode === "note" ? "border-dashed bg-cx-warn/[0.05]" : ""}`} />
+      <textarea ref={area} id="body" name="body" rows={6} maxLength={8000} required
+        onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} className={`${inputCls} ${mode === "note" ? "border-dashed bg-cx-warn/[0.05]" : ""}`} />
       {mode === "note" && agents.length > 0 && (
         <details className="text-[13px] text-cx-text-2"><summary className="cursor-pointer">Mention a colleague</summary>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">{agents.map((a) => <label key={a.id} className="flex items-center gap-1.5"><input type="checkbox" name="mention" value={a.id} className="accent-cx-text" /> {a.name}</label>)}</div>
@@ -55,7 +56,7 @@ export function ReplyBox({ action, ticketId, firstName, canned, agents, presign,
           <option value="">Keep the status</option><option value="in_progress">Set: in progress</option><option value="on_hold">Set: on hold</option><option value="open">Set: open</option>
         </select>
       </div>
-      <p className="text-[12px] text-cx-faint">{mode === "note" ? "Internal notes are only for the desk." : "The requester sees this on their tracking link."}</p>
+      <p className="text-[12px] text-cx-faint">{mode === "note" ? "Internal notes are only for the desk." : "The requester sees this on their tracking link."} Ctrl+Enter sends.{!canned.length && <> No canned replies yet: <a href="/canned" className="text-cx-link hover:underline">write one</a> to reuse.</>}</p>
     </ActionForm>
   );
 }

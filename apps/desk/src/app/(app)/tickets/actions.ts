@@ -146,3 +146,30 @@ export async function watchRequest(_: ActionResult, f: FormData): Promise<Action
   const { error } = await db.rpc("watch_ticket", { p_ticket: num(str(f, "id")), p_on: str(f, "on") === "1" });
   return error ? { error: friendly(error.message) } : done(str(f, "on") === "1" ? "You are watching this request." : "You stopped watching.");
 }
+
+// ------------------------------------------------------------ many at once, and one-click status
+// Ticked rows from the queue: each request goes through the same rules as one by one (desk.bulk_tickets); refused ones are listed.
+export async function bulkRequests(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { ctx, db } = await worker();
+  const ids = [...new Set(f.getAll("ids").map(String).filter((x) => /^\d+$/.test(x)).map(Number))].slice(0, 100);
+  if (!ids.length) return { error: "Tick at least one request." };
+  const what = str(f, "do");
+  if (!["claim", "assign", "team", "status", "priority"].includes(what)) return { error: "Choose what to do." };
+  const { data, error } = await db.rpc("bulk_tickets", { p_org: ctx.org.id, p_ids: ids, p_action: what, p_value: what === "claim" ? null : str(f, "value"), p_reason: str(f, "reason") || null });
+  if (error) return { error: friendly(error.message) };
+  const r = data as { done: number; failed: { ref: string | null; why: string }[] };
+  const verb = { claim: "taken by you", assign: "assigned", team: "moved", status: "updated", priority: "updated" }[what];
+  const ok = r.done ? `${r.done} ${r.done === 1 ? "request" : "requests"} ${verb}.` : undefined;
+  if (ok) revalidatePath("/", "layout");
+  const err = r.failed.length ? `Not changed: ${r.failed.slice(0, 5).map((x) => `${x.ref ?? "a request"} (${friendly(x.why)})`).join("; ")}${r.failed.length > 5 ? `, and ${r.failed.length - 5} more` : ""}.` : undefined;
+  return { ok, error: err };
+}
+
+// The header buttons on a request: resolve it, or reopen it, without opening the details form.
+export async function quickStatus(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { ctx, db } = await worker();
+  const id = num(str(f, "id")), status = str(f, "status");
+  if (!id || !["resolved", "open", "closed", "in_progress"].includes(status)) return { error: "Not found." };
+  const { error } = await db.from("ticket").update({ status }).eq("org_id", ctx.org.id).eq("id", id);
+  return error ? { error: friendly(error.message) } : done(status === "resolved" ? "Resolved." : status === "open" ? "Reopened." : "Saved.");
+}

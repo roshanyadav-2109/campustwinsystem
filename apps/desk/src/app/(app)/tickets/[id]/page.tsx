@@ -9,16 +9,19 @@ import { fmtWhen, dueText, STATUS_LABEL, STATUS_TONE, KIND_LABEL, DONE } from "@
 import { PageHeader, Section, inputCls, labelCls, btnGhost, btnPrimary, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ReplyBox } from "@/components/reply-box";
-import { replyRequest, saveFields, assignRequest, claimRequest, runMacro, mergeRequest, linkRequest, watchRequest, presignAgent } from "../actions";
+import { replyRequest, saveFields, assignRequest, claimRequest, runMacro, mergeRequest, linkRequest, watchRequest, presignAgent, quickStatus } from "../actions";
+import { isView } from "@/lib/views";
 
 export const metadata = { title: "Request" };
 type Att = { id: number; message_id: number | null; name: string; size: number };
 type Msg = { id: number; ticket_id: number; author_kind: string; author_name: string; body: string; internal: boolean; formal: boolean; via: string; created_at: string };
 type Ev = { id: number; kind: string; actor_user: string | null; data: Record<string, unknown>; reason: string | null; created_at: string };
 
-export default async function TicketPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TicketPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> }) {
   const ctx = await requireSetUp();
   const { id: raw } = await params;
+  const fromRaw = (await searchParams).from;
+  const from = isView(fromRaw) ? fromRaw : "mine";
   if (!/^\d+$/.test(raw)) notFound();
   const id = Number(raw);
   const db = loose(ctx.db);
@@ -86,7 +89,11 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
     <div>
       <PageHeader title={t.subject} sub={<span className="flex flex-wrap items-center gap-x-3"><span className="font-mono">{t.ref}</span><span>{lk.typeNames.get(t.type_id) ?? KIND_LABEL[t.kind]}</span><Status tone={STATUS_TONE[t.status] ?? "off"}>{STATUS_LABEL[t.status] ?? t.status}</Status>{t.confidential && <span>Confidential</span>}{t.merged_into && <span>Merged</span>}</span>}>
         <ActionForm action={watchRequest} className="inline"><input type="hidden" name="id" value={id} /><input type="hidden" name="on" value={watching ? "0" : "1"} /><Submit className={btnGhost} pending="Saving">{watching ? "Stop watching" : "Watch"}</Submit></ActionForm>
+        {ctx.canWork && !t.merged_into && !t.workflow_id && (done
+          ? <ActionForm action={quickStatus} className="inline"><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value="open" /><Submit className={btnGhost} pending="Reopening">Reopen</Submit></ActionForm>
+          : <ActionForm action={quickStatus} className="inline"><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value="resolved" /><Submit className={btnGhost} pending="Resolving">Resolve</Submit></ActionForm>)}
         {!t.assignee_id && ctx.canWork && <ActionForm action={claimRequest} className="inline"><input type="hidden" name="id" value={id} /><Submit className={btnPrimary} pending="Claiming">Claim</Submit></ActionForm>}
+        <a href={`/tickets/next?from=${from}&after=${id}`} className={btnGhost} title="The next request in the same queue">Next request</a>
       </PageHeader>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-3">

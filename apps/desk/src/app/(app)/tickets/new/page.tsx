@@ -7,6 +7,7 @@ import { PageHeader, Section, inputCls, labelCls, btnPrimary, linkCls } from "@/
 import { ActionForm, Submit } from "@/components/action-form";
 import { FormRender } from "@/components/form-render";
 import { AttachmentPicker } from "@/components/attachment-picker";
+import { Remember } from "@/components/queue-tools";
 import { logRequest, presignAgent } from "../actions";
 
 export const metadata = { title: "Log a request" };
@@ -46,6 +47,7 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
       <PageHeader title={ty ? ty.name : "Log a request"} sub="Record something that came in by phone, in person or on paper" />
       <ActionForm action={logRequest} className="max-w-[720px] space-y-3 rounded-[10px] border border-cx-line bg-cx-card p-5">
         {ty && <input type="hidden" name="type_id" value={ty.id} />}
+        <Remember store="desk-log-request" fields={["channel", "assign_me", "campus_ref"]} />
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label htmlFor="requester_name" className={labelCls}>Who it is from</label><input id="requester_name" name="requester_name" required maxLength={150} className={inputCls} /></div>
           <div><label htmlFor="requester_kind" className={labelCls}>They are a</label><select id="requester_kind" name="requester_kind" defaultValue="" className={inputCls}><option value="">Not stated</option><option value="student">Student</option><option value="parent">Parent</option><option value="staff">Staff member</option><option value="other">Someone else</option></select></div>
