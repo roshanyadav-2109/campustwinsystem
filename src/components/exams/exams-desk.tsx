@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { downloadPdf, downloadPdfBook } from "@/lib/pdf";
 import { admitCardPdf } from "@/components/exams/admit-pdf";
+import { useInst } from "@/i18n/provider";
 import { saveSession, publishSession, deleteSession, savePaper, deletePaper, admitCards, suppAdmitCards } from "@/app/dashboard/exam-timetable/actions";
 import { sessionSeats } from "@/app/dashboard/exam-cell/actions";
 import { studentPhotos } from "@/app/dashboard/photos-action";
@@ -65,6 +66,7 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
   const [withheld, setWithheld] = useState<{ name: string; reason: string }[]>([]);
   const [debarred, setDebarred] = useState<{ name: string; reason: string }[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const HE = useInst() !== "school";
   const [pending, start] = useTransition();
   const run = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) => start(async () => { const r = await fn(); setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error ?? "Failed." }); router.refresh(); });
   // supplementary and improvement exams: papers are set per course ("By course", class 0)
@@ -93,7 +95,7 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
     const pics = await studentPhotos(ok.map((x) => x.student_id));
     const noPic = ok.filter((x) => !pics[x.student_id]).length;
     if (noPic) setMsg({ ok: false, text: `${noPic} admit card${noPic === 1 ? "" : "s"} printed without a photo. Add photos in Students, Manage records, Student photos.` });
-    await downloadPdfBook(ok.map((x) => admitCardPdf({ exam: s.name, school, student: x.student_name, admissionNo: x.admission_no, roll: x.roll_no, classLabel: x.class_label, instructions: s.instructions, papers: papersFor(x.subject_ids, x.student_id, x.barred?.map((b) => b.subject_id)), verifyUrl: verifyBase + x.verify_token, photo: pics[x.student_id] ?? null })), `Admit cards ${sec.label} ${s.name}`);
+    await downloadPdfBook(ok.map((x) => admitCardPdf({ exam: s.name, school, student: x.student_name, admissionNo: x.admission_no, roll: x.roll_no, classLabel: x.class_label, instructions: s.instructions, papers: papersFor(x.subject_ids, x.student_id, x.barred?.map((b) => b.subject_id)), higherEd: HE, verifyUrl: verifyBase + x.verify_token, photo: pics[x.student_id] ?? null })), `Admit cards ${sec.label} ${s.name}`);
     setMsg({ ok: true, text: `${ok.length} admit cards downloaded.` });
   });
 
@@ -111,7 +113,7 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
     await downloadPdfBook(ok.map((x) => admitCardPdf({ exam: s.name, school, student: x.student_name, admissionNo: x.admission_no, roll: x.roll_no, classLabel: x.class_label, instructions: s.instructions,
       papers: course.filter((p) => (x.subject_ids ?? []).includes(p.subject_id)).map((p) => { const st = seatsAll.find((y) => y.student_id === x.student_id && y.exam_date === p.exam_date && y.starts_at.slice(0, 5) === p.starts_at.slice(0, 5));
         return { date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: [p.note, st ? `${st.room}, seat ${st.seat_label || st.seat_no}` : null].filter(Boolean).join(" · ") || null }; }),
-      photo: pics[x.student_id] ?? null, verifyUrl: verifyBase + x.verify_token })), `Hall tickets ${s.name}`);
+      photo: pics[x.student_id] ?? null, higherEd: HE, verifyUrl: verifyBase + x.verify_token })), `Hall tickets ${s.name}`);
     setMsg({ ok: true, text: `${ok.length} hall tickets downloaded.` });
   });
 
@@ -228,6 +230,7 @@ type FamilyChild = { id: number; name: string; sectionId: number; classId: numbe
 function FamilyCard({ s, k, mine, school, verifyBase, higherEd, setMsg }: {
   s: SessionView; k: FamilyChild; mine: PaperView[]; school: string; verifyBase: string; higherEd: boolean; setMsg: (m: { ok: boolean; text: string } | null) => void;
 }) {
+  const HE = higherEd;
   const [pending, start] = useTransition();
   const [info, setInfo] = useState<{ held: string | null; barred: { subject_id: number; subject: string; reason: string }[] } | null>(null);
   useEffect(() => {
@@ -254,7 +257,7 @@ function FamilyCard({ s, k, mine, school, verifyBase, higherEd, setMsg }: {
           const pic = (await studentPhotos([k.id]))[k.id] ?? null;
           const bar = (row.barred ?? []).map((b) => b.subject_id);
           await downloadPdf(admitCardPdf({ exam: s.name, school, student: row.student_name, admissionNo: row.admission_no, roll: row.roll_no, classLabel: row.class_label, instructions: s.instructions, photo: pic,
-            papers: mine.filter((p) => !row.subject_ids || row.subject_ids.includes(p.subject_id)).map((p) => ({ date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: bar.includes(p.subject_id) ? "Debarred" : p.note })), verifyUrl: verifyBase + row.verify_token }));
+            papers: mine.filter((p) => !row.subject_ids || row.subject_ids.includes(p.subject_id)).map((p) => ({ date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: bar.includes(p.subject_id) ? "Debarred" : p.note })), higherEd: HE, verifyUrl: verifyBase + row.verify_token }));
         })}>Download admit card</Button>} />
       <CardBody className="p-0">
         {info?.held && <p role="alert" className="border-b border-hair px-4 py-2 text-[13px] font-medium text-down">Hall ticket held back: {info.held}. Please contact the office.</p>}
