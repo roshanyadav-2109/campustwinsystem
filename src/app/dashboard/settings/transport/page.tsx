@@ -1,4 +1,5 @@
 import { getSession, getCurrentYear } from "@/lib/session";
+import { hw } from "@/lib/words";
 import { createClient } from "@/lib/supabase/server";
 import { guardTab } from "@/lib/access";
 import { PageHeader } from "@/components/ui/page-header";
@@ -12,7 +13,7 @@ export default async function TransportSetupPage() {
   if (denied) return denied;
   await getSession();
   const year = await getCurrentYear();
-  if (!year) return (<div><PageHeader title="Buses and Routes" /><EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
+  if (!year) return (<div><PageHeader title="Buses and Routes" /><EmptyState title={await hw("No school year is open yet")} hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
   const supabase = await createClient();
   const [{ data: buses }, { data: routes }, { data: stops }, { data: runs }, { data: staff }] = await Promise.all([
     supabase.schema("ops").from("bus").select("id, code, registration_no, capacity, is_active").order("code"),

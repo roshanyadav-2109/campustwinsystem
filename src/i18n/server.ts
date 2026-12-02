@@ -15,3 +15,11 @@ export async function getT(edition?: string | null) {
   const locale = await getLocale();
   return { locale, t: makeT(getDictionary(locale), edition) };
 }
+
+// Same as getT, for pages and panels under /dashboard that have no session in hand: the session is already loaded
+// (and cached for this request) by the dashboard layout, so this reads it for free. Never use it on public pages.
+export async function getDashT() {
+  const { getSession } = await import("@/lib/session");
+  const s = await getSession();
+  return getT(s?.school.edition);
+}

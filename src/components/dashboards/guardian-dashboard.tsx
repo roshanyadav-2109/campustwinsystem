@@ -1,6 +1,6 @@
 import { ProgressIcon, LeaveIcon, ReportIcon } from "@/components/icons";
 import { type Session } from "@/lib/session";
-import { getT } from "@/i18n/server";
+import { getT, getDashT } from "@/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { getRideSummaries } from "@/lib/data/transport";
 import { EmptyState } from "@/components/ui/empty";
@@ -14,7 +14,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // Parent view (0252): today for each child, one read for all of them. A parent
 // with several children switches between them on the page.
 export async function GuardianDashboard({ session }: { session: Session }) {
-  const { t } = await getT();
+  const { t } = await getT(session.school.edition);
   const supabase = await createClient();
   const { data } = await supabase.rpc("guardian_home" as never);
   const kids = ((data ?? []) as ChildHome[]);
@@ -56,7 +56,7 @@ async function BusStrip({ childIds, showNames }: { childIds: number[]; showNames
   if (!(await transportOn())) return null;
   const rides = await getRideSummaries(childIds);
   if (!rides.length) return null;
-  const { t } = await getT();
+  const { t } = await getDashT();
   const labels = transportCardLabels(t);
   return (
     <div className="mb-6 grid gap-4 sm:grid-cols-2">

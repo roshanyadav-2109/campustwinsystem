@@ -2,7 +2,7 @@ import { getSession } from "@/lib/session";
 import { CalendarIcon, type IconComponent } from "@/components/icons";
 import Link from "@/components/ui/hover-link";
 import { createClient } from "@/lib/supabase/server";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { fmtDate } from "@/i18n/format";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty";
@@ -32,7 +32,7 @@ export const NAV_COLOR: Record<string, string> = {
 };
 
 export async function DashHeader({ name, subtitleKey = "dashboard.overview", emoji }: { name: string; subtitleKey?: string; emoji?: string }) {
-  const { t } = await getT();
+  const { t } = await getDashT();
   const firstName = name.split(" ").slice(-1)[0];
   return (
     <div className="mb-6">
@@ -91,7 +91,7 @@ export function ActionButtons({ actions }: { actions: DashAction[] }) {
 // Reusable async panels (RLS-scoped) used across every role dashboard.
 export async function AnnouncementsPanel() {
   const supabase = await createClient();
-  const { t, locale } = await getT();
+  const { t, locale } = await getDashT();
   const rows = await getAnnouncements(4);
   const items = rows.map((a) => ({ id: a.id, title: a.title, body: a.body, date: fmtDate(locale, a.published_at), imageUrl: a.image_url }));
   return (
@@ -106,7 +106,7 @@ export async function AnnouncementsPanel() {
 
 export async function EventsPanel() {
   const supabase = await createClient();
-  const { t, locale } = await getT();
+  const { t, locale } = await getDashT();
   const today = new Date().toISOString().slice(0, 10);
   const [{ data: future }, { data: recent }] = await Promise.all([
     supabase.from("event").select("id, title, event_type, start_date").gte("start_date", today).order("start_date", { ascending: true }).limit(4),
@@ -146,7 +146,7 @@ const QUICK: Partial<Record<NavRole, string[]>> = {
 };
 
 export async function QuickLinks({ role }: { role: NavRole }) {
-  const { t } = await getT();
+  const { t } = await getDashT();
   const session = await getSession();
   const all = navFor(role, session?.school.modules, session?.school.edition ?? "school", session?.accessTypes ?? []).filter((l) => l.href !== "/dashboard");
   // the few things this person does most days, not a copy of the whole menu
@@ -179,7 +179,7 @@ export async function QuickLinks({ role }: { role: NavRole }) {
 // up, so a school without buses never sees three zeroes.
 export async function FleetStrip() {
   if (!(await transportOn())) return null;
-  const { t } = await getT();
+  const { t } = await getDashT();
   const fleet = await getFleetSummary();
   if (!fleet.buses) return null;
   return (

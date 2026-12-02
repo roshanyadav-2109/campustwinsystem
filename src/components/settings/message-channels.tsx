@@ -1,4 +1,6 @@
 "use client";
+import { useInst } from "@/i18n/provider";
+import { higherWords } from "@/i18n/translate";
 import { useId, useState, useTransition } from "react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -51,6 +53,7 @@ function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
 }
 
 function ChannelCard({ state }: { state: ChannelState }) {
+  const inst = useInst();
   const uid = useId();
   const c = state.channel;
   const [provider, setProvider] = useState<Provider>(state.provider);
@@ -128,7 +131,7 @@ function ChannelCard({ state }: { state: ChannelState }) {
           <div className="space-y-3">
             <p className="text-[13px] text-ink-700">Each message is sent with its DLT template id: enter it with the message&apos;s wording below (Wording, template id). The text must match the template registered on DLT.</p>
             <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Sender id (DLT header)" htmlFor={`${uid}-sn`} hint="6 letters, for example SCHOOL."><Input id={`${uid}-sn`} value={sender} onChange={(e) => setSender(e.target.value)} /></Field>
+              <Field label="Sender id (DLT header)" htmlFor={`${uid}-sn`} hint={`6 letters, for example ${inst.toUpperCase()}.`}><Input id={`${uid}-sn`} value={sender} onChange={(e) => setSender(e.target.value)} /></Field>
               <Field label="Route" htmlFor={`${uid}-rt`} hint="4 is transactional."><Input id={`${uid}-rt`} inputMode="numeric" value={route} onChange={(e) => setRoute(e.target.value)} /></Field>
               <Field label="DLT entity id (optional)" htmlFor={`${uid}-pe`} hint="Your principal entity id on DLT."><Input id={`${uid}-pe`} inputMode="numeric" value={peId} onChange={(e) => setPeId(e.target.value)} /></Field>
             </div>

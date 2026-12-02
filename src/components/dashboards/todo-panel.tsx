@@ -6,7 +6,7 @@ import type { Session } from "@/lib/session";
 // The first thing the office or principal sees: what needs doing today, each
 // line a count and a link straight to the work.
 export async function TodoPanel({ session }: { session: Session }) {
-  const { t } = await getT();
+  const { t } = await getT(session.school.edition);
   const items = await getTodo(session);
   return (
     <section aria-labelledby="todo-title" className="mb-6 rounded-md border border-hair bg-surface">

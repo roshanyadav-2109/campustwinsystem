@@ -1,4 +1,6 @@
 "use client";
+import { useInst } from "@/i18n/provider";
+import { higherWords } from "@/i18n/translate";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -41,6 +43,7 @@ const Msg = ({ m }: { m: { ok: boolean; text: string } | null }) => (m ? <p role
 const TABS = ["Connection", "Rules", "Field mapping", "Logs", "Guide"] as const;
 
 export function MerittoSettings({ setup, site, logs }: { setup: MerittoSetup; site: string; logs: LogRow[] }) {
+  const inst = useInst();
   const router = useRouter();
   const [tab, setTab] = useState<(typeof TABS)[number]>("Connection");
   const [pending, start] = useTransition();
@@ -196,7 +199,7 @@ export function MerittoSettings({ setup, site, logs }: { setup: MerittoSetup; si
             <p><b>4.</b> Build the JSON body with the token picker, with simple keys, for example <code>{`{"event":"Token Fees","status":"{stage}","lead_id":"{lead id}","name":"{name}","phone":"{mobile}","email":"{email}","course":"{course}","fee_amount":"{amount}"}`}</code>. Use Meritto&apos;s own tokens inside the quotes. Click Validate JSON.</p>
             <p><b>5.</b> Under the response settings choose JSON and mark success when the key <code>status</code> equals <code>success</code>. Every accepted push returns HTTP 200 with <code>{`{"status":"success"}`}</code> (plus counts), including pushes that are ignored because the student is not confirmed. A wrong link or header returns 401 and a temporary fault returns 500, so Meritto retries.</p>
             <p><b>6.</b> Use Test Hit with a confirmed record, then check the Logs tab and the review queue. Match fields in the Field mapping tab if your JSON keys differ.</p>
-            <p>Meritto waits up to 10 seconds, and retries failures later. Pushing the same student again updates the same entry; it never creates a second one. Only the school or college that owns the link is touched. Meritto has no way for us to pull data, so everything arrives by push.</p>
+            <p>Meritto waits up to 10 seconds, and retries failures later. Pushing the same student again updates the same entry; it never creates a second one. Only the {inst === "school" ? "school or college" : "institution"} that owns the link is touched. Meritto has no way for us to pull data, so everything arrives by push.</p>
           </CardBody>
         </Card>
       )}

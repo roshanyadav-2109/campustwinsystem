@@ -5,6 +5,7 @@ import { HigherWords } from "@/components/higher-words";
 import { getSession } from "@/lib/session";
 import { slugFromHost } from "@/lib/brand-server";
 import { getT } from "@/i18n/server";
+import { higherWords } from "@/i18n/translate";
 import { AppShell } from "@/components/app-shell";
 import { talkRedirect } from "@/lib/talk-host";
 import type { NavRole } from "@/lib/nav";
@@ -44,7 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const { Suspended } = await import("@/components/suspended");
     return <Suspended name={session.school.name} />;
   }
-  const { t, locale } = await getT();
+  const { t, locale } = await getT(session.school.edition);
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { menuTrim } = await import("@/lib/menu-trim");
@@ -66,7 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ["dean", "Dean"], ["dept_head", "Head of Department"]];
   const roleLabel = session.support ? "CampusTwin Support"
     : session.navRole === "support" || session.navRole === "management"
-    ? (POSITION_LABEL.find(([k]) => session.accessTypes.includes(k))?.[1] ?? (session.navRole === "management" ? "Management" : "Staff"))
+    ? (higherWords(POSITION_LABEL.find(([k]) => session.accessTypes.includes(k))?.[1] ?? "", session.school.edition) || (session.navRole === "management" ? "Management" : "Staff"))
     // transport staff who run transport are the in-charge, not a bus conductor
     : session.navRole === "transport" && session.transportHead ? (session.school.higherEd ? "Transport Manager" : "Transport in-charge")
     : t(`roles.${session.navRole}`);

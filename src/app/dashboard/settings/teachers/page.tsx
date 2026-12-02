@@ -1,4 +1,5 @@
 import { getSetupRoles } from "@/lib/setup-roles";
+import { hw } from "@/lib/words";
 import { AccessBeacon } from "@/components/access-beacon";
 import { guardTab } from "@/lib/access";
 import { PageHeader } from "@/components/ui/page-header";
@@ -32,7 +33,7 @@ async function loadAllotments(supabase: Awaited<ReturnType<typeof createClient>>
 async function ManageTeachersPageBody() {
   const supabase = await createClient();
   const year = await getCurrentYear();
-  if (!year) return <EmptyState art="error" title="No current school year is set" hint="Ask the person who set up the portal to mark this year as current." />;
+  if (!year) return <EmptyState art="error" title={await hw("No current school year is set")} hint="Ask the person who set up the portal to mark this year as current." />;
 
   const [staffRes, loginRes, sectionRes, subjectRes, classSubjectRes, allotRes] = await Promise.all([
     supabase.from("staff").select("id, full_name, role, employee_code, email, phone, photo_path, gender, qualification, appointment, joined_on, left_on, transport_head, medical_officer, erp_coordinator" as "id, full_name, role, employee_code, email, phone, photo_path").order("full_name"),

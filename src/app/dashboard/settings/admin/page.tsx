@@ -1,4 +1,5 @@
 import Link from "@/components/ui/hover-link";
+import { hw } from "@/lib/words";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { guardTab } from "@/lib/access";
@@ -42,15 +43,15 @@ export default async function SchoolAdminPage({ searchParams }: { searchParams: 
   ];
   const view = (views.find((v) => v.view === strParam(sp.view))?.view ?? "overview") as View;
   const desc: Record<View, string> = {
-    overview: "Your plan, what it includes and how much the school uses CampusTwin.",
-    activity: "Every change made to the school's records, newest first.",
+    overview: await hw("Your plan, what it includes and how much the school uses CampusTwin."),
+    activity: await hw("Every change made to the school's records, newest first."),
     access: "Who can sign in, and every sign-in.",
     health: "How your portal is running.",
   };
   return (
     <div>
-      <PageHeader title="School admin" description={desc[view]} />
-      <nav className="mb-5 flex flex-wrap gap-1.5 border-b border-hair pb-3" aria-label="School admin">
+      <PageHeader title={await hw("School admin")} description={desc[view]} />
+      <nav className="mb-5 flex flex-wrap gap-1.5 border-b border-hair pb-3" aria-label={await hw("School admin")}>
         {views.map((v) => (
           <Link prefetch={false} key={v.view} href={v.view === "overview" ? BASE : `${BASE}?view=${v.view}`} aria-current={v.view === view ? "page" : undefined} className={tabCls(v.view === view)}>{v.label}</Link>
         ))}
@@ -97,7 +98,7 @@ async function Overview({ schoolId }: { schoolId: number }) {
           <CardHeader title="What each plan includes" />
           <CardBody className="overflow-x-auto pt-1">
             <table className="w-full min-w-[520px]">
-              <thead><tr className="border-b border-hair"><th className={th}>Module</th>{plans.map((p) => <th key={p.code} className={cn(th, p.code === me?.plan && "text-[#0F6CBD]")}>{p.name}{p.code === me?.plan ? " (yours)" : ""}</th>)}<th className={th}>Your school</th></tr></thead>
+              <thead><tr className="border-b border-hair"><th className={th}>Module</th>{plans.map((p) => <th key={p.code} className={cn(th, p.code === me?.plan && "text-[#0F6CBD]")}>{p.name}{p.code === me?.plan ? " (yours)" : ""}</th>)}<th className={th}>{await hw("Your school")}</th></tr></thead>
               <tbody>
                 {MODULES.map((m) => (
                   <tr key={m.key} className="border-b border-hair last:border-0">
@@ -215,7 +216,7 @@ async function Health({ slug }: { slug: string }) {
     <div className="space-y-5">
       <Card><CardBody className="flex items-center gap-3">
         <span className={cn("h-2.5 w-2.5 rounded-full", ok ? "bg-up" : "bg-down")} />
-        <span className="text-[15px] font-medium text-ink-900">{ok ? "Your portal is running normally" : error ? "Your school's data is not responding" : "Some pages are failing"}</span>
+        <span className="text-[15px] font-medium text-ink-900">{ok ? "Your portal is running normally" : error ? await hw("Your school's data is not responding") : "Some pages are failing"}</span>
         <span className="text-[13px] text-ink-500">{host}</span>
       </CardBody></Card>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -234,7 +235,7 @@ async function Health({ slug }: { slug: string }) {
           {d.devices.map((x) => `${x.key === "desktop" ? "Computer" : x.key === "mobile" ? "Phone" : x.key === "tablet" ? "Tablet" : "Other"} ${Math.round((x.count / Math.max(1, d.requests)) * 100)}%`).join(" · ")}
         </CardBody></Card>
       )}
-      {!d && <p className="text-[13px] text-ink-500">Traffic figures appear here once portal analytics are connected for your school.</p>}
+      {!d && <p className="text-[13px] text-ink-500">Traffic figures appear here once portal analytics are connected for your {(await hw("school"))}.</p>}
     </div>
   );
 }

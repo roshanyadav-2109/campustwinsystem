@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "@/components/ui/hover-link";
 import { getCurrentYear, getStudentCard, type Session } from "@/lib/session";
-import { getT } from "@/i18n/server";
+import { getDashT } from "@/i18n/server";
 import { fmtPercent, fmtDate } from "@/i18n/format";
 import { getStudentStanding } from "@/lib/data/analytics";
 import { getStudentAttendance } from "@/lib/data/attendance";
@@ -74,7 +74,7 @@ async function StudentMain({ session, studentId }: { session: Session; studentId
 
 // ── Right column: student profile card, with a vertical ⋮ menu by the name ───
 async function ProfileCard({ name, studentId, higherEd = false }: { name: string; studentId: number; higherEd?: boolean }) {
-  const { t } = await getT();
+  const { t } = await getDashT();
   const card = await getStudentCard(studentId);
   const genderLabel = card?.gender ? card.gender[0].toUpperCase() + card.gender.slice(1) : "—";
   const rows: [string, React.ReactNode][] = [
@@ -114,7 +114,7 @@ async function BusCard({ studentId }: { studentId: number }) {
   if (!(await transportOn())) return null;
   const rides = await getRideSummaries([studentId]);
   if (!rides.length) return null;
-  const { t } = await getT();
+  const { t } = await getDashT();
   return (
     <>
       {rides.map((ride) => (
@@ -131,7 +131,7 @@ async function BusCard({ studentId }: { studentId: number }) {
 
 // ── Middle: the largest area — greeting + performance overview ───────────────
 async function MainContent({ name, standing, att, session, today }: { name: string; standing: Standing | null; att: Att | null; session: Session; today?: React.ReactNode }) {
-  const { t, locale } = await getT();
+  const { t, locale } = await getDashT();
   const firstName = name.split(" ").slice(-1)[0];
   const allLinks = navFor("student", session.school.modules, session.school.edition).filter((l) => l.href !== "/dashboard");
   // the student's everyday places, not the whole menu again
@@ -213,7 +213,7 @@ async function MainContent({ name, standing, att, session, today }: { name: stri
 // ── Right column: Announcements ──────────────────────────────────────────────
 async function AnnouncementsCard() {
   const supabase = await createClient();
-  const { t, locale } = await getT();
+  const { t, locale } = await getDashT();
   const { data } = await untyped(supabase).schema("comms").from("announcement")
     .select("id, title, body, published_at")
     .order("published_at", { ascending: false })
@@ -239,7 +239,7 @@ async function AnnouncementsCard() {
 
 // ── Right column: Event Calendar (this month's upcoming events) ──────────────
 async function EventCalendarCard() {
-  const { t, locale } = await getT();
+  const { t, locale } = await getDashT();
   const supabase = await createClient();
   const now = new Date();
   const today = now.toISOString().slice(0, 10);

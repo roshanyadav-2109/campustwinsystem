@@ -17,7 +17,7 @@ export const MS_SCOPE = "Files.ReadWrite.AppFolder offline_access openid email U
 /** What a refresh asks for: only the app folder (a OneDrive kept from a Microsoft sign-in never granted User.Read). */
 const REFRESH_SCOPE = "Files.ReadWrite.AppFolder offline_access";
 export const OD_BROKEN = "OneDrive was disconnected; reconnect it in Settings → Files.";
-export const OD_PERSONAL_BROKEN = "Your OneDrive was disconnected. Connect it again on the homework page, or your files go to school storage.";
+export const OD_PERSONAL_BROKEN = "Your OneDrive was disconnected. Connect it again on the homework page, or your files go to the institution's storage.";
 /** Chunk size for browser uploads: a multiple of 320 KiB (Microsoft's rule), 10 MiB. */
 export const OD_CHUNK = 320 * 1024 * 32;
 

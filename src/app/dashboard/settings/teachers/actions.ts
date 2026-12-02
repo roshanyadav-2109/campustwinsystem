@@ -1,4 +1,5 @@
 "use server";
+import { hw } from "@/lib/words";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
@@ -116,7 +117,7 @@ export async function addAssignment(input: { staffId: number; sectionId: number;
   if (!input.sectionId) return { ok: false, error: "Please choose a section." };
   if (!input.subjectId) return { ok: false, error: "Please choose a subject." };
   const year = await getCurrentYear();
-  if (!year) return { ok: false, error: "No current school year is set." };
+  if (!year) return { ok: false, error: await hw("No current school year is set.") };
   const supabase = await createClient();
 
   const { count } = await supabase
@@ -179,7 +180,7 @@ export async function setClassTeacher(input: { sectionId: number; staffId: numbe
   if (denied) return { ok: false, error: denied };
   if (!input.staffId) return { ok: false, error: "Please choose a teacher." };
   const year = await getCurrentYear();
-  if (!year) return { ok: false, error: "No current school year is set." };
+  if (!year) return { ok: false, error: await hw("No current school year is set.") };
   const supabase = await createClient();
 
   const { data: current, error: readErr } = await supabase
@@ -229,7 +230,7 @@ export async function removeClassTeacher(sectionId: number): Promise<ActionResul
   const denied = await allotmentsOnly();
   if (denied) return { ok: false, error: denied };
   const year = await getCurrentYear();
-  if (!year) return { ok: false, error: "No current school year is set." };
+  if (!year) return { ok: false, error: await hw("No current school year is set.") };
   const supabase = await createClient();
   const { data: current, error: readErr } = await supabase
     .from("teacher_allotment")

@@ -15,7 +15,7 @@ import { CarePlansPanel } from "@/components/medical/care-plans";
 // One unified teacher portal: own class (full access) + subject-only sections.
 // lead: parts shown right under the greeting (a college position's panels, the Today strip)
 export async function TeacherDashboard({ session, lead }: { session: Session; lead?: React.ReactNode }) {
-  const { t } = await getT();
+  const { t } = await getT(session.school.edition);
   const scope = await getStaffScope();
   const myClass = scope.sectionMeta.find((m) => m.isClassTeacher) ?? null;
   const subjectSections = scope.sectionMeta.filter((m) => !m.isClassTeacher);

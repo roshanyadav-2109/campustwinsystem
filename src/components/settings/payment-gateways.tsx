@@ -1,4 +1,6 @@
 "use client";
+import { useInst } from "@/i18n/provider";
+import { higherWords } from "@/i18n/translate";
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -49,6 +51,7 @@ function GatewayCard({ g, webhookBase }: { g: GatewayRow; webhookBase: string })
 }
 
 export function PaymentGateways({ gateways, webhookBase }: { gateways: GatewayRow[]; webhookBase: string }) {
+  const inst = useInst();
   const uid = useId();
   const [provider, setProvider] = useState(gateways.length ? "razorpay" : "test");
   const [mode, setMode] = useState<"live" | "test">("live");
@@ -75,7 +78,7 @@ export function PaymentGateways({ gateways, webhookBase }: { gateways: GatewayRo
             </Field>
           )}
           {provider !== "test" && <Field label="Merchant id (optional)" htmlFor={`${uid}-id`}><Input id={`${uid}-id`} value={merchant} onChange={(e) => setMerchant(e.target.value)} /></Field>}
-          <Field label="Name (optional)" htmlFor={`${uid}-l`}><Input id={`${uid}-l`} value={label} placeholder="For example: School fees account" onChange={(e) => setLabel(e.target.value)} /></Field>
+          <Field label="Name (optional)" htmlFor={`${uid}-l`}><Input id={`${uid}-l`} value={label} placeholder={higherWords("For example: School fees account", inst)} onChange={(e) => setLabel(e.target.value)} /></Field>
         </div>
         <div className="flex items-center gap-3">
           <Button disabled={pending} onClick={() => start(async () => { const r = await addGateway({ provider, mode, label, merchantId: merchant }); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>Add gateway</Button>

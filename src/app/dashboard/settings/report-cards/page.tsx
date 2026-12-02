@@ -1,4 +1,5 @@
 import { guardTab } from "@/lib/access";
+import { hw } from "@/lib/words";
 import { exam } from "@/lib/exam-db";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
@@ -14,7 +15,7 @@ export default async function ReportCardSettingsPage() {
   const denied = await guardTab("/dashboard/settings/report-cards");
   if (denied) return denied;
   const year = await getCurrentYear();
-  if (!year) return <EmptyState art="error" title="No current school year is set" />;
+  if (!year) return <EmptyState art="error" title={await hw("No current school year is set")} />;
   const supabase = await createClient();
   const q = (t: string, cols: string) => exam(supabase).from(t as never).select(cols);
   const [schemes, terms, comps, bands, areas, subjs, assign, types, subjects, classes, sections] = await Promise.all([

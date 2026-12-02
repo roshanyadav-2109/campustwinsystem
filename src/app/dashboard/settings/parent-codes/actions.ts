@@ -1,4 +1,5 @@
 "use server";
+import { hw } from "@/lib/words";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
@@ -19,7 +20,7 @@ export async function studentsOfSection(sectionId: number): Promise<{ ok: true; 
   if (!(await allowed())) return { ok: false, error: "Only the head, the office or the ERP coordinator can do this." };
   if (!Number.isInteger(sectionId) || sectionId <= 0) return { ok: false, error: "Choose a class." };
   const year = await getCurrentYear();
-  if (!year) return { ok: false, error: "There is no current school year." };
+  if (!year) return { ok: false, error: await hw("There is no current school year.") };
   const supabase = await createClient();
   const { data, error } = await supabase.from("student_enrollment")
     .select("roll_no, student:student_id(id, full_name, admission_no, status)")

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { StudentsIcon, AttendanceIcon, AnnounceIcon } from "@/components/icons";
 import { getCurrentYear, type Session } from "@/lib/session";
-import { getT } from "@/i18n/server";
+import { getT, getDashT } from "@/i18n/server";
 import { TodoPanel } from "@/components/dashboards/todo-panel";
 import { MedicalCountsPanel } from "@/components/medical/medical-counts";
 import { fmtPercent } from "@/i18n/format";
@@ -14,7 +14,7 @@ import { DashHeader, StatCard, AnnouncementsPanel, EventsPanel, ActionButtons } 
 // School-wide overview for the principal. The school-wide numbers read the whole year's marks and attendance,
 // so they stream in on their own and the rest of the page does not wait for them.
 export async function PrincipalDashboard({ session }: { session: Session }) {
-  const { t } = await getT();
+  const { t } = await getT(session.school.edition);
   return (
     <div>
       <DashHeader name={session.fullName} />
@@ -42,7 +42,7 @@ export async function PrincipalDashboard({ session }: { session: Session }) {
 }
 
 async function SchoolNumbers() {
-  const { t, locale } = await getT();
+  const { t, locale } = await getDashT();
   const year = await getCurrentYear();
   const ov = year ? await getSchoolOverview(year.id) : null;
   const classBars = (ov?.classes ?? []).filter((c) => c.avg != null).map((c) => ({ name: c.name, avg: c.avg as number }));

@@ -1,4 +1,5 @@
 "use server";
+import { hw } from "@/lib/words";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
@@ -55,7 +56,7 @@ async function emailTakenBy(supabase: Awaited<ReturnType<typeof createClient>>, 
 }
 
 export async function giveAccess(input: GiveAccessInput): Promise<Result> {
-  if (!(await officeOnly())) return { ok: false, error: "Only the school office can give access." };
+  if (!(await officeOnly())) return { ok: false, error: await hw("Only the school office can give access.") };
   const email = input.email.trim().toLowerCase();
   if (!EMAIL_OK.test(email)) return { ok: false, error: "Please type a proper email address, like name@gmail.com." };
   const phone = input.phone.replace(/\s+/g, " ").trim();
@@ -134,7 +135,7 @@ export async function giveAccess(input: GiveAccessInput): Promise<Result> {
 // Taking access away = taking the email off the record. A Google login stops
 // working at once (the session check compares the record's email).
 export async function removeAccess(kind: "staff" | "guardian" | "student", id: number): Promise<Result> {
-  if (!(await officeOnly())) return { ok: false, error: "Only the school office can remove access." };
+  if (!(await officeOnly())) return { ok: false, error: await hw("Only the school office can remove access.") };
   const supabase = await createClient();
   const { data, error } = await supabase.from(kind).update({ email: null }).eq("id", id).select("id");
   if (error || !data?.length) return { ok: false, error: "Could not remove access. Please try again." };

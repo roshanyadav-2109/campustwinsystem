@@ -1,4 +1,5 @@
 import { guardTab } from "@/lib/access";
+import { hw } from "@/lib/words";
 import { exam } from "@/lib/exam-db";
 import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
@@ -40,7 +41,7 @@ async function loadAssessments(supabase: Awaited<ReturnType<typeof createClient>
 async function ManageExamsPageBody() {
   const supabase = await createClient();
   const year = await getCurrentYear();
-  if (!year) return <EmptyState art="error" title="No current school year is set" hint="Ask the person who set up the portal to mark this year as current." />;
+  if (!year) return <EmptyState art="error" title={await hw("No current school year is set")} hint="Ask the person who set up the portal to mark this year as current." />;
 
   const [classRes, sectionRes, subjectRes, csRes, assessments] = await Promise.all([
     supabase.from("class").select("id, name, level").order("level"),

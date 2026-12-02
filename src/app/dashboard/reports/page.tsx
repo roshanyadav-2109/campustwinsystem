@@ -20,7 +20,7 @@ import {
   getSectionExamNames, getSchoolExamNames, getSchoolReport, getYearBounds, monthBounds,
   type StudentReport, type ClassReportRow, type SchoolReportSection,
 } from "@/lib/data/report";
-import { studentCardPdf, classListPdf, schoolListPdf } from "@/lib/pdf-report";
+import { studentCardPdf, classListPdf, schoolListPdf, reportPdfFor } from "@/lib/pdf-report";
 import { numParam, strParam } from "@/lib/utils";
 import { guardTab } from "@/lib/access";
 
@@ -66,7 +66,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
             ))}
           </div>
         )}
-        <ReportControls month={month} pdf={studentCardPdf(r, { kind: "monthly", period: monthEn, yearName: "" })} />
+        <ReportControls month={month} pdf={reportPdfFor(studentCardPdf(r, { kind: "monthly", period: monthEn, yearName: "" }), session.school.edition)} />
         <ReportCard report={r} periodLabel={fmtMonth(locale, `${month}-01`)} />
       </div>
     );
@@ -133,7 +133,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
         ? (examName ? await getStudentExamReport(studentId, yearId, examName) : null)
         : await getStudentReport(studentId, range.start, range.end);
     }
-    const pdf = report ? studentCardPdf(report, { kind: type, period: periodEn, yearName, section: sectionLabel }) : undefined;
+    const pdf = report ? reportPdfFor(studentCardPdf(report, { kind: type, period: periodEn, yearName, section: sectionLabel }), session.school.edition) : undefined;
     return (
       <div>
         <PageHeader title={t("report.title")} />
@@ -164,7 +164,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
     headers,
     rows: rows.map((r) => [r.roll ?? "", r.name, r.avg ?? "", ...(showAtt ? [r.attPct ?? ""] : [])] as (string | number | null)[]),
   };
-  const pdf = classListPdf(rows, { kind: type, period: periodEn, yearName, section: sectionLabel, showAtt });
+  const pdf = reportPdfFor(classListPdf(rows, { kind: type, period: periodEn, yearName, section: sectionLabel, showAtt }), session.school.edition);
   const cards = { sectionId: section.id, yearId, type, month, examName, section: sectionLabel, period: periodEn, yearName };
   // Each name opens that pupil's own report card, with the same report type and period.
   const cardHref = (studentId: number) => {
@@ -292,8 +292,8 @@ function SchoolView({
               <div className="flex flex-wrap gap-x-8 gap-y-2 text-[14px] text-ink-900">
                 <span><span className="text-muted">Students: </span><span className="tabular">{students}</span></span>
                 <span><span className="text-muted">Sections: </span><span className="tabular">{sections.length}</span></span>
-                <span><span className="text-muted">School average: </span><span className="tabular">{fmtPercent(locale, mean(avgs), 1)}</span></span>
-                {showAtt && <span><span className="text-muted">School attendance: </span><span className="tabular">{fmtPercent(locale, mean(atts), 1)}</span></span>}
+                <span><span className="text-muted">{higherWords("School average: ", edition)}</span><span className="tabular">{fmtPercent(locale, mean(avgs), 1)}</span></span>
+                {showAtt && <span><span className="text-muted">{higherWords("School attendance: ", edition)}</span><span className="tabular">{fmtPercent(locale, mean(atts), 1)}</span></span>}
               </div>
             </CardBody>
           </Card>

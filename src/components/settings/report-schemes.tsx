@@ -1,4 +1,6 @@
 "use client";
+import { useInst } from "@/i18n/provider";
+import { higherWords } from "@/i18n/translate";
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -179,6 +181,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
 }
 
 export function ReportSchemesAdmin({ schemes, examTypes, subjects, classes }: { schemes: SchemeView[]; examTypes: Option[]; subjects: Option[]; classes: ClassOpt[] }) {
+  const inst = useInst();
   const [editing, setEditing] = useState<SchemeInput | null>(null);
   const [editKey, setEditKey] = useState(0);
   const [confirmDel, setConfirmDel] = useState<number | null>(null);
@@ -197,7 +200,7 @@ export function ReportSchemesAdmin({ schemes, examTypes, subjects, classes }: { 
         <CardHeader title="Schemes" action={<Button size="sm" onClick={() => edit(blank())}>New scheme</Button>} />
         <CardBody className="p-0">
           {schemes.length === 0 ? (
-            <p className="px-4 py-3 text-[13px] text-ink-500">No schemes yet. Create one for each board or pattern your school follows.</p>
+            <p className="px-4 py-3 text-[13px] text-ink-500">No schemes yet. Create one for each board or pattern your {inst} follows.</p>
           ) : (
             <ul>{schemes.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center gap-3 border-b border-hair px-4 py-2.5 last:border-b-0">

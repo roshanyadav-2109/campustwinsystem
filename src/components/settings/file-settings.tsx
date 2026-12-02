@@ -1,4 +1,6 @@
 "use client";
+import { useInst } from "@/i18n/provider";
+import { higherWords } from "@/i18n/translate";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -156,6 +158,7 @@ export function FileSettings({ policy, drive, onedrive, canStorage, canRules, ow
 // Where students' and parents' hand-ins go: their own Google Drive (connected from the homework page; anyone not
 // connected uses the institution's storage), or always the institution's storage. Saved on its own.
 function StudentStorageCard({ canEdit, ownerNote }: { canEdit: boolean; ownerNote: string }) {
+  const inst = useInst();
   const [pol, setPol] = useState<StudentStoragePolicy | null>(null);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -188,7 +191,7 @@ function StudentStorageCard({ canEdit, ownerNote }: { canEdit: boolean; ownerNot
           <input type="checkbox" className="mt-1" checked={pol.keep_copy_after_check} disabled={!canEdit || pending || pol.student_storage !== "own_drive"}
             onChange={(e) => save({ ...pol, keep_copy_after_check: e.target.checked })} />
           <span>
-            Keep a school copy once the teacher has checked it
+            {higherWords("Keep a school copy once the teacher has checked it", inst)}
             <span className="block text-[13px] text-ink-500">The student owns the file in their Drive and could delete it. A copy kept in your storage stays for re-checks and records; it counts towards the storage you are billed for.</span>
           </span>
         </label>

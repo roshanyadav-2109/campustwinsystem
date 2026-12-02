@@ -1,4 +1,5 @@
 "use server";
+import { hw } from "@/lib/words";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
@@ -142,7 +143,7 @@ export type RunInput = { id: number | null; busId: number; routeId: number; driv
 export async function saveRun(input: RunInput): Promise<Result> {
   if (!(await leader())) return NOT_ALLOWED;
   const year = await getCurrentYear();
-  if (!year) return fail("No school year is set up yet.");
+  if (!year) return fail(await hw("No school year is set up yet."));
   if (!input?.busId || !input?.routeId) return fail("Choose the bus and the route.");
   if (input.driverId && input.driverId === input.conductorId) return fail("The driver and the conductor should be different people.");
   const supabase = await createClient();

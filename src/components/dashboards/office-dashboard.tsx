@@ -15,7 +15,7 @@ const inr = (n: number) => `₹${Math.round(Number(n)).toLocaleString("en-IN")}`
 // marks are entered by teachers and released by the principal, so the office has no marks button there.
 // lead: parts shown right under the greeting (a college position's panels)
 export async function OfficeDashboard({ session, lead }: { session: Session; lead?: React.ReactNode }) {
-  const { t } = await getT();
+  const { t } = await getT(session.school.edition);
   const higherEd = !!session.school.higherEd;
   const year = await getCurrentYear();
   const s = year ? await getOfficeStats(year.id) : null;

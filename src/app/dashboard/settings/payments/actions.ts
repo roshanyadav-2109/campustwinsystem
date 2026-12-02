@@ -1,4 +1,5 @@
 "use server";
+import { hw } from "@/lib/words";
 import { isFinance } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -20,7 +21,7 @@ export async function addGateway(input: { provider: string; mode: "live" | "test
     provider: input.provider, mode, label: input.label.trim().slice(0, 60) || null,
     config: input.merchantId.trim() ? { merchant_id: input.merchantId.trim().slice(0, 80) } : {},
   } as never);
-  if (error) return { ok: false, error: error.message.includes("duplicate") ? "This gateway is already added in this mode." : error.message.includes("demo institutions") ? "The test gateway is only for demo institutions. Add your school's own gateway." : "Could not add the gateway." };
+  if (error) return { ok: false, error: error.message.includes("duplicate") ? "This gateway is already added in this mode." : error.message.includes("demo institutions") ? await hw("The test gateway is only for demo institutions. Add your school's own gateway.") : "Could not add the gateway." };
   revalidatePath(PATH);
   return { ok: true, message: "Added." };
 }

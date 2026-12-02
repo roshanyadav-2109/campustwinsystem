@@ -1,4 +1,5 @@
 "use server";
+import { hw } from "@/lib/words";
 import { revalidatePath } from "next/cache";
 import { exam } from "@/lib/exam-db";
 import { createClient } from "@/lib/supabase/server";
@@ -59,7 +60,7 @@ export async function createExam(input: {
   const subjectIds = [...new Set(input.subjectIds)].filter((id) => id > 0);
   if (!subjectIds.length) return { ok: false, error: "Please tick at least one subject." };
   const year = await getCurrentYear();
-  if (!year) return { ok: false, error: "No current school year is set." };
+  if (!year) return { ok: false, error: await hw("No current school year is set.") };
 
   let created = 0;
   let skipped = 0;
@@ -89,7 +90,7 @@ export async function updateExam(input: {
     return { ok: false, error: "Maximum marks must be between 1 and 100." };
   }
   const year = await getCurrentYear();
-  if (!year) return { ok: false, error: "No current school year is set." };
+  if (!year) return { ok: false, error: await hw("No current school year is set.") };
   const supabase = await createClient();
 
   const found = await examRows(supabase, input.classId, input.oldName, year.id);
@@ -133,7 +134,7 @@ export async function deleteExam(input: { classId: number; name: string }): Prom
   const denied = await officeOnly();
   if (denied) return { ok: false, error: denied };
   const year = await getCurrentYear();
-  if (!year) return { ok: false, error: "No current school year is set." };
+  if (!year) return { ok: false, error: await hw("No current school year is set.") };
   const supabase = await createClient();
 
   const found = await examRows(supabase, input.classId, input.name, year.id);

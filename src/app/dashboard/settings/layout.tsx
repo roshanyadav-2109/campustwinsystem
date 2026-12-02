@@ -11,7 +11,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   const denied = await guardTab("/dashboard/settings");
   if (denied) return denied;
   const session = (await getSession())!;
-  const { t } = await getT();
+  const { t } = await getT(session.school.edition);
   const sections = await visibleSettingsSections(session);
   const items = sections.map((r) => ({ href: r.href, label: t(r.labelKey), group: settingsGroup(r.href) }))
     .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));

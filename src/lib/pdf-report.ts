@@ -4,6 +4,7 @@
 // draw Hindi or Bengali letters.
 
 import type { PdfCell, PdfDoc } from "@/lib/pdf";
+import { higherWords } from "@/i18n/translate";
 import type { ClassReportRow, SchoolReportSection, StudentReport } from "@/lib/data/report";
 
 const LOW_ATTENDANCE = 75;
@@ -109,4 +110,9 @@ export function sectionSummary(s: SchoolReportSection, showAtt: boolean) {
     `section average ${pct(s.avg)}`,
     ...(showAtt ? [`section attendance ${pct(s.attPct)}`] : []),
   ].join("   |   ");
+}
+
+/** Colleges and universities never read "school" in a downloaded report: reword the title, file name and meta lines. */
+export function reportPdfFor(doc: PdfDoc, edition: string | null | undefined): PdfDoc {
+  return { ...doc, filename: higherWords(doc.filename, edition), title: higherWords(doc.title, edition), meta: doc.meta.map((m) => higherWords(m, edition)) };
 }

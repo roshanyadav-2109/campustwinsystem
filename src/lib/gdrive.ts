@@ -18,7 +18,7 @@ const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
 const FOLDER = "application/vnd.google-apps.folder";
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file openid email";
 export const DRIVE_BROKEN = "Google Drive was disconnected; reconnect it in Settings → Files.";
-export const PERSONAL_BROKEN = "Your Google Drive was disconnected. Connect it again on the homework page, or your files go to school storage.";
+export const PERSONAL_BROKEN = "Your Google Drive was disconnected. Connect it again on the homework page, or your files go to the institution's storage.";
 
 type Conn = { refresh: string; root: string; email: string };
 type Src = { kind: "school"; id: number } | { kind: "user"; id: string };
