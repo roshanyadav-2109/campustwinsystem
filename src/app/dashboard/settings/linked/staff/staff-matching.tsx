@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { staffAct } from "../people-actions";
 
 type Linked = { id: number; staff_id: number; name: string; code: string; designation: string | null; department: string | null; status: string | null; by: string; exited: boolean };
-type Offer = { id: number; name: string; code: string | null; detail: string | null };
+type Offer = { id: number; name: string; code: string | null; detail: string | null; rehire_staff_id?: number | null; rehire_staff_name?: string | null };
 type Free = { id: number; name: string; code: string | null };
 export type StaffPanel = { can_manage: boolean; on?: boolean; linked?: Linked[]; offers?: Offer[]; free?: Free[]; waiting_other?: number };
 type Res = { ok: true; message: string } | { ok: false; error: string };
@@ -25,6 +25,11 @@ function OfferRow({ o, free, busy, run }: { o: Offer; free: Free[]; busy: boolea
         {o.detail && <span className="block text-[12.5px] text-ink-500">{o.detail}</span>}
       </span>
       <span className="flex flex-wrap items-center gap-2">
+        {o.rehire_staff_id ? (
+          <Button size="sm" disabled={busy} onClick={() => run(staffAct("pair", { offer: o.id, staff: o.rehire_staff_id! }))}>
+            Rehire: link to {o.rehire_staff_name ?? "earlier record"}
+          </Button>
+        ) : null}
         <select className={sel} value={staff} onChange={(e) => setStaff(e.target.value)} aria-label="Existing staff member">
           <option value="">Link to existing staff…</option>
           {free.map((f) => <option key={f.id} value={f.id}>{f.name}{f.code ? ` (${f.code})` : ""}</option>)}

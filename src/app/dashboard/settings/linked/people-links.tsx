@@ -9,12 +9,13 @@ import { savePeopleSettings, syncPeople } from "./people-actions";
 // Settings for the people links (LINK-B, 0570-0576), shown under the generic Linked products list when a link is on.
 type PLink = { key: string; name: string; enabled: boolean; on: boolean; settings?: Record<string, unknown> };
 type Programme = { id: number; name: string };
+export type HolidayChoices = { campuses: { id: number; name: string }[]; calendars: { id: number; name: string; is_default: boolean }[] };
 type Res = { ok: true; message: string } | { ok: false; error: string };
 
 const PEOPLE = ["campustwin_hr_staff", "campustwin_placement_students", "campustwin_alumni_graduates", "campustwin_hr_holidays"];
 const sel = "h-8 rounded-sm border border-hair bg-surface px-2 text-[13px] text-ink-900";
 
-export function PeopleLinks({ links, programmes }: { links: PLink[]; programmes: Programme[] }) {
+export function PeopleLinks({ links, programmes, holidayChoices }: { links: PLink[]; programmes: Programme[]; holidayChoices?: HolidayChoices | null }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -27,6 +28,11 @@ export function PeopleLinks({ links, programmes }: { links: PLink[]; programmes:
   const chosen0 = (plc?.settings?.programmes as number[] | undefined) ?? [];
   const [chosen, setChosen] = useState<number[]>(chosen0);
   const [verify, setVerify] = useState(String(alum?.settings?.verify ?? "office"));
+  const [collegeSource, setCollegeSource] = useState(String(alum?.settings?.college_source ?? "convocation"));
+  const hol = byKey.campustwin_hr_holidays;
+  const [forStudents, setForStudents] = useState(Boolean(hol?.settings?.for_students ?? false));
+  const [campusCal, setCampusCal] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries((hol?.settings?.campus_calendars as Record<string, number> | undefined) ?? {}).map(([k, v]) => [k, String(v)])));
   if (mine.length === 0) return null;
   const here = new Set(programmes.map((p) => p.id));
   const otherCampus = chosen0.filter((id) => !here.has(id));
@@ -56,6 +62,7 @@ export function PeopleLinks({ links, programmes }: { links: PLink[]; programmes:
               Students who flow
               <select className={sel} value={years} onChange={(e) => setYears(e.target.value)}>
                 <option value="final">Final year only</option>
+                <option value="final_prefinal">Final and pre-final year (internships)</option>
                 <option value="all">Every year</option>
               </select>
             </label>
@@ -93,8 +100,15 @@ export function PeopleLinks({ links, programmes }: { links: PLink[]; programmes:
                 <option value="auto">Accept as institution records</option>
               </select>
             </label>
+            <label className="flex flex-wrap items-center gap-2 text-[13.5px] text-ink-900">
+              Colleges and universities send
+              <select className={sel} value={collegeSource} onChange={(e) => setCollegeSource(e.target.value)}>
+                <option value="convocation">Only students whose degree was conferred at convocation</option>
+                <option value="any">Every student marked graduated</option>
+              </select>
+            </label>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" disabled={busy} onClick={() => run(savePeopleSettings(alum.key, alum.enabled, { ...(alum.settings ?? {}), verify }))}>Save</Button>
+              <Button size="sm" disabled={busy} onClick={() => run(savePeopleSettings(alum.key, alum.enabled, { ...(alum.settings ?? {}), verify, college_source: collegeSource }))}>Save</Button>
               <Button size="sm" variant="subtle" disabled={busy || !alum.on} onClick={() => run(syncPeople(alum.key))}>Send graduates now</Button>
             </div>
             <p className="text-[12.5px] text-ink-500">Email and phone go only when the student allowed it on their portfolio page.</p>
@@ -106,8 +120,30 @@ export function PeopleLinks({ links, programmes }: { links: PLink[]; programmes:
         <Card>
           <CardHeader title="Holidays from HR" />
           <CardBody className="space-y-3">
-            <p className="text-[13px] text-ink-500">Holidays of HR&rsquo;s holiday calendar appear on every campus calendar. HR chooses the calendar. Change holidays in HR.</p>
-            <Button size="sm" variant="subtle" disabled={busy || !byKey.campustwin_hr_holidays.on} onClick={() => run(syncPeople("campustwin_hr_holidays"))}>Bring holidays now</Button>
+            <p className="text-[13px] text-ink-500">Holidays of HR&rsquo;s holiday calendar appear on the campus calendars. Change holidays in HR. A holiday that falls on an exam day is marked &ldquo;EXAM CLASH&rdquo;.</p>
+            <label className="flex items-center gap-2 text-[13.5px] text-ink-900">
+              <input type="checkbox" checked={forStudents} onChange={(e) => setForStudents(e.target.checked)} />
+              These are holidays for students too (classes closed). Leave unticked to show them as staff holidays only.
+            </label>
+            {holidayChoices && holidayChoices.campuses.length > 0 && holidayChoices.calendars.length > 1 && (
+              <fieldset className="space-y-1.5">
+                <legend className="text-[13px] text-ink-500">HR calendar for each campus</legend>
+                {holidayChoices.campuses.map((c) => (
+                  <label key={c.id} className="flex flex-wrap items-center gap-2 text-[13.5px] text-ink-900">
+                    <span className="min-w-[160px]">{c.name}</span>
+                    <select className={sel} value={campusCal[String(c.id)] ?? ""} onChange={(e) => setCampusCal((m) => ({ ...m, [String(c.id)]: e.target.value }))}>
+                      <option value="">Same as the institution (default calendar)</option>
+                      {holidayChoices.calendars.map((k) => <option key={k.id} value={k.id}>{k.name}{k.is_default ? " (default)" : ""}</option>)}
+                    </select>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={busy} onClick={() => run(savePeopleSettings(hol!.key, hol!.enabled, { ...(hol!.settings ?? {}), for_students: forStudents,
+                campus_calendars: Object.fromEntries(Object.entries(campusCal).filter(([, v]) => v !== "").map(([k, v]) => [k, Number(v)])) }))}>Save</Button>
+              <Button size="sm" variant="subtle" disabled={busy || !byKey.campustwin_hr_holidays.on} onClick={() => run(syncPeople("campustwin_hr_holidays"))}>Bring holidays now</Button>
+            </div>
           </CardBody>
         </Card>
       )}
