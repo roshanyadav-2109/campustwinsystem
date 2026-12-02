@@ -60,5 +60,6 @@ export function friendly(message: string | undefined | null): string {
   if (!message) return "Something went wrong. Please try again.";
   if (/row-level security|permission denied/.test(message)) return "You do not have permission to do this.";
   if (/violates check constraint/.test(message)) return "Some details are not valid. Please check and try again.";
+  if (/statement timeout|canceling statement/.test(message)) return "This took too long to load just now. Please try again in a moment.";
   return message.length < 200 ? message : "Something went wrong. Please try again.";
 }

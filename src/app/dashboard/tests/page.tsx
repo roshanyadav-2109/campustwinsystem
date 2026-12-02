@@ -29,7 +29,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
   if (session.role === "student") {
     const take = Number(one(sp.take)) || 0, review = Number(one(sp.review)) || 0;
     if (review) return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Your answers" /><Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] hover:underline">Back to tests</Link><Review attemptId={review} canMark={false} /></div>;
-    const [{ data }, { data: rulesData }] = await Promise.all([supabase.rpc("my_tests" as never), supabase.rpc("my_test_rules" as never)]);
+    const [{ data, error: testsError }, { data: rulesData }] = await Promise.all([supabase.rpc("my_tests" as never), supabase.rpc("my_test_rules" as never)]);
     const rules = (rulesData ?? {}) as unknown as Record<string, Rules>;
     const rows = (data ?? []) as unknown as { id: number; title: string; subject: string; opens_at: string; closes_at: string; minutes: number; attempts: number; used: number; open_attempt: number | null; best: number | null; total: number; to_mark: number; can_review: boolean; has_code: boolean; pass_marks: number | null; questions: number; kind: string; location_mode: string }[];
     if (take) { const r = rows.find((x) => x.id === take); return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Test" /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} /></div>; }
@@ -39,7 +39,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     return (
       <div className="space-y-4">
         <PageHeader title="Tests" description={`Tests and quizzes from your ${session.school.higherEd ? "faculty" : "teachers"}. The time starts when you open a test; answers are saved as you choose them.`} />
-        <Card><CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No tests yet.</p> : (
+        <Card><CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">{testsError ? "Your tests could not be loaded just now. Refresh the page to try again." : "No tests yet."}</p> : (
           <table className="w-full text-[13px]"><tbody>{rows.map((t) => {
             const open = now >= new Date(t.opens_at).getTime() && now <= new Date(t.closes_at).getTime();
             const canStart = open && (t.open_attempt || t.used < t.attempts);

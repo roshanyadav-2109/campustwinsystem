@@ -44,7 +44,7 @@ export default async function LinkedPostings({ searchParams }: { searchParams: P
   return (
     <div className="space-y-4">
       <PageHeader title="Linked postings" sub="What CampusTwin fees, HR payroll and Operations post into these books. Every posting follows these books' own rules: locked periods are refused, approval limits hold a voucher for an approver, and the audit trail records it.">
-        <Link href="/settings/linked" className={btnGhost}>Switch links on or off</Link>
+        {(ctx.isOwner || ctx.isHead) && <Link href="/settings/linked" className={btnGhost}>Switch links on or off</Link>}
       </PageHeader>
       <nav className="flex gap-1 overflow-x-auto border-b border-cx-line" aria-label="Views">
         {VIEWS.map((x) => (
