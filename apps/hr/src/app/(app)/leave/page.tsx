@@ -6,6 +6,7 @@ import { fmtN } from "@/lib/time";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { applyLeave, cancelLeave } from "../actions";
+import { shortenLeave } from "../conditions-actions";
 import { requestCompOff, cancelCompOff } from "../time-actions";
 
 export const metadata = { title: "My leave" };
@@ -153,6 +154,14 @@ export default async function MyLeave() {
                       <ActionForm action={cancelLeave}>
                         <input type="hidden" name="id" value={r.id} />
                         <Submit className={btnGhost} pending="Cancelling">Cancel</Submit>
+                      </ActionForm>
+                    )}
+                    {r.status === "approved" && r.from_date <= today && r.to_date > today && (
+                      <ActionForm action={shortenLeave} className="mt-1 flex flex-wrap items-center justify-end gap-2">
+                        <input type="hidden" name="id" value={r.id} />
+                        <input type="hidden" name="last_day" value={new Date(Date.parse(today + "T00:00:00Z") - 86400000).toISOString().slice(0, 10)} />
+                        <input name="reason" required maxLength={200} placeholder="Back early because…" aria-label="Reason" className={`${inputCls} w-[180px]`} />
+                        <Submit className={btnQuiet} pending="Saving">I am back today</Submit>
                       </ActionForm>
                     )}
                   </td>

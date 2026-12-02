@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
+import { setGratuityForfeit } from "../../conditions-actions";
 import { fmtDate, todayIST } from "@/lib/format";
 import { inr } from "@/lib/payroll";
 import { EXIT_QUESTIONS, EXIT_REASONS, FF_STATUS, SEP_STATUS, sepKindLabel, type SepRow } from "@/lib/flow";
@@ -42,6 +43,11 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
   const due = !!s.last_working_day && s.last_working_day <= today;
   const live = s.status === "accepted" || s.status === "completed";
   const reason = (v: string | null) => EXIT_REASONS.find(([k]) => k === v)?.[1] ?? "";
+  // 0662: gratuity forfeiture order on a termination (HR Head)
+  const head = ctx.roles.includes("hr_head") && !s.own;
+  const { data: gf } = head && s.kind === "termination" && live
+    ? await db.from("separation").select("gratuity_forfeit, gratuity_forfeit_ref").eq("id", s.id).maybeSingle() as { data: { gratuity_forfeit: boolean; gratuity_forfeit_ref: string | null } | null }
+    : { data: null };
   const { data: people } = hr && live ? await db.from("employee").select("id, full_name, code").eq("org_id", ctx.org.id).neq("status", "left").order("full_name").limit(1500) : { data: [] };
 
   return (
@@ -133,6 +139,17 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
             {!due && <p className="text-[12.5px] text-cx-muted">Available from the last working day. It also happens by itself the day after.</p>}
             <ActionForm action={withdrawSeparation}><input type="hidden" name="id" value={s.id} /><Submit className={btnDanger} pending="Working">Withdraw this separation</Submit></ActionForm>
           </div>
+        </Section>
+      )}
+
+      {gf && (
+        <Section title="Gratuity" desc="A termination for misconduct can forfeit gratuity (section 4(6)) by a written order. Decide before the final settlement is approved.">
+          <ActionForm action={setGratuityForfeit} className="grid gap-3 sm:grid-cols-[200px_minmax(0,1fr)_auto] sm:items-end">
+            <input type="hidden" name="id" value={s.id} />
+            <div><label className={labelCls}>Gratuity</label><select name="forfeit" defaultValue={gf.gratuity_forfeit ? "yes" : "no"} className={inputCls}><option value="no">Paid as due</option><option value="yes">Forfeited by order</option></select></div>
+            <div><label className={labelCls}>Order reference</label><input name="order_ref" defaultValue={gf.gratuity_forfeit_ref ?? ""} maxLength={100} className={inputCls} /></div>
+            <Submit className={btnGhost} pending="Saving">Save</Submit>
+          </ActionForm>
         </Section>
       )}
 

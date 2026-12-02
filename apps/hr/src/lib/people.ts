@@ -46,10 +46,10 @@ export const SERVICE_KINDS = [
   ["warning", "Warning"],
   ["punishment", "Punishment"],
   ["award", "Award or recognition"],
-  ["left", "Left the organisation"],
   ["note", "Note"],
 ] as const;
-export const SERVICE_LABEL: Record<string, string> = { joined: "Joined", ...Object.fromEntries(SERVICE_KINDS) };
+// "left" is no longer added by hand (0662: leaving goes through Separations) but old entries keep their label
+export const SERVICE_LABEL: Record<string, string> = { joined: "Joined", left: "Left the organisation", ...Object.fromEntries(SERVICE_KINDS) };
 
 export const DOC_KINDS = [
   ["resume", "Resume"], ["offer_letter", "Offer letter"], ["appointment_letter", "Appointment letter"],

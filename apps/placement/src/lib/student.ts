@@ -1,10 +1,10 @@
 // Labels and shapes for student records (package B). No server code here: safe to import from client components.
 
 export const STATUS_LABEL: Record<string, string> = {
-  active: "Active", placed: "Placed", opted_out: "Opted out", debarred: "Debarred", graduated: "Graduated",
+  active: "Active", placed: "Placed", opted_out: "Opted out", debarred: "Debarred", graduated: "Graduated", left: "Left the institution",
 };
 export const STATUS_TONE: Record<string, "ok" | "warn" | "bad" | "off"> = {
-  active: "ok", placed: "ok", opted_out: "off", debarred: "bad", graduated: "off",
+  active: "ok", placed: "ok", opted_out: "off", debarred: "bad", graduated: "off", left: "off",
 };
 export const VERIFIED_LABEL: Record<string, string> = {
   institution_record: "Institution record", office: "Placement office", faculty: "Faculty coordinator",

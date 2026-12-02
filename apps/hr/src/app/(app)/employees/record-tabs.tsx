@@ -14,6 +14,8 @@ import {
   addServiceEvent, removeDocument, verifyDocument, issueLetter, seedTemplates,
 } from "../people-actions";
 import type { TabProps } from "./record-types";
+import { loose } from "@/lib/loose";
+import { setServiceContinuity, setSuspensionBackPay } from "../conditions-actions";
 
 const Field = ({ id, label: l, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) => (
   <div>
@@ -249,7 +251,13 @@ export async function QualificationsTab({ e, canEdit, orgId }: TabProps) {
 
 // ------------------------------------------------------------ service book
 export async function ServiceTab({ e, canEdit, orgId }: TabProps) {
-  const { db } = await getCtx();
+  const { db, roles } = await getCtx();
+  const head = roles.includes("hr_head");
+  // 0662/0663: earlier service of a rehired person, and suspensions (pay follows them)
+  const [{ data: svc }, { data: susp }] = await Promise.all([
+    loose(db).from("employee").select("previous_employee_id, service_from").eq("id", e.id).maybeSingle(),
+    loose(db).from("suspension").select("id, from_date, to_date, order_ref, back_pay, back_pay_ref").eq("employee_id", e.id).order("from_date", { ascending: false }),
+  ]) as [{ data: { previous_employee_id: number | null; service_from: string | null } | null }, { data: { id: number; from_date: string; to_date: string | null; order_ref: string | null; back_pay: boolean; back_pay_ref: string | null }[] | null }];
   const [events, desigs, depts, locs] = await Promise.all([
     db.from("service_event").select("*").eq("org_id", orgId).eq("employee_id", e.id).order("effective_on", { ascending: false }).order("id", { ascending: false }),
     canEdit ? db.from("designation").select("id, name").eq("org_id", orgId).order("name") : Promise.resolve({ data: [] }),
@@ -272,6 +280,38 @@ export async function ServiceTab({ e, canEdit, orgId }: TabProps) {
           </Table>
         ) : <Empty>Nothing in the service book yet.</Empty>}
       </Section>
+
+      {svc?.previous_employee_id && (
+        <Section title="Earlier service here" desc={svc.service_from ? `Service is continuous: gratuity counts from ${fmtDate(svc.service_from)}.` : "Rehired. Service counts from the latest joining date unless the HR Head makes it continuous (break condoned)."}>
+          <p className="mb-3 text-[13px]"><Link href={`/employees/${svc.previous_employee_id}`} className={linkCls}>Earlier record</Link></p>
+          {head && canEdit && (
+            <ActionForm action={setServiceContinuity} className="grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-end">
+              <input type="hidden" name="employee_id" value={e.id} />
+              <div><label className={labelCls}>Service</label><select name="continuous" defaultValue={svc.service_from ? "yes" : "no"} className={inputCls}><option value="yes">Continuous</option><option value="no">Counted afresh</option></select></div>
+              <div><label className={labelCls}>Order or reason</label><input name="reason" required maxLength={300} className={inputCls} /></div>
+              <Submit className={btnGhost} pending="Saving">Save</Submit>
+            </ActionForm>
+          )}
+        </Section>
+      )}
+
+      {!!susp?.length && (
+        <Section title="Suspensions" desc="Payroll pays subsistence allowance (50%, then 75% after 90 days) while suspended. Full back pay on reinstatement refunds what was deducted.">
+          {susp.map((x) => (
+            <div key={x.id} className="mb-3 text-[13px]">
+              <div className="text-cx-text">{fmtDate(x.from_date)} to {x.to_date ? fmtDate(x.to_date) : "now"}{x.order_ref ? ` · order ${x.order_ref}` : ""}{x.back_pay ? ` · full back pay (${x.back_pay_ref ?? ""})` : ""}</div>
+              {head && canEdit && x.to_date && (
+                <ActionForm action={setSuspensionBackPay} className="mt-2 grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-end">
+                  <input type="hidden" name="id" value={x.id} />
+                  <div><label className={labelCls}>Back pay</label><select name="full" defaultValue={x.back_pay ? "yes" : "no"} className={inputCls}><option value="yes">Full back pay</option><option value="no">No back pay</option></select></div>
+                  <div><label className={labelCls}>Reinstatement order</label><input name="order_ref" defaultValue={x.back_pay_ref ?? ""} maxLength={100} className={inputCls} /></div>
+                  <Submit className={btnGhost} pending="Saving">Save</Submit>
+                </ActionForm>
+              )}
+            </div>
+          ))}
+        </Section>
+      )}
 
       {canEdit && (
         <Section title="Add an entry" desc="A promotion changes the designation, a transfer the department or location, a confirmation the confirmation date, all together with the entry.">
