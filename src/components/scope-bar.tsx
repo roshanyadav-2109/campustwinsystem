@@ -5,6 +5,8 @@ import { useT } from "@/i18n/provider";
 import type { YearOpt, SectionOpt } from "@/lib/data/scope";
 import { useNavigate } from "@/components/nav-progress";
 
+const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+
 // Compact filter bar for attendance/marks: year + section (+ optional date/extra).
 export function ScopeBar({
   years, sections, yearId, sectionId, date, extra,
@@ -49,7 +51,14 @@ export function ScopeBar({
       {date !== undefined && (
         <div className="min-w-[150px] flex-1">
           <label className="t-label mb-1 block">{t("attendance.date")}</label>
-          <Input type="date" value={date} onChange={(e) => update({ date: e.target.value })} />
+          <div className="flex gap-2">
+            <Input type="date" value={date} onChange={(e) => update({ date: e.target.value })} />
+            {/* back to today in one tap (India time) */}
+            {date && date !== todayIST() && (
+              <button type="button" onClick={() => update({ date: todayIST() })}
+                className="h-10 shrink-0 rounded-sm border border-hair px-3 text-[13px] font-medium text-[#0F6CBD] hover:bg-panel">Today</button>
+            )}
+          </div>
         </div>
       )}
       {extra}
