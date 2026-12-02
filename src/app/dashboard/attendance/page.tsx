@@ -21,6 +21,7 @@ import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { acad, attach } from "@/lib/acad-db";
 import { MyCorrections, CorrectionsInbox, type Absence, type Correction } from "@/components/courses/attendance-parts";
+import { higherWords } from "@/i18n/translate";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const num = numParam;
@@ -47,7 +48,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       children = await getMyChildren();
       studentId = num(sp.child) ?? children[0]?.id ?? null;
     }
-    if (!studentId || !year) return <EmptyState title={t("common.noData")} hint="If a child is missing or nothing shows, ask the class teacher or the school office. See Who to contact." />;
+    if (!studentId || !year) return <EmptyState title={t("common.noData")} hint={higherWords("If a child is missing or nothing shows, ask the class teacher or the school office. See Who to contact.", session.school.edition)} />;
     const since = daysAgoIST(15);
     const supabase = await createClient();
     const [att, { data: absData }, { data: corrData }] = await Promise.all([
@@ -108,7 +109,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   // section for per-student detail.
   if (session.seesAll) {
     const year = await getCurrentYear();
-    if (!year) return (<div><PageHeader title={t("attendance.title")} /><EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
+    if (!year) return (<div><PageHeader title={t("attendance.title")} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
 
     const period: "day" | "month" = str(sp.period) === "month" ? "month" : "day";
     const date = str(sp.date) ?? (await getLatestAttendanceDateAll(year.id)) ?? new Date().toISOString().slice(0, 10);

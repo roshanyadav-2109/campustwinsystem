@@ -30,7 +30,7 @@ export function SchoolEmblem({
   return (
     <div
       aria-label={`${label} emblem placeholder`}
-      title="School emblem slot"
+      title="Emblem slot"
       style={{ width: size, height: size }}
       className={cn(
         "flex items-center justify-center rounded-md border border-gold-500/50 bg-gold-100 text-gold-700",

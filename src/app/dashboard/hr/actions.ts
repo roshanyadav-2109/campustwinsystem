@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { untyped } from "@/lib/data/schedule";
+import { higherWords } from "@/i18n/translate";
 import {
   isIsoDate, spanDays, workingDaysBetween,
   type LeaveType, type StaffLeave,
@@ -33,7 +34,7 @@ export async function applyStaffLeave(input: { typeId: number; fromDate: string;
   const session = await getSession();
   if (!session?.staffId) return fail("Only staff can apply for leave.");
   const year = await getCurrentYear();
-  if (!year) return fail("No school year is open yet.");
+  if (!year) return fail(higherWords("No school year is open yet.", session.school.edition));
 
   const typeId = posInt(input?.typeId);
   if (!typeId) return fail("Choose a leave type.");
@@ -58,7 +59,7 @@ export async function applyStaffLeave(input: { typeId: number; fromDate: string;
     }
   }
   const working = workingDaysBetween(from, to, holidays);
-  if (working === 0) return fail("Those dates are Sundays or school holidays, so no leave is needed.");
+  if (working === 0) return fail("Those dates are Sundays or holidays, so no leave is needed.");
   const days = halfDay ? 0.5 : working;
 
   const { data: typeRow } = await db.from("staff_leave_type").select("id, code, name, days_per_year, is_paid, active").eq("id", typeId).maybeSingle();
@@ -166,7 +167,7 @@ export type LeaveTypeInput = { id: number | null; code: string; name: string; da
 
 export async function saveLeaveType(input: LeaveTypeInput): Promise<Result> {
   const session = await getSession();
-  if (session?.staffRole !== "office") return fail("Only the school office can change leave types.");
+  if (session?.staffRole !== "office") return fail(higherWords("Only the school office can change leave types.", session?.school.edition));
   const name = text(input?.name, 60);
   const code = text(input?.code, 8).toUpperCase().replace(/[^A-Z0-9]/g, "");
   const days = Number(input?.daysPerYear);
@@ -188,7 +189,7 @@ export async function saveLeaveType(input: LeaveTypeInput): Promise<Result> {
 // Switched-off types stay on past requests but can no longer be applied for.
 export async function setLeaveTypeActive(id: number, active: boolean): Promise<Result> {
   const session = await getSession();
-  if (session?.staffRole !== "office") return fail("Only the school office can change leave types.");
+  if (session?.staffRole !== "office") return fail(higherWords("Only the school office can change leave types.", session?.school.edition));
   const typeId = posInt(id);
   if (!typeId) return fail("That leave type was not found.");
   const db = await untyped();

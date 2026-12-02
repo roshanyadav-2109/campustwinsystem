@@ -62,7 +62,7 @@ export function LeaveTypesEditor({ types, canEdit }: { types: LeaveTypeRow[]; ca
               </li>
             ))}
           </ul>
-          {!canEdit && <p className="mt-3 text-[13px] text-ink-500">Only the school office can change leave types.</p>}
+          {!canEdit && <p className="mt-3 text-[13px] text-ink-500">Only the office can change leave types.</p>}
         </CardBody>
       </Card>
       {canEdit && (

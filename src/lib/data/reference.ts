@@ -58,7 +58,7 @@ const fetchReference = unstable_cache(
       db.from("class_subject").select("class_id, subject_id").eq("school_id", schoolId),
     ]);
     const err = years.error ?? subjects.error ?? sections.error ?? classSubjects.error;
-    if (err) throw new Error(`Could not load school lists: ${err.message}`); // never cache a failed read
+    if (err) throw new Error(`Could not load the lists: ${err.message}`); // never cache a failed read
     const yearList = (years.data ?? []) as RefYear[];
     const cur = yearList.find((y) => y.is_current) ?? null;
     return {

@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
+import { higherWords } from "@/i18n/translate";
 
 // Front desk: visitors, gate passes and the health room. The database decides
 // who may do what (office / principal; parents only for their own child).
@@ -33,7 +34,7 @@ export async function visitorOut(id: number): Promise<R> {
 
 export async function requestGatePass(input: { studentId: number; reason: string; pickupName: string; relation: string; phone: string; leaveAt: string }): Promise<R> {
   const s = await getSession();
-  if (!s || s.role === "student") return { ok: false, error: "A parent or the school office asks for an early pick-up." };
+  if (!s || s.role === "student") return { ok: false, error: higherWords("A parent or the school office asks for an early pick-up.", s?.school.edition) };
   if (!input.reason.trim() || !input.pickupName.trim()) return { ok: false, error: "Give the reason and who will pick the child up." };
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input.leaveAt)) return { ok: false, error: "Choose the date and time." };
   const supabase = await createClient();
@@ -41,7 +42,7 @@ export async function requestGatePass(input: { studentId: number; reason: string
     pickup_relation: t(input.relation, 40) || null, pickup_phone: t(input.phone, 16) || null, leave_at: `${input.leaveAt}:00+05:30` } as never);
   if (error) return { ok: false, error: "Could not send the request." };
   revalidatePath(PATH);
-  return { ok: true, message: "Sent to the school office." };
+  return { ok: true, message: higherWords("Sent to the school office.", s.school.edition) };
 }
 
 export async function decideGatePass(id: number, status: "approved" | "rejected" | "left" | "cancelled", note: string): Promise<R> {

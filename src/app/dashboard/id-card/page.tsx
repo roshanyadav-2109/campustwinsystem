@@ -15,7 +15,7 @@ export default async function IdCardPage() {
   const verifyBase = `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
   return (
     <div className="space-y-6">
-      <PageHeader title="ID card" description="The student ID card, valid on the phone, and the details the school holds." />
+      <PageHeader title="ID card" description="The student ID card, valid on the phone, and the details held on record." />
       {cards.length === 0 && <EmptyState art="nothing-yet" title="Nothing to show yet" />}
       {cards.map(({ student_id, card }) => (
         <section key={student_id} className="grid gap-4 lg:grid-cols-[420px_1fr]">

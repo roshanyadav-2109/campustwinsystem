@@ -9,6 +9,7 @@ import { NotificationPrefs } from "@/components/notifications/prefs";
 import type { Pref } from "@/app/dashboard/notifications/prefs-actions";
 import { getSession } from "@/lib/session";
 import { notificationHref } from "@/lib/ops-link";
+import { higherWords } from "@/i18n/translate";
 
 type Row = { id: number; title: string; body: string; link: string | null; created_at: string; read_at: string | null };
 
@@ -32,7 +33,7 @@ export default async function NotificationsPage() {
       <PageHeader title="Notifications" description="Messages from your institution." />
       <NotificationPrefs prefs={prefs} />
       {rows.length === 0 ? (
-        <EmptyState art="all-done" title="No notifications yet" hint="When the school sends you something, it appears here." />
+        <EmptyState art="all-done" title="No notifications yet" hint={higherWords("When the school sends you something, it appears here.", session?.school.edition)} />
       ) : (
         <>
           {unread.length > 0 && <MarkAllRead ids={unread} />}

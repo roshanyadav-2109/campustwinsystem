@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getStaffScope } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
 import { ReportCardsDesk, FamilyCards, type DeskRow, type AreaOpt } from "@/components/report-cards/desk";
+import { higherWords } from "@/i18n/translate";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -18,7 +19,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
   const denied = await guardTab(BASE_PATH);
   if (denied) return denied;
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
-  if (!session || !year) return <EmptyState art="error" title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />;
+  if (!session || !year) return <EmptyState art="error" title={higherWords("No school year is open yet", session?.school.edition)} hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />;
   const supabase = await createClient();
 
   // ---------- parents and students: published cards ----------
@@ -30,9 +31,9 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
     const cards = ((data ?? []) as unknown as { id: number; student_id: number; term: number; snapshot: Record<string, unknown>; verify_token: string; published_at: string }[]);
     return (
       <div className="space-y-4">
-        <PageHeader title="Report cards" description="Report cards the school has published. Download and keep a copy." />
+        <PageHeader title="Report cards" description={higherWords("Report cards the school has published. Download and keep a copy.", session.school.edition)} />
         {cards.length === 0
-          ? <EmptyState art="no-marks" title="No report cards yet" hint="When the school publishes a report card, it appears here and you get a notification." />
+          ? <EmptyState art="no-marks" title="No report cards yet" hint={higherWords("When the school publishes a report card, it appears here and you get a notification.", session.school.edition)} />
           : <FamilyCards cards={cards.map((c) => ({ id: c.id, studentId: c.student_id, snapshot: c.snapshot, token: c.verify_token, publishedAt: c.published_at.slice(0, 10).split("-").reverse().join("/") }))} />}
       </div>
     );

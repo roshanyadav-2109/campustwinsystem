@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { saveMyDetails, type MyDetails } from "@/app/dashboard/details/actions";
+import { useInst } from "@/i18n/provider";
+import { higherWords } from "@/i18n/translate";
 
-const LOCKED = "Only the school office can change this.";
+const LOCKED = "Only the office can change this.";
 
 function fmtDob(iso: string | null) {
   if (!iso) return "Not given";
@@ -28,6 +30,7 @@ function Locked({ label, value }: { label: string; value: string }) {
 }
 
 export function MyDetailsForm({ details }: { details: MyDetails }) {
+  const inst = useInst();
   const [phone, setPhone] = useState(details.phone ?? "");
   const [apaar, setApaar] = useState(details.apaarId ?? "");
   const [parents, setParents] = useState(details.parents.map((p) => ({ id: p.id, phone: p.phone ?? "", email: p.email ?? "" })));
@@ -51,7 +54,7 @@ export function MyDetailsForm({ details }: { details: MyDetails }) {
       <Card>
         <CardHeader title="About me" />
         <CardBody>
-          <p className="mb-4 text-[13px] text-ink-700">Grey boxes can only be changed by the school office. You can change your phone number, your APAAR ID and your parents&apos; phone and email.</p>
+          <p className="mb-4 text-[13px] text-ink-700">Grey boxes can only be changed by the office. You can change your phone number, your APAAR ID and your parents&apos; phone and email.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Locked label="Name" value={details.name} />
             <Locked label="Admission no" value={details.admissionNo} />
@@ -60,7 +63,7 @@ export function MyDetailsForm({ details }: { details: MyDetails }) {
             <Locked label="Class and section" value={details.classSection ?? "—"} />
             <Locked label="Roll no" value={details.rollNo != null ? String(details.rollNo) : "—"} />
             <Locked label="Class teacher" value={details.classTeacher ?? "—"} />
-            <Locked label="School year" value={details.schoolYear ?? "—"} />
+            <Locked label={higherWords("School year", inst)} value={details.schoolYear ?? "—"} />
             <Field label={details.higherEd ? "APAAR / ABC ID" : "APAAR ID"} htmlFor="me-apaar" hint={details.higherEd ? "12 digits, from DigiLocker or your ABC account (the ABC ID is the same number)." : "12 digits, from DigiLocker or your APAAR card."}>
               <Input id="me-apaar" inputMode="numeric" value={apaar} maxLength={14} placeholder="12 digits" onChange={(e) => setApaar(e.target.value)} />
             </Field>
@@ -76,7 +79,7 @@ export function MyDetailsForm({ details }: { details: MyDetails }) {
         <CardHeader title="My parents" />
         <CardBody>
           {details.parents.length === 0 ? (
-            <p className="text-[13px] text-ink-700">No parent is on record yet. Please ask the school office to add one.</p>
+            <p className="text-[13px] text-ink-700">No parent is on record yet. Please ask the office to add one.</p>
           ) : (
             <div className="space-y-5">
               {details.parents.map((p) => {

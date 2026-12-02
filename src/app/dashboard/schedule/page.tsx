@@ -15,6 +15,7 @@ import { BellScheduleForm } from "@/components/schedule/bell-schedule-form";
 import { toggleCls } from "@/components/schedule/shared";
 import { cn, numParam, strParam } from "@/lib/utils";
 import { guardTab } from "@/lib/access";
+import { higherWords } from "@/i18n/translate";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const TITLE = "Schedule";
@@ -25,7 +26,7 @@ function NotSetUp() {
   return (
     <div>
       <PageHeader title={TITLE} />
-      <EmptyState art="coming-soon" title="The timetable isn't set up yet" hint="The office can set it up once the school's timetable is entered." />
+      <EmptyState art="coming-soon" title="The timetable isn't set up yet" hint="The office can set it up once the timetable is entered." />
     </div>
   );
 }
@@ -37,7 +38,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
   const [session, year, bell] = await Promise.all([getSession(), getCurrentYear(), getPeriods()]);
   if (!session) return null;
   if (bell.missing) return <NotSetUp />;
-  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
+  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
 
   const periods = bell.periods;
   const today = schoolToday();
@@ -72,7 +73,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
           <WeekGrid periods={periods} cells={cells} today={today} printTitle={section.label}
             note={Object.keys(cells).length ? undefined : "The lessons for this class haven't been entered yet."} />
         ) : (
-          <EmptyState art="no-sections" title="No class found for this year" hint="Please contact the school office." />
+          <EmptyState art="no-sections" title="No class found for this year" hint={higherWords("Please contact the school office.", session.school.edition)} />
         )}
       </div>
     );

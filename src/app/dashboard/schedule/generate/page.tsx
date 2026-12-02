@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getStaffScope } from "@/lib/data/scope";
 import { getPeriods, getTeachingStaff, untyped } from "@/lib/data/schedule";
 import { TimetableGenerator, type GenData } from "@/components/schedule/generator";
+import { higherWords } from "@/i18n/translate";
 
 // Timetable generator: what each class needs per week, teachers' unavailable periods, the rules,
 // then a whole-school week made in the browser, previewed and saved in one step.
@@ -14,8 +15,8 @@ export default async function GeneratePage() {
   const denied = await guardTab("/dashboard/schedule");
   if (denied) return denied;
   const [session, year, bell] = await Promise.all([getSession(), getCurrentYear(), getPeriods()]);
-  if (!session?.isAdminScope) return <EmptyState art="no-access" title="The timetable is made by the school office" />;
-  if (!year) return <EmptyState art="nothing-yet" title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />;
+  if (!session?.isAdminScope) return <EmptyState art="no-access" title={higherWords("The timetable is made by the school office", session?.school.edition)} />;
+  if (!year) return <EmptyState art="nothing-yet" title={higherWords("No school year is open yet", session.school.edition)} hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." />;
   if (bell.missing || !bell.periods.length) return (
     <div><PageHeader title="Generate timetable" /><EmptyState art="nothing-yet" title="Set the bell times first" hint="Schedule, Bell times: the periods of the day and the breaks." /></div>
   );

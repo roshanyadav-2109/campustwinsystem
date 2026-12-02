@@ -232,7 +232,7 @@ export function FamilyExams({ sessions, papers, children, school, verifyBase }: 
                 if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
                 const row = r.rows[0];
                 if (!row) { setMsg({ ok: false, text: "No admit card is available yet." }); return; }
-                if (row.withheld) { setMsg({ ok: false, text: `The admit card is held back: ${row.reason}. Please contact the school office.` }); return; }
+                if (row.withheld) { setMsg({ ok: false, text: `The admit card is held back: ${row.reason}. Please contact the office.` }); return; }
                 const pic = (await studentPhotos([k.id]))[k.id] ?? null;
                 await downloadPdf(admitCardPdf({ exam: s.name, school, student: row.student_name, admissionNo: row.admission_no, roll: row.roll_no, classLabel: row.class_label, instructions: s.instructions, photo: pic,
                   papers: mine.filter((p) => !row.subject_ids || row.subject_ids.includes(p.subject_id)).map((p) => ({ date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: p.note })), verifyUrl: verifyBase + row.verify_token }));

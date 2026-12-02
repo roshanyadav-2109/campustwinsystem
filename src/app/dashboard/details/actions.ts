@@ -149,7 +149,7 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
         admin.from("guardian").select("id").ilike("email", exact).neq("id", p.id).limit(1),
         admin.from("student").select("id").ilike("email", exact).limit(1),
       ]);
-      if (st.data?.length || gu.data?.length || su.data?.length) return { ok: false, error: `${em} is already used by someone else at the school.` };
+      if (st.data?.length || gu.data?.length || su.data?.length) return { ok: false, error: `${em} is already used by someone else here.` };
     }
   }
 

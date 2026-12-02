@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
+import { higherWords } from "@/i18n/translate";
 
 // The school calendar: holidays, exams, parent-teacher meetings and activities.
 // The principal and the office keep it; everyone sees what applies to them.
@@ -41,7 +42,7 @@ export async function saveEvent(input: EventInput): Promise<Result> {
   const session = await leaderSession();
   if (!session) return { ok: false, error: "Only the principal or the office can change the calendar." };
   const year = await getCurrentYear();
-  if (!year) return { ok: false, error: "No school year is set up yet." };
+  if (!year) return { ok: false, error: higherWords("No school year is set up yet.", session.school.edition) };
   const title = (input.title ?? "").replace(/\s+/g, " ").trim().slice(0, 160);
   if (!title) return { ok: false, error: "Please type a name, like Diwali holidays." };
   if (!KINDS.includes(input.kind)) return { ok: false, error: "Choose what kind of day this is." };
@@ -94,10 +95,10 @@ export async function addNationalHolidays(): Promise<Result & { added?: number }
   const session = await leaderSession();
   if (!session) return { ok: false, error: "Only the principal or the office can change the calendar." };
   const year = await getCurrentYear();
-  if (!year) return { ok: false, error: "No school year is set up yet." };
+  if (!year) return { ok: false, error: higherWords("No school year is set up yet.", session.school.edition) };
   const supabase = await createClient();
   const { data: yr } = await supabase.from("academic_year").select("start_date, end_date").eq("id", year.id).maybeSingle();
-  if (!yr?.start_date || !yr?.end_date) return { ok: false, error: "The school year has no dates set." };
+  if (!yr?.start_date || !yr?.end_date) return { ok: false, error: higherWords("The school year has no dates set.", session.school.edition) };
   const start = yr.start_date as string, end = yr.end_date as string;
   const y0 = Number(start.slice(0, 4)), y1 = Number(end.slice(0, 4));
   const wanted: { title: string; date: string }[] = [];

@@ -5,6 +5,8 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { addVisitor, visitorOut, requestGatePass, decideGatePass, addHealthVisit, findStudents, studentHealth, savePickup, removePickup } from "@/app/dashboard/front-desk/actions";
+import { useInst } from "@/i18n/provider";
+import { higherWords } from "@/i18n/translate";
 
 export type VisitorRow = { id: number; name: string; phone: string | null; purpose: string | null; meeting: string | null; badge_no: string | null; in_at: string; out_at: string | null };
 export type PassRow = { id: number; student_id: number; reason: string; pickup_name: string; pickup_relation: string | null; pickup_phone: string | null; leave_at: string; status: string;
@@ -118,6 +120,7 @@ function PassForm({ kids }: { kids?: { id: number; name: string }[] }) {
 }
 
 export function GatePassDesk({ passes }: { passes: PassRow[] }) {
+  const inst = useInst();
   const { msg, pending, run } = useAct();
   const [note, setNote] = useState<Record<number, string>>({});
   return (
@@ -132,7 +135,7 @@ export function GatePassDesk({ passes }: { passes: PassRow[] }) {
                 <span className="w-44 font-medium">{p.student?.full_name}</span>
                 <span className="w-36 tabular text-ink-700">{time(p.leave_at)}</span>
                 <span className="min-w-[220px] flex-1 text-ink-700">{p.reason}; with {p.pickup_name}{p.pickup_relation ? ` (${p.pickup_relation})` : ""}{p.pickup_phone ? `, ${p.pickup_phone}` : ""}{p.pickup_check === "not_listed" && <span className="ml-1 font-medium text-down">Not on the pick-up list: check ID and call a parent</span>}</span>
-                <span className={p.status === "requested" ? "text-down" : p.status === "rejected" ? "text-down" : "text-up"}>{STATUS[p.status]}{p.left_at ? ` ${time(p.left_at)}` : ""}</span>
+                <span className={p.status === "requested" ? "text-down" : p.status === "rejected" ? "text-down" : "text-up"}>{higherWords(STATUS[p.status], inst)}{p.left_at ? ` ${time(p.left_at)}` : ""}</span>
                 {p.status === "requested" && <>
                   <Input className="h-8 w-44 text-[12px]" aria-label="Note to the parents" placeholder="Note (optional)" value={note[p.id] ?? ""} onChange={(e) => setNote({ ...note, [p.id]: e.target.value })} />
                   <Button size="sm" disabled={pending} onClick={() => run(() => decideGatePass(p.id, "approved", note[p.id] ?? ""))}>Approve</Button>
@@ -189,6 +192,7 @@ export function HealthDesk({ visits }: { visits: HealthRow[] }) {
 }
 
 export function FamilyFrontDesk({ kids, passes, visits, pickups = null }: { kids: { id: number; name: string }[]; passes: PassRow[]; visits: HealthRow[]; pickups?: PickupRow[] | null }) {
+  const inst = useInst();
   const { msg, pending, run } = useAct();
   return (
     <div className="space-y-4">
@@ -201,7 +205,7 @@ export function FamilyFrontDesk({ kids, passes, visits, pickups = null }: { kids
             <ul>{passes.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
                 <span className="font-medium">{p.student?.full_name}</span><span className="tabular text-ink-700">{time(p.leave_at)}</span><span className="text-ink-700">{p.reason}</span>
-                <span className="flex-1" /><span>{STATUS[p.status]}{p.decision_note ? `: ${p.decision_note}` : ""}</span>
+                <span className="flex-1" /><span>{higherWords(STATUS[p.status], inst)}{p.decision_note ? `: ${p.decision_note}` : ""}</span>
                 {p.status === "requested" && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => decideGatePass(p.id, "cancelled", ""))}>Cancel</Button>}
               </li>))}
             </ul>

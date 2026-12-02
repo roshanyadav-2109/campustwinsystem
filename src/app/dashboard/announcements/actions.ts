@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { tenantPrefixForSchool, announcementKey, presignPut, publicUrl, urlUnderPrefix } from "@/lib/r2";
 import { untyped } from "@/lib/comms-db";
+import { higherWords } from "@/i18n/translate";
 
 // Images go straight from the poster's browser to R2 (so a large photo never
 // passes through our server), landing under this institution's own topological
@@ -48,7 +49,7 @@ export async function createAnnouncement(input: {
 
   let target: { scope: "school" | "section"; section_id: number | null; section_ids: number[] | null };
   if (input.audience === "school") {
-    if (!session.isAdminScope) return { ok: false, error: "Only the principal or office can post to the whole school." };
+    if (!session.isAdminScope) return { ok: false, error: higherWords("Only the principal or office can post to the whole school.", session.school.edition) };
     target = { scope: "school", section_id: null, section_ids: null };
   } else {
     const ids = [...new Set((input.sectionIds ?? []).filter((n) => Number.isInteger(n) && n > 0))];

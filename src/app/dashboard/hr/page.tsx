@@ -14,6 +14,7 @@ import {
 import { ApplyLeaveForm, CancelLeaveButton, LeaveDecision } from "@/components/hr/leave-ui";
 import { LeaveTypesEditor } from "@/components/hr/leave-types";
 import { fmtDate, fmtDays, fmtRange, LEAVE_STATUS_LABEL, roleLabel } from "@/components/hr/format";
+import { higherWords } from "@/i18n/translate";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 type View = "my" | "requests" | "types";
@@ -46,9 +47,9 @@ export default async function HrPage({ searchParams }: { searchParams: SP }) {
 
   const [year, typeRes] = await Promise.all([getCurrentYear(), getLeaveTypes()]);
   if (typeRes.missing) {
-    return (<div><PageHeader title={TITLE} /><EmptyState art="coming-soon" title="Staff leave isn't set up yet" hint="It will appear here once the school office has switched it on." /></div>);
+    return (<div><PageHeader title={TITLE} /><EmptyState art="coming-soon" title="Staff leave isn't set up yet" hint={higherWords("It will appear here once the school office has switched it on.", session.school.edition)} /></div>);
   }
-  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title="No school year is open yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
+  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
   const types = typeRes.types;
 
   const isAdmin = session.isAdminScope;

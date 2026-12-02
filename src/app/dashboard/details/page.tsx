@@ -21,7 +21,7 @@ export default async function DetailsPage() {
             <MyDetailsForm details={details} />
           </div>
         )
-        : <EmptyState art="nothing-yet" title="Your details aren't available" hint="Please ask the school office." />}
+        : <EmptyState art="nothing-yet" title="Your details aren't available" hint="Please ask the office." />}
     </div>
   );
 }

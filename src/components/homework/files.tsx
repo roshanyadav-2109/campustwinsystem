@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { startHomeworkUpload, finishHomeworkUpload, deleteHomeworkFile, disconnectMyDrive, disconnectMyOneDrive } from "@/app/dashboard/homework/file-actions";
 import { OfficePreview } from "@/components/homework/office-preview";
 import { KINDS, KIND_SHORT, acceptFor, fmtSize, kindOf, mimeOf, type Kind } from "@/lib/files/kinds";
+import { useInst } from "@/i18n/provider";
 
 export type ClientFilePolicy = {
   kinds: Record<Kind, { on: boolean; mb: number }>;
@@ -102,6 +103,7 @@ export async function uploadFiles(homeworkId: number, studentId: number | null, 
 
 // A small note on a hand-in file: where it is, and what happened if it is no longer in the student's Drive.
 function PlaceTag({ place, viewer }: { place: ShownPlace; viewer: "own" | "staff" }) {
+  const inst = useInst();
   const d = place.drive === "microsoft" ? "OneDrive" : "Drive";
   if (place.problem) {
     const what = place.problem === "removed"
@@ -109,12 +111,12 @@ function PlaceTag({ place, viewer }: { place: ShownPlace; viewer: "own" | "staff
       : (viewer === "own" ? `Your ${d} is disconnected` : `Student's ${d} disconnected`);
     return (
       <span className={`shrink-0 text-[12px] font-medium ${place.schoolCopy ? "text-ink-500" : "text-down"}`}>
-        {what}{place.schoolCopy ? " · opens the school's copy" : ""}
+        {what}{place.schoolCopy ? ` · opens the ${inst}'s copy` : ""}
       </span>
     );
   }
-  const text = place.personal ? (viewer === "own" ? `in your ${d}` : `in student's ${d}`) : "in school storage";
-  return <span className="shrink-0 rounded-sm bg-[#f3f3f3] px-1.5 py-px text-[11px] text-ink-500">{text}{place.personal && place.schoolCopy ? " · school copy kept" : ""}</span>;
+  const text = place.personal ? (viewer === "own" ? `in your ${d}` : `in student's ${d}`) : `in ${inst} storage`;
+  return <span className="shrink-0 rounded-sm bg-[#f3f3f3] px-1.5 py-px text-[11px] text-ink-500">{text}{place.personal && place.schoolCopy ? ` · ${inst} copy kept` : ""}</span>;
 }
 
 /** The files, each with Preview / Download (and Remove where allowed). `tags` shows where hand-in files are kept. */
@@ -238,6 +240,7 @@ export function FileUploader({ homeworkId, studentId, policy, count, label = "At
 // in with Microsoft is offered only OneDrive, with Google only Google Drive; an email sign-in is offered both.
 function StorageLine({ storage }: { storage: HandInStorage }) {
   const router = useRouter();
+  const inst = useInst();
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
   const connect = (which: "google" | "microsoft") => {
@@ -251,7 +254,7 @@ function StorageLine({ storage }: { storage: HandInStorage }) {
     start(async () => { const r = await (which === "microsoft" ? disconnectMyOneDrive() : disconnectMyDrive()); if (r.ok) router.refresh(); else setErr(r.error); });
   };
   const link = "font-medium text-[#0F6CBD] hover:underline disabled:opacity-50";
-  const where = storage.institution === "google" ? "the institution's Google Drive" : storage.institution === "microsoft" ? "the institution's OneDrive" : "the school's storage";
+  const where = storage.institution === "google" ? "the institution's Google Drive" : storage.institution === "microsoft" ? "the institution's OneDrive" : `the ${inst}'s storage`;
   const offered: ("google" | "microsoft")[] = storage.signin === "microsoft" ? ["microsoft"] : storage.signin === "google" ? ["google"] : ["google", "microsoft"];
   const label = (w: "google" | "microsoft") => (w === "microsoft" ? "OneDrive" : "Google Drive");
   // the Drive in use: the offered one that is connected (Google first when both are)

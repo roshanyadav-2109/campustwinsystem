@@ -94,7 +94,7 @@ export function EventManager({ events, classes }: { events: ManagedEvent[]; clas
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1fr_360px]">
       <Card>
-        <CardHeader title="School calendar" action={<Button size="sm" variant="subtle" onClick={national} disabled={pending}>Add national holidays</Button>} />
+        <CardHeader title={higherWords("School calendar", inst)} action={<Button size="sm" variant="subtle" onClick={national} disabled={pending}>Add national holidays</Button>} />
         <CardBody className="pt-1">
           {upcoming.length === 0 && past.length === 0 ? (
             <p className="py-3 text-[13px] text-ink-500">Nothing on the calendar yet. Add your holidays, exam dates and meetings.</p>
