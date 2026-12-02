@@ -357,6 +357,12 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
   const inflight = useRef(new Set<Promise<unknown>>());
   const latest = useRef(new Map<number, unknown>());
+  // which answers the server has confirmed: only these count as answered. An answer that failed to save is listed and retried.
+  const [saved, setSaved] = useState<Set<number>>(new Set());
+  const [failedIds, setFailedIds] = useState<Set<number>>(new Set());
+  const failedRef = useRef(new Set<number>());
+  const ver = useRef(new Map<number, number>());
+  const tries = useRef(new Map<number, number>());
   const pos = useRef<Where>(null);
   const [needLoc, setNeedLoc] = useState(false);
   const open = (c?: string, ack = false) => start(async () => {
@@ -371,7 +377,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     }
     setNeedLoc(false);
     skew.current = new Date(r.data.now ?? Date.now()).getTime() - Date.now();
-    setAnswers(r.data.answers ?? {}); setLeaves(r.data.leaves ?? 0); setAskCode(false); setErr(null);
+    setAnswers(r.data.answers ?? {}); setSaved(new Set(Object.keys(r.data.answers ?? {}).map(Number))); setLeaves(r.data.leaves ?? 0); setAskCode(false); setErr(null);
     const p = Math.max(0, (r.data.pos ?? 1) - 1); setCur(r.data.one_per_page ? p : 0); setFloor(r.data.no_back ? p : 0);
     try { setReview(new Set(JSON.parse(localStorage.getItem(`ct-review-${r.data.attempt}`) ?? "[]") as number[])); } catch { /* none kept */ }
     setT(r.data); setGate(false); setPinfo(r.data.proctor ?? null);
@@ -386,9 +392,19 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     if (info.submitted && !submitted.current) { submitted.current = true; setDone({ score: null, to_mark: 0, held: true, ended: info.ended ? info.end_reason ?? "" : null, flags: !!info.flags_end }); }
   };
   const attempt = t?.attempt ?? 0;
-  const send = (qid: number, v: unknown) => {
-    const pr: Promise<boolean> = liveSave(attempt, qid, v).then((r) => { if (!r.ok) { if (isTakenOver(r.error)) setLost(r.error); setMsg({ ok: false, text: r.error }); } return r.ok; },
-      () => { setMsg({ ok: false, text: "No connection: the answer was not saved. Try again." }); return false; });
+  const send = (qid: number, v: unknown): Promise<boolean> => {
+    latest.current.set(qid, v);
+    const n = (ver.current.get(qid) ?? 0) + 1; ver.current.set(qid, n);
+    const ok = () => { if (ver.current.get(qid) !== n) return; tries.current.delete(qid); failedRef.current.delete(qid); setFailedIds(new Set(failedRef.current)); setSaved((s) => new Set(s).add(qid)); };
+    const bad = (taken: boolean) => {
+      if (ver.current.get(qid) !== n) return;   // a newer answer for this question is on its way
+      failedRef.current.add(qid); setFailedIds(new Set(failedRef.current));
+      if (taken) return;
+      const k = tries.current.get(qid) ?? 0; tries.current.set(qid, k + 1);
+      setTimeout(() => { if (!submitted.current && ver.current.get(qid) === n && failedRef.current.has(qid)) void send(qid, v); }, Math.min(3000 * 2 ** k, 20000));
+    };
+    const pr: Promise<boolean> = liveSave(attempt, qid, v).then((r) => { if (r.ok) ok(); else { bad(isTakenOver(r.error)); if (isTakenOver(r.error)) setLost(r.error); setMsg({ ok: false, text: r.error }); } return r.ok; },
+      () => { bad(false); setMsg({ ok: false, text: "No connection: the answer was not saved. Try again." }); return false; });
     inflight.current.add(pr); void pr.finally(() => inflight.current.delete(pr)); return pr;
   };
   const flush = async (): Promise<boolean> => {
@@ -450,9 +466,10 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     return () => document.removeEventListener("visibilitychange", onHide);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- flush reads refs and the attempt
   }, [attempt, done]);
-  const put = (qid: number, v: unknown) => { setAnswers((a) => ({ ...a, [qid]: v })); send(qid, v); };
+  const unsave = (qid: number) => setSaved((s) => { if (!s.has(qid)) return s; const n = new Set(s); n.delete(qid); return n; });
+  const put = (qid: number, v: unknown) => { setAnswers((a) => ({ ...a, [qid]: v })); unsave(qid); void send(qid, v); };
   // typed answers: saved shortly after typing stops (and flushed before moving on or submitting)
-  const type = (qid: number, v: unknown) => { setAnswers((a) => ({ ...a, [qid]: v })); latest.current.set(qid, v); const old = timers.current.get(qid); if (old) clearTimeout(old); timers.current.set(qid, setTimeout(() => { timers.current.delete(qid); send(qid, v); }, 800)); };
+  const type = (qid: number, v: unknown) => { setAnswers((a) => ({ ...a, [qid]: v })); unsave(qid); latest.current.set(qid, v); const old = timers.current.get(qid); if (old) clearTimeout(old); timers.current.set(qid, setTimeout(() => { timers.current.delete(qid); send(qid, v); }, 800)); };
   const has = (qid: number) => { const v = answers[qid]; return v != null && v !== "" && !(Array.isArray(v) && (v.length === 0 || v.some((x) => x === null))); };
   const flag = (qid: number) => { const n = new Set(review); if (n.has(qid)) n.delete(qid); else n.add(qid); setReview(n); try { localStorage.setItem(`ct-review-${attempt}`, JSON.stringify([...n])); } catch { /* fine */ } };
   const go = (i: number) => start(async () => {
@@ -504,11 +521,18 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
 
   const qsAll = t.questions;
   const count = t.count ?? qsAll.length;
-  const answered = qsAll.filter((q) => has(q.id)).length;
+  const answered = qsAll.filter((q) => has(q.id) && saved.has(q.id)).length;
+  const saving = qsAll.filter((q) => has(q.id) && !saved.has(q.id) && !failedIds.has(q.id)).length;
+  const failedNos = qsAll.map((q, k) => (failedIds.has(q.id) ? k + 1 : 0)).filter(Boolean);
+  const retryNow = () => { for (const qid of [...failedRef.current]) void send(qid, latest.current.get(qid)); };
   const missing = qsAll.filter((q) => q.required && !has(q.id));
   const shown = t.one_per_page ? [qsAll[cur]] : qsAll;
-  const askSubmit = () => {
+  const askSubmit = async () => {
+    if (failedRef.current.size) { retryNow(); await flush(); }
+    else if (timers.current.size || inflight.current.size) await flush();
+    const notSaved = failedRef.current.size;
     const unanswered = count - answered;
+    if (notSaved) { if (!confirm(`${notSaved} answer${notSaved === 1 ? " is" : "s are"} NOT saved (question${notSaved === 1 ? "" : "s"} ${qsAll.filter((q) => failedRef.current.has(q.id)).map((q) => qsAll.indexOf(q) + 1).join(", ")}). If you submit now ${notSaved === 1 ? "it" : "they"} will be lost. Submit anyway?`)) return; submit(); return; }
     if (missing.length) { setMsg({ ok: false, text: `Answer the required question${missing.length === 1 ? "" : "s"} (marked *) first: ${missing.map((q) => qsAll.indexOf(q) + 1).join(", ")}.` }); return; }
     const text = unanswered ? `${unanswered} question${unanswered === 1 ? " is" : "s are"} not answered. Submit the test? You can't change answers afterwards.` : "Submit the test? You can't change answers afterwards.";
     if (confirm(text)) submit();
@@ -518,11 +542,11 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       <div className="sticky top-0 z-10 space-y-2 rounded-sm border border-hair bg-white px-3 py-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <b>{t.title}</b>
-          <span className="flex items-center gap-3 text-[13px]"><span className="text-ink-500">{answered} of {count} answered</span>
+          <span className="flex items-center gap-3 text-[13px]"><span className="text-ink-500">{answered} of {count} answered (saved){saving ? ` · saving ${saving}…` : ""}</span>
             <span className={`tabular font-semibold ${left < 60 ? "text-down" : "text-ink-900"}`} aria-live="off">Time left {Math.floor(left / 3600) ? `${Math.floor(left / 3600)}:` : ""}{String(Math.floor((left % 3600) / 60)).padStart(Math.floor(left / 3600) ? 2 : 1, "0")}:{String(left % 60).padStart(2, "0")}</span></span>
         </div>
         <div className="flex flex-wrap gap-1" role="navigation" aria-label="Question palette">{Array.from({ length: count }, (_, i) => {
-          const q = qsAll[i]; const on = !!q && has(q.id); const rv = !!q && review.has(q.id);
+          const q = qsAll[i]; const on = !!q && has(q.id) && saved.has(q.id); const rv = !!q && review.has(q.id);
           return (
             <button key={i} type="button" disabled={pending || !q || t.no_back} onClick={() => go(i)} aria-label={`Question ${i + 1}${on ? ", answered" : ""}${rv ? ", marked for review" : ""}`}
               className={`h-7 w-7 rounded-sm border text-[12px] tabular ${t.one_per_page && i === cur ? "ring-2 ring-ink-900" : ""} ${t.no_back && i < floor ? "opacity-50" : ""} ${rv ? "border-[#B86E00] bg-[#FFF4CE] text-[#7A4A00]" : on ? "border-[#0F6CBD] bg-[#0F6CBD] text-white" : "border-hair bg-white text-ink-700"}`}>{i + 1}</button>);
@@ -532,6 +556,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       {where && where.inside === false && <p role="alert" className="rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[13px] text-down">You seem to be outside the exam area{where.zone ? ` (${where.zone})` : ""}{where.dist ? `, about ${where.dist} m away` : ""}. Your teacher can see this.</p>}
       {leaves > 0 && <p role="alert" className="rounded-sm border border-[#B86E00] bg-[#FFF4CE] px-3 py-2 text-[13px] text-[#7A4A00]">You left the test page {leaves} time{leaves === 1 ? "" : "s"}{t.max_leaves ? `; after ${t.max_leaves} the test is submitted` : ""}. Your teacher can see this.</p>}
       {t.instructions && (cur === 0 || !t.one_per_page) && <p className="text-[13px] text-ink-700">{t.instructions}</p>}
+      {failedNos.length > 0 && <p role="alert" className="rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[13px] text-down">Not saved yet: question{failedNos.length === 1 ? "" : "s"} {failedNos.join(", ")}. The connection or server is slow; we keep trying. Do not submit until this goes away. <button type="button" className="underline" onClick={retryNow}>Try again now</button></p>}
       <Note m={msg} />
       {shown.map((x) => { const i = qsAll.indexOf(x); return (
         <div key={x.id} id={`q-${x.id}`} className="space-y-2">
@@ -544,7 +569,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
             {x.hint && <p className="text-[12px] text-ink-500">{x.hint}</p>}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {x.image_url && <img src={x.image_url} alt={`Picture for question ${i + 1}`} className="max-h-72 rounded-sm border border-hair" draggable={false} />}
-            <Answer q={x} i={i} value={answers[x.id]} put={put} type={type} attempt={attempt} set={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} />
+            <Answer q={x} i={i} value={answers[x.id]} put={put} type={type} attempt={attempt} set={(id, v) => { setAnswers((a) => ({ ...a, [id]: v })); setSaved((s) => new Set(s).add(id)); }} />
             {has(x.id) && !["short", "long", "file", "text", "number"].includes(x.kind) && <button type="button" className="text-[12px] text-ink-500 hover:underline" onClick={() => put(x.id, null)}>Clear my answer</button>}
           </CardBody></Card>
         </div>); })}
