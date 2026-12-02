@@ -11,6 +11,8 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { ReplyBox } from "@/components/reply-box";
 import { replyRequest, saveFields, assignRequest, claimRequest, runMacro, mergeRequest, linkRequest, watchRequest, presignAgent, quickStatus } from "../actions";
 import { isView } from "@/lib/views";
+import { RefPicker } from "@/components/queue-tools";
+import { saveCanned } from "../../settings/config-actions";
 
 export const metadata = { title: "Request" };
 type Att = { id: number; message_id: number | null; name: string; size: number };
@@ -112,7 +114,8 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
           {t.merged_into ? <p className="text-[13.5px] text-cx-muted">This request was merged into another one; continue there.</p> : ctx.canWork ? (
             <Section title="Reply">
               <ReplyBox action={replyRequest} ticketId={id} firstName={first} canned={cannedList} agents={lk.agents.list.filter((a) => a.id !== ctx.userId).map((a) => ({ id: a.id, name: a.name }))}
-                presign={presignAgent} confidential={!!t.confidential} storage={storageReady()} />
+                presign={presignAgent} confidential={!!t.confidential} storage={storageReady()}
+                saveCanned={saveCanned} places={{ "{requester}": t.requester_name, "{number}": t.ref, "{agent}": agentName, "{org}": ctx.org.name }} />
             </Section>
           ) : <p className="text-[13.5px] text-cx-muted">You can read this request but not reply.</p>}
         </div>
@@ -182,10 +185,10 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
           {ctx.canWork && !t.merged_into && (
             <Section title="Related">
               {((linkRows ?? []) as { id: number; ref: string; subject: string }[]).map((l) => <p key={l.id} className="text-[13px]"><Link href={`/tickets/${l.id}`} className="text-cx-link hover:underline">{l.ref}</Link> <span className="text-cx-muted">{l.subject}</span></p>)}
-              <ActionForm action={linkRequest} reset className="mt-2 flex gap-2"><input type="hidden" name="id" value={id} /><input name="other" placeholder="Reference to link" className={inputCls} /><Submit className={btnGhost}>Link</Submit></ActionForm>
+              <ActionForm action={linkRequest} reset className="mt-2 flex gap-2"><input type="hidden" name="id" value={id} /><RefPicker name="other" not={id} placeholder="Request to link: reference, subject or name" className={inputCls} /><Submit className={btnGhost}>Link</Submit></ActionForm>
               {!t.confidential && <ActionForm action={mergeRequest} className="mt-3 space-y-2">
                 <input type="hidden" name="id" value={id} />
-                <input name="into" placeholder="Merge into reference" className={inputCls} /><input name="reason" placeholder="Reason (optional)" maxLength={200} className={inputCls} />
+                <RefPicker name="into" not={id} placeholder="Merge into: reference, subject or name" className={inputCls} /><input name="reason" placeholder="Reason (optional)" maxLength={200} className={inputCls} />
                 <Submit className={btnGhost}>Merge this request</Submit>
               </ActionForm>}
             </Section>

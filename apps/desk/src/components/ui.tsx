@@ -73,18 +73,19 @@ export const kpiStrip =
   "mb-4 grid gap-px overflow-hidden rounded-lg border border-cx-line bg-cx-line [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]";
 
 // Plain table: header row, hairline rows, first and last cells padded to the card edge.
-export function Table({ head, children }: { head: { label: string; right?: boolean }[]; children: React.ReactNode }) {
+// `cards`: on phones the rows become stacked cards (no header row, no sideways scroll); the rows style their own cells.
+export function Table({ head, children, cards }: { head: { label: string; right?: boolean }[]; children: React.ReactNode; cards?: boolean }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-[13.5px]">
-        <thead>
+    <div className={cards ? "sm:overflow-x-auto" : "overflow-x-auto"}>
+      <table className={`w-full text-[13.5px] ${cards ? "max-sm:block" : ""}`}>
+        <thead className={cards ? "max-sm:hidden" : ""}>
           <tr className="border-b border-cx-line text-left">
             {head.map((h) => (
               <th key={h.label} scope="col" className={`whitespace-nowrap px-3 py-2.5 text-[12.5px] font-medium text-cx-muted first:pl-5 last:pr-5 ${h.right ? "text-right" : ""}`}>{h.label}</th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-cx-line">{children}</tbody>
+        <tbody className={`divide-y divide-cx-line ${cards ? "max-sm:block" : ""}`}>{children}</tbody>
       </table>
     </div>
   );

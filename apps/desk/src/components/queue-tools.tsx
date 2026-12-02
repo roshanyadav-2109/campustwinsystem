@@ -107,3 +107,51 @@ export function Remember({ store, fields, unless, when }: { store: string; field
   }, [store, fields, unless, when]);
   return <span ref={ref} hidden />;
 }
+
+// Pick a request by reference, subject or requester instead of typing its reference (merge and link). Suggestions
+// come as you type; picking one fills in its reference. Typing a full reference still works.
+export function RefPicker({ name, placeholder, not, className }: { name: string; placeholder: string; not: number; className: string }) {
+  const [opts, setOpts] = useState<{ id: number; ref: string; subject: string; status: string }[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const list = `refs-${name}`;
+  const look = (v: string) => {
+    clearTimeout(timer.current);
+    if (v.trim().length < 2) { setOpts([]); return; }
+    timer.current = setTimeout(async () => {
+      try {
+        const r = await fetch(`/tickets/lookup?q=${encodeURIComponent(v.trim())}&not=${not}`);
+        if (r.ok) setOpts(await r.json());
+      } catch { /* no suggestions */ }
+    }, 250);
+  };
+  return (
+    <>
+      <input name={name} list={list} placeholder={placeholder} autoComplete="off" aria-label={placeholder} onChange={(e) => look(e.target.value)} className={className} />
+      <datalist id={list}>{opts.map((o) => <option key={o.id} value={o.ref} label={`${o.subject}${o.status === "resolved" || o.status === "closed" ? " (done)" : ""}`} />)}</datalist>
+    </>
+  );
+}
+
+// Keys on a request list: j / k (or the arrow keys once a row is chosen) move between rows, Enter opens the request, x ticks the row,
+// t takes it (when nobody has it). Ignored while typing in a field.
+export function ListKeys() {
+  useEffect(() => {
+    const rows = () => [...document.querySelectorAll<HTMLElement>("[data-row]")];
+    const on = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, select, [contenteditable=true]")) return;
+      const all = rows();
+      if (!all.length) return;
+      const at = all.findIndex((r) => r.contains(document.activeElement));
+      const focus = (i: number) => { const r = all[Math.max(0, Math.min(all.length - 1, i))]; r.querySelector<HTMLElement>("[data-row-link]")?.focus(); r.scrollIntoView({ block: "nearest" }); };
+      if (e.key === "j" || (e.key === "ArrowDown" && at >= 0)) { e.preventDefault(); focus(at < 0 ? 0 : at + 1); }
+      else if (e.key === "k" || (e.key === "ArrowUp" && at >= 0)) { e.preventDefault(); focus(at < 0 ? 0 : at - 1); }
+      else if (at >= 0 && e.key === "x") { e.preventDefault(); const c = all[at].querySelector<HTMLInputElement>("input[type=checkbox]"); if (c) { c.click(); } }
+      else if (at >= 0 && e.key === "t") { e.preventDefault(); all[at].querySelector<HTMLButtonElement>("[data-take] button")?.click(); }
+    };
+    document.addEventListener("keydown", on);
+    return () => document.removeEventListener("keydown", on);
+  }, []);
+  return <p className="hidden text-[12px] text-cx-faint lg:block">Keys: j / k or arrows to move, Enter to open, x to tick, t to take.</p>;
+}

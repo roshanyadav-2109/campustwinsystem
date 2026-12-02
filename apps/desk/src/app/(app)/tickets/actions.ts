@@ -123,7 +123,7 @@ export async function mergeRequest(_: ActionResult, f: FormData): Promise<Action
   const { ctx, db } = await worker();
   const from = num(str(f, "id"));
   const ref = normalizeRef(str(f, "into"));
-  if (!from || !ref) return { error: "Type the reference of the request to merge into (for example MIT-26-0000018)." };
+  if (!from || !ref) return { error: "Pick the request to merge into: type part of its reference, subject or requester name and choose it from the list." };
   const { data: t } = await db.from("ticket").select("id").eq("org_id", ctx.org.id).eq("ref", ref).maybeSingle();
   if (!t) return { error: "No request with that reference." };
   const { error } = await db.rpc("merge_ticket", { p_from: from, p_into: t.id, p_reason: str(f, "reason") || null });
@@ -134,7 +134,7 @@ export async function linkRequest(_: ActionResult, f: FormData): Promise<ActionR
   const { ctx, db } = await worker();
   const a = num(str(f, "id"));
   const ref = normalizeRef(str(f, "other"));
-  if (!a || !ref) return { error: "Type the reference of the related request." };
+  if (!a || !ref) return { error: "Pick the related request: type part of its reference, subject or requester name and choose it from the list." };
   const { data: t } = await db.from("ticket").select("id").eq("org_id", ctx.org.id).eq("ref", ref).maybeSingle();
   if (!t) return { error: "No request with that reference." };
   const { error } = await db.rpc("link_ticket", { p_a: a, p_b: t.id, p_kind: "related" });

@@ -9,7 +9,7 @@ import { TicketTable, ROW_COLS, type Row } from "@/components/ticket-table";
 import { STATUS_LABEL } from "@/lib/format";
 import { cookies } from "next/headers";
 import { isView, applyView, orderView } from "@/lib/views";
-import { BulkBar, AutoApply, RememberView } from "@/components/queue-tools";
+import { BulkBar, AutoApply, RememberView, ListKeys } from "@/components/queue-tools";
 import { bulkRequests } from "./actions";
 
 export const metadata = { title: "Requests" };
@@ -88,6 +88,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
           <Section flush>
             <TicketTable rows={rows} agents={lk.agents.names} types={lk.typeNames} teams={lk.teamNames} empty={text ? "No request matches. Try the reference number, or part of the name, email or phone." : "Nothing here."} select={ctx.canWork} take={ctx.canWork} from={view} />
           </Section>
+          {rows.length > 0 && <ListKeys />}
           <div className="flex items-center justify-between text-[13px] text-cx-muted">
             <span>Page {page}</span>
             <span className="flex gap-3">

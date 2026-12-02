@@ -7,6 +7,7 @@ import { PageHeader, Section, Kpi, kpiStrip, btnPrimary, linkCls } from "@/compo
 import { ActionForm, Submit } from "@/components/action-form";
 import { TicketTable, ROW_COLS, type Row } from "@/components/ticket-table";
 import { setupDesk } from "../actions";
+import { ListKeys } from "@/components/queue-tools";
 
 export const metadata = { title: "Home" };
 
@@ -52,6 +53,7 @@ export default async function Home() {
         <Section title="Nobody has these yet" desc="Oldest first" right={<Link href="/tickets?view=unassigned" className={linkCls}>See all</Link>} flush>
           <TicketTable rows={(queue.data ?? []) as Row[]} agents={lk.agents.names} types={lk.typeNames} teams={lk.teamNames} empty="Every open request has someone on it." take={ctx.canWork} from="unassigned" />
         </Section>
+        <ListKeys />
         {set.data && (
           <p className="text-[13px] text-cx-muted">Public help page: <a href={`/help/${set.data.public_code}`} className="font-mono text-cx-link hover:underline">/help/{set.data.public_code}</a></p>
         )}
