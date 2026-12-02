@@ -83,7 +83,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
             <button className={btnGhost}>Search</button>
             <AutoApply />
           </form>
-          <RememberView view={view} />
+          {!text && <RememberView view={view} />}
           {ctx.canWork && rows.length > 0 && <BulkBar action={bulkRequests} total={rows.length} agents={lk.agents.list.map((a) => ({ id: a.id, name: a.name }))} teams={lk.teams.filter((t) => t.active).map((t) => ({ id: t.id, name: t.name }))} />}
           <Section flush>
             <TicketTable rows={rows} agents={lk.agents.names} types={lk.typeNames} teams={lk.teamNames} empty={text ? "No request matches. Try the reference number, or part of the name, email or phone." : "Nothing here."} select={ctx.canWork} take={ctx.canWork} from={view} />
