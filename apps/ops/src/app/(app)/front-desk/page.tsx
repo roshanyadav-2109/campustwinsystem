@@ -16,7 +16,7 @@ const COLS = "id, name, phone, purpose, meeting, badge_no, vehicle, in_at, out_a
 // Visitors in and out at the chosen desk or gate. The health room and medicines stay in CampusTwin (school nurse).
 export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ u?: string }> }) {
   const s = await gateScope(await searchParams, "desk");
-  if (!s.unit) return (<><PageHeader title="Front desk" /><Section><Empty>No front desk or gate is assigned to you yet. The office adds you to one under Units.</Empty></Section></>);
+  if (!s.unit) return (<><PageHeader title="Front desk" /><Section><Empty>No desk yet. Ask the office to add you under Units.</Empty></Section></>);
   const t0 = startOfTodayIso();
   // Visitor phone, ID and vehicle are for the desk's own staff (0423, owner's decision); read-only heads get names and times.
   const [today, still, sum, brief] = await Promise.all([
@@ -34,14 +34,14 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   const uniq = (k: "purpose" | "meeting") => [...new Set(rows.map((v) => (v[k] ?? "").trim()).filter(Boolean))].slice(0, 30);
   return (
     <>
-      <PageHeader title="Front desk" sub={wordsFor(s.ctx.school)("Visitors in and out. Health room visits and medicines stay with the school nurse in CampusTwin.")} />
+      <PageHeader title="Front desk" sub={wordsFor(s.ctx.school)("Health room visits and medicines stay with the school nurse in CampusTwin.")} />
       <UnitSwitch units={s.units} current={s.unit.id} base="/front-desk" label="Desk" />
       <SectionTabs items={DESK_TABS(s.ctx.school.higherEd)} at="/front-desk" qs={s.qs} />
       <div className={kpiStrip}>
-        <Kpi label="Visitors today" value={k.visitors_today ?? 0} sub={`${k.visitors_inside ?? 0} still inside`} />
+        <Kpi label="Visitors today" value={k.visitors_today ?? 0} sub={`${k.visitors_inside ?? 0} inside`} />
         {!s.ctx.school.higherEd && <Kpi label="Passes waiting" value={k.passes_waiting ?? 0} sub={`${k.passes_today ?? 0} for today`} />}
-        <Kpi label="Open desk items" value={k.open_items ?? 0} sub={`${k.keys_out ?? 0} keys out`} />
-        <Kpi label="Gate movements today" value={k.moves_today ?? 0} sub={`${k.flagged_today ?? 0} flagged`} />
+        <Kpi label="Open items" value={k.open_items ?? 0} sub={`${k.keys_out ?? 0} keys out`} />
+        <Kpi label="Gate today" value={k.moves_today ?? 0} sub={`${k.flagged_today ?? 0} flagged`} />
       </div>
       {s.canAct && (
         <div className="mb-4">
@@ -56,14 +56,14 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
             </ActionForm>
             <ActionForm action={visitorOutByBadge} reset className="mt-4 flex flex-wrap items-end gap-2 border-t border-cx-line pt-3">
               <input type="hidden" name="unit" value={s.unit.id} />
-              <div className="min-w-48 flex-1 sm:max-w-xs"><label className={labelCls} htmlFor="v-out">Sign out by badge: scan or type the number and press Enter</label>
+              <div className="min-w-48 flex-1 sm:max-w-xs"><label className={labelCls} htmlFor="v-out">Sign out: scan or type the badge number</label>
                 <input id="v-out" name="badge" maxLength={20} autoComplete="off" className={inputCls} /></div>
               <Submit className={btnGhost}>Sign out</Submit>
             </ActionForm>
           </Section>
         </div>
       )}
-      <Section flush title="Visitors" desc="Today, plus anyone from an earlier day who never signed out. Phone and ID details are cleared after 180 days.">
+      <Section flush title="Visitors" desc="Phone and ID are deleted after 180 days.">
         {!rows.length ? <Empty>No visitors today.</Empty> : (
           <Table head={[{ label: "Visitor" }, { label: "Purpose" }, { label: "Badge" }, { label: "In" }, { label: "Out" }, { label: "" }]}>
             {rows.map((v) => (

@@ -11,7 +11,7 @@ export const metadata = { title: "Stores" };
 // Stores overview: the chosen store's numbers, what needs reordering and the latest movements.
 export default async function StoresHome({ searchParams }: { searchParams: Promise<{ u?: string }> }) {
   const s = await storeScope(await searchParams);
-  if (!s.store) return (<><PageHeader title="Stores" /><Section><Empty>No store is assigned to you yet. The office or the stores head adds you to a store under Units.</Empty></Section></>);
+  if (!s.store) return (<><PageHeader title="Stores" /><Section><Empty>No store yet. Ask the office to add you under Units.</Empty></Section></>);
   const [sum, low, moves] = await Promise.all([
     s.ldb.rpc("ops_inv_summary", { p_store: s.store.id }),
     s.ldb.rpc("ops_inv_reorder", { p_store: s.store.id }),
@@ -21,17 +21,17 @@ export default async function StoresHome({ searchParams }: { searchParams: Promi
   const lows = (low.data ?? []) as any[];
   return (
     <>
-      <PageHeader title="Stores" sub="Stock in each store, issues to departments, purchase requests and stock checks. You see only the stores you work in." />
+      <PageHeader title="Stores" />
       <UnitSwitch units={s.stores} current={s.store.id} base="/inventory" label="Store" />
       <SectionTabs items={INV_TABS} at="/inventory" qs={s.qs} />
       <div className={kpiStrip}>
         <Kpi label="Items" value={k.items ?? 0} />
         <Kpi label="At or below minimum" value={k.low ?? 0} sub={`${k.out_of_stock ?? 0} out of stock`} />
-        <Kpi label="Purchase requests open" value={k.requests_open ?? 0} sub={`${k.requests_waiting ?? 0} waiting for approval`} />
+        <Kpi label="Purchase requests open" value={k.requests_open ?? 0} sub={`${k.requests_waiting ?? 0} to approve`} />
         <Kpi label="Movements today" value={k.moves_today ?? 0} />
       </div>
-      <Section flush title="To reorder" desc="Items at or below their minimum." right={s.canAct ? <Link href={`/inventory/requests${s.qs}`} className={btnGhost}>Purchase requests</Link> : undefined}>
-        {!lows.length ? <Empty>Nothing below its minimum.</Empty> : (
+      <Section flush title="To reorder" right={s.canAct ? <Link href={`/inventory/requests${s.qs}`} className={btnGhost}>Purchase requests</Link> : undefined}>
+        {!lows.length ? <Empty>Nothing to reorder.</Empty> : (
           <Table head={[{ label: "Item" }, { label: "In stock", right: true }, { label: "Minimum", right: true }, { label: "Usual order", right: true }, { label: "" }]}>
             {lows.map((i) => (
               <tr key={i.item_id}>

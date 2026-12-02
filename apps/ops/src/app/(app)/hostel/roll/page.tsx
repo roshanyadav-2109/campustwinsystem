@@ -1,5 +1,5 @@
 import { hostelScope } from "@/lib/hostel/data";
-import { addDays, fmtShort, todayIST } from "@/lib/format";
+import { addDays, todayIST } from "@/lib/format";
 import { PageHeader, Empty, inputBase, btnPrimary, btnGhost, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { TickBar } from "@/components/tick-bar";
@@ -24,7 +24,7 @@ export default async function Roll({ searchParams }: { searchParams: Promise<{ h
   const counts = { present: rows.filter((r) => r.status === "present").length, absent: rows.filter((r) => r.status === "absent").length, pass: rows.filter((r) => r.on_pass).length };
   return (
     <>
-      <PageHeader title="Roll call" sub={`${fmtShort(day)}: ${rows.length} residents${taken ? `, ${counts.present} present, ${counts.absent} absent` : ", not taken yet"}, ${counts.pass} away on a pass. Families of the absent are told.`}>
+      <PageHeader title="Roll call" phone sub={`${rows.length} residents${taken ? `, ${counts.absent} absent` : ", not taken yet"}${counts.pass ? `, ${counts.pass} on a pass` : ""}. Families of the absent are told.`}>
         <form action="/hostel/roll" className="flex items-center gap-2">
           <Hidden name="h" value={s.hostel.hostel_id} /><Hidden name="b" value={s.block} />
           <input type="date" name="day" defaultValue={day} max={today} aria-label="Day" className={`${inputBase} w-40`} />
@@ -60,11 +60,11 @@ export default async function Roll({ searchParams }: { searchParams: Promise<{ h
             </ul>
             {editable && (
               <TickBar name="absent" none="Untick all" total={rows.length - counts.pass} text="{rest} present, {n} absent">
-                <Submit className={btnPrimary} pending="Saving">{taken ? "Save the roll again" : "Save the roll"}</Submit>
+                <Submit className={btnPrimary} pending="Saving">{taken ? "Save again" : "Save"}</Submit>
               </TickBar>
             )}
           </ActionForm>
-        ) : <Empty>No residents{s.block ? " in this block" : ""} on this day.</Empty>}
+        ) : <Empty>No residents{s.block ? " in this block" : ""}.</Empty>}
       </div>
     </>
   );

@@ -9,10 +9,10 @@ export default async function LibraryDesk({ searchParams }: { searchParams: Prom
   const s = await libScope(await searchParams);
   return (
     <>
-      <PageHeader title="Issue and return" sub="Works with a barcode or RFID reader (it types the code and presses Enter) or by hand." />
+      <PageHeader title="Issue and return" />
       <UnitSwitch units={s.branches} current={s.branch?.id ?? null} base="/library/desk" label="Branch" />
       <SectionTabs items={LIB_TABS} at="/library/desk" qs={s.qs} />
-      <Section>{s.branch ? <DeskClient key={s.branch.id} branch={s.branch.id} canAct={s.canAct} /> : <Empty>No library branch is assigned to you yet.</Empty>}</Section>
+      <Section>{s.branch ? <DeskClient key={s.branch.id} branch={s.branch.id} canAct={s.canAct} /> : <Empty>No branch yet. Ask the office to add you under Units.</Empty>}</Section>
     </>
   );
 }

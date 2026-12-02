@@ -105,7 +105,7 @@ export async function moveStop(_: ActionResult, f: FormData): Promise<ActionResu
   if (r1.error || none(r1.data)) return r1.error ? { error: dbError(r1.error, "The stops could not be reordered.") } : NO;
   const r2 = await t.ldb.schema("ops").from("route_stop").update({ seq: me.seq }).eq("id", other.id).select("id");
   const r3 = await t.ldb.schema("ops").from("route_stop").update({ seq: other.seq }).eq("id", me.id).select("id");
-  if (r2.error || r3.error) return { error: "The stops could not be reordered. Please try again." };
+  if (r2.error || r3.error) return { error: "The stops could not be reordered. Try again." };
   return ok("Order changed.");
 }
 

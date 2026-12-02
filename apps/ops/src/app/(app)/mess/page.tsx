@@ -21,7 +21,7 @@ export default async function MessHome({ searchParams }: { searchParams: Promise
   const set = (st ?? {}) as any;
   return (
     <>
-      <PageHeader title="Mess" sub="Menus, meals served, head counts, members and diets, sick meals, stock taken and the monthly bills that go to Fees." />
+      <PageHeader title="Mess" />
       <MessFrame s={s} at="" />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Section flush>
@@ -43,7 +43,7 @@ export default async function MessHome({ searchParams }: { searchParams: Promise
           </div>
         </Section>
         {s.isHead && (
-          <Section title="Settings" desc="Only the mess head (or the office) changes these.">
+          <Section title="Settings" desc="Mess head or office only.">
             <ActionForm action={saveSettings} className="space-y-3">
               <Hidden name="mess" value={s.mess.unit_id} />
               <div><label className={labelCls} htmlFor="billing">Billing</label>
@@ -70,7 +70,7 @@ export default async function MessHome({ searchParams }: { searchParams: Promise
             </ActionForm>
           </Section>
         )}
-        {!s.isHead && !s.mess.has_settings && <Section><Empty>The mess head has not set the rates yet.</Empty></Section>}
+        {!s.isHead && !s.mess.has_settings && <Section><Empty>Rates not set yet.</Empty></Section>}
       </div>
     </>
   );

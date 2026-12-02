@@ -86,7 +86,7 @@ export function SheetImport({ columns, send, template, max, disabled, hint }: {
       const r = await send(rows, fileName);
       if (r.error) setProblem(r.error); else { setResult(r); setRows([]); }
     } catch {
-      setProblem("The file could not be sent. Please try again.");
+      setProblem("The file could not be sent. Try again.");
     } finally { setBusy(false); }
   }
 

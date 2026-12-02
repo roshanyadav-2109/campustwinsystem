@@ -68,7 +68,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
 
       {open && (
         <div className="mb-4">
-          <Section title={open.title} desc={`${open.accession_no} · ${open.copies_total} copies${open.is_active ? "" : " · withdrawn"}`} right={<Link href={base} className={btnGhost}>Close</Link>}>
+          <Section phone title={open.title} desc={`${open.accession_no} · ${open.copies_total} copies${open.is_active ? "" : " · withdrawn"}`} right={<Link href={base} className={btnGhost}>Close</Link>}>
             {s.canAct && (
               <ActionForm action={saveBook} className="space-y-3">
                 <input type="hidden" name="id" value={open.id} />

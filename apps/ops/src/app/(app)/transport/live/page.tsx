@@ -41,11 +41,11 @@ export default async function LivePage({ searchParams }: { searchParams: SP }) {
   return (
     <div>
       <AutoRefresh seconds={20} />
-      <PageHeader title="Live buses" sub="Refreshes every 20 seconds. Positions come from the crew phone or a GPS tracker." />
+      <PageHeader title="Live buses" sub="Updates every 20 seconds." />
       {(mapBuses.length > 0 || mapStops.length > 0) && <div className="mb-4"><LiveMap buses={mapBuses} stops={mapStops} /></div>}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Section title="Buses" flush>
-          {f.runs.filter((r) => r.is_active).length === 0 ? <Empty>No bus runs a route of yours this year.</Empty> : (
+          {f.runs.filter((r) => r.is_active).length === 0 ? <Empty>No buses on your routes.</Empty> : (
             <Table head={[{ label: "Bus" }, { label: "Status" }, { label: "Next stop" }, { label: "In" }]}>
               {f.runs.filter((r) => r.is_active).map((r) => {
                 const l = (lives ?? []).find((x: any) => x.bus_id === r.bus_id) as any;
@@ -67,7 +67,7 @@ export default async function LivePage({ searchParams }: { searchParams: SP }) {
 
         <Section title={sel ? `Bus ${busOf(sel)?.code ?? ""}` : "Stops"} flush
           right={live?.lat ? <a href={osm(live.lat, live.lng)} target="_blank" rel="noreferrer" className={linkCls}>Open on map</a> : undefined}>
-          {!live?.is_running ? <Empty>{sel ? "This bus is not on a trip now." : "Choose a bus."}</Empty> : (
+          {!live?.is_running ? <Empty>{sel ? "Not on a trip now." : "Choose a bus."}</Empty> : (
             <>
               <p className="border-b border-cx-line px-5 py-2.5 text-[13px] text-cx-muted">
                 {live.speed_kmh != null ? `${Math.round(live.speed_kmh)} km/h · ` : ""}last position {fmtTime(live.updated_at)}. Times after the next stop are estimates.

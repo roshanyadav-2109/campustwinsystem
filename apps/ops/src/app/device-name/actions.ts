@@ -14,11 +14,11 @@ export async function nameThisDevice(_: ActionResult, f: FormData): Promise<Acti
   const { data } = await (await createClient()).auth.getClaims();
   const i = claimInfo(data?.claims as Record<string, unknown> | undefined);
   const hash = await thisDeviceHash();
-  if (!i.userId || !i.sessionId || !hash) return { error: "Please sign in again." };
+  if (!i.userId || !i.sessionId || !hash) return { error: "Sign in again." };
   const dev = (await devicesOf(i.userId, hash)).find((d) => d.this);
-  if (!dev) return { error: "This computer could not be found. Please try again." };
+  if (!dev) return { error: "This computer could not be found. Try again." };
   const { data: ok } = await serviceClient("core").rpc("device_rename" as never, { p_user: i.userId, p_device: dev.id, p_name: name } as never);
-  if (ok !== true) return { error: "The name could not be saved. Please try again." };
+  if (ok !== true) return { error: "The name could not be saved. Try again." };
   await markDeviceOk(i.sessionId, hash);
   return { go: safeNext(String(f.get("next") ?? "")) };
 }

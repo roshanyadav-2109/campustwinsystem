@@ -22,10 +22,10 @@ const DAILY: [string, string, string][] = [
 ];
 // "Needs you today" (0761, one read): [count key, page it opens, words]; only counts above 0 are shown
 const TODAY: [string, string, string][] = [
-  ["hostel_passes", "/hostel/passes", "hostel passes waiting for approval"], ["hostel_late", "/hostel/passes?v=late", "residents late back from a pass"],
-  ["gate_passes", "/front-desk/passes", "early pick-up passes waiting"], ["visitors_inside", "/front-desk", "visitors not signed out"],
-  ["maintenance_new", "/maintenance?show=new", "problems not assigned yet"], ["my_work", "/maintenance/work?show=mine", "work orders on you"],
-  ["sick_meals", "/mess/sick", "sick meals asked for"], ["purchase_requests", "/inventory/requests", "purchase requests waiting"],
+  ["hostel_passes", "/hostel/passes", "passes to approve"], ["hostel_late", "/hostel/passes?v=late", "residents late back"],
+  ["gate_passes", "/front-desk/passes", "pick-up passes to approve"], ["visitors_inside", "/front-desk", "visitors not signed out"],
+  ["maintenance_new", "/maintenance?show=new", "problems to assign"], ["my_work", "/maintenance/work?show=mine", "work orders for you"],
+  ["sick_meals", "/mess/sick", "sick meals asked"], ["purchase_requests", "/inventory/requests", "purchase requests to approve"],
 ];
 const UNIT_ROLE: Record<string, string> = { head: "In charge", staff: "Staff", viewer: "View only" };
 
@@ -62,7 +62,7 @@ export default async function Home() {
         </nav>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section title="My areas" desc={ctx.readOnly ? "You can look at these; changes are made by the people in charge." : "Areas you head see every unit; otherwise only your own units."} flush>
+        <Section title="My areas" flush>
           {areas.length ? (
             <ul className="divide-y divide-cx-line">
               {areas.map((a) => {
@@ -79,7 +79,7 @@ export default async function Home() {
                 );
               })}
             </ul>
-          ) : <Empty>No area is assigned to you yet. Ask the office to add you to a hostel, library, gate, store or route group.</Empty>}
+          ) : <Empty>No area yet. Ask the office to add you under Units.</Empty>}
         </Section>
         <Section title="Open" flush>
           {links.length ? (

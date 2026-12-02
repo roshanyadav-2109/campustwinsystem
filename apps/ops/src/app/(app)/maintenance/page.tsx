@@ -48,11 +48,11 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Maintenance" sub="Problems reported by staff and hostel students in CampusTwin, and those logged here. Each has a time to fix by its priority." />
+      <PageHeader title="Maintenance" sub="Problems from staff and hostel students, and those logged here." />
       <MaintenanceTabs />
       <div className={kpiStrip}>
         <Kpi label="Open" value={s.open ?? 0} sub={`${s.new ?? 0} not assigned`} />
-        <Kpi label="Late" value={s.overdue ?? 0} sub="past the time to fix" />
+        <Kpi label="Late" value={s.overdue ?? 0} sub="past fix-by time" />
         <Kpi label="Fixed this week" value={s.done_7d ?? 0} />
         <Kpi label="My work orders" value={s.my_work ?? 0} />
         <Kpi label="Bookings waiting" value={s.pending_bookings ?? 0} />
@@ -79,10 +79,10 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
                 </tr>
               ))}
             </Table>
-          ) : <Empty>{show === "open" ? "Nothing open. Well done." : "Nothing here."} {show !== "all" && <Link className={linkCls} href={link({ show: "all" })}>Show all</Link>}</Empty>}
+          ) : <Empty>{show === "open" ? "Nothing open." : "Nothing here."} {show !== "all" && <Link className={linkCls} href={link({ show: "all" })}>Show all</Link>}</Empty>}
         </Section>
         {canLog && (
-          <div className="order-first lg:order-none"><Section title="Log a problem" desc={asset ? `For ${asset.code} ${asset.name}.` : "For a call or a walk-in. Staff and hostel students can also report from CampusTwin."}>
+          <div className="order-first lg:order-none"><Section title="Log a problem" desc={asset ? `For ${asset.code} ${asset.name}.` : "For a call or walk-in."}>
             <ActionForm action={raiseRequest} className="space-y-3">
               {asset && <input type="hidden" name="asset" value={asset.id} />}
               <div><label htmlFor="title" className={labelCls}>Problem</label><input id="title" name="title" required maxLength={160} className={inputCls} placeholder="Water leaking from the ceiling" /></div>

@@ -1,5 +1,5 @@
 import { hostelScope, fmtWhen, CHECKIN_KIND } from "@/lib/hostel/data";
-import { addDays, fmtShort, todayIST } from "@/lib/format";
+import { addDays, todayIST } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm } from "@/components/action-form";
 import { checkin } from "../actions";
@@ -27,7 +27,7 @@ export default async function Desk({ searchParams }: { searchParams: Promise<{ h
   const residents = (res ?? []) as Resident[];
   return (
     <>
-      <PageHeader title="Desk" sub={`${fmtShort(day)}: ${log.length} entries.`}>
+      <PageHeader title="Desk">
         <form action="/hostel/desk" className="flex items-center gap-2">
           <Hidden name="h" value={s.hostel.hostel_id} /><Hidden name="b" value={s.block} />
           <input type="date" name="day" defaultValue={day} max={today} aria-label="Day" className={`${inputBase} w-40`} /><button className={btnGhost}>Show</button>
@@ -48,23 +48,23 @@ export default async function Desk({ searchParams }: { searchParams: Promise<{ h
                 </tr>
               ))}
             </Table>
-          ) : <Empty>Nothing written down on this day.</Empty>}
+          ) : <Empty>Nothing this day.</Empty>}
         </Section>
         {s.canAct && day === today && (
           <div className="order-first space-y-4 lg:order-none">
-            <Section title="Resident in or out" desc="Choose the direction, then scan the ID card or type the admission number and press Enter.">
+            <Section title="Resident in or out" desc="Scan the ID card, or type the admission number.">
               <DeskScan hostel={s.hostel.hostel_id} />
             </Section>
             <Section title="Visitor">
               <ActionForm action={checkin} className="space-y-3" reset>
                 <Hidden name="hostel" value={s.hostel.hostel_id} />
-                <div><label className={labelCls} htmlFor="visitor">Visitor&apos;s name</label><input id="visitor" name="visitor" maxLength={80} required className={inputCls} /></div>
+                <div><label className={labelCls} htmlFor="visitor">Name</label><input id="visitor" name="visitor" maxLength={80} required className={inputCls} /></div>
                 <div className="grid grid-cols-2 gap-2">
                   <div><label className={labelCls} htmlFor="relation">Relation</label><input id="relation" name="relation" maxLength={40} className={inputCls} placeholder="Father" /></div>
                   <div><label className={labelCls} htmlFor="phone">Phone</label><input id="phone" name="phone" maxLength={16} inputMode="tel" className={inputCls} /></div>
                 </div>
                 <div><label className={labelCls} htmlFor="vstudent">To see</label>
-                  <select id="vstudent" name="student" className={inputCls} defaultValue=""><option value="">No one in particular</option>{residents.map((r) => <option key={r.student_id} value={r.student_id}>{r.student_name} · {r.room}</option>)}</select></div>
+                  <select id="vstudent" name="student" className={inputCls} defaultValue=""><option value="">Nobody</option>{residents.map((r) => <option key={r.student_id} value={r.student_id}>{r.student_name} · {r.room}</option>)}</select></div>
                 <div className="grid grid-cols-2 gap-2">
                   <button name="kind" value="visitor_in" className={btnPrimary}>Visitor in</button>
                   <button name="kind" value="visitor_out" className={btnGhost}>Visitor out</button>

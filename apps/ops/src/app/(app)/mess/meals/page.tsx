@@ -33,7 +33,7 @@ export default async function Meals({ searchParams }: { searchParams: Promise<{ 
   const q = (o: { meal?: string; day?: string }) => `/mess/meals${s.qs}&meal=${o.meal ?? meal}&day=${o.day ?? day}`;
   return (
     <>
-      <PageHeader title="Meals" sub={`${MEAL_LABEL[meal]}, ${fmtShort(day)}: ${served} served of ${expected} expected; ${guests.reduce((n, x) => n + x.guests, 0)} guests.`}>
+      <PageHeader title="Meals" phone sub={`${MEAL_LABEL[meal]}, ${fmtShort(day)}: ${served} of ${expected} served${guests.length ? `, ${guests.reduce((n, x) => n + x.guests, 0)} guests` : ""}`}>
         <Link href={q({ day: addDays(day, -1) })} className={btnGhost}>Day before</Link>
         {day !== today && <Link href={q({ day: today })} className={btnGhost}>Today</Link>}
       </PageHeader>
@@ -68,15 +68,15 @@ export default async function Meals({ searchParams }: { searchParams: Promise<{ 
                 </TickBar>
               )}
             </ActionForm>
-          ) : <Empty>Nobody is on this mess&apos;s plan for this meal. Put students on the plan under Members.</Empty>}
+          ) : <Empty>Nobody on the plan for this meal. Add students under Members.</Empty>}
         </div>
         <div className="order-first space-y-4 lg:order-none">
           {s.canAct && day === today && (
-            <Section title="Scan" desc="ID card, or the admission number and Enter. Each student is served once.">
+            <Section title="Scan" desc="Scan the ID card, or type the admission number.">
               <ActionForm action={scan} reset>
                 <Hidden name="mess" value={s.mess.unit_id} /><Hidden name="meal" value={meal} />
                 <input name="code" autoFocus autoComplete="off" placeholder="Scan or type" aria-label="ID card or admission number" className={inputCls} />
-                <CameraSubmit field="code" label="Scan cards with the camera" />
+                <CameraSubmit field="code" label="Scan with camera" />
               </ActionForm>
             </Section>
           )}
@@ -90,7 +90,7 @@ export default async function Meals({ searchParams }: { searchParams: Promise<{ 
                   </li>
                 ))}
               </ul>
-            ) : <p className="mb-3 text-[13px] text-cx-muted">No guests for this meal.</p>}
+            ) : <p className="mb-3 text-[13px] text-cx-muted">No guests.</p>}
             {s.canAct && (
               <ActionForm action={addGuest} className="space-y-2.5" reset>
                 <Hidden name="mess" value={s.mess.unit_id} /><Hidden name="day" value={day} /><Hidden name="meal" value={meal} />

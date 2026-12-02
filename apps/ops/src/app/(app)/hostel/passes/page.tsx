@@ -33,7 +33,7 @@ export default async function Passes({ searchParams }: { searchParams: Promise<{
   const { nowIst, backIst } = passTimes();
   return (
     <>
-      <PageHeader title="Passes" sub="Outings and home visits. The family is told at every step. The desk marks out and back when it scans the ID card." />
+      <PageHeader title="Passes" sub="Outings and home visits. Families are told at each step." />
       <HostelFrame s={s} at="/passes" />
       <div className="mb-3 flex gap-1.5 text-[13px]">
         {VIEWS.map(([k, l]) => <Link key={k} href={`/hostel/passes${s.qs}&v=${k}`} className={`rounded-md px-2.5 py-1 ${view === k ? "bg-cx-raised font-medium text-cx-text" : "text-cx-text-2 hover:text-cx-text"}`}>{l}</Link>)}
@@ -83,7 +83,7 @@ export default async function Passes({ searchParams }: { searchParams: Promise<{
         </Section>
         </div>
         {s.canAct && (
-          <Section title="Give a pass" desc="For a resident, already approved (for example an emergency home visit).">
+          <Section title="Give a pass" desc="Already approved, e.g. an emergency home visit.">
             <ActionForm action={issuePass} className="space-y-3" reset>
               <div><label className={labelCls} htmlFor="student">Student</label>
                 <select id="student" name="student" className={inputCls} required>{residents.map((r) => <option key={r.student_id} value={r.student_id}>{r.student_name} · {r.room}</option>)}</select></div>

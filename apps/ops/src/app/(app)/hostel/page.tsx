@@ -17,7 +17,7 @@ export default async function HostelHome({ searchParams }: { searchParams: Promi
   const pending = (bare ?? []) as { id: number; name: string }[];
   return (
     <>
-      <PageHeader title="Hostels" sub="Rooms and beds, passes, the nightly roll, the hostel desk and complaints. You see only the hostels and blocks you work in." />
+      <PageHeader title="Hostels" />
       {s.hostel && <HostelFrame s={s} at="" />}
       {s.hostels.length ? (
         <Section flush>
@@ -37,10 +37,10 @@ export default async function HostelHome({ searchParams }: { searchParams: Promi
           </Table>
         </Section>
       ) : (
-        <Section><Empty>No hostel is assigned to you yet. The office or the hostel head adds you to a hostel or block under Units.</Empty></Section>
+        <Section><Empty>No hostel yet. Ask the office to add you under Units.</Empty></Section>
       )}
       {pending.length > 0 && (
-        <div className="mt-4"><Section title="Hostel units to set up" desc="These hostels were added under Units. Set each one up once so students can be given beds and families can ask for passes in CampusTwin.">
+        <div className="mt-4"><Section title="Hostel units to set up" desc="Set each one up once, to give beds and allow passes.">
           <ul className="space-y-3">
             {pending.map((u) => (
               <li key={u.id}>

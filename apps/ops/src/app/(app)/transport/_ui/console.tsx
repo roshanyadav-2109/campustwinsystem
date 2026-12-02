@@ -56,7 +56,7 @@ export function CrewConsole({ data }: { data: ConsoleData }) {
         const batch = queue.current.slice(0, 200);
         const r = await sendPings(tripId, batch).catch(() => ({ error: "offline" } as { error: string; closed?: boolean }));
         if ("closed" in r && r.closed) { setClosed(true); setErr("This trip has been closed."); return false; }
-        if ("error" in r && r.error) { setErr("Not reaching the office. Positions are kept and sent when the signal returns."); return false; }
+        if ("error" in r && r.error) { setErr("No signal. Positions are saved and sent later."); return false; }
         queue.current = queue.current.slice(batch.length);
         setQueued(queue.current.length); setLastSent(Date.now()); setErr(null);
         if (!drain) break;
@@ -98,7 +98,7 @@ export function CrewConsole({ data }: { data: ConsoleData }) {
         });
         setQueued(queue.current.length);
       },
-      (e) => setErr(e.code === 1 ? "Location is blocked. Allow location for this site in the browser settings." : "Waiting for a location fix."),
+      (e) => setErr(e.code === 1 ? "Location is off. Allow it in the browser settings." : "Finding your location."),
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
     );
     const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
@@ -111,23 +111,23 @@ export function CrewConsole({ data }: { data: ConsoleData }) {
 
   async function start() {
     setBusy(true); setErr(null);
-    const r = await startTrip(data.assignment_id, shift).catch(() => ({ error: "Not reaching the office. Try again." } as { id?: number; error?: string }));
+    const r = await startTrip(data.assignment_id, shift).catch(() => ({ error: "No signal. Try again." } as { id?: number; error?: string }));
     setBusy(false);
-    if (r.error || !r.id) { setErr(r.error ?? "The trip could not be started."); return; }
+    if (r.error || !r.id) { setErr(r.error ?? "Can't start the trip. Try again."); return; }
     setTripId(r.id); setClosed(false); setArrived([]); setStartedAt(Date.now());
   }
   async function end() {
     if (!tripId) return;
     setBusy(true);
     await flush(true);
-    const r = await endTrip(tripId).catch(() => ({ error: "Not reaching the office. Try again." }));
+    const r = await endTrip(tripId).catch(() => ({ error: "No signal. Try again." }));
     setBusy(false); setConfirmEnd(false);
     if (r.error) { setErr(r.error); return; }
     setTripId(null); setClosed(false); setStartedAt(null); queue.current = []; setQueued(0);
   }
   async function arrive(stop: number) {
     if (!tripId) return;
-    const r = await markArrived(tripId, stop).catch(() => ({ error: "Not reaching the office." } as { error?: string; arrived?: number[] }));
+    const r = await markArrived(tripId, stop).catch(() => ({ error: "No signal." } as { error?: string; arrived?: number[] }));
     if (r.error) setErr(r.error); else if (r.arrived) setArrived(r.arrived);
   }
 
@@ -154,7 +154,7 @@ export function CrewConsole({ data }: { data: ConsoleData }) {
           <div className="mt-3">
             {!running ? (
               <button type="button" disabled={busy || finished} onClick={start} className={`${big} w-full bg-cx-text text-white hover:bg-black`}>
-                {finished ? "This run is finished for today" : "Start trip"}
+                {finished ? "Run finished for today" : "Start trip"}
               </button>
             ) : confirmEnd ? (
               <div className="grid grid-cols-2 gap-2">
@@ -172,7 +172,7 @@ export function CrewConsole({ data }: { data: ConsoleData }) {
               {silent ? "Not sending" : fix ? `Location ok${fix.acc ? ` (±${Math.round(fix.acc)} m)` : ""}` : "Waiting for location"}</p>
             <p className="mt-1">{since !== null ? `Last sent ${since}s ago` : "Nothing sent yet"}{queued ? ` · ${queued} waiting` : ""}</p>
             <p className="mt-1">{done} of {stops.length} stops reached{next ? ` · next: ${next.name}` : ""}</p>
-            <p className="mt-1 text-[12.5px] text-cx-muted">Keep this screen open during the trip.</p>
+            <p className="mt-1 text-[12.5px] text-cx-muted">Keep this screen open.</p>
           </div>
         )}
         {err && <p role="alert" className="text-[13px] text-cx-bad">{err}</p>}

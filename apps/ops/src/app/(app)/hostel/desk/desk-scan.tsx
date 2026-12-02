@@ -20,8 +20,8 @@ export function DeskScan({ hostel }: { hostel: number }) {
       <ActionForm action={checkin} className="space-y-3" reset>
         <input type="hidden" name="hostel" value={hostel} /><input type="hidden" name="kind" value={dir} />
         <input id="hd-code" name="code" autoFocus autoComplete="off" placeholder={dir === "in" ? "Scan: coming in" : "Scan: going out"} aria-label="ID card or admission number" className={inputCls} />
-        <CameraSubmit field="code" label="Scan cards with the camera" />
-        <div><label className={labelCls} htmlFor="note">Note (optional)</label><input id="note" name="note" maxLength={200} className={inputCls} /></div>
+        <CameraSubmit field="code" label="Scan with camera" />
+        <div><label className={labelCls} htmlFor="note">Note</label><input id="note" name="note" maxLength={200} className={inputCls} /></div>
         <button className={`${btnPrimary} w-full`}>{dir === "in" ? "Mark in" : "Mark out"}</button>
       </ActionForm>
     </>

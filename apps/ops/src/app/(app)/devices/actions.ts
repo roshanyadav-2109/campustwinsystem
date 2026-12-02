@@ -24,7 +24,7 @@ export async function signOutDevice(_: ActionResult, f: FormData): Promise<Actio
   const id = String(f.get("device") ?? "");
   if (!UUID.test(id)) return { error: "Computer not found." };
   const { error } = await serviceClient("core").rpc("device_revoke" as never, { p_user: ctx.userId, p_device: id } as never);
-  if (error) return { error: "Could not sign that computer out. Please try again." };
+  if (error) return { error: "Could not sign that computer out. Try again." };
   revalidatePath("/devices");
   return { ok: "Signed out. It can stay open for a few minutes at most." };
 }
@@ -32,7 +32,7 @@ export async function signOutDevice(_: ActionResult, f: FormData): Promise<Actio
 export async function signOutOthers(): Promise<ActionResult> {
   const ctx = await getOpsCtx();
   const { error } = await serviceClient("core").rpc("device_revoke_others" as never, { p_user: ctx.userId, p_keep_key_hash: await thisDeviceHash() } as never);
-  if (error) return { error: "Could not sign the others out. Please try again." };
+  if (error) return { error: "Could not sign the others out. Try again." };
   revalidatePath("/devices");
   return { ok: "All other computers are signed out." };
 }

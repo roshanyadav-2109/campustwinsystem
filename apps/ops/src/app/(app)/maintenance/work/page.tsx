@@ -40,7 +40,7 @@ export default async function WorkOrders({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Work orders" sub="Repairs from requests, preventive jobs, and work orders made here. The technician updates progress and draws parts from the store." />
+      <PageHeader title="Work orders" />
       {zones.length > 0 && <MaintenanceTabs />}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Section flush title={`${rows.length} work order${rows.length === 1 ? "" : "s"}`} right={
@@ -67,7 +67,7 @@ export default async function WorkOrders({ searchParams }: { searchParams: Promi
           ) : <Empty>{show === "mine" ? "Nothing assigned to you." : "None."}</Empty>}
         </Section>
         {deskZones.length > 0 && (
-          <Section title="New work order" desc="For work nobody reported: an inspection, a shifting job.">
+          <Section title="New work order" desc="For work nobody reported, e.g. an inspection.">
             <ActionForm action={createWork} className="space-y-3">
               <div><label htmlFor="title" className={labelCls}>Work</label><input id="title" name="title" required maxLength={200} className={inputCls} /></div>
               <div className="grid grid-cols-2 gap-2">

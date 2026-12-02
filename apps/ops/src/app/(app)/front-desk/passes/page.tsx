@@ -30,7 +30,7 @@ export default async function Passes({ searchParams }: { searchParams: Promise<{
   const nWaiting = (waiting ?? []).length;
   return (
     <>
-      <PageHeader title="Early pick-up passes" sub="Approve or decline parents' requests, raise one when a parent phones, and record when the child leaves." />
+      <PageHeader title="Early pick-up passes" sub="Approve or decline requests, and record when the child leaves." />
       <UnitSwitch units={s.units} current={s.unit?.id ?? null} base="/front-desk/passes" label="Desk" />
       <SectionTabs items={DESK_TABS(false)} at="/front-desk/passes" qs={s.qs} />
       <div className="mb-3 flex flex-wrap gap-1.5">
@@ -75,7 +75,7 @@ export default async function Passes({ searchParams }: { searchParams: Promise<{
       </Section>
       {s.canAct && s.unit && (
         <div className="mt-4">
-          <Section title="Raise a pass" desc="When a parent phones or comes to the desk. The pass then needs approval like any other.">
+          <Section title="Raise a pass" desc="When a parent phones or comes in. It still needs approval.">
             <ActionForm action={passRaise} reset className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">
               <input type="hidden" name="unit" value={s.unit.id} />
               <div className="sm:col-span-2"><StudentPick /></div>

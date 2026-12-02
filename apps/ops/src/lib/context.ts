@@ -53,7 +53,7 @@ export type OpsCtx = {
 };
 
 export class LookupFailed extends Error {
-  constructor() { super("The institution lookup failed. Please try again."); this.name = "LookupFailed"; }
+  constructor() { super("The institution lookup failed. Try again."); this.name = "LookupFailed"; }
 }
 
 async function lookup<T = any>(call: () => PromiseLike<{ data: T; error: { message: string } | null }>): Promise<T> {

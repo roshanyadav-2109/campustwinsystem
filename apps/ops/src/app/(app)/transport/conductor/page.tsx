@@ -24,10 +24,10 @@ export default async function ConductorPage({ searchParams }: { searchParams: SP
 
   return (
     <div className="mx-auto max-w-md md:max-w-4xl">
-      <PageHeader title="Crew console" sub="Start the trip when the bus leaves; families see the bus while it runs.">
+      <PageHeader title="Crew console" sub="Families see the bus while the trip runs.">
         {t.desk && <Link href="/transport/live" className={btnGhost}>Live buses</Link>}
       </PageHeader>
-      {error ? <Section><Empty>The console could not be loaded. Please try again.</Empty></Section>
+      {error ? <Section><Empty>Can&apos;t open the console. Try again.</Empty></Section>
         : c ? (
           <>
             <CrewConsole data={c} />
@@ -42,11 +42,11 @@ export default async function ConductorPage({ searchParams }: { searchParams: SP
                   <div><Submit className={btnPrimary}>Save</Submit></div>
                 </ActionForm>
               </Section>
-              <Section title="Bus passes"><p className="text-[13.5px] text-cx-text-2">Check a rider&apos;s pass: <Link href="/transport/check-pass" className={linkCls}>Check a pass</Link>.</p></Section>
+              <Section title="Bus passes"><p className="text-[13.5px]"><Link href="/transport/check-pass" className={linkCls}>Check a pass</Link></p></Section>
             </div>
           </>
         ) : runs.length && f ? (
-          <Section title="Open a run" desc="You are not crew today. Pick a run to drive the console for it." flush>
+          <Section title="Open a run" desc="Not crew today. Pick a run." flush>
             <ul className="divide-y divide-cx-line">
               {runs.map((a) => (
                 <li key={a.id} className="px-5 py-2.5 text-[13.5px]">
@@ -56,7 +56,7 @@ export default async function ConductorPage({ searchParams }: { searchParams: SP
               ))}
             </ul>
           </Section>
-        ) : <Section><Empty>No bus is given to you today. The transport desk sets runs and the duty roster.</Empty></Section>}
+        ) : <Section><Empty>No bus today. The transport desk gives you one.</Empty></Section>}
     </div>
   );
 }

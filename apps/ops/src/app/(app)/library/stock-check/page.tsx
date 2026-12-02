@@ -35,7 +35,7 @@ export default async function LibraryStockCheck({ searchParams }: { searchParams
       <UnitSwitch units={s.branches} current={s.branch.id} base="/library/stock-check" label="Branch" />
       <SectionTabs items={LIB_TABS} at="/library/stock-check" qs={s.qs} />
       {open && s.canAct ? (
-        <Section title={`Stock check started ${fmtDate(String(open.started_at).slice(0, 10))}`} desc={`${seen?.count ?? 0} of ${open.copies_expected} copies seen so far.`}>
+        <Section phone title={`Stock check started ${fmtDate(String(open.started_at).slice(0, 10))}`} desc={`${seen?.count ?? 0} of ${open.copies_expected} copies seen so far.`}>
           <CheckClient check={open.id} />
           <div className="mt-4 flex flex-wrap gap-2">
             <ActBtn action={checkClose} fields={{ check: open.id, lost: "0" }} label="Close the check" confirm="Close this stock check? Missing copies stay listed in the report." />

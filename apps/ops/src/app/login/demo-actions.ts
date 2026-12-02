@@ -19,14 +19,14 @@ export async function demoSignIn(_: ActionResult, form: FormData): Promise<Actio
     admin.from("school").select("id").eq("slug", slug).maybeSingle(),
   ]);
   const siteId = Number((site as { id?: number } | null)?.id ?? 0);
-  if (!siteId || Number(schoolOf ?? 0) !== siteId) return { error: "The demo is not available right now. Please try again later." };
+  if (!siteId || Number(schoolOf ?? 0) !== siteId) return { error: "The demo is not available right now. Try again later." };
   const db = await createClient();
   const { data, error } = await db.auth.signInWithPassword({ email: role.email, password });
-  if (error || !data.user) return { error: "The demo could not sign you in. Please try again later." };
+  if (error || !data.user) return { error: "The demo could not sign you in. Try again later." };
   if ((data.user.app_metadata as { demo?: boolean } | undefined)?.demo !== true) {
     // mark it, then take a fresh token that carries the mark
     const { error: markErr } = await serviceClient("core").auth.admin.updateUserById(data.user.id, { app_metadata: { demo: true } });
-    if (markErr) { await db.auth.signOut(); return { error: "The demo could not sign you in. Please try again later." }; }
+    if (markErr) { await db.auth.signOut(); return { error: "The demo could not sign you in. Try again later." }; }
     await db.auth.refreshSession();
   }
   await rememberInstitution(slug);

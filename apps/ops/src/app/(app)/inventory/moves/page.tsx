@@ -14,7 +14,7 @@ export const metadata = { title: "Stock in and out" };
 export default async function Moves({ searchParams }: { searchParams: Promise<{ u?: string; item?: string; kind?: string; dept?: string; person?: string; to?: string }> }) {
   const sp = await searchParams;
   const s = await storeScope(sp);
-  if (!s.store) return (<><PageHeader title="Stock in and out" /><Section><Empty>No store is assigned to you yet.</Empty></Section></>);
+  if (!s.store) return (<><PageHeader title="Stock in and out" /><Section><Empty>No store yet. Ask the office to add you under Units.</Empty></Section></>);
   const itemId = Number(sp.item) || null;
   let mq = s.ldb.schema("ops").from("inventory_move").select("id, kind, qty, person, dept, note, at, to_unit_id, by_staff, item:inventory_item!item_id(id, name, unit)")
     .eq("store_unit_id", s.store.id).order("at", { ascending: false }).limit(300);
@@ -38,12 +38,12 @@ export default async function Moves({ searchParams }: { searchParams: Promise<{ 
   const again = (m: any) => `/inventory/moves${s.qs}&${new URLSearchParams({ item: String(m.item?.id ?? ""), kind: m.kind === "adjusted" ? "issued" : m.kind, ...(m.dept ? { dept: m.dept } : {}), ...(m.person ? { person: m.person } : {}), ...(m.to_unit_id ? { to: String(m.to_unit_id) } : {}) })}`;
   return (
     <>
-      <PageHeader title="Stock in and out" sub="Receive deliveries, issue to departments, mess, hostels or maintenance, take returns, send to another store." />
+      <PageHeader title="Stock in and out" sub="Receive, issue, return, or send to another store." />
       <UnitSwitch units={s.stores} current={s.store.id} base="/inventory/moves" label="Store" />
       <SectionTabs items={INV_TABS} at="/inventory/moves" qs={s.qs} />
       {s.canAct && (
         <div className="mb-4">
-          <Section title="Record a movement" desc={s.isStoreHead || s.isHead ? "A correction (plus or minus) is for the store head; a stock check does the same for many items at once." : undefined}>
+          <Section title="Record a movement" desc={s.isStoreHead || s.isHead ? "Corrections: store head only." : undefined}>
             {!list.length ? <p className="text-[13.5px] text-cx-text-2">Add items to this store first.</p> : (
               <ActionForm action={moveStock} reset className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
                 <div className="sm:col-span-2"><label className={labelCls} htmlFor="mv-item">Item</label>

@@ -9,12 +9,12 @@ export const metadata = { title: "Sign in" };
 const ERRORS: Record<string, string> = {
   google_off: "Google sign-in is not available here yet. Use your email and password.",
   microsoft_off: "Microsoft sign-in is not available here yet. Use Google, or your email and password.",
-  microsoft_failed: "Microsoft sign-in did not complete. Please try again.",
+  microsoft_failed: "Microsoft sign-in did not complete. Try again.",
   microsoft_cancelled: "Microsoft sign-in was cancelled.",
-  microsoft_expired: "That Microsoft sign-in took too long. Please try again.",
+  microsoft_expired: "That Microsoft sign-in took too long. Try again.",
   microsoft_unverified: "Microsoft could not confirm that email address. Use a work or school account, or Google.",
   microsoft_not_registered: "This Microsoft account is not linked to any organisation yet. Ask your office to put this email on your staff record in CampusTwin.",
-  google_failed: "Google sign-in did not complete. Please try again.",
+  google_failed: "Google sign-in did not complete. Try again.",
   google_not_registered: "This Google account is not linked to any organisation yet. Ask your office to put this email on your staff record in CampusTwin.",
 };
 

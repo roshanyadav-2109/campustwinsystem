@@ -17,10 +17,10 @@ export const done = (ok: string): ActionResult => {
 };
 
 // A database message fit to show: our own raised messages (P0001, short) as they are; anything technical replaced.
-export function dbError(e: { message?: string; code?: string } | null | undefined, fallback = "That did not work. Please try again."): string {
+export function dbError(e: { message?: string; code?: string } | null | undefined, fallback = "Not saved. Try again."): string {
   const m = e?.message ?? "";
   if (e?.code === "P0001" && m.length < 400) return m;
-  if (/row-level security|permission denied/i.test(m)) return "You do not have access to do that here.";
+  if (/row-level security|permission denied/i.test(m)) return "You can't change this. Ask the office.";
   return fallback;
 }
 

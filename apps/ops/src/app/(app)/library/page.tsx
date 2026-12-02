@@ -16,7 +16,7 @@ export default async function LibraryHome({ searchParams }: { searchParams: Prom
     return (
       <>
         <PageHeader title="Library" />
-        <Section><Empty>No library branch is assigned to you yet. The office or the library head adds you to a branch under Units.</Empty></Section>
+        <Section><Empty>No branch yet. Ask the office to add you under Units.</Empty></Section>
       </>
     );
   }
@@ -35,19 +35,19 @@ export default async function LibraryHome({ searchParams }: { searchParams: Prom
   const campus = ((ruleC.data ?? []) as any[])[0] ?? { loan_days_student: 14, max_books_student: 2, loan_days_staff: 30, max_books_staff: 5, fine_per_day: 2, fine_cap: null, renewals_max: 1 };
   return (
     <>
-      <PageHeader title="Library" sub="Lend and take back books, reservations, fines, the door log, RFID tags and stock checks. You see only the branches you work in." />
+      <PageHeader title="Library" />
       <UnitSwitch units={s.branches} current={b.id} base="/library" label="Branch" />
       <SectionTabs items={LIB_TABS} at="/library" qs={s.qs} />
       <div className={kpiStrip}>
-        <Kpi label="Titles" value={k.titles ?? 0} sub={`${k.copies ?? 0} copies, ${k.tagged ?? 0} tagged`} />
+        <Kpi label="Titles" value={k.titles ?? 0} sub={`${k.copies ?? 0} copies`} />
         <Kpi label="Out on loan" value={k.out ?? 0} sub={`${k.overdue ?? 0} overdue`} />
         <Kpi label="Today" value={k.issued_today ?? 0} sub={`lent · ${k.returned_today ?? 0} back`} />
-        <Kpi label="Reservations" value={k.holds_waiting ?? 0} sub={`${k.holds_ready ?? 0} ready to collect`} />
+        <Kpi label="Reservations" value={k.holds_waiting ?? 0} sub={`${k.holds_ready ?? 0} ready`} />
         <Kpi label="Fines not paid" value={money(k.fines_due)} />
-        <Kpi label="Inside now" value={k.inside ?? 0} sub={`${k.visits_today ?? 0} visits today`} />
+        <Kpi label="Inside now" value={k.inside ?? 0} sub={`${k.visits_today ?? 0} visits`} />
       </div>
 
-      <Section title="Overdue" desc="Books past their due date at this branch. The fine is worked out when the book comes back." flush
+      <Section title="Overdue" desc="The fine is worked out when the book comes back." flush
         right={<Link href={`/library/loans${s.qs}&v=overdue`} className={btnGhost}>All loans</Link>}>
         {overdue.length ? (
           <Table head={[{ label: "Book" }, { label: "Member" }, { label: "Due" }, { label: "Days late", right: true }]}>
@@ -64,7 +64,7 @@ export default async function LibraryHome({ searchParams }: { searchParams: Prom
       </Section>
 
       <div className="mt-4">
-        <Section title="Loan rules" desc={hasOwn ? `${b.name} has its own rules.` : ruleC.data?.length ? "This branch follows the campus rules." : "Default rules (nothing saved yet)."}>
+        <Section title="Loan rules" desc={hasOwn ? "Own rules for this branch." : ruleC.data?.length ? "Campus rules." : "Default rules."}>
           <p className="mb-3 text-[13.5px] text-cx-text-2">
             Students: {rule.loan_days_student} days, up to {rule.max_books_student} books. Staff: {rule.loan_days_staff} days, up to {rule.max_books_staff} books.
             Fine {money(rule.fine_per_day)} a day{rule.fine_cap != null ? `, at most ${money(rule.fine_cap)} a book` : ""}. Renewals: {rule.renewals_max}.

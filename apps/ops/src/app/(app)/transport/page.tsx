@@ -26,7 +26,7 @@ export default async function TransportHome() {
     <div>
       <AutoRefresh seconds={30} />
       <PageHeader title="Transport" sub={o.all ? "Every route group of the campus" : t.groups.map((g) => g.name).join(", ") || undefined} />
-      {error && <p className="mb-4 text-[13px] text-cx-bad">The summary could not be loaded.</p>}
+      {error && <p className="mb-4 text-[13px] text-cx-bad">Can&apos;t load this. Try again.</p>}
       <div className={kpiStrip}>
         <Kpi label="Buses on the road" value={`${o.running ?? 0} / ${o.buses ?? 0}`} sub={o.silent ? `${o.silent} not sending` : undefined} />
         <Kpi label="Riders" value={o.riders ?? 0} sub={`${o.routes ?? 0} routes`} />

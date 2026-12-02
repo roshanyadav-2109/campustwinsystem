@@ -22,7 +22,7 @@ export async function switchCampus(_: ActionResult, f: FormData): Promise<Action
   const ctx = await getOpsCtx();
   if (!ctx.universityAdmin || !ctx.campuses.some((c) => c.id === campus)) return { error: "Choose one of your campuses." };
   const { error } = await ctx.db.from("profile").update({ active_campus_id: campus }).eq("id", ctx.userId);
-  if (error) return { error: "The campus could not be switched. Please try again." };
+  if (error) return { error: "The campus could not be switched. Try again." };
   revalidatePath("/", "layout");
   return { go: "/home" };
 }

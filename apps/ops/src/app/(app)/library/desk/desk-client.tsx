@@ -56,7 +56,7 @@ export function DeskClient({ branch, canAct }: { branch: number; canAct: boolean
     const r = await scanCode(branch, code);
     if (r.ok && r.data.kind === "member") { openMember(r.data.member_kind, Number(r.data.id)); if (memberRef.current) memberRef.current.value = ""; return; }
     const list = await findMembers(code);
-    if (!list.length) setMsg({ tone: "bad", text: "No student or staff member matches." });
+    if (!list.length) setMsg({ tone: "bad", text: "Nobody found. Check the name or number." });
     else if (list.length === 1) { openMember(list[0].kind, list[0].id); if (memberRef.current) memberRef.current.value = ""; }
     else setResults(list);
   });
@@ -92,7 +92,7 @@ export function DeskClient({ branch, canAct }: { branch: number; canAct: boolean
   const camMember = (c: string) => { typed.current = false; onMemberEnter(c); };
   const camCopy = (c: string) => { typed.current = false; onCopyEnter(c); };
 
-  if (!canAct) return <p className="text-[13.5px] text-cx-text-2">You can look at this branch, but only its staff lend and take back books.</p>;
+  if (!canAct) return <p className="text-[13.5px] text-cx-text-2">View only. Branch staff lend and take back books.</p>;
   const tab = (m: "lend" | "return", label: string) => (
     <button type="button" onClick={() => { setMode(m); setMsg(null); setTimeout(() => (m === "lend" && !member ? memberRef : copyRef).current?.focus(), 0); }}
       aria-pressed={mode === m} className={`rounded-md border px-3 py-1.5 text-[13.5px] ${mode === m ? "border-cx-text bg-cx-text text-white" : "border-cx-line-strong bg-cx-card text-cx-text"}`}>{label}</button>
@@ -105,9 +105,9 @@ export function DeskClient({ branch, canAct }: { branch: number; canAct: boolean
         <div className="space-y-3">
           {!member ? (
             <div className="max-w-md">
-              <label className={labelCls} htmlFor="member">Member: scan the ID card, or type a name or admission number and press Enter</label>
+              <label className={labelCls} htmlFor="member">Member: scan the card, or type a name or number</label>
               <input id="member" ref={memberRef} autoFocus autoComplete="off" readOnly={pending} aria-busy={pending} onKeyDown={onMemberKey} className={inputCls} />
-              <CameraScan onCode={camMember} label="Scan the card with the camera" barcodes className="mt-2" />
+              <CameraScan onCode={camMember} label="Scan with camera" barcodes className="mt-2" />
               {results.length > 0 && (
                 <ul className="mt-2 divide-y divide-cx-line rounded-md border border-cx-line">
                   {results.map((m) => (
@@ -141,7 +141,7 @@ export function DeskClient({ branch, canAct }: { branch: number; canAct: boolean
                 </ul>
               )}
               <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                <div><label className={labelCls} htmlFor="copy">Scan the copy (or type the accession number)</label>
+                <div><label className={labelCls} htmlFor="copy">Book: scan, or type the accession number</label>
                   <input id="copy" ref={copyRef} autoComplete="off" readOnly={pending} aria-busy={pending} onKeyDown={onCopyKey} className={inputCls} />
                   <CameraScan onCode={camCopy} label="Camera" barcodes className="mt-1.5" /></div>
                 <div><label className={labelCls} htmlFor="note">Note (optional)</label><input id="note" ref={noteRef} maxLength={300} className={inputCls} /></div>
@@ -156,7 +156,7 @@ export function DeskClient({ branch, canAct }: { branch: number; canAct: boolean
           <label className={labelCls} htmlFor="ret">Scan the copy coming back</label>
           <input id="ret" ref={copyRef} autoFocus autoComplete="off" readOnly={pending} aria-busy={pending} onKeyDown={onCopyKey} className={inputCls} />
           <CameraScan onCode={camCopy} label="Scan with the camera" barcodes className="mt-2" />
-          <p className="mt-1 text-[12.5px] text-cx-muted">Books without a barcode or tag are taken back from the member&apos;s loan under Loans and fines.</p>
+          <p className="mt-1 text-[12.5px] text-cx-muted">No barcode? Take it back under Loans and fines.</p>
         </div>
       )}
       {msg && <p role="status" className={`text-[14px] ${msg.tone === "bad" ? "text-cx-bad" : "text-cx-ok"}`}>{msg.text}</p>}

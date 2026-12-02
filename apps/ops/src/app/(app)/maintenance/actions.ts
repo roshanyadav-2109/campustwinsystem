@@ -196,7 +196,7 @@ export async function finishPhoto(requestId: number, key: string): Promise<Actio
   if (!data || !keyBelongs(key, a.school.id, "facilities", data.unit_id) || !(await issuedTo(key, a.userId))) return { error: "That file does not belong here." };
   const head = await headObject(key);
   if (!head || head.size <= 0 || head.size > PHOTO_MAX || !head.contentType.startsWith("image/")) {
-    return { error: "The picture did not arrive. Please try again." + (await discardIssued(key, a.userId)) };
+    return { error: "The picture did not arrive. Try again." + (await discardIssued(key, a.userId)) };
   }
   const { data: old, error } = await a.ldb.rpc("maintenance_set_photo", { p_request: requestId, p_key: key });
   if (error) return { error: dbError(error) + (await discardIssued(key, a.userId)) };

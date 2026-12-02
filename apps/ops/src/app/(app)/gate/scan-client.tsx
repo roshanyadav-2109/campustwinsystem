@@ -37,17 +37,17 @@ export function ScanClient({ unit, school }: { unit: number; school: boolean }) 
     <div className="max-w-lg space-y-3">
       <div className="flex gap-2">{btn("in", "Coming in")}{btn("out", "Going out")}</div>
       {school && dir === "in" && (
-        <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" checked={att} onChange={(e) => setAtt(e.target.checked)} /> Mark students present (morning arrival)</label>
+        <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" checked={att} onChange={(e) => setAtt(e.target.checked)} /> Mark students present</label>
       )}
       <div>
-        <label className={labelCls} htmlFor="gate-code">Scan the card or badge, or type the code and press Enter</label>
+        <label className={labelCls} htmlFor="gate-code">Scan, or type the code and press Enter</label>
         <input id="gate-code" ref={ref} autoFocus autoComplete="off" readOnly={pending} aria-busy={pending} className={`${inputCls} h-12 text-[17px]`}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!pending) { typed.current = true; go((e.target as HTMLInputElement).value); } } }} />
       </div>
-      <CameraScan onCode={(c) => { typed.current = false; go(c); }} label="Scan cards with the camera" />
+      <CameraScan onCode={(c) => { typed.current = false; go(c); }} label="Scan with camera" />
       {ask && (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (reason.trim().length >= 3) go(ask, reason.trim()); }}>
-          <div className="min-w-56 flex-1"><label className={labelCls} htmlFor="gate-why">Why was the card not scanned?</label>
+          <div className="min-w-56 flex-1"><label className={labelCls} htmlFor="gate-why">Why no card?</label>
             <input id="gate-why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={150} autoFocus className={inputCls} placeholder="Card left at home" /></div>
           <button className="h-10 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[14px]" disabled={pending || reason.trim().length < 3}>Write it down</button>
         </form>

@@ -32,7 +32,7 @@ export function SetupClient({ next, first }: { next: string; first: boolean }) {
     for (const f of list?.all ?? []) if (f.status === "unverified") await db.auth.mfa.unenroll({ factorId: f.id });
     const { data, error: err } = await db.auth.mfa.enroll({ factorType: "totp", issuer: "Eternity", friendlyName: "Authenticator app" });
     setBusy(false);
-    if (err || !data) return setError("The authenticator app could not be set up. Please try again.");
+    if (err || !data) return setError("The authenticator app could not be set up. Try again.");
     setTotp({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
     setStep("app");
   }
@@ -68,7 +68,7 @@ export function SetupClient({ next, first }: { next: string; first: boolean }) {
       {step === "start" && (
         <>
           <p className="text-[13.5px] leading-6 text-cx-text-2">Install Google Authenticator or Microsoft Authenticator on a phone. Each time you sign in with your password you will type the 6-digit code it shows.</p>
-          <button type="button" disabled={busy} onClick={startApp} className={`${btnPrimary} w-full`}>{busy ? "Please wait" : "Show the QR code"}</button>
+          <button type="button" disabled={busy} onClick={startApp} className={`${btnPrimary} w-full`}>{busy ? "Wait" : "Show the QR code"}</button>
         </>
       )}
       {step === "app" && totp && (

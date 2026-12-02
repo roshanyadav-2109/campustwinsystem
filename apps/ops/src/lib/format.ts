@@ -53,7 +53,7 @@ export const LEAVE_STATUS_LABEL: Record<string, string> = {
 
 // Database errors arrive as text; show the readable part, never internals.
 export function friendly(message: string | undefined | null): string {
-  if (!message) return "Something went wrong. Please try again.";
+  if (!message) return "Something went wrong. Try again.";
   if (/duplicate key.*employee_org_email|employee_org_email/.test(message)) return "Another employee already uses this email.";
   if (/duplicate key.*\(org_id, code\)|employee_org_id_code_key/.test(message)) return "Another employee already has this employee number.";
   if (/duplicate key.*department|department_org_id_name_key/.test(message)) return "A department with this name already exists.";
@@ -61,7 +61,7 @@ export function friendly(message: string | undefined | null): string {
   if (/holiday_org_id_day_key/.test(message)) return "There is already a holiday on this date.";
   if (/leave_type_org_id_code_key/.test(message)) return "A leave type with this code already exists.";
   if (/employee_location_fk/.test(message)) return "Choose a location from the list.";
-  if (/row-level security|permission denied/.test(message)) return "You do not have permission to do this.";
-  if (/violates check constraint|violates foreign key/.test(message)) return "Some details are not valid. Please check and try again.";
-  return message.length < 160 ? message : "Something went wrong. Please try again.";
+  if (/row-level security|permission denied/.test(message)) return "You can't change this. Ask the office.";
+  if (/violates check constraint|violates foreign key/.test(message)) return "Check the details and try again.";
+  return message.length < 160 ? message : "Something went wrong. Try again.";
 }

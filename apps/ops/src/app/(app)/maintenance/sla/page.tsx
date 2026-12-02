@@ -26,7 +26,7 @@ export default async function Sla() {
       <MaintenanceTabs />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
-          <Section flush title="Waiting for a first response" desc={`Last 30 days: ${stats.answered ?? 0} answered, ${stats.on_time ?? 0} on time${stats.avg_hours != null ? `, ${stats.avg_hours} h on average` : ""}; ${stats.waiting ?? 0} waiting, ${stats.waiting_late ?? 0} past the time.`}>
+          <Section phone flush title="Waiting for a first response" desc={`Last 30 days: ${stats.answered ?? 0} answered, ${stats.on_time ?? 0} on time${stats.avg_hours != null ? `, ${stats.avg_hours} h on average` : ""}; ${stats.waiting ?? 0} waiting, ${stats.waiting_late ?? 0} past the time.`}>
             {late.length ? (
               <Table head={[{ label: "Request" }, { label: "Priority" }, { label: "Where" }, { label: "Late", right: true }]}>
                 {late.map((r) => (

@@ -14,7 +14,7 @@ export async function replyRequest(_: ActionResult, f: FormData): Promise<Action
   const { data, error } = await (db as any).schema("public").rpc("desk_req_reply", {
     p_product: "ops", p_org: null, p_ticket: id, p_body: body || null, p_then: then, p_idem: String(f.get("idem") ?? ""),
   });
-  if (error) return { error: "That did not work. Please try again." };
+  if (error) return { error: "Not saved. Try again." };
   if (data) return { error: String(data) };
   revalidatePath(`/requests/${id}`);
   revalidatePath("/requests");

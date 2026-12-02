@@ -22,7 +22,7 @@ export function PhotoUpload({ requestId, has }: { requestId: number; has: boolea
             const p = await preparePhoto(requestId, file.type, file.size);
             if ("error" in p) { setMsg(p.error); return; }
             const put = await fetch(p.url, { method: "PUT", body: file, headers: { "Content-Type": file.type } }).catch(() => null);
-            if (!put || !put.ok) { setMsg("The upload failed. Please try again."); return; }
+            if (!put || !put.ok) { setMsg("The upload failed. Try again."); return; }
             const r = await finishPhoto(requestId, p.key);
             if (r?.error) setMsg(r.error); else router.refresh();
           });
