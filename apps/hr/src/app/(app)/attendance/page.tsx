@@ -14,11 +14,12 @@ export const metadata = { title: "Attendance" };
 const FIX_TONE = { pending: "warn", approved: "ok", rejected: "bad", cancelled: "off" } as const;
 const FIX_LABEL: Record<string, string> = { pending: "Waiting for approval", approved: "Approved", rejected: "Declined", cancelled: "Cancelled" };
 
-export default async function MyAttendance({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+export default async function MyAttendance({ searchParams }: { searchParams: Promise<{ month?: string; fix?: string }> }) {
   const { db, org, employeeId, isAdmin } = await getCtx();
   if (!employeeId) redirect("/home");
   const today = todayIST();
-  const m1 = monthStart((await searchParams).month, today);
+  const sp = await searchParams;
+  const m1 = monthStart(sp.month, today);
   const m2 = monthEnd(m1);
   const days = daysBetween(m1, m2);
 
@@ -40,6 +41,10 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
   const todayRow = nr ? { check_in: nr.check_in, check_out: nr.check_out } : undefined;
   const waiting = (inbox.data ?? []).length;
   const shiftToday = planBy.get(nr?.day ?? today);
+  // A tapped day on the calendar fills in the fix form: the day and that day's shift times.
+  const fixDay = sp.fix && /^\d{4}-\d{2}-\d{2}$/.test(sp.fix) && sp.fix <= today ? sp.fix : "";
+  const fixPlan = fixDay ? planBy.get(fixDay) : undefined;
+  const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : "");
 
   // Calendar cells, weeks starting on Monday.
   const lead = (dow(m1) + 6) % 7;
@@ -99,11 +104,20 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
                     {cells.slice(w * 7, w * 7 + 7).map((day, i) => {
                       if (!day) return <td key={i} className="h-16 bg-cx-side/40" />;
                       const c = cellInfo(day);
-                      return (
-                        <td key={day} className={`h-16 px-2 py-1.5 align-top ${day === today ? "bg-cx-sel" : ""}`}>
+                      const body = (
+                        <>
                           <div className="flex items-center justify-between text-cx-text-2"><span className="tabular-nums">{Number(day.slice(8))}</span></div>
                           {c.label && <div className="mt-1"><Status tone={c.tone}>{c.label}</Status></div>}
                           {c.sub && <div className="truncate text-[11.5px] text-cx-muted">{c.sub}</div>}
+                        </>
+                      );
+                      // A missing or absent past day opens the fix form already filled in for it.
+                      const fixable = c.tone === "bad" && day <= today;
+                      return (
+                        <td key={day} className={`h-16 align-top ${fixable ? "p-0" : "px-2 py-1.5"} ${day === fixDay ? "bg-cx-sel" : day === today ? "bg-cx-sel" : ""}`}>
+                          {fixable ? (
+                            <Link href={`/attendance?month=${m1.slice(0, 7)}&fix=${day}#fix`} title="Ask for a fix for this day" className="block h-full px-2 py-1.5 hover:bg-cx-raised">{body}</Link>
+                          ) : body}
                         </td>
                       );
                     })}
@@ -115,16 +129,17 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
         </Section>
 
         <div className="space-y-4">
+          <div id="fix" className="scroll-mt-28" />
           <Section title="Ask for a fix">
-            <p className="mb-3 text-[13px] text-cx-muted">Forgot to punch, or worked away from the office? Your approver decides, and the day is corrected.</p>
-            <ActionForm action={requestFix} reset className="space-y-3">
+            <p className="mb-3 text-[13px] text-cx-muted">Forgot to punch, or worked away from the office? Tap a day marked No record or Absent to fill this in. Your approver decides, and the day is corrected.</p>
+            <ActionForm key={fixDay || "blank"} action={requestFix} reset className="space-y-3">
               <div>
                 <label htmlFor="fx-day" className={labelCls}>Day</label>
-                <input id="fx-day" name="day" type="date" required max={today} className={inputCls} />
+                <input id="fx-day" name="day" type="date" required max={today} defaultValue={fixDay} className={inputCls} />
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div><label htmlFor="fx-in" className={labelCls}>In</label><input id="fx-in" name="in_time" type="time" className={inputCls} /></div>
-                <div><label htmlFor="fx-out" className={labelCls}>Out</label><input id="fx-out" name="out_time" type="time" className={inputCls} /></div>
+                <div><label htmlFor="fx-in" className={labelCls}>In</label><input id="fx-in" name="in_time" type="time" defaultValue={hhmm(fixPlan?.start_time)} className={inputCls} /></div>
+                <div><label htmlFor="fx-out" className={labelCls}>Out</label><input id="fx-out" name="out_time" type="time" defaultValue={hhmm(fixPlan?.end_time)} className={inputCls} /></div>
               </div>
               <div>
                 <label htmlFor="fx-status" className={labelCls}>It should show as</label>
@@ -134,7 +149,7 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
               </div>
               <div>
                 <label htmlFor="fx-why" className={labelCls}>Reason</label>
-                <textarea id="fx-why" name="reason" required rows={2} maxLength={300} className={inputCls} />
+                <textarea id="fx-why" name="reason" required rows={2} maxLength={300} autoFocus={!!fixDay} className={inputCls} />
               </div>
               <Submit className={btnPrimary} pending="Sending">Send for approval</Submit>
             </ActionForm>

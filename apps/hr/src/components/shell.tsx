@@ -48,10 +48,13 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
           <ProductSwitcher current="hr" currentOrg={ctx.org.id} />
           <details className="relative">
             <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-[13px] text-white/85 hover:bg-white/10">
-              <span className="max-w-[180px] truncate">{ctx.email ?? "Account"}</span>
+              {/* On a phone the email would push the page sideways: an icon stands in, and the menu shows the email. */}
+              <span className="sm:hidden"><Icon name="staff" size={16} /><span className="sr-only">Account</span></span>
+              <span className="hidden max-w-[180px] truncate sm:inline">{ctx.email ?? "Account"}</span>
               <Icon name="chevron-down" size={14} />
             </summary>
             <div className="absolute right-0 mt-1 w-48 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+              <p className="truncate border-b border-cx-line px-3 pb-2 pt-1 text-[12.5px] text-cx-muted sm:hidden">{ctx.email ?? "Account"}</p>
               <Link href="/devices" className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">My devices</Link>
               <form action="/auth/signout" method="post">
                 <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getCtx, ORG_COOKIE } from "@/lib/context";
 import { friendly, todayIST } from "@/lib/format";
 import { fr, leaveYearOf } from "@/lib/time";
+import { loose } from "@/lib/loose";
 import type { ActionResult } from "@/components/action-form";
 
 // Every action runs with the signed-in person's own database session, so row
@@ -58,6 +59,19 @@ export async function markAttendance(_: ActionResult, f: FormData): Promise<Acti
     { onConflict: "employee_id,day" },
   );
   return error ? { error: friendly(error.message) } : done("Saved.");
+}
+
+// "Mark the rest present": everyone with no mark that day who is due at work (the database skips
+// approved leave, holidays and week-offs by each person's own plan, joiners not started yet, and you).
+export async function markRestPresent(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db, org, isAdmin } = await getCtx();
+  if (!isAdmin) return { error: "Only HR admins can mark attendance." };
+  const day = str(f, "day");
+  if (!isDay(day)) return { error: "Choose a date." };
+  const { data, error } = await loose(db).rpc("mark_rest_present", { p_org: org.id, p_day: day });
+  if (error) return { error: friendly(error.message) };
+  const n = Number(data ?? 0);
+  return done(n ? `Marked ${n} ${n === 1 ? "person" : "people"} present. Change anyone who was not.` : "Nobody left to mark: everyone due at work has a mark.");
 }
 
 // ------------------------------------------------------------ leave

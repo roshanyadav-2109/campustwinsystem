@@ -40,10 +40,10 @@ export default async function Home() {
 
       {approver && (
         <div className={kpiStrip}>
-          <Kpi label="Employees" value={staff.count ?? 0} />
-          <Kpi label="Checked in today" value={presentToday.count ?? 0} />
-          <Kpi label="On leave today" value={onLeave.count ?? 0} />
-          <Kpi label="Waiting for approval" value={pending.count ?? 0} sub={pending.count ? "leave requests" : undefined} />
+          <Kpi label="Employees" value={staff.count ?? 0} href="/employees" />
+          <Kpi label="Checked in today" value={presentToday.count ?? 0} href="/register" />
+          <Kpi label="On leave today" value={onLeave.count ?? 0} href="/leave/team" />
+          <Kpi label="Waiting for approval" value={pending.count ?? 0} sub={pending.count ? "leave requests" : undefined} href="/approvals" />
         </div>
       )}
 

@@ -22,6 +22,17 @@ async function call(fn: string, args: Record<string, unknown>, ok: string, go?: 
 
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 const addDays = (d: string, n: number) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+// A new run is calculated straight away when the organisation is small enough for one call (the run
+// page calculates a big one in ranges with progress). If that fails, the run page still offers Calculate.
+async function startedRun(db: Awaited<ReturnType<typeof getCtx>>["db"], orgId: string, run: number): Promise<ActionResult> {
+  const { count } = await db.from("employee").select("id", { count: "exact", head: true }).eq("org_id", orgId);
+  if ((count ?? 0) <= 600) {
+    const { data, error } = await loose(db).rpc("calculate_run", { p_run: run, p_from_id: null, p_to_id: null });
+    if (!error) return done(`Run started and calculated: ${data?.employees ?? 0} payslips. Check them, then submit.`, `/payroll/${run}`);
+  }
+  return done("Run started.", `/payroll/${run}`);
+}
+
 export async function createRun(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org } = await getCtx();
   const freq = str(f, "frequency") || "monthly";
@@ -29,7 +40,7 @@ export async function createRun(_: ActionResult, f: FormData): Promise<ActionRes
     const m = str(f, "month");
     if (!isMonth(m)) return { error: "Choose the month." };
     const { data, error } = await loose(db).rpc("create_run", { p_org: org.id, p_month: m + "-01", p_location_ids: null, p_note: str(f, "note") || null });
-    return error ? fail(error) : done("Run started.", `/payroll/${data}`);
+    return error ? fail(error) : startedRun(db, org.id, Number(data));
   }
   const start = str(f, "start");
   if (!["weekly", "fortnightly", "semi_monthly"].includes(freq)) return { error: "Choose how often people are paid." };
@@ -44,7 +55,7 @@ export async function createRun(_: ActionResult, f: FormData): Promise<ActionRes
     else return { error: "A semi-monthly period starts on the 1st or the 16th." };
   }
   const { data, error } = await loose(db).rpc("create_period_run", { p_org: org.id, p_frequency: freq, p_start: start, p_end: end, p_location_ids: null, p_note: str(f, "note") || null });
-  return error ? fail(error) : done("Run started.", `/payroll/${data}`);
+  return error ? fail(error) : startedRun(db, org.id, Number(data));
 }
 // Exchange rate (rupees for one unit) of a run, for people paid in another currency.
 export async function setRunFx(_: ActionResult, f: FormData): Promise<ActionResult> {

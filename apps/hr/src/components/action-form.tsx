@@ -12,9 +12,11 @@ const TOAST_EVENT = "eternity:toast";
 // there to fix). Success shows as a toast from the page frame, because the form
 // itself often disappears once the page refreshes (an approved request leaves
 // the queue, a check-in button becomes check-out).
-export function ActionForm({ action, children, className, reset }: { action: Action; children: React.ReactNode; className?: string; reset?: boolean }) {
+export function ActionForm({ action, children, className, reset, id }: { action: Action; children: React.ReactNode; className?: string; reset?: boolean; id?: string }) {
   const ref = useRef<HTMLFormElement>(null);
+  const sent = useRef<FormData | null>(null);
   const [state, run] = useActionState(async (prev: ActionResult, form: FormData) => {
+    sent.current = form;
     const result = await action(prev, form);
     if (result?.ok) {
       window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: result.ok }));
@@ -23,12 +25,32 @@ export function ActionForm({ action, children, className, reset }: { action: Act
     if (result?.go && result.go.startsWith("/") && !result.go.startsWith("//")) window.location.assign(result.go);
     return result;
   }, null);
+  // React clears a form after its action runs. On an error, put back what was typed so it can be fixed, not retyped.
+  useEffect(() => {
+    if (state?.error && sent.current && ref.current) restore(ref.current, sent.current);
+  }, [state]);
   return (
-    <form ref={ref} action={run} className={className}>
+    <form ref={ref} id={id} action={run} className={className}>
       {children}
       {state?.error && <p role="alert" className="mt-2 text-[13px] text-cx-bad">{state.error}</p>}
     </form>
   );
+}
+
+function restore(form: HTMLFormElement, data: FormData) {
+  const seen = new Map<string, number>();
+  for (const el of Array.from(form.elements)) {
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) || !el.name) continue;
+    if (el instanceof HTMLInputElement && ["hidden", "file", "password", "submit", "button", "reset", "image"].includes(el.type)) continue;
+    const values = data.getAll(el.name).map(String);
+    if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) el.checked = values.includes(el.value);
+    else if (el instanceof HTMLSelectElement && el.multiple) for (const o of Array.from(el.options)) o.selected = values.includes(o.value);
+    else {
+      const i = seen.get(el.name) ?? 0;
+      seen.set(el.name, i + 1);
+      if (i < values.length) el.value = values[i];
+    }
+  }
 }
 
 export function Submit({ children, className, pending: pendingLabel }: { children: React.ReactNode; className: string; pending?: string }) {

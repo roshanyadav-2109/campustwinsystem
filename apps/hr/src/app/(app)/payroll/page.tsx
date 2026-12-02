@@ -49,7 +49,7 @@ export default async function Payroll() {
               <label htmlFor="run-note" className={labelCls}>Note (optional)</label>
               <input id="run-note" name="note" maxLength={300} className={inputCls} />
             </div>
-            <Submit className={btnPrimary} pending="Starting">Start run</Submit>
+            <Submit className={btnPrimary} pending="Starting and calculating">Start run</Submit>
           </ActionForm>
         </Section>
       )}

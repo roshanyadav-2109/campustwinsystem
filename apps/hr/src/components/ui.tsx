@@ -1,4 +1,5 @@
 // Server-safe building blocks, in the Eternity console style.
+import Link from "next/link";
 
 export const inputBase =
   "rounded-md border border-cx-line-strong bg-cx-card px-2.5 py-1.5 text-[13.5px] text-cx-text outline-none transition-colors placeholder:text-cx-faint focus:border-cx-text focus:ring-1 focus:ring-cx-text disabled:bg-cx-raised";
@@ -57,14 +58,18 @@ export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="px-5 py-10 text-center text-[13.5px] text-cx-muted">{children}</p>;
 }
 
-export function Kpi({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
-  return (
-    <div className="bg-cx-card px-5 py-4">
+// With `href` the whole tile opens the list behind the number.
+export function Kpi({ label, value, sub, href }: { label: string; value: string | number; sub?: string; href?: string }) {
+  const body = (
+    <>
       <p className="text-[12.5px] text-cx-muted">{label}</p>
       <p className="mt-1 text-[24px] font-semibold leading-8 tabular-nums text-cx-text">{value}</p>
       {sub && <p className="text-[12px] text-cx-faint">{sub}</p>}
-    </div>
+    </>
   );
+  return href
+    ? <Link href={href} className="block bg-cx-card px-5 py-4 transition-colors hover:bg-cx-raised">{body}</Link>
+    : <div className="bg-cx-card px-5 py-4">{body}</div>;
 }
 export const kpiStrip =
   "mb-4 grid gap-px overflow-hidden rounded-lg border border-cx-line bg-cx-line [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]";

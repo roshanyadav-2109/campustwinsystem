@@ -65,15 +65,20 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   const people = [...byEmp.entries()].map(([id, list]) => ({ id, list, open: list.filter((t) => t.status === "pending").length })).sort((a, b) => b.open - a.open);
 
   let templates: { id: number; name: string }[] = [];
-  let everyone: { id: number; full_name: string; code: string }[] = [];
+  let everyone: { id: number; full_name: string; code: string; date_of_joining: string | null }[] = [];
   if (hr) {
     const [{ data: tp }, { data: ep }] = await Promise.all([
       db.from("onboarding_template").select("id, name").eq("org_id", ctx.org.id).eq("active", true).order("name"),
-      db.from("employee").select("id, full_name, code").eq("org_id", ctx.org.id).neq("status", "left").order("full_name").limit(1500),
+      db.from("employee").select("id, full_name, code, date_of_joining").eq("org_id", ctx.org.id).neq("status", "left").order("full_name").limit(1500),
     ]);
     templates = tp ?? [];
     everyone = ep ?? [];
   }
+
+  // People who joined in the last 60 days (or join soon) and have no checklist yet come first in the picker.
+  const since = new Date(Date.parse(todayIST() + "T00:00:00Z") - 60 * 86400000).toISOString().slice(0, 10);
+  const recent = everyone.filter((e) => e.date_of_joining && e.date_of_joining >= since && !byEmp.has(e.id));
+  const opt = (e: { id: number; full_name: string; code: string }) => <option key={e.id} value={e.id}>{e.full_name} ({e.code})</option>;
 
   return (
     <div className="max-w-[920px]">
@@ -102,7 +107,14 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
               {templates.length ? (
                 <ActionForm action={startOnboarding} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                   <div><label htmlFor="so-e" className={labelCls}>Employee</label>
-                    <select id="so-e" name="employee_id" required defaultValue={focus ?? ""} className={inputCls}><option value="" disabled>Choose</option>{everyone.map((e) => <option key={e.id} value={e.id}>{e.full_name} ({e.code})</option>)}</select></div>
+                    <select id="so-e" name="employee_id" required defaultValue={focus ?? (recent.length === 1 ? recent[0].id : "")} className={inputCls}><option value="" disabled>Choose</option>
+                      {recent.length > 0 ? (
+                        <>
+                          <optgroup label="Joined recently, no checklist yet">{recent.map(opt)}</optgroup>
+                          <optgroup label="Everyone">{everyone.map(opt)}</optgroup>
+                        </>
+                      ) : everyone.map(opt)}
+                    </select></div>
                   <div><label htmlFor="so-t" className={labelCls}>Checklist</label>
                     <select id="so-t" name="template_id" required className={inputCls}>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
                   <Submit className={btnPrimary} pending="Starting">Start</Submit>

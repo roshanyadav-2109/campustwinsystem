@@ -90,6 +90,29 @@ export async function decideCompOff(_: ActionResult, f: FormData): Promise<Actio
   return error ? fail(error) : done(decision === "approve" ? "Approved. The day is added to the balance." : "Declined.");
 }
 
+// Several inbox items at once: each still goes through the single-decision rules in the database,
+// so anything this person may not decide is skipped and named here.
+export async function decideMany(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db } = await getCtx();
+  const decision = str(f, "decision");
+  if (!["approve", "reject"].includes(decision)) return { error: "Choose approve or decline." };
+  const items = f.getAll("item").map(String).map((v) => /^(leave|fix|comp_off):(\d{1,18})$/.exec(v)).filter((m): m is RegExpExecArray => !!m)
+    .map((m) => ({ kind: m[1], id: m[2] }));
+  if (!items.length) return { error: "Tick the requests first." };
+  if (items.length > 100) return { error: "Choose up to 100 requests at a time." };
+  const note = str(f, "note");
+  if (note.length > 500) return { error: "Keep the note under 500 characters." };
+  const { data, error } = await loose(db).rpc("decide_many", { p_items: items, p_approve: decision === "approve", p_note: note || null });
+  if (error) return fail(error);
+  const r = data as { done: number; failed: { kind: string; id: number; error: string }[] };
+  revalidatePath("/", "layout");
+  const verb = decision === "approve" ? "Approved" : "Declined";
+  const ok = r.done ? `${verb} ${r.done} request${r.done === 1 ? "" : "s"}.` : undefined;
+  if (!r.failed.length) return { ok };
+  const why = [...new Set(r.failed.map((x) => fr(x.error)))].slice(0, 2).join(" ");
+  return { ok, error: `${r.failed.length} could not be decided and are still waiting. ${why}` };
+}
+
 export async function setDelegate(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org } = await getCtx();
   const delegate = intOrNull(str(f, "delegate"));

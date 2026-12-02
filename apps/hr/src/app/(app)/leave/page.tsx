@@ -32,6 +32,8 @@ export default async function MyLeave() {
   const typeName = new Map((types.data ?? []).map((t) => [t.id, t.name]));
   const hasComp = (types.data ?? []).some((t) => t.is_comp_off);
   const awayList = away.data ?? [];
+  // The type asked for last time comes up first (most people take the same kind of leave again).
+  const lastType = (requests.data ?? []).map((r) => r.leave_type_id).find((id) => usable.some((t) => t.id === id));
 
   return (
     <div>
@@ -90,7 +92,7 @@ export default async function MyLeave() {
             <ActionForm action={applyLeave} reset className="space-y-3">
               <div>
                 <label htmlFor="leave_type_id" className={labelCls}>Leave type</label>
-                <select id="leave_type_id" name="leave_type_id" required className={inputCls} defaultValue="">
+                <select id="leave_type_id" name="leave_type_id" required className={inputCls} defaultValue={lastType ?? ""}>
                   <option value="" disabled>Choose</option>
                   {usable.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
@@ -101,7 +103,7 @@ export default async function MyLeave() {
                   <input id="from_date" name="from_date" type="date" required className={inputCls} min={`${Number(today.slice(0, 4)) - 1}-01-01`} />
                 </div>
                 <div>
-                  <label htmlFor="to_date" className={labelCls}>Last day</label>
+                  <label htmlFor="to_date" className={labelCls}>Last day <span className="font-normal text-cx-faint">(empty: one day)</span></label>
                   <input id="to_date" name="to_date" type="date" className={inputCls} min={`${Number(today.slice(0, 4)) - 1}-01-01`} />
                 </div>
               </div>

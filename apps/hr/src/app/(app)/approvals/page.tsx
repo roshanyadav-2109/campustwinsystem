@@ -5,7 +5,8 @@ import { APPROVAL_KIND, fmtN } from "@/lib/time";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, Status } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { decideLeave } from "../actions";
-import { decideFix, decideCompOff, setDelegate, removeDelegate } from "../time-actions";
+import { decideFix, decideCompOff, decideMany, setDelegate, removeDelegate } from "../time-actions";
+import { SelectAll, PendingNote } from "@/components/auto-submit";
 
 export const metadata = { title: "Approvals" };
 
@@ -39,6 +40,16 @@ export default async function Approvals() {
 
       <div className="mb-4">
         <Section title="Waiting" desc={items.length ? `${items.length} request${items.length === 1 ? "" : "s"}` : undefined} flush>
+          {items.length > 1 && (
+            <ActionForm id="bulk-decide" action={decideMany} className="flex flex-wrap items-center gap-2 border-b border-cx-line bg-cx-side/40 px-5 py-3">
+              <SelectAll form="bulk-decide" label="Select all" />
+              <label htmlFor="bulk-note" className="sr-only">Note for the ticked requests</label>
+              <input id="bulk-note" name="note" placeholder="Note (optional)" maxLength={500} className={`${inputCls} min-w-0 flex-1 sm:max-w-[260px]`} />
+              <button name="decision" value="approve" className={btnPrimary}>Approve ticked</button>
+              <button name="decision" value="reject" className={btnGhost}>Decline ticked</button>
+              <PendingNote label="Deciding" />
+            </ActionForm>
+          )}
           {items.length ? (
             <ul className="divide-y divide-cx-line">
               {items.map((r) => {
@@ -46,13 +57,18 @@ export default async function Approvals() {
                 const dates = r.from_date === r.to_date ? fmtDate(r.from_date) : `${fmtDate(r.from_date)} to ${fmtDate(r.to_date)}`;
                 return (
                   <li key={`${r.kind}-${r.id}`} className="grid gap-3 px-5 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 gap-3">
+                      {items.length > 1 && (
+                        <input type="checkbox" name="item" value={`${r.kind}:${r.id}`} form="bulk-decide" aria-label={`Tick ${r.employee_name}`} className="mt-1 h-4 w-4 shrink-0 accent-cx-text" />
+                      )}
+                      <div className="min-w-0">
                       <p className="text-[14px] font-medium text-cx-text">{r.employee_name} <span className="font-normal text-cx-faint">{r.employee_code}</span></p>
                       <p className="text-[13.5px] text-cx-text-2">
                         {APPROVAL_KIND[r.kind]}: {r.title}, {dates}{r.days != null && ` (${fmtN(r.days)} day${Number(r.days) === 1 ? "" : "s"})`}
                       </p>
                       <p className="mt-0.5 text-[13px] text-cx-muted">{r.detail}</p>
                       {r.escalated && <p className="mt-0.5 text-[12.5px] text-cx-muted">Waiting since {fmtShort(r.created_at.slice(0, 10))}, so it came to you.</p>}
+                      </div>
                     </div>
                     <ActionForm action={action} className="flex flex-wrap items-start gap-2">
                       <input type="hidden" name="id" value={r.id} />

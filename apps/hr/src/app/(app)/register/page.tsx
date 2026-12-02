@@ -2,9 +2,10 @@ import Link from "next/link";
 import { requireApprover } from "@/lib/context";
 import { todayIST, addDays, fmtShort, fmtTime } from "@/lib/format";
 import { DAY_STATUS_LABEL as ATTENDANCE_LABEL, fmtMinutes } from "@/lib/time";
-import { PageHeader, Section, Empty, Table, td, inputBase, btnGhost, Kpi, kpiStrip } from "@/components/ui";
+import { PageHeader, Section, Empty, Table, td, inputBase, btnGhost, btnPrimary, Kpi, kpiStrip } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { markAttendance } from "../actions";
+import { markAttendance, markRestPresent } from "../actions";
+import { AutoSubmit } from "@/components/auto-submit";
 
 export const metadata = { title: "Attendance register" };
 
@@ -24,6 +25,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
   const onLeave = new Set((leave.data ?? []).map((l) => l.employee_id));
   const list = people.data ?? [];
   const present = (marks.data ?? []).filter((m) => m.status === "present" || m.status === "half_day").length;
+  const notMarked = list.filter((p) => !mark.has(p.id) && !onLeave.has(p.id)).length;
 
   return (
     <div>
@@ -34,7 +36,8 @@ export default async function Register({ searchParams }: { searchParams: Promise
         <form className="flex items-center gap-2">
           <label htmlFor="day" className="sr-only">Date</label>
           <input id="day" name="day" type="date" defaultValue={day} max={today} className={`${inputBase} w-auto`} />
-          <button className={btnGhost}>Open</button>
+          <AutoSubmit />
+          <noscript><button className={btnGhost}>Open</button></noscript>
         </form>
       </PageHeader>
 
@@ -42,8 +45,20 @@ export default async function Register({ searchParams }: { searchParams: Promise
         <Kpi label="Employees" value={list.length} />
         <Kpi label="Present" value={present} />
         <Kpi label="On approved leave" value={onLeave.size} />
-        <Kpi label="Not marked" value={list.filter((p) => !mark.has(p.id) && !onLeave.has(p.id)).length} />
+        <Kpi label="Not marked" value={notMarked} />
       </div>
+
+      {isAdmin && notMarked > 0 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-cx-line bg-cx-card px-5 py-3">
+          <p className="text-[13.5px] text-cx-text-2">
+            {notMarked} not marked yet. Mark them present in one go, then change only the few who were not: each change saves as soon as you pick it.
+          </p>
+          <ActionForm action={markRestPresent}>
+            <input type="hidden" name="day" value={day} />
+            <Submit className={btnPrimary} pending="Marking">Mark the rest present</Submit>
+          </ActionForm>
+        </div>
+      )}
 
       <Section flush>
         {list.length ? (
@@ -59,7 +74,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
                   <td className={`${td} tabular-nums`}>{fmtTime(m?.check_out)}</td>
                   {isAdmin && (
                     <td className={td}>
-                      <ActionForm action={markAttendance} className="flex items-center gap-2">
+                      <ActionForm action={markAttendance} className="flex min-h-9 items-center gap-2">
                         <input type="hidden" name="employee_id" value={p.id} />
                         <input type="hidden" name="day" value={day} />
                         <label htmlFor={`s-${p.id}`} className="sr-only">Status for {p.full_name}</label>
@@ -67,7 +82,8 @@ export default async function Register({ searchParams }: { searchParams: Promise
                           {Object.entries(ATTENDANCE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                           {m && <option value="clear">Clear</option>}
                         </select>
-                        <Submit className={btnGhost} pending="Saving">Save</Submit>
+                        <AutoSubmit status />
+                        <noscript><Submit className={btnGhost} pending="Saving">Save</Submit></noscript>
                       </ActionForm>
                     </td>
                   )}
