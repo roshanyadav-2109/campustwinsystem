@@ -100,3 +100,77 @@ export const saveCategory = (a: { id: number | null; name: string; sort: number;
 export const findPeople = (q: string) => call<{ kind: "staff" | "student"; id: number; name: string; home: string; detail: string | null }[]>("talk_people", { p_q: q }, "Could not search.");
 export const setModerator = (kind: "staff" | "student", person: number, campus: number | null, on: boolean) =>
   call<null>("talk_moderator_set", { p_kind: kind, p_person: person, p_campus: campus, p_on: on }, "Could not change the moderator.");
+
+// ---------- TALK spaces, settings, rankings, insights, previews and attachments (0810–0817) ----------
+export type TopicRow = ThreadRow & { posters: string[] | null; views: number; bookmarked: boolean };
+export const listTopics = (a: ListArgs) =>
+  call<TopicRow[]>("talk_topics", { p_category: a.category, p_tag: a.tag, p_campus: a.campus, p_sort: a.sort, p_q: a.q || null, p_offset: a.offset, p_filter: a.filter }, "Could not load the topics.");
+export const bookmark = (thread: number, on: boolean) => call<boolean>("talk_bookmark", { p_thread: thread, p_on: on }, "Could not change the bookmark.");
+export type DirRow = { name: string; role: string; campus: string | null; topics: number; replies: number; solutions: number };
+export const directory = () => call<DirRow[]>("talk_directory", {}, "Could not load people.");
+
+export type SpaceState = "current" | "past" | "earlier" | "mod" | "open";
+export type MySpace = { id: number; kind: "campus" | "class" | "course"; name: string; state: SpaceState; until: string | null; can_ask: boolean; year: string | null; term: string | null; unread: boolean };
+export const mySpaces = () => call<MySpace[]>("talk_my_spaces", {}, "Could not load your spaces.");
+export type SpaceView = {
+  id: number; kind: "campus" | "class" | "course"; name: string; code: string | null; term: string | null; style: "forum" | "notices"; members: number; staff: number; students: number;
+  people: string[]; state: SpaceState; until: string | null; can_ask: boolean; can_post: boolean; following: boolean; notify: "default" | "all" | "off"; school_id: number; closed: boolean;
+};
+export const spaceView = (room: number) => call<SpaceView>("talk_space_view", { p_room: room }, "Could not open the space.");
+export type Conv = { id: number; title: string; author: string; at: string; body: string; solved: boolean; pinned: boolean; locked: boolean; new: boolean; replies: number;
+  last: { id: number; author: string; body: string; accepted: boolean }[] };
+export const spaceTopics = (room: number) => call<Conv[]>("talk_space_topics", { p_room: room, p_before: null }, "Could not load the conversations.");
+export const spaceMembers = (room: number) =>
+  call<{ staff: { name: string; detail: string }[]; students: { name: string; detail: string }[]; student_count: number }>("talk_space_members", { p_room: room }, "Could not load the members.");
+export const spacePinned = (room: number) => call<{ id: number; title: string; author: string; at: string }[]>("talk_space_pinned", { p_room: room }, "Could not load pinned topics.");
+export type SpaceFile = { thread: number; kind: string; name: string; url: string | null; mime?: string | null; bytes?: number | null; site?: string | null; by: string; at: string };
+export const spaceFiles = (room: number) => call<SpaceFile[]>("talk_space_files", { p_room: room }, "Could not load the files.");
+export const spaceFollow = (room: number, follow: boolean, notify: string | null = null) =>
+  call<{ following: boolean; notify: string }>("talk_space_follow", { p_room: room, p_follow: follow, p_notify: notify }, "Could not change it.");
+
+export type Prefs = { replies: boolean; mentions: boolean; new_in_spaces: boolean; solutions: boolean; quiet_on: boolean; quiet_from: string; quiet_to: string; quiet_days: number[];
+  paused_until: string | null; show_in_rankings: boolean; spaces: string[] };
+export const prefGet = () => call<Prefs>("talk_pref_get", {}, "Could not load your settings.");
+export const prefSave = (p: Partial<Omit<Prefs, "spaces">>) => call<Prefs>("talk_pref_save", { p }, "Could not save your settings.");
+
+export type RankRow = { rank: number; name: string; hidden: boolean; detail: string | null; points: number; move: number | null; me: boolean };
+export type Rankings = { rows: RankRow[]; me: { rank: number; name: string; detail: string | null; points: number; move: number | null; to_next: number | null; next_rank: number } | null; total: number };
+export const rankings = (room: number | null, who: "students" | "staff", range: "week" | "month" | "semester") =>
+  call<Rankings>("talk_rankings", { p_room: room, p_who: who, p_range: range }, "Could not load the rankings.");
+
+export type Range = "week" | "month" | "semester";
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Json = Record<string, any>;
+export const insights = (room: number | null, range: Range) => call<Json>("talk_insights", { p_room: room, p_range: range }, "Could not load insights.");
+export const myInsights = (range: Range) => call<Json>("talk_my_insights", { p_range: range }, "Could not load your insights.");
+export const nudge = (thread: number) => call<boolean>("talk_nudge", { p_thread: thread }, "Could not nudge it.");
+
+export type Embed = { url: string; kind: "video" | "doc" | "sheet" | "slides" | "office" | "pdf" | "image" | "code" | "topic" | "site"; title?: string; sub?: string; site?: string; dur?: string; pages?: number };
+export type Att = { id?: number; reply?: number | null; kind: "drive" | "onedrive" | "photo" | "file" | "voice"; name: string; url?: string | null; object_key?: string; mime?: string | null;
+  bytes?: number | null; orig_bytes?: number | null; duration?: number | null; waveform?: number[] | null; removed?: boolean; can_remove?: boolean };
+export const ask = (a: { room: number | null; category: number | null; title: string; body: string; tags: string[]; campuses: number[]; embeds: Embed[]; atts: Att[] }) =>
+  call<number>("talk_ask", { p_room: a.room, p_category: a.category, p_title: a.title, p_body: a.body, p_tags: a.tags, p_campuses: a.campuses, p_embeds: a.embeds, p_atts: a.atts }, "Could not post.");
+export const replyX = (thread: number, body: string, embeds: Embed[], atts: Att[]) =>
+  call<number>("talk_reply_x", { p_thread: thread, p_body: body, p_embeds: embeds, p_atts: atts }, "Could not reply.");
+export type Extras = { embeds: Embed[]; replies: Record<string, Embed[]>; atts: Att[]; groups: Record<string, string> };
+export const threadExtras = (thread: number) => call<Extras>("talk_thread_extras", { p_thread: thread }, "");
+export const removeAttachment = (id: number, reason: string | null) => call<boolean>("talk_attachment_remove", { p_id: id, p_reason: reason }, "Could not remove it.");
+export const mediaStatus = () => call<{ storage: string | null; links: boolean }>("talk_media_status", {}, "");
+export const embedGet = (urls: string[]) => call<Record<string, Embed & { ok: boolean }>>("talk_embed_get", { p_urls: urls }, "");
+export type Group = { token: string; label: string; detail: string };
+export const mentionFind = (q: string, room: number | null) => call<{ people: Person[]; groups: Group[] }>("talk_mention_find", { p_q: q, p_room: room }, "Could not search.");
+
+export type Waiting = {
+  student_leave: { id: number; student: string; section: string; from: string; to: string; reason: string | null; kind: string | null; proof: boolean; at: string }[];
+  staff_step: { id: number; staff: string; type: string | null; from: string; to: string; days: number; reason: string | null; step: string; at: string }[];
+  staff_final: { id: number; staff: string; type: string | null; from: string; to: string; days: number; reason: string | null; at: string }[];
+  desk: Json[];
+  doubts: { id: number; course: string; title: string; why: string; at: string }[];
+};
+export const waiting = () => call<Waiting>("talk_waiting", {}, "Could not load what is waiting on you.");
+export type Note = { id: number; title: string; body: string; link: string | null; event_key: string | null; read_at: string | null; created_at: string };
+export const myNotes = () => call<Note[]>("my_notifications", { p_limit: 30 }, "");
+/** any database function by name (the inbox's existing decide functions) */
+export const rpc = <T,>(name: string, args: Record<string, unknown>, fail: string) => call<T>(name, args, fail);
+export const myData = () => call<Json>("talk_my_data", {}, "Could not make the file.");
+export const deleteMine = () => call<{ topics: number; replies: number }>("talk_delete_mine", {}, "Could not delete your posts.");

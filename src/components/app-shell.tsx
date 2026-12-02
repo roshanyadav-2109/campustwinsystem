@@ -173,6 +173,9 @@ export function AppShell({
                 <Link
                   key={item.href + item.labelKey}
                   href={item.labelKey === "nav.talk" && talkHref ? talkHref : hrefFor(item.href)}
+                  // TALK is its own site: it opens in a new tab
+                  target={item.labelKey === "nav.talk" && talkHref ? "_blank" : undefined}
+                  rel={item.labelKey === "nav.talk" && talkHref ? "noopener" : undefined}
                   onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={cn(

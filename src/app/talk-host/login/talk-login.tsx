@@ -68,47 +68,50 @@ export function TalkLogin({ name, description, university, demos = [] }: { name:
     if (!r.ok) { setError("That demo sign-in didn't go through. Try again."); setBusy(null); return; }
     window.location.assign(next === "/dashboard" ? "/" : next);
   };
+  // design view "signin" (talk.html): always dark, sharp corners, the same sign-in methods as the ERP
+  const rule = (t: string) => (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "22px 0 12px", fontSize: 13 }} className="ter">
+      <span style={{ flex: 1, height: 1, background: "var(--line)" }} />{t}<span style={{ flex: 1, height: 1, background: "var(--line)" }} />
+    </div>
+  );
   return (
-    <div className="mx-auto mt-[8vh] max-w-[400px] rounded-sm border border-hair bg-white p-6">
-      <h1 className="text-[26px] font-semibold text-ink-900">Sign in to {name}</h1>
-      <p className="mt-1 text-[13px] text-ink-500">{description || (university
-        ? "The community of every campus. Sign in with your institution's account."
-        : "The community of your institution. Sign in with your institution's account.")}</p>
-      {error && <p role="alert" className="mt-4 rounded-sm border border-down/30 bg-down/5 px-3 py-2 text-[13px] text-down">{error}</p>}
-      <div className="mt-5 space-y-2">
-        <button type="button" disabled={busy !== null} onClick={() => go("google", !!error)}
-          className="flex h-10 w-full items-center justify-center rounded-sm border border-hair bg-white text-[14px] font-medium text-ink-900 hover:bg-panel disabled:opacity-60">
-          {error ? "Try a different Google account" : "Sign in with Google"}{busy === "google" ? "…" : ""}
-        </button>
-        <button type="button" disabled={busy !== null} onClick={() => go("microsoft")}
-          className="flex h-10 w-full items-center justify-center rounded-sm border border-hair bg-white text-[14px] font-medium text-ink-900 hover:bg-panel disabled:opacity-60">
-          {error ? "Use a Microsoft account" : "Sign in with Microsoft"}{busy === "microsoft" ? "…" : ""}
-        </button>
-        <button type="button" disabled={busy !== null} onClick={fingerprint}
-          className="flex h-10 w-full items-center justify-center rounded-sm border border-hair bg-white text-[14px] font-medium text-ink-900 hover:bg-panel disabled:opacity-60">
-          Sign in with fingerprint{busy === "fingerprint" ? "…" : ""}
-        </button>
-      </div>
-      <form onSubmit={submitPassword} className="mt-5 space-y-2">
-        <div className="mb-2 flex items-center gap-3 text-[12px] text-ink-500"><span className="h-px flex-1 bg-hair" />or use your email and password<span className="h-px flex-1 bg-hair" /></div>
-        <input type="email" required autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-10 w-full rounded-sm border border-hair bg-white px-3 text-[14px]" />
-        <input type="password" required autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-10 w-full rounded-sm border border-hair bg-white px-3 text-[14px]" />
-        <button type="submit" disabled={busy !== null || !email || !password} className="flex h-10 w-full items-center justify-center rounded-sm bg-ink-900 text-[14px] font-medium text-white disabled:opacity-60">Sign in{busy === "password" ? "…" : ""}</button>
-      </form>
-      {demos.length > 0 && (
-        <div className="mt-5">
-          <div className="mb-2 flex items-center gap-3 text-[12px] text-ink-500"><span className="h-px flex-1 bg-hair" />or try a demo role<span className="h-px flex-1 bg-hair" /></div>
-          <div className="grid gap-2">
-            {demos.map((a) => (
-              <button key={a.email} type="button" disabled={busy !== null} onClick={() => demo(a.email)}
-                className="flex h-9 w-full items-center justify-center rounded-sm border border-hair bg-white text-[13.5px] text-ink-900 hover:bg-panel disabled:opacity-60">
-                {a.label}{busy === a.email ? "…" : ""}
-              </button>
-            ))}
+    <div className="tk">
+      <div style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: "24px 20px" }}>
+        <div style={{ width: "min(400px,100%)" }} className="in">
+          <span className="mark" style={{ width: 40, height: 40, fontSize: 17, borderRadius: 4 }}>T</span>
+          <h1 style={{ fontSize: 28, letterSpacing: "-.02em", margin: "20px 0 4px", fontWeight: 700 }}>Sign in to {name}</h1>
+          <p className="sec" style={{ margin: "0 0 24px", fontSize: 15 }}>{description || (university ? "The community of every campus." : "The community of your institution.")}</p>
+          {error && <div style={{ marginBottom: 16 }}><div className="banner" role="alert" style={{ margin: 0, boxShadow: "inset 0 0 0 1px rgba(255,78,69,.22)" }}>
+            <span className="mi" style={{ color: "#ff4e45", display: "inline-grid" }}><svg className="i" width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.6a8.4 8.4 0 1 1 0 16.8 8.4 8.4 0 0 1 0-16.8zM8.9 5v6.4h2.2V5zm0 8.2v2.2h2.2v-2.2z" /></svg></span>
+            <span><b style={{ color: "var(--ink)", fontWeight: 600 }}>Couldn’t sign in.</b> <span className="sub">{error}</span></span></div></div>}
+          <div style={{ display: "grid", gap: 8 }}>
+            <button type="button" className="btn" style={{ height: 44 }} disabled={busy !== null} onClick={() => go("google", !!error)}>
+              {busy === "google" ? <span className="spin" /> : null}{error ? "Try a different Google account" : "Sign in with Google"}</button>
+            <button type="button" className="btn" style={{ height: 44 }} disabled={busy !== null} onClick={() => go("microsoft")}>
+              {busy === "microsoft" ? <span className="spin" /> : null}{error ? "Use a Microsoft account" : "Sign in with Microsoft"}</button>
+            <button type="button" className="btn" style={{ height: 44 }} disabled={busy !== null} onClick={fingerprint}>
+              {busy === "fingerprint" ? <span className="spin" /> : null}Sign in with fingerprint</button>
           </div>
+          {rule("or email and password")}
+          <form onSubmit={submitPassword} style={{ display: "grid", gap: 8 }}>
+            <input className="field" type="email" required autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input className="field" type="password" required autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <button type="submit" className="btn pri" style={{ height: 44 }} disabled={busy !== null || !email || !password}>{busy === "password" ? <span className="spin" /> : null}Sign in</button>
+          </form>
+          {demos.length > 0 && (
+            <>
+              {rule("or try a demo role")}
+              <div style={{ display: "grid", gap: 8 }}>
+                {demos.map((a) => (
+                  <button key={a.email} type="button" className="btn" style={{ height: 44 }} disabled={busy !== null} onClick={() => demo(a.email)}>
+                    {busy === a.email ? <span className="spin" /> : null}{a.label}</button>
+                ))}
+              </div>
+            </>
+          )}
+          <p className="ter" style={{ fontSize: 13, marginTop: 20 }}>Only the students and staff of the institution can read and post. Every post shows its writer’s name.</p>
         </div>
-      )}
-      <p className="mt-5 text-[12px] text-ink-500">Only the students and staff of the institution can read and post. Every post shows its writer&apos;s name.</p>
+      </div>
     </div>
   );
 }
