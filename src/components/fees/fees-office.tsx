@@ -326,7 +326,7 @@ function PaymentDialog({ invoice, refund, loans, onClose }: { invoice: InvoiceVi
               {refund ? "Refund recorded." : "Payment recorded."} Receipt number <span className="font-semibold tabular">{receipt}</span>.
             </p>
           )}
-          <p className="text-[13px] text-ink-500">The receipt can be downloaded from the payment history below.</p>
+          {receipt !== "" && <p className="text-[13px] text-ink-500">The receipt can be downloaded from the payment history below.</p>}
           <Button onClick={onClose}>Done</Button>
         </div>
       ) : (
