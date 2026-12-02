@@ -51,7 +51,7 @@ export default async function HrPage({ searchParams }: { searchParams: SP }) {
   if (typeRes.missing) {
     return (<div><PageHeader title={TITLE} /><EmptyState art="coming-soon" title="Staff leave isn't set up yet" hint={higherWords("It will appear here once the school office has switched it on.", session.school.edition)} /></div>);
   }
-  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
+  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="The office creates each new year on the Promotion page; if no year is current, the ERP coordinator asks CampusTwin support. See Who to contact." /></div>);
   const types = typeRes.types;
 
   const isAdmin = session.isAdminScope;
