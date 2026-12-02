@@ -8,6 +8,7 @@ import { useNavigate } from "@/components/nav-progress";
 import { createHomework, updateHomework, deleteHomework } from "@/app/dashboard/homework/actions";
 import { uploadFiles, fileProblem, allowedLine, Progress, type ClientFilePolicy } from "@/components/homework/files";
 import { KINDS, acceptFor, fmtSize } from "@/lib/files/kinds";
+import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 
 export type FormSection = { id: number; label: string; subjects: { id: number; name: string }[] };
 
@@ -161,6 +162,7 @@ export function HomeworkForm({
     <Card className="self-start">
       <CardHeader title="Set homework" />
       <CardBody className="space-y-3 pt-3">
+        <UnsavedGuard dirty={!done && !pending && !!(title.trim() || instructions.trim() || files.length)} what="homework details" />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Section" htmlFor="hw-new-section">
             <Select id="hw-new-section" value={sectionId} onChange={(e) => changeSection(Number(e.target.value))}>

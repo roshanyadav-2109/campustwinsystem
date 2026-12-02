@@ -1,6 +1,7 @@
 "use client";
 import { TrendArrow } from "@/components/ui/status";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import Link from "@/components/ui/hover-link";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -61,12 +62,6 @@ export function AttendanceBoard({
   const sunday = new Date(date + "T00:00:00Z").getUTCDay() === 0;
   const counts = { present: 0, absent: 0, leave: 0 };
   for (const r of roster) { const m = marks[r.id]; if (m === "absent") counts.absent++; else if (m === "leave") counts.leave++; else counts.present++; }
-  useEffect(() => {
-    if (readOnly || !dirty) return;
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, readOnly]);
   const below = roster
     .map((r) => ({ r, s: summary[r.id] }))
     .filter((x) => x.s && x.s.total > 0 && x.s.pct < 75);
@@ -87,6 +82,7 @@ export function AttendanceBoard({
 
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+      <UnsavedGuard dirty={dirty && !readOnly} what="attendance marks" />
       <Card>
         <CardHeader eyebrow={fmtDate(locale, date, { weekday: "long", day: "numeric", month: "long" })} title={readOnly ? t("attendance.title") : t("attendance.markToday")}
           action={readOnly ? undefined : (
@@ -147,7 +143,7 @@ export function AttendanceBoard({
             ))}
           </ul>
           {!readOnly && (
-            <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-4 mt-4 flex flex-wrap items-center gap-3 border-t border-hair bg-surface px-4 py-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:px-0 sm:py-0">
+            <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center gap-3 border-t border-hair bg-surface px-4 py-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:px-0 sm:py-0">
               <span className="text-[13px] tabular text-ink-700" aria-live="polite">
                 {holiday ? "Holiday for everyone" : `${counts.present} present · ${counts.absent} absent${counts.leave ? ` · ${counts.leave} on leave` : ""}`}
                 {dirty && <span className="ml-2 font-medium text-watch">Not saved yet</span>}

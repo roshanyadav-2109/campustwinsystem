@@ -8,6 +8,7 @@ import { markLecture, markCourseLecture } from "@/app/dashboard/lectures/actions
 import { lectureClash } from "@/app/dashboard/courses/backlog-actions";
 import { askRelaxation } from "@/app/dashboard/relaxations/actions";
 import { AskButton } from "@/components/courses/relaxations";
+import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 
 export type AttRow = { student_id: number; student_name: string; subject_id: number; subject: string; held: number; attended: number; percent: number; short: boolean; condoned: boolean; needs?: number; why?: string | null };
 const todayIST = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -54,6 +55,7 @@ export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveS
     <Card>
       <CardHeader title="Mark a lecture" action={<Msg m={msg} />} />
       <CardBody className="space-y-3">
+        <UnsavedGuard dirty={absent.size > 0 || !!reason.trim()} what="lecture marks" />
         <div className="flex flex-wrap items-end gap-2">
           <Field label="Course" htmlFor={`${uid}-s`}><Select id={`${uid}-s`} value={subjectId} onChange={(e) => setSubjectId(Number(e.target.value))}>{subjects.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
           {partChoices.length > 1 || partNow !== "theory" ? <Field label="Part" htmlFor={`${uid}-pt`}><Select id={`${uid}-pt`} value={partNow} onChange={(e) => { setPart(e.target.value); setAbsent(new Set()); }}>{partChoices.map((x) => <option key={x} value={x}>{PART[x]}</option>)}</Select></Field> : null}

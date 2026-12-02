@@ -38,7 +38,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
   const [session, year, bell] = await Promise.all([getSession(), getCurrentYear(), getPeriods()]);
   if (!session) return null;
   if (bell.missing) return <NotSetUp />;
-  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes. See Who to contact." /></div>);
+  if (!year) return (<div><PageHeader title={TITLE} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="The office creates each new year on the Promotion page; if no year is current, the ERP coordinator asks CampusTwin support. See Who to contact." /></div>);
 
   const periods = bell.periods;
   const today = schoolToday();

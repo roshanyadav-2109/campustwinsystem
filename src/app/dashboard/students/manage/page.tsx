@@ -26,7 +26,7 @@ async function ManageStudentsPageBody({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const [year, scope, session] = await Promise.all([getCurrentYear(), getStaffScope(), getSession()]);
   if (!year) {
-    return <EmptyState art="nothing-yet" title="No academic year is set up yet" hint="Ask your ERP coordinator or the office to open the current year in Settings → Classes; then students can be managed here." />;
+    return <EmptyState art="nothing-yet" title="No academic year is set up yet" hint="The office creates each new year on the Promotion page; if no year is current, the ERP coordinator asks CampusTwin support. Then students can be managed here." />;
   }
 
   // the ERP coordinator (and CampusTwin Support working as one, 0273) adds students to any section

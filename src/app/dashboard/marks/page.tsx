@@ -8,6 +8,8 @@ import { MarksEntry } from "@/components/marks/marks-entry";
 import { MarksApprovals, type PendingMarks } from "@/components/marks/marks-approvals";
 import { NewExamButton } from "@/components/marks/new-exam-button";
 import { MarksSheet } from "@/components/marks/marks-sheet";
+import { MarksGrid } from "@/components/marks/marks-grid";
+import Link from "@/components/ui/hover-link";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
 import { attachRows, exam } from "@/lib/exam-db";
@@ -60,11 +62,13 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
   const assessments = await getAssessments(section.id, subjectId, yearId);
   // assessments are ordered chronologically; default to the most recent.
   const assessmentId = num(sp.assessment) ?? assessments.at(-1)?.id ?? null;
+  // every exam of the subject at once (a spreadsheet), or one exam at a time
+  const gridView = sp.view === "grid" && assessments.length > 1;
   const assessment = assessments.find((a) => a.id === assessmentId) ?? null;
 
   const [sectionRoster, marksMap, repeatersRes] = await Promise.all([
     getSectionStudents(section.id, yearId),
-    assessment ? getAssessmentMarks(assessment.id) : Promise.resolve(new Map()),
+    gridView ? Promise.resolve(new Map()) : assessment ? getAssessmentMarks(assessment.id) : Promise.resolve(new Map()),
     // students of senior sections taking this course again with this section (colleges)
     yearId === scope.currentYearId && subjectId ? (await createClient()).rpc("section_repeaters" as never, { p_section: section.id, p_subject: subjectId } as never) : Promise.resolve({ data: [] }),
   ]);
@@ -74,6 +78,19 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
   const roster = [...sectionRoster, ...repeaters];
   const initial: Record<number, { marks: number | null; absent: boolean; exempt?: boolean }> = {};
   for (const [k, v] of marksMap) initial[k] = v;
+  // the grid: every exam's marks in one read
+  const gridInitial: Record<number, Record<number, { marks: number | null; absent: boolean; exempt: boolean }>> = {};
+  if (gridView) {
+    const { data: all } = await exam(await createClient()).from("mark").select("assessment_id, student_id, marks_obtained, is_absent, is_exempt" as "assessment_id").in("assessment_id", assessments.map((a) => a.id));
+    for (const m of (all ?? []) as unknown as { assessment_id: number; student_id: number; marks_obtained: number | null; is_absent: boolean; is_exempt: boolean }[])
+      (gridInitial[m.assessment_id] ??= {})[m.student_id] = { marks: m.marks_obtained == null ? null : Number(m.marks_obtained), absent: m.is_absent, exempt: !!m.is_exempt };
+  }
+  const viewHref = (grid: boolean) => {
+    const q = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (typeof v === "string" && k !== "view" ? [[k, v]] : [])));
+    if (grid) q.set("view", "grid");
+    return `/dashboard/marks?${q.toString()}`;
+  };
+  const school = session?.school.edition === "school";
 
   return (
     <div>
@@ -82,7 +99,16 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
       <MarksScopeBar years={scope.years} sectionMeta={scope.sectionMeta} assessments={assessments}
         yearId={yearId} sectionId={section.id} subjectId={subjectId} assessmentId={assessmentId} />
       {subjectId ? <NewExamButton classId={section.class_id} subjectId={subjectId} yearId={yearId} className={section.class_name} /> : null}
-      {assessment ? (
+      {assessments.length > 1 && (
+        <div className="mb-3 flex gap-1.5" role="tablist" aria-label="Marks view">
+          <Link href={viewHref(false)} role="tab" aria-selected={!gridView} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${!gridView ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>One exam</Link>
+          <Link href={viewHref(true)} role="tab" aria-selected={gridView} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${gridView ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>All exams ({assessments.length})</Link>
+        </div>
+      )}
+      {gridView ? (
+        <MarksGrid key={`${section.id}-${subjectId}`} roster={roster} initial={gridInitial}
+          cols={assessments.map((a) => ({ id: a.id, name: a.name, max: a.max_marks, date: a.assessed_on, status: a.is_published ? "released" : school && a.approval === "submitted" ? "with the principal" : null }))} />
+      ) : assessment ? (
         <MarksEntry key={assessment.id} assessmentId={assessment.id} assessmentName={assessment.name} maxMarks={assessment.max_marks} roster={roster} initial={initial} published={assessment.is_published}
           approval={session?.school.edition === "school" ? assessment.approval : null} approvalNote={assessment.approval_note} />
       ) : (

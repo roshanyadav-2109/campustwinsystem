@@ -2,6 +2,8 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { columnKeys } from "@/components/marks/keys";
+import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { Input, Select } from "@/components/ui/field";
 import { downloadPdf, downloadPdfBook } from "@/lib/pdf";
 import { reportCardPdf, type CardSnapshot } from "@/components/report-cards/pdf";
@@ -174,16 +176,17 @@ export function ReportCardsDesk({ sectionId, term, termLocked, canUnlock, rows, 
                           <Select className={`${cell} w-16`} aria-label={`${name}: ${a.name}`} value={e.grades[a.id] ?? ""} onChange={(ev) => set(row.studentId, { grades: { ...e.grades, [a.id]: ev.target.value } })}>
                             <option value="">-</option>{a.grades.map((g) => <option key={g}>{g}</option>)}</Select>
                         </td>))}
-                      <td className="px-2 py-1.5"><Input className={`${cell} w-16`} aria-label={`${name}: days present`} inputMode="numeric" value={e.present} onChange={(ev) => set(row.studentId, { present: ev.target.value })} /></td>
-                      <td className="px-2 py-1.5"><Input className={`${cell} w-16`} aria-label={`${name}: working days`} inputMode="numeric" value={e.working} onChange={(ev) => set(row.studentId, { working: ev.target.value })} /></td>
-                      <td className="px-2 py-1.5"><Input className={`${cell} min-w-[220px]`} aria-label={`${name}: remark`} value={e.remark} maxLength={500} onChange={(ev) => set(row.studentId, { remark: ev.target.value })} /></td>
-                      {isFinal && <td className="px-2 py-1.5"><Input className={`${cell} min-w-[180px]`} aria-label={`${name}: result line`} placeholder="Promoted to ..." value={e.resultText} maxLength={120} onChange={(ev) => set(row.studentId, { resultText: ev.target.value })} /></td>}
+                      <td className="px-2 py-1.5"><Input className={`${cell} w-16`} aria-label={`${name}: days present`} inputMode="numeric" data-col="present" enterKeyHint="next" onKeyDown={columnKeys} value={e.present} onChange={(ev) => set(row.studentId, { present: ev.target.value })} /></td>
+                      <td className="px-2 py-1.5"><Input className={`${cell} w-16`} aria-label={`${name}: working days`} inputMode="numeric" data-col="working" enterKeyHint="next" onKeyDown={columnKeys} value={e.working} onChange={(ev) => set(row.studentId, { working: ev.target.value })} /></td>
+                      <td className="px-2 py-1.5"><Input className={`${cell} min-w-[220px]`} aria-label={`${name}: remark`} data-col="remark" enterKeyHint="next" onKeyDown={columnKeys} value={e.remark} maxLength={500} onChange={(ev) => set(row.studentId, { remark: ev.target.value })} /></td>
+                      {isFinal && <td className="px-2 py-1.5"><Input className={`${cell} min-w-[180px]`} aria-label={`${name}: result line`} placeholder="Promoted to ..." data-col="result" enterKeyHint="next" onKeyDown={columnKeys} value={e.resultText} maxLength={120} onChange={(ev) => set(row.studentId, { resultText: ev.target.value })} /></td>}
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
+          <UnsavedGuard dirty={changed.length > 0 && !pending} what="report card details" />
           <div className="flex items-center gap-3 border-t border-hair px-4 py-2.5">
             <Button disabled={pending || changed.length === 0} onClick={save}>{pending ? "Saving…" : changed.length ? `Save ${changed.length} ${changed.length === 1 ? "student" : "students"}` : "No changes"}</Button>
             {changed.length > 0 && <span className="text-[12px] text-ink-500">Unsaved changes stay here while you switch to Results.</span>}

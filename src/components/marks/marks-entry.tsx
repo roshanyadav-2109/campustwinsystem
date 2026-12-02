@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { BandChip } from "@/components/ui/status";
@@ -77,12 +78,6 @@ export function MarksEntry({
   const badText = () => `Check ${bad.length === 1 ? "this box" : `these ${bad.length} boxes`}: ${bad.slice(0, 4).map((r) => `${r.name} (${typed[r.id]})`).join(", ")}${bad.length > 4 ? " and more" : ""}. Marks are from 0 to ${maxMarks}; AB is absent, EX is exempt.`;
   const filled = roster.filter((r) => entries[r.id].absent || entries[r.id].exempt || entries[r.id].marks != null).length;
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
 
   // one box's text into the entry
   function setMark(id: number, raw: string) {
@@ -157,6 +152,7 @@ export function MarksEntry({
           )
         } />
       <CardBody className="pt-2">
+        <UnsavedGuard dirty={dirty} what="marks" />
         {approval === "returned" && approvalNote && !published && (
           <p className="mb-2 rounded-sm border border-down/30 bg-down-soft px-3 py-2 text-[13px] text-ink-900"><b className="font-semibold">Principal&apos;s note: </b>{approvalNote}</p>
         )}
@@ -199,7 +195,7 @@ export function MarksEntry({
             );
           })}
         </ul>
-        <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 -mx-4 mt-4 flex flex-wrap items-center gap-3 border-t border-hair bg-surface px-4 py-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:px-0 sm:py-0">
+        <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center gap-3 border-t border-hair bg-surface px-4 py-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:px-0 sm:py-0">
           <Button onClick={save} disabled={pending}><CheckIcon size={16} />{pending ? t("common.saving") : t("marks.saveMarks")}</Button>
           <span className="text-[13px] tabular text-ink-700" aria-live="polite">{filled} of {roster.length} entered{dirty && <span className="ml-2 font-medium text-watch">Not saved yet</span>}</span>
           {saved && <span role="status" className="text-[13px] font-medium text-up">{t("common.saved")}</span>}

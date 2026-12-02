@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { generateScripts, allotEvaluators, decodeScripts, saveScriptMarks } from "@/app/dashboard/exam-cell/actions";
+import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 
 export type PaperProgress = { paper_id: number; subject: string; exam_date: string; class_name: string; scripts: number; allotted: number; marked: number; decoded: number };
 export type MyScript = { id: number; code: string; subject: string; exam_date: string; max_marks: number; marks: number | null; is_absent: boolean; status: string };
@@ -53,6 +54,8 @@ export function MyScripts({ rows }: { rows: MyScript[] }) {
   // a value that isn't a number from 0 to the paper's maximum is flagged and stops the save
   const wrong = (r: MyScript) => { const v = vals[r.id]; if (!v || v.absent || !v.marks.trim()) return false; const n = Number(v.marks); return !Number.isFinite(n) || n < 0 || n > Number(r.max_marks); };
   const bad = rows.filter(wrong);
+  // typed but not saved: differs from what the page loaded
+  const changed = rows.some((r) => { const v = vals[r.id]; return v && (v.absent !== r.is_absent || v.marks !== (r.marks == null ? "" : String(Number(r.marks)))); });
   // Enter or down goes to the next script, up to the one before
   const move = (ev: React.KeyboardEvent<HTMLInputElement>) => {
     if (!["Enter", "ArrowDown", "ArrowUp"].includes(ev.key)) return;
@@ -65,6 +68,7 @@ export function MyScripts({ rows }: { rows: MyScript[] }) {
     <Card>
       <CardHeader title={`Scripts for you to mark (${rows.length})`} action={<span className="flex items-center gap-2">{bad.length > 0 ? <span role="alert" className="text-[12px] font-medium text-down">Check {bad.map((r) => r.code).slice(0, 3).join(", ")}: marks are from 0 to the paper&apos;s maximum.</span> : <M m={msg} />}<Button size="sm" disabled={pending || bad.length > 0} onClick={() => run(() => saveScriptMarks(rows.map((r) => ({ id: r.id, ...vals[r.id] }))))}>Save marks</Button></span>} />
       <CardBody className="p-0">
+        <UnsavedGuard dirty={changed && !pending} what="script marks" />
         <table className="w-full text-[13px]"><thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Code</th><th className="px-4 py-2 font-medium">Paper</th><th className="px-4 py-2 font-medium">Marks</th></tr></thead>
           <tbody>{rows.map((r) => { const v = vals[r.id] ?? { marks: "", absent: false }; return (
             <tr key={r.id} className="border-t border-hair"><td className="px-4 py-1.5 font-mono">{r.code}</td><td className="px-4 py-1.5">{r.subject} <span className="text-ink-500">{r.exam_date}</span></td>

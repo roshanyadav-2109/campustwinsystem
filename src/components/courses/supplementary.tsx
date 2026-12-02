@@ -3,6 +3,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { columnKeys } from "@/components/marks/keys";
+import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { Input, Select } from "@/components/ui/field";
 import { createSupplementary, copyBacklogPapers, registerBacklogs, saveSuppMarks, publishSupplementary, applySupplementary, withdrawSupp, closeSupplementary, correctSupp } from "@/app/dashboard/supplementary/actions";
 
@@ -66,6 +68,7 @@ export function SupplementaryDesk({ sessionId, name, kind = "supplementary", sem
   const dirty = waiting.filter((r) => { const m = marks[r.id]; return m && (m.absent !== r.is_absent || m.marks !== (r.ese_marks == null ? "" : String(Number(r.ese_marks)))); });
   return (
     <Card>
+      <UnsavedGuard dirty={dirty.length > 0 && !pending} what="supplementary marks" />
       <CardHeader title={`${name}: ${semester || "every semester"}`} action={
         <div className="flex flex-wrap items-center gap-2">
           <Msg m={msg} />
@@ -101,7 +104,7 @@ export function SupplementaryDesk({ sessionId, name, kind = "supplementary", sem
                   <td className="px-4 py-1.5 text-right tabular">{n(r.cia)}/{n(r.cia_max)}</td>
                   <td className="px-4 py-1.5">{r.status === "published" ? <span className="inline-flex flex-wrap items-center gap-2"><span className="tabular">{r.is_absent ? "Absent" : `${n(r.ese_marks)}/${n(r.ese_max)}`}</span>{canPublish && <Correct r={r} />}</span> : (
                     <span className="inline-flex items-center gap-2">
-                      <Input className="h-8 w-20 text-right text-[13px]" aria-label={`Marks for ${r.student.full_name}, ${r.course.code}`} disabled={m.absent} value={m.marks}
+                      <Input className="h-8 w-20 text-right text-[13px]" aria-label={`Marks for ${r.student.full_name}, ${r.course.code}`} disabled={m.absent} value={m.marks} data-col="supp" inputMode="decimal" enterKeyHint="next" onKeyDown={columnKeys}
                         onChange={(e) => setMarks({ ...marks, [r.id]: { ...m, marks: e.target.value } })} /><span className="text-ink-500">/ {n(r.ese_max)}</span>
                       <label className="flex items-center gap-1 text-[12px]"><input type="checkbox" checked={m.absent} onChange={(e) => setMarks({ ...marks, [r.id]: { ...m, absent: e.target.checked } })} aria-label={`Absent: ${r.student.full_name}, ${r.course.code}`} />Absent</label>
                     </span>)}</td>
