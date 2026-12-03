@@ -16,6 +16,23 @@ import { useT } from "@/i18n/provider";
 import { SchoolEmblem } from "@/components/brand";
 import { SCHOOL } from "@/lib/school";
 import { ManageIcon } from "@/components/icons";
+import { Icon as SetIcon, type IconName } from "@/components/console/icons";
+import type { NavGroup } from "@/core/routes";
+
+// Desktop icon strip (office, principal, management): one entry per menu group,
+// the group's pages in the panel beside it. docs/design/campustwin/README.md
+// Icons: the Figma-drawn Eternity set (src/components/console/icons.tsx), never an icon library.
+const RAIL: Record<NavGroup, { label: string; icon: IconName }> = {
+  home: { label: "Home", icon: "home" },
+  academics: { label: "Academics", icon: "classes" },
+  students: { label: "Students", icon: "students" },
+  fees: { label: "Fees", icon: "fees" },
+  campus: { label: "Campus", icon: "campuses" },
+  staff: { label: "Staff", icon: "staff" },
+  duties: { label: "Duties", icon: "briefcase" },
+  settings: { label: "Settings", icon: "settings" },
+};
+const RAIL_ROLES: NavRole[] = ["office", "principal", "management"];
 import { SignOutModal } from "@/components/dashboards/profile-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ProductSwitcher } from "@/components/product-switcher";
@@ -211,6 +228,85 @@ export function AppShell({
     </nav>
   );
 
+  // Desktop icon strip + panel for office, principal and management.
+  const railMode = RAIL_ROLES.includes(role);
+  const railGroups = NAV_GROUPS.filter((g) => items.some((i) => i.group === g) || (g === "campus" && !!opsHref));
+  const activeGroup = items.find((i) => i.href === activeHref)?.group;
+  const [pickedGroup, setPickedGroup] = useState<NavGroup | null>(null);
+  useEffect(() => { setPickedGroup(null); }, [pathname]);
+  const shownGroup: NavGroup = pickedGroup ?? activeGroup ?? railGroups[0] ?? "home";
+
+  const rail = (
+    <nav aria-label="Areas" className="flex flex-col items-center gap-1 px-1.5 py-2">
+      {railGroups.map((g) => {
+        const { label, icon } = RAIL[g];
+        const on = g === shownGroup;
+        const cls = cn(
+          "flex w-full flex-col items-center gap-1 rounded-md px-1 py-2 text-[11px] leading-tight transition-colors",
+          on ? "bg-[#e2e2e5] font-semibold text-ink-900" : "text-ink-500 hover:bg-[#e9e9eb] hover:text-ink-900",
+        );
+        // Home has one page: the strip opens it directly
+        if (g === "home") {
+          return (
+            <Link key={g} href={hrefFor("/dashboard")} aria-current={isDashboard ? "page" : undefined} className={cls}>
+              <SetIcon name={icon} size={20} /><span>{label}</span>
+            </Link>
+          );
+        }
+        return (
+          <button key={g} type="button" aria-pressed={on} onClick={() => setPickedGroup(g)} className={cls}>
+            <SetIcon name={icon} size={20} /><span>{label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  const panelList = (() => {
+    const list = items.filter((i) => i.group === shownGroup);
+    const opsHere = shownGroup === "campus" && !!opsHref;
+    return (
+      <nav aria-label={RAIL[shownGroup].label} className="flex flex-col gap-0.5 p-2">
+        <div className="px-3 pb-2 pt-1 text-[14px] font-semibold text-ink-900">
+          {shownGroup === "duties" ? t("navGroup.duties") : RAIL[shownGroup].label}
+        </div>
+        {university && (
+          <Link href="/dashboard/university" aria-current={universityActive ? "page" : undefined}
+            className={cn("mb-1 flex flex-col rounded-md border border-hair px-3 py-1.5 text-[13px]", universityActive ? "bg-[#e2e2e5]" : "hover:bg-[#e9e9eb]")}>
+            <span className="font-semibold text-ink-900">{university.name}</span>
+            {university.activeCampusName && <span className="text-[12px] text-ink-500">In: {university.activeCampusName} · switch</span>}
+          </Link>
+        )}
+        {list.map((item) => {
+          const active = isActive(item.href);
+          const isTalk = item.labelKey === "nav.talk" && !!talkHref;
+          return (
+            <Link
+              key={item.href + item.labelKey}
+              href={isTalk ? talkHref! : hrefFor(item.href)}
+              target={isTalk ? "_blank" : undefined}
+              rel={isTalk ? "noopener" : undefined}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 rounded-md px-3 py-1.5 text-[14px] transition-colors",
+                active ? "bg-[#e2e2e5] font-medium text-ink-900" : "text-ink-700 hover:bg-[#e9e9eb] hover:text-ink-900",
+              )}
+            >
+              <span className="min-w-0 flex-1">{item.labelKey === "nav.talk" && talkName ? talkName : t(item.labelKey)}</span>
+              {item.labelKey === "nav.talk" && talkName && <TalkUnreadBadge />}
+            </Link>
+          );
+        })}
+        {opsHere && (
+          <a href={opsHref!} title="Hostel, mess, transport, library, front desk, gate and stores: opens Eternity Operations"
+            className="flex items-center rounded-md px-3 py-1.5 text-[14px] text-ink-700 transition-colors hover:bg-[#e9e9eb] hover:text-ink-900">
+            Operations
+          </a>
+        )}
+      </nav>
+    );
+  })();
+
   const brandHeader = (
     <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-hair px-4">
       <SchoolEmblem size={32} logo={bLogo} monogram={bMono} name={bName} />
@@ -273,9 +369,31 @@ export function AppShell({
 
   return (
     <NavProgress>
-    <div className={cn("min-h-dvh bg-white lg:grid", collapsed ? "lg:grid-cols-[1fr]" : "lg:grid-cols-[264px_1fr]")}>
+    <div className={cn("min-h-dvh bg-white lg:grid",
+      railMode ? (collapsed ? "lg:grid-cols-[72px_1fr]" : "lg:grid-cols-[72px_224px_1fr]") : (collapsed ? "lg:grid-cols-[1fr]" : "lg:grid-cols-[264px_1fr]"))}>
+      {railMode && (
+        <>
+          {/* Desktop icon strip: the areas */}
+          <aside className="sticky top-0 hidden h-dvh flex-col border-r border-hair bg-[#f3f3f4] lg:flex">
+            <div className="flex h-16 shrink-0 items-center justify-center border-b border-hair">
+              <SchoolEmblem size={32} logo={bLogo} monogram={bMono} name={bName} />
+            </div>
+            <div className="flex-1 overflow-y-auto">{rail}</div>
+            <button type="button" onClick={toggleCollapsed} aria-label={collapsed ? "Show panel" : "Hide panel"} title={collapsed ? "Show panel" : "Hide panel"}
+              className="flex h-11 shrink-0 items-center justify-center border-t border-hair text-[18px] text-ink-500 hover:bg-[#e9e9eb] hover:text-ink-900">
+              {collapsed ? "»" : "«"}
+            </button>
+          </aside>
+          {/* Desktop panel: the pages of the chosen area */}
+          <aside className={cn("sticky top-0 hidden h-dvh flex-col overflow-hidden border-r border-hair bg-[#f8f8f9]", !collapsed && "lg:flex")}>
+            {brandHeader}
+            <div className="flex-1 overflow-y-auto">{panelList}</div>
+            {personCard}
+          </aside>
+        </>
+      )}
       {/* Desktop side menu — attached to the left edge, full height */}
-      <aside className={cn("sticky top-0 hidden h-dvh flex-col overflow-hidden border-r border-hair bg-surface", !collapsed && "lg:flex")}>
+      <aside className={cn("sticky top-0 hidden h-dvh flex-col overflow-hidden border-r border-hair bg-surface", !collapsed && !railMode && "lg:flex")}>
         {brandHeader}
         <div className="flex-1 overflow-y-auto">
           {navList}
@@ -321,10 +439,10 @@ export function AppShell({
             <HamburgerIcon />
           </button>
           <button aria-label={collapsed ? "Show menu" : "Hide menu"} title={collapsed ? "Show menu" : "Hide menu"} onClick={toggleCollapsed}
-            className="hidden rounded-sm p-1.5 text-ink-700 hover:bg-panel lg:block">
+            className={cn("hidden rounded-sm p-1.5 text-ink-700 hover:bg-panel", !railMode && "lg:block")}>
             <HamburgerIcon />
           </button>
-          <div className={cn(!collapsed && "lg:hidden")}>
+          <div className={cn((!collapsed || railMode) && "lg:hidden")}>
             <SchoolEmblem size={28} logo={bLogo} monogram={bMono} name={bName} />
           </div>
           {role !== "transport" && (
