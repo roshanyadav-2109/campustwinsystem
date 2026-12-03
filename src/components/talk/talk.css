@@ -780,10 +780,15 @@ html:has(.tk), html:has(.tk) body { background: #0f0f0f; color-scheme: dark; }
 .tk .side-foot .nav:has(.lbl){height:auto;min-height:36px;padding-top:6px;padding-bottom:6px}
 
 /* workspace switch (side bar top): current workspace + up-down arrow, menu below */
-.tk .wsw{position:relative}
-.tk .wsw-cur{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 10px 0 12px;border-radius:var(--r-sm);background:var(--t1);color:var(--ink);font:600 var(--fs14);text-align:left;transition:background-color var(--fast) var(--ease)}
-.tk .wsw-cur:hover,.tk .wsw-cur[aria-expanded=true]{background:var(--t2)}
-.tk .wsw-cur svg{flex:none;color:var(--sec)}
-.tk .wsw-nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tk .wsw-pop{position:absolute;top:44px;left:0;right:0;width:auto;min-width:0;transform-origin:top left}
-.tk .wsw-pop .opt{align-items:center;padding-top:8px;padding-bottom:8px;height:auto}
+.tk .wsw{display:flex;flex-direction:column;gap:6px}
+.tk .wsw-lbl{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 2px;font:600 var(--fs12);color:var(--sec)}
+.tk .wsw-who{font-weight:400;color:var(--ter);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk .wsw-track{--p:0;position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:var(--r-md);background:color-mix(in srgb,var(--t1) calc(100% - var(--p) * 100%),rgba(240,170,60,.10));box-shadow:inset 0 0 0 1px var(--line);touch-action:pan-y;user-select:none;cursor:pointer;transition:background-color var(--mid) var(--ease)}
+.tk .wsw-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:var(--r-sm);background:var(--raise3);box-shadow:0 0 0 1px var(--line2),0 1px 3px rgba(0,0,0,.4);transform:translateX(calc(var(--p) * 100%));transition:transform var(--mid) var(--spring);pointer-events:none}
+.tk .wsw-thumb::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:color-mix(in srgb,var(--unread) calc(100% - var(--p) * 100%),#f0aa3c);opacity:.9}
+.tk .wsw-track.dragging .wsw-thumb{transition:none;cursor:grabbing}
+.tk .wsw-opt{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;height:30px;border-radius:var(--r-sm);color:var(--sec);font:500 var(--fs13);transition:color var(--fast) var(--ease)}
+.tk .wsw-opt:hover{color:var(--ink)}
+.tk .wsw-opt[aria-checked=true]{color:var(--ink);font-weight:600}
+.tk .wsw-opt svg{flex:none}
+.tk .wsw-opt:focus-visible{outline:2px solid var(--unread);outline-offset:-2px}

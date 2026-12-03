@@ -243,38 +243,40 @@ function MeMenu({ ctx }: { ctx: Ctx }) {
   );
 }
 
-/* ---------- workspace switch: the current workspace with an up-down arrow; a click lists both (like an account switcher) ---------- */
+/* ---------- workspace switch: a fixed "Workspace" label over a Campus | Staff slider; tap a side or drag the thumb ---------- */
 function WorkspaceSwitch({ work, go }: { work: boolean; go: (to: string) => void }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const shut = (e: Event) => { if (!(e.target as Element | null)?.closest?.("#sw")) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("pointerdown", shut); document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("pointerdown", shut); document.removeEventListener("keydown", esc); };
-  }, [open]);
-  const all = [
-    { work: false, to: "/", name: "Campus workspace", sub: "Students and staff", icon: "people" as const },
-    { work: true, to: "/w", name: "Staff workspace", sub: "Staff only", icon: "shield" as const },
-  ];
-  const cur = all.find((w) => w.work === work) ?? all[0];
+  const [drag, setDrag] = useState<number | null>(null); // thumb position 0..1 while dragging
+  const [start, setStart] = useState<{ x: number; w: number; moved: boolean } | null>(null);
+  const to = (staff: boolean) => { if (staff !== work) go(staff ? "/w" : "/"); };
+  const pos = drag ?? (work ? 1 : 0);
   return (
-    <div id="sw" className="wsw">
-      <button className="wsw-cur" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <Ic k={cur.icon} s={18} /><span className="wsw-nm">{cur.name}</span>
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="wsw-arr"><path d="M5 6l3-3 3 3M5 10l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      </button>
-      {open && (
-        <div className="panel menu pop wsw-pop" role="menu">
-          {all.map((w) => (
-            <button key={w.to} className="opt" role="menuitemradio" aria-checked={w.work === work} onClick={() => { setOpen(false); if (w.work !== work) go(w.to); }}>
-              <Ic k={w.icon} s={18} />
-              <span style={{ flex: 1 }}><span style={{ display: "block", color: "var(--ink)" }}>{w.name}</span><span className="ter" style={{ fontSize: 12 }}>{w.sub}</span></span>
-              {w.work === work && <Ic k="check" s={16} />}
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="wsw">
+      <div className="wsw-lbl"><span>Workspace</span><span className="wsw-who">{work ? "Staff only" : "Students and staff"}</span></div>
+      <div
+        className={"wsw-track" + (drag !== null ? " dragging" : "")}
+        role="radiogroup" aria-label="Workspace"
+        style={{ ["--p" as string]: pos }}
+        onKeyDown={(e) => { if (e.key.startsWith("Arrow")) { e.preventDefault(); to(e.key === "ArrowRight" || e.key === "ArrowDown" ? true : e.key === "ArrowLeft" || e.key === "ArrowUp" ? false : !work); } }}
+        onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); setStart({ x: e.clientX - r.left, w: r.width, moved: false }); e.currentTarget.setPointerCapture(e.pointerId); }}
+        onPointerMove={(e) => {
+          if (!start) return;
+          const r = e.currentTarget.getBoundingClientRect(); const x = e.clientX - r.left;
+          if (!start.moved && Math.abs(x - start.x) < 4) return;
+          if (!start.moved) setStart({ ...start, moved: true });
+          setDrag(Math.min(1, Math.max(0, (x - r.width / 4) / (r.width / 2))));
+        }}
+        onPointerUp={(e) => {
+          if (!start) return;
+          const r = e.currentTarget.getBoundingClientRect(); const x = e.clientX - r.left;
+          const staff = start.moved ? (drag ?? 0) > 0.5 : x > r.width / 2;
+          setStart(null); setDrag(null); to(staff);
+        }}
+        onPointerCancel={() => { setStart(null); setDrag(null); }}
+      >
+        <span className="wsw-thumb" aria-hidden="true" />
+        <button className="wsw-opt" role="radio" aria-checked={!work} tabIndex={work ? -1 : 0} onClick={(e) => { if (e.detail === 0) to(false); }}><Ic k="people" s={16} />Campus</button>
+        <button className="wsw-opt" role="radio" aria-checked={work} tabIndex={work ? 0 : -1} onClick={(e) => { if (e.detail === 0) to(true); }}><Ic k="shield" s={16} />Staff</button>
+      </div>
     </div>
   );
 }
