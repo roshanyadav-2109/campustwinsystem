@@ -66,3 +66,126 @@ Data palette (sequential ink): `#17171a`, `#5b5b63`, `#a3a3ab`, `#d8d5ce`. Statu
 8. **Phone comes after desktop and is designed on its own:** bottom tab bar (Home, Students, Fees, Search, More), one primary action per screen, cards become full-width lists, no tables, no hover anything. Parents and students get a phone-first Home with today's answer at the top.
 9. **Shell:** keep the charcoal strip and paper panel. The panel drops single-item groups (Home → "Dashboard" alone is noise); when an area has one page, the panel folds away. The top bar keeps search, bell and the app grid; the grid gets a label tooltip.
 10. **Legacy colour tokens go.** Blue `#0F6CBD` links and old `ink-*`/`hair`/`panel` classes are replaced by `--ct-*` tokens as each page moves over.
+
+## Icons and illustrations (Decisions, Dec 2026)
+Colours here use the cool neutral greys (canvas `#f3f4f7`, paper `#f5f6f8`, hover `#eceef2`, selected `#e4e6eb`, line `#e5e7eb`, strong line `#d3d6dc`). No warm, cream or yellow tones. Gold `#e0a526` belongs to Twin only and never appears in icons or illustrations.
+
+### I1. Icons: line icons on a 20px grid
+- **The base is `src/components/console/icons.tsx`.** Every new glyph is added there; nothing comes from a library.
+- **Grid:** 20×20 with a 2px safe area. 1.5 stroke, square caps, mitred joins, no rounded corners except true circles. Shapes are built from straight lines and plain arcs, with no decorative detail.
+- **Sizes.** Desktop: 16px inline (card heads, rows, buttons) and 20px on the icon strip. Phone: 24px in the tab bar and 20px in rows, rendered from the same 20-grid source (no separate drawings).
+- **States.** Inactive icons are line icons in `#5b6170`. On the desktop strip, the selected icon is white with the crimson marker. On a selected phone tab, the icon switches to its **filled variant** (solid ink `#17171a` with details knocked out) and the label turns 600 weight, the way WhatsApp and GPay do it. Filled variants exist only for the phone tab icons.
+- **Colour:** one colour per icon, always `currentColor`. Status icons take the status colour: ok `#1d7a46`, warn `#a6620c`, bad `#c2410c`. No multi-colour or duotone icons. Crimson appears only on the selected marker, never on an icon.
+- **Labels:** every icon in navigation has a text label (strip, tabs). An icon-only button needs a tooltip and an `aria-label`.
+
+### I2. Illustrations: flat and geometric, objects only
+- **Allowed:** empty states, success moments, first-run and onboarding, offline and error pages, and the phone app's welcome.
+- **Never:** work screens, tables, forms, dashboards with data, or next to figures. When data exists, the illustration goes away.
+- **Style:** flat geometric shapes from school-office life (register, receipt, bus, ID card, calendar, books, envelope, bell). Use a slight top-down 3/4 view and 2 tones per surface (light face, darker side) to suggest depth. No gradients, glow, textures, sparkles or confetti. Ink details are drawn as 2px lines at 512px. Keep detail low, about 3 to 6 objects.
+- **No people, faces, eyes, hands or mascots.** Twin keeps its own living-cell avatar and never appears in these illustrations.
+- **Palette and share of each image:**
+
+| Role | Hex | Share |
+|---|---|---|
+| Light cool greys (surfaces) | `#f3f4f7`, `#e4e6eb`, `#d3d6dc` | 45–55% |
+| White (highlights, paper) | `#ffffff` | 10–15% |
+| Slate (sides, shadows) | `#5b6170` | 8–12% |
+| Ink (key lines and details) | `#17171a` | 5–10% |
+| Steel blue (the one supporting hue) | `#6b84a8`, light `#d6dfeb` | 10–15% |
+| Crimson brand accent (one small object) | `#c8102e` | ≤ 4% |
+| Status, only where it means something | ok `#1d7a46` (success), warn `#a6620c` (offline), bad `#c2410c` (error) | ≤ 8% |
+
+- **Background:** transparent. A soft ellipse floor shadow in `#e4e6eb` is the only grounding.
+- **Sizes.** Desktop empty state 160×120. Success 96×96. Onboarding and error pages 320×240. Phone empty state 200×150 and welcome 280×210. Source files are 4:3 (success is 1:1).
+
+### I3. What we need
+**Icons.** The ones marked ✓ already exist; the rest are to draw.
+- Menu areas: home ✓, students ✓, staff ✓, guardians ✓, fees ✓, admissions ✓, attendance ✓, exams ✓, classes ✓, calendar ✓, transport ✓, library ✓, announcements ✓, front desk (visitor ✓), settings ✓, campuses ✓, hostel, health, reports, apps grid.
+- Actions: search ✓, plus (new ✓), bell, edit, delete, download, upload, print, share, filter, sort, more (three dots), close, back (arrow-left), chevrons ✓, external ✓, call, chat, mail, camera, clock, receipt, ID card ✓, help, sign-out ✓.
+- Status: check ✓, check-circle, alert ✓, x-circle, info ✓, pending (clock), offline (cloud-off), lock.
+- Phone tabs, each with line and filled variants. Staff: Home, Students, Fees, Search, More. Parent and student: Home, Attendance, Fees, Notices, More.
+
+**Illustrations.**
+- Empty states: E1 students, E2 staff, E3 receipts, E4 dues all paid, E5 attendance not started, E6 marks, E7 enquiries, E8 buses, E9 library, E10 notices, E11 events, E12 search with no results, E13 requests (inbox zero), E14 documents, E15 reports.
+- Success: S1 fee collected, S2 saved, S3 all caught up, S4 attendance done, S5 import complete.
+- Offline and errors: X1 no internet, X2 something went wrong, X3 page not found, X4 no access.
+- First run: F1 welcome to CampusTwin, F2 add your students (import), F3 invite staff, F4 connect online payments, F5 parent's first visit.
+
+### I4. ChatGPT prompts
+**Output:** SVG where possible, otherwise a transparent PNG at 512px. One item per image, on a plain background, with no text in the image.
+
+**Master icon prompt (paste first):**
+> Design a single UI icon for an enterprise school management app. Line icon on a 20×20 grid with a 2px safe margin, stroke 1.5 at 20px, square line caps, mitred joins, no rounded corners except true circles, no fill, single colour #17171a on a transparent background. Geometric, minimal, built from straight lines and simple arcs, with the same visual weight as Google Material Symbols Sharp. No shading, no gradient, no text, no 3D, no extra decoration. Output as a clean SVG (viewBox 0 0 20 20, stroke paths only), or a transparent PNG at 512px. One icon only, centred.
+
+For a **filled variant**, add: "Filled variant: the main shape is solid #17171a and inner details are cut out (transparent)."
+
+**Master illustration prompt (paste first):**
+> Flat geometric illustration for an enterprise school management app, used in an empty state. Slight top-down 3/4 view, 3 to 6 simple objects from school office life, two tones per surface for depth, crisp 2px ink detail lines (#17171a) at 512px. Palette only: cool greys #f3f4f7 #e4e6eb #d3d6dc, white #ffffff, slate #5b6170, steel blue #6b84a8 and #d6dfeb, and exactly one small object in crimson #c8102e (under 4% of the image). No people, faces, eyes, hands, mascots or animals. No gradients, glow, sparkles, confetti, texture or text. Transparent background with a soft #e4e6eb ellipse shadow under the objects. Calm, confident, uncluttered, the same family as the rest of the set. Output SVG if possible, otherwise a transparent PNG, 4:3, 512px wide. One illustration only.
+
+**Per-item prompts.** Paste the master first, then one line:
+Icons:
+1. hostel: a bed seen from the side with a headboard.
+2. health: a medical cross inside a rounded-square outline.
+3. reports: three vertical bars of rising height on a baseline.
+4. apps grid: a 3×3 grid of small squares.
+5. bell: a notification bell with a short clapper line.
+6. edit: a pencil at 45° with a short line underneath.
+7. delete: a trash can with a lid and two inner lines.
+8. download: an arrow pointing down into an open tray.
+9. upload: an arrow pointing up out of an open tray.
+10. print: a printer with a sheet coming out.
+11. share: three nodes joined by two lines.
+12. filter: a funnel.
+13. sort: an up arrow and a down arrow side by side.
+14. more: three dots in a horizontal row.
+15. close: an X.
+16. back: an arrow pointing left.
+17. call: a phone handset.
+18. chat: a speech bubble with a tail at the bottom left.
+19. mail: an envelope.
+20. camera: a camera body with a round lens.
+21. clock: a clock face with two hands.
+22. receipt: a paper receipt with a zigzag bottom edge and two lines.
+23. help: a question mark inside a circle.
+24. check-circle: a check mark inside a circle.
+25. x-circle: an X inside a circle.
+26. cloud-off: a cloud with a diagonal slash.
+27. lock: a padlock.
+28–37. Phone tabs (Home, Students, Fees, Search, More, Attendance, Notices): use the existing line glyph, then the filled-variant line.
+
+Illustrations:
+- E1: a class register book lying open with an empty page, a pencil and an ID card.
+- E2: an empty staff room chair beside a desk with a lanyard on it.
+- E3: a receipt book with blank receipts and a crimson rubber stamp.
+- E4: a receipt with a green check (#1d7a46) and a closed cash box.
+- E5: an open attendance register with empty tick boxes and a pen.
+- E6: an answer sheet and a closed report card folder.
+- E7: an enquiry form on a clipboard beside a telephone.
+- E8: a school bus parked beside a bus stop sign.
+- E9: neatly stacked books with one crimson book.
+- E10: a notice board with empty pinned sheets.
+- E11: a desk calendar with blank dates.
+- E12: a magnifying glass over a blank sheet.
+- E13: an empty inbox tray with one envelope beside it.
+- E14: a folder with blank documents.
+- E15: a clipboard with an empty bar chart outline.
+- S1: a receipt with a green check (#1d7a46) and coins stacked neatly. Square 1:1.
+- S2: a document with a green check badge. Square 1:1.
+- S3: a tidy desk with an empty tray and a green check. Square 1:1.
+- S4: a closed register with a green check bookmark. Square 1:1.
+- S5: a box of files flowing into a folder, with a green check. Square 1:1.
+- X1: a Wi-Fi router with an amber (#a6620c) slash symbol.
+- X2: a desktop monitor showing a burnt-orange (#c2410c) warning triangle.
+- X3: a signpost pointing two ways with blank boards.
+- X4: a door with a padlock.
+- F1: a school building front with a crimson flag. Size 320×240.
+- F2: a spreadsheet sheet sliding into a register book.
+- F3: three ID cards fanned out on lanyards.
+- F4: a card reader and a phone showing a blank payment screen.
+- F5: a phone showing a calendar tile and a bell, beside a school bag. Phone size 280×210.
+
+### I5. Rulings
+1. Icons are line icons from our one set; on the phone, filled appears only on the selected tab. We stop using icon libraries and multi-colour or duotone icons.
+2. Illustrations are flat, geometric and objects-only, in the palette above, and appear only in empty, success, first-run and error states. We stop using people, faces, mascots and illustrations on work screens.
+3. Artwork from ChatGPT is checked against this page before use (palette, crimson ≤ 4%, no text, transparent background). Icons are redrawn to the exact grid in Figma before they go into `icons.tsx`.
+4. The Android study of WhatsApp, GPay, YouTube and Gmail may adjust phone tab sizes and filled states only. The style rulings above stay.
