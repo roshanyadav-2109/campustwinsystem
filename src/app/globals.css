@@ -13,10 +13,10 @@
   --color-gold-700: #1b47b8;
 
   /* Brand — warm ink */
-  --color-ink-900: #242424;
-  --color-ink-700: #424242;
-  --color-ink-500: #616161;
-  --color-muted: #707070;
+  --color-ink-900: #1b1d1c; /* Semrush text */
+  --color-ink-700: #3d403e;
+  --color-ink-500: #6b6d6c;
+  --color-muted: #6b6d6c;
 
   /* Platform console — graphite ramp, one link colour, brand red in the mark only */
   --color-cx-bar: #0a0a0a;
@@ -42,8 +42,8 @@
   /* Warm neutrals */
   --color-paper: #ffffff;
   --color-surface: #ffffff;
-  --color-panel: #f0f0f0; /* subtle panels / table headers (neutral grey) */
-  --color-hair: #e0e0e0; /* hairline borders (neutral grey) */
+  --color-panel: #f4f5f5; /* Semrush page grey */
+  --color-hair: #eceeed; /* Semrush faint rule */
 
   /* Semantic — DATA STATUS ONLY */
   --color-up: #157d1c;
@@ -54,9 +54,9 @@
   --color-down-soft: #f7e2dc;
 
   /* Shape — nothing fully square, no pills */
-  --radius-xs: 3px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
   --radius-lg: 8px;
 
   /* Type — Reddit Sans first, then Indic fallbacks so HI/BN/GU/PA don't render
@@ -80,19 +80,23 @@
        ~12% so more of each page fits on one screen. */
     font-size: 14px;
   }
-  /* Data tables read as simple bordered grids, the way school registers do. */
+  /* Data tables, as Semrush: no cell boxes, faint row rules, 12px plain header with no fill. */
   main table {
-    border: 1px solid var(--color-hair);
+    border: 0;
     border-collapse: collapse;
   }
   main table th,
   main table td {
-    border: 1px solid var(--color-hair);
+    border: 0;
+    border-bottom: 1px solid var(--color-hair);
     padding-left: 0.6rem;
     padding-right: 0.6rem;
   }
   main table thead th {
-    background: #fafafa;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-ink-900);
   }
   /* The platform console draws its own row rules; no grid lines on its tables. */
   main.cx-main table,
@@ -152,13 +156,13 @@
 
 /* Type scale helpers (weight/size/tracking hierarchy, single typeface) */
 .t-display { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
-.t-h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
-.t-h2 { font-size: 18px; font-weight: 600; line-height: 1.25; }
+.t-h1 { font-size: 20px; font-weight: 600; letter-spacing: 0; line-height: 24px; }
+.t-h2 { font-size: 16px; font-weight: 700; line-height: 24px; }
 .t-h3 { font-size: 15px; font-weight: 600; }
 .t-body { font-size: 14px; font-weight: 400; line-height: 1.55; }
 .t-label {
-  font-size: 12px; font-weight: 600; letter-spacing: 0.01em;
-  color: var(--color-ink-900);
+  font-size: 12px; font-weight: 500; letter-spacing: 0;
+  color: var(--color-ink-700);
 }
 
 /* Distinctive display serif (sign-in hero/headings), Indic serif fallbacks */

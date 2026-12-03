@@ -292,3 +292,9 @@
 /* Unlayered on purpose: the first thing under a shared card head sits a fixed 16px below the rule,
    whatever top margin the page gave it (Tailwind utilities would otherwise win). */
 .ct .ct-head-x + * { margin-top: 0; }
+
+/* A card whose body starts with a table: the header row sits right under the card head (Semrush Summary),
+   not 20px + cell padding below it. */
+.ct .ct-card-body:has(> table:first-child),
+.ct .ct-card-body:has(> .overflow-x-auto:first-child),
+.ct .ct-card-body:has(> div:first-child > table:first-child) { padding-top: 2px; }

@@ -1,5 +1,4 @@
 export function PageHeader({
-  eyebrow,
   title,
   description,
   actions,
@@ -10,11 +9,12 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0">
-        {eyebrow && <div className="t-label mb-1 hidden sm:block">{eyebrow}</div>}
+    // Semrush page title: 20/600, the note on the same line, actions on the right. The eyebrow is the
+    // breadcrumb's job now, so it is not shown.
+    <div className="mb-4 flex min-h-8 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
         <h1 className="t-h1 text-ink-900">{title}</h1>
-        {description && <p className="mt-1 hidden max-w-2xl text-[14px] text-ink-500 sm:block">{description}</p>}
+        {description && <p className="hidden max-w-2xl text-[14px] text-ink-500 sm:block">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>

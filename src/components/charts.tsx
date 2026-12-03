@@ -8,23 +8,22 @@ import { ArrowRightIcon } from "@/components/icons";
 
 // Token values (Recharts needs concrete colours).
 export const C = {
-  ink: "#2B1B1C",
-  ink500: "#6B5B57",
-  muted: "#857971",
-  gold: "#E09E3E",
-  gold700: "#B5761B",
-  gold300: "#F3DFB4",
-  hair: "#E9E0D4",
-  panel: "#F6F1E9",
-  up: "#157D1C",
-  watch: "#DB7A1C",
-  down: "#C0442E",
+  ink: "#1b1d1c",
+  ink500: "#6b6d6c",
+  muted: "#6b6d6c",
+  gold: "#6366e8", // no gold/yellow any more (owner, 3 Dec): old names point at Semrush indigo
+  gold700: "#4a4dc9",
+  gold300: "#c5c6f6",
+  hair: "#eceeed",
+  panel: "#f4f5f5",
+  up: "#08916a",
+  watch: "#c2410c",
+  down: "#c2410c",
 };
-// Multi-series palette — Microsoft Power BI's default report colours: strong,
-// clearly distinct from one another, and readable on white.
-export const SERIES = ["#118DFF", "#12239E", "#E66C37", "#6B007B", "#E044A7", "#744EC2", "#D9B300", "#D64550"];
+// Multi-series palette, Semrush chart hues first (indigo, mint, lilac), then cool extras. No yellow.
+export const SERIES = ["#6366e8", "#33d6a6", "#c084f5", "#38a3e5", "#2a5ee0", "#0b8a66", "#8a8f8d", "#7136c2"];
 // Single-series bars and the exam-history line.
-export const PRIMARY = "#118DFF";
+export const PRIMARY = "#6366e8";
 
 const axis = { stroke: "#BDBDBD", tick: { fill: "#242424", fontSize: 12, fontWeight: 600 }, tickLine: false };
 
@@ -163,7 +162,7 @@ export function KVBarChart({
 }) {
   const BAR = PRIMARY;
   // Grades: green good → yellow middling → red weak, in Power BI's status colours.
-  const bandColor: Record<string, string> = { A1: "#1AAB40", A2: "#1AAB40", B1: "#7BC043", B2: "#7BC043", C1: "#D9B300", C2: "#D9B300", D: "#D64550", E: "#D64550" };
+  const bandColor: Record<string, string> = { A1: "#08916a", A2: "#08916a", B1: "#33d6a6", B2: "#33d6a6", C1: "#f0a37a", C2: "#f0a37a", D: "#c2410c", E: "#c2410c" };
   // Vertical bars with many categories scroll horizontally instead of squashing;
   // horizontal bars grow taller so each row stays readable.
   const minWidth = !horizontal && data.length > 8 ? data.length * 52 : undefined;

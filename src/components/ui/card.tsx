@@ -4,7 +4,7 @@ export function Card({ className, children }: { className?: string; children: Re
   return (
     <div
       className={cn(
-        "rounded-md border border-hair bg-surface",
+        "rounded-[8px] bg-white shadow-[0_0_1px_rgb(0_21_16/0.07),0_1px_3px_rgb(0_21_16/0.07),0_0_0_1px_rgb(0_21_16/0.035)]", // Semrush card
         className,
       )}
     >
@@ -27,12 +27,12 @@ export function CardHeader({
   return (
     // A title strip across the top of the panel, like a register's header row.
     // On a narrow screen the buttons drop below the title rather than cutting it off.
-    <div className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-t-md border-b border-hair bg-[#fafafa] px-4 py-2.5", className)}>
+    <div className={cn("flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-t-[8px] border-b border-hair bg-white px-5 py-2", className)}>
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
         {/* The eyebrow names the panel ("Class comparison"); the title, when
             there is one too, says what it shows ("Average") and sits after it. */}
-        <h3 className="text-[14px] font-semibold text-ink-900 sm:truncate">{eyebrow || title}</h3>
-        {title && eyebrow && <span className="text-[13px] text-ink-500 sm:truncate">{title}</span>}
+        <h3 className="text-[16px] font-bold leading-6 text-ink-900 sm:truncate">{eyebrow || title}</h3>
+        {title && eyebrow && <span className="text-[14px] text-ink-500 sm:truncate">{title}</span>}
       </div>
       {action}
     </div>
@@ -40,5 +40,5 @@ export function CardHeader({
 }
 
 export function CardBody({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cn("p-4", className)}>{children}</div>;
+  return <div className={cn("p-5", className)}>{children}</div>;
 }

@@ -4,15 +4,15 @@ type Variant = "primary" | "gold" | "subtle" | "ghost" | "danger";
 type Size = "sm" | "md";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-[#0F6CBD] text-white hover:bg-[#115EA3] border border-transparent",
-  gold: "bg-gold-500 text-ink-900 hover:bg-gold-700 hover:text-gold-100 border border-transparent",
-  subtle: "bg-panel text-ink-900 hover:bg-gold-100 border border-hair",
-  ghost: "bg-transparent text-ink-700 hover:bg-panel border border-transparent",
-  danger: "bg-down text-white hover:opacity-90 border border-transparent",
+  primary: "bg-[#202321] text-white hover:bg-[#343836] border border-transparent",
+  gold: "bg-[#202321] text-white hover:bg-[#343836] border border-transparent", // no gold any more
+  subtle: "bg-white text-ink-900 hover:bg-[#f4f5f5] border border-[#d6d9d8]",
+  ghost: "bg-transparent text-ink-700 hover:bg-[#ebecec] border border-transparent",
+  danger: "bg-[#c2410c] text-white hover:opacity-90 border border-transparent",
 };
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-[13px] rounded-sm gap-1.5",
-  md: "h-10 px-4 text-[14px] rounded-sm gap-2",
+  sm: "h-7 px-2.5 text-[14px] rounded-[6px] gap-1.5",
+  md: "h-8 px-3 text-[14px] rounded-[6px] gap-2",
 };
 
 export function Button({

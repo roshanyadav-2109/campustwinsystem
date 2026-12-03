@@ -1,11 +1,11 @@
 import { cn } from "@/lib/utils";
 
 const control =
-  "h-10 w-full rounded-sm border border-hair bg-surface px-3 text-[14px] text-ink-900 placeholder:text-muted focus-visible:border-gold-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300";
+  "h-8 w-full rounded-[6px] border border-[#d6d9d8] bg-white px-2.5 text-[14px] text-ink-900 placeholder:text-muted focus-visible:border-[#2a5ee0] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#2a5ee0]/15"; // Semrush control
 
 export function Label({ className, children, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
   return (
-    <label className={cn("t-label mb-1.5 block", className)} {...props}>
+    <label className={cn("t-label mb-1 block", className)} {...props}>
       {children}
     </label>
   );
