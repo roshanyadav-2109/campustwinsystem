@@ -25,7 +25,7 @@ import { CopyNumbersButton, DemandNoticesButton, DuesExcelButton, TuitionCertifi
 import { InvoiceTable, OverviewView, PaymentTable } from "@/components/fees/fees-views";
 import { PayOnline } from "@/components/fees/pay-online";
 import { SubmitOnChange } from "@/components/fees/submit-on-change";
-import { Choice, Empty, Face, Fig, INK, Panel, Split, Tabs, Track } from "@/components/fees/ui";
+import { Choice, Empty, Face, Fig, INK, Panel, Split, Tabs, Track, ModeMark, MoneyMark } from "@/components/fees/ui";
 import { createClient as createSupabase } from "@/lib/supabase/server";
 import { fmtDay, fmtMoney, MODE_LABEL } from "@/components/fees/shared";
 import { schoolTodayISO } from "@/lib/data/homework";
@@ -123,11 +123,12 @@ async function ownerScreen(session: Session, sp: SP) {
       )}
       <section className="ct-card flex flex-col divide-y divide-[var(--ct-line)] md:flex-row md:divide-x md:divide-y-0">
         <div className="min-w-0 flex-[1.3] px-5 py-4">
-          <div className="ct-meta">Due now</div>
+          <div className="ct-mlabel">Due now</div>
           {totalDue > 0 ? (
             <>
-              <div className="mt-2 flex flex-wrap items-baseline gap-3">
-                <Fig value={totalDue} text={fmtMoney(totalDue)} size={34} />
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <MoneyMark kind={overdueAmt > 0 ? "overdue" : "due"} size={28} />
+                <span className={`ct-fig text-[32px] ${overdueAmt > 0 ? "v-bad" : "v-due"}`}>{fmtMoney(totalDue)}</span>
                 {overdueAmt > 0 ? <span className="ct-needs">{fmtMoney(overdueAmt)} late</span> : nextDue && <span className="ct-meta">by {fmtDay(nextDue)}</span>}
               </div>
               <div className="ct-meta mt-3">{online ? `Pay online below${online.mode === "test" ? " (test mode, no real money)" : ""}, or at the office` : "Pay at the office or by bank transfer"}</div>
@@ -140,8 +141,8 @@ async function ownerScreen(session: Session, sp: SP) {
           )}
         </div>
         <div className="min-w-0 flex-1 px-5 py-4">
-          <div className="flex items-baseline justify-between gap-2"><span className="ct-meta">Paid this year</span><span className="ct-meta">{billed > 0 ? `of ${fmtMoney(billed)}` : ""}</span></div>
-          <div className="mt-2"><Fig value={totalPaid} text={fmtMoney(totalPaid)} size={24} /></div>
+          <div className="flex items-baseline justify-between gap-2"><span className="ct-mlabel">Paid this year</span><span className="ct-meta">{billed > 0 ? `of ${fmtMoney(billed)}` : ""}</span></div>
+          <div className="mt-2 flex items-center gap-2"><MoneyMark kind="in" /><span className={`ct-fig text-[24px] ${totalPaid ? "v-in" : "is-zero"}`}>{fmtMoney(totalPaid)}</span></div>
           <Track done={totalPaid} total={billed} className="mt-3" />
         </div>
         <div className="flex min-w-0 flex-col justify-center gap-2 px-5 py-4">
@@ -312,10 +313,10 @@ async function adminScreen(session: Session, sp: SP) {
             </div>
             <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-3">
               <div className="text-right">
-                <div className="ct-meta">Due now</div>
-                <div className="mt-1 flex items-baseline justify-end gap-2">
+                <div className="ct-mlabel">Due now</div>
+                <div className="mt-1 flex items-center justify-end gap-2">
                   {late > 0 && <span className="ct-needs">{fmtMoney(late)} late</span>}
-                  <Fig value={due} text={fmtMoney(due)} size={30} />
+                  <Fig value={due} text={fmtMoney(due)} size={30} kind={late > 0 ? "bad" : "due"} money={late > 0 ? "overdue" : "due"} />
                 </div>
               </div>
               {due > 0
@@ -398,9 +399,9 @@ async function adminScreen(session: Session, sp: SP) {
 
         <section className="ct-card flex flex-col divide-y divide-[var(--ct-line)] md:flex-row md:divide-x md:divide-y-0">
           <div className="min-w-0 flex-1 px-5 py-4">
-            <div className="ct-meta">To collect, {label}</div>
-            <div className="mt-2 flex items-baseline gap-3">
-              <Fig value={total} text={fmtMoney(total)} size={34} />
+            <div className="ct-mlabel">To collect, {label}</div>
+            <div className="mt-2 flex items-center gap-3">
+              <Fig value={total} text={fmtMoney(total)} size={32} kind="due" money="due" />
               <span className="ct-meta">{rows.length} {rows.length === 1 ? "student" : "students"}</span>
             </div>
           </div>
@@ -489,9 +490,9 @@ async function adminScreen(session: Session, sp: SP) {
         <section className="ct-card p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div className="ct-meta">{isToday ? "Taken today" : `Taken on ${fmtDay(day)}`}</div>
-              <div className="mt-2 flex items-baseline gap-3">
-                <Fig value={totalIn - totalOut} text={fmtMoney(totalIn - totalOut)} size={34} />
+              <div className="ct-mlabel">{isToday ? "Taken today" : `Taken on ${fmtDay(day)}`}</div>
+              <div className="mt-2 flex items-center gap-3">
+                <Fig value={totalIn - totalOut} text={fmtMoney(totalIn - totalOut)} size={32} kind="in" money="in" />
                 <span className="ct-meta">{rows.length} {rows.length === 1 ? "receipt" : "receipts"}{totalOut ? ` · ${fmtMoney(totalOut)} refunded` : ""}</span>
               </div>
             </div>
@@ -521,11 +522,11 @@ async function adminScreen(session: Session, sp: SP) {
                   <tbody>
                     {modes.map(([mode, m]) => (
                       <tr key={mode}>
-                        <td>{MODE_LABEL[mode as keyof typeof MODE_LABEL] ?? mode}</td>
+                        <td><span className="inline-flex items-center gap-2.5"><ModeMark mode={mode} />{MODE_LABEL[mode as keyof typeof MODE_LABEL] ?? mode}</span></td>
                         <td className="text-right tabular-nums text-[var(--ct-text-2)]">{m.n}</td>
-                        <td className="text-right tabular-nums">{fmtMoney(m.inAmt)}</td>
-                        <td className={`text-right tabular-nums ${m.outAmt ? "" : "text-[var(--ct-faint)]"}`}>{m.outAmt ? fmtMoney(m.outAmt) : "—"}</td>
-                        <td className="pr-0! text-right font-medium tabular-nums">{fmtMoney(m.inAmt - m.outAmt)}</td>
+                        <td className="text-right font-semibold tabular-nums text-[var(--ct-ok)]">{fmtMoney(m.inAmt)}</td>
+                        <td className={`text-right tabular-nums ${m.outAmt ? "font-semibold text-[var(--ct-bad)]" : "text-[var(--ct-faint)]"}`}>{m.outAmt ? fmtMoney(m.outAmt) : "—"}</td>
+                        <td className="pr-0! text-right font-semibold tabular-nums">{fmtMoney(m.inAmt - m.outAmt)}</td>
                       </tr>
                     ))}
                     <tr className="font-semibold">

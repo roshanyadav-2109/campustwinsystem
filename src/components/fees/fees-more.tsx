@@ -168,9 +168,9 @@ export function DayCloseCard({ mine, closes, canReopen }: { mine: MyDay | null; 
       ) : (
         <div className="mt-4">
           <div className="flex flex-wrap gap-x-8 gap-y-3">
-            <div><div className="ct-meta">Cash in the system</div><div className="mt-1.5"><Fig value={mine.cash} text={fmtMoney(mine.cash)} size={24} /></div></div>
-            <div><div className="ct-meta">Other modes</div><div className="mt-1.5"><Fig value={mine.other} text={fmtMoney(mine.other)} size={18} /></div></div>
-            <div><div className="ct-meta">Your entries</div><div className="mt-1.5"><Fig value={mine.receipts} text={String(mine.receipts)} size={18} /></div></div>
+            <div><div className="ct-mlabel">Cash in the system</div><div className="mt-1.5"><Fig value={mine.cash} text={fmtMoney(mine.cash)} size={24} kind="in" money="in" /></div></div>
+            <div><div className="ct-mlabel">Other modes</div><div className="mt-1.5"><Fig value={mine.other} text={fmtMoney(mine.other)} size={18} /></div></div>
+            <div><div className="ct-mlabel">Your entries</div><div className="mt-1.5"><Fig value={mine.receipts} text={String(mine.receipts)} size={18} /></div></div>
           </div>
           <div className="mt-4 flex flex-wrap items-end gap-3">
             <Fld label="Cash counted in the box" htmlFor={`${uid}-c`} className="w-48"><input id={`${uid}-c`} className={`${INPUT} tabular-nums`} type="number" min={0} step="0.01" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} /></Fld>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Reddit_Sans, Fraunces, Geist, IBM_Plex_Mono } from "next/font/google";
+import { Reddit_Sans, Fraunces, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./layers.css"; // first: cascade layer order for Astryx + Tailwind
 import "./globals.css";
 import "@astryxdesign/core/reset.css";
@@ -19,9 +19,9 @@ const body = Reddit_Sans({
   display: "swap",
 });
 
-// New CampusTwin type mix (src/ui/ct.css): Geist for everything read and clicked,
-// Reddit Sans for titles, IBM Plex Mono for codes (admission, receipt, roll numbers).
-const ctUi = Geist({ subsets: ["latin"], variable: "--ct-font-ui", display: "swap" });
+// CampusTwin type (src/ui/ct.css): Inter for everything, titles included (one family, like Semrush),
+// IBM Plex Mono for codes (admission, receipt, roll numbers). Reddit Sans stays for the wordmark only.
+const ctUi = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--ct-font-ui", display: "swap" });
 const ctMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--ct-font-mono", display: "swap" });
 
 // Distinctive display serif — used for the sign-in hero and headings.

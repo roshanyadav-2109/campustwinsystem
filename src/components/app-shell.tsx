@@ -23,6 +23,7 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ProductSwitcher } from "@/components/product-switcher";
 import { phoneBarHrefs } from "@/lib/phone-bar";
 import { useChosenChild, setChosenChild, withChild, CHILD_KEY } from "@/lib/chosen-child";
+import { Breadcrumbs, CrumbProvider, type CrumbLink } from "@/ui/breadcrumbs";
 import { Theme } from "@astryxdesign/core/theme";
 import { themes, defaultThemeSlug } from "@/astryx-themes";
 
@@ -151,6 +152,21 @@ export function AppShell({
   const shown: NavGroup = picked ?? activeGroup ?? groups[0] ?? "home";
 
   const label = (labelKey: string) => (labelKey === "nav.talk" && talkName ? talkName : t(labelKey));
+  const areaName = (g: NavGroup) => (g === "duties" ? t("navGroup.duties") : AREA[g].label);
+  // No name twice in the panel: an item called like its area (or Home's "Dashboard") says what it is.
+  const itemName = (item: (typeof items)[number]) => {
+    const l = label(item.labelKey);
+    if (item.href === "/dashboard") return "Overview";
+    return l === areaName(item.group) ? (item.group === "students" || item.group === "staff" ? `All ${l.toLowerCase()}` : "Overview") : l;
+  };
+  // Breadcrumb trail from the menu: Home › Area › Page (the area's own first page is not repeated).
+  const activeItem = items.find((i) => i.href === activeHref);
+  const trail: CrumbLink[] = !activeItem || activeItem.href === "/dashboard" ? [] : (() => {
+    const first = items.find((i) => i.group === activeItem.group)!;
+    const out: CrumbLink[] = [{ href: hrefFor("/dashboard"), label: "Home" }, { href: hrefFor(first.href), label: areaName(activeItem.group) }];
+    if (activeItem.href !== first.href) out.push({ href: hrefFor(activeItem.href), label: label(activeItem.labelKey) });
+    return out;
+  })();
   const itemLink = (item: (typeof items)[number], onDone?: () => void) => {
     const isTalk = item.labelKey === "nav.talk" && !!talkHref;
     const on = isActive(item.href);
@@ -158,9 +174,9 @@ export function AppShell({
       <Link key={item.href + item.labelKey} href={isTalk ? talkHref! : hrefFor(item.href)}
         target={isTalk ? "_blank" : undefined} rel={isTalk ? "noopener" : undefined}
         onClick={onDone} aria-current={on ? "page" : undefined}
-        className={cn("flex min-h-9 items-center gap-2 rounded-[var(--ct-r)] px-3 text-[14px] transition-colors",
+        className={cn("flex min-h-9 items-center gap-2 rounded-[var(--ct-r)] px-3 text-[14px] transition-colors duration-100",
           on ? "bg-[var(--ct-paper-on)] font-medium text-[var(--ct-text)]" : "text-[var(--ct-text-2)] hover:bg-[var(--ct-paper-hover)] hover:text-[var(--ct-text)]")}>
-        <span className="min-w-0 flex-1 truncate">{label(item.labelKey)}</span>
+        <span className="min-w-0 flex-1 truncate">{itemName(item)}</span>
         {item.labelKey === "nav.talk" && talkName && <TalkUnreadBadge />}
       </Link>
     );
@@ -181,7 +197,7 @@ export function AppShell({
   const panelArea = (
     <nav aria-label={AREA[shown].label} className="flex flex-col gap-0.5 px-3 py-3">
       {universityLink}
-      <div className="px-3 pb-2 pt-1 text-[12px] font-medium text-[var(--ct-muted)]">{shown === "duties" ? t("navGroup.duties") : AREA[shown].label}</div>
+      <div className="px-3 pb-3 pt-1 text-[15px] font-semibold text-[var(--ct-text)]">{areaName(shown)}</div>
       {items.filter((i) => i.group === shown).map((i) => itemLink(i))}
       {shown === "campus" && opsLink}
     </nav>
@@ -195,7 +211,7 @@ export function AppShell({
         if (!list.length && !ops) return null;
         return (
           <div key={g} className={cn(g !== "home" && "mt-3")}>
-            {g !== "home" && <div className="px-3 pb-1 text-[12px] font-medium text-[var(--ct-muted)]">{g === "duties" ? t("navGroup.duties") : AREA[g].label}</div>}
+            {g !== "home" && <div className="px-3 pb-1 pt-2 text-[12px] font-medium text-[var(--ct-muted)]">{areaName(g)}</div>}
             {list.map((i) => itemLink(i, onDone))}
             {ops && opsLink}
           </div>
@@ -248,10 +264,14 @@ export function AppShell({
     </div>
   );
 
-  const cols = strip ? (folded ? "lg:grid-cols-[72px_1fr]" : "lg:grid-cols-[72px_232px_1fr]") : (folded ? "lg:grid-cols-[1fr]" : "lg:grid-cols-[248px_1fr]");
+  // An area with a single page needs no panel (the strip already names it).
+  const single = strip && !university && !(shown === "campus" && opsHref) && items.filter((i) => i.group === shown).length <= 1;
+  const panelOff = folded || single;
+  const cols = strip ? (panelOff ? "lg:grid-cols-[72px_1fr]" : "lg:grid-cols-[72px_232px_1fr]") : (folded ? "lg:grid-cols-[1fr]" : "lg:grid-cols-[248px_1fr]");
 
   return (
     <NavProgress>
+    <CrumbProvider>
     <Theme theme={themes[defaultThemeSlug]}>
     <div className={cn("ct min-h-dvh bg-[var(--ct-page)] lg:grid", cols)}>
       {strip && (
@@ -278,7 +298,7 @@ export function AppShell({
             className="flex h-11 shrink-0 items-center justify-center text-[16px] hover:text-white">{folded ? "»" : "«"}</button>
         </aside>
       )}
-      <aside className={cn("sticky top-0 hidden h-dvh flex-col border-r border-[var(--ct-line)] bg-[var(--ct-paper)]", !folded && "lg:flex")}>
+      <aside className={cn("sticky top-0 hidden h-dvh flex-col border-r border-[var(--ct-line)] bg-[var(--ct-paper)]", !(strip ? panelOff : folded) && "lg:flex")}>
         {head}
         <div className="flex-1 overflow-y-auto">{strip ? panelArea : fullMenu()}</div>
         {person}
@@ -326,6 +346,7 @@ export function AppShell({
         <main data-phonebar={barItems.length > 0 ? "" : undefined}
           className={cn("w-full flex-1 px-4 py-4 lg:px-8 lg:py-6", barItems.length > 0 && "pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-6")}>
           {role === "guardian" && <Suspense fallback={null}><ChildFromUrl /></Suspense>}
+          <div className={cn(isDashboard ? "" : "mx-auto max-w-[1240px]")}><Breadcrumbs trail={trail} /></div>
           {children}
         </main>
 
@@ -355,6 +376,7 @@ export function AppShell({
       </div>
     </div>
     </Theme>
+    </CrumbProvider>
     </NavProgress>
   );
 }

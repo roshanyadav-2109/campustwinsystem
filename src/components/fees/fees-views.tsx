@@ -4,7 +4,7 @@ import Link from "@/components/ui/hover-link";
 import { higherWords } from "@/i18n/translate";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import { ReceiptActions } from "@/components/fees/fees-office";
-import { Empty, Fig, INK, Split, Track } from "@/components/fees/ui";
+import { Empty, Fig, INK, Split, Track, Gauge } from "@/components/fees/ui";
 import {
   KIND_LABEL, MODE_LABEL, fmtDay, fmtMoney,
   type FeeOverview, type InvoiceView, type PaymentView,
@@ -30,21 +30,21 @@ export function OverviewView({ data, yearName, edition }: { data: FeeOverview; y
     <div className="flex flex-col gap-4">
       <section className="ct-card flex flex-col divide-y divide-[var(--ct-line)] md:flex-row md:divide-x md:divide-y-0">
         <div className="min-w-0 flex-[1.4] px-5 py-4">
-          <div className="ct-meta">Collected, {yearName}</div>
-          <div className="mt-2 flex items-baseline gap-3">
-            <Fig value={data.collected} text={fmtMoney(data.collected)} size={34} />
-            {data.billed > 0 && <span className="ct-meta">{pct}% of {fmtMoney(data.billed)}</span>}
+          <div className="ct-mlabel">Collected, {yearName}</div>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <Fig value={data.collected} text={fmtMoney(data.collected)} size={32} kind="in" money="in" />
+            {data.billed > 0 && <span className="inline-flex items-center gap-2"><Gauge pct={pct} size={40} label={`${pct}% of billed collected`} /><span className="ct-meta">{pct}% of {fmtMoney(data.billed)}</span></span>}
           </div>
           <Track done={data.collected} total={data.billed} className="mt-4" />
         </div>
         <div className="min-w-0 flex-1 px-5 py-4">
-          <div className="ct-meta">Still to come</div>
-          <div className="mt-2"><Fig value={data.pending} text={fmtMoney(data.pending)} size={24} /></div>
+          <div className="ct-mlabel">Still to come</div>
+          <div className="mt-2"><Fig value={data.pending} text={fmtMoney(data.pending)} size={24} kind="due" money="billed" /></div>
         </div>
         <div className="min-w-0 flex-1 px-5 py-4">
-          <div className="ct-meta">Late bills</div>
+          <div className="ct-mlabel">Late bills</div>
           <div className="mt-2 flex items-baseline gap-2">
-            <Fig value={data.overdueCount} text={data.overdueCount.toLocaleString("en-IN")} size={24} />
+            <Fig value={data.overdueCount} text={data.overdueCount.toLocaleString("en-IN")} size={24} kind="bad" />
             {data.overdueCount > 0 && <span className="ct-needs">{fmtMoney(data.overdueAmount)}</span>}
           </div>
           {data.overdueCount > 0

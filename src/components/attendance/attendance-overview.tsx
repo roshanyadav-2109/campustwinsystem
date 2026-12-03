@@ -1,6 +1,6 @@
 import Link from "@/components/ui/hover-link";
 import { getDashT } from "@/i18n/server";
-import { Card, Track, fmtNum, fmtPct } from "@/components/attendance/parts";
+import { Card, Track, fmtNum, fmtPct, Gauge, Badge } from "@/components/attendance/parts";
 
 type Overview = Awaited<ReturnType<typeof import("@/lib/data/attendance").getAttendanceOverview>>;
 
@@ -22,15 +22,16 @@ export async function AttendanceOverview({ overview, label, hrefForSection, sele
       {/* one figure, one track */}
       <section className="ct-card flex flex-col divide-y divide-[var(--ct-line)] md:flex-row md:divide-x md:divide-y-0">
         <div className="min-w-0 flex-[2] p-5">
-          <div className="ct-meta">{t("x.schoolWide")} · {label}</div>
-          <div className="mt-2 flex items-baseline gap-3">
-            <span className={`ct-fig text-[34px]${s.pct ? "" : " is-zero"}`}>{s.pct != null ? fmtPct(s.pct) : "—"}</span>
-            <span className="ct-meta">{fmtNum(s.present)} of {fmtNum(s.total)} {t("x.attended")}</span>
+          <div className="ct-mlabel">{t("x.schoolWide")} · {label}</div>
+          <div className="mt-2 flex items-end gap-4">
+            <Gauge pct={s.pct ?? 0} size={84} label={`${s.pct ?? 0}% attended`} />
+            <span className={`ct-fig text-[32px]${!s.pct ? " is-zero" : s.pct >= 90 ? " v-in" : s.pct < 75 ? " v-bad" : ""}`}>{s.pct != null ? fmtPct(s.pct) : "—"}</span>
+            <span className="ct-meta pb-1">{fmtNum(s.present)} of {fmtNum(s.total)} {t("x.attended")}</span>
+            {s.pct != null && s.pct > 0 && <span className="pb-0.5">{s.pct >= 90 ? <Badge tone="ok">Good</Badge> : s.pct < 75 ? <Badge tone="bad">Low</Badge> : <Badge tone="slate">Fair</Badge>}</span>}
           </div>
-          <Track pct={s.pct ?? 0} className="mt-4" />
         </div>
         <div className="min-w-0 flex-1 p-5">
-          <div className="ct-meta">Classes</div>
+          <div className="ct-mlabel">Classes</div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className={`ct-fig text-[24px]${overview.classes.length ? "" : " is-zero"}`}>{overview.classes.length}</span>
             <span className="ct-meta">{sections} sections</span>
@@ -80,7 +81,7 @@ export async function AttendanceOverview({ overview, label, hrefForSection, sele
                   </td>
                   <td><Track pct={c.pct ?? 0} /></td>
                   <td className="text-right font-semibold tabular-nums">
-                    {c.pct != null ? <span className="inline-flex items-center justify-end gap-1.5">{c.pct < 75 && <span className="ct-needs" aria-label="below 75%" />}{fmtPct(c.pct)}</span>
+                    {c.pct != null ? <span className={`inline-flex items-center justify-end gap-1.5 ${c.pct < 75 ? "text-[var(--ct-bad)]" : c.pct >= 90 ? "text-[var(--ct-ok)]" : ""}`}>{fmtPct(c.pct)}</span>
                       : <span className="text-[var(--ct-faint)]">—</span>}
                   </td>
                   <td className="!pr-0 text-right ct-meta tabular-nums">{fmtNum(c.present)} of {fmtNum(c.total)}</td>

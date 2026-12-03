@@ -7,7 +7,7 @@ import Link from "@/components/ui/hover-link";
 import { Icon } from "@/components/console/icons";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import { FeeDialog } from "@/components/fees/fee-dialog";
-import { BTN, BTN_PRIMARY, BTN_QUIET, BTN_SM, Fld, INPUT, Note, Panel, SELECT } from "@/components/fees/ui";
+import { BTN, BTN_PRIMARY, BTN_QUIET, BTN_SM, Fld, INPUT, Note, Panel, SELECT, ModeMark } from "@/components/fees/ui";
 import {
   cancelInvoice, cancelReceipt, chequeBounced, chequeCleared, decideFeeApproval, lastYearFeeAmounts, moveStudentCredit, payBills, raiseFees, recordPayment, saveFeeHead, saveFeeStructure,
   waiveLateFee, waivePart, withdrawFeeApproval, type PayBillsLine,
@@ -355,8 +355,8 @@ function ModePicker({ value, onChange, modes }: { value: FeeMode; onChange: (m: 
     <div role="radiogroup" aria-label="How was it paid" className="flex flex-wrap gap-1.5">
       {modes.map((m) => (
         <button key={m} type="button" role="radio" aria-checked={value === m} onClick={() => onChange(m)}
-          className={`ct-btn h-9! ${value === m ? "border-[var(--ct-ink)]! bg-[var(--ct-ink)]! text-white! hover:bg-[var(--ct-ink)]!" : ""}`}>
-          {MODE_LABEL[m]}
+          className={`ct-btn h-10! gap-2! pl-1.5! ${value === m ? "border-[var(--ct-ink)]! bg-[var(--ct-ink)]! text-white! hover:bg-[var(--ct-ink)]!" : ""}`}>
+          <ModeMark mode={m} size={26} />{MODE_LABEL[m]}
         </button>
       ))}
     </div>

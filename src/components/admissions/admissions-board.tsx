@@ -13,7 +13,7 @@ import { downloadXlsx } from "@/lib/xlsx";
 import { useNavigate } from "@/components/nav-progress";
 import { EnquiryForm } from "@/components/admissions/enquiry-form";
 import { EnquiryDetail } from "@/components/admissions/enquiry-detail";
-import { AdmCard, AdmHead, SaveLine } from "@/components/admissions/ct-parts";
+import { AdmCard, AdmHead, SaveLine, ChannelMark, Gauge } from "@/components/admissions/ct-parts";
 import {
   CLOSED_STATUSES, SOURCES, SOURCE_LABEL, STATUS_LABEL, fmtDate, todayIso,
   type ClassRef, type Enquiry, type EnquiryStatus, type Followup, type SourceReportRow, type StaffRef,
@@ -177,7 +177,7 @@ export function AdmissionsBoard({
                     <td><StatusWord s={r.status} /></td>
                     <td><NextCall r={r} /></td>
                     <td className="text-[var(--ct-text-2)]">{r.assignedName ?? <span className="text-[var(--ct-faint)]">—</span>}</td>
-                    <td className="text-[var(--ct-text-2)]">{SOURCE_LABEL[r.source]}</td>
+                    <td className="text-[var(--ct-text-2)]"><span className="inline-flex items-center gap-2"><ChannelMark channel={r.source} size={20} />{SOURCE_LABEL[r.source]}</span></td>
                     <td className="tabular-nums text-[var(--ct-text-2)]">{shortDay(r.createdAt)}</td>
                     <td className="whitespace-nowrap text-right">
                       <span className="ct-row-actions inline-flex">
@@ -346,9 +346,10 @@ function SourcesCard({ report, className }: { report: SourceReportRow[]; classNa
   const pct = total ? Math.round((admitted / total) * 100) : 0;
   return (
     <AdmCard icon="admissions" title="Admitted by source" className={`flex flex-col ${className}`}>
-      <div className="mt-4 flex items-baseline gap-2">
-        <span className={`ct-fig text-[34px]${pct ? "" : " is-zero"}`}>{pct}%</span>
-        <span className="ct-meta">{num(admitted)} of {num(total)} admitted</span>
+      <div className="mt-4 flex items-end gap-3">
+        <Gauge pct={pct} size={64} good={101} low={0} label={`${pct}% admitted`} />
+        <span className={`ct-fig text-[28px]${pct ? " v-in" : " is-zero"}`}>{pct}%</span>
+        <span className="ct-meta pb-0.5">{num(admitted)} of {num(total)} admitted</span>
       </div>
       {used.length === 0 ? (
         <div className="ct-meta mt-auto pt-4">Shows once enquiries come in.</div>
@@ -356,9 +357,9 @@ function SourcesCard({ report, className }: { report: SourceReportRow[]; classNa
         <ul className="mt-4 flex flex-col gap-3">
           {used.map((r) => (
             <li key={r.source}>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[13px]">{SOURCE_LABEL[r.source]}</span>
-                <span className="ct-meta">{num(r.admitted)} of {num(r.total)}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-[14px]"><ChannelMark channel={r.source} size={20} />{SOURCE_LABEL[r.source]}</span>
+                <span className="text-[13px]"><span className="font-semibold text-[var(--ct-link)] tabular-nums">{num(r.admitted)}</span> <span className="ct-meta">of {num(r.total)}</span></span>
               </div>
               <div className={`ct-track mt-1.5${r.admitted === r.total ? " is-done" : ""}`}><i style={{ width: `${(r.admitted / r.total) * 100}%` }} /></div>
             </li>

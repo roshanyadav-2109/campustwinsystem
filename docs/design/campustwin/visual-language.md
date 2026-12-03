@@ -17,13 +17,13 @@ Office clerks, teachers, principals and parents, many of them women, many workin
 2. **Every element earns its place.** No figure appears without a decision behind it. Zeros stay quiet and grey, they are never celebrated or styled as alarms.
 3. **One accent at a time.** Ink carries the data. Crimson only marks where you are (selected nav, selected tab, focus). Amber means "needs you". Green means "done or healthy".
 
-## Cards
+## Cards (superseded by R3 below where they differ)
 - White `#fff` on canvas `#f3f4f7`, **1px border `#e5e7eb`, radius 12px, no shadow.** Shadow only on things that float (menus, dialogs): `--ct-shadow-pop`.
 - Clickable card: hover border `#d3d6dc` plus a 120 ms background change to `#fafbfc`. No lift.
 - Padding 20px. Head row: 16px icon (ink-2) + 14px/600 title, a quiet link on the right ("Open" with a chevron). Gap 16px between cards.
 - Grid: 12 columns, max width 1240px. Home uses a wide 8/4 split on top and 4/4/4 below.
 
-## Type scale
+## Type scale (superseded by R3: Inter everywhere)
 | Use | Font | Size / weight |
 |---|---|---|
 | Page title | Reddit Sans | 26 / 700, -0.01em |
@@ -35,7 +35,7 @@ Office clerks, teachers, principals and parents, many of them women, many workin
 | Codes (admission, receipt) | IBM Plex Mono | 12 / 400 |
 No uppercase tracked labels. Indian digit grouping (`en-IN`), rupee sign, no paise on Home.
 
-## Data visualisation: which visual for which figure
+## Data visualisation (colours superseded by R3)
 | Figure | Visual |
 |---|---|
 | Money or count over time | 30 columns filling the card width, 4px gap, 88px tall, no axes, a hairline baseline. Past = `#d3d6dc`, today = ink. Date and value show on hover. With no data: the faded baseline plus one line saying so and the next step. |
@@ -115,12 +115,12 @@ Colours here use the cool neutral greys (canvas `#f3f4f7`, paper `#f5f6f8`, hove
 **Output:** SVG where possible, otherwise a transparent PNG at 512px. One item per image, on a plain background, with no text in the image.
 
 **Master icon prompt (paste first):**
-> Design a single UI icon for an enterprise school management app. Line icon on a 20×20 grid with a 2px safe margin, stroke 1.5 at 20px, square line caps, mitred joins, no rounded corners except true circles, no fill, single colour #17171a on a transparent background. Geometric, minimal, built from straight lines and simple arcs, with the same visual weight as Google Material Symbols Sharp. No shading, no gradient, no text, no 3D, no extra decoration. Output as a clean SVG (viewBox 0 0 20 20, stroke paths only), or a transparent PNG at 512px. One icon only, centred.
+> Design a single UI icon for an enterprise education platform (schools, colleges and universities). Line icon on a 20×20 grid with a 2px safe margin, stroke 1.5 at 20px, square line caps, mitred joins, no rounded corners except true circles, no fill, single colour #17171a on a transparent background. Geometric, minimal, built from straight lines and simple arcs, with the same visual weight as Google Material Symbols Sharp. No shading, no gradient, no text, no 3D, no extra decoration. Output as a clean SVG (viewBox 0 0 20 20, stroke paths only), or a transparent PNG at 512px. One icon only, centred.
 
 For a **filled variant**, add: "Filled variant: the main shape is solid #17171a and inner details are cut out (transparent)."
 
 **Master illustration prompt (paste first):**
-> Flat geometric illustration for an enterprise school management app, used in an empty state. Slight top-down 3/4 view, 3 to 6 simple objects from school office life, two tones per surface for depth, crisp 2px ink detail lines (#17171a) at 512px. Palette only: cool greys #f3f4f7 #e4e6eb #d3d6dc, white #ffffff, slate #5b6170, steel blue #6b84a8 and #d6dfeb, and exactly one small object in crimson #c8102e (under 4% of the image). No people, faces, eyes, hands, mascots or animals. No gradients, glow, sparkles, confetti, texture or text. Transparent background with a soft #e4e6eb ellipse shadow under the objects. Calm, confident, uncluttered, the same family as the rest of the set. Output SVG if possible, otherwise a transparent PNG, 4:3, 512px wide. One illustration only.
+> Flat geometric illustration for an enterprise education platform (schools, colleges and universities), used in an empty state. Slight top-down 3/4 view, 3 to 6 simple objects from education campus and office life, two tones per surface for depth, crisp 2px ink detail lines (#17171a) at 512px. Palette only: cool greys #f3f4f7 #e4e6eb #d3d6dc, white #ffffff, slate #5b6170, steel blue #6b84a8 and #d6dfeb, and exactly one small object in crimson #c8102e (under 4% of the image). No people, faces, eyes, hands, mascots or animals. No gradients, glow, sparkles, confetti, texture or text. Transparent background with a soft #e4e6eb ellipse shadow under the objects. Calm, confident, uncluttered, the same family as the rest of the set. Output SVG if possible, otherwise a transparent PNG, 4:3, 512px wide. One illustration only.
 
 **Per-item prompts.** Paste the master first, then one line:
 Icons:
@@ -155,13 +155,13 @@ Icons:
 
 Illustrations:
 - E1: a class register book lying open with an empty page, a pencil and an ID card.
-- E2: an empty staff room chair beside a desk with a lanyard on it.
+- E2: an empty staff-room chair beside a desk with a lanyard on it.
 - E3: a receipt book with blank receipts and a crimson rubber stamp.
 - E4: a receipt with a green check (#1d7a46) and a closed cash box.
 - E5: an open attendance register with empty tick boxes and a pen.
 - E6: an answer sheet and a closed report card folder.
 - E7: an enquiry form on a clipboard beside a telephone.
-- E8: a school bus parked beside a bus stop sign.
+- E8: a campus bus parked beside a bus stop sign.
 - E9: neatly stacked books with one crimson book.
 - E10: a notice board with empty pinned sheets.
 - E11: a desk calendar with blank dates.
@@ -178,14 +178,85 @@ Illustrations:
 - X2: a desktop monitor showing a burnt-orange (#c2410c) warning triangle.
 - X3: a signpost pointing two ways with blank boards.
 - X4: a door with a padlock.
-- F1: a school building front with a crimson flag. Size 320×240.
+- F1: a campus building front with a crimson flag. Size 320×240.
 - F2: a spreadsheet sheet sliding into a register book.
 - F3: three ID cards fanned out on lanyards.
 - F4: a card reader and a phone showing a blank payment screen.
-- F5: a phone showing a calendar tile and a bell, beside a school bag. Phone size 280×210.
+- F5: a phone showing a calendar tile and a bell, beside a bag. Phone size 280×210.
 
 ### I5. Rulings
 1. Icons are line icons from our one set; on the phone, filled appears only on the selected tab. We stop using icon libraries and multi-colour or duotone icons.
 2. Illustrations are flat, geometric and objects-only, in the palette above, and appear only in empty, success, first-run and error states. We stop using people, faces, mascots and illustrations on work screens.
 3. Artwork from ChatGPT is checked against this page before use (palette, crimson ≤ 4%, no text, transparent background). Icons are redrawn to the exact grid in Figma before they go into `icons.tsx`.
 4. The Android study of WhatsApp, GPay, YouTube and Gmail may adjust phone tab sizes and filled states only. The style rulings above stay.
+
+## Decisions R3: Semrush cards, colour, marks, type (Dec 2026)
+These rulings replace any earlier value they contradict. Code: `src/ui/ct.css`, `src/ui/parts.tsx` (the only shared parts; `components/fees/ui.tsx`, `attendance/parts.tsx` and `admissions/ct-parts.tsx` re-export from it), `src/ui/breadcrumbs.tsx`.
+
+**R3.1 Type: Inter only.** UI and titles use Inter (400/500/600/700, `next/font`). IBM Plex Mono is for codes only. Reddit Sans is for the wordmark only. Scale: page title 20/600; card title 16/600; body 14/400; table 13–14/400 with 12/500 grey heads; labels 12–14; hero figure 28–32/600; figure 24/600; row figure 16/600; meta 12/500. Numbers are tabular.
+
+**R3.2 Value bold and coloured, name plain.** The name of a metric is black (`--ct-text`), regular, 14px (`.ct-mlabel`). The value is semibold and coloured by meaning:
+- blue `#2357d6` when it opens a page;
+- green `#1d7a46` for money in or good;
+- amber `#a6620c` for due or waiting;
+- burnt orange `#c2410c` for overdue or bad;
+- ink only when it is neutral and not clickable;
+- faint grey for zero.
+Never the reverse: no bold labels with grey numbers. Crimson is never a value colour.
+
+**R3.3 Deltas.** Arrow, sign and % at 12/600 right after the value. Green when the change is better, burnt orange when worse (`upIsGood` decides). A (?) info icon (14px, faint) goes after a label whenever the figure needs a definition, and the definition is in its tooltip.
+
+**R3.4 Category palette** (parts of a whole, area accents; never status):
+- blue `#4b6bfb`
+- violet `#9b5de5`
+- teal `#0e9f9f`
+- sky `#38a3e5`
+- slate `#7c8597`
+
+Each hue has a soft tint (`#edf0ff`, `#f4edfd`, `#e1f5f4`, `#e5f3fc`, `#eef0f4`) and a darker ink for text on it. No yellow; gold stays for Twin only. Area accents: Fees teal, Attendance blue, Admissions violet, Students sky, Staff/Transport slate.
+
+**R3.5 Card anatomy.**
+- White card, 1px `#e3e6eb` border, **8px corners**, a whisper of shadow (`0 1px 2px` at 4%), 20px padding, 16px gaps, even heights in a row.
+- Head: a 28px tinted icon tile, a 16/600 title (optional grey count after it), and a **full-width 1px rule** under it.
+- A card that groups figures may use a **section tag** instead of the head: a tinted label fixed to the top-left corner, like Semrush's "SEO".
+- Figures sit side by side with **thin vertical dividers** (`.ct-metrics`).
+- Footer: one small solid ink **"View details" button bottom-left** (`.ct-btn-xs`). We stop using top-right "Open ›" links on cards.
+
+**R3.6 Tables in cards.**
+- 12px grey column heads over a hairline, 40px rows with dividers, hover row tint.
+- First-column names in blue (`.ct-name`); numbers right-aligned and tabular (`.num`).
+- Category dots matching the split bar above; inline mini bars (`MiniBar`, 72×6) in cells.
+
+**R3.7 Small visual by kind of number:**
+- score out of 100 (attendance %, collected %): half-circle **Gauge** (green from 90, burnt orange under 75);
+- share of a whole: **Ring**;
+- trend: **columns** (past in blue tint `#c4cffd`, today solid blue);
+- parts: **Split** bar (10px, category colours, round dots);
+- progress: **Track** (8px, area tone, green when done);
+- discrete things: **unit squares**;
+- quality: soft tinted **Badge** ("Good", "Low", "Complete").
+
+**R3.8 Meaningful marks** (the real sign of a thing beside its data, 20–24px, 6px corners):
+- Money: a **₹ chip** (`MoneyMark`). Green tint for money in or collected, neutral for billed, amber for due, burnt orange for overdue. $ or € only when the currency really is foreign. Amounts are always `en-IN` (₹2,30,011).
+- Payment modes (`ModeMark`): UPI, Cash (₹), Card, Chq, Bank/NEFT/RTGS, DD, and gateways (Rzp, CF, PayU) where the data names them. They are drawn by us as short words in a tinted box; we never copy or alter official logos. If an owner's official mark is licensed later, it may replace ours at the same size, unaltered.
+- Channels and sources (`ChannelMark`): WhatsApp, SMS, email, phone, walk-in, website/online, referral, app, as neutral glyphs in our icon spec, tinted by channel. A mark appears only where the data actually says the channel.
+- Sign-in and Drive items: Google "G" or Microsoft marks per their guidelines, small and unaltered. Boards (CBSE, ICSE, State) are plain text badges only.
+
+**R3.9 Breadcrumbs.**
+- Desktop: `Home › Area › Page › record` above every page title, 13px. Links are grey and turn blue on hover; the current page is dark and not a link.
+- They are built from the menu (`navFor` + area names). A page adds its record or view with `<Crumb items={[...]}/>`.
+- Phone: one back arrow with the parent's name.
+
+**R3.10 Panel.**
+- Area title in bold dark 15/600, items 14/400, selected item a cool-grey pill in dark medium text, group labels 12/500 grey with space above.
+- No duplicated name: the first item reads "Overview" or "All students" instead of repeating the area.
+- An area with one page shows no panel.
+
+**R3.11 Illustrations are product snippets** (revises I2):
+- Empty states, first-run and CTA areas show **two or three tiny cards built in code** from our own parts, overlapping on a soft tinted shape: a receipt "₹12,400 Paid", a gauge "92%", an enquiries split bar, a call-back badge.
+- They are decorative (`aria-hidden`) and use sample figures, never real data. Drawn object illustrations (I2) remain only where no snippet fits (offline, errors, no access).
+- Start cards (`StartCard`) have an icon in a soft tinted circle, a bold 2–4 word title, one short line and a blue "Start now →".
+
+**R3.12 Copy.** Titles are 2–4 words and labels 1–3 words. A card has at most one short helper line. No paragraph descriptions and no subtitles that restate the title.
+
+**R3.13 Card in card.** A large summary card may be split into sub-blocks by thin vertical dividers. Each sub-block has a tinted section tag, small rows with marks, blue values and a soft badge.

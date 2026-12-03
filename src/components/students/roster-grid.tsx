@@ -3,23 +3,14 @@ import Link from "@/components/ui/hover-link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRightIcon } from "@/components/icons";
+import { Face } from "@/ui/parts";
 import { Dialog, StudentForm, type FormStudent } from "@/components/students/student-form";
 import { saveStudent, updateStudentDetails } from "@/app/dashboard/students/manage/actions";
 import type { SectionRef } from "@/app/dashboard/students/manage/rules";
 
 type RosterItem = { id: number; name: string; admissionNo: string; roll: number | null; photo?: string | null };
 
-// The student's photo, or their initials, in a square with softly rounded corners (like an ID photo).
-function Face({ name, photo, size }: { name: string; photo?: string | null; size: number }) {
-  const initials = name.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-  return photo ? (
-    // eslint-disable-next-line @next/next/no-img-element -- small stored photo, sized here
-    <img src={photo} alt="" width={size} height={size} loading="lazy" className="ct-face" style={{ width: size, height: size }} />
-  ) : (
-    <span aria-hidden className="ct-face" style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}>{initials}</span>
-  );
-}
-
+// Photo or initials (tinted by name) in a softly rounded square: the shared Face from src/ui/parts.
 // Whole years from a date of birth (YYYY-MM-DD), as of today.
 function age(dob: string) {
   const b = new Date(`${dob}T00:00:00Z`), n = new Date();
@@ -79,7 +70,7 @@ export function RosterGrid({
                   <span className="flex items-center gap-3">
                     <Face name={s.name} photo={s.photo} size={32} />
                     <Link prefetch={false} href={`/dashboard/progress?studentId=${s.id}&section=${sectionId}&year=${yearId}`}
-                      className="min-w-0 truncate font-medium hover:underline">{s.name}</Link>
+                      className="ct-name min-w-0 truncate">{s.name}</Link>
                   </span>
                 </td>
                 <td className="ct-code">{s.admissionNo}</td>
