@@ -5,7 +5,8 @@
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
 export function cookieDomainForHost(host: string | null | undefined): string | undefined {
-  if (!host) return undefined;
+  // browsers refuse a cookie for ".localhost", so local runs (NEXT_PUBLIC_BASE_DOMAIN=localhost) keep host-only cookies
+  if (!host || BASE === "localhost") return undefined;
   const h = host.split(":")[0].toLowerCase();
   if (h === BASE || h.endsWith("." + BASE)) return "." + BASE;
   return undefined;
