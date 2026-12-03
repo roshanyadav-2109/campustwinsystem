@@ -104,9 +104,8 @@ export function AttendanceBoard({
     <div className="grid gap-4 lg:grid-cols-12">
       <UnsavedGuard dirty={dirty && !readOnly} what="attendance marks" />
       <section className="ct-card flex flex-col lg:col-span-8">
-        <div className="p-5 pb-4">
-          <div className="ct-card-head">
-            <Icon name="attendance" size={16} className="ct-ico" />
+        <div className="px-5 pb-4">
+          <div className="ct-card-head -mx-5">
             <h2>{readOnly ? t("attendance.title") : t("attendance.markToday")}</h2>
             {!readOnly && roster.length > 0 && (
               <span className="ml-auto flex flex-wrap items-center gap-1">

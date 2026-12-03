@@ -13,24 +13,24 @@
   --ct-strip-on: #303036;
   --ct-strip-text: #a3a3ab;
   --ct-page: #ffffff;
-  --ct-paper: #f5f6f8;
-  --ct-paper-hover: #eceef2;
-  --ct-paper-on: #e4e6eb;
-  --ct-sunk: #f9fafb;
-  --ct-canvas: #f3f4f7; /* page behind white cards: cool neutral grey like Semrush (no warm or yellow tones) */
-  --ct-line: #e5e7eb;
-  --ct-line-strong: #d3d6dc;
+  --ct-paper: #f4f5f5;
+  --ct-paper-hover: #ebecec;
+  --ct-paper-on: #e3e3e3;
+  --ct-sunk: #f8f9f9;
+  --ct-canvas: #f4f5f5; /* page behind white cards: Semrush's exact grey */
+  --ct-line: #eceeed; /* Semrush rgba(0,21,16,.07) on white */
+  --ct-line-strong: #d6d9d8; /* Semrush control border rgba(0,12,8,.16) */
   /* text */
-  --ct-text: #17171a;
-  --ct-text-2: #464c5a;
-  --ct-muted: #6c7383;
-  --ct-faint: #a3a9b6;
+  --ct-text: #1b1d1c;
+  --ct-text-2: #3d403e;
+  --ct-muted: #6b6d6c;
+  --ct-faint: #a6a9a8;
   /* brand */
   --ct-crimson: #c8102e;
   --ct-crimson-soft: #fbe9ec;
   --ct-gold: #e0a526;
   /* status (burnt orange, never crimson, for bad) */
-  --ct-ok: #1d7a46;
+  --ct-ok: #08916a;
   --ct-ok-soft: #e7f3ec;
   --ct-warn: #a6620c;
   --ct-warn-soft: #fbf1e2;
@@ -38,7 +38,7 @@
   --ct-bad-soft: #fcece4;
   /* shape */
   --ct-r-sm: 6px;
-  --ct-r: 8px;
+  --ct-r: 6px; /* controls: 6px, cards: 8px */
   --ct-r-lg: 12px;
   --ct-shadow-pop: 0 12px 32px -8px rgb(23 23 26 / 0.18), 0 2px 6px rgb(23 23 26 / 0.06);
   /* type */
@@ -61,7 +61,7 @@
 }
 
 /* ---------- type ---------- */
-.ct .ct-h1 { font-family: var(--ct-title); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
+.ct .ct-h1 { font-family: var(--ct-title); font-size: 20px; font-weight: 600; letter-spacing: 0; line-height: 24px; }
 .ct .ct-h2 { font-family: var(--ct-title); font-size: 16px; font-weight: 600; line-height: 1.3; }
 .ct .ct-sub { color: var(--ct-muted); font-size: 13px; }
 .ct .ct-code { font-family: var(--ct-code); font-size: 12px; letter-spacing: 0; color: var(--ct-muted); }
@@ -69,14 +69,14 @@
 
 /* ---------- buttons ---------- */
 .ct .ct-btn {
-  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
-  border-radius: var(--ct-r); font-size: 13px; font-weight: 550; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  border-radius: 6px; font-size: 14px; font-weight: 500; white-space: nowrap;
   border: 1px solid var(--ct-line-strong); background: var(--ct-page); color: var(--ct-text);
   transition: background-color 120ms ease, border-color 120ms ease;
 }
-.ct .ct-btn:hover { background: var(--ct-paper); }
-.ct .ct-btn-primary { background: var(--ct-ink); border-color: var(--ct-ink); color: #fff; }
-.ct .ct-btn-primary:hover { background: #2b2b30; }
+.ct .ct-btn:hover { background: var(--ct-paper); border-color: #c4c8c6; }
+.ct .ct-btn-primary { background: #202321; border-color: #202321; color: #fff; }
+.ct .ct-btn-primary:hover { background: #343836; border-color: #343836; }
 .ct .ct-btn-quiet { border-color: transparent; background: transparent; }
 .ct .ct-btn-quiet:hover { background: var(--ct-paper-hover); }
 .ct .ct-link { color: var(--ct-text); text-decoration: underline; text-decoration-color: var(--ct-line-strong); text-underline-offset: 3px; }
@@ -85,28 +85,29 @@
 
 /* ---------- inputs ---------- */
 .ct .ct-input, .ct .ct-select {
-  height: 34px; padding: 0 10px; border-radius: var(--ct-r); border: 1px solid var(--ct-line-strong);
+  height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--ct-line-strong);
   background: var(--ct-page); color: var(--ct-text); font-size: 14px;
 }
 .ct .ct-select { appearance: none; padding-right: 28px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2377777f' stroke-width='1.5'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 9px center; }
-.ct .ct-input:focus, .ct .ct-select:focus { outline: none; border-color: var(--ct-ink); box-shadow: 0 0 0 3px rgb(23 23 26 / 0.08); }
+.ct .ct-input:focus, .ct .ct-select:focus { outline: none; border-color: var(--ct-link); box-shadow: 0 0 0 3px rgb(42 94 224 / 0.15); }
 
 /* ---------- tabs (crimson underline on the selected one only) ---------- */
-.ct .ct-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--ct-line); }
-.ct .ct-tab { position: relative; padding: 8px 0 10px; font-size: 14px; color: var(--ct-muted); }
-.ct .ct-tab:hover { color: var(--ct-text); }
-.ct .ct-tab[aria-current="page"], .ct .ct-tab[aria-selected="true"] { color: var(--ct-text); font-weight: 600; }
+.ct .ct-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--ct-line); scrollbar-width: none; }
+.ct .ct-tabs::-webkit-scrollbar { display: none; }
+.ct .ct-tab { position: relative; padding: 8px 0 10px; font-size: 16px; font-weight: 500; line-height: 24px; color: var(--ct-text); }
+.ct .ct-tab:hover { color: var(--ct-link); }
+.ct .ct-tab[aria-current="page"], .ct .ct-tab[aria-selected="true"] { color: var(--ct-text); font-weight: 700; }
 .ct .ct-tab[aria-current="page"]::after, .ct .ct-tab[aria-selected="true"]::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--ct-crimson); }
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 2px 2px 0 0; background: var(--ct-link); }
 
 /* ---------- register table: ruled lines only ---------- */
 .ct table.ct-table { width: 100%; border-collapse: collapse; border: 0; font-size: 14px; }
-.ct table.ct-table th { text-align: left; font-size: 12px; font-weight: 500; color: var(--ct-muted); padding: 10px 16px 10px 0; border: 0; border-bottom: 1px solid var(--ct-line); background: transparent; }
-.ct table.ct-table td { padding: 8px 16px 8px 0; height: 40px; border: 0; border-bottom: 1px solid var(--ct-line); vertical-align: middle; }
+.ct table.ct-table th { text-align: left; font-size: 12px; font-weight: 400; color: var(--ct-text); padding: 10px 16px 10px 0; border: 0; border-bottom: 1px solid var(--ct-line); background: transparent; }
+.ct table.ct-table td { padding: 8px 16px 8px 0; height: 44px; border: 0; border-bottom: 1px solid var(--ct-line); vertical-align: middle; }
 .ct table.ct-table tbody tr { transition: background-color 100ms ease; }
-.ct table.ct-table tbody tr:hover { background: #f7f8fb; }
+.ct table.ct-table tbody tr:hover { background: var(--ct-sunk); }
 .ct table.ct-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 /* row actions are always there (no hidden gestures), quiet until the row is pointed at */
 .ct table.ct-table .ct-row-actions { color: var(--ct-muted); transition: color 120ms ease; }
@@ -125,40 +126,58 @@
 /* ---------- colour: category palette + tones (visual-language.md "Decisions: Semrush cards") ---------- */
 /* Five cool hues for parts of a whole and per-area accents. Never for status; crimson stays the brand marker only. */
 .ct {
-  --ct-link: #2357d6; --ct-link-hover: #1a43ab;           /* clickable figures and names */
-  --ct-c1: #4b6bfb; --ct-c2: #9b5de5; --ct-c3: #0e9f9f; --ct-c4: #38a3e5; --ct-c5: #7c8597;
+  --ct-link: #2a5ee0; --ct-link-hover: #1b47b8;           /* clickable figures and names */
+  --ct-c1: #6366e8; --ct-c2: #33d6a6; --ct-c3: #c084f5; --ct-c4: #38a3e5; --ct-c5: #8a8f8d;
 }
-.ct .t-blue   { --tone: #4b6bfb; --tone-soft: #edf0ff; --tone-ink: #2f49c9; }
-.ct .t-violet { --tone: #9b5de5; --tone-soft: #f4edfd; --tone-ink: #7136c2; }
-.ct .t-teal   { --tone: #0e9f9f; --tone-soft: #e1f5f4; --tone-ink: #0a7676; }
+.ct .t-blue   { --tone: #6366e8; --tone-soft: #efeffd; --tone-ink: #4a4dc9; }
+.ct .t-violet { --tone: #c084f5; --tone-soft: #f6eefe; --tone-ink: #8a46c8; }
+.ct .t-teal   { --tone: #33d6a6; --tone-soft: #e3f9f2; --tone-ink: #0b8a66; }
 .ct .t-sky    { --tone: #38a3e5; --tone-soft: #e5f3fc; --tone-ink: #1b76b0; }
-.ct .t-slate  { --tone: #7c8597; --tone-soft: #eef0f4; --tone-ink: #4b5263; }
-.ct .t-ok     { --tone: #1d7a46; --tone-soft: #e7f3ec; --tone-ink: #1d7a46; }
+.ct .t-slate  { --tone: #8a8f8d; --tone-soft: #f0f1f1; --tone-ink: #4f5452; }
+.ct .t-ok     { --tone: #08916a; --tone-soft: #e3f5ee; --tone-ink: #08916a; }
 
-/* ---------- cards: 8px corners, hairline border, a whisper of lift ---------- */
-.ct .ct-card { position: relative; background: #fff; border: 1px solid #e3e6eb; border-radius: 8px; box-shadow: 0 1px 2px rgb(16 24 40 / 0.04); }
-.ct a.ct-card, .ct .ct-card-link { transition: border-color 120ms ease, box-shadow 120ms ease; }
-.ct a.ct-card:hover, .ct .ct-card-link:hover { border-color: var(--ct-line-strong); box-shadow: 0 2px 8px rgb(16 24 40 / 0.06); }
-/* head: tinted icon tile + 16px bold title, a full-width rule under it (bleeds over the card's 20px padding) */
-.ct .ct-card-head { position: relative; display: flex; align-items: center; gap: 10px; min-height: 28px; padding-bottom: 14px; }
-.ct .ct-card-head::after { content: ""; position: absolute; left: -20px; right: -20px; bottom: 0; height: 1px; background: var(--ct-line); }
-.ct .ct-card-head h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.005em; color: var(--ct-text); }
+/* ---------- cards: measured from Semrush report cards (3 Dec 2026) ----------
+   white, 8px corners, NO border, hairline shadow; head 44px tall, 8px 20px, 16/700 title, faint rule under it;
+   body 20px; cards 16px apart. Secondary actions (Export, View details) are small outline buttons, never black. */
+.ct .ct-card { position: relative; background: #fff; border: 0; border-radius: 8px;
+  box-shadow: 0 0 1px rgb(0 21 16 / 0.07), 0 1px 3px rgb(0 21 16 / 0.07), 0 0 0 1px rgb(0 21 16 / 0.035); }
+.ct a.ct-card, .ct .ct-card-link { transition: box-shadow 120ms ease; }
+.ct a.ct-card:hover, .ct .ct-card-link:hover { box-shadow: 0 0 1px rgb(0 21 16 / 0.1), 0 4px 12px rgb(0 21 16 / 0.08), 0 0 0 1px rgb(0 21 16 / 0.05); }
+.ct .ct-card-head { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 20px; box-shadow: inset 0 -1px 0 var(--ct-line); }
+.ct .ct-card-head h2 { font-size: 16px; font-weight: 700; line-height: 24px; color: var(--ct-text); }
 .ct .ct-card-head h2 small { margin-left: 6px; font-size: 16px; font-weight: 400; color: var(--ct-muted); }
-.ct .ct-card-head .ct-ico { color: var(--tone-ink, var(--ct-text-2)); }
-.ct .ct-tile { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 7px;
+.ct .ct-card-head .ct-howto { font-size: 14px; font-weight: 400; color: var(--ct-link); }
+.ct .ct-card-head .ct-howto:hover { color: var(--ct-link-hover); }
+.ct .ct-card-body { display: flex; flex: 1; flex-direction: column; padding: 20px; }
+.ct .ct-tile { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
   background: var(--tone-soft, var(--ct-paper)); color: var(--tone-ink, var(--ct-text-2)); }
-/* section tag fixed to the card's top-left corner (groups figures, like Semrush "SEO") */
-.ct .ct-sectag { position: absolute; top: -1px; left: -1px; padding: 5px 14px; border-radius: 8px 0 8px 0; font-size: 13px; font-weight: 600;
+.ct .ct-sectag { position: absolute; top: 0; left: 0; padding: 5px 14px; border-radius: 8px 0 8px 0; font-size: 13px; font-weight: 600;
   background: var(--tone-soft, var(--ct-paper)); color: var(--tone-ink, var(--ct-text)); }
-/* footer: one small solid button, bottom-left */
 .ct .ct-card-foot { margin-top: auto; padding-top: 20px; }
-.ct .ct-btn-xs { height: 28px; padding: 0 10px; border-radius: 6px; font-size: 13px; font-weight: 600; background: var(--ct-ink); border-color: var(--ct-ink); color: #fff; }
-.ct .ct-btn-xs:hover { background: #2e3038; }
-.ct .ct-more { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 500; color: var(--ct-link); border-radius: 6px; padding: 2px 4px 2px 6px; transition: color 120ms ease, background-color 120ms ease; }
-.ct .ct-more:hover { color: var(--ct-link-hover); background: #f0f4ff; }
+/* Semrush secondary: 28px, 6px corners, faint fill, grey 14/500 text */
+.ct .ct-btn-xs, .ct .ct-btn-sec { height: 28px; padding: 0 8px; border-radius: 6px; font-size: 14px; font-weight: 500;
+  background: #f8f9f9; border: 1px solid var(--ct-line-strong); color: var(--ct-muted); }
+.ct .ct-btn-xs:hover, .ct .ct-btn-sec:hover { background: var(--ct-paper-hover); color: var(--ct-text); }
+.ct .ct-more { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 400; color: var(--ct-link); border-radius: 6px; padding: 2px 4px 2px 6px; transition: color 120ms ease, background-color 120ms ease; }
+.ct .ct-more:hover { color: var(--ct-link-hover); background: #eff3fd; }
+/* segmented choice (Visits | Unique Visitors | ...): joined 28px buttons, the chosen one blue-tinted with a blue edge */
+.ct .ct-seg { display: inline-flex; }
+.ct .ct-seg > * { display: inline-flex; align-items: center; height: 28px; padding: 0 8px; font-size: 14px; color: var(--ct-text); background: #fff;
+  border: 1px solid var(--ct-line-strong); margin-left: -1px; white-space: nowrap; }
+.ct .ct-seg > *:first-child { margin-left: 0; border-radius: 6px 0 0 6px; }
+.ct .ct-seg > *:last-child { border-radius: 0 6px 6px 0; }
+.ct .ct-seg > *:hover { background: var(--ct-sunk); }
+.ct .ct-seg > [aria-current="page"], .ct .ct-seg > [aria-pressed="true"] { position: relative; z-index: 1; background: #eef3fe; border-color: #8fb0f2; }
+/* filter row under the page tools: blue words with a chevron (Worldwide v, Oct 2026 v) */
+.ct .ct-filter { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--ct-link); }
+.ct .ct-filter:hover { color: var(--ct-link-hover); }
+/* notice inside a card */
+.ct .ct-notice { display: flex; align-items: center; gap: 10px; padding: 16px; border-radius: 8px; background: #fafbfb; border: 1px solid var(--ct-line); font-size: 14px; }
+/* pill (domain chip in Semrush): white, 24px radius, coloured dot */
+.ct .ct-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 24px; background: #fff; border: 1px solid var(--ct-line-strong); font-size: 14px; font-weight: 500; color: var(--ct-muted); }
 
 /* ---------- figures ---------- */
-.ct .ct-fig { font-family: var(--ct-ui); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.1; color: var(--ct-text); }
+.ct .ct-fig { font-family: var(--ct-ui); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; line-height: 1.17; color: var(--ct-text); }
 .ct a.ct-fig, .ct .ct-fig-link { color: var(--ct-link); transition: color 120ms ease; }
 .ct a.ct-fig:hover, .ct .ct-fig-link:hover, .ct a:hover > .ct-fig-link { color: var(--ct-link-hover); }
 .ct .ct-fig.is-zero { color: var(--ct-faint); }
@@ -166,10 +185,10 @@
 .ct .ct-fig.v-in { color: var(--ct-ok); } .ct .ct-fig.v-due { color: var(--ct-warn); } .ct .ct-fig.v-bad { color: var(--ct-bad); } /* value: coloured by meaning */
 .ct .ct-info { color: var(--ct-faint); cursor: help; }
 .ct .ct-info:hover { color: var(--ct-text-2); }
-.ct .ct-delta { display: inline-flex; align-items: center; gap: 1px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.ct .ct-delta { display: inline-flex; align-items: center; gap: 1px; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .ct .ct-delta.good { color: var(--ct-ok); } .ct .ct-delta.bad { color: var(--ct-bad); } .ct .ct-delta.flat { color: var(--ct-muted); }
 .ct .ct-metrics { display: flex; flex-wrap: wrap; }
-.ct .ct-metrics > * { padding: 0 24px; border-left: 1px solid var(--ct-line); }
+.ct .ct-metrics > * { padding: 0 24px; border-left: 1px solid var(--ct-line-strong); }
 .ct .ct-metrics > *:first-child { padding-left: 0; border-left: 0; }
 .ct .ct-meta { font-size: 12px; font-weight: 500; color: var(--ct-muted); }
 .ct .ct-up { color: var(--ct-ok); } .ct .ct-down { color: var(--ct-bad); }
@@ -182,13 +201,13 @@
 /* columns over time: past in a blue tint, today solid; value on hover */
 .ct .ct-cols { display: flex; align-items: flex-end; gap: 4px; height: 96px; border-bottom: 1px solid var(--ct-line-strong); }
 .ct .ct-col { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: default; }
-.ct .ct-col > i { display: block; width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; background: #c4cffd;
+.ct .ct-col > i { display: block; width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; background: #c5c6f6;
   transform-origin: bottom; animation: ct-grow 420ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 12ms); transition: background-color 120ms ease; }
 .ct .ct-col.is-today > i { background: var(--ct-c1); }
 .ct .ct-cols.is-empty { opacity: 0.6; }
 .ct .ct-cols.is-empty .ct-col > i { background: var(--ct-line); }
 .ct .ct-cols.is-empty .ct-col > b { display: none; }
-.ct .ct-col:hover > i { background: #8197fc; }
+.ct .ct-col:hover > i { background: #9294ef; }
 .ct .ct-col.is-today:hover > i { background: var(--ct-c1); }
 .ct .ct-col > b { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
   background: var(--ct-ink); color: #fff; font-size: 12px; font-weight: 500; padding: 4px 8px; border-radius: 6px; opacity: 0; transition: opacity 100ms ease; z-index: 2; }
@@ -202,22 +221,22 @@
 @keyframes ct-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* progress to a total: blue fill, green when complete */
-.ct .ct-track { height: 8px; border-radius: 4px; background: #e9ecf5; overflow: hidden; }
+.ct .ct-track { height: 8px; border-radius: 4px; background: #eceeed; overflow: hidden; }
 .ct .ct-track > i { display: block; height: 100%; border-radius: 4px; background: var(--tone, var(--ct-c1)); transform-origin: left; animation: ct-grow-x 520ms cubic-bezier(.2,.7,.2,1) both; }
 .ct .ct-track.is-done > i { background: var(--ct-ok); }
 /* inline mini bar for table cells */
-.ct .ct-minibar { display: inline-block; width: 72px; height: 6px; border-radius: 3px; background: #e9ecf5; overflow: hidden; vertical-align: middle; }
+.ct .ct-minibar { display: inline-block; width: 72px; height: 6px; border-radius: 3px; background: #eceeed; overflow: hidden; vertical-align: middle; }
 .ct .ct-minibar > i { display: block; height: 100%; border-radius: 3px; background: var(--tone, var(--ct-c1)); }
 
 /* ring: one share of a whole (attendance %, collected of billed) */
 .ct .ct-ring { flex-shrink: 0; transform: rotate(-90deg); }
 .ct .ct-ring circle { fill: none; }
-.ct .ct-ring .bg { stroke: #e9ecf5; }
+.ct .ct-ring .bg { stroke: #eceeed; }
 .ct .ct-ring .fg { stroke: var(--tone, var(--ct-c1)); stroke-linecap: round; transition: stroke-dashoffset 600ms cubic-bezier(.2,.7,.2,1); }
 
 /* unit squares: a few discrete things */
 .ct .ct-units { display: flex; flex-wrap: wrap; gap: 5px; }
-.ct .ct-units > i { width: 16px; height: 16px; border-radius: 4px; background: #e9ecf5; }
+.ct .ct-units > i { width: 16px; height: 16px; border-radius: 4px; background: #eceeed; }
 .ct .ct-units > i.on { background: var(--ct-c1); }
 .ct .ct-units > i.warn { background: var(--ct-warn); }
 

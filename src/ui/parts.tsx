@@ -20,26 +20,28 @@ export const fmtPct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%
 export const inr = (n: number) => `₹${Math.round(Number(n)).toLocaleString("en-IN")}`;
 
 // ------------------------------------------------------------------ card
-// White card: a tinted icon tile + 16px title with a full-width rule under it (or a coloured section tag
-// at the top-left), the body, and an optional small solid "View details" button bottom-left.
+// White card, measured from Semrush report cards: a 44px head (16/700 title, optional count, quiet meta,
+// actions on the right) over a faint rule, a 20px body, and an optional small outline "View details" button
+// bottom-left. No icon tiles in the head (Semrush has none); `icon` only picks the area tone for charts.
 export function Card({ icon, tone, title, count, meta, tag, right, href, more = "View details", id, className = "", children }: {
   icon?: IconName; tone?: Tone; title?: React.ReactNode; count?: React.ReactNode; meta?: React.ReactNode; tag?: string;
   right?: React.ReactNode; href?: string; more?: string; id?: string; className?: string; children?: React.ReactNode;
 }) {
   const t = toneOf(icon, tone);
   return (
-    <section id={id} className={`ct-card t-${t} flex flex-col p-5 ${tag ? "pt-12" : ""} ${className}`}>
+    <section id={id} className={`ct-card t-${t} flex flex-col ${className}`}>
       {tag && <span className="ct-sectag">{tag}</span>}
       {!tag && (title || right) && (
-        <div className="ct-card-head ct-head-x mb-4 flex-wrap">
-          {icon && <span className="ct-tile"><Icon name={icon} size={16} /></span>}
+        <div className="ct-card-head flex-wrap">
           {title && <h2>{title}{count != null && <small>{count}</small>}</h2>}
           {meta && <span className="ct-meta">{meta}</span>}
           {right && <div className="ml-auto flex flex-wrap items-center gap-2">{right}</div>}
         </div>
       )}
-      {children}
-      {href && <div className="ct-card-foot"><Link prefetch={false} href={href} className="ct-btn ct-btn-xs">{more}</Link></div>}
+      <div className={`ct-card-body ${tag ? "pt-12" : ""}`}>
+        {children}
+        {href && <div className="ct-card-foot"><Link prefetch={false} href={href} className="ct-btn ct-btn-xs self-start">{more}</Link></div>}
+      </div>
     </section>
   );
 }
@@ -116,7 +118,7 @@ export function Fig({ value, text, size = 24, kind = "neutral", money, className
 }) {
   const k = kind === "link" ? " ct-fig-link" : kind === "in" ? " v-in" : kind === "due" ? " v-due" : kind === "bad" ? " v-bad" : "";
   const fig = <span className={`ct-fig${value ? k : " is-zero"} ${className}`} style={{ fontSize: size }}>{text}</span>;
-  return money ? <span className="inline-flex items-center gap-2"><MoneyMark kind={money} size={Math.round(Math.max(20, size * 0.8))} />{fig}</span> : fig;
+  void money; return fig;
 }
 
 // A soft quality word beside a score ("Good", "Low"). Tone follows meaning, never decoration.
@@ -191,7 +193,7 @@ export function Gauge({ pct, size = 44, label, good = 90, low = 75 }: { pct: num
 
 // ------------------------------------------------------------------ meaningful marks
 // ₹ chip beside money: green = money in / collected, neutral = billed, amber = due, burnt orange = overdue.
-export function MoneyMark({ kind = "billed", size = 22, symbol = "₹" }: { kind?: "in" | "billed" | "due" | "overdue"; size?: number; symbol?: string }) {
+function MoneyArt({ kind = "billed", size = 22, symbol = "₹" }: { kind?: "in" | "billed" | "due" | "overdue"; size?: number; symbol?: string }) {
   const c = { in: ["var(--ct-ok-soft)", "var(--ct-ok)"], billed: ["#eef0f4", "#4b5263"], due: ["var(--ct-warn-soft)", "var(--ct-warn)"], overdue: ["var(--ct-bad-soft)", "var(--ct-bad)"] }[kind];
   return <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-[6px] font-semibold" style={{ width: size, height: size, background: c[0], color: c[1], fontSize: Math.round(size * 0.6) }}>{symbol}</span>;
 }
@@ -203,7 +205,7 @@ const MODE: Record<string, { word: string; tone: Tone }> = {
   bank: { word: "Bank", tone: "sky" }, neft: { word: "NEFT", tone: "sky" }, rtgs: { word: "RTGS", tone: "sky" }, online: { word: "Web", tone: "teal" },
   razorpay: { word: "Rzp", tone: "blue" }, cashfree: { word: "CF", tone: "teal" }, payu: { word: "PayU", tone: "ok" }, dd: { word: "DD", tone: "slate" },
 };
-export function ModeMark({ mode, size = 22 }: { mode: string | null | undefined; size?: number }) {
+function ModeArt({ mode, size = 22 }: { mode: string | null | undefined; size?: number }) {
   const key = (mode ?? "").toLowerCase().replace(/[^a-z]/g, "");
   const m = MODE[key] ?? MODE[Object.keys(MODE).find((k) => key.includes(k)) ?? ""] ?? { word: (mode ?? "?").slice(0, 3), tone: "slate" as Tone };
   return (
@@ -226,7 +228,7 @@ const CHANNEL: Record<string, { d: string[]; tone: Tone }> = {
 };
 CHANNEL.online = CHANNEL.website;
 CHANNEL.call = CHANNEL.phone;
-export function ChannelMark({ channel, size = 22 }: { channel: string | null | undefined; size?: number }) {
+function ChannelArt({ channel, size = 22 }: { channel: string | null | undefined; size?: number }) {
   const key = (channel ?? "").toLowerCase().replace(/[^a-z]/g, "");
   const hit = CHANNEL[key] ?? CHANNEL[Object.keys(CHANNEL).find((k) => key.includes(k) || (k === "walkin" && key.includes("walk")) || (k === "phone" && key.includes("call")) || (k === "website" && key.includes("web")) || (k === "email" && key.includes("mail"))) ?? ""];
   const ch = hit ?? { tone: "slate" as Tone, d: ["M10 3V17M3 10H17"] };
@@ -238,6 +240,13 @@ export function ChannelMark({ channel, size = 22 }: { channel: string | null | u
     </span>
   );
 }
+
+// Owner, 3 Dec 2026: no small icon tiles or marks inside cards (Semrush has none). The ₹ stays in the figure's
+// text and colour. These keep their signatures so callers compile, and draw nothing in working screens.
+export function MoneyMark(_: { kind?: "in" | "billed" | "due" | "overdue"; size?: number; symbol?: string }) { void _; return null; }
+export function ModeMark(_: { mode: string | null | undefined; size?: number }) { void _; return null; }
+export function ChannelMark(_: { channel: string | null | undefined; size?: number }) { void _; return null; }
+void ModeArt;
 
 // ------------------------------------------------------------------ people
 // Photo or initials in a softly rounded square; initials get a calm tint picked from the name.
@@ -268,7 +277,7 @@ export function SnippetArt({ kind }: { kind?: IconName }) {
   const body = (() => {
     switch (k) {
       case "fees": return (<>
-        <Mini className="left-0 top-2 w-[132px]"><div className="flex items-center gap-1.5"><MoneyMark kind="in" size={16} /><span className="text-[10px] text-[var(--ct-muted)]">Receipt</span></div>
+        <Mini className="left-0 top-2 w-[132px]"><div className="flex items-center gap-1.5"><MoneyArt kind="in" size={16} /><span className="text-[10px] text-[var(--ct-muted)]">Receipt</span></div>
           <div className="mt-1 text-[15px] font-semibold text-[var(--ct-ok)]">₹12,400</div><span className="mt-1 inline-flex rounded-[4px] bg-[var(--ct-ok-soft)] px-1.5 text-[9.5px] font-semibold text-[var(--ct-ok)]">Paid</span></Mini>
         <Mini className="right-0 top-10 w-[124px]"><div className="text-[10px] text-[var(--ct-muted)]">This month</div><div className="mb-1 flex items-baseline gap-1"><span className="text-[13px] font-semibold text-[var(--ct-link)]">₹2.3L</span><span className="text-[9.5px] font-semibold text-[var(--ct-ok)]">+12%</span></div><MiniCols /></Mini>
       </>);
@@ -279,7 +288,7 @@ export function SnippetArt({ kind }: { kind?: IconName }) {
       case "admissions": return (<>
         <Mini className="left-0 top-2 w-[136px]"><div className="text-[10px] text-[var(--ct-muted)]">Enquiries</div><div className="mt-0.5 text-[14px] font-semibold text-[var(--ct-link)]">48</div>
           <div className="mt-1.5 flex h-1.5 gap-[2px] overflow-hidden rounded-[2px]">{[40, 25, 20, 15].map((w, i) => <i key={i} style={{ width: `${w}%`, background: CAT[i] }} />)}</div></Mini>
-        <Mini className="right-0 top-12 w-[116px]"><div className="flex items-center gap-1.5"><ChannelMark channel="phone" size={16} /><span className="text-[10px] font-semibold">Call back</span></div><span className="mt-1 inline-flex rounded-[4px] bg-[var(--ct-warn-soft)] px-1.5 text-[9.5px] font-semibold text-[var(--ct-warn)]">Today</span></Mini>
+        <Mini className="right-0 top-12 w-[116px]"><div className="flex items-center gap-1.5"><ChannelArt channel="phone" size={16} /><span className="text-[10px] font-semibold">Call back</span></div><span className="mt-1 inline-flex rounded-[4px] bg-[var(--ct-warn-soft)] px-1.5 text-[9.5px] font-semibold text-[var(--ct-warn)]">Today</span></Mini>
       </>);
       case "students": case "idcard": case "guardians": return (<>
         <Mini className="left-0 top-3 w-[128px]"><div className="text-[10px] text-[var(--ct-muted)]">Students</div><div className="mt-0.5 text-[14px] font-semibold text-[var(--ct-link)]">1,799</div><div className="mt-1 flex gap-1">{["AB", "RK", "SP"].map((n) => <Face key={n} name={n} size={16} />)}</div></Mini>
@@ -287,7 +296,7 @@ export function SnippetArt({ kind }: { kind?: IconName }) {
       </>);
       case "calendar": case "announcements": return (<>
         <Mini className="left-0 top-2 w-[120px]"><div className="flex items-center gap-2"><span className="flex h-7 w-7 flex-col items-center justify-center rounded-[6px] leading-none" style={{ background: "var(--tone-soft)" }}><span className="text-[7.5px] font-semibold" style={{ color: "var(--tone-ink)" }}>DEC</span><span className="text-[11px] font-semibold">20</span></span><span className="text-[10px] font-semibold">Sports Day</span></div></Mini>
-        <Mini className="right-0 top-11 w-[124px]"><div className="flex items-center gap-1.5"><ChannelMark channel="sms" size={16} /><span className="text-[10px] font-semibold">Sent to parents</span></div><div className="mt-1 text-[12px] font-semibold text-[var(--ct-link)]">412</div></Mini>
+        <Mini className="right-0 top-11 w-[124px]"><div className="flex items-center gap-1.5"><ChannelArt channel="sms" size={16} /><span className="text-[10px] font-semibold">Sent to parents</span></div><div className="mt-1 text-[12px] font-semibold text-[var(--ct-link)]">412</div></Mini>
       </>);
       default: return (<>
         <Mini className="left-0 top-3 w-[120px]"><div className="text-[10px] text-[var(--ct-muted)]">Overview</div><div className="mt-1"><MiniCols n={8} hi={7} /></div></Mini>
@@ -340,7 +349,7 @@ export function Clear({ title, line }: { title: string; line?: React.ReactNode }
 }
 
 // ------------------------------------------------------------------ navigation
-// Page sections as tabs (crimson marker on the open one). `needs` puts a small amber count after a label.
+// Page sections as tabs (Semrush: 16px, bold + blue underline on the open one). `needs` puts a small amber count after a label.
 export function Tabs({ label, items }: { label: string; items: { href: string; label: string; active: boolean; needs?: number }[] }) {
   return (
     <nav aria-label={label} className="ct-tabs mb-5 overflow-x-auto">
@@ -353,13 +362,12 @@ export function Tabs({ label, items }: { label: string; items: { href: string; l
   );
 }
 
-// A few choices as buttons; the chosen one is grey.
+// A few choices as one joined segmented control (Semrush: Visits | Unique Visitors | ...); the chosen one is blue-tinted.
 export function Choice({ label, items }: { label: string; items: { href: string; label: string; active: boolean }[] }) {
   return (
-    <nav aria-label={label} className="mb-4 flex flex-wrap gap-2">
+    <nav aria-label={label} className="ct-seg mb-4">
       {items.map((i) => (
-        <Link prefetch={false} key={i.href} href={i.href} aria-current={i.active ? "page" : undefined}
-          className={`ct-btn ${i.active ? "border-transparent! bg-[var(--ct-paper-on)]! font-semibold!" : ""}`}>{i.label}</Link>
+        <Link prefetch={false} key={i.href} href={i.href} aria-current={i.active ? "page" : undefined}>{i.label}</Link>
       ))}
     </nav>
   );

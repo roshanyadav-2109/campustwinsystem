@@ -3,7 +3,7 @@
 // (blue = opens a page), one real visual per figure, a small "View details" button at the foot.
 import { Suspense, cache } from "react";
 import Link from "@/components/ui/hover-link";
-import { Icon, type IconName } from "@/components/console/icons";
+import { type IconName } from "@/components/console/icons";
 import { getCurrentYear, type Session } from "@/lib/session";
 import { getT } from "@/i18n/server";
 import { createClient } from "@/lib/supabase/server";
@@ -177,12 +177,11 @@ async function FrontOfficeCard() {
   );
 }
 
-// A list row: tinted icon tile, the name (black, regular), the value (bold, blue = opens the page; amber when it waits on you).
-function Row({ href, icon, tone, label, value, note, due }: { href: string; icon: IconName; tone: Tone; label: string; value: number; note?: string; due?: boolean }) {
+// A list row (no icon tile): the name (black, regular), the value (bold, blue = opens the page; amber when it waits on you).
+function Row({ href, label, value, note, due }: { href: string; icon: IconName; tone: Tone; label: string; value: number; note?: string; due?: boolean }) {
   return (
     <li>
-      <Link href={href} className="ct-row-link -mx-2 flex min-h-10 items-center gap-3 px-2 py-1.5">
-        <span className={`ct-tile t-${tone}`}><Icon name={icon} size={16} /></span>
+      <Link href={href} className="ct-row-link -mx-2 flex min-h-10 items-center gap-3 border-b border-[var(--ct-line)] px-2 py-1.5 last:border-b-0">
         <span className="text-[14px]">{label}</span>
         {note && <span className="ct-meta">{note}</span>}
         <span className={`ct-fig ml-auto text-[16px] ${!value ? "is-zero" : due ? "v-due" : "ct-fig-link"}`}>{num(value)}</span>
@@ -281,8 +280,7 @@ async function YearCard({ yearId, higherEd, t }: { yearId: number | null; higher
       <ul>
         {rows.map((r) => r.v === null ? (
           <li key={r.k}>
-            <Link href={r.href} className="ct-row-link -mx-2 flex min-h-10 items-center gap-3 px-2 py-1.5">
-              <span className={`ct-tile t-${r.tone}`}><Icon name={r.icon} size={16} /></span>
+            <Link href={r.href} className="ct-row-link -mx-2 flex min-h-10 items-center gap-3 border-b border-[var(--ct-line)] px-2 py-1.5 last:border-b-0">
               <span className="text-[14px]">{r.k}</span>
               <span className="ml-auto text-[13px] font-semibold text-[var(--ct-link)]">Print</span>
             </Link>

@@ -109,9 +109,8 @@ export function AdmissionsBoard({
       </div>
 
       {/* The register: stages as tabs (the pipeline), one row of filters, the list, then count and export. */}
-      <section className="ct-card px-5 pb-3 pt-4">
-        <div className="ct-card-head">
-          <Icon name="enquiry" size={16} className="ct-ico" />
+      <section className="ct-card px-5 pb-3">
+        <div className="ct-card-head -mx-5 mb-4">
           <h2>Enquiries</h2>
         </div>
         <Pipeline total={total} counts={counts} status={status} onPick={(s) => push({ status: s })} />
@@ -264,7 +263,7 @@ function Pipeline({ total, counts, status, onPick }: {
 }) {
   const Step = ({ s, label, n }: { s: string; label: string; n: number }) => (
     <button type="button" role="tab" aria-selected={status === s} onClick={() => onPick(status === s && s ? "" : s)}
-      className="ct-tab flex shrink-0 items-baseline gap-1.5 !pb-2.5">
+      className="ct-tab flex shrink-0 items-baseline gap-1.5 !pb-2.5 !text-[14px]">
       <span>{label}</span>
       <span className={`tabular-nums text-[13px] ${n ? "font-semibold text-[var(--ct-text)]" : "font-normal text-[var(--ct-faint)]"}`}>{num(n)}</span>
     </button>

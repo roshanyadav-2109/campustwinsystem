@@ -174,8 +174,8 @@ export function AppShell({
       <Link key={item.href + item.labelKey} href={isTalk ? talkHref! : hrefFor(item.href)}
         target={isTalk ? "_blank" : undefined} rel={isTalk ? "noopener" : undefined}
         onClick={onDone} aria-current={on ? "page" : undefined}
-        className={cn("flex min-h-9 items-center gap-2 rounded-[var(--ct-r)] px-3 text-[14px] transition-colors duration-100",
-          on ? "bg-[var(--ct-paper-on)] font-medium text-[var(--ct-text)]" : "text-[var(--ct-text-2)] hover:bg-[var(--ct-paper-hover)] hover:text-[var(--ct-text)]")}>
+        className={cn("flex min-h-7 items-center gap-2 rounded-[6px] px-3 py-1 text-[14px] leading-5 text-[var(--ct-text)] transition-colors duration-100",
+          on ? "bg-[var(--ct-paper-on)]" : "hover:bg-[var(--ct-paper-hover)]")}>
         <span className="min-w-0 flex-1 truncate">{itemName(item)}</span>
         {item.labelKey === "nav.talk" && talkName && <TalkUnreadBadge />}
       </Link>
@@ -183,7 +183,7 @@ export function AppShell({
   };
   const opsLink = opsHref ? (
     <a href={opsHref} title="Hostel, mess, transport, library, front desk, gate and stores: opens Eternity Operations"
-      className="flex min-h-9 items-center rounded-[var(--ct-r)] px-3 text-[14px] text-[var(--ct-text-2)] hover:bg-[var(--ct-paper-hover)] hover:text-[var(--ct-text)]">Operations</a>
+      className="flex min-h-7 items-center rounded-[6px] px-3 py-1 text-[14px] leading-5 text-[var(--ct-text)] hover:bg-[var(--ct-paper-hover)]">Operations</a>
   ) : null;
   const universityLink = university ? (
     <Link href="/dashboard/university" aria-current={universityActive ? "page" : undefined}
@@ -195,15 +195,15 @@ export function AppShell({
 
   // One area's pages (strip roles), or the whole menu in groups (everyone else, and the phone drawer).
   const panelArea = (
-    <nav aria-label={AREA[shown].label} className="flex flex-col gap-0.5 px-3 py-3">
+    <nav aria-label={AREA[shown].label} className="flex flex-col px-2 py-3">
       {universityLink}
-      <div className="px-3 pb-3 pt-1 text-[15px] font-semibold text-[var(--ct-text)]">{areaName(shown)}</div>
+      <div className="px-3 pb-2 pt-1 text-[14px] font-bold leading-5 text-[var(--ct-text)]">{areaName(shown)}</div>
       {items.filter((i) => i.group === shown).map((i) => itemLink(i))}
       {shown === "campus" && opsLink}
     </nav>
   );
   const fullMenu = (onDone?: () => void) => (
-    <nav aria-label="Menu" className="flex flex-col gap-0.5 px-3 py-3">
+    <nav aria-label="Menu" className="flex flex-col px-2 py-3">
       {universityLink}
       {NAV_GROUPS.map((g) => {
         const list = items.filter((i) => i.group === g);
@@ -211,7 +211,7 @@ export function AppShell({
         if (!list.length && !ops) return null;
         return (
           <div key={g} className={cn(g !== "home" && "mt-3")}>
-            {g !== "home" && <div className="px-3 pb-1 pt-2 text-[12px] font-medium text-[var(--ct-muted)]">{areaName(g)}</div>}
+            {g !== "home" && <div className="px-3 pb-1.5 pt-3 text-[12px] font-medium leading-4 text-[var(--ct-muted)]">{areaName(g)}</div>}
             {list.map((i) => itemLink(i, onDone))}
             {ops && opsLink}
           </div>
@@ -267,7 +267,7 @@ export function AppShell({
   // An area with a single page needs no panel (the strip already names it).
   const single = strip && !university && !(shown === "campus" && opsHref) && items.filter((i) => i.group === shown).length <= 1;
   const panelOff = folded || single;
-  const cols = strip ? (panelOff ? "lg:grid-cols-[72px_1fr]" : "lg:grid-cols-[72px_232px_1fr]") : (folded ? "lg:grid-cols-[1fr]" : "lg:grid-cols-[248px_1fr]");
+  const cols = strip ? (panelOff ? "lg:grid-cols-[76px_1fr]" : "lg:grid-cols-[76px_216px_1fr]") : (folded ? "lg:grid-cols-[1fr]" : "lg:grid-cols-[248px_1fr]");
 
   return (
     <NavProgress>
@@ -277,14 +277,13 @@ export function AppShell({
       {strip && (
         <aside className="sticky top-0 hidden h-dvh flex-col bg-[var(--ct-strip)] text-[var(--ct-strip-text)] lg:flex">
           <div className="flex h-14 shrink-0 items-center justify-center"><Mark logo={bLogo} mono={bMono} name={bName} size={32} onInk /></div>
-          <nav aria-label="Areas" className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-2">
+          <nav aria-label="Areas" className="flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 py-2">
             {groups.map((g) => {
               const on = g === shown;
-              const cls = cn("relative flex w-full flex-col items-center gap-1 rounded-[var(--ct-r)] py-2 text-[11px] leading-tight transition-colors",
-                on ? "bg-[var(--ct-strip-on)] font-medium text-white" : "hover:bg-[var(--ct-strip-hover)] hover:text-white");
+              const cls = cn("relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-[6px] px-0.5 py-2.5 text-[12px] font-medium leading-4 transition-colors",
+                on ? "bg-[var(--ct-strip-on)] text-white" : "hover:bg-[var(--ct-strip-hover)] hover:text-white");
               const inner = (
                 <>
-                  {on && <span aria-hidden className="absolute -left-2 bottom-2 top-2 w-[3px] rounded-r-full bg-[var(--ct-crimson)]" />}
                   <SetIcon name={AREA[g].icon} size={20} />
                   <span>{AREA[g].label}</span>
                 </>
