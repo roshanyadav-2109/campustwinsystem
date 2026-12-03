@@ -22,8 +22,8 @@
   --ct-line-strong: #d6d9d8; /* Semrush control border rgba(0,12,8,.16) */
   /* text */
   --ct-text: #1b1d1c;
-  --ct-text-2: #3d403e;
-  --ct-muted: #6b6d6c;
+  --ct-text-2: #1b1d1c; /* Semrush has two text tones only: near-black and grey */
+  --ct-muted: #5f6261;
   --ct-faint: #a6a9a8;
   /* brand */
   --ct-crimson: #c8102e;
@@ -107,7 +107,7 @@
 /* ---------- register table: ruled lines only ---------- */
 .ct table.ct-table { width: 100%; border-collapse: collapse; border: 0; font-size: 14px; }
 .ct table.ct-table th { text-align: left; font-size: 12px; font-weight: 400; color: var(--ct-text); padding: 10px 16px 10px 0; border: 0; border-bottom: 1px solid var(--ct-line); background: transparent; }
-.ct table.ct-table td { padding: 8px 16px 8px 0; height: 44px; border: 0; border-bottom: 1px solid var(--ct-line); vertical-align: middle; }
+.ct table.ct-table td { padding: 8px 16px 8px 0; height: 44px; color: var(--ct-text); border: 0; border-bottom: 1px solid var(--ct-line); vertical-align: middle; }
 .ct table.ct-table tbody tr { transition: background-color 100ms ease; }
 .ct table.ct-table tbody tr:hover { background: var(--ct-sunk); }
 .ct table.ct-table .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -182,7 +182,7 @@
 .ct .ct-fig { font-family: var(--ct-ui); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; line-height: 1.17; color: var(--ct-text); }
 .ct a.ct-fig, .ct .ct-fig-link { color: var(--ct-link); transition: color 120ms ease; }
 .ct a.ct-fig:hover, .ct .ct-fig-link:hover, .ct a:hover > .ct-fig-link { color: var(--ct-link-hover); }
-.ct .ct-fig.is-zero { color: var(--ct-faint); }
+.ct .ct-fig.is-zero { color: var(--ct-text); } /* Semrush shows 0 in plain black, never faded */
 .ct .ct-mlabel { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 400; color: var(--ct-text); } /* name: black, regular */
 .ct .ct-fig.v-in { color: var(--ct-ok); } .ct .ct-fig.v-due { color: var(--ct-warn); } .ct .ct-fig.v-bad { color: var(--ct-bad); } /* value: coloured by meaning */
 .ct .ct-info { color: var(--ct-faint); cursor: help; }
@@ -192,7 +192,7 @@
 .ct .ct-metrics { display: flex; flex-wrap: wrap; }
 .ct .ct-metrics > * { padding: 0 24px; border-left: 1px solid var(--ct-line-strong); }
 .ct .ct-metrics > *:first-child { padding-left: 0; border-left: 0; }
-.ct .ct-meta { font-size: 12px; font-weight: 500; color: var(--ct-muted); }
+.ct .ct-meta { font-size: 12px; font-weight: 400; color: var(--ct-text-2); }
 .ct .ct-up { color: var(--ct-ok); } .ct .ct-down { color: var(--ct-bad); }
 .ct .ct-row-link { transition: background-color 120ms ease; border-radius: 6px; }
 .ct .ct-row-link:hover { background: var(--ct-sunk); }

@@ -14,7 +14,7 @@
 
   /* Brand — warm ink */
   --color-ink-900: #1b1d1c; /* Semrush text */
-  --color-ink-700: #3d403e;
+  --color-ink-700: #1b1d1c;
   --color-ink-500: #6b6d6c;
   --color-muted: #6b6d6c;
 
@@ -76,9 +76,9 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
-    /* Compact, ERP-style density: every rem-based gap and padding shrinks
-       ~12% so more of each page fits on one screen. */
-    font-size: 14px;
+    /* 16px root (owner, 4 Dec): the old 14px root shrank every rem gap and padding by 12%, so nothing
+       matched the measured Semrush spacing. Text sizes are set in px where it matters. */
+    font-size: 16px;
   }
   /* Data tables, as Semrush: no cell boxes, faint row rules, 12px plain header with no fill. */
   main table {
