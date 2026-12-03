@@ -25,11 +25,58 @@ export function RosterGrid({
   const [editing, setEditing] = useState<FormStudent | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const byId = new Map(records.map((r) => [r.id, r]));
+  // Columns with nothing in them for this section are left out, not filled with dashes.
+  const hasGuardian = records.some((r) => r.guardian?.fullName);
+  const hasPhone = records.some((r) => r.guardian?.phone || r.phone);
 
   return (
     <div>
       {note && <p role="status" className="mb-3 text-[13px] font-medium text-up">{note}</p>}
-      <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Desktop: the section as a register, one ruled line per student (docs/design/campustwin/desktop.md) */}
+      <table className="t-register hidden w-full text-[14px] lg:table">
+        <thead>
+          <tr className="border-b border-ink-900 text-left text-[12px] font-normal text-muted">
+            <th className="w-14 py-2 pr-3 font-medium">Roll</th>
+            <th className="py-2 pr-4 font-medium">Student</th>
+            {hasGuardian && <th className="py-2 pr-4 font-medium">Guardian</th>}
+            {hasPhone && <th className="py-2 pr-4 font-medium">Phone</th>}
+            <th className="py-2 font-medium"><span className="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {roster.map((s) => {
+            const rec = byId.get(s.id);
+            const g = rec?.guardian;
+            const phone = g?.phone || rec?.phone;
+            return (
+              <tr key={s.id} className="group border-b border-[#ececee] transition-colors hover:bg-[#f6f6f7]">
+                <td className="py-2.5 pr-3 align-top tabular text-muted">{s.roll ?? "–"}</td>
+                <td className="py-2.5 pr-4 align-top">
+                  <Link prefetch={false} href={`/dashboard/progress?studentId=${s.id}&section=${sectionId}&year=${yearId}`}
+                    className="font-medium text-ink-900 hover:underline">{s.name}</Link>
+                  <span className="block text-[12px] tabular text-muted">{s.admissionNo}</span>
+                </td>
+                {hasGuardian && <td className="py-2.5 pr-4 align-top text-ink-700">
+                  {g ? <>{g.fullName}{g.relation && <span className="block text-[12px] text-muted">{g.relation}</span>}</> : <span className="text-[#a1a1aa]">—</span>}
+                </td>}
+                {hasPhone && <td className="py-2.5 pr-4 align-top tabular text-ink-700">{phone || <span className="text-[#a1a1aa]">—</span>}</td>}
+                <td className="py-2.5 text-right align-top whitespace-nowrap">
+                  <span className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                    <Link prefetch={false} href={`/dashboard/students/${s.id}`} aria-label={`Profile of ${s.name}`}
+                      className="rounded-sm px-2 py-1 text-[13px] font-medium text-[#0b57d0] hover:bg-[#e8f0fe]">Profile</Link>
+                    {mode !== "none" && rec && (
+                      <button type="button" onClick={() => { setNote(null); setEditing(rec); }} aria-label={`Edit ${s.name}`}
+                        className="ml-1 rounded-sm px-2 py-1 text-[13px] font-medium text-[#0b57d0] hover:bg-[#e8f0fe]">Edit</button>
+                    )}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {/* Phone: cards */}
+      <div className="grid gap-1.5 sm:grid-cols-2 lg:hidden">
         {roster.map((s) => {
           const rec = byId.get(s.id);
           return (

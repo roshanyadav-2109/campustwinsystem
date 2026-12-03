@@ -100,6 +100,16 @@
   main.cx-main table td {
     border: 0;
   }
+  /* Register tables (new desktop design): ruled lines only, no cell boxes, no header fill. */
+  main table.t-register,
+  main table.t-register th,
+  main table.t-register td {
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+    padding-left: 0;
+  }
+  main table.t-register thead th { background: transparent; }
   body {
     background: var(--color-paper);
     color: var(--color-ink-900);

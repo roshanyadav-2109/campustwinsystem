@@ -91,13 +91,12 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
 
   return (
     <div>
-      <PageHeader title={t("nav.students")} actions={canEditRecords ? <Link href="/dashboard/students/manage" className="inline-flex h-9 items-center rounded-sm border border-hair bg-surface px-3 text-[14px] font-medium text-ink-900 hover:bg-panel">{t("nav.studentRecords")}</Link> : undefined} />
+      <PageHeader title={t("nav.students")} description={`${roster.length} students in ${section.class_name}-${section.name}`} actions={canEditRecords ? <Link href="/dashboard/students/manage" className="inline-flex h-9 items-center rounded-sm border border-hair bg-surface px-3 text-[14px] font-medium text-ink-900 hover:bg-panel">{t("nav.studentRecords")}</Link> : undefined} />
       <ScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
-      <Card>
-        <CardBody>
-          <RosterGrid roster={roster} records={records} sectionId={section.id} yearId={yearId} mode={mode} sections={sectionRefs} />
-        </CardBody>
-      </Card>
+      {/* No box around the register on desktop; phones keep the card */}
+      <div className="lg:mt-2 max-lg:rounded-md max-lg:border max-lg:border-hair max-lg:bg-surface max-lg:p-4">
+        <RosterGrid roster={roster} records={records} sectionId={section.id} yearId={yearId} mode={mode} sections={sectionRefs} />
+      </div>
     </div>
   );
 }
