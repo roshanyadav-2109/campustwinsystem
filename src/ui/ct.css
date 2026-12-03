@@ -106,6 +106,30 @@
 .ct .ct-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .ct .ct-ok { color: var(--ct-ok); } .ct .ct-warn { color: var(--ct-warn); } .ct .ct-bad { color: var(--ct-bad); }
 
-/* ---------- face (photo or initials) ---------- */
-.ct .ct-face { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 50%;
+/* ---------- face (photo or initials): a square with softly rounded corners, like an ID photo ---------- */
+.ct .ct-face { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 8px;
   background: var(--ct-paper-on); color: var(--ct-text-2); font-weight: 600; object-fit: cover; overflow: hidden; }
+
+/* ---------- loading ---------- */
+/* Page outline while it loads: warm paper blocks with a slow light passing over them. */
+.ct .ct-skel {
+  display: block; border-radius: var(--ct-r-sm);
+  background: linear-gradient(90deg, var(--ct-paper) 0%, var(--ct-paper-hover) 45%, var(--ct-paper) 90%);
+  background-size: 300% 100%;
+  animation: ct-skel 1.6s ease-in-out infinite;
+}
+@keyframes ct-skel { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
+/* Top line while moving between pages: a crimson stroke gliding across, no track. */
+.ct-progress { position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 2px; overflow: hidden; pointer-events: none; }
+.ct-progress::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%;
+  background: linear-gradient(90deg, rgb(200 16 46 / 0) 0%, #c8102e 60%, #c8102e 100%);
+  border-radius: 2px; animation: ct-progress 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes ct-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ct .ct-skel { animation: none; }
+  .ct-progress::after { animation: none; width: 100%; opacity: 0.6; }
+}

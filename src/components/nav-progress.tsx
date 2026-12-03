@@ -53,7 +53,7 @@ export function NavProgress({ children }: { children: React.ReactNode }) {
 
   return (
     <NavigateCtx.Provider value={navigate}>
-      {busy && <div className="nav-progress" role="progressbar" aria-label="Loading" />}
+      {busy && <div className="ct-progress" role="progressbar" aria-label="Loading" />}
       {children}
     </NavigateCtx.Provider>
   );
