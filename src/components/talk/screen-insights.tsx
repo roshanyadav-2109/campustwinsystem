@@ -70,17 +70,17 @@ function SpaceInsights({ d, range, room }: { d: Json; range: Range; room: number
     <>
       <div className="tiles">
         <Tile k="Waiting for an answer" v={t.waiting} change={D(t.waiting, t.waiting_prev, range, "", 0, true)} pct={Math.min(100, (t.waiting / Math.max(1, t.asked)) * 100)} />
-        <Tile k="Median first answer" v={h1(t.median)} change={D(t.median, t.median_prev, range, " h", 1, true)} pct={Math.min(100, ((t.median ?? 0) / 24) * 100)} />
+        <Tile k="Typical first answer" v={h1(t.median)} change={D(t.median, t.median_prev, range, " h", 1, true)} pct={Math.min(100, ((t.median ?? 0) / 24) * 100)} />
         <Tile k="Solved" v={t.solved == null ? "—" : `${t.solved}%`} change={D(t.solved, t.solved_prev, range, " pts")} pct={t.solved ?? 0} />
         <Tile k="Questions asked" v={t.asked} change={D(t.asked, t.asked_prev, range)} pct={Math.min(100, (t.asked / Math.max(1, t.asked, t.asked_prev)) * 100)} />
       </div>
       <div className="charts">
-        <section className="chart"><h3>Doubts waiting for an answer</h3>
+        <section className="chart"><h3>Questions waiting for an answer</h3>
           <p className="find">{waiting.length ? <><b>{t.waiting} waiting.</b> The oldest has waited {oldest} hours.</> : "Nothing is waiting."}</p>
           <HBars rows={waiting.map((w) => ({ name: w.title, n: w.hours }))} accent={(r) => r.n >= 24} unit=" h" />
           {waiting.length > 0 && <L to="/w" className="btn sm more"><Ic k="reply" s={16} />Answer them</L>}
         </section>
-        <section className="chart"><h3>Time to first answer</h3><p className="find"><b>Median by week.</b> Hours from a question to its first answer.</p>
+        <section className="chart"><h3>Time to first answer</h3><p className="find"><b>Typical wait, week by week.</b> Hours from a question to its first answer.</p>
           <LineChart vals={weeks.map((w) => w.v)} labels={weeks.map((w) => wk(w.week))} unit=" h" fmt={(v) => (+v).toFixed(v % 1 ? 1 : 0)} />
         </section>
         <section className="chart wide"><h3>Questions solved</h3><p className="find">In this period. <b>{d.within_day ?? 0}% got an answer within a day.</b></p>
@@ -89,7 +89,7 @@ function SpaceInsights({ d, range, room }: { d: Json; range: Range; room: number
             <Waffle pct={d.within_day ?? 0} /><div><div className="big">{d.within_day ?? 0}%</div><div className="lbl">answered within a day</div></div>
           </div>
         </section>
-        <section className="chart wide"><h3>Doubts per week this semester</h3><p className="find">Questions asked each week.</p>
+        <section className="chart wide"><h3>Questions per week</h3><p className="find">Questions asked each week this semester.</p>
           <PxBars vals={per.map((w) => w.n)} labels={per.map((w) => wk(w.week))} />
         </section>
         <section className="chart"><h3>Top student helpers</h3><p className="find">This month, by helpful answers.</p>
@@ -165,7 +165,7 @@ export function MyInsightsScreen() {
         <Tile k="Likes received" v={t.likes} change={D(t.likes, t.likes_prev, range)} pct={(t.likes / mx) * 100} />
       </div>
       <div className="charts">
-        <section className="chart"><h3>How fast my doubts get answered</h3><p className="find"><b>Median by week</b>, hours to a first answer.</p>
+        <section className="chart"><h3>How fast my questions get answered</h3><p className="find"><b>Typical wait, week by week.</b> Hours to a first answer.</p>
           <LineChart vals={weeks.map((w) => w.v)} labels={weeks.map((w) => wk(w.week))} unit=" h" fmt={(v) => (+v).toFixed(v % 1 ? 1 : 0)} /></section>
         <section className="chart"><h3>My questions by space</h3><p className="find">This semester.</p>
           {d.by_space.length ? <PxHBars rows={d.by_space.map((s: { name: string; n: number; kind: string }) => ({ name: s.name, n: s.n, c: s.kind === "category" ? undefined : spaceColor(s.kind) }))} cols={30} hiFirst />

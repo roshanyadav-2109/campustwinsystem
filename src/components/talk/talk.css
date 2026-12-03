@@ -538,7 +538,7 @@ html:has(.tk), html:has(.tk) body { background: #0f0f0f; color-scheme: dark; }
 .tk .ins{max-width:1100px;padding:24px var(--edge) 48px}
 .tk .ins-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:16px}
 .tk .ins-top h1{margin-right:auto}
-.tk .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.tk .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:24px}
 .tk .tile{padding:16px;border-radius:var(--r-md);background:var(--raise);box-shadow:inset 0 0 0 1px var(--line)}
 .tk .tile .k{font:var(--fs13);color:var(--sec)}
 .tk .tile .v{font:700 24px/32px var(--font);margin-top:4px;font-variant-numeric:tabular-nums}
@@ -553,7 +553,8 @@ html:has(.tk), html:has(.tk) body { background: #0f0f0f; color-scheme: dark; }
 .tk .chart svg.c{display:block;width:100%;height:auto;overflow:visible}
 .tk .chart .more{display:inline-flex;margin-top:12px}
 .tk .hbar{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr) 48px;align-items:center;gap:12px;min-height:32px;font:var(--fs14)}
-.tk .hbar .nm{display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tk .hbar .nm{display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}
+.tk .hbar .nt{overflow:hidden;text-overflow:ellipsis}
 .tk .hbar .tr{height:12px;border-radius:2px;background:transparent}
 .tk .hbar .fl{height:12px;border-radius:2px;background:var(--ch-grey)}
 .tk .hbar .fl.ac{background:var(--ch-accent)}
@@ -774,3 +775,6 @@ html:has(.tk), html:has(.tk) body { background: #0f0f0f; color-scheme: dark; }
 @keyframes tk-pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 @keyframes tk-lit{from{opacity:0}to{opacity:1}}
 @keyframes tk-blink{to{visibility:hidden}}
+/* the side bar's "Back to <campus>" link wraps instead of cutting the campus name */
+.tk .side-foot .nav .lbl{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+.tk .side-foot .nav:has(.lbl){height:auto;min-height:36px;padding-top:6px;padding-bottom:6px}

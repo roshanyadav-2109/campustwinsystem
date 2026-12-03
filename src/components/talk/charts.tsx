@@ -62,7 +62,7 @@ export function HBars({ rows, accent = () => false, unit = "" }: { rows: { name:
   const mx = Math.max(1, ...rows.map((r) => r.n));
   return <>{rows.map((r, i) => (
     <div className="hbar" key={r.name + i} data-tip={`${r.n}${unit}|${r.name}`}>
-      <span className="nm">{r.c && <span className="sq" style={{ background: r.c }} />}{r.name}</span>
+      <span className="nm">{r.c && <span className="sq" style={{ background: r.c }} />}<span className="nt">{r.name}</span></span>
       <span className="tr"><span className={`fl${accent(r) ? " ac" : ""}`} style={{ display: "block", width: `${((r.n / mx) * 100).toFixed(1)}%` }} /></span>
       <span className="n">{r.n}{unit}</span>
     </div>

@@ -12,7 +12,7 @@ const lum = (h: string) => {
 };
 export const inkOn = (h: string) => { const L = lum(h); return (L + 0.05) / (0.0105 + 0.05) > 1.05 / (L + 0.05) ? "#0f0f0f" : "#ffffff"; };
 export const initials = (n: string) => {
-  const w = (n || "?").replace(/^(Prof\.|Dr\.)\s*/, "").split(/\s+/).filter(Boolean);
+  const w = (n || "?").replace(/^((Prof|Dr|Mr|Mrs|Ms|Mx|Shri|Smt|Sri|Kum)\.?\s+)+/i, "").split(/\s+/).filter(Boolean);
   return ((w[0]?.[0] ?? "?") + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase();
 };
 export const avColor = (n: string) => { let h = 7; for (const c of n || "") h = (h * 41 + c.charCodeAt(0)) | 0; return AVC[Math.abs(h) % AVC.length]; };

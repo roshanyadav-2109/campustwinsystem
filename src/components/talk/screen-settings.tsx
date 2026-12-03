@@ -101,7 +101,7 @@ export function SettingsScreen() {
           <Sec h="Notify me about">
             <Row label="Replies to my posts"><Tog on={p.replies} label="Replies to my posts" onChange={(v) => set({ replies: v })} /></Row>
             <Row label="Mentions of me" help="Staff mentions come through in quiet hours."><Tog on={p.mentions} label="Mentions of me" onChange={(v) => set({ mentions: v })} /></Row>
-            <Row label="New topics in my spaces" help={p.spaces.length ? p.spaces.join(", ") : ""}><Tog on={p.new_in_spaces} label="New topics in my spaces" onChange={(v) => set({ new_in_spaces: v })} /></Row>
+            <Row label="New topics in my spaces" help={p.spaces.length > 2 ? `${p.spaces[0]} and ${p.spaces.length - 1} more` : p.spaces.join(" and ")}><Tog on={p.new_in_spaces} label="New topics in my spaces" onChange={(v) => set({ new_in_spaces: v })} /></Row>
             <Row label="A solution in topics I follow"><Tog on={p.solutions} label="A solution in topics I follow" onChange={(v) => set({ solutions: v })} /></Row>
             <Row label="Notices from the office"><Tog on lock label="Notices from the office" /></Row>
           </Sec>

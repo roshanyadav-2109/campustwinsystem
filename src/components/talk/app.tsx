@@ -271,10 +271,12 @@ function Sidebar() {
     <aside className="side" id="side">
       {staff && (
         <div style={{ padding: "12px 12px 6px" }}>
-          <div className="tkseg" id="sw" role="group" aria-label="Switch">
+          {/* "Workspace" heads the switch so the two halves stay one word each and never cut off in a narrow side bar */}
+          <div className="ter" style={{ fontSize: 12, padding: "0 4px 6px" }}>Workspace</div>
+          <div className="tkseg" id="sw" role="group" aria-label="Workspace">
             <i style={{ width: "calc(50% - 3px)", transform: `translateX(${work ? "100%" : "0"})` }} />
-            <button className={work ? "" : "sel"} onClick={() => go("/")}>Campus workspace</button>
-            <button className={work ? "sel" : ""} onClick={() => go("/w")}>Staff workspace</button>
+            <button className={work ? "" : "sel"} onClick={() => go("/")} aria-label="Campus workspace">Campus</button>
+            <button className={work ? "sel" : ""} onClick={() => go("/w")} aria-label="Staff workspace">Staff</button>
           </div>
         </div>
       )}

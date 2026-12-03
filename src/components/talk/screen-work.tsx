@@ -145,7 +145,7 @@ export function InboxScreen() {
       {section("Student leave", leave, leave.length > 1 ? <button className="btn ghost sm" onClick={selAll}>Select all</button> : undefined)}
       {section("Staff leave to recommend", staff)}
       {section("Staff leave to decide", final)}
-      {section("Unanswered doubts", doubts)}
+      {section("Unanswered questions", doubts)}
       {section("Desk requests", desk)}
     </div>
   );
