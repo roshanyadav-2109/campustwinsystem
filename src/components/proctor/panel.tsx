@@ -14,7 +14,7 @@ const ago = (iso: string | null) => { if (!iso) return ""; const s = Math.max(0,
 
 export const FLAG: Record<string, string> = { leave: "left the page", blur: "window lost focus", fullscreen_exit: "left full screen", copy: "copy tried", paste: "paste tried", contextmenu: "right-click",
   ip_change: "network changed", ip_outside: "outside the allowed network", second_device: "second device", unknown_device: "unregistered device", silent: "went silent", outside: "outside the exam area", location_off: "location off",
-  second_device_same: "second device (same room)", second_device_far: "second device (far)", loc_mismatch: "location doesn't match network", loc_rough: "rough location", moved: "moved during test" };
+  second_device_same: "second device (same room)", second_device_far: "second device (far)", loc_mismatch: "location doesn't match network", loc_rough: "rough location", moved: "moved during test", no_gps: "no GPS location" };
 const EVENT: Record<string, string> = { ...FLAG, start: "Started", resume: "Opened again", return: "Came back to the page", inside: "Back inside the exam area", auto_submit: "Submitted automatically (time)",
   submit: "Submitted", location_on: "Location back", ack: "Agreed to what is recorded", admit: "Network and device checked", fullscreen_enter: "Back in full screen", focus: "Window focused again",
   same_device: "Signed in again on the same device", warn: "Warning sent", warn_seen: "Warning read by the student", add_time: "Time added", end: "Attempt ended by staff",
