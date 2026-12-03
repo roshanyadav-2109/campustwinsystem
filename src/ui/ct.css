@@ -3,6 +3,8 @@
    Brand kit: ink + crimson + warm paper; gold is Twin (AI) only.
    Type: Geist (UI), Reddit Sans (titles), IBM Plex Mono (codes). docs/design/campustwin/README.md */
 
+/* Inside the components layer so Tailwind utilities (utilities layer) can adjust sizes without "!". */
+@layer components {
 .ct {
   /* ink and paper */
   --ct-ink: #17171a;
@@ -198,4 +200,5 @@
   .ct .ct-col > i, .ct .ct-split > i, .ct .ct-track > i { animation: none; }
   .ct .ct-clear.is-check path { animation: none; stroke-dashoffset: 0; }
   .ct-progress::after { animation: none; width: 100%; opacity: 0.6; }
+}
 }
