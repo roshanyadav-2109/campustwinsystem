@@ -243,6 +243,42 @@ function MeMenu({ ctx }: { ctx: Ctx }) {
   );
 }
 
+/* ---------- workspace switch: the current workspace with an up-down arrow; a click lists both (like an account switcher) ---------- */
+function WorkspaceSwitch({ work, go }: { work: boolean; go: (to: string) => void }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const shut = (e: Event) => { if (!(e.target as Element | null)?.closest?.("#sw")) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", shut); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", shut); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const all = [
+    { work: false, to: "/", name: "Campus workspace", sub: "Students and staff", icon: "people" as const },
+    { work: true, to: "/w", name: "Staff workspace", sub: "Staff only", icon: "shield" as const },
+  ];
+  const cur = all.find((w) => w.work === work) ?? all[0];
+  return (
+    <div id="sw" className="wsw">
+      <button className="wsw-cur" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <Ic k={cur.icon} s={18} /><span className="wsw-nm">{cur.name}</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="wsw-arr"><path d="M5 6l3-3 3 3M5 10l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {open && (
+        <div className="panel menu pop wsw-pop" role="menu">
+          {all.map((w) => (
+            <button key={w.to} className="opt" role="menuitemradio" aria-checked={w.work === work} onClick={() => { setOpen(false); if (w.work !== work) go(w.to); }}>
+              <Ic k={w.icon} s={18} />
+              <span style={{ flex: 1 }}><span style={{ display: "block", color: "var(--ink)" }}>{w.name}</span><span className="ter" style={{ fontSize: 12 }}>{w.sub}</span></span>
+              {w.work === work && <Ic k="check" s={16} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ---------- sidebar ---------- */
 function NavItem({ to, icon, label, cur = false, n, unread = false, square }: { to: Route | string; icon?: Parameters<typeof Ic>[0]["k"]; label: string; cur?: boolean;
   n?: number | string | null; unread?: boolean; square?: string }) {
@@ -271,13 +307,7 @@ function Sidebar() {
     <aside className="side" id="side">
       {staff && (
         <div style={{ padding: "12px 12px 6px" }}>
-          {/* "Workspace" heads the switch so the two halves stay one word each and never cut off in a narrow side bar */}
-          <div className="ter" style={{ fontSize: 12, padding: "0 4px 6px" }}>Workspace</div>
-          <div className="tkseg" id="sw" role="group" aria-label="Workspace">
-            <i style={{ width: "calc(50% - 3px)", transform: `translateX(${work ? "100%" : "0"})` }} />
-            <button className={work ? "" : "sel"} onClick={() => go("/")} aria-label="Campus workspace">Campus</button>
-            <button className={work ? "sel" : ""} onClick={() => go("/w")} aria-label="Staff workspace">Staff</button>
-          </div>
+          <WorkspaceSwitch work={work} go={go} />
         </div>
       )}
       <div className="side-scroll">
