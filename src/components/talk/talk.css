@@ -790,3 +790,8 @@ html:has(.tk), html:has(.tk) body { background: #0f0f0f; color-scheme: dark; }
 .tk .wsw-line{position:absolute;left:0;bottom:0;width:50%;height:2px;pointer-events:none;transition:transform var(--mid) var(--spring)}
 .tk .wsw-line::after{content:"";position:absolute;inset:0 6px;border-radius:2px;background:linear-gradient(90deg,rgba(62,166,255,0) 0%,rgba(62,166,255,.55) 16%,var(--unread) 34%,var(--unread) 66%,rgba(62,166,255,.55) 84%,rgba(62,166,255,0) 100%)}
 .tk .wsw-tabs[data-on="1"] .wsw-line{transform:translateX(100%)}
+/* approve: solid green, white text (deep enough green for white text to read) */
+.tk .btn.go{background-color:#15803d;color:#fff;border-radius:var(--r-pill)}
+.tk .btn.go:hover,.tk .btn.go.is-hover{background-color:#178a42}
+.tk .btn.go:active,.tk .btn.go.is-press{background-color:#126b33}
+.tk .btn.go:disabled,.tk .btn.go.is-off{background-color:#15803d}

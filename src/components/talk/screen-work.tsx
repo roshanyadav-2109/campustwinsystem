@@ -106,7 +106,7 @@ export function InboxScreen() {
             <DeclineBox verb={it.kind === "leave" ? "Decline" : "Refuse"} onSend={(note) => { setDecline(null); refuse(it, note); }} onCancel={() => setDecline(null)} />
           ) : it.kind === "leave" || it.kind === "staff" ? (
             <>
-              <button className="btn pri sm" onClick={() => approve(it)}><Ic k="check" s={16} />{it.kind === "leave" ? "Approve" : "Recommend"}</button>
+              <button className="btn go sm" onClick={() => approve(it)}><Ic k="check" s={16} />{it.kind === "leave" ? "Approve" : "Recommend"}</button>
               <button className="btn sm" onClick={() => setDecline(it.key)}>{it.kind === "leave" ? "Decline" : "Refuse"}</button>
               <a className="ib sm" href={erpLink(it.kind === "leave" ? "/dashboard/leave" : "/dashboard/hr")} target="_blank" rel="noopener noreferrer" title="Open in CampusTwin" aria-label="Open in CampusTwin"><Ic k="open" s={18} /></a>
             </>
@@ -138,7 +138,7 @@ export function InboxScreen() {
       <div id="bulkbar">
         {sel.size > 0 && (
           <div className="bulk"><b>{sel.size} selected</b><button className="btn ghost sm" onClick={() => setSel(new Set())}>Clear</button>
-            <button className="btn pri sm" style={{ marginLeft: "auto" }} onClick={bulkApprove}><Ic k="check" s={16} />Approve {sel.size}</button></div>
+            <button className="btn go sm" style={{ marginLeft: "auto" }} onClick={bulkApprove}><Ic k="check" s={16} />Approve {sel.size}</button></div>
         )}
       </div>
       {total === 0 && Object.keys(done).length === 0 && <Empty t="Nothing is waiting on you." />}
