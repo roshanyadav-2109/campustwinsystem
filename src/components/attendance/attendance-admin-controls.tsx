@@ -1,9 +1,10 @@
 "use client";
+// Office / principal overview filter: Day or Month as tabs, then the date or month.
 import { useSearchParams, usePathname } from "next/navigation";
-import { Input } from "@/components/ui/field";
 import { useT } from "@/i18n/provider";
-import { cn } from "@/lib/utils";
 import { useNavigate } from "@/components/nav-progress";
+
+const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
 export function AttendanceAdminControls({ period, date, month }: { period: "day" | "month"; date: string; month: string }) {
   const t = useT();
@@ -18,37 +19,33 @@ export function AttendanceAdminControls({ period, date, month }: { period: "day"
     navigate(`${pathname}?${next.toString()}`);
   }
 
-  const toggle = (p: "day" | "month", label: string) => (
-    <button
-      onClick={() => push({ period: p }, ["section", p === "day" ? "month" : "date"])}
-      aria-pressed={period === p}
-      className={cn("h-10 rounded-sm border px-3.5 text-[13px] font-medium transition-colors",
-        period === p ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]")}
-    >
+  const tab = (p: "day" | "month", label: string) => (
+    <button type="button" role="tab" aria-selected={period === p} className="ct-tab"
+      onClick={() => push({ period: p }, ["section", p === "day" ? "month" : "date"])}>
       {label}
     </button>
   );
 
   return (
-    <div className="mb-5 flex flex-wrap items-end gap-3 rounded-md border border-hair bg-surface p-3">
-      <div className="w-full sm:w-auto">
-        <label className="t-label mb-1 block">{t("common.filter")}</label>
-        <div className="seg flex gap-1.5">
-          {toggle("day", t("x.periodDay"))}
-          {toggle("month", t("x.periodMonth"))}
-        </div>
+    <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
+      <div role="tablist" aria-label={t("common.filter")} className="ct-tabs min-w-[160px] flex-1">
+        {tab("day", t("x.periodDay"))}
+        {tab("month", t("x.periodMonth"))}
       </div>
-      {period === "day" ? (
-        <div className="w-full sm:w-auto sm:min-w-[170px]">
-          <label className="t-label mb-1 block">{t("attendance.date")}</label>
-          <Input type="date" value={date} onChange={(e) => push({ date: e.target.value }, ["section"])} />
-        </div>
-      ) : (
-        <div className="w-full sm:w-auto sm:min-w-[170px]">
-          <label className="t-label mb-1 block">{t("report.month")}</label>
-          <Input type="month" value={month} onChange={(e) => push({ month: e.target.value }, ["section"])} />
-        </div>
-      )}
+      <div className="flex items-center gap-2">
+        {period === "day" ? (
+          <>
+            <label htmlFor="att-date" className="ct-label">{t("attendance.date")}</label>
+            <input id="att-date" className="ct-input" type="date" value={date} onChange={(e) => push({ date: e.target.value }, ["section"])} />
+            {date !== todayIST() && <button type="button" className="ct-btn" onClick={() => push({ date: todayIST() }, ["section"])}>Today</button>}
+          </>
+        ) : (
+          <>
+            <label htmlFor="att-month" className="ct-label">{t("report.month")}</label>
+            <input id="att-month" className="ct-input" type="month" value={month} onChange={(e) => push({ month: e.target.value }, ["section"])} />
+          </>
+        )}
+      </div>
     </div>
   );
 }

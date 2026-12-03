@@ -1,12 +1,8 @@
 import { chosenChildCookie } from "@/lib/chosen-child-server";
-import { TrendArrow } from "@/components/ui/status";
 import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
 import { fmtDate, fmtMonth } from "@/i18n/format";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ScopeBar } from "@/components/scope-bar";
 import { AttendanceBoard } from "@/components/attendance/attendance-board";
 import { AttendanceOverview } from "@/components/attendance/attendance-overview";
@@ -21,14 +17,28 @@ import { numParam, strParam } from "@/lib/utils";
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { acad, attach } from "@/lib/acad-db";
-import { MyCorrections, CorrectionsInbox, type Absence, type Correction } from "@/components/courses/attendance-parts";
+import type { Absence, Correction } from "@/components/courses/attendance-parts";
+import { MyCorrections, CorrectionsInbox } from "@/components/attendance/corrections";
+import { Card, Empty, PageHead, Track, fmtPct } from "@/components/attendance/parts";
 import { higherWords } from "@/i18n/translate";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const num = numParam;
 const str = strParam;
-const statusStyle: Record<string, "up" | "down" | "watch" | "flat"> = { present: "up", absent: "down", late: "watch", leave: "flat", holiday: "flat" };
-const statusText: Record<"up" | "down" | "watch" | "flat", string> = { up: "text-up", down: "text-down", watch: "text-watch", flat: "text-muted" };
+// a day's status as a word with a dot (present green, absent ink, the rest quiet)
+const statusCls: Record<string, string> = { present: "ct-ok", absent: "text-[var(--ct-text)]", leave: "text-[var(--ct-muted)]", holiday: "text-[var(--ct-muted)]" };
+// unit squares: present ink, absent amber ("needs a look"), leave and holidays idle
+const unitCls: Record<string, string> = { present: "on", absent: "warn" };
+
+// Page frame for a short message with one next step.
+function Message({ title, heading, line, action }: { title: string; heading: string; line?: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="mx-auto max-w-[1240px]">
+      <PageHead title={title} />
+      <section className="ct-card"><Empty title={heading} line={line} action={action} /></section>
+    </div>
+  );
+}
 
 // the date n days ago in India
 function daysAgoIST(n: number) { return new Date(Date.now() + 5.5 * 3600 * 1000 - n * 86400000).toISOString().slice(0, 10); }
@@ -49,7 +59,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       children = await getMyChildren();
       { const asked = num(sp.child) ?? await chosenChildCookie(); studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null; }
     }
-    if (!studentId || !year) return <EmptyState title={t("common.noData")} hint={higherWords("Child missing? Ask the class teacher or the school office.", session.school.edition)} />;
+    if (!studentId || !year) return <Message title={t("attendance.title")} heading={t("common.noData")} line={higherWords("Child missing? Ask the class teacher or the school office.", session.school.edition)} />;
     const since = daysAgoIST(15);
     const supabase = await createClient();
     const [att, { data: absData }, { data: corrData }] = await Promise.all([
@@ -64,43 +74,57 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
     await Promise.all([attach(supabase, absData ?? [], "subject_id", "subject", "subject", "name"), attach(supabase, corrData ?? [], "subject_id", "subject", "subject", "name")]);
     const absences = ((absData ?? []) as unknown as (Omit<Absence, "subject"> & { subject: { name: string } | null })[]).map((a) => ({ ...a, subject: a.subject?.name ?? null }));
     const sent = ((corrData ?? []) as unknown as (Omit<Correction, "subject"> & { subject: { name: string } | null })[]).map((c) => ({ ...c, subject: c.subject?.name ?? null }));
+    const childName = children.find((c) => c.id === studentId)?.full_name;
+    const days = [...att.recent].reverse(); // oldest first, for the squares
+    const absentDays = att.recent.filter((r) => r.status === "absent").length;
     return (
-      <div>
-        <PageHeader title={t("attendance.title")} />
+      <div className="mx-auto max-w-[1240px]">
+        <PageHead title={t("attendance.title")} sub={`${childName ? `${childName} · ` : ""}${year.name}`} />
         {session.role === "guardian" && children.length > 1 && (
-          <div className="seg mb-5 flex flex-wrap gap-2">
+          <nav className="ct-tabs mb-4" aria-label="Children">
             {children.map((c) => (
-              <Link prefetch={false} key={c.id} href={`/dashboard/attendance?child=${c.id}`} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${c.id === studentId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>{c.full_name}</Link>
+              <Link prefetch={false} key={c.id} href={`/dashboard/attendance?child=${c.id}`} className="ct-tab" aria-current={c.id === studentId ? "page" : undefined}>{c.full_name}</Link>
             ))}
-          </div>
+          </nav>
         )}
-        <div className="grid gap-5 lg:grid-cols-[280px_1fr]">
-          <Card>
-            <CardBody>
-              <div className="t-label">{t("attendance.percent")}</div>
-              <div className="mt-1 flex items-center gap-2 text-[38px] font-bold leading-none tabular text-ink-900">{att.pct}%<TrendArrow tone={att.pct < 75 ? "down" : "up"} size={24} /></div>
-              <div className="mt-1 text-[13px] text-ink-500">{att.present} / {att.total} {t("attendance.present").toLowerCase()}</div>
-              {att.pct < 75 && <div className="mt-3 text-[12px] font-medium text-down">{t("attendance.belowThreshold")}</div>}
-            </CardBody>
+        <div className="grid gap-4 lg:grid-cols-12">
+          <Card icon="attendance" title="This year" className="lg:col-span-4">
+            <div className="mt-4 flex items-baseline gap-2">
+              <span className={`ct-fig text-[34px]${att.total ? "" : " is-zero"}`}>{att.total ? fmtPct(att.pct) : "—"}</span>
+              <span className="ct-meta">{att.present} of {att.total} days {t("attendance.present").toLowerCase()}</span>
+            </div>
+            <Track pct={att.pct} className="mt-4" />
+            <div className="mt-auto pt-4">
+              {!att.total ? <span className="ct-meta">Nothing marked yet this year</span>
+                : att.pct < 75 ? <span className="ct-needs">{t("attendance.belowThreshold")}</span>
+                : <span className="ct-meta">At or above 75%</span>}
+            </div>
           </Card>
-          <Card>
-            <CardHeader title={year.name} />
-            <CardBody className="pt-2">
-              <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                {att.recent.map((r, i) => {
-                  const st = r.status === "late" ? "present" : r.status; // only present / absent
-                  return (
-                    <li key={i} className="flex items-center justify-between rounded-sm border border-hair px-2.5 py-1.5">
-                      <span className="text-[13px] tabular text-ink-700">{fmtDate(locale, r.on_date, { day: "numeric", month: "short" })}</span>
-                      <span className={`text-[12px] font-medium ${statusText[statusStyle[st]]}`}>{t(`attendance.${st}`)}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </CardBody>
+          <Card icon="calendar" title={`Last ${att.recent.length || 30} days`} className="lg:col-span-8"
+            right={absentDays ? <span className="ct-meta">{absentDays} absent</span> : undefined}>
+            {att.recent.length === 0 ? (
+              <div className="ct-meta mt-4">No days marked yet. They show here once the class teacher saves attendance.</div>
+            ) : (
+              <>
+                <div className="ct-units mt-4" role="img" aria-label={`${att.recent.length - absentDays} days present or off, ${absentDays} absent`}>
+                  {days.map((r, i) => <i key={i} className={unitCls[r.status === "late" ? "present" : r.status] ?? ""} title={`${fmtDate(locale, r.on_date, { day: "numeric", month: "short" })}: ${t(`attendance.${r.status === "late" ? "present" : r.status}`)}`} />)}
+                </div>
+                <ul className="mt-4 grid grid-cols-2 gap-x-6 border-t border-[var(--ct-line)] sm:grid-cols-3">
+                  {att.recent.map((r, i) => {
+                    const st = r.status === "late" ? "present" : r.status; // only present / absent
+                    return (
+                      <li key={i} className="flex items-center justify-between border-b border-[var(--ct-line)] py-2">
+                        <span className="text-[13px] tabular-nums text-[var(--ct-text-2)]">{fmtDate(locale, r.on_date, { day: "numeric", month: "short" })}</span>
+                        <span className={`ct-status ${statusCls[st] ?? "text-[var(--ct-muted)]"}`}>{t(`attendance.${st}`)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
           </Card>
         </div>
-        {(absences.length > 0 || sent.length > 0) && <div className="mt-5"><MyCorrections key={studentId} studentId={studentId} absences={absences} sent={sent} parent={session.role === "guardian"} /></div>}
+        {(absences.length > 0 || sent.length > 0) && <div className="mt-4"><MyCorrections key={studentId} studentId={studentId} absences={absences} sent={sent} parent={session.role === "guardian"} /></div>}
       </div>
     );
   }
@@ -110,7 +134,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   // section for per-student detail.
   if (session.seesAll) {
     const year = await getCurrentYear();
-    if (!year) return (<div><PageHeader title={t("attendance.title")} /><EmptyState title={higherWords("No school year is open yet", session.school.edition)} hint="The office starts the new year on the Promotion page." /></div>);
+    if (!year) return <Message title={t("attendance.title")} heading={higherWords("No school year is open yet", session.school.edition)} line="The office starts the new year on the Promotion page." />;
 
     const period: "day" | "month" = str(sp.period) === "month" ? "month" : "day";
     const date = str(sp.date) ?? (await getLatestAttendanceDateAll(year.id)) ?? new Date().toISOString().slice(0, 10);
@@ -156,8 +180,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
     }
 
     return (
-      <div>
-        <PageHeader title={t("attendance.title")} />
+      <div className="mx-auto max-w-[1240px]">
+        <PageHead title={t("attendance.title")} sub={label} />
         <AttendanceAdminControls period={period} date={date} month={month} />
         <AttendanceOverview overview={overview} label={label} hrefForSection={hrefForSection} selectedSection={selectedSection} />
       </div>
@@ -167,7 +191,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   // ---- Teachers: mark (own class) or read-only (subject sections) ----
   const scope = await getStaffScope();
   if (!scope.sections.length || !scope.currentYearId) {
-    return (<div><PageHeader title={t("attendance.title")} /><EmptyState art="no-sections" title={t("common.noData")} hint={t("x.attNoSections")} /></div>);
+    return <Message title={t("attendance.title")} heading={t("x.attNoSections")} line="Ask the office to give you a class or a subject." />;
   }
   const yearId = num(sp.year) ?? scope.currentYearId;
 
@@ -202,9 +226,9 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   for (const [k, v] of summaryMap) summary[k] = { pct: v.pct, present: v.present, total: v.total };
 
   return (
-    <div>
-      <PageHeader title={t("attendance.title")}
-        description={canMark ? undefined : t("x.attViewOnly")} />
+    <div className="mx-auto max-w-[1240px]">
+      <PageHead title={t("attendance.title")}
+        sub={<>{t("common.class")} {section.class_name}-{section.name} · {fmtDate(locale, date, { weekday: "long", day: "numeric", month: "long" })}{canMark ? "" : <> · {t("x.attViewOnly")}</>}</>} />
       <ScopeBar years={scope.years} sections={sections} yearId={yearId} sectionId={section.id} date={date} />
       {inbox.length > 0 && <div className="mb-4"><CorrectionsInbox rows={inbox} /></div>}
       <AttendanceBoard key={`${section.id}-${date}`} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} readOnly={!canMark} />
