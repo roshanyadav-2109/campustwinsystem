@@ -1,6 +1,6 @@
 import Link from "@/components/ui/hover-link";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/page-header";
+import { Icon } from "@/components/console/icons";
 import { AutoRefresh } from "@/components/fees/auto-refresh";
 
 // A payment the gateway has not confirmed to us yet (the payer closed the gateway's page, or its notice is late)
@@ -31,22 +31,29 @@ export default async function PaymentResultPage({ params }: { params: Promise<{ 
     : { data: null };
   const o = data as unknown as { amount: number; status: string; mode: string; failure_reason: string | null; credited_amount: number | null; refund_due: number; fee_payment: { receipt_no: string } | null } | null;
   const money = (v: number | null) => `Rs ${Number(v ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
-  const view = !o ? { title: "Payment not found", text: "We could not find this payment.", tone: "text-ink-900" }
-    : o.status === "paid" ? { title: "Payment received", text: `${money(o.credited_amount)} was paid${o.fee_payment ? `. Receipt ${o.fee_payment.receipt_no}` : ""}.${Number(o.refund_due) > 0 ? ` ${money(o.refund_due)} more than the bill arrived; it will be refunded.` : ""}${o.mode === "test" ? " (Test payment: no money moved.)" : ""}`, tone: "text-up" }
-    : o.status === "pending" ? { title: "Payment being processed", text: "Your bank has not confirmed it yet. Do not pay again. This page updates when it does.", tone: "text-ink-900" }
-    : o.status === "review" ? { title: "Payment received, being checked", text: "We will check this payment and contact you if needed. Do not pay again.", tone: "text-ink-900" }
-    : o.status === "created" ? { title: "Payment not finished", text: "The payment was not completed. You can try again from Fees.", tone: "text-ink-900" }
-    : { title: "Payment not completed", text: `${o.failure_reason ?? "The payment did not go through."} If money was taken from your account, it shows here once the bank confirms it, or the bank returns it in a few days. You can try again from Fees.`, tone: "text-down" };
+  const view = !o ? { title: "Payment not found", text: "We could not find this payment.", tone: "plain" }
+    : o.status === "paid" ? { title: "Payment received", text: `${money(o.credited_amount)} was paid${o.fee_payment ? `. Receipt ${o.fee_payment.receipt_no}` : ""}.${Number(o.refund_due) > 0 ? ` ${money(o.refund_due)} more than the bill arrived; it will be refunded.` : ""}${o.mode === "test" ? " (Test payment: no money moved.)" : ""}`, tone: "ok" }
+    : o.status === "pending" ? { title: "Payment being processed", text: "Your bank has not confirmed it yet. Do not pay again. This page updates when it does.", tone: "wait" }
+    : o.status === "review" ? { title: "Payment received, being checked", text: "We will check this payment and contact you if needed. Do not pay again.", tone: "wait" }
+    : o.status === "created" ? { title: "Payment not finished", text: "The payment was not completed. You can try again from Fees.", tone: "plain" }
+    : { title: "Payment not completed", text: `${o.failure_reason ?? "The payment did not go through."} If money was taken from your account, it shows here once the bank confirms it, or the bank returns it in a few days. You can try again from Fees.`, tone: "bad" };
   return (
-    <div className="mx-auto max-w-lg">
-      <PageHeader title="Online payment" />
-      <div className="rounded-md border border-hair bg-white p-6">
-        <h1 className={`text-[20px] font-semibold ${view.tone}`}>{view.title}</h1>
-        <p className="mt-2 text-[14px] text-ink-700">{view.text}</p>
-        {o?.status === "paid" && o.fee_payment && <p className="mt-2 text-[13px] text-ink-500">Download the receipt from Fees, Payment history.</p>}
-        {o?.status === "pending" && <AutoRefresh seconds={10} />}
-        <Link href="/dashboard/fees" className="mt-5 inline-block text-[14px] font-medium text-[#0F6CBD] hover:underline">Back to Fees</Link>
-      </div>
+    <div className="mx-auto max-w-[560px]">
+      <header className="mb-4"><h1 className="ct-h1">Online payment</h1></header>
+      <section className="ct-card p-6">
+        <div className="flex items-start gap-3">
+          {view.tone === "ok" && <span className="ct-clear is-check shrink-0"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden><path d="M4.5 10.5L8.25 14.25L15.5 6.5" /></svg></span>}
+          {view.tone === "wait" && <span className="ct-clear shrink-0" style={{ background: "var(--ct-warn-soft)", color: "var(--ct-warn)" }}><Icon name="pulse" size={18} /></span>}
+          {view.tone === "bad" && <span className="ct-clear shrink-0" style={{ background: "var(--ct-bad-soft)", color: "var(--ct-bad)" }}><Icon name="alert" size={18} /></span>}
+          <div>
+            <h2 className="ct-h2">{view.title}</h2>
+            <p className="mt-1.5 text-[14px] text-[var(--ct-text-2)]">{view.text}</p>
+            {o?.status === "paid" && o.fee_payment && <p className="ct-meta mt-2">Download the receipt from Fees, Payments.</p>}
+            {o?.status === "pending" && <AutoRefresh seconds={10} />}
+          </div>
+        </div>
+        <Link href="/dashboard/fees" className="ct-btn ct-btn-primary mt-6">Back to Fees</Link>
+      </section>
     </div>
   );
 }

@@ -1,15 +1,14 @@
 "use client";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { ExcelIcon, ReportIcon } from "@/components/icons";
 import { downloadXlsx } from "@/lib/xlsx";
 import { downloadPdf, downloadPdfBook, type PdfDoc } from "@/lib/pdf";
-import { Select } from "@/components/ui/field";
+import { Icon } from "@/components/console/icons";
+import { BTN, BTN_PRIMARY, BTN_SM } from "@/components/fees/ui";
 import { getTuitionCertificate } from "@/app/dashboard/fees/actions";
 import { fmtDay, receiptPdf, round2, todayIST, type DueRow, type ReceiptData } from "@/components/fees/shared";
 
-// Download one receipt as a PDF.
-export function ReceiptButton({ receipt, label = "Receipt" }: { receipt: ReceiptData; label?: string }) {
+// Download one receipt as a PDF. `big` is the one main action after a payment is saved.
+export function ReceiptButton({ receipt, label = "Receipt", big = false }: { receipt: ReceiptData; label?: string; big?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   async function save() {
@@ -20,11 +19,11 @@ export function ReceiptButton({ receipt, label = "Receipt" }: { receipt: Receipt
     finally { setBusy(false); }
   }
   return (
-    <span className="inline-flex flex-col items-end">
-      <Button size="sm" variant="subtle" onClick={save} disabled={busy} aria-busy={busy} aria-label={`Download receipt ${receipt.receiptNo}`}>
-        <ReportIcon size={16} /> {busy ? "Making PDF" : label}
-      </Button>
-      {failed && <span role="alert" className="mt-1 text-[12px] text-down">Could not make the PDF. Please try again.</span>}
+    <span className={`inline-flex flex-col ${big ? "items-start" : "items-end"}`}>
+      <button type="button" className={big ? `${BTN_PRIMARY} h-10! px-5! text-[14px]!` : BTN_SM} onClick={save} disabled={busy} aria-busy={busy} aria-label={`${label}, receipt ${receipt.receiptNo}`}>
+        <Icon name="print" size={big ? 16 : 14} /> {busy ? "Making PDF" : label}
+      </button>
+      {failed && <span role="alert" className="mt-1 text-[12px] text-[var(--ct-bad)]">Could not make the PDF. Try again.</span>}
     </span>
   );
 }
@@ -32,15 +31,15 @@ export function ReceiptButton({ receipt, label = "Receipt" }: { receipt: Receipt
 // Download the dues list on screen as an Excel sheet.
 export function DuesExcelButton({ rows, label }: { rows: DueRow[]; label: string }) {
   return (
-    <Button variant="subtle" disabled={!rows.length}
+    <button type="button" className={BTN} disabled={!rows.length}
       onClick={() => downloadXlsx(
         `Fee dues ${label}`,
         ["Student", "Admission no.", "Class", "Open invoices", "Pending (Rs.)", "Oldest due date", "Overdue", ...(rows.some((r) => r.parentPhone) ? ["Parent phone"] : [])],
         rows.map((r) => [r.name, r.admissionNo, r.classLabel, r.invoices, r.pending, fmtDay(r.oldestDue), r.overdue ? "Yes" : "No", ...(rows.some((x) => x.parentPhone) ? [r.parentPhone ?? ""] : [])]),
         "Dues",
       )}>
-      <ExcelIcon size={18} /> Download Excel
-    </Button>
+      <Icon name="download" size={14} /> Excel
+    </button>
   );
 }
 
@@ -50,9 +49,9 @@ export function CopyNumbersButton({ rows }: { rows: DueRow[] }) {
   const numbers = [...new Set(rows.map((r) => r.parentPhone).filter((p): p is string => !!p))];
   if (!numbers.length) return null;
   return (
-    <Button variant="subtle" onClick={() => { void navigator.clipboard?.writeText(numbers.join("\n")).then(() => setCopied(numbers.length)).catch(() => setCopied(-1)); }}>
-      {copied === null ? `Copy numbers (${numbers.length})` : copied < 0 ? "Could not copy" : `Copied ${copied}`}
-    </Button>
+    <button type="button" className={BTN} onClick={() => { void navigator.clipboard?.writeText(numbers.join("\n")).then(() => setCopied(numbers.length)).catch(() => setCopied(-1)); }}>
+      {copied === null ? `Copy ${numbers.length} phone ${numbers.length === 1 ? "number" : "numbers"}` : copied < 0 ? "Could not copy" : `Copied ${copied}`}
+    </button>
   );
 }
 
@@ -80,7 +79,7 @@ export function DemandNoticesButton({ rows, label }: { rows: DueRow[]; label: st
       await downloadPdfBook(docs, `Fee demand notices ${label}`);
     } finally { setBusy(false); }
   }
-  return <Button variant="subtle" disabled={!rows.length || busy} onClick={make}><ReportIcon size={18} /> {busy ? "Making PDF" : "Demand notices"}</Button>;
+  return <button type="button" className={BTN} disabled={!rows.length || busy} onClick={make}><Icon name="print" size={14} /> {busy ? "Making PDF" : "Demand notices"}</button>;
 }
 
 // Financial years from April: the current one and the three before it.
@@ -116,11 +115,11 @@ export function TuitionCertificateButton({ studentId }: { studentId: number }) {
   }
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <Select className="h-8 w-32" aria-label="Financial year" value={fy} onChange={(e) => setFy(Number(e.target.value))}>
+      <select className="ct-select h-7! w-[104px] text-[12.5px]!" aria-label="Financial year for the fee certificate" value={fy} onChange={(e) => setFy(Number(e.target.value))}>
         {years.map((y) => <option key={y} value={y}>{`${y}-${String((y + 1) % 100).padStart(2, "0")}`}</option>)}
-      </Select>
-      <Button size="sm" variant="subtle" disabled={busy} onClick={make}><ReportIcon size={16} /> {busy ? "Making PDF" : "Fee certificate"}</Button>
-      {error && <span role="alert" className="text-[12px] text-down">{error}</span>}
+      </select>
+      <button type="button" className={BTN_SM} disabled={busy} onClick={make}><Icon name="download" size={14} /> {busy ? "Making PDF" : "Fee certificate"}</button>
+      {error && <span role="alert" className="text-[12px] text-[var(--ct-bad)]">{error}</span>}
     </span>
   );
 }

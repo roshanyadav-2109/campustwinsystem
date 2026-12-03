@@ -6,5 +6,5 @@ import { useRouter } from "next/navigation";
 export function AutoRefresh({ seconds }: { seconds: number }) {
   const router = useRouter();
   useEffect(() => { const t = setInterval(() => router.refresh(), seconds * 1000); return () => clearInterval(t); }, [router, seconds]);
-  return <p className="mt-2 text-[12px] text-ink-500">Checking every {seconds} seconds.</p>;
+  return <p className="ct-meta mt-2">Checking every {seconds} seconds</p>;
 }

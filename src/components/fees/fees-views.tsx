@@ -1,196 +1,210 @@
+// Read-only fee lists and the year overview, in the new visual language
+// (docs/design/campustwin/visual-language.md). Buttons inside rows come from fees-office.
 import Link from "@/components/ui/hover-link";
 import { higherWords } from "@/i18n/translate";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { StatusPill } from "@/components/ui/status";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import { ReceiptActions } from "@/components/fees/fees-office";
+import { Empty, Fig, INK, Split, Track } from "@/components/fees/ui";
 import {
-  KIND_LABEL, MODE_LABEL, TD, TD_R, TH, TH_R, fmtDay, fmtMoney, statusLabel,
+  KIND_LABEL, MODE_LABEL, fmtDay, fmtMoney,
   type FeeOverview, type InvoiceView, type PaymentView,
 } from "@/components/fees/shared";
 
-const SEG_ON = "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold";
-const SEG_OFF = "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]";
+const R = "text-right tabular-nums";
 
-// A row of links that switch what the page shows (views, or a guardian's children).
-export function SegLinks({ items, label }: { items: { href: string; label: string; active: boolean }[]; label: string }) {
-  return (
-    <nav aria-label={label} className="seg mb-5 flex flex-wrap gap-2">
-      {items.map((i) => (
-        <Link prefetch={false} key={i.href} href={i.href} aria-current={i.active ? "page" : undefined}
-          className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${i.active ? SEG_ON : SEG_OFF}`}>{i.label}</Link>
-      ))}
-    </nav>
-  );
+// A bill's state as a word with a dot: green when paid, amber when it needs chasing, grey otherwise.
+function BillStatus({ inv }: { inv: InvoiceView }) {
+  if (inv.status === "paid") return <span className="ct-status ct-ok whitespace-nowrap">Paid</span>;
+  if (inv.status === "cancelled") return <span className="ct-status whitespace-nowrap text-[var(--ct-faint)]">Cancelled</span>;
+  if (inv.overdue) return <span className="ct-status ct-warn whitespace-nowrap">{inv.status === "part" ? "Part paid, late" : "Late"}</span>;
+  if (inv.status === "part") return <span className="ct-status whitespace-nowrap text-[var(--ct-text-2)]">Part paid</span>;
+  return <span className="ct-status whitespace-nowrap text-[var(--ct-muted)]">Due</span>;
 }
 
-export function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <Card>
-      <CardBody>
-        <div className="t-label">{label}</div>
-        <div className="mt-1 text-[26px] font-bold leading-tight tabular text-ink-900">{value}</div>
-        {note && <div className="mt-1 text-[13px] text-ink-500">{note}</div>}
-      </CardBody>
-    </Card>
-  );
-}
-
+// The year at a glance: what came in against what was billed, what is still out, and what is late.
 export function OverviewView({ data, yearName, edition }: { data: FeeOverview; yearName: string; edition?: string }) {
   const modeTotal = data.byMode.reduce((n, m) => n + m.amount, 0);
+  const collected = data.byClass.reduce((n, c) => n + c.collected, 0);
+  const pct = data.billed > 0 ? Math.round((data.collected / data.billed) * 100) : 0;
   return (
-    <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Collected this year" value={fmtMoney(data.collected)} note={`of ${fmtMoney(data.billed)} billed, ${yearName}`} />
-        <Stat label="Pending" value={fmtMoney(data.pending)} />
-        <Stat label="Overdue invoices" value={String(data.overdueCount)} note={data.overdueCount ? `${fmtMoney(data.overdueAmount)} past due` : "None past due"} />
-      </div>
-      <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-        <Card>
-          <CardHeader title="Collected and pending by class" />
-          <CardBody>
-            {data.byClass.length === 0 ? (
-              <p className="text-[13px] text-ink-500">No fees raised this year.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-[14px]">
-                  <thead><tr>
-                    <th className={TH}>Class</th><th className={TH_R}>Billed</th><th className={TH_R}>Collected</th><th className={TH_R}>Pending</th>
-                  </tr></thead>
-                  <tbody>
-                    {data.byClass.map((c) => (
-                      <tr key={c.classId ?? "other"} className="border-t border-hair">
-                        <td className={`${TD} font-medium text-ink-900`}>{c.name}</td>
-                        <td className={TD_R}>{fmtMoney(c.billed)}</td>
-                        <td className={TD_R}>{fmtMoney(c.collected)}</td>
-                        <td className={TD_R}>{fmtMoney(c.pending)}</td>
-                      </tr>
-                    ))}
-                    <tr className="border-t border-hair font-semibold">
-                      <td className={`${TD} text-ink-900`}>{higherWords("Whole school", edition)}</td>
-                      <td className={TD_R}>{fmtMoney(data.billed)}</td>
-                      <td className={TD_R}>{fmtMoney(data.byClass.reduce((n, c) => n + c.collected, 0))}</td>
-                      <td className={TD_R}>{fmtMoney(data.pending)}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </CardBody>
-        </Card>
-        <Card className="self-start">
-          <CardHeader title="Collection by payment mode" />
-          <CardBody>
-            {data.byMode.length === 0 ? (
-              <p className="text-[13px] text-ink-500">No payments this year.</p>
-            ) : (
-              <table className="w-full text-[14px]">
-                <thead><tr><th className={TH}>Mode</th><th className={TH_R}>Entries</th><th className={TH_R}>Amount</th></tr></thead>
+    <div className="flex flex-col gap-4">
+      <section className="ct-card flex flex-col divide-y divide-[var(--ct-line)] md:flex-row md:divide-x md:divide-y-0">
+        <div className="min-w-0 flex-[1.4] px-5 py-4">
+          <div className="ct-meta">Collected, {yearName}</div>
+          <div className="mt-2 flex items-baseline gap-3">
+            <Fig value={data.collected} text={fmtMoney(data.collected)} size={34} />
+            {data.billed > 0 && <span className="ct-meta">{pct}% of {fmtMoney(data.billed)}</span>}
+          </div>
+          <Track done={data.collected} total={data.billed} className="mt-4" />
+        </div>
+        <div className="min-w-0 flex-1 px-5 py-4">
+          <div className="ct-meta">Still to come</div>
+          <div className="mt-2"><Fig value={data.pending} text={fmtMoney(data.pending)} size={24} /></div>
+        </div>
+        <div className="min-w-0 flex-1 px-5 py-4">
+          <div className="ct-meta">Late bills</div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <Fig value={data.overdueCount} text={data.overdueCount.toLocaleString("en-IN")} size={24} />
+            {data.overdueCount > 0 && <span className="ct-needs">{fmtMoney(data.overdueAmount)}</span>}
+          </div>
+          {data.overdueCount > 0
+            ? <Link href="/dashboard/fees?view=dues" className="ct-meta ct-link mt-3 inline-block">See who owes</Link>
+            : <div className="ct-meta mt-3">None late</div>}
+        </div>
+      </section>
+
+      <div className="grid gap-4 lg:grid-cols-12">
+        <section className="ct-card px-5 pb-2 pt-5 lg:col-span-8">
+          <h2 className="text-[14px] font-semibold">By class</h2>
+          {data.byClass.length === 0 ? (
+            <Empty title="No fees raised this year" next={<Link href="/dashboard/fees?view=raise" className="ct-link">Raise fees</Link>} />
+          ) : (
+            <div className="mt-2 overflow-x-auto">
+              <table className="ct-table min-w-[560px]">
+                <thead><tr>
+                  <th>Class</th><th className="w-[30%]">Collected</th><th className={R}>Billed</th><th className={R}>Collected</th><th className={R}>To come</th>
+                </tr></thead>
                 <tbody>
-                  {data.byMode.map((m) => (
-                    <tr key={m.mode} className="border-t border-hair">
-                      <td className={TD}>{MODE_LABEL[m.mode]}</td>
-                      <td className={TD_R}>{m.count}</td>
-                      <td className={TD_R}>{fmtMoney(m.amount)}</td>
+                  {data.byClass.map((c) => (
+                    <tr key={c.classId ?? "other"}>
+                      <td className="font-medium">{c.name}</td>
+                      <td><Track done={c.collected} total={c.billed} /></td>
+                      <td className={`${R} text-[var(--ct-text-2)]`}>{fmtMoney(c.billed)}</td>
+                      <td className={R}>{fmtMoney(c.collected)}</td>
+                      <td className={`${R} ${c.pending ? "" : "text-[var(--ct-faint)]"}`}>{fmtMoney(c.pending)}</td>
                     </tr>
                   ))}
-                  <tr className="border-t border-hair font-semibold">
-                    <td className={`${TD} text-ink-900`}>Total</td><td className={TD_R} /><td className={TD_R}>{fmtMoney(modeTotal)}</td>
+                  <tr className="font-semibold">
+                    <td>{higherWords("Whole school", edition)}</td><td />
+                    <td className={R}>{fmtMoney(data.billed)}</td>
+                    <td className={R}>{fmtMoney(collected)}</td>
+                    <td className={R}>{fmtMoney(data.pending)}</td>
                   </tr>
                 </tbody>
               </table>
-            )}
-            <p className="mt-3 hidden text-[12px] text-muted sm:block">Refunds come off the mode they were paid back by.</p>
-          </CardBody>
-        </Card>
+            </div>
+          )}
+        </section>
+
+        <section className="ct-card self-start p-5 lg:col-span-4">
+          <h2 className="text-[14px] font-semibold">How it was paid</h2>
+          {data.byMode.length === 0 ? (
+            <Empty title="No payments this year" next={<Link href="/dashboard/fees?view=collect" className="ct-link">Collect a fee</Link>} />
+          ) : (
+            <>
+              <div className="mt-3"><Fig value={modeTotal} text={fmtMoney(modeTotal)} size={24} /></div>
+              <div className="mt-4">
+                <Split label="Payments by mode" parts={[...data.byMode].sort((a, b) => b.amount - a.amount).map((m, i) => ({
+                  key: m.mode, label: MODE_LABEL[m.mode], value: m.amount, text: fmtMoney(m.amount), color: INK[Math.min(i, INK.length - 1)],
+                }))} />
+              </div>
+              <ul className="mt-4 border-t border-[var(--ct-line)]">
+                {data.byMode.map((m) => (
+                  <li key={m.mode} className="flex items-center gap-2 border-b border-[var(--ct-line)] py-2 text-[13px] last:border-0">
+                    <span className="flex-1">{MODE_LABEL[m.mode]}</span>
+                    <span className="ct-meta">{m.count} {m.count === 1 ? "entry" : "entries"}</span>
+                    <span className="w-28 text-right tabular-nums">{fmtMoney(m.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="ct-meta mt-2">Refunds come off the mode they went back by.</p>
+            </>
+          )}
+        </section>
       </div>
     </div>
   );
 }
 
-// Invoices of one student. `action` adds the office's buttons at the end of a row.
-export function InvoiceTable({ invoices, action }: { invoices: InvoiceView[]; action?: (inv: InvoiceView) => React.ReactNode }) {
-  if (!invoices.length) return <p className="text-[13px] text-ink-500">No fees raised yet.</p>;
+// One student's bills. `action` adds buttons at the end of a row (Collect, Pay online...).
+export function InvoiceTable({ invoices, action, empty }: { invoices: InvoiceView[]; action?: (inv: InvoiceView) => React.ReactNode; empty?: React.ReactNode }) {
+  if (!invoices.length) return <>{empty ?? <Empty title="No bills yet" />}</>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-[14px]">
+      <table className="ct-table min-w-[640px]">
         <thead><tr>
-          <th className={TH}>Invoice</th><th className={TH}>Due date</th><th className={TH_R}>Amount</th>
-          <th className={TH_R}>Paid</th><th className={TH_R}>Balance</th><th className={`${TH} pl-4`}>Status</th>
-          {action && <th className={TH_R}><span className="sr-only">Actions</span></th>}
+          <th>Bill</th><th>Due</th><th className={R}>Amount</th><th className={R}>Paid</th><th className={R}>Balance</th><th className="pl-2">Status</th>
+          {action && <th><span className="sr-only">Actions</span></th>}
         </tr></thead>
         <tbody>
-          {invoices.map((inv) => {
-            const st = statusLabel(inv);
-            return (
-              <tr key={inv.id} className="border-t border-hair align-top">
-                <td className={TD}>
-                  <div className="font-medium text-ink-900">{inv.title}</div>
-                  {inv.lines.length > 0 && (
-                    <div className="mt-0.5 text-[12px] text-ink-500">{inv.lines.map((l) => `${l.name} ${fmtMoney(l.amount)}`).join(", ")}</div>
-                  )}
-                </td>
-                <td className={`${TD} whitespace-nowrap tabular`}>{fmtDay(inv.dueDate)}</td>
-                <td className={TD_R}>{fmtMoney(inv.amount)}</td>
-                <td className={TD_R}>{fmtMoney(inv.paid)}</td>
-                <td className={`${TD_R} font-semibold`}>{fmtMoney(inv.balance)}</td>
-                <td className={`${TD} pl-4`}><StatusPill status={st.tone} className="whitespace-nowrap">{st.text}</StatusPill></td>
-                {action && <td className="py-2 pl-3">{action(inv)}</td>}
-              </tr>
-            );
-          })}
+          {invoices.map((inv) => (
+            <tr key={inv.id} className={`align-top ${inv.status === "cancelled" ? "text-[var(--ct-faint)]" : ""}`}>
+              <td className="py-2.5!">
+                <div className="font-medium">{inv.title}</div>
+                {inv.lines.length > 0 && (
+                  <div className="mt-0.5 max-w-[360px] text-[12px] text-[var(--ct-muted)]">{inv.lines.map((l) => `${l.name} ${fmtMoney(l.amount)}`).join(" · ")}</div>
+                )}
+              </td>
+              <td className="whitespace-nowrap py-2.5! tabular-nums text-[var(--ct-text-2)]">{fmtDay(inv.dueDate)}</td>
+              <td className={`${R} py-2.5! text-[var(--ct-text-2)]`}>{fmtMoney(inv.amount)}</td>
+              <td className={`${R} py-2.5! text-[var(--ct-text-2)]`}>{fmtMoney(inv.paid)}</td>
+              <td className={`${R} py-2.5! font-semibold ${inv.balance ? "" : "font-normal! text-[var(--ct-faint)]"}`}>{fmtMoney(inv.balance)}</td>
+              <td className="py-2.5! pl-2"><BillStatus inv={inv} /></td>
+              {action && <td className="py-2! pr-0!"><span className="ct-row-actions block">{action(inv)}</span></td>}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
   );
 }
 
-// Payments with a receipt download. `showStudent` adds who paid (school-wide lists).
+// Payments, each with its receipt. `showStudent` adds who paid (lists for the whole school).
 export function PaymentTable({ payments, showStudent, studentHref, empty, manage }: {
-  payments: PaymentView[]; showStudent?: boolean; studentHref?: (studentId: number) => string; empty: string; manage?: boolean;
+  payments: PaymentView[]; showStudent?: boolean; studentHref?: (studentId: number) => string; empty: React.ReactNode; manage?: boolean;
 }) {
-  if (!payments.length) return <p className="text-[13px] text-ink-500">{empty}</p>;
+  if (!payments.length) return <>{typeof empty === "string" ? (empty ? <Empty title={empty} /> : null) : empty}</>;
   // lines of one combined receipt (0801), so its download prints the whole payment
   const groups = new Map<number, PaymentView[]>();
   for (const p of payments) if (p.groupId && p.kind === "payment") groups.set(p.groupId, [...(groups.get(p.groupId) ?? []), p]);
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-[14px]">
+      <table className="ct-table min-w-[680px]">
         <thead><tr>
-          <th className={TH}>Receipt no.</th><th className={TH}>Date</th>
-          {showStudent && <th className={TH}>Student</th>}
-          <th className={TH}>Towards</th><th className={TH}>Mode</th><th className={TH_R}>Amount</th>
-          <th className={TH_R}><span className="sr-only">Download</span></th>
+          <th>Receipt</th><th>Date</th>
+          {showStudent && <th>Student</th>}
+          <th>For</th><th>Mode</th><th className={R}>Amount</th>
+          <th><span className="sr-only">Receipt and actions</span></th>
         </tr></thead>
         <tbody>
-          {payments.map((p) => (
-            <tr key={p.id} className="border-t border-hair align-top">
-              <td className={`${TD} whitespace-nowrap tabular font-medium text-ink-900`}>
-                {p.receiptNo}
-                {p.groupNo && <div className="text-[12px] font-normal text-ink-500">Part of {p.groupNo}</div>}
-              </td>
-              <td className={`${TD} whitespace-nowrap tabular`}>{fmtDay(p.paidOn)}</td>
-              {showStudent && (
-                <td className={TD}>
-                  {studentHref
-                    ? <Link prefetch={false} href={studentHref(p.studentId)} className="font-medium text-[#0F6CBD] hover:underline">{p.studentName}</Link>
-                    : <span className="font-medium text-ink-900">{p.studentName}</span>}
-                  <div className="text-[12px] text-ink-500">{[p.classLabel, p.admissionNo].filter(Boolean).join(" · ")}</div>
+          {payments.map((p) => {
+            const off = p.status !== "valid";
+            return (
+              <tr key={p.id} className="align-top">
+                <td className="whitespace-nowrap py-2.5!">
+                  <span className="ct-code text-[var(--ct-text)]!">{p.receiptNo}</span>
+                  {p.groupNo && <div className="ct-meta">Part of <span className="ct-code">{p.groupNo}</span></div>}
                 </td>
-              )}
-              <td className={TD}>
-                {p.invoiceTitle}
-                {p.kind !== "payment" && <span className={`ml-2 text-[12px] font-semibold ${p.isRefund ? "text-down" : "text-ink-700"}`}>{KIND_LABEL[p.kind]}</span>}
-                {p.status !== "valid" && <span className="ml-2 text-[12px] font-semibold text-down">{p.status === "bounced" ? "Bounced" : "Cancelled"}</span>}
-                {p.status === "valid" && p.chequeStatus === "received" && <span className="ml-2 text-[12px] text-ink-500">Subject to realisation</span>}
-                {p.chequeStatus === "cleared" && <span className="ml-2 text-[12px] text-ink-500">Cleared</span>}
-                {p.reference && <div className="text-[12px] text-ink-500">Ref. {p.reference}</div>}
-              </td>
-              <td className={TD}>{MODE_LABEL[p.mode] ?? p.mode}</td>
-              <td className={TD_R}>{fmtMoney(p.isRefund ? -p.amount : p.amount)}</td>
-              <td className="py-2 pl-3 text-right"><ReceiptButton receipt={toReceipt(p, p.groupId ? groups.get(p.groupId) : undefined)} />{manage && <ReceiptActions payment={p} />}</td>
-            </tr>
-          ))}
+                <td className="whitespace-nowrap py-2.5! tabular-nums text-[var(--ct-text-2)]">{fmtDay(p.paidOn)}</td>
+                {showStudent && (
+                  <td className="py-2.5!">
+                    {studentHref
+                      ? <Link prefetch={false} href={studentHref(p.studentId)} className="font-medium hover:underline">{p.studentName}</Link>
+                      : <span className="font-medium">{p.studentName}</span>}
+                    <div className="ct-meta">{p.classLabel}{p.classLabel && p.admissionNo ? " · " : ""}<span className="ct-code">{p.admissionNo}</span></div>
+                  </td>
+                )}
+                <td className="py-2.5!">
+                  <span className={off ? "text-[var(--ct-muted)] line-through" : ""}>{p.invoiceTitle}</span>
+                  <span className="ml-2 inline-flex flex-wrap gap-x-2">
+                    {p.kind !== "payment" && <span className="ct-meta text-[var(--ct-text-2)]!">{KIND_LABEL[p.kind]}</span>}
+                    {off && <span className="ct-status ct-warn text-[12px]!">{p.status === "bounced" ? "Bounced" : "Cancelled"}</span>}
+                    {!off && p.chequeStatus === "received" && <span className="ct-meta">Not cleared yet</span>}
+                    {p.chequeStatus === "cleared" && <span className="ct-status ct-ok text-[12px]!">Cleared</span>}
+                  </span>
+                  {p.reference && <div className="ct-meta">Ref. {p.reference}</div>}
+                </td>
+                <td className="py-2.5! text-[var(--ct-text-2)]">{MODE_LABEL[p.mode] ?? p.mode}</td>
+                <td className={`${R} py-2.5! ${p.isRefund ? "text-[var(--ct-text-2)]" : "font-medium"}`}>{fmtMoney(p.isRefund ? -p.amount : p.amount)}</td>
+                <td className="py-2! pr-0! text-right">
+                  <span className="ct-row-actions inline-flex flex-col items-end gap-1">
+                    <ReceiptButton receipt={toReceipt(p, p.groupId ? groups.get(p.groupId) : undefined)} />
+                    {manage && <ReceiptActions payment={p} />}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
