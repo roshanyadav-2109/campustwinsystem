@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/console/icons";
 import Link from "@/components/ui/hover-link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -82,11 +83,11 @@ export function RosterGrid({
                 {hasPhone && <td className="text-[var(--ct-text-2)]">{phone || <span className="text-[var(--ct-faint)]">—</span>}</td>}
                 <td className="whitespace-nowrap text-right">
                   <span className="ct-row-actions inline-flex gap-1">
-                    <Link prefetch={false} href={`/dashboard/students/${s.id}`} aria-label={`Profile of ${s.name}`}
-                      className="ct-btn ct-btn-quiet h-7 px-2.5">Profile</Link>
+                    <Link prefetch={false} href={`/dashboard/students/${s.id}`} aria-label={`Profile of ${s.name}`} title="Profile"
+                      className="ct-icon-btn"><Icon name="person" size={16} /></Link>
                     {mode !== "none" && rec && (
-                      <button type="button" onClick={() => { setNote(null); setEditing(rec); }} aria-label={`Edit ${s.name}`}
-                        className="ct-btn ct-btn-quiet h-7 px-2.5">Edit</button>
+                      <button type="button" onClick={() => { setNote(null); setEditing(rec); }} aria-label={`Edit ${s.name}`} title="Edit"
+                        className="ct-icon-btn"><Icon name="edit" size={16} /></button>
                     )}
                   </span>
                 </td>

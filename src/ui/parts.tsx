@@ -366,7 +366,7 @@ export function Clear({ title, line }: { title: string; line?: React.ReactNode }
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden><path d="M4.5 10.5L8.25 14.25L15.5 6.5" /></svg>
       </span>
       <div>
-        <div className="text-[15px] font-semibold">{title}</div>
+        <div className="text-[14px] font-semibold">{title}</div>
         {line && <div className="ct-meta mt-0.5">{line}</div>}
       </div>
     </div>

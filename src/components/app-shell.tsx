@@ -74,6 +74,37 @@ function Mark({ logo, mono, name, size, onInk }: { logo?: string; mono?: string;
         style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}>{letters}</span>;
 }
 
+// Sub-headings inside an area, as Semrush's panel ("Site Performance", "Competitive Analysis"). Display only:
+// the route registry keeps the area; pages not listed here sit at the top with no heading.
+const SUB: Record<string, string> = {
+  "/dashboard/attendance": "Classroom", "/dashboard/schedule": "Classroom", "/dashboard/lessons": "Classroom", "/dashboard/homework": "Classroom",
+  "/dashboard/lectures": "Classroom", "/dashboard/discuss": "Classroom", "/dashboard/courses": "Classroom",
+  "/dashboard/exam-timetable": "Exams", "/dashboard/tests": "Exams", "/dashboard/marks": "Exams", "/dashboard/results": "Exams",
+  "/dashboard/report-cards": "Exams", "/dashboard/exam-cell": "Exams", "/dashboard/seating": "Exams", "/dashboard/scripts": "Exams",
+  "/dashboard/question-papers": "Exams", "/dashboard/invigilation": "Exams", "/dashboard/revaluation": "Exams", "/dashboard/supplementary": "Exams",
+  "/dashboard/relaxations": "Exams", "/dashboard/returns": "Exams", "/dashboard/transcripts": "Exams", "/dashboard/graduation": "Exams",
+  "/dashboard/progress": "Insights", "/dashboard/reports": "Insights", "/dashboard/accreditation": "Insights", "/dashboard/outcomes": "Insights", "/dashboard/outcomes/surveys": "Insights",
+  "/dashboard/students": "Records", "/dashboard/students/manage": "Records", "/dashboard/details": "Records", "/dashboard/portfolio": "Records", "/dashboard/id-card": "Records",
+  "/dashboard/admissions": "Admissions", "/dashboard/admissions/meritto": "Admissions", "/dashboard/front-desk": "Admissions", "/dashboard/promotion": "Admissions",
+  "/dashboard/leave": "Care", "/dashboard/discipline": "Care", "/dashboard/health": "Care", "/dashboard/health-room": "Care",
+  "/dashboard/announcements": "Messages", "/dashboard/forms": "Messages", "/dashboard/calendar": "Messages", "/dashboard/contacts": "Messages", "/dashboard/talk": "Messages", "/dashboard/twin": "Messages",
+  "/dashboard/transport": "Services", "/dashboard/transport/riders": "Services", "/dashboard/library": "Services", "/dashboard/hostel": "Services",
+  "/dashboard/inventory": "Services", "/dashboard/gate-scan": "Services", "/dashboard/facilities": "Services", "/dashboard/requests": "Services",
+  "/dashboard/allotments": "Teaching", "/dashboard/workload": "Teaching", "/dashboard/substitutions": "Teaching",
+};
+function bySub<T extends { href: string }>(list: T[]): { sub: string; items: T[] }[] {
+  const out: { sub: string; items: T[] }[] = [];
+  for (const i of list) {
+    const sub = SUB[i.href] ?? "";
+    const g = out.find((o) => o.sub === sub) ?? (out.push({ sub, items: [] }), out[out.length - 1]);
+    g.items.push(i);
+  }
+  return out.sort((a, b) => (a.sub === "" ? -1 : b.sub === "" ? 1 : 0));
+}
+const SubHead = ({ children }: { children: React.ReactNode }) => (
+  <div className="px-3 pb-1.5 pt-5 text-[12px] font-medium leading-4 text-[var(--ct-muted)]">{children}</div>
+);
+
 export function AppShell({
   name,
   role,
@@ -198,7 +229,10 @@ export function AppShell({
     <nav aria-label={AREA[shown].label} className="flex flex-col px-2 pb-3 pt-0">
       {universityLink}
       <div className="flex h-14 shrink-0 items-center px-3 text-[14px] font-bold leading-5 text-[var(--ct-text)]">{areaName(shown)}</div>
-      {items.filter((i) => i.group === shown).map((i) => itemLink(i))}
+      {(() => { const list = items.filter((i) => i.group === shown); const parts = bySub(list);
+        return parts.length < 2 ? list.map((i) => itemLink(i)) : parts.map((p) => (
+          <div key={p.sub || "top"}>{p.sub && <SubHead>{p.sub}</SubHead>}{p.items.map((i) => itemLink(i))}</div>
+        )); })()}
       {shown === "campus" && opsLink}
     </nav>
   );

@@ -85,6 +85,11 @@
 .ct ::selection { background: #c9d8fa; color: var(--ct-text); }
 .ct { accent-color: var(--ct-link); }
 
+/* icon-only action (row tools): 28px square, grey until pointed at, name in the tooltip */
+.ct .ct-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px;
+  color: var(--ct-muted); transition: background-color 120ms ease, color 120ms ease; }
+.ct .ct-icon-btn:hover { background: var(--ct-paper-hover); color: var(--ct-text); }
+
 /* ---------- inputs ---------- */
 .ct .ct-input, .ct .ct-select {
   height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--ct-line-strong);
@@ -192,6 +197,7 @@
 .ct .ct-metrics { display: flex; flex-wrap: wrap; }
 .ct .ct-metrics > * { padding: 0 24px; border-left: 1px solid var(--ct-line-strong); }
 .ct .ct-metrics > *:first-child { padding-left: 0; border-left: 0; }
+.ct .ct-metrics.is-even > * { flex: 1 1 0; } /* figures spread over the full card width */
 .ct .ct-meta { font-size: 12px; font-weight: 400; color: var(--ct-text-2); }
 .ct .ct-up { color: var(--ct-ok); } .ct .ct-down { color: var(--ct-bad); }
 .ct .ct-row-link { transition: background-color 120ms ease; border-radius: 6px; }

@@ -9,7 +9,7 @@ import { Card, CardBody } from "@/components/ui/card";
 import { ScopeBar } from "@/components/scope-bar";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
-import { Card as CtCard, PageHead, Metric, Split, Ring, Info, Badge, Empty, CAT, fmtNum } from "@/ui/parts";
+import { Card as CtCard, PageHead, Metric, Split, Ring, Info, Empty, CAT, fmtNum } from "@/ui/parts";
 import { Crumb } from "@/ui/breadcrumbs";
 
 import { numParam, strParam } from "@/lib/utils";
@@ -91,12 +91,11 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
     id: s.id, label: `${s.class_name}-${s.name}`, className: s.class_name, sectionName: s.name, classLevel: s.class_level,
   }));
 
-  const yearName = scope.years.find((y) => y.id === yearId)?.name;
   const secName = `${section.class_name}-${section.name}`;
   return (
     <div className="mx-auto max-w-[1240px]">
       <Crumb items={[secName]} />
-      <PageHead title={t("nav.students")} sub={`Class ${secName}${yearName ? ` · ${yearName}` : ""}`}>
+      <PageHead title={t("nav.students")}>
         {canEditRecords && <Link href="/dashboard/students/manage" className="ct-btn ct-btn-primary">{t("nav.studentRecords")}</Link>}
       </PageHead>
       <ScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
@@ -131,15 +130,14 @@ function SectionSummary({ roster, records }: { roster: { photo?: string | null }
         <div className="ct-mlabel">{label}<Info text={info} /></div>
         <div className="mt-1 flex items-baseline gap-2">
           <span className={`ct-fig text-[22px] ${have === n ? "v-in" : have === 0 ? "v-due" : "ct-fig-link"}`}>{pct(have)}%</span>
-          <span className="ct-meta">{have} of {n}</span>
-          {have === n ? <Badge tone="ok">Complete</Badge> : href ? <Link href={href} className="text-[12px] font-semibold text-[var(--ct-link)] hover:underline">{n - have} to add</Link> : null}
+          <span className="ct-meta tabular-nums">{have}/{n}</span>
+          {have < n && href ? <Link href={href} className="text-[12px] font-medium text-[var(--ct-link)] hover:underline">Add</Link> : null}
         </div>
       </div>
     </div>
   );
   return (
-    <section className="ct-card t-sky mt-4 px-5 pb-5 pt-12">
-      <span className="ct-sectag">This section</span>
+    <section className="ct-card t-sky mt-4 p-5">
       <div className="ct-metrics items-center gap-y-4">
         <div className="min-w-[260px] flex-1">
           <div className="flex items-end gap-5">
@@ -154,8 +152,8 @@ function SectionSummary({ roster, records }: { roster: { photo?: string | null }
             )}
           </div>
         </div>
-        <div className="flex-1"><Ready label="Photos" info="Students with a photo on file. ID cards need one." have={photos} /></div>
-        {records.length > 0 && <div className="flex-1"><Ready label="Parent phone" info="Students with a parent's phone number, so messages reach home." have={phones} href="/dashboard/students/manage" /></div>}
+        <div className="flex-1">{Ready({ label: "Photos", info: "Students with a photo on file. ID cards need one.", have: photos })}</div>
+        {records.length > 0 && <div className="flex-1">{Ready({ label: "Parent phone", info: "Students with a parent's phone number, so messages reach home.", have: phones, href: "/dashboard/students/manage" })}</div>}
       </div>
     </section>
   );

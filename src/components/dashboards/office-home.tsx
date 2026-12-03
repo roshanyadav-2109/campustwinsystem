@@ -2,7 +2,7 @@
 // Semrush report skeleton: full-width cards stacked; sections inside one card; links in the card head.
 import { Suspense, cache } from "react";
 import Link from "@/components/ui/hover-link";
-import { type IconName } from "@/components/console/icons";
+import { Icon, type IconName } from "@/components/console/icons";
 import { getCurrentYear, type Session } from "@/lib/session";
 import { getT } from "@/i18n/server";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +11,7 @@ import { getTodo } from "@/lib/data/todo";
 import { getAnnouncements } from "@/lib/data/announcements";
 import { getFleetSummary } from "@/lib/data/transport";
 import { transportOn } from "@/lib/transport-on";
-import { Card, Parts, Part, Metric, Split, Gauge, Clear, Empty, Badge, CAT, type Tone } from "@/ui/parts";
+import { Card, Metric, Split, Gauge, Clear, Badge, CAT, type Tone } from "@/ui/parts";
 import { todayIST } from "@/components/fees/shared";
 
 type OfficeDay = { collected_today: number; receipts_today: number; enquiries: Record<string, number>; follow_ups_due: number;
@@ -48,17 +48,25 @@ export async function OfficeHome({ session, lead }: { session: Session; lead?: R
       <header className="flex min-h-8 flex-wrap items-center justify-between gap-4">
         <h1 className="ct-h1">Home</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/dashboard/announcements#new-notice" className="ct-btn">{t("dashboard.ctaPostNotice")}</Link>
-          <Link href="/dashboard/admissions" className="ct-btn">Admission enquiries</Link>
-          {!higherEd && <Link href="/dashboard/fees" className="ct-btn ct-btn-primary">Collect fees</Link>}
+          <Link href="/dashboard/announcements#new-notice" className="ct-btn"><Icon name="new" size={16} />Notice</Link>
+          <Link href="/dashboard/admissions" className="ct-btn"><Icon name="enquiry" size={16} />Enquiries</Link>
+          {!higherEd && <Link href="/dashboard/fees" className="ct-btn ct-btn-primary"><Icon name="fees" size={16} />Collect fees</Link>}
         </div>
       </header>
       {lead}
 
-      <Suspense fallback={<div className="ct-card h-[112px]" />}><SummaryCard yearId={year?.id ?? null} higherEd={higherEd} t={t} /></Suspense>
-      {!higherEd && <Suspense fallback={<div className="ct-card h-[260px]" />}><FeesCard /></Suspense>}
-      <Suspense fallback={<div className="ct-card h-[240px]" />}><TodayCard session={session} higherEd={higherEd} workTitle={t("todo.title")} /></Suspense>
-      <Suspense fallback={<div className="ct-card h-[220px]" />}><NewsCard noticesTitle={t("announce.title")} /></Suspense>
+      <Suspense fallback={<div className="ct-card h-[120px]" />}><SummaryCard yearId={year?.id ?? null} higherEd={higherEd} t={t} /></Suspense>
+
+      {/* each card only as wide as its content; the rest of the row holds the next card */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        {!higherEd && <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><FeesCard /></Suspense></div>}
+        <div className={`flex ${higherEd ? "lg:col-span-12" : "lg:col-span-4"}`}><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><WorkCard session={session} title={t("todo.title")} /></Suspense></div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-12">
+        {!higherEd && <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><AttendanceCard /></Suspense></div>}
+        <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><FrontOfficeCard /></Suspense></div>
+        <div className={`flex ${higherEd ? "lg:col-span-8" : "lg:col-span-4"}`}><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><NewsCard noticesTitle={t("announce.title")} /></Suspense></div>
+      </div>
     </div>
   );
 }
@@ -86,61 +94,96 @@ async function SummaryCard({ yearId, higherEd, t }: { yearId: number | null; hig
   const open = Object.values(d?.enquiries ?? {}).reduce((a, b) => a + Number(b), 0);
   return (
     <Card title="Summary" meta={new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).format(new Date())}>
-      <div className="ct-metrics gap-y-4">
+      <div className="ct-metrics is-even gap-y-4">
         <Metric label={t("common.students")} value={num(s?.students ?? 0)} href="/dashboard/students" />
         {!higherEd && <Metric label={t("roles.staff")} value={num(s?.staff ?? 0)} href="/dashboard/staff" />}
         <Metric label="Attendance marked" value={`${att.pct}%`} zero={!att.pct} href="/dashboard/attendance"
-          note={att.sunday ? "Sunday" : `${num(att.done)} of ${plural(att.total, "section")}`} />
-        {!higherEd && <Metric label="Fees today" value={inr(d?.collected_today ?? 0)} zero={!d?.collected_today} kind="in" href="/dashboard/fees?view=dayend"
-          note={plural(d?.receipts_today ?? 0, "receipt")} />}
-        <Metric label="Open enquiries" value={num(open)} zero={!open} href="/dashboard/admissions"
-          note={d?.follow_ups_due ? `${plural(d.follow_ups_due, "call")} due` : undefined} />
-        {f?.buses ? <Metric label="Buses on the road" value={`${num(f.running)} / ${num(f.buses)}`} zero={!f.running} href="/dashboard/transport"
+          note={att.sunday ? "Sunday" : `${num(att.done)}/${num(att.total)}`} />
+        {!higherEd && <Metric label="Fees today" value={inr(d?.collected_today ?? 0)} zero={!d?.collected_today} kind="in" href="/dashboard/fees?view=dayend" />}
+        <Metric label="Enquiries" value={num(open)} zero={!open} href="/dashboard/admissions"
+          note={d?.follow_ups_due ? `${num(d.follow_ups_due)} due` : undefined} />
+        {f?.buses ? <Metric label="Buses running" value={`${num(f.running)}/${num(f.buses)}`} zero={!f.running} href="/dashboard/transport"
           note={`${num(f.riders)} riders`} /> : null}
       </div>
     </Card>
   );
 }
 
-// ---------------------------------------------------------------- today: three parts of one card
-async function TodayCard({ session, higherEd, workTitle }: { session: Session; higherEd: boolean; workTitle: string }) {
-  const [todo, att, d] = await Promise.all([getTodo(session), sectionsMarked(), officeToday()]);
+// ---------------------------------------------------------------- side-by-side cards
+async function WorkCard({ session, title }: { session: Session; title: string }) {
+  const todo = await getTodo(session);
   return (
-    <Card title="Today" flush>
-      <Parts cols={higherEd ? 2 : 3}>
-        <Part title={workTitle}>
-          {todo.length === 0 ? <Clear title="All caught up" line="Nothing is waiting for you." /> : (
-            <ul>{todo.map((i) => <Row key={i.key} href={i.href} icon={TODO_ICON[i.key] ?? "pulse"} tone="blue" label={TODO_LABEL[i.key] ?? i.key} value={i.count} due />)}</ul>
-          )}
-        </Part>
-        {!higherEd && (
-          <Part title="Attendance marked" right={<Link href="/dashboard/attendance" className="ct-more">View ›</Link>}>
-            <div className="flex items-end gap-4">
-              <Gauge pct={att.pct} size={88} label={`${att.pct}% of sections marked`} />
-              <div>
-                <span className={`ct-fig text-[24px] ${att.pct ? "" : "is-zero"}`}>{att.pct}%</span>
-                <div className="ct-meta mt-1">{num(att.done)} of {plural(att.total, "section")}</div>
-              </div>
-            </div>
-            <div className="mt-3">
-              {att.sunday ? <Badge tone="slate">Sunday</Badge> : att.done === att.total && att.total ? <Badge tone="ok">All marked</Badge> : <Badge tone="warn">{num(att.total - att.done)} to mark</Badge>}
-            </div>
-          </Part>
-        )}
-        <FrontOfficePart d={d} />
-      </Parts>
+    <Card title={title} className="w-full">
+      {todo.length === 0 ? <Clear title="All caught up" /> : (
+        <ul>{todo.map((i) => <Row key={i.key} href={i.href} icon={TODO_ICON[i.key] ?? "pulse"} tone="blue" label={TODO_LABEL[i.key] ?? i.key} value={i.count} due />)}</ul>
+      )}
     </Card>
   );
 }
 
-// ---------------------------------------------------------------- notices and events: two parts of one card
-async function NewsCard({ noticesTitle }: { noticesTitle: string }) {
+async function AttendanceCard() {
+  const att = await sectionsMarked();
   return (
-    <Card title="Notices and events" flush>
-      <Parts cols={2}>
-        <NoticesPart title={noticesTitle} />
-        <EventsPart />
-      </Parts>
+    <Card title="Attendance marked" href="/dashboard/attendance" more="View" className="w-full">
+      <div className="flex items-center gap-4">
+        <Gauge pct={att.pct} size={96} label={`${att.pct}% of sections marked`} />
+        <div>
+          <span className="ct-fig text-[24px]">{att.pct}%</span>
+          <div className="ct-meta mt-1 tabular-nums">{num(att.done)}/{num(att.total)} sections</div>
+        </div>
+      </div>
+      <div className="mt-4">
+        {att.sunday ? <Badge tone="slate">Sunday</Badge> : att.done === att.total && att.total ? <Badge tone="ok">All marked</Badge> : <Badge tone="warn">{num(att.total - att.done)} to mark</Badge>}
+      </div>
+    </Card>
+  );
+}
+
+async function FrontOfficeCard() {
+  const d = await officeToday();
+  const enq = d?.enquiries ?? {};
+  const open = Object.values(enq).reduce((a, b) => a + Number(b), 0);
+  return (
+    <Card title="Front office" href="/dashboard/front-desk" more="View" className="w-full">
+      {open > 0 && <div className="mb-2"><Split label="Open enquiries by stage" parts={STAGES.map((s) => ({ key: s.key, label: s.label, value: Number(enq[s.key] ?? 0), text: num(Number(enq[s.key] ?? 0)), color: s.color }))} /></div>}
+      <ul className="-mt-1">
+        <Row href="/dashboard/front-desk" icon="visitor" tone="violet" label="Visitors" value={d?.visitors_today ?? 0}
+          note={d?.visitors_inside ? `${num(d.visitors_inside)} inside` : undefined} />
+        <Row href="/dashboard/id-card" icon="idcard" tone="sky" label="ID cards to print" value={d?.id_cards_to_print ?? 0} due />
+        <Row href="/dashboard/students" icon="exams" tone="blue" label="Certificates" value={d?.certificates_month ?? 0} />
+      </ul>
+    </Card>
+  );
+}
+
+// Notices (latest three) and what is coming up, stacked in one card.
+async function NewsCard({ noticesTitle }: { noticesTitle: string }) {
+  const supabase = await createClient();
+  const [notices, { data: future }] = await Promise.all([
+    getAnnouncements(3),
+    supabase.from("event").select("id, title, start_date").gte("start_date", todayIST()).order("start_date", { ascending: true }).limit(2),
+  ]);
+  const events = future ?? [];
+  return (
+    <Card title={noticesTitle} href="/dashboard/announcements" more="View all" className="w-full">
+      {notices.length === 0 ? <div className="ct-meta">No notices yet</div> : (
+        <ul className="-my-1">
+          {notices.map((a) => (
+            <li key={a.id}>
+              <Link href="/dashboard/announcements" className="ct-row-link -mx-2 flex items-center gap-3 px-2 py-1.5">
+                <DateTile iso={a.published_at} tone="violet" />
+                <span className="min-w-0 flex-1 truncate text-[14px] text-[var(--ct-link)]">{a.title}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-3 flex items-center gap-2 border-t border-[var(--ct-line)] pt-3 text-[14px]">
+        <span className="font-medium">Coming up</span>
+        {events.length === 0
+          ? <><span className="text-[var(--ct-muted)]">Nothing yet</span><Link href="/dashboard/calendar" className="ml-auto text-[var(--ct-link)] hover:underline">Add event</Link></>
+          : <Link href="/dashboard/calendar" className="ml-auto min-w-0 truncate text-[var(--ct-link)] hover:underline">{events[0].title} · {shortDate(events[0].start_date)}</Link>}
+      </div>
     </Card>
   );
 }
@@ -178,7 +221,7 @@ async function FeesCard() {
   const todayAmt = d?.collected_today ?? 0;
 
   return (
-    <Card icon="fees" title="Fee collection" href="/dashboard/fees?view=dayend" more="View day end">
+    <Card icon="fees" title="Fee collection" href="/dashboard/fees?view=dayend" more="View day end" className="w-full">
       <div className="ct-metrics">
         <Metric label={`${month} so far`} info="Fees received this month, less refunds, compared with the same days last month."
           value={inr(mtd)} zero={!mtd} kind="in" size={28} delta={change} />
@@ -217,23 +260,6 @@ const STAGES: { key: string; label: string; color: string }[] = [
   { key: "applied", label: "Applied", color: CAT[3] },
 ];
 
-function FrontOfficePart({ d }: { d: OfficeDay | null }) {
-  const enq = d?.enquiries ?? {};
-  const open = Object.values(enq).reduce((a, b) => a + Number(b), 0);
-  return (
-    <Part title="Front office" right={<Link href="/dashboard/front-desk" className="ct-more">View ›</Link>}>
-      {open > 0
-        ? <Split label="Open enquiries by stage" parts={STAGES.map((s) => ({ key: s.key, label: s.label, value: Number(enq[s.key] ?? 0), text: num(Number(enq[s.key] ?? 0)), color: s.color }))} />
-        : <div className="ct-meta">No enquiries waiting</div>}
-      <ul className="mt-2">
-        <Row href="/dashboard/front-desk" icon="visitor" tone="violet" label="Visitors" value={d?.visitors_today ?? 0}
-          note={d?.visitors_inside ? `${num(d.visitors_inside)} inside` : undefined} />
-        <Row href="/dashboard/id-card" icon="idcard" tone="sky" label="ID cards to print" value={d?.id_cards_to_print ?? 0} due />
-        <Row href="/dashboard/students" icon="exams" tone="blue" label="Certificates this month" value={d?.certificates_month ?? 0} />
-      </ul>
-    </Part>
-  );
-}
 
 // A list row (no icon tile): the name (black, regular), the value (bold, blue = opens the page; amber when it waits on you).
 function Row({ href, label, value, note, due }: { href: string; icon: IconName; tone: Tone; label: string; value: number; note?: string; due?: boolean }) {
@@ -259,53 +285,4 @@ function DateTile({ iso, tone = "slate" }: { iso: string; tone?: Tone }) {
   );
 }
 
-async function NoticesPart({ title }: { title: string }) {
-  const notices = await getAnnouncements(4);
-  return (
-    <Part title={title} right={<Link href="/dashboard/announcements" className="ct-more">View all ›</Link>}>
-      {notices.length === 0 ? (
-        <Empty icon="announcements" title="No notices yet" action={<Link href="/dashboard/announcements#new-notice" className="ct-btn ct-btn-primary">Post a notice</Link>} />
-      ) : (
-        <ul className="-my-1">
-          {notices.map((a) => (
-            <li key={a.id}>
-              <Link href="/dashboard/announcements" className="ct-row-link -mx-2 flex items-center gap-3 px-2 py-1.5">
-                <DateTile iso={a.published_at} tone="violet" />
-                <span className="min-w-0 flex-1 truncate text-[14px] text-[var(--ct-link)]">{a.title}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Part>
-  );
-}
 
-async function EventsPart() {
-  const supabase = await createClient();
-  const today = todayIST();
-  const { data: future } = await supabase.from("event").select("id, title, event_type, start_date").gte("start_date", today).order("start_date", { ascending: true }).limit(4);
-  const rows = future ?? [];
-  return (
-    <Part title="Coming up" right={<Link href="/dashboard/calendar" className="ct-more">Calendar ›</Link>}>
-      {rows.length === 0 ? (
-        <Empty icon="calendar" title="Nothing coming up" line="Holidays, exams and events show here."
-          action={<Link href="/dashboard/calendar" className="ct-btn">Add an event</Link>} />
-      ) : (
-        <ul className="-my-1">
-          {rows.map((e) => (
-            <li key={e.id}>
-              <Link href="/dashboard/calendar" className="ct-row-link -mx-2 flex items-center gap-3 px-2 py-1.5">
-                <DateTile iso={e.start_date} tone="blue" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] text-[var(--ct-link)]">{e.title}</span>
-                  <span className="ct-meta block capitalize">{e.event_type}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Part>
-  );
-}
