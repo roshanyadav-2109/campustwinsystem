@@ -1,6 +1,6 @@
 # CampusTwin: shared design (all editions)
 
-Applies to school, college and university unless their own file says otherwise.
+Same design for school, college and university; editions change content only. Desktop and phone details are in desktop.md and mobile.md.
 Primary reference: Google Workspace Admin (simple, never AWS-like). Test for every screen:
 would an office clerk find this obvious without training?
 
