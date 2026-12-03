@@ -61,7 +61,7 @@ Data palette (sequential ink): `#17171a`, `#5b5b63`, `#a3a3ab`, `#d3d6dc`. Statu
 3. **Nothing hidden.** Row actions (Profile, Edit) are always visible, quiet until hovered. Stop hover-only controls and icon-only buttons without a label.
 4. **Zeros and empties are calm.** Zero figures are faint grey; empty cards say so in plain words with one next step. Stop red or amber for "nothing yet", and stop blank cards.
 5. **Astryx stays as the base for inputs, dialogs, menus, tooltips and tabs** (accessible behaviour we should not rebuild). Page layout, cards and data visuals are ours, in `src/ui/ct.css`. Stop pulling Astryx layout components into pages.
-6. **Icons: only `console/icons.tsx`.** New glyphs are drawn to its spec. Stop importing `@/components/icons` and any library.
+6. **Icons: pending owner examples (I1).** Interim: only `console/icons.tsx`, no libraries, no new glyphs beyond what a change strictly needs.
 7. **Order of redesign (desktop):** Home → Students → Fees (collect, day end, dues) → Attendance → Admissions → Exams/marks → Transport → Settings. Each page passes the first-visit test before the next starts.
 8. **Phone comes after desktop and is designed on its own:** bottom tab bar (Home, Students, Fees, Search, More), one primary action per screen, cards become full-width lists, no tables, no hover anything. Parents and students get a phone-first Home with today's answer at the top.
 9. **Shell:** keep the charcoal strip and paper panel. The panel drops single-item groups (Home → "Dashboard" alone is noise); when an area has one page, the panel folds away. The top bar keeps search, bell and the app grid; the grid gets a label tooltip.
@@ -70,7 +70,10 @@ Data palette (sequential ink): `#17171a`, `#5b5b63`, `#a3a3ab`, `#d3d6dc`. Statu
 ## Icons and illustrations (Decisions, Dec 2026)
 Colours here use the cool neutral greys (canvas `#f3f4f7`, paper `#f5f6f8`, hover `#eceef2`, selected `#e4e6eb`, line `#e5e7eb`, strong line `#d3d6dc`). No warm, cream or yellow tones. Gold `#e0a526` belongs to Twin only and never appears in icons or illustrations.
 
-### I1. Icons: line icons on a 20px grid
+### I1. Icons: PENDING OWNER EXAMPLES
+> On hold (Dec 2026): the owner finds the current line icons generic and will share examples from phone apps. Until then, draw no new icons and add none beyond what a change strictly needs. The rules below are the interim ones, not a ruling.
+
+#### Interim: line icons on a 20px grid
 - **The base is `src/components/console/icons.tsx`.** Every new glyph is added there; nothing comes from a library.
 - **Grid:** 20×20 with a 2px safe area. 1.5 stroke, square caps, mitred joins, no rounded corners except true circles. Shapes are built from straight lines and plain arcs, with no decorative detail.
 - **Sizes.** Desktop: 16px inline (card heads, rows, buttons) and 20px on the icon strip. Phone: 24px in the tab bar and 20px in rows, rendered from the same 20-grid source (no separate drawings).
@@ -185,7 +188,7 @@ Illustrations:
 - F5: a phone showing a calendar tile and a bell, beside a bag. Phone size 280×210.
 
 ### I5. Rulings
-1. Icons are line icons from our one set; on the phone, filled appears only on the selected tab. We stop using icon libraries and multi-colour or duotone icons.
+1. Icons: pending owner examples (see I1). Interim: no icon libraries, and no new glyphs beyond what a change strictly needs.
 2. Illustrations are flat, geometric and objects-only, in the palette above, and appear only in empty, success, first-run and error states. We stop using people, faces, mascots and illustrations on work screens.
 3. Artwork from ChatGPT is checked against this page before use (palette, crimson ≤ 4%, no text, transparent background). Icons are redrawn to the exact grid in Figma before they go into `icons.tsx`.
 4. The Android study of WhatsApp, GPay, YouTube and Gmail may adjust phone tab sizes and filled states only. The style rulings above stay.
