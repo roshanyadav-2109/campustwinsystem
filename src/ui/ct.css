@@ -1,0 +1,111 @@
+/* CampusTwin UI, new foundation (Dec 2026). Built from zero: nothing here reads the old
+   tokens in globals.css. Everything is scoped under .ct so pages move over one by one.
+   Brand kit: ink + crimson + warm paper; gold is Twin (AI) only.
+   Type: Geist (UI), Reddit Sans (titles), IBM Plex Mono (codes). docs/design/campustwin/README.md */
+
+.ct {
+  /* ink and paper */
+  --ct-ink: #17171a;
+  --ct-strip: #1c1c20;
+  --ct-strip-hover: #27272c;
+  --ct-strip-on: #303036;
+  --ct-strip-text: #a3a3ab;
+  --ct-page: #ffffff;
+  --ct-paper: #f7f6f3;
+  --ct-paper-hover: #efede8;
+  --ct-paper-on: #e8e5de;
+  --ct-sunk: #faf9f7;
+  --ct-line: #ebe9e4;
+  --ct-line-strong: #d8d5ce;
+  /* text */
+  --ct-text: #17171a;
+  --ct-text-2: #4a4a51;
+  --ct-muted: #77777f;
+  --ct-faint: #a9a9b0;
+  /* brand */
+  --ct-crimson: #c8102e;
+  --ct-crimson-soft: #fbe9ec;
+  --ct-gold: #e0a526;
+  /* status (burnt orange, never crimson, for bad) */
+  --ct-ok: #1d7a46;
+  --ct-ok-soft: #e7f3ec;
+  --ct-warn: #a6620c;
+  --ct-warn-soft: #fbf1e2;
+  --ct-bad: #c2410c;
+  --ct-bad-soft: #fcece4;
+  /* shape */
+  --ct-r-sm: 6px;
+  --ct-r: 8px;
+  --ct-r-lg: 12px;
+  --ct-shadow-pop: 0 12px 32px -8px rgb(23 23 26 / 0.18), 0 2px 6px rgb(23 23 26 / 0.06);
+  /* type */
+  --ct-ui: var(--ct-font-ui), "Nirmala UI", "Noto Sans", system-ui, sans-serif;
+  --ct-title: var(--font-body), var(--ct-font-ui), "Nirmala UI", "Noto Sans", sans-serif;
+  --ct-code: var(--ct-font-mono), ui-monospace, monospace;
+
+  font-family: var(--ct-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ct-text);
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- type ---------- */
+.ct .ct-h1 { font-family: var(--ct-title); font-size: 26px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+.ct .ct-h2 { font-family: var(--ct-title); font-size: 18px; font-weight: 600; line-height: 1.25; }
+.ct .ct-sub { color: var(--ct-muted); font-size: 13px; }
+.ct .ct-code { font-family: var(--ct-code); font-size: 12px; letter-spacing: 0; color: var(--ct-muted); }
+.ct .ct-label { font-size: 12px; font-weight: 500; color: var(--ct-muted); }
+
+/* ---------- buttons ---------- */
+.ct .ct-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+  border-radius: var(--ct-r); font-size: 13px; font-weight: 550; white-space: nowrap;
+  border: 1px solid var(--ct-line-strong); background: var(--ct-page); color: var(--ct-text);
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.ct .ct-btn:hover { background: var(--ct-paper); }
+.ct .ct-btn-primary { background: var(--ct-ink); border-color: var(--ct-ink); color: #fff; }
+.ct .ct-btn-primary:hover { background: #2b2b30; }
+.ct .ct-btn-quiet { border-color: transparent; background: transparent; }
+.ct .ct-btn-quiet:hover { background: var(--ct-paper-hover); }
+.ct .ct-link { color: var(--ct-text); text-decoration: underline; text-decoration-color: var(--ct-line-strong); text-underline-offset: 3px; }
+.ct .ct-link:hover { text-decoration-color: var(--ct-crimson); }
+.ct :focus-visible { outline: 2px solid var(--ct-crimson); outline-offset: 2px; border-radius: var(--ct-r-sm); }
+
+/* ---------- inputs ---------- */
+.ct .ct-input, .ct .ct-select {
+  height: 34px; padding: 0 10px; border-radius: var(--ct-r); border: 1px solid var(--ct-line-strong);
+  background: var(--ct-page); color: var(--ct-text); font-size: 14px;
+}
+.ct .ct-select { appearance: none; padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2377777f' stroke-width='1.5'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center; }
+.ct .ct-input:focus, .ct .ct-select:focus { outline: none; border-color: var(--ct-ink); box-shadow: 0 0 0 3px rgb(23 23 26 / 0.08); }
+
+/* ---------- tabs (crimson underline on the selected one only) ---------- */
+.ct .ct-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--ct-line); }
+.ct .ct-tab { position: relative; padding: 8px 0 10px; font-size: 14px; color: var(--ct-muted); }
+.ct .ct-tab:hover { color: var(--ct-text); }
+.ct .ct-tab[aria-current="page"], .ct .ct-tab[aria-selected="true"] { color: var(--ct-text); font-weight: 600; }
+.ct .ct-tab[aria-current="page"]::after, .ct .ct-tab[aria-selected="true"]::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--ct-crimson); }
+
+/* ---------- register table: ruled lines only ---------- */
+.ct table.ct-table { width: 100%; border-collapse: collapse; border: 0; font-size: 14px; }
+.ct table.ct-table th { text-align: left; font-size: 12px; font-weight: 500; color: var(--ct-muted); padding: 8px 16px 8px 0; border: 0; border-bottom: 1px solid var(--ct-line-strong); background: transparent; }
+.ct table.ct-table td { padding: 9px 16px 9px 0; border: 0; border-bottom: 1px solid var(--ct-line); vertical-align: middle; }
+.ct table.ct-table tbody tr { transition: background-color 100ms ease; }
+.ct table.ct-table tbody tr:hover { background: var(--ct-sunk); }
+.ct table.ct-table .ct-row-actions { opacity: 0; transition: opacity 120ms ease; }
+.ct table.ct-table tbody tr:hover .ct-row-actions, .ct table.ct-table tbody tr:focus-within .ct-row-actions { opacity: 1; }
+
+/* ---------- status words (text + dot, never a filled tag) ---------- */
+.ct .ct-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
+.ct .ct-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ct .ct-ok { color: var(--ct-ok); } .ct .ct-warn { color: var(--ct-warn); } .ct .ct-bad { color: var(--ct-bad); }
+
+/* ---------- face (photo or initials) ---------- */
+.ct .ct-face { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 50%;
+  background: var(--ct-paper-on); color: var(--ct-text-2); font-weight: 600; object-fit: cover; overflow: hidden; }

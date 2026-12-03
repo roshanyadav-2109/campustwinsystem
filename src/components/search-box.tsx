@@ -93,8 +93,8 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
   const term = q.trim();
 
   return (
-    <div ref={box} className="relative w-full max-w-[520px]">
-      <div className="flex items-center gap-2 rounded-md border border-hair bg-surface px-3 focus-within:border-[#0F6CBD]">
+    <div ref={box} className="relative w-full max-w-[460px]">
+      <div className="flex h-9 items-center gap-2 rounded-[var(--ct-r,8px)] border border-transparent bg-[var(--ct-paper,#f7f6f3)] px-3 text-[var(--ct-muted,#77777f)] transition-colors focus-within:border-[var(--ct-line-strong,#d8d5ce)] focus-within:bg-white">
         <SearchIcon size={18} />
         <input
           ref={input}
@@ -108,19 +108,19 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
           enterKeyHint="search"
           role="combobox"
           aria-expanded={open && term.length >= 2}
-          className="h-9 w-full bg-transparent text-[14px] text-ink-900 outline-none placeholder:text-ink-500"
+          className="h-9 w-full bg-transparent text-[14px] text-[var(--ct-text,#17171a)] outline-none placeholder:text-[var(--ct-muted,#77777f)]"
         />
-        {pending && <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-hair border-t-[#0F6CBD]" aria-hidden />}
+        {pending && <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-hair border-t-[var(--ct-ink,#17171a)]" aria-hidden />}
       </div>
 
       {open && term.length >= 2 && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto rounded-md border border-hair bg-surface shadow-[0_8px_24px_rgba(0,0,0,0.12)]" role="listbox">
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto rounded-[var(--ct-r-lg,12px)] border border-[var(--ct-line,#ebe9e4)] bg-white shadow-[var(--ct-shadow-pop)]" role="listbox">
           {shown.length === 0 && !pending && (
             <p className="px-3 py-3 text-[13px] text-ink-500">{t("x.searchNothing", { q: term })}</p>
           )}
           {shown.map((g, gi) => (
             <div key={g.key} className="border-b border-hair last:border-b-0">
-              <div className="bg-[#fafafa] px-3 py-1.5 text-[12px] font-semibold text-ink-700">{g.label}</div>
+              <div className="px-3 pb-1 pt-2.5 text-[12px] font-medium text-[var(--ct-muted,#77777f)]">{g.label}</div>
               <ul>
                 {g.hits.map((h, i) => {
                   const mine = position[gi][i];
@@ -134,7 +134,7 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
                     <li key={g.key + i}>
                       {h.href ? (
                         <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(h.href!)}
-                          className={cn("block w-full px-3 py-2 text-left hover:bg-[#F5F9FE]", mine >= 0 && mine === active && "bg-[#EBF3FC]")}>
+                          className={cn("block w-full px-3 py-2 text-left hover:bg-[var(--ct-paper,#f7f6f3)]", mine >= 0 && mine === active && "bg-[var(--ct-paper-on,#e8e5de)]")}>
                           {inner}
                         </button>
                       ) : (

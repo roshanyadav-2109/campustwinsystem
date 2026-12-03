@@ -14,9 +14,9 @@ function Face({ name, photo, size }: { name: string; photo?: string | null; size
   const initials = name.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return photo ? (
     // eslint-disable-next-line @next/next/no-img-element -- small stored photo, sized here
-    <img src={photo} alt="" width={size} height={size} loading="lazy" className="shrink-0 rounded-full bg-[#e9e9eb] object-cover" style={{ width: size, height: size }} />
+    <img src={photo} alt="" width={size} height={size} loading="lazy" className="ct-face" style={{ width: size, height: size }} />
   ) : (
-    <span aria-hidden className="flex shrink-0 items-center justify-center rounded-full bg-[#e9e9eb] font-semibold text-ink-700" style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}>{initials}</span>
+    <span aria-hidden className="ct-face" style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}>{initials}</span>
   );
 }
 
@@ -44,14 +44,14 @@ export function RosterGrid({
     <div>
       {note && <p role="status" className="mb-3 text-[13px] font-medium text-up">{note}</p>}
       {/* Desktop: the section as a register, one ruled line per student (docs/design/campustwin/desktop.md) */}
-      <table className="t-register hidden w-full text-[14px] lg:table">
+      <table className="ct-table hidden lg:table">
         <thead>
-          <tr className="border-b border-ink-900 text-left text-[12px] font-normal text-muted">
-            <th className="w-14 py-2 pr-3 font-medium">Roll</th>
-            <th className="py-2 pr-4 font-medium">Student</th>
-            {hasGuardian && <th className="py-2 pr-4 font-medium">Guardian</th>}
-            {hasPhone && <th className="py-2 pr-4 font-medium">Phone</th>}
-            <th className="py-2 font-medium"><span className="sr-only">Actions</span></th>
+          <tr>
+            <th className="w-14">Roll</th>
+            <th>Student</th>
+            {hasGuardian && <th>Guardian</th>}
+            {hasPhone && <th>Phone</th>}
+            <th><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
@@ -60,29 +60,29 @@ export function RosterGrid({
             const g = rec?.guardian;
             const phone = g?.phone || rec?.phone;
             return (
-              <tr key={s.id} className="group border-b border-[#ececee] transition-colors hover:bg-[#f6f6f7]">
-                <td className="py-2 pr-3 tabular text-muted">{s.roll ?? "–"}</td>
-                <td className="py-2 pr-4">
+              <tr key={s.id}>
+                <td className="ct-code">{s.roll ?? "–"}</td>
+                <td>
                   <span className="flex items-center gap-3">
                     <Face name={s.name} photo={s.photo} size={36} />
                     <span className="min-w-0">
                       <Link prefetch={false} href={`/dashboard/progress?studentId=${s.id}&section=${sectionId}&year=${yearId}`}
-                        className="font-medium text-ink-900 hover:underline">{s.name}</Link>
-                      <span className="block text-[12px] tabular text-muted">{s.admissionNo}</span>
+                        className="font-medium hover:underline">{s.name}</Link>
+                      <span className="ct-code block">{s.admissionNo}</span>
                     </span>
                   </span>
                 </td>
-                {hasGuardian && <td className="py-2 pr-4 text-ink-700">
-                  {g ? <>{g.fullName}{g.relation && <span className="block text-[12px] text-muted">{g.relation}</span>}</> : <span className="text-[#a1a1aa]">—</span>}
+                {hasGuardian && <td className="text-[var(--ct-text-2)]">
+                  {g ? <>{g.fullName}{g.relation && <span className="block text-[12px] text-[var(--ct-muted)]">{g.relation}</span>}</> : <span className="text-[#a1a1aa]">—</span>}
                 </td>}
-                {hasPhone && <td className="py-2 pr-4 tabular text-ink-700">{phone || <span className="text-[#a1a1aa]">—</span>}</td>}
-                <td className="py-2 text-right whitespace-nowrap">
-                  <span className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                {hasPhone && <td className="text-[var(--ct-text-2)]">{phone || <span className="text-[#a1a1aa]">—</span>}</td>}
+                <td className="whitespace-nowrap text-right">
+                  <span className="ct-row-actions inline-flex gap-1">
                     <Link prefetch={false} href={`/dashboard/students/${s.id}`} aria-label={`Profile of ${s.name}`}
-                      className="rounded-sm px-2 py-1 text-[13px] font-medium text-[#0b57d0] hover:bg-[#e8f0fe]">Profile</Link>
+                      className="ct-btn ct-btn-quiet h-7 px-2.5">Profile</Link>
                     {mode !== "none" && rec && (
                       <button type="button" onClick={() => { setNote(null); setEditing(rec); }} aria-label={`Edit ${s.name}`}
-                        className="ml-1 rounded-sm px-2 py-1 text-[13px] font-medium text-[#0b57d0] hover:bg-[#e8f0fe]">Edit</button>
+                        className="ct-btn ct-btn-quiet h-7 px-2.5">Edit</button>
                     )}
                   </span>
                 </td>

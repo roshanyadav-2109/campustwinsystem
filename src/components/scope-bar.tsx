@@ -1,6 +1,5 @@
 "use client";
 import { useSearchParams, usePathname } from "next/navigation";
-import { Select, Input } from "@/components/ui/field";
 import { useT } from "@/i18n/provider";
 import type { YearOpt, SectionOpt } from "@/lib/data/scope";
 import { useNavigate } from "@/components/nav-progress";
@@ -35,28 +34,28 @@ export function ScopeBar({
   }
 
   return (
-    <div className="mb-5 flex flex-wrap items-end gap-3 max-lg:rounded-md max-lg:border max-lg:border-hair max-lg:bg-surface max-lg:p-3 max-lg:shadow-[var(--shadow-card)] lg:mb-3 lg:items-center lg:gap-6">
-      <div className="min-w-[130px] flex-1 lg:flex lg:min-w-0 lg:flex-none lg:items-center lg:gap-2">
-        <label className="t-label mb-1 block lg:mb-0 lg:whitespace-nowrap">{t("common.year")}</label>
-        <Select value={yearId} onChange={(e) => update({ year: e.target.value })}>
+    <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="flex items-center gap-2">
+        <label className="ct-label whitespace-nowrap">{t("common.year")}</label>
+        <select className="ct-select" value={yearId} onChange={(e) => update({ year: e.target.value })}>
           {years.map((y) => (<option key={y.id} value={y.id}>{y.name}{y.is_current ? " ★" : ""}</option>))}
-        </Select>
+        </select>
       </div>
-      <div className="min-w-[150px] flex-1 lg:flex lg:min-w-0 lg:flex-none lg:items-center lg:gap-2">
-        <label className="t-label mb-1 block lg:mb-0 lg:whitespace-nowrap">{t("common.section")}</label>
-        <Select value={sectionId} onChange={(e) => update({ section: e.target.value })}>
+      <div className="flex items-center gap-2">
+        <label className="ct-label whitespace-nowrap">{t("common.section")}</label>
+        <select className="ct-select" value={sectionId} onChange={(e) => update({ section: e.target.value })}>
           {sections.map((s) => (<option key={s.id} value={s.id}>{s.class_name}-{s.name}</option>))}
-        </Select>
+        </select>
       </div>
       {date !== undefined && (
-        <div className="min-w-[150px] flex-1 lg:flex lg:min-w-0 lg:flex-none lg:items-center lg:gap-2">
-          <label className="t-label mb-1 block lg:mb-0 lg:whitespace-nowrap">{t("attendance.date")}</label>
+        <div className="flex items-center gap-2">
+          <label className="ct-label whitespace-nowrap">{t("attendance.date")}</label>
           <div className="flex gap-2">
-            <Input type="date" value={date} onChange={(e) => update({ date: e.target.value })} />
+            <input className="ct-input" type="date" value={date} onChange={(e) => update({ date: e.target.value })} />
             {/* back to today in one tap (India time) */}
             {date && date !== todayIST() && (
               <button type="button" onClick={() => update({ date: todayIST() })}
-                className="h-10 shrink-0 rounded-sm border border-hair px-3 text-[13px] font-medium text-[#0F6CBD] hover:bg-panel">Today</button>
+                className="ct-btn">Today</button>
             )}
           </div>
         </div>

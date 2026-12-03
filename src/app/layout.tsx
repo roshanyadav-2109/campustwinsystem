@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Reddit_Sans, Fraunces } from "next/font/google";
+import { Reddit_Sans, Fraunces, Geist, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
+import "@/ui/ct.css";
 import { getLocale } from "@/i18n/server";
 import { I18nProvider } from "@/i18n/provider";
 import { getBrand } from "@/lib/brand-server";
@@ -14,6 +15,11 @@ const body = Reddit_Sans({
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
+
+// New CampusTwin type mix (src/ui/ct.css): Geist for everything read and clicked,
+// Reddit Sans for titles, IBM Plex Mono for codes (admission, receipt, roll numbers).
+const ctUi = Geist({ subsets: ["latin"], variable: "--ct-font-ui", display: "swap" });
+const ctMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--ct-font-mono", display: "swap" });
 
 // Distinctive display serif — used for the sign-in hero and headings.
 const fraunces = Fraunces({
@@ -38,7 +44,7 @@ export const preferredRegion = "sin1";
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={`${body.variable} ${fraunces.variable}`}>
+    <html lang={locale} className={`${body.variable} ${fraunces.variable} ${ctUi.variable} ${ctMono.variable}`}>
       <body className="min-h-dvh antialiased">
         <I18nProvider locale={locale}>{children}</I18nProvider>
         <StaleActionNotice />

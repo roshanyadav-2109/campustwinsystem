@@ -91,10 +91,16 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
 
   return (
     <div>
-      <PageHeader title={t("nav.students")} description={`${roster.length} students in ${section.class_name}-${section.name}`} actions={canEditRecords ? <Link href="/dashboard/students/manage" className="inline-flex h-9 items-center rounded-sm border border-hair bg-surface px-3 text-[14px] font-medium text-ink-900 hover:bg-panel">{t("nav.studentRecords")}</Link> : undefined} />
+      <header className="mb-5 flex items-end justify-between gap-4">
+        <div>
+          <h1 className="ct-h1">{t("nav.students")}</h1>
+          <p className="ct-sub mt-1">{roster.length} students in {section.class_name}-{section.name}</p>
+        </div>
+        {canEditRecords && <Link href="/dashboard/students/manage" className="ct-btn">{t("nav.studentRecords")}</Link>}
+      </header>
       <ScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
       {/* No box around the register on desktop; phones keep the card */}
-      <div className="lg:mt-2 max-lg:rounded-md max-lg:border max-lg:border-hair max-lg:bg-surface max-lg:p-4">
+      <div>
         <RosterGrid roster={roster} records={records} sectionId={section.id} yearId={yearId} mode={mode} sections={sectionRefs} />
       </div>
     </div>
