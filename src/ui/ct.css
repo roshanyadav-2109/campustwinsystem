@@ -81,7 +81,9 @@
 .ct .ct-btn-quiet:hover { background: var(--ct-paper-hover); }
 .ct .ct-link { color: var(--ct-text); text-decoration: underline; text-decoration-color: var(--ct-line-strong); text-underline-offset: 3px; }
 .ct .ct-link:hover { text-decoration-color: var(--ct-crimson); }
-.ct :focus-visible { outline: 2px solid var(--ct-crimson); outline-offset: 2px; border-radius: var(--ct-r-sm); }
+.ct :focus-visible { outline: 2px solid var(--ct-link); outline-offset: 2px; border-radius: var(--ct-r-sm); }
+.ct ::selection { background: #c9d8fa; color: var(--ct-text); }
+.ct { accent-color: var(--ct-link); }
 
 /* ---------- inputs ---------- */
 .ct .ct-input, .ct .ct-select {

@@ -7,10 +7,10 @@
    ========================================================================== */
 @theme {
   /* Brand — gold (the sun) */
-  --color-gold-100: #fbf3e2;
-  --color-gold-300: #f3dfb4;
-  --color-gold-500: #e09e3e; /* primary accent, fills, chart primary */
-  --color-gold-700: #b5761b; /* AA gold for text/links on light bg */
+  --color-gold-100: #eef3fe; /* no yellow anywhere (owner, 3 Dec): old gold names now point at cool blue */
+  --color-gold-300: #c9d8fa;
+  --color-gold-500: #2a5ee0;
+  --color-gold-700: #1b47b8;
 
   /* Brand — warm ink */
   --color-ink-900: #242424;
@@ -48,8 +48,8 @@
   /* Semantic — DATA STATUS ONLY */
   --color-up: #157d1c;
   --color-up-soft: #e4f1e1;
-  --color-watch: #db7a1c;
-  --color-watch-soft: #fbebd8;
+  --color-watch: #c2410c;
+  --color-watch-soft: #fcece4;
   --color-down: #c0442e;
   --color-down-soft: #f7e2dc;
 

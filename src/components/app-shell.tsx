@@ -343,7 +343,7 @@ export function AppShell({
         </header>
 
         <main data-phonebar={barItems.length > 0 ? "" : undefined}
-          className={cn("w-full flex-1 px-4 py-4 lg:px-8 lg:py-6", barItems.length > 0 && "pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-6")}>
+          className={cn("w-full flex-1 px-4 py-4 lg:px-8 lg:pb-8 lg:pt-5", barItems.length > 0 && "pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-6")}>
           {role === "guardian" && <Suspense fallback={null}><ChildFromUrl /></Suspense>}
           <div className={cn(isDashboard ? "" : "mx-auto max-w-[1240px]")}><Breadcrumbs trail={trail} /></div>
           {children}

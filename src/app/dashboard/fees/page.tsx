@@ -51,10 +51,10 @@ const CHECK = <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke
 
 function Title({ sub, action }: { sub?: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <header className="mb-4 flex flex-wrap items-end justify-between gap-4">
-      <div>
+    <header className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
         <h1 className="ct-h1">Fees</h1>
-        {sub && <p className="ct-sub mt-1">{sub}</p>}
+        {sub && <span className="text-[14px] text-[var(--ct-muted)]">{sub}</span>}
       </div>
       {action && <div className="flex flex-wrap gap-2">{action}</div>}
     </header>

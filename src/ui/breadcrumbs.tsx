@@ -32,28 +32,35 @@ export type CrumbLink = { href: string; label: string };
 export function Breadcrumbs({ trail }: { trail: CrumbLink[] }) {
   const { tail } = useContext(CrumbCtx);
   if (trail.length < 2 && !tail.length) return null;
-  const parts: { href?: string; label: string }[] = [...trail, ...tail.map((label) => ({ label }))];
-  const last = parts.length - 1;
-  const parent = [...parts.slice(0, last)].reverse().find((p) => p.href);
+  const all: { href?: string; label: string }[] = [...trail, ...tail.map((label) => ({ label }))];
+  // The page title already names where you are, so the trail stops at its parent (no "Admissions" twice).
+  const parts = all.slice(0, -1);
+  const parent = [...parts].reverse().find((p) => p.href);
+  if (parts.length < 2) return parent?.href ? <BackLink href={parent.href} label={parent.label} /> : null;
   return (
     <>
-      <nav aria-label="Breadcrumb" className="mb-2 hidden lg:block">
-        <ol className="flex flex-wrap items-center gap-1 text-[13px] leading-5">
+      <nav aria-label="Breadcrumb" className="mb-1 hidden lg:block">
+        <ol className="flex flex-wrap items-center gap-1 text-[12px] leading-4">
           {parts.map((p, i) => (
             <li key={`${i}-${p.label}`} className="flex min-w-0 items-center gap-1">
               {i > 0 && <span aria-hidden className="text-[var(--ct-faint)]">›</span>}
-              {i === last || !p.href
-                ? <span aria-current={i === last ? "page" : undefined} className={i === last ? "truncate text-[var(--ct-text)]" : "truncate text-[var(--ct-muted)]"}>{p.label}</span>
+              {!p.href
+                ? <span className="truncate text-[var(--ct-muted)]">{p.label}</span>
                 : <Link prefetch={false} href={p.href} className="truncate text-[var(--ct-muted)] transition-colors hover:text-[var(--ct-link)] hover:underline">{p.label}</Link>}
             </li>
           ))}
         </ol>
       </nav>
-      {parent?.href && (
-        <Link prefetch={false} href={parent.href} className="mb-2 inline-flex min-h-9 items-center gap-1 text-[14px] font-medium text-[var(--ct-text-2)] lg:hidden">
-          <Icon name="chevron-left" size={16} />{parent.label}
-        </Link>
-      )}
+      {parent?.href && <BackLink href={parent.href} label={parent.label} />}
     </>
+  );
+}
+
+// Phone only: one back arrow with the parent's name.
+function BackLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link prefetch={false} href={href} className="mb-2 inline-flex min-h-9 items-center gap-1 text-[14px] font-medium text-[var(--ct-text-2)] lg:hidden">
+      <Icon name="chevron-left" size={16} />{label}
+    </Link>
   );
 }

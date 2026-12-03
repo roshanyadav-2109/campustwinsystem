@@ -46,18 +46,18 @@ export function Card({ icon, tone, title, count, meta, tag, right, href, more = 
   );
 }
 
-// Page title row (Inter 20/600), one quiet line under it, a way back, actions on the right.
+// Page title row, as Semrush: 20/600 title with a quiet note on the SAME line (no second line), actions on the right.
 export function PageHead({ title, sub, back, children }: { title: string; sub?: React.ReactNode; back?: { href: string; label: string }; children?: React.ReactNode }) {
   return (
-    <header className="mb-4 flex flex-wrap items-end justify-between gap-4">
-      <div>
+    <header className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
         {back && (
-          <Link prefetch={false} href={back.href} className="ct-more mb-1.5 ml-[-6px]! pl-1">
+          <Link prefetch={false} href={back.href} className="ct-more ml-[-6px]! self-center pl-1">
             <Icon name="chevron-left" size={14} />{back.label}
           </Link>
         )}
         <h1 className="ct-h1">{title}</h1>
-        {sub && <p className="ct-sub mt-0.5">{sub}</p>}
+        {sub && <span className="text-[14px] text-[var(--ct-muted)]">{sub}</span>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>
