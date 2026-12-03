@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { headers } from "next/headers";
+import { currentPerson } from "@/lib/auth/second-step";
+import { netWhere } from "@/lib/net-where";
 
 type R<T = undefined> = ({ ok: true; message?: string } & (T extends undefined ? object : { data: T })) | { ok: false; error: string };
 const clean = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 160 && !/violates|function|relation|column|statement timeout|canceling statement/.test(e.message))) ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
@@ -47,15 +49,24 @@ export type Started = { attempt: number; deadline: string; now?: string; title: 
   max_leaves: number | null; leaves: number; pos: number; count?: number; done_message: string | null; total: number; location_mode?: "off" | "record" | "inside"; questions: TakeQ[];
   proctor?: import("@/components/proctor/live").ProctorInfo };
 export type Where = { lat: number; lng: number; acc: number } | null;
-export async function startTest(id: number, code?: string, where?: Where, extra?: { ack?: boolean }): Promise<R<Started> | { ok: false; error: string; needLocation: true } | { ok: false; error: string; needAdmit: true }> {
+export async function startTest(id: number, code?: string, where?: Where, extra?: { ack?: boolean }): Promise<R<Started> | { ok: false; error: string; needLocation: true } | { ok: false; error: string; needAdmit: true } | { ok: false; error: string; otherDevice: true }> {
   const h = await headers();
-  const ip = h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
   const device = (h.get("user-agent") ?? "").slice(0, 200) || null;
+  // 0820: every test is admitted by this server first: the sign-in, its device and where its network is (Cloudflare data,
+  // never the browser's). One attempt stays on one device; a second device is refused and shown to the invigilator.
+  const p = await currentPerson();
+  if (!p?.sessionId) return { ok: false, error: "Sign in again to take this test." };
+  const net = await netWhere();
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const adm = await createAdminClient().rpc("test_admit" as never, { p_user: p.id, p_session: p.sessionId, p_test: id, p_ip: net.ip, p_ua: h.get("user-agent"), p_loc: net.loc } as never);
+  if (adm.error) return { ok: false, error: clean(adm.error, "Could not check your device.") };
+  const ad = adm.data as { error?: string } | null;
+  if (ad?.error) return { ok: false, error: ad.error };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("start_test" as never, { p_test: id, p_code: code ?? null, p_where: { ...(where ?? {}), ip, device, ack: !!extra?.ack } } as never);
+  const { data, error } = await supabase.rpc("start_test" as never, { p_test: id, p_code: code ?? null, p_where: { ...(where ?? {}), ip: net.ip, device, ack: !!extra?.ack } } as never);
   if (error) return { ok: false, error: clean(error, "Could not start the test.") };
-  const e = data as { error?: string; need_location?: boolean; need_admit?: boolean } | null;
-  if (e?.error) return e.need_location ? { ok: false, error: e.error, needLocation: true } : e.need_admit ? { ok: false, error: e.error, needAdmit: true } : { ok: false, error: e.error };
+  const e = data as { error?: string; need_location?: boolean; need_admit?: boolean; other_device?: boolean } | null;
+  if (e?.error) return e.other_device ? { ok: false, error: e.error, otherDevice: true } : e.need_location ? { ok: false, error: e.error, needLocation: true } : e.need_admit ? { ok: false, error: e.error, needAdmit: true } : { ok: false, error: e.error };
   return { ok: true, data: data as never };
 }
 export async function saveAnswer(attempt: number, question: number, value: unknown): Promise<R> {

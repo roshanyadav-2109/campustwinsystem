@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { currentPerson } from "@/lib/auth/second-step";
+import { netWhere } from "@/lib/net-where";
 
 // Online exams with proctoring (0500-0502): admission (network + named device, read by this server), the invigilator's
 // live view and actions, results release, marks, the question bank, file answers, exam-cell online exams.
@@ -15,9 +16,9 @@ export async function admitTest(testId: number): Promise<R<{ ip: string | null; 
   const p = await currentPerson();
   if (!p?.sessionId) return { ok: false, error: "Sign in again to take this exam." };
   const h = await headers();
-  const ip = h.get("cf-connecting-ip") ?? (process.env.NODE_ENV === "development" ? (h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "127.0.0.1") : null);
+  const net = await netWhere();
   const { createAdminClient } = await import("@/lib/supabase/admin");
-  const { data, error } = await createAdminClient().rpc("test_admit" as never, { p_user: p.id, p_session: p.sessionId, p_test: testId, p_ip: ip, p_ua: h.get("user-agent") } as never);
+  const { data, error } = await createAdminClient().rpc("test_admit" as never, { p_user: p.id, p_session: p.sessionId, p_test: testId, p_ip: net.ip, p_ua: h.get("user-agent"), p_loc: net.loc } as never);
   if (error) return { ok: false, error: clean(error, "Could not check your network.") };
   const d = data as { error?: string; ip: string | null; allowed: boolean; device: string; registered: boolean };
   if (d.error) return { ok: false, error: d.error };
@@ -29,7 +30,11 @@ export type ProctorRow = { student_id: number; student_name: string; roll_no: nu
   started_at: string | null; deadline: string | null; answered: number | null; questions: number | null; last_seen: string | null; online: boolean | null; on_page: boolean | null; leaves: number | null;
   score: number | null; total: number | null; suspicion: number | null; level: "ok" | "review" | "high" | null; flags: Record<string, number> | null; device_name: string | null; ip_last: string | null;
   ip_ok: boolean | null; takeovers: number | null; extra_minutes: number | null; warn_text: string | null; warn_at: string | null; warn_seen_at: string | null; end_reason: string | null;
-  reviewed_at: string | null; review_note: string | null; fullscreen: boolean | null; ack_at: string | null };
+  reviewed_at: string | null; review_note: string | null; fullscreen: boolean | null; ack_at: string | null;
+  // 0820: where the device is (network from Cloudflare + GPS), the first device, and a refused second device waiting
+  second_tries?: number | null; here?: Place | null; first?: Place | null; waiting?: (Place & { verdict?: string; dist_m?: number; same_net?: boolean; mismatch_km?: number; at?: string }) | null };
+export type Place = { ip?: string; net?: string; asn?: number; isp?: string; country?: string; region?: string; city?: string; postal?: string; tz?: string; ilat?: number; ilng?: number;
+  lat?: number; lng?: number; acc?: number; device_name?: string };
 export type ProctorView = { rules: { proctor: boolean; fullscreen: boolean; allowed_ips: string[]; late_minutes: number | null; review: number; high: number; end: number | null; results_mode: string; released_at: string | null; exam: boolean; opens_at: string; closes_at: string };
   can_act: boolean; rows: ProctorRow[] };
 export async function proctorMonitor(testId: number): Promise<ProctorView | null> {
@@ -43,11 +48,11 @@ export async function proctorEvents(attempt: number): Promise<ProctorEvent[]> {
   const { data } = await supabase.rpc("proctor_events" as never, { p_attempt: attempt } as never);
   return (data ?? []) as unknown as ProctorEvent[];
 }
-export async function proctorAction(attempt: number, action: "warn" | "add_time" | "end" | "review", minutes: number | null, text: string): Promise<R> {
+export async function proctorAction(attempt: number, action: "warn" | "add_time" | "end" | "review" | "allow_switch", minutes: number | null, text: string): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("proctor_action" as never, { p_attempt: attempt, p_action: action, p_minutes: minutes, p_text: text } as never);
   if (error) return { ok: false, error: clean(error, "Could not do that.") };
-  return { ok: true, message: action === "warn" ? "Warning sent: the student sees it now." : action === "add_time" ? "Time added." : action === "end" ? "Attempt ended and submitted." : "Marked as reviewed." };
+  return { ok: true, message: action === "warn" ? "Warning sent: the student sees it now." : action === "add_time" ? "Time added." : action === "end" ? "Attempt ended and submitted." : action === "allow_switch" ? "Switch allowed: the test goes on on the new device; the old one is locked out." : "Marked as reviewed." };
 }
 
 /** One more attempt for one student (illness, power or network failure); 0634. Reason required, logged, student told. */

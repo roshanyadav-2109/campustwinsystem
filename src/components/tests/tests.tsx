@@ -10,7 +10,7 @@ import { ProctorSettings, rulesFrom, rulesOut, type RulesDraft } from "@/compone
 import { ProctorNotice, ProctorGuard, FileAnswer, AnswerFileLink, enterFullscreen } from "@/components/proctor/proctor";
 import { proctorPing, isTakenOver, type ProctorInfo } from "@/components/proctor/live";
 import { BankPicker } from "@/components/tests/bank";
-import { admitTest, bankFromTest, type Rules, type BankQ } from "@/app/dashboard/tests/proctor-actions";
+import { bankFromTest, type Rules, type BankQ } from "@/app/dashboard/tests/proctor-actions";
 import { saveTest, publishTest, startTest, submitTest, markShort, reviewAttempt, testAdvance, testSummary, copyTest, signTestImage,
   setInvigilators, monitorTest, testEvents, type MonitorRow, type QuestionIn, type TestIn, type Kind, type Started, type TakeQ, type Summary, type Where, type QConfig } from "@/app/dashboard/tests/actions";
 
@@ -332,13 +332,16 @@ const getPos = () => new Promise<Where>((res) => {
   navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 });
 
-export function TakeTest({ testId, needsCode = false, location = "off", rules, resume = false }: { testId: number; needsCode?: boolean; location?: "off" | "record" | "inside"; rules?: Rules | null; resume?: boolean }) {
+export function TakeTest({ testId, needsCode = false, location = "off", rules, resume = false, survey = false }: { testId: number; needsCode?: boolean; location?: "off" | "record" | "inside"; rules?: Rules | null; resume?: boolean; survey?: boolean }) {
+  // 0820: every test needs the device's precise location (surveys only when the survey asks for it)
+  const useLoc = !survey || location !== "off";
   // a proctored test (or one limited to allowed networks): the server checks the network and device first; a proctored
   // test first says what is recorded and asks for agreement
   const proctored = !!rules && (rules.proctor || rules.ip_rules);
   const [gate, setGate] = useState(!!rules?.proctor);
   const [pinfo, setPinfo] = useState<ProctorInfo | null>(null);
   const [lost, setLost] = useState<string | null>(null);
+  const [other, setOther] = useState(false);              // the attempt is open on another device: refused here
   const [t, setT] = useState<Started | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -366,16 +369,17 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   const pos = useRef<Where>(null);
   const [needLoc, setNeedLoc] = useState(false);
   const open = (c?: string, ack = false) => start(async () => {
-    if (location !== "off") pos.current = (await getPos()) ?? pos.current;
-    if (proctored) { const ad = await admitTest(testId); if (!ad.ok) { setErr(ad.error); return; } }
+    if (useLoc) pos.current = (await getPos()) ?? pos.current;
+    if (!survey && !pos.current) { setNeedLoc(true); setErr("Allow location to start this test."); return; }
     const r = await startTest(testId, c, pos.current, { ack });
     if (!r.ok) {
+      if ("otherDevice" in r) { setOther(true); setErr(r.error); return; }
       if ("needLocation" in r) { setNeedLoc(true); setErr(r.error); return; }
       if ("needAdmit" in r) { setErr(r.error); return; }
       if (/access code/i.test(r.error)) { setAskCode(true); setErr(c ? r.error : null); } else setErr(r.error);
       return;
     }
-    setNeedLoc(false);
+    setNeedLoc(false); setOther(false);
     skew.current = new Date(r.data.now ?? Date.now()).getTime() - Date.now();
     setAnswers(r.data.answers ?? {}); setSaved(new Set(Object.keys(r.data.answers ?? {}).map(Number))); setLeaves(r.data.leaves ?? 0); setAskCode(false); setErr(null);
     const p = Math.max(0, (r.data.pos ?? 1) - 1); setCur(r.data.one_per_page ? p : 0); setFloor(r.data.no_back ? p : 0);
@@ -429,10 +433,10 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t]);
   useEffect(() => {
-    if (!attempt || done || location === "off" || typeof navigator === "undefined" || !navigator.geolocation) return;
+    if (!attempt || done || !useLoc || typeof navigator === "undefined" || !navigator.geolocation) return;
     const w = navigator.geolocation.watchPosition((p) => { pos.current = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; }, () => { /* keeps the last */ }, { enableHighAccuracy: true, maximumAge: 20000 });
     return () => navigator.geolocation.clearWatch(w);
-  }, [attempt, done, location]);
+  }, [attempt, done, useLoc]);
   const curRef = useRef(0);
   useEffect(() => { curRef.current = cur; }, [cur]);
   const [where, setWhere] = useState<{ inside?: boolean | null; dist?: number | null; zone?: string | null } | null>(null);
@@ -440,14 +444,14 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     if (!attempt || done) return;
     const beat = () => {
       if (submitted.current) return;
-      if (proctored) void proctorPing(attempt, curRef.current + 1, document.visibilityState !== "hidden", pos.current).then((r) => { if (r.ok) onInfo(r.info); else if (isTakenOver(r.error)) setLost(r.error); }, () => { /* offline */ });
-      else void livePing(attempt, curRef.current + 1, document.visibilityState !== "hidden", pos.current).then((r) => { if (r && r.inside !== undefined) setWhere(r); });
+      // every test: the check-in carries the device's latest location, and tells this page if the attempt moved to another device
+      void proctorPing(attempt, curRef.current + 1, document.visibilityState !== "hidden", pos.current).then((r) => { if (r.ok) onInfo(r.info); else if (isTakenOver(r.error)) setLost(r.error); }, () => { /* offline */ });
     };
     beat(); const h = setInterval(beat, 50000 + Math.floor(Math.random() * 20000));
     const onShow = () => { if (document.visibilityState === "visible") beat(); };
     document.addEventListener("visibilitychange", onShow);
     return () => { clearInterval(h); document.removeEventListener("visibilitychange", onShow); };
-  }, [attempt, done, proctored]);
+  }, [attempt, done]);
   const lastCur = useRef<number | null>(null);
   useEffect(() => { if (attempt && !done && !submitted.current && lastCur.current !== null && lastCur.current !== cur) void livePing(attempt, cur + 1, true, pos.current); lastCur.current = cur; }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
   // leaving the page (another tab or app) is counted; past the teacher's limit the test is submitted
@@ -494,9 +498,15 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       {err && <p role="alert" className="text-[13px] text-down">{err}</p>}
       <Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] underline">Back</Link>
     </CardBody></Card>);
+  if (other && !t) return (
+    <Card><CardBody className="space-y-2 text-[14px]">
+      <p className="font-semibold text-ink-900">This test is already open on another device. Ask your teacher.</p>
+      <p className="text-[13px] text-ink-700">Your teacher can move the test to this device. Then press Try again.</p>
+      <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#0F6CBD] underline">Back</Link></div>
+    </CardBody></Card>);
   if (needLoc && !t) return (
     <Card><CardBody className="space-y-2 text-[14px]">
-      <p className="font-medium text-ink-900">This test needs your location.</p>
+      <p className="font-medium text-ink-900">Allow location to start this test.</p>
       {err && <p role="alert" className="text-[13px] text-down">{err}</p>}
       <p className="text-[13px] text-ink-700">Allow location for this site in your browser, turn on location on your phone, then try again.</p>
       <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking where you are…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#0F6CBD] underline">Back</Link></div>

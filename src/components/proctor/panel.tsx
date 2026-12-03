@@ -6,18 +6,45 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
-import { proctorMonitor, proctorEvents, proctorAction, grantRetake, releaseResults, sendMarks, type ProctorView, type ProctorRow, type ProctorEvent } from "@/app/dashboard/tests/proctor-actions";
+import { proctorMonitor, proctorEvents, proctorAction, grantRetake, releaseResults, sendMarks, type ProctorView, type ProctorRow, type ProctorEvent, type Place } from "@/app/dashboard/tests/proctor-actions";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
 const ago = (iso: string | null) => { if (!iso) return ""; const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000)); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)} min ago` : new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
 
 export const FLAG: Record<string, string> = { leave: "left the page", blur: "window lost focus", fullscreen_exit: "left full screen", copy: "copy tried", paste: "paste tried", contextmenu: "right-click",
-  ip_change: "network changed", ip_outside: "outside the allowed network", second_device: "second device", unknown_device: "unregistered device", silent: "went silent", outside: "outside the exam area", location_off: "location off" };
+  ip_change: "network changed", ip_outside: "outside the allowed network", second_device: "second device", unknown_device: "unregistered device", silent: "went silent", outside: "outside the exam area", location_off: "location off",
+  second_device_same: "second device (same room)", second_device_far: "second device (far)", loc_mismatch: "location doesn't match network", loc_rough: "rough location", moved: "moved during test" };
 const EVENT: Record<string, string> = { ...FLAG, start: "Started", resume: "Opened again", return: "Came back to the page", inside: "Back inside the exam area", auto_submit: "Submitted automatically (time)",
   submit: "Submitted", location_on: "Location back", ack: "Agreed to what is recorded", admit: "Network and device checked", fullscreen_enter: "Back in full screen", focus: "Window focused again",
   same_device: "Signed in again on the same device", warn: "Warning sent", warn_seen: "Warning read by the student", add_time: "Time added", end: "Attempt ended by staff",
-  reviewed: "Flags reviewed", file: "File uploaded", flags_end: "Submitted automatically (suspicion limit)" };
+  reviewed: "Flags reviewed", file: "File uploaded", flags_end: "Submitted automatically (suspicion limit)", switch_allowed: "Switch to another device allowed" };
+
+// 0820: where a device is, in plain words
+const dist = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`);
+const placeName = (p?: Place | null) => [p?.city, p?.country].filter(Boolean).join(", ");
+const VERDICT: Record<string, string> = { same_room: "same room", same_campus: "same campus", same_network: "same network", same_city: "same city", same_country: "same country, city unknown", unknown: "location unknown" };
+function verdictText(w: { verdict?: string; dist_m?: number }, a?: Place | null, b?: Place | null) {
+  const v = w.verdict ?? "unknown";
+  if (w.dist_m != null) return v === "far" ? `${dist(w.dist_m)} away` : `${VERDICT[v] ?? v}, ${dist(w.dist_m)}`;
+  if (v === "different_city") return `different city (${a?.city ?? "?"} vs ${b?.city ?? "?"})`;
+  if (v === "different_country") return `different country (${a?.country ?? "?"} vs ${b?.country ?? "?"})`;
+  return VERDICT[v] ?? v;
+}
+const mapBoth = (a?: Place | null, b?: Place | null) => (a?.lat != null && b?.lat != null ? `https://www.google.com/maps/dir/${a.lat},${a.lng}/${b.lat},${b.lng}` : b?.lat != null ? `https://www.google.com/maps?q=${b.lat},${b.lng}` : null);
+const mapOne = (p?: Place | null) => (p?.lat != null ? `https://www.google.com/maps?q=${p.lat},${p.lng}` : null);
+function SecondDevice({ r }: { r: ProctorRow }) {
+  const w = r.waiting;
+  if (!w) return null;
+  const net = w.same_net === true ? "same network" : w.same_net === false ? `different network${w.isp ? `: ${w.isp}` : ""}` : null;
+  const map = mapBoth(r.here, w);
+  return (<span className="block font-medium text-down">Second device · {verdictText(w, r.here, w)}{net ? ` (${net})` : ""}
+    {w.mismatch_km != null && <span className="block font-normal">its location doesn&apos;t match its network ({w.mismatch_km} km apart)</span>}
+    {map && <a href={map} target="_blank" rel="noreferrer" className="ml-1 font-normal text-[#0F6CBD] underline" onClick={(e) => e.stopPropagation()}>map</a>}</span>);
+}
+const placeLine = (label: string, p?: Place | null) => p && (p.ip || p.lat != null) ? (
+  <p className="text-[12px]">{label}: {p.device_name ?? "device"}{placeName(p) ? ` · ${placeName(p)}` : ""}{p.isp ? ` · ${p.isp}` : ""}{p.ip ? ` · ${p.ip}` : ""}
+    {p.lat != null && <> · GPS ±{Math.round(p.acc ?? 0)} m <a href={mapOne(p)!} target="_blank" rel="noreferrer" className="text-[#0F6CBD] underline">map</a></>}</p>) : null;
 
 const levelText = (r: ProctorRow) => r.level === "high" ? <span className="font-semibold text-down">high ({r.suspicion})</span> : r.level === "review" ? <span className="font-medium text-[#7A4A00]">review ({r.suspicion})</span>
   : r.level === "ok" ? <span className="text-ink-700">{r.suspicion}</span> : null;
@@ -45,11 +72,12 @@ export function ProctorPanel({ testId }: { testId: number }) {
   const rows = v.rows;
   const groups: [string, string, (r: ProctorRow) => boolean][] = [
     ["all", "All", () => true], ["writing", "Writing now", (r) => r.status === "in_progress"], ["high", "High", (r) => r.level === "high"], ["review", "To review", (r) => r.level === "review" && !r.reviewed_at],
-    ["device", "Second device", (r) => (r.takeovers ?? 0) > 0], ["network", "Outside the network", (r) => r.ip_ok === false], ["silent", "Not seen", (r) => r.status === "in_progress" && !r.online],
+    ["device", "Second device", (r) => (r.takeovers ?? 0) > 0 || (r.second_tries ?? 0) > 0 || !!r.waiting], ["network", "Outside the network", (r) => r.ip_ok === false], ["silent", "Not seen", (r) => r.status === "in_progress" && !r.online],
     ["not_started", "Not started", (r) => r.status === "not_started"], ["submitted", "Submitted", (r) => r.status === "submitted"]];
   const shown = rows.filter(groups.find((g) => g[0] === filter)?.[2] ?? (() => true));
-  const act = (attempt: number, a: "warn" | "add_time" | "end" | "review") => start(async () => {
+  const act = (attempt: number, a: "warn" | "add_time" | "end" | "review" | "allow_switch") => start(async () => {
     if (a === "end" && !confirm("End this attempt now? It is submitted as it stands and cannot be reopened.")) return;
+    if (a === "allow_switch" && !confirm("Move this test to the other device? The device it is on now is locked out.")) return;
     const r = await proctorAction(attempt, a, a === "add_time" ? Number(mins) : null, text);
     setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
     if (r.ok) { setText(""); load(); void proctorEvents(attempt).then(setLog); }
@@ -75,7 +103,9 @@ export function ProctorPanel({ testId }: { testId: number }) {
                 {(r.extra_minutes ?? 0) > 0 && <span className="block text-[11px] text-ink-500">+{r.extra_minutes} min</span>}</td>
               <td className="px-2 tabular">{levelText(r)}{r.reviewed_at && <span className="block text-[11px] text-ink-500">reviewed</span>}</td>
               <td className="px-2 text-[12px]">{Object.entries(r.flags ?? {}).filter(([, n]) => n > 0).map(([k, n]) => `${FLAG[k] ?? k} ${n}×`).join(", ")}</td>
-              <td className="px-2 text-[12px]">{r.device_name ?? ""}{(r.takeovers ?? 0) > 0 && <span className="block font-medium text-down">moved to another device {r.takeovers}×</span>}</td>
+              <td className="px-2 text-[12px]">{r.device_name ?? ""}{(r.takeovers ?? 0) > 0 && <span className="block font-medium text-down">moved to another device {r.takeovers}×</span>}
+                <SecondDevice r={r} />
+                {r.waiting && v.can_act && r.status === "in_progress" && r.attempt_id && <Button size="sm" variant="subtle" className="mt-1" disabled={pending} onClick={(e) => { e.stopPropagation(); act(r.attempt_id!, "allow_switch"); }}>Allow switch</Button>}</td>
               <td className={`px-2 text-[12px] tabular ${r.ip_ok === false ? "font-medium text-down" : ""}`}>{r.ip_last ?? ""}</td>
               <td className="px-2 tabular">{r.attempt_id ? `${r.answered ?? 0} of ${r.questions ?? 0}` : ""}</td>
             </tr>
@@ -83,6 +113,9 @@ export function ProctorPanel({ testId }: { testId: number }) {
               {r.warn_text && <p className="text-[12px]">Last warning: “{r.warn_text}” {r.warn_seen_at && r.warn_at && r.warn_seen_at >= r.warn_at ? "(read)" : "(not read yet)"}</p>}
               {r.end_reason && <p className="text-[12px] text-down">Ended: {r.end_reason}</p>}
               {r.review_note && <p className="text-[12px]">Review note: {r.review_note}</p>}
+              {placeLine("Now on", r.here)}
+              {r.first && r.first.device_name !== r.here?.device_name && placeLine("Started on", r.first)}
+              {r.waiting && placeLine("Waiting", r.waiting)}
               {v.can_act && <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
                 <Input className="h-8 w-72" aria-label="Warning, reason or note" placeholder="Warning, reason or review note" value={text} onChange={(e) => setText(e.target.value)} />
                 {r.status === "in_progress" && <>
@@ -105,6 +138,9 @@ export function ProctorPanel({ testId }: { testId: number }) {
                     {e.data?.from != null || e.data?.to != null ? `: ${String(e.data.from ?? "?")} → ${String(e.data.to ?? "?")}` : ""}{e.data?.ip != null && e.kind !== "ip_change" ? ` · ${String(e.data.ip)}` : ""}
                     {e.data?.device != null && e.kind === "admit" ? ` · ${String(e.data.device)}` : ""}{e.data?.text != null ? `: “${String(e.data.text)}”` : ""}{e.data?.reason != null ? `: ${String(e.data.reason)}` : ""}
                     {e.data?.note != null ? `: ${String(e.data.note)}` : ""}{e.data?.minutes != null ? ` (+${String(e.data.minutes)} min)` : ""}{e.data?.seconds != null ? ` (${String(e.data.seconds)} s)` : ""}{e.data?.q != null ? ` · question ${String(e.data.q)}` : ""}
+                    {e.data?.verdict != null ? ` · ${verdictText(e.data as { verdict?: string; dist_m?: number }, { city: e.data.first_city as string, country: e.data.first_country as string }, { city: e.data.city as string, country: e.data.country as string })}` : e.data?.dist_m != null ? ` · ${dist(Number(e.data.dist_m))} from the start` : ""}
+                    {e.data?.same_net === false ? " · different network" : e.data?.same_net === true ? " · same network" : ""}{e.data?.isp != null ? ` · ${String(e.data.isp)}` : ""}{e.data?.city != null && e.data?.verdict == null ? ` · ${String(e.data.city)}` : ""}
+                    {e.data?.km != null ? ` · GPS ${String(e.data.km)} km from the network's location` : ""}{e.data?.mismatch_km != null ? ` · its GPS is ${String(e.data.mismatch_km)} km from its network` : ""}{e.kind === "loc_rough" && e.data?.acc != null ? ` · ±${String(e.data.acc)} m` : ""}
                     {e.staff ? ` · by ${e.staff}` : ""}</span></li>))}</ol>
             </td></tr>}
           </Fragment>))}</tbody></table>
@@ -136,7 +172,7 @@ export function ProctorSettings({ r, set, survey }: { r: RulesDraft; set: (r: Ru
           <div className="flex flex-wrap items-center gap-2">Suspicion: review from<Input className="h-8 w-14" inputMode="numeric" aria-label="Review level" value={r.susp_review} onChange={(e) => set({ ...r, susp_review: e.target.value })} />
             high from<Input className="h-8 w-14" inputMode="numeric" aria-label="High level" value={r.susp_high} onChange={(e) => set({ ...r, susp_high: e.target.value })} />
             submit automatically at<Input className="h-8 w-14" inputMode="numeric" aria-label="Automatic submit level" placeholder="never" value={r.susp_end} onChange={(e) => set({ ...r, susp_end: e.target.value })} /></div>
-          <p className="text-[12px] text-ink-500">Points: left the page 3, left full screen 3, paste 3, copy 2, window lost focus 1, right-click 1, network changed 2, outside the allowed network 10, second device 10, unregistered device 2, silent over 2½ minutes 2.</p>
+          <p className="text-[12px] text-ink-500">Points: left the page 3, left full screen 3, paste 3, copy 2, window lost focus 1, right-click 1, network changed 2, outside the allowed network 10, second device 5 (same room) / 10 (nearby) / 20 (far), location doesn&apos;t match network 5, moved during test 10, rough location 1, unregistered device 2, silent over 2½ minutes 2.</p>
         </div>}
         <label className="block">Allowed networks (optional; one per line, like 10.20.0.0/16 for the campus lab){r.proctor ? "" : " - works with or without proctoring"}
           <Textarea className="mt-1 font-mono text-[12px]" rows={2} aria-label="Allowed networks" placeholder="none: any network" value={r.allowed_ips} onChange={(e) => set({ ...r, allowed_ips: e.target.value })} /></label>

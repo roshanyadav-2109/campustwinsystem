@@ -33,7 +33,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const [{ data, error: testsError }, { data: rulesData }] = await Promise.all([supabase.rpc("my_tests" as never), supabase.rpc("my_test_rules" as never)]);
     const rules = (rulesData ?? {}) as unknown as Record<string, Rules>;
     const rows = (data ?? []) as unknown as { id: number; title: string; subject: string; opens_at: string; closes_at: string; minutes: number; attempts: number; used: number; open_attempt: number | null; best: number | null; total: number; to_mark: number; can_review: boolean; has_code: boolean; pass_marks: number | null; questions: number; kind: string; location_mode: string }[];
-    if (take) { const r = rows.find((x) => x.id === take); return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Test" /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} /></div>; }
+    if (take) { const r = rows.find((x) => x.id === take); return <div className="mx-auto max-w-3xl space-y-3"><PageHeader title="Test" /><TakeTest testId={take} needsCode={!!r?.has_code && !r.open_attempt} location={(r?.location_mode ?? "off") as "off" | "record" | "inside"} rules={rules[String(take)] ?? null} resume={!!r?.open_attempt} survey={r?.kind === "survey"} /></div>; }
     const now = nowMs();
     const [{ data: lastAtt }, { data: retakeData }] = rows.length ? await Promise.all([supabase.rpc("my_test_attempts" as never),
       // a retake the invigilator allowed (0634): start_test lets this student start once more, even after the test closed
@@ -52,7 +52,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
             const canStart = (open && (t.open_attempt || t.used < t.attempts)) || retake || (!!t.open_attempt && retakeAttempts.has(t.open_attempt));
             return (
               <tr key={t.id} className="border-t border-hair first:border-t-0">
-                <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey</span>}<span className="block text-[12px] text-ink-500">{t.subject} · {t.questions} question{t.questions === 1 ? "" : "s"} · {t.minutes} min · {when(t.opens_at)} to {when(t.closes_at)}{t.has_code ? " · access code needed" : ""}{t.location_mode === "inside" ? " · inside the exam area only" : t.location_mode === "record" ? " · asks for your location" : ""}{rules[String(t.id)]?.proctor ? ` · proctored${rules[String(t.id)].fullscreen ? " in full screen" : ""} (no camera)` : ""}{rules[String(t.id)]?.ip_rules ? " · allowed network only" : ""}{rules[String(t.id)]?.late_minutes != null ? ` · entry closes ${rules[String(t.id)].late_minutes} min after opening` : ""}</span></td>
+                <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey</span>}<span className="block text-[12px] text-ink-500">{t.subject} · {t.questions} question{t.questions === 1 ? "" : "s"} · {t.minutes} min · {when(t.opens_at)} to {when(t.closes_at)}{t.has_code ? " · access code needed" : ""}{t.location_mode === "inside" ? " · inside the exam area only" : t.location_mode === "record" || t.kind !== "survey" ? " · needs your location" : ""}{t.kind !== "survey" ? " · one device" : ""}{rules[String(t.id)]?.proctor ? ` · proctored${rules[String(t.id)].fullscreen ? " in full screen" : ""} (no camera)` : ""}{rules[String(t.id)]?.ip_rules ? " · allowed network only" : ""}{rules[String(t.id)]?.late_minutes != null ? ` · entry closes ${rules[String(t.id)].late_minutes} min after opening` : ""}</span></td>
                 <td className="px-2 py-2 tabular">{t.best == null && t.used > 0 && !t.open_attempt && rules[String(t.id)]?.held ? <span className="text-ink-500">results not released yet</span> : t.best != null ? `${Number(t.best)} / ${Number(t.total)}${t.to_mark ? " (marking)" : t.pass_marks != null ? (Number(t.best) >= Number(t.pass_marks) ? " · passed" : " · not passed") : ""}` : ""}</td>
                 <td className="px-4 py-2 text-right">{canStart ? <Link href={`?take=${t.id}`} className="font-medium text-[#0F6CBD] hover:underline">{t.open_attempt ? "Continue" : retake ? "Retake" : "Start"}</Link>
                   : now < new Date(t.opens_at).getTime() ? <span className="text-ink-500">opens {when(t.opens_at)}</span>
@@ -115,7 +115,8 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const t = tests.find((x) => x.id === watch);
     if (!t) return (<div className="space-y-3"><PageHeader title="Test" /><p className="text-[13px] text-ink-700">You can&apos;t watch this test.</p></div>);
     const live = t.my_role !== "exams";
-    const proctored = !!flags[String(t.id)]?.proctor || !!flags[String(t.id)]?.exam;
+    // every test (not surveys) has the live view: one device per attempt, second devices and where they are (0820)
+    const proctored = !!flags[String(t.id)]?.proctor || !!flags[String(t.id)]?.exam || t.kind !== "survey";
     const view = one(sp.view) === "students" || !proctored ? "students" : "proctor";
     return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} · ${t.sections} · ${when(t.opens_at)} to ${when(t.closes_at)}`} />
       <Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] hover:underline">Back to tests</Link>
