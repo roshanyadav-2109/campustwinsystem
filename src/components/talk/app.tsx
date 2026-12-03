@@ -243,39 +243,19 @@ function MeMenu({ ctx }: { ctx: Ctx }) {
   );
 }
 
-/* ---------- workspace switch: a fixed "Workspace" label over a Campus | Staff slider; tap a side or drag the thumb ---------- */
+/* ---------- workspace switch: a fixed "Workspace" label over Campus | Staff tabs; a sliding underline marks the current one ---------- */
 function WorkspaceSwitch({ work, go }: { work: boolean; go: (to: string) => void }) {
-  const [drag, setDrag] = useState<number | null>(null); // thumb position 0..1 while dragging
-  const [start, setStart] = useState<{ x: number; w: number; moved: boolean } | null>(null);
   const to = (staff: boolean) => { if (staff !== work) go(staff ? "/w" : "/"); };
-  const pos = drag ?? (work ? 1 : 0);
   return (
     <div className="wsw">
-      <div className="wsw-lbl"><span>Workspace</span><span className="wsw-who">{work ? "Staff only" : "Students and staff"}</span></div>
+      <div className="wsw-lbl">Workspace</div>
       <div
-        className={"wsw-track" + (drag !== null ? " dragging" : "")}
-        role="radiogroup" aria-label="Workspace"
-        style={{ ["--p" as string]: pos }}
-        onKeyDown={(e) => { if (e.key.startsWith("Arrow")) { e.preventDefault(); to(e.key === "ArrowRight" || e.key === "ArrowDown" ? true : e.key === "ArrowLeft" || e.key === "ArrowUp" ? false : !work); } }}
-        onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); setStart({ x: e.clientX - r.left, w: r.width, moved: false }); e.currentTarget.setPointerCapture(e.pointerId); }}
-        onPointerMove={(e) => {
-          if (!start) return;
-          const r = e.currentTarget.getBoundingClientRect(); const x = e.clientX - r.left;
-          if (!start.moved && Math.abs(x - start.x) < 4) return;
-          if (!start.moved) setStart({ ...start, moved: true });
-          setDrag(Math.min(1, Math.max(0, (x - r.width / 4) / (r.width / 2))));
-        }}
-        onPointerUp={(e) => {
-          if (!start) return;
-          const r = e.currentTarget.getBoundingClientRect(); const x = e.clientX - r.left;
-          const staff = start.moved ? (drag ?? 0) > 0.5 : x > r.width / 2;
-          setStart(null); setDrag(null); to(staff);
-        }}
-        onPointerCancel={() => { setStart(null); setDrag(null); }}
+        className="wsw-tabs" role="radiogroup" aria-label="Workspace" data-on={work ? 1 : 0}
+        onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); to(e.key === "ArrowRight"); } }}
       >
-        <span className="wsw-thumb" aria-hidden="true" />
-        <button className="wsw-opt" role="radio" aria-checked={!work} tabIndex={work ? -1 : 0} onClick={(e) => { if (e.detail === 0) to(false); }}><Ic k="people" s={16} />Campus</button>
-        <button className="wsw-opt" role="radio" aria-checked={work} tabIndex={work ? 0 : -1} onClick={(e) => { if (e.detail === 0) to(true); }}><Ic k="shield" s={16} />Staff</button>
+        <button className="wsw-opt" role="radio" aria-checked={!work} tabIndex={work ? -1 : 0} onClick={() => to(false)}>Campus</button>
+        <button className="wsw-opt" role="radio" aria-checked={work} tabIndex={work ? 0 : -1} onClick={() => to(true)}>Staff</button>
+        <span className="wsw-line" aria-hidden="true" />
       </div>
     </div>
   );
