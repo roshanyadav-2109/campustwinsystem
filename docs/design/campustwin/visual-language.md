@@ -18,8 +18,8 @@ Office clerks, teachers, principals and parents, many of them women, many workin
 3. **One accent at a time.** Ink carries the data. Crimson only marks where you are (selected nav, selected tab, focus). Amber means "needs you". Green means "done or healthy".
 
 ## Cards
-- White `#fff` on canvas `#f4f3ef`, **1px border `#e6e4de`, radius 12px, no shadow.** Shadow only on things that float (menus, dialogs): `--ct-shadow-pop`.
-- Clickable card: hover border `#d8d5ce` plus a 120 ms background change to `#fcfbf9`. No lift.
+- White `#fff` on canvas `#f3f4f7`, **1px border `#e5e7eb`, radius 12px, no shadow.** Shadow only on things that float (menus, dialogs): `--ct-shadow-pop`.
+- Clickable card: hover border `#d3d6dc` plus a 120 ms background change to `#fafbfc`. No lift.
 - Padding 20px. Head row: 16px icon (ink-2) + 14px/600 title, a quiet link on the right ("Open" with a chevron). Gap 16px between cards.
 - Grid: 12 columns, max width 1240px. Home uses a wide 8/4 split on top and 4/4/4 below.
 
@@ -38,13 +38,13 @@ No uppercase tracked labels. Indian digit grouping (`en-IN`), rupee sign, no pai
 ## Data visualisation: which visual for which figure
 | Figure | Visual |
 |---|---|
-| Money or count over time | 30 columns filling the card width, 4px gap, 88px tall, no axes, a hairline baseline. Past = `#d8d5ce`, today = ink. Date and value show on hover. With no data: the faded baseline plus one line saying so and the next step. |
+| Money or count over time | 30 columns filling the card width, 4px gap, 88px tall, no axes, a hairline baseline. Past = `#d3d6dc`, today = ink. Date and value show on hover. With no data: the faded baseline plus one line saying so and the next step. |
 | Change vs last period | Arrow glyph + % in green (up) or ink-2 (down). Never red for a dip. |
 | Parts of a whole (pipeline, status) | One 8px split bar with 2px gaps, radius 4, plus a legend of dots and numbers under it. |
-| Progress to a total | 6px track `#efede8`, fill ink (green at 100%). Label "12 of 40". |
-| A few discrete things (buses, rooms ≤ 40) | Unit squares, 14px, radius 3: ink = active, `#e8e5de` = idle, amber = needs a look. |
+| Progress to a total | 6px track `#eceef2`, fill ink (green at 100%). Label "12 of 40". |
+| A few discrete things (buses, rooms ≤ 40) | Unit squares, 14px, radius 3: ink = active, `#e4e6eb` = idle, amber = needs a look. |
 | A lone count with no context | Just the number. No fake chart. |
-Data palette (sequential ink): `#17171a`, `#5b5b63`, `#a3a3ab`, `#d8d5ce`. Status: ok `#1d7a46`, warn `#a6620c`. Crimson never encodes data.
+Data palette (sequential ink): `#17171a`, `#5b5b63`, `#a3a3ab`, `#d3d6dc`. Status: ok `#1d7a46`, warn `#a6620c`. Crimson never encodes data.
 
 ## Motion
 - Columns and bars grow from the baseline on first paint: 420 ms, `cubic-bezier(.2,.7,.2,1)`, staggered 12 ms per column. Hover and colour changes 120 ms.
@@ -56,7 +56,7 @@ Data palette (sequential ink): `#17171a`, `#5b5b63`, `#a3a3ab`, `#d8d5ce`. Statu
 - Loading: the outline of the real layout in warm paper (`.ct-skel`) with the same card borders and grid, so nothing jumps when data arrives.
 
 ## Decisions (rulings, carried out as written across the app)
-1. **Cards: border, not shadow.** Every card is `.ct-card` (1px `#e6e4de`, 12px radius, white on canvas). Stop using Astryx `Card elevation` and any resting shadow.
+1. **Cards: border, not shadow.** Every card is `.ct-card` (1px `#e5e7eb`, 12px radius, white on canvas). Stop using Astryx `Card elevation` and any resting shadow.
 2. **One figure, one visual, short labels.** Every number on an overview has a visual from the table above, or stands alone. Stop writing sentences in cards and stop rows of identical KPI boxes.
 3. **Nothing hidden.** Row actions (Profile, Edit) are always visible, quiet until hovered. Stop hover-only controls and icon-only buttons without a label.
 4. **Zeros and empties are calm.** Zero figures are faint grey; empty cards say so in plain words with one next step. Stop red or amber for "nothing yet", and stop blank cards.

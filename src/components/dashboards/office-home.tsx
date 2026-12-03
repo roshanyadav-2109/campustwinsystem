@@ -52,16 +52,11 @@ export async function OfficeHome({ session, lead }: { session: Session; lead?: R
   const { t } = await getT(session.school.edition);
   const higherEd = !!session.school.higherEd;
   const year = await getCurrentYear();
-  const first = session.fullName.split(" ").slice(-1)[0];
-  const today = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).format(new Date());
 
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
-      <header className="mb-1 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="ct-h1">{t("dashboard.hello", { name: first })}</h1>
-          <p className="ct-sub mt-1">{today}</p>
-        </div>
+      <header className="mb-1 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="ct-h1">Home</h1>
         <div className="flex flex-wrap gap-2">
           <Link href="/dashboard/announcements#new-notice" className="ct-btn">{t("dashboard.ctaPostNotice")}</Link>
           <Link href="/dashboard/admissions" className="ct-btn">Admission enquiries</Link>
@@ -178,7 +173,7 @@ const STAGES: { key: string; label: string; color: string }[] = [
   { key: "new", label: "New", color: "#17171a" },
   { key: "contacted", label: "Called", color: "#5b5b63" },
   { key: "visit_scheduled", label: "Visit", color: "#a3a3ab" },
-  { key: "applied", label: "Applied", color: "#d8d5ce" },
+  { key: "applied", label: "Applied", color: "#d3d6dc" },
 ];
 
 async function FrontOfficeCard() {

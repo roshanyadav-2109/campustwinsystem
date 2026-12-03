@@ -94,7 +94,7 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
 
   return (
     <div ref={box} className="relative w-full max-w-[460px]">
-      <div className="flex h-9 items-center gap-2 rounded-[var(--ct-r,8px)] border border-transparent bg-[var(--ct-paper,#f7f6f3)] px-3 text-[var(--ct-muted,#77777f)] transition-colors focus-within:border-[var(--ct-line-strong,#d8d5ce)] focus-within:bg-white">
+      <div className="flex h-9 items-center gap-2 rounded-[var(--ct-r,8px)] border border-transparent bg-[var(--ct-paper,#f5f6f8)] px-3 text-[var(--ct-muted,#77777f)] transition-colors focus-within:border-[var(--ct-line-strong,#d3d6dc)] focus-within:bg-white">
         <SearchIcon size={18} />
         <input
           ref={input}
@@ -114,7 +114,7 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
       </div>
 
       {open && term.length >= 2 && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto rounded-[var(--ct-r-lg,12px)] border border-[var(--ct-line,#ebe9e4)] bg-white shadow-[var(--ct-shadow-pop)]" role="listbox">
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto rounded-[var(--ct-r-lg,12px)] border border-[var(--ct-line,#e5e7eb)] bg-white shadow-[var(--ct-shadow-pop)]" role="listbox">
           {shown.length === 0 && !pending && (
             <p className="px-3 py-3 text-[13px] text-ink-500">{t("x.searchNothing", { q: term })}</p>
           )}
@@ -134,7 +134,7 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
                     <li key={g.key + i}>
                       {h.href ? (
                         <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(h.href!)}
-                          className={cn("block w-full px-3 py-2 text-left hover:bg-[var(--ct-paper,#f7f6f3)]", mine >= 0 && mine === active && "bg-[var(--ct-paper-on,#e8e5de)]")}>
+                          className={cn("block w-full px-3 py-2 text-left hover:bg-[var(--ct-paper,#f5f6f8)]", mine >= 0 && mine === active && "bg-[var(--ct-paper-on,#e4e6eb)]")}>
                           {inner}
                         </button>
                       ) : (

@@ -16,37 +16,11 @@
       "state": "focus-within"
     },
     {
-      "thing": "--color-background-body",
-      "value": "#f4f3ef",
-      "source": "token",
-      "mode": "light"
-    },
-    {
-      "thing": "background-color",
-      "value": "#f4f3ef",
-      "source": "property",
-      "on": "app-shell",
-      "mode": "light"
-    },
-    {
-      "thing": "background-color",
-      "value": "#f4f3ef",
-      "source": "property",
-      "on": "layout-content",
-      "mode": "light"
-    },
-    {
       "thing": "background-color",
       "value": "#ffffff",
       "source": "property",
       "on": "card",
       "when": "variant:default",
-      "mode": "light"
-    },
-    {
-      "thing": "--color-border",
-      "value": "#ebe9e4",
-      "source": "token",
       "mode": "light"
     },
     {
@@ -78,6 +52,32 @@
       "source": "property",
       "on": "tab-indicator",
       "state": "selected",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-background-body",
+      "value": "#f3f4f7",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#f3f4f7",
+      "source": "property",
+      "on": "app-shell",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#f3f4f7",
+      "source": "property",
+      "on": "layout-content",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-border",
+      "value": "#e5e7eb",
+      "source": "token",
       "mode": "light"
     }
   ],

@@ -115,7 +115,7 @@ export const campustwinTheme = {
     "--color-syntax-added-marker": "var(--color-syntax-punctuation)",
     "--color-syntax-removed-marker": "var(--color-syntax-punctuation)",
     "--color-background-surface": "light-dark(#ffffff, #262626)",
-    "--color-background-body": "light-dark(#f4f3ef, #1b1b1b)",
+    "--color-background-body": "light-dark(#f3f4f7, #1b1b1b)",
     "--color-background-card": "light-dark(#ffffff, #1b1b1b)",
     "--color-background-popover": "light-dark(#ffffff, #1b1b1b)",
     "--color-background-muted": "light-dark(#f1f1f1, #1b1b1b)",
@@ -156,7 +156,7 @@ export const campustwinTheme = {
     "--color-success-muted": "light-dark(#bce0bb, #90ca903D)",
     "--color-error-muted": "light-dark(#ffc4be, #ff98903D)",
     "--color-warning-muted": "light-dark(#fae19e, #e2b6233D)",
-    "--color-border": "light-dark(#ebe9e4, #ffffff1A)",
+    "--color-border": "light-dark(#e5e7eb, #ffffff1A)",
     "--color-border-emphasized": "light-dark(#d4d4d4, #525252)",
     "--color-skeleton": "light-dark(#d4d4d4, #525252)",
     "--color-shadow": "light-dark(#0000001A, #0000004D)",
@@ -559,26 +559,33 @@ export const campustwinTheme = {
         }
       }
     },
+    "tab-indicator": {
+      "selected": {
+        "@light": {
+          "backgroundColor": "#c8102e"
+        }
+      }
+    },
     "app-shell": {
       "base": {},
       "variant:wash": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
+          "backgroundColor": "#f3f4f7"
         }
       },
       "variant:surface": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
+          "backgroundColor": "#f3f4f7"
         }
       },
       "variant:section": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
+          "backgroundColor": "#f3f4f7"
         }
       },
       "variant:elevated": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
+          "backgroundColor": "#f3f4f7"
         }
       }
     },
@@ -586,22 +593,22 @@ export const campustwinTheme = {
       "base": {},
       "variant:wash": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
+          "backgroundColor": "#f3f4f7"
         }
       },
       "variant:surface": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
+          "backgroundColor": "#f3f4f7"
         }
       },
       "variant:section": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
+          "backgroundColor": "#f3f4f7"
         }
       },
       "variant:elevated": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
+          "backgroundColor": "#f3f4f7"
         }
       }
     },
@@ -609,36 +616,29 @@ export const campustwinTheme = {
       "base": {},
       "variant:wash": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
+          "backgroundColor": "#f3f4f7"
         }
       },
       "variant:surface": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
+          "backgroundColor": "#f3f4f7"
         }
       },
       "variant:section": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
+          "backgroundColor": "#f3f4f7"
         }
       },
       "variant:elevated": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
+          "backgroundColor": "#f3f4f7"
         }
       }
     },
     "layout-content": {
       "base": {
         "@light": {
-          "backgroundColor": "#f4f3ef"
-        }
-      }
-    },
-    "tab-indicator": {
-      "selected": {
-        "@light": {
-          "backgroundColor": "#c8102e"
+          "backgroundColor": "#f3f4f7"
         }
       }
     }

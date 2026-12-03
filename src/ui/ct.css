@@ -11,13 +11,13 @@
   --ct-strip-on: #303036;
   --ct-strip-text: #a3a3ab;
   --ct-page: #ffffff;
-  --ct-paper: #f7f6f3;
-  --ct-paper-hover: #efede8;
-  --ct-paper-on: #e8e5de;
-  --ct-sunk: #faf9f7;
-  --ct-canvas: #f4f3ef; /* page behind white cards (Semrush-style) */
-  --ct-line: #ebe9e4;
-  --ct-line-strong: #d8d5ce;
+  --ct-paper: #f5f6f8;
+  --ct-paper-hover: #eceef2;
+  --ct-paper-on: #e4e6eb;
+  --ct-sunk: #f9fafb;
+  --ct-canvas: #f3f4f7; /* page behind white cards: cool neutral grey like Semrush (no warm or yellow tones) */
+  --ct-line: #e5e7eb;
+  --ct-line-strong: #d3d6dc;
   /* text */
   --ct-text: #17171a;
   --ct-text-2: #4a4a51;
@@ -119,9 +119,9 @@
   background: var(--ct-paper-on); color: var(--ct-text-2); font-weight: 600; object-fit: cover; overflow: hidden; }
 
 /* ---------- cards: hairline border, 12px radius, no shadow (visual-language.md) ---------- */
-.ct .ct-card { background: #fff; border: 1px solid #e6e4de; border-radius: 12px; }
+.ct .ct-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
 .ct a.ct-card, .ct .ct-card-link { transition: border-color 120ms ease, background-color 120ms ease; }
-.ct a.ct-card:hover, .ct .ct-card-link:hover { border-color: var(--ct-line-strong); background: #fcfbf9; }
+.ct a.ct-card:hover, .ct .ct-card-link:hover { border-color: var(--ct-line-strong); background: #fafbfc; }
 .ct .ct-card-head { display: flex; align-items: center; gap: 8px; height: 24px; }
 .ct .ct-card-head h2 { font-size: 14px; font-weight: 600; color: var(--ct-text); }
 .ct .ct-card-head .ct-ico { color: var(--ct-text-2); }
@@ -151,13 +151,13 @@
 @keyframes ct-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
 /* split bar: parts of a whole */
-.ct .ct-split { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; background: #efede8; }
+.ct .ct-split { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; background: #eceef2; }
 .ct .ct-split > i { display: block; height: 100%; transform-origin: left; animation: ct-grow-x 420ms cubic-bezier(.2,.7,.2,1) both; }
 .ct .ct-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
 @keyframes ct-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* progress to a total */
-.ct .ct-track { height: 6px; border-radius: 3px; background: #efede8; overflow: hidden; }
+.ct .ct-track { height: 6px; border-radius: 3px; background: #eceef2; overflow: hidden; }
 .ct .ct-track > i { display: block; height: 100%; border-radius: 3px; background: var(--ct-ink); transform-origin: left; animation: ct-grow-x 520ms cubic-bezier(.2,.7,.2,1) both; }
 .ct .ct-track.is-done > i { background: var(--ct-ok); }
 
