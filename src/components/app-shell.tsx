@@ -23,6 +23,8 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ProductSwitcher } from "@/components/product-switcher";
 import { phoneBarHrefs } from "@/lib/phone-bar";
 import { useChosenChild, setChosenChild, withChild, CHILD_KEY } from "@/lib/chosen-child";
+import { Theme } from "@astryxdesign/core/theme";
+import { themes, defaultThemeSlug } from "@/astryx-themes";
 
 // Areas of the strip. Icons: the Figma-drawn Eternity set, never an icon library.
 const AREA: Record<NavGroup, { label: string; icon: IconName }> = {
@@ -250,6 +252,7 @@ export function AppShell({
 
   return (
     <NavProgress>
+    <Theme theme={themes[defaultThemeSlug]}>
     <div className={cn("ct min-h-dvh bg-[var(--ct-page)] lg:grid", cols)}>
       {strip && (
         <aside className="sticky top-0 hidden h-dvh flex-col bg-[var(--ct-strip)] text-[var(--ct-strip-text)] lg:flex">
@@ -301,7 +304,7 @@ export function AppShell({
       <SignOutModal open={menuOpen} onClose={() => setMenuOpen(false)}
         promptLabel={t("dashboard.logoutPrompt")} confirmLabel={t("dashboard.confirmSignOut")} cancelLabel={t("dashboard.cancel")} />
 
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-col bg-[var(--ct-canvas)]">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-[var(--ct-line)] bg-[var(--ct-page)] px-3 sm:px-6">
           <button aria-label="Menu" onClick={() => setOpen(true)} className="flex h-11 w-11 shrink-0 items-center justify-center lg:hidden"><Glyph d={MENU} /></button>
           {!strip && (
@@ -351,6 +354,7 @@ export function AppShell({
         )}
       </div>
     </div>
+    </Theme>
     </NavProgress>
   );
 }

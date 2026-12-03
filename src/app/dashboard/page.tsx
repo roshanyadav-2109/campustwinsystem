@@ -4,7 +4,7 @@ import { StudentDashboard } from "@/components/dashboards/student-dashboard";
 import { GuardianDashboard } from "@/components/dashboards/guardian-dashboard";
 import { TeacherDashboard } from "@/components/dashboards/teacher-dashboard";
 import { PrincipalDashboard } from "@/components/dashboards/principal-dashboard";
-import { OfficeDashboard } from "@/components/dashboards/office-dashboard";
+import { OfficeHome } from "@/components/dashboards/office-home";
 import { ManagementDashboard } from "@/components/dashboards/management-dashboard";
 import { HigherEdDashboard } from "@/components/dashboards/higher-ed/higher-ed-dashboard";
 import { TransportHeadPanel } from "@/components/dashboards/transport-head-panel";
@@ -30,7 +30,7 @@ async function DashboardBody() {
     case "principal":
       return <PrincipalDashboard session={session} />;
     case "office":
-      return <OfficeDashboard session={session} />;
+      return <OfficeHome session={session} />;
     case "support":
       // non-teaching staff: the school nurse gets the health room as home; others get the pages their ticks open
       if (session.medicalOfficer) return <NurseHome name={session.fullName} />;

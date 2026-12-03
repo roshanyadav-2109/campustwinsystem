@@ -15,6 +15,7 @@
   --ct-paper-hover: #efede8;
   --ct-paper-on: #e8e5de;
   --ct-sunk: #faf9f7;
+  --ct-canvas: #f4f3ef; /* page behind white cards (Semrush-style) */
   --ct-line: #ebe9e4;
   --ct-line-strong: #d8d5ce;
   /* text */
@@ -42,6 +43,11 @@
   --ct-ui: var(--ct-font-ui), "Nirmala UI", "Noto Sans", system-ui, sans-serif;
   --ct-title: var(--font-body), var(--ct-font-ui), "Nirmala UI", "Noto Sans", sans-serif;
   --ct-code: var(--ct-font-mono), ui-monospace, monospace;
+
+  /* Astryx components read these: point them at our type mix (next/font names) */
+  --font-family-body: var(--ct-ui);
+  --font-family-heading: var(--ct-title);
+  --font-family-code: var(--ct-code);
 
   font-family: var(--ct-ui);
   font-size: 14px;

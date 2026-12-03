@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Reddit_Sans, Fraunces, Geist, IBM_Plex_Mono } from "next/font/google";
+import "./layers.css"; // first: cascade layer order for Astryx + Tailwind
 import "./globals.css";
+import "@astryxdesign/core/reset.css";
+import "@astryxdesign/core/astryx.css";
 import "@/ui/ct.css";
 import { getLocale } from "@/i18n/server";
 import { I18nProvider } from "@/i18n/provider";

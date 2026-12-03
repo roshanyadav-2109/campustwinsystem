@@ -1,5 +1,6 @@
 import Link from "@/components/ui/hover-link";
 import { RosterGrid } from "@/components/students/roster-grid";
+import { Card as AxCard } from "@astryxdesign/core/Card";
 import { getSession } from "@/lib/session";
 import { getStudentRecords } from "@/app/dashboard/students/manage/data";
 import { getDashT } from "@/i18n/server";
@@ -100,9 +101,11 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
       </header>
       <ScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
       {/* No box around the register on desktop; phones keep the card */}
-      <div>
-        <RosterGrid roster={roster} records={records} sectionId={section.id} yearId={yearId} mode={mode} sections={sectionRefs} />
-      </div>
+      <AxCard padding={0} elevation="low">
+        <div className="px-5 pb-2 pt-1">
+          <RosterGrid roster={roster} records={records} sectionId={section.id} yearId={yearId} mode={mode} sections={sectionRefs} />
+        </div>
+      </AxCard>
     </div>
   );
 }
