@@ -1,6 +1,5 @@
 import Link from "@/components/ui/hover-link";
 import { RosterGrid } from "@/components/students/roster-grid";
-import { Card as AxCard } from "@astryxdesign/core/Card";
 import { getSession } from "@/lib/session";
 import { getStudentRecords } from "@/app/dashboard/students/manage/data";
 import { getDashT } from "@/i18n/server";
@@ -90,23 +89,73 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
     id: s.id, label: `${s.class_name}-${s.name}`, className: s.class_name, sectionName: s.name, classLevel: s.class_level,
   }));
 
+  const yearName = scope.years.find((y) => y.id === yearId)?.name;
   return (
-    <div>
-      <header className="mb-5 flex items-end justify-between gap-4">
+    <div className="mx-auto max-w-[1240px]">
+      <header className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="ct-h1">{t("nav.students")}</h1>
-          <p className="ct-sub mt-1">{roster.length} students in {section.class_name}-{section.name}</p>
+          <p className="ct-sub mt-1">Class {section.class_name}-{section.name}{yearName ? ` · ${yearName}` : ""}</p>
         </div>
-        {canEditRecords && <Link href="/dashboard/students/manage" className="ct-btn">{t("nav.studentRecords")}</Link>}
+        {canEditRecords && <Link href="/dashboard/students/manage" className="ct-btn ct-btn-primary">{t("nav.studentRecords")}</Link>}
       </header>
       <ScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
-      {/* No box around the register on desktop; phones keep the card */}
-      <AxCard padding={0} elevation="low">
-        <div className="px-5 pb-2 pt-1">
+      {roster.length > 0 && <SectionSummary roster={roster} records={records} />}
+      <section className="ct-card mt-4 px-5 pb-2 pt-1">
+        {roster.length === 0 ? (
+          <div className="py-10 text-center">
+            <div className="text-[15px] font-semibold">No students in {section.class_name}-{section.name} yet</div>
+            {canEditRecords && <Link href="/dashboard/students/manage" className="ct-meta ct-link mt-1 inline-block">Add students</Link>}
+          </div>
+        ) : (
           <RosterGrid roster={roster} records={records} sectionId={section.id} yearId={yearId} mode={mode} sections={sectionRefs} />
-        </div>
-      </AxCard>
+        )}
+      </section>
     </div>
+  );
+}
+
+// The section at a glance: how many, girls and boys, and how ready the records are
+// (photos for ID cards, a parent's phone for messages). One card, one visual per figure.
+function SectionSummary({ roster, records }: { roster: { photo?: string | null }[]; records: { gender: string | null; phone: string | null; guardian: { phone: string | null } | null }[] }) {
+  const n = roster.length;
+  const girls = records.filter((r) => r.gender === "female").length;
+  const boys = records.filter((r) => r.gender === "male").length;
+  const photos = roster.filter((r) => r.photo).length;
+  const phones = records.filter((r) => r.guardian?.phone || r.phone).length;
+  const pct = (a: number) => Math.round((a / n) * 100);
+  const Ready = ({ label, have, href }: { label: string; have: number; href?: string }) => (
+    <div className="min-w-0 flex-1 px-5 py-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="ct-meta">{label}</span>
+        <span className="ct-meta">{have} of {n}</span>
+      </div>
+      <div className={`ct-track mt-3${have === n ? " is-done" : ""}`}><i style={{ width: `${pct(have)}%` }} /></div>
+      <div className="mt-2 text-[13px] text-[var(--ct-text-2)]">
+        {have === n ? "All done" : href ? <Link href={href} className="ct-link">{n - have} to add</Link> : `${n - have} to add`}
+      </div>
+    </div>
+  );
+  return (
+    <section className="ct-card mt-4 flex flex-col divide-y divide-[var(--ct-line)] md:flex-row md:divide-x md:divide-y-0">
+      <div className="min-w-0 flex-1 px-5 py-4">
+        <div className="ct-meta">Students</div>
+        <div className="mt-1.5 flex items-baseline gap-4">
+          <span className="ct-fig text-[28px]">{n}</span>
+          {girls + boys > 0 && (
+            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <span className="ct-split"><i style={{ width: `${(girls / (girls + boys)) * 100}%`, background: "#17171a" }} /><i style={{ width: `${(boys / (girls + boys)) * 100}%`, background: "#a3a3ab", animationDelay: "60ms" }} /></span>
+              <span className="flex gap-3">
+                <span className="ct-meta inline-flex items-center gap-1.5"><i className="ct-dot" style={{ background: "#17171a" }} />Girls {girls}</span>
+                <span className="ct-meta inline-flex items-center gap-1.5"><i className="ct-dot" style={{ background: "#a3a3ab" }} />Boys {boys}</span>
+              </span>
+            </span>
+          )}
+        </div>
+      </div>
+      <Ready label="Photos" have={photos} />
+      {records.length > 0 && <Ready label="Parent phone" have={phones} href="/dashboard/students/manage" />}
+    </section>
   );
 }
 

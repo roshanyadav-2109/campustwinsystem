@@ -101,11 +101,13 @@
 /* ---------- register table: ruled lines only ---------- */
 .ct table.ct-table { width: 100%; border-collapse: collapse; border: 0; font-size: 14px; }
 .ct table.ct-table th { text-align: left; font-size: 12px; font-weight: 500; color: var(--ct-muted); padding: 8px 16px 8px 0; border: 0; border-bottom: 1px solid var(--ct-line-strong); background: transparent; }
-.ct table.ct-table td { padding: 9px 16px 9px 0; border: 0; border-bottom: 1px solid var(--ct-line); vertical-align: middle; }
+.ct table.ct-table td { padding: 7px 16px 7px 0; border: 0; border-bottom: 1px solid var(--ct-line); vertical-align: middle; }
 .ct table.ct-table tbody tr { transition: background-color 100ms ease; }
 .ct table.ct-table tbody tr:hover { background: var(--ct-sunk); }
-.ct table.ct-table .ct-row-actions { opacity: 0; transition: opacity 120ms ease; }
-.ct table.ct-table tbody tr:hover .ct-row-actions, .ct table.ct-table tbody tr:focus-within .ct-row-actions { opacity: 1; }
+/* row actions are always there (no hidden gestures), quiet until the row is pointed at */
+.ct table.ct-table .ct-row-actions { color: var(--ct-muted); transition: color 120ms ease; }
+.ct table.ct-table .ct-row-actions .ct-btn { color: inherit; }
+.ct table.ct-table tbody tr:hover .ct-row-actions, .ct table.ct-table tbody tr:focus-within .ct-row-actions { color: var(--ct-text); }
 
 /* ---------- status words (text + dot, never a filled tag) ---------- */
 .ct .ct-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
@@ -115,6 +117,62 @@
 /* ---------- face (photo or initials): a square with softly rounded corners, like an ID photo ---------- */
 .ct .ct-face { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 8px;
   background: var(--ct-paper-on); color: var(--ct-text-2); font-weight: 600; object-fit: cover; overflow: hidden; }
+
+/* ---------- cards: hairline border, 12px radius, no shadow (visual-language.md) ---------- */
+.ct .ct-card { background: #fff; border: 1px solid #e6e4de; border-radius: 12px; }
+.ct a.ct-card, .ct .ct-card-link { transition: border-color 120ms ease, background-color 120ms ease; }
+.ct a.ct-card:hover, .ct .ct-card-link:hover { border-color: var(--ct-line-strong); background: #fcfbf9; }
+.ct .ct-card-head { display: flex; align-items: center; gap: 8px; height: 24px; }
+.ct .ct-card-head h2 { font-size: 14px; font-weight: 600; color: var(--ct-text); }
+.ct .ct-card-head .ct-ico { color: var(--ct-text-2); }
+.ct .ct-more { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 500; color: var(--ct-muted); border-radius: 6px; padding: 2px 4px 2px 6px; transition: color 120ms ease, background-color 120ms ease; }
+.ct .ct-more:hover { color: var(--ct-text); background: var(--ct-paper); }
+.ct .ct-fig { font-family: var(--ct-title); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1; }
+.ct .ct-fig.is-zero { color: var(--ct-faint); }
+.ct .ct-meta { font-size: 12px; font-weight: 500; color: var(--ct-muted); }
+.ct .ct-up { color: var(--ct-ok); } .ct .ct-down { color: var(--ct-text-2); }
+.ct .ct-row-link { transition: background-color 120ms ease; border-radius: 8px; }
+.ct .ct-row-link:hover { background: var(--ct-paper); }
+
+/* ---------- small visuals ---------- */
+/* columns over time: grow from the baseline, value shown on hover */
+.ct .ct-cols { display: flex; align-items: flex-end; gap: 4px; height: 88px; border-bottom: 1px solid var(--ct-line-strong); }
+.ct .ct-col { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.ct .ct-col > i { display: block; width: 100%; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--ct-line-strong);
+  transform-origin: bottom; animation: ct-grow 420ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 12ms); transition: background-color 120ms ease; }
+.ct .ct-col.is-today > i { background: var(--ct-ink); }
+.ct .ct-cols.is-empty { opacity: 0.5; }
+.ct .ct-cols.is-empty .ct-col > b { display: none; }
+.ct .ct-col:hover > i { background: var(--ct-text-2); }
+.ct .ct-col.is-today:hover > i { background: var(--ct-ink); }
+.ct .ct-col > b { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  background: var(--ct-ink); color: #fff; font-size: 12px; font-weight: 500; padding: 4px 8px; border-radius: 6px; opacity: 0; transition: opacity 100ms ease; z-index: 2; }
+.ct .ct-col:hover > b { opacity: 1; }
+@keyframes ct-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* split bar: parts of a whole */
+.ct .ct-split { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; background: #efede8; }
+.ct .ct-split > i { display: block; height: 100%; transform-origin: left; animation: ct-grow-x 420ms cubic-bezier(.2,.7,.2,1) both; }
+.ct .ct-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+@keyframes ct-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* progress to a total */
+.ct .ct-track { height: 6px; border-radius: 3px; background: #efede8; overflow: hidden; }
+.ct .ct-track > i { display: block; height: 100%; border-radius: 3px; background: var(--ct-ink); transform-origin: left; animation: ct-grow-x 520ms cubic-bezier(.2,.7,.2,1) both; }
+.ct .ct-track.is-done > i { background: var(--ct-ok); }
+
+/* unit squares: a few discrete things */
+.ct .ct-units { display: flex; flex-wrap: wrap; gap: 4px; }
+.ct .ct-units > i { width: 14px; height: 14px; border-radius: 3px; background: var(--ct-paper-on); }
+.ct .ct-units > i.on { background: var(--ct-ink); }
+.ct .ct-units > i.warn { background: var(--ct-warn); }
+
+/* all clear: a green check that draws in once */
+.ct .ct-clear { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: var(--ct-ok-soft); color: var(--ct-ok); }
+.ct .ct-clear.is-check path { stroke-dasharray: 18; stroke-dashoffset: 18; animation: ct-draw 300ms 200ms ease-out forwards; }
+@keyframes ct-draw { to { stroke-dashoffset: 0; } }
+.ct .ct-needs { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ct-warn); }
+.ct .ct-needs::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
 /* ---------- loading ---------- */
 /* Page outline while it loads: warm paper blocks with a slow light passing over them. */
@@ -137,5 +195,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ct .ct-skel { animation: none; }
+  .ct .ct-col > i, .ct .ct-split > i, .ct .ct-track > i { animation: none; }
+  .ct .ct-clear.is-check path { animation: none; stroke-dashoffset: 0; }
   .ct-progress::after { animation: none; width: 100%; opacity: 0.6; }
 }
