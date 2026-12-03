@@ -273,7 +273,7 @@ function Sidebar() {
         <div style={{ padding: "12px 12px 6px" }}>
           <div className="tkseg" id="sw" role="group" aria-label="Switch">
             <i style={{ width: "calc(50% - 3px)", transform: `translateX(${work ? "100%" : "0"})` }} />
-            <button className={work ? "" : "sel"} onClick={() => go("/")}>Community</button>
+            <button className={work ? "" : "sel"} onClick={() => go("/")}>Campus workspace</button>
             <button className={work ? "sel" : ""} onClick={() => go("/w")}>Staff workspace</button>
           </div>
         </div>
