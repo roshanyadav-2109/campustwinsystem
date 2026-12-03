@@ -50,6 +50,14 @@ begin
       join (values (1, 1, 2, 'Fever, the doctor advised two days of rest.', 'medical'), (2, 5, 5, 'Inter-college debate at Westbridge City campus.', 'on_duty'),
                    (3, 8, 9, 'Sister''s wedding in Lucknow.', 'leave')) x(n, d1, d2, r, k) on x.n = e.n;
   end if;
+  -- the Faculty login is also in charge of a section (teacher_allotment 1112, section 152): student leave waiting for them too
+  if not exists (select 1 from acad.leave_application where section_id = 152 and right(reason, 1) = m) then
+    insert into acad.leave_application (school_id, student_id, section_id, academic_year_id, from_date, to_date, reason, status, kind)
+    select 14, e.student_id, e.section_id, e.academic_year_id, current_date + x.d1, current_date + x.d2, x.r || m, 'pending', x.k
+      from (select e0.*, row_number() over (order by e0.student_id) n from public.student_enrollment e0 join public.academic_year y on y.id = e0.academic_year_id and y.is_current
+             where e0.section_id = 152) e
+      join (values (1, 2, 3, 'Viral fever, doctor advised rest.', 'medical'), (2, 6, 6, 'Representing the college at the inter-university hackathon.', 'on_duty')) x(n, d1, d2, r, k) on x.n = e.n;
+  end if;
   if exists (select 1 from talk.talk_thread where space_id = v_space and right(body, 1) = m) then return; end if;
 
   select p.student_id, p.id into v_stu, v_stu_uid from public.profile p join auth.users u on u.id = p.id where u.email = 'student@westbridge.kv.demo';

@@ -132,8 +132,7 @@ export function demoAccountsFor(slug: string | null | undefined): DemoAccount[] 
 const BY_TALK_HOST: Record<string, DemoAccount[]> = {
   talkwestbridge: [
     { email: W("student"), label: "Student", group: "Students & parents" },
-    { email: W("professor"), label: "Faculty", group: "Academic", note: "Teaches courses" },
-    { email: W("classteacher"), label: "Section in-charge", group: "Academic", note: "Looks after one section" },
+    { email: W("professor"), label: "Faculty", group: "Academic", note: "Teaches courses and looks after a section" },
     { email: W("hod"), label: "Moderator (Head of Department)", group: "Academic" },
   ],
   talkmit: [
