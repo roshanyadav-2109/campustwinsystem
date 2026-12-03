@@ -7,7 +7,18 @@ import { Dialog, StudentForm, type FormStudent } from "@/components/students/stu
 import { saveStudent, updateStudentDetails } from "@/app/dashboard/students/manage/actions";
 import type { SectionRef } from "@/app/dashboard/students/manage/rules";
 
-type RosterItem = { id: number; name: string; admissionNo: string; roll: number | null };
+type RosterItem = { id: number; name: string; admissionNo: string; roll: number | null; photo?: string | null };
+
+// The student's photo, or their initials on a soft grey disc when there is none.
+function Face({ name, photo, size }: { name: string; photo?: string | null; size: number }) {
+  const initials = name.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  return photo ? (
+    // eslint-disable-next-line @next/next/no-img-element -- small stored photo, sized here
+    <img src={photo} alt="" width={size} height={size} loading="lazy" className="shrink-0 rounded-full bg-[#e9e9eb] object-cover" style={{ width: size, height: size }} />
+  ) : (
+    <span aria-hidden className="flex shrink-0 items-center justify-center rounded-full bg-[#e9e9eb] font-semibold text-ink-700" style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}>{initials}</span>
+  );
+}
 
 // A section's students as cards. When the viewer may edit (the class teacher
 // of this section, or the office) each card gets an Edit button.
@@ -50,17 +61,22 @@ export function RosterGrid({
             const phone = g?.phone || rec?.phone;
             return (
               <tr key={s.id} className="group border-b border-[#ececee] transition-colors hover:bg-[#f6f6f7]">
-                <td className="py-2.5 pr-3 align-top tabular text-muted">{s.roll ?? "–"}</td>
-                <td className="py-2.5 pr-4 align-top">
-                  <Link prefetch={false} href={`/dashboard/progress?studentId=${s.id}&section=${sectionId}&year=${yearId}`}
-                    className="font-medium text-ink-900 hover:underline">{s.name}</Link>
-                  <span className="block text-[12px] tabular text-muted">{s.admissionNo}</span>
+                <td className="py-2 pr-3 tabular text-muted">{s.roll ?? "–"}</td>
+                <td className="py-2 pr-4">
+                  <span className="flex items-center gap-3">
+                    <Face name={s.name} photo={s.photo} size={36} />
+                    <span className="min-w-0">
+                      <Link prefetch={false} href={`/dashboard/progress?studentId=${s.id}&section=${sectionId}&year=${yearId}`}
+                        className="font-medium text-ink-900 hover:underline">{s.name}</Link>
+                      <span className="block text-[12px] tabular text-muted">{s.admissionNo}</span>
+                    </span>
+                  </span>
                 </td>
-                {hasGuardian && <td className="py-2.5 pr-4 align-top text-ink-700">
+                {hasGuardian && <td className="py-2 pr-4 text-ink-700">
                   {g ? <>{g.fullName}{g.relation && <span className="block text-[12px] text-muted">{g.relation}</span>}</> : <span className="text-[#a1a1aa]">—</span>}
                 </td>}
-                {hasPhone && <td className="py-2.5 pr-4 align-top tabular text-ink-700">{phone || <span className="text-[#a1a1aa]">—</span>}</td>}
-                <td className="py-2.5 text-right align-top whitespace-nowrap">
+                {hasPhone && <td className="py-2 pr-4 tabular text-ink-700">{phone || <span className="text-[#a1a1aa]">—</span>}</td>}
+                <td className="py-2 text-right whitespace-nowrap">
                   <span className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                     <Link prefetch={false} href={`/dashboard/students/${s.id}`} aria-label={`Profile of ${s.name}`}
                       className="rounded-sm px-2 py-1 text-[13px] font-medium text-[#0b57d0] hover:bg-[#e8f0fe]">Profile</Link>
@@ -83,10 +99,10 @@ export function RosterGrid({
             <div key={s.id} className="flex items-center gap-1 rounded-sm border border-hair bg-surface pr-1.5 transition-colors hover:border-[#0F6CBD]">
               <Link prefetch={false} href={`/dashboard/progress?studentId=${s.id}&section=${sectionId}&year=${yearId}`}
                 className="group flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-panel text-[11px] font-semibold text-ink-700 tabular">{s.roll ?? "–"}</span>
+                <Face name={s.name} photo={s.photo} size={36} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium text-ink-900">{s.name}</span>
-                  <span className="block truncate text-[11px] text-muted tabular">{s.admissionNo}</span>
+                  <span className="block truncate text-[14px] font-medium text-ink-900">{s.name}</span>
+                  <span className="block truncate text-[12px] text-muted tabular">Roll {s.roll ?? "–"} · {s.admissionNo}</span>
                 </span>
                 <ArrowRightIcon size={15} className="text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink-900" />
               </Link>

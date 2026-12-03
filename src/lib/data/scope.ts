@@ -173,13 +173,13 @@ export async function getSectionStudents(sectionId: number, yearId: number) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("student_enrollment")
-    .select("roll_no, student:student_id(id, full_name, admission_no)")
+    .select("roll_no, student:student_id(id, full_name, admission_no, photo_path)")
     .eq("section_id", sectionId)
     .eq("academic_year_id", yearId)
     .neq("status", "transferred") // students who left the school drop off the roster
     .order("roll_no");
   return (data ?? []).map((e) => {
-    const s = e.student as unknown as { id: number; full_name: string; admission_no: string };
-    return { id: s.id, name: s.full_name, admissionNo: s.admission_no, roll: e.roll_no };
+    const s = e.student as unknown as { id: number; full_name: string; admission_no: string; photo_path: string | null };
+    return { id: s.id, name: s.full_name, admissionNo: s.admission_no, roll: e.roll_no, photo: s.photo_path ?? null };
   });
 }
