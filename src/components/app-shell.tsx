@@ -195,9 +195,9 @@ export function AppShell({
 
   // One area's pages (strip roles), or the whole menu in groups (everyone else, and the phone drawer).
   const panelArea = (
-    <nav aria-label={AREA[shown].label} className="flex flex-col px-2 py-3">
+    <nav aria-label={AREA[shown].label} className="flex flex-col px-2 pb-3 pt-0">
       {universityLink}
-      <div className="px-3 pb-2 pt-1 text-[14px] font-bold leading-5 text-[var(--ct-text)]">{areaName(shown)}</div>
+      <div className="flex h-14 shrink-0 items-center px-3 text-[14px] font-bold leading-5 text-[var(--ct-text)]">{areaName(shown)}</div>
       {items.filter((i) => i.group === shown).map((i) => itemLink(i))}
       {shown === "campus" && opsLink}
     </nav>
@@ -298,7 +298,7 @@ export function AppShell({
         </aside>
       )}
       <aside className={cn("sticky top-0 hidden h-dvh flex-col border-r border-[var(--ct-line)] bg-[var(--ct-paper)]", !(strip ? panelOff : folded) && "lg:flex")}>
-        {head}
+        {!strip && head}
         <div className="flex-1 overflow-y-auto">{strip ? panelArea : fullMenu()}</div>
         {person}
       </aside>
@@ -324,12 +324,16 @@ export function AppShell({
         promptLabel={t("dashboard.logoutPrompt")} confirmLabel={t("dashboard.confirmSignOut")} cancelLabel={t("dashboard.cancel")} />
 
       <div className="flex min-w-0 flex-col bg-[var(--ct-canvas)]">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-[var(--ct-line)] bg-[var(--ct-page)] px-3 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-[var(--ct-line)] bg-[var(--ct-canvas)] px-3 sm:px-6 lg:px-8">
           <button aria-label="Menu" onClick={() => setOpen(true)} className="flex h-11 w-11 shrink-0 items-center justify-center lg:hidden"><Glyph d={MENU} /></button>
           {!strip && (
             <button aria-label={folded ? "Show menu" : "Hide menu"} title={folded ? "Show menu" : "Hide menu"} onClick={() => setFolded((f) => !f)}
               className="hidden h-8 w-8 items-center justify-center rounded-[var(--ct-r-sm)] text-[var(--ct-muted)] hover:bg-[var(--ct-paper)] hover:text-[var(--ct-text)] lg:flex"><Glyph d={MENU} size={18} /></button>
           )}
+          {strip && <div className="hidden min-w-0 shrink-0 leading-tight lg:block">
+            <div className="truncate text-[14px] font-bold">{bName}</div>
+            {bPlace && <div className="truncate text-[12px] text-[var(--ct-muted)]">{bPlace}</div>}
+          </div>}
           {role !== "transport" && <SearchBox placeholder={t(isStaffRole ? "x.searchEverything" : "x.searchFamily")} />}
           <div className="ml-auto flex items-center gap-1">
             {role === "guardian" && isDashboard && <LocaleSwitcher />}

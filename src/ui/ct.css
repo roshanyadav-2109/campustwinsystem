@@ -250,9 +250,9 @@
 .ct .ct-needs::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
 /* empty and first-run: product-snippet art (tiny cards from our parts, overlapping on a soft tinted shape) */
-.ct .ct-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 24px 16px; }
+.ct .ct-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 8px 16px; }
 .ct .ct-empty h3 { font-size: 15px; font-weight: 600; color: var(--ct-text); }
-.ct .ct-snippet { position: relative; width: 228px; height: 104px; margin-bottom: 14px; }
+.ct .ct-snippet { position: relative; width: 228px; height: 96px; margin-bottom: 8px; }
 .ct .ct-snippet::before { content: ""; position: absolute; left: 34px; right: 34px; top: 6px; bottom: 0; border-radius: 28px; background: var(--tone-soft, var(--ct-paper)); }
 .ct .ct-mini { position: absolute; z-index: 1; padding: 8px 10px; text-align: left; background: #fff; border: 1px solid var(--ct-line); border-radius: 8px;
   box-shadow: 0 4px 14px -4px rgb(16 24 40 / 0.12), 0 1px 2px rgb(16 24 40 / 0.05); line-height: 1.2; }
@@ -297,4 +297,5 @@
    not 20px + cell padding below it. */
 .ct .ct-card-body:has(> table:first-child),
 .ct .ct-card-body:has(> .overflow-x-auto:first-child),
-.ct .ct-card-body:has(> div:first-child > table:first-child) { padding-top: 2px; }
+.ct .ct-card-body:has(> div:first-child > table:first-child),
+.ct .ct-card-body:has(> div:first-child > div:first-child > table.ct-table) { padding-top: 2px; }

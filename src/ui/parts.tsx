@@ -22,27 +22,52 @@ export const inr = (n: number) => `₹${Math.round(Number(n)).toLocaleString("en
 // ------------------------------------------------------------------ card
 // White card, measured from Semrush report cards: a 44px head (16/700 title, optional count, quiet meta,
 // actions on the right) over a faint rule, a 20px body, and an optional small outline "View details" button
-// bottom-left. No icon tiles in the head (Semrush has none); `icon` only picks the area tone for charts.
-export function Card({ icon, tone, title, count, meta, tag, right, href, more = "View details", id, className = "", children }: {
+// in the head, top right (owner, 4 Dec: no lone button at the bottom of a card). No icon tiles in the head (Semrush has none); `icon` only picks the area tone for charts.
+export function Card({ icon, tone, title, count, meta, tag, right, href, more = "View details", id, flush, className = "", children }: {
   icon?: IconName; tone?: Tone; title?: React.ReactNode; count?: React.ReactNode; meta?: React.ReactNode; tag?: string;
-  right?: React.ReactNode; href?: string; more?: string; id?: string; className?: string; children?: React.ReactNode;
+  right?: React.ReactNode; href?: string; more?: string; id?: string; flush?: boolean; className?: string; children?: React.ReactNode;
 }) {
   const t = toneOf(icon, tone);
   return (
     <section id={id} className={`ct-card t-${t} flex flex-col ${className}`}>
       {tag && <span className="ct-sectag">{tag}</span>}
-      {!tag && (title || right) && (
+      {!tag && (title || right || href) && (
         <div className="ct-card-head flex-wrap">
           {title && <h2>{title}{count != null && <small>{count}</small>}</h2>}
           {meta && <span className="ct-meta">{meta}</span>}
-          {right && <div className="ml-auto flex flex-wrap items-center gap-2">{right}</div>}
+          {(right || href) && (
+            <div className="ml-auto flex flex-wrap items-center gap-3">
+              {right}
+              {href && <Link prefetch={false} href={href} className="ct-more ml-0!">{more}<span aria-hidden>›</span></Link>}
+            </div>
+          )}
         </div>
       )}
-      <div className={`ct-card-body ${tag ? "pt-12" : ""}`}>
+      <div className={`ct-card-body ${tag ? "pt-12" : ""} ${flush ? "p-0!" : ""}`}>
         {children}
-        {href && <div className="ct-card-foot"><Link prefetch={false} href={href} className="ct-btn ct-btn-xs self-start">{more}</Link></div>}
+        {tag && href && <div className="pt-4"><Link prefetch={false} href={href} className="ct-more ml-0!">{more}<span aria-hidden>›</span></Link></div>}
       </div>
     </section>
+  );
+}
+
+// Sections side by side inside one card, split by faint vertical rules (Semrush Market Summary).
+// Use with <Card flush>. Each Part has a 16px medium title and its own 20px padding.
+export function Parts({ cols, children }: { cols: 2 | 3 | 4; children: React.ReactNode }) {
+  const c = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" }[cols];
+  return <div className={`grid divide-y divide-[var(--ct-line)] lg:divide-x lg:divide-y-0 ${c}`}>{children}</div>;
+}
+export function Part({ title, right, className = "", children }: { title?: React.ReactNode; right?: React.ReactNode; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={`min-w-0 p-5 ${className}`}>
+      {(title || right) && (
+        <div className="mb-3 flex items-center gap-3">
+          {title && <h3 className="text-[16px] font-medium leading-6 text-[var(--ct-text)]">{title}</h3>}
+          {right && <div className="ml-auto">{right}</div>}
+        </div>
+      )}
+      {children}
+    </div>
   );
 }
 
@@ -336,7 +361,7 @@ export function StartCard({ icon, tone, title, line, href, cta = "Start now" }: 
 // A green check that draws in once: the "all clear" mark.
 export function Clear({ title, line }: { title: string; line?: React.ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-start justify-center gap-3">
+    <div className="flex items-center gap-3">
       <span className="ct-clear is-check">
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden><path d="M4.5 10.5L8.25 14.25L15.5 6.5" /></svg>
       </span>

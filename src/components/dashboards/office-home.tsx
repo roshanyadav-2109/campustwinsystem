@@ -1,6 +1,5 @@
 // Office Home (desktop). Visual language: docs/design/campustwin/visual-language.md
-// Semrush-style cards: 16px title over a rule, labels black and regular, values bold and coloured by meaning
-// (blue = opens a page), one real visual per figure, a small "View details" button at the foot.
+// Semrush report skeleton: full-width cards stacked; sections inside one card; links in the card head.
 import { Suspense, cache } from "react";
 import Link from "@/components/ui/hover-link";
 import { type IconName } from "@/components/console/icons";
@@ -12,7 +11,7 @@ import { getTodo } from "@/lib/data/todo";
 import { getAnnouncements } from "@/lib/data/announcements";
 import { getFleetSummary } from "@/lib/data/transport";
 import { transportOn } from "@/lib/transport-on";
-import { Card, Metric, Split, Gauge, Clear, Empty, MoneyMark, Badge, CAT, type Tone } from "@/ui/parts";
+import { Card, Parts, Part, Metric, Split, Gauge, Clear, Empty, Badge, CAT, type Tone } from "@/ui/parts";
 import { todayIST } from "@/components/fees/shared";
 
 type OfficeDay = { collected_today: number; receipts_today: number; enquiries: Record<string, number>; follow_ups_due: number;
@@ -35,16 +34,20 @@ const TODO_ICON: Record<string, IconName> = {
 };
 
 
+// Page skeleton, as a Semrush report (owner, 4 Dec: "stuck with our old skeleton"): title row, then FULL-WIDTH
+// cards stacked down the page. 1) Summary: one row of figures split by rules. 2) Fee collection: figures and a
+// wide 30-day chart. 3) Today: work, attendance and front office as parts of ONE card. 4) Notices and events
+// as two parts of one card. No grid of small tiles, no lone buttons at card feet.
 export async function OfficeHome({ session, lead }: { session: Session; lead?: React.ReactNode }) {
   const { t } = await getT(session.school.edition);
   const higherEd = !!session.school.higherEd;
   const year = await getCurrentYear();
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-4">
+      <header className="flex min-h-8 flex-wrap items-center justify-between gap-4">
         <h1 className="ct-h1">Home</h1>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link href="/dashboard/announcements#new-notice" className="ct-btn">{t("dashboard.ctaPostNotice")}</Link>
           <Link href="/dashboard/admissions" className="ct-btn">Admission enquiries</Link>
           {!higherEd && <Link href="/dashboard/fees" className="ct-btn ct-btn-primary">Collect fees</Link>}
@@ -52,27 +55,93 @@ export async function OfficeHome({ session, lead }: { session: Session; lead?: R
       </header>
       {lead}
 
-      {!higherEd && (
-        <div className="grid gap-4 lg:grid-cols-12">
-          <Suspense fallback={<div className="ct-card h-[300px] lg:col-span-8" />}><FeesCard /></Suspense>
-          <Suspense fallback={<div className="ct-card h-[300px] lg:col-span-4" />}><FrontOfficeCard /></Suspense>
-        </div>
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-12">
-        <Suspense fallback={<div className="ct-card h-[240px] lg:col-span-4" />}><WorkCard session={session} title={t("todo.title")} /></Suspense>
-        {!higherEd && <Suspense fallback={<div className="ct-card h-[240px] lg:col-span-4" />}><AttendanceCard /></Suspense>}
-        <Suspense fallback={<div className="ct-card h-[240px] lg:col-span-4" />}>
-          <BusesCard fallback={<YearCard yearId={year?.id ?? null} higherEd={higherEd} t={t} />} />
-        </Suspense>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-12">
-        <Suspense fallback={<div className="ct-card h-[260px] lg:col-span-4" />}><NoticesCard title={t("announce.title")} /></Suspense>
-        <Suspense fallback={<div className="ct-card h-[260px] lg:col-span-4" />}><EventsCard /></Suspense>
-        <BusesOn yes={<YearCard yearId={year?.id ?? null} higherEd={higherEd} t={t} />} />
-      </div>
+      <Suspense fallback={<div className="ct-card h-[112px]" />}><SummaryCard yearId={year?.id ?? null} higherEd={higherEd} t={t} /></Suspense>
+      {!higherEd && <Suspense fallback={<div className="ct-card h-[260px]" />}><FeesCard /></Suspense>}
+      <Suspense fallback={<div className="ct-card h-[240px]" />}><TodayCard session={session} higherEd={higherEd} workTitle={t("todo.title")} /></Suspense>
+      <Suspense fallback={<div className="ct-card h-[220px]" />}><NewsCard noticesTitle={t("announce.title")} /></Suspense>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- summary (Semrush "Summary": one row of figures)
+const officeToday = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("office_today" as never);
+  return data as unknown as OfficeDay | null;
+});
+const sectionsMarked = cache(async () => {
+  const supabase = await createClient();
+  const today = todayIST();
+  const [{ count }, { data: marked }] = await Promise.all([
+    supabase.from("section").select("id", { count: "exact", head: true }),
+    supabase.rpc("sections_marked_on" as never, { p_date: today } as never),
+  ]);
+  const total = count ?? 0;
+  const done = Math.min(total, Number(marked ?? 0));
+  return { total, done, pct: total ? Math.round((done / total) * 100) : 0, sunday: new Date(`${today}T00:00:00Z`).getUTCDay() === 0 };
+});
+
+async function SummaryCard({ yearId, higherEd, t }: { yearId: number | null; higherEd: boolean; t: Awaited<ReturnType<typeof getT>>["t"] }) {
+  const [s, d, att, f] = await Promise.all([yearId ? getOfficeStats(yearId) : null, officeToday(), sectionsMarked(), fleet()]);
+  const open = Object.values(d?.enquiries ?? {}).reduce((a, b) => a + Number(b), 0);
+  return (
+    <Card title="Summary" meta={new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).format(new Date())}>
+      <div className="ct-metrics gap-y-4">
+        <Metric label={t("common.students")} value={num(s?.students ?? 0)} href="/dashboard/students" />
+        {!higherEd && <Metric label={t("roles.staff")} value={num(s?.staff ?? 0)} href="/dashboard/staff" />}
+        <Metric label="Attendance marked" value={`${att.pct}%`} zero={!att.pct} href="/dashboard/attendance"
+          note={att.sunday ? "Sunday" : `${num(att.done)} of ${plural(att.total, "section")}`} />
+        {!higherEd && <Metric label="Fees today" value={inr(d?.collected_today ?? 0)} zero={!d?.collected_today} kind="in" href="/dashboard/fees?view=dayend"
+          note={plural(d?.receipts_today ?? 0, "receipt")} />}
+        <Metric label="Open enquiries" value={num(open)} zero={!open} href="/dashboard/admissions"
+          note={d?.follow_ups_due ? `${plural(d.follow_ups_due, "call")} due` : undefined} />
+        {f?.buses ? <Metric label="Buses on the road" value={`${num(f.running)} / ${num(f.buses)}`} zero={!f.running} href="/dashboard/transport"
+          note={`${num(f.riders)} riders`} /> : null}
+      </div>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- today: three parts of one card
+async function TodayCard({ session, higherEd, workTitle }: { session: Session; higherEd: boolean; workTitle: string }) {
+  const [todo, att, d] = await Promise.all([getTodo(session), sectionsMarked(), officeToday()]);
+  return (
+    <Card title="Today" flush>
+      <Parts cols={higherEd ? 2 : 3}>
+        <Part title={workTitle}>
+          {todo.length === 0 ? <Clear title="All caught up" line="Nothing is waiting for you." /> : (
+            <ul>{todo.map((i) => <Row key={i.key} href={i.href} icon={TODO_ICON[i.key] ?? "pulse"} tone="blue" label={TODO_LABEL[i.key] ?? i.key} value={i.count} due />)}</ul>
+          )}
+        </Part>
+        {!higherEd && (
+          <Part title="Attendance marked" right={<Link href="/dashboard/attendance" className="ct-more">View ›</Link>}>
+            <div className="flex items-end gap-4">
+              <Gauge pct={att.pct} size={88} label={`${att.pct}% of sections marked`} />
+              <div>
+                <span className={`ct-fig text-[24px] ${att.pct ? "" : "is-zero"}`}>{att.pct}%</span>
+                <div className="ct-meta mt-1">{num(att.done)} of {plural(att.total, "section")}</div>
+              </div>
+            </div>
+            <div className="mt-3">
+              {att.sunday ? <Badge tone="slate">Sunday</Badge> : att.done === att.total && att.total ? <Badge tone="ok">All marked</Badge> : <Badge tone="warn">{num(att.total - att.done)} to mark</Badge>}
+            </div>
+          </Part>
+        )}
+        <FrontOfficePart d={d} />
+      </Parts>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- notices and events: two parts of one card
+async function NewsCard({ noticesTitle }: { noticesTitle: string }) {
+  return (
+    <Card title="Notices and events" flush>
+      <Parts cols={2}>
+        <NoticesPart title={noticesTitle} />
+        <EventsPart />
+      </Parts>
+    </Card>
   );
 }
 
@@ -109,34 +178,33 @@ async function FeesCard() {
   const todayAmt = d?.collected_today ?? 0;
 
   return (
-    <Card icon="fees" title="Fee collection" href="/dashboard/fees?view=dayend" more="View day end" className="lg:col-span-8">
+    <Card icon="fees" title="Fee collection" href="/dashboard/fees?view=dayend" more="View day end">
       <div className="ct-metrics">
         <Metric label={`${month} so far`} info="Fees received this month, less refunds, compared with the same days last month."
-          value={inr(mtd)} zero={!mtd} kind="in" size={28} delta={change} mark={<MoneyMark kind="in" size={24} />} />
+          value={inr(mtd)} zero={!mtd} kind="in" size={28} delta={change} />
         <Metric label="Today" value={inr(todayAmt)} zero={!todayAmt} href="/dashboard/fees?view=dayend"
           note={plural(d?.receipts_today ?? 0, "receipt")} />
         <Metric label="Last 30 days" value={inr(thirty)} zero={!thirty} href="/dashboard/fees?view=overview" />
       </div>
-      <div className="relative mt-auto pt-6">
-        {thirty === 0 && (
-          <div className="absolute inset-x-0 top-6 bottom-7 z-[1] flex items-center justify-center gap-3">
-            <MoneyMark kind="billed" size={28} />
-            <span className="text-left">
-              <span className="block text-[14px] font-semibold">No fees collected in the last 30 days</span>
-              <Link href="/dashboard/fees" className="text-[13px] font-medium text-[var(--ct-link)] hover:underline">Collect the first fee</Link>
-            </span>
-          </div>
-        )}
-        <div className={`ct-cols${thirty === 0 ? " is-empty" : ""}`} role="img" aria-label={`Fees collected each day, last 30 days: ${inr(thirty)} in all`}>
-          {days.map((k, i) => (
-            <span key={k} className={`ct-col${k === today ? " is-today" : ""}`}>
-              <i style={{ height: `${Math.max(2, (vals[i] / max) * 100)}%`, ["--i" as string]: i } as React.CSSProperties} />
-              <b>{shortDate(k)} · {inr(vals[i])}</b>
-            </span>
-          ))}
+      {thirty === 0 ? (
+        // nothing to chart: one line, not an empty chart
+        <div className="mt-4 flex items-center gap-2 border-t border-[var(--ct-line)] pt-4 text-[14px]">
+          <span className="text-[var(--ct-muted)]">No fees collected in the last 30 days.</span>
+          <Link href="/dashboard/fees" className="font-medium text-[var(--ct-link)] hover:underline">Collect the first fee</Link>
         </div>
-        <div className="ct-meta mt-2 flex justify-between"><span>{shortDate(days[0])}</span><span>Today</span></div>
-      </div>
+      ) : (
+        <div className="relative pt-6">
+          <div className="ct-cols" role="img" aria-label={`Fees collected each day, last 30 days: ${inr(thirty)} in all`}>
+            {days.map((k, i) => (
+              <span key={k} className={`ct-col${k === today ? " is-today" : ""}`}>
+                <i style={{ height: `${Math.max(2, (vals[i] / max) * 100)}%`, ["--i" as string]: i } as React.CSSProperties} />
+                <b>{shortDate(k)} · {inr(vals[i])}</b>
+              </span>
+            ))}
+          </div>
+          <div className="ct-meta mt-2 flex justify-between"><span>{shortDate(days[0])}</span><span>Today</span></div>
+        </div>
+      )}
     </Card>
   );
 }
@@ -149,31 +217,21 @@ const STAGES: { key: string; label: string; color: string }[] = [
   { key: "applied", label: "Applied", color: CAT[3] },
 ];
 
-async function FrontOfficeCard() {
-  const supabase = await createClient();
-  const { data } = await supabase.rpc("office_today" as never);
-  const d = data as unknown as OfficeDay | null;
-  if (!d) return <div className="ct-card lg:col-span-4" />;
-  const enq = d.enquiries ?? {};
+function FrontOfficePart({ d }: { d: OfficeDay | null }) {
+  const enq = d?.enquiries ?? {};
   const open = Object.values(enq).reduce((a, b) => a + Number(b), 0);
   return (
-    <Card icon="admissions" title="Front office today" href="/dashboard/front-desk" more="View front desk" className="lg:col-span-4">
-      <div className="flex items-start justify-between gap-3">
-        <Metric label="Open enquiries" value={num(open)} zero={!open} href="/dashboard/admissions" />
-        {d.follow_ups_due > 0 && <Badge tone="warn">{plural(d.follow_ups_due, "call")} due</Badge>}
-      </div>
-      <div className="mt-3">
-        {open > 0
-          ? <Split label="Open enquiries by stage" parts={STAGES.map((s) => ({ key: s.key, label: s.label, value: Number(enq[s.key] ?? 0), text: num(Number(enq[s.key] ?? 0)), color: s.color }))} />
-          : <><div className="ct-split" /><div className="ct-meta mt-2">No enquiries waiting</div></>}
-      </div>
-      <ul className="mt-4 border-t border-[var(--ct-line)] pt-1">
-        <Row href="/dashboard/front-desk" icon="visitor" tone="violet" label="Visitors" value={d.visitors_today}
-          note={d.visitors_inside ? `${num(d.visitors_inside)} inside` : undefined} />
-        <Row href="/dashboard/id-card" icon="idcard" tone="sky" label="ID cards to print" value={d.id_cards_to_print} due />
-        <Row href="/dashboard/students" icon="exams" tone="blue" label="Certificates this month" value={d.certificates_month} />
+    <Part title="Front office" right={<Link href="/dashboard/front-desk" className="ct-more">View ›</Link>}>
+      {open > 0
+        ? <Split label="Open enquiries by stage" parts={STAGES.map((s) => ({ key: s.key, label: s.label, value: Number(enq[s.key] ?? 0), text: num(Number(enq[s.key] ?? 0)), color: s.color }))} />
+        : <div className="ct-meta">No enquiries waiting</div>}
+      <ul className="mt-2">
+        <Row href="/dashboard/front-desk" icon="visitor" tone="violet" label="Visitors" value={d?.visitors_today ?? 0}
+          note={d?.visitors_inside ? `${num(d.visitors_inside)} inside` : undefined} />
+        <Row href="/dashboard/id-card" icon="idcard" tone="sky" label="ID cards to print" value={d?.id_cards_to_print ?? 0} due />
+        <Row href="/dashboard/students" icon="exams" tone="blue" label="Certificates this month" value={d?.certificates_month ?? 0} />
       </ul>
-    </Card>
+    </Part>
   );
 }
 
@@ -190,107 +248,6 @@ function Row({ href, label, value, note, due }: { href: string; icon: IconName; 
   );
 }
 
-// ---------------------------------------------------------------- today's work
-async function WorkCard({ session, title }: { session: Session; title: string }) {
-  const todo = await getTodo(session);
-  return (
-    <Card icon="pulse" title={title} className="lg:col-span-4">
-      {todo.length === 0 ? (
-        <Clear title="All caught up" line="Nothing is waiting for you right now." />
-      ) : (
-        <ul>
-          {todo.map((i) => (
-            <Row key={i.key} href={i.href} icon={TODO_ICON[i.key] ?? "pulse"} tone={i.key === "overdue" ? "teal" : "blue"} label={TODO_LABEL[i.key] ?? i.key} value={i.count} due />
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------- attendance marked (a score out of 100: gauge)
-async function AttendanceCard() {
-  const supabase = await createClient();
-  const today = todayIST();
-  const [{ count }, { data: marked }] = await Promise.all([
-    supabase.from("section").select("id", { count: "exact", head: true }),
-    supabase.rpc("sections_marked_on" as never, { p_date: today } as never),
-  ]);
-  const total = count ?? 0;
-  const done = Math.min(total, Number(marked ?? 0));
-  const pct = total ? Math.round((done / total) * 100) : 0;
-  const sunday = new Date(`${today}T00:00:00Z`).getUTCDay() === 0;
-  return (
-    <Card icon="attendance" title="Attendance marked" href="/dashboard/attendance" more="View attendance" className="lg:col-span-4">
-      <div className="flex items-end gap-4">
-        <Gauge pct={pct} size={88} label={`${pct}% of sections marked`} />
-        <Metric label="Sections marked" value={`${pct}%`} zero={!pct} href="/dashboard/attendance"
-          note={`${num(done)} of ${plural(total, "section")}`} />
-      </div>
-      <div className="mt-4 flex items-center gap-2">
-        {sunday ? <Badge tone="slate">Sunday</Badge> : done === total && total ? <Badge tone="ok">All marked</Badge> : <Badge tone="warn">{num(total - done)} to mark</Badge>}
-      </div>
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------- buses
-async function BusesOn({ yes }: { yes: React.ReactNode }) {
-  const f = await fleet();
-  return f?.buses ? <>{yes}</> : null;
-}
-
-async function BusesCard({ fallback }: { fallback: React.ReactNode }) {
-  const f = await fleet();
-  if (!f?.buses) return <>{fallback}</>;
-  const idle = Math.max(0, f.buses - f.running);
-  return (
-    <Card icon="transport" title="Buses" href="/dashboard/transport" more="View live map" className="lg:col-span-4">
-      <div className="ct-metrics">
-        <Metric label="On the road" value={`${num(f.running)} / ${num(f.buses)}`} zero={!f.running} href="/dashboard/transport" />
-        <Metric label="Riders" value={num(f.riders)} href="/dashboard/transport" />
-      </div>
-      <div className="ct-units mt-4" role="img" aria-label={`${f.running} running, ${f.stale} without signal, ${idle} parked`}>
-        {Array.from({ length: Math.min(f.buses, 40) }, (_, i) => (
-          <i key={i} className={i < f.running - f.stale ? "on" : i < f.running ? "warn" : ""} />
-        ))}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[var(--ct-text-2)]">
-        <span className="inline-flex items-center gap-1.5"><i className="ct-dot" style={{ background: "var(--ct-c1)" }} />Running</span>
-        <span className="inline-flex items-center gap-1.5"><i className="ct-dot" style={{ background: "#e9ecf5" }} />Parked {num(idle)}</span>
-        {f.stale > 0 && <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ct-warn)]"><i className="ct-dot" style={{ background: "var(--ct-warn)" }} />No signal {num(f.stale)}</span>}
-      </div>
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------- this year
-async function YearCard({ yearId, higherEd, t }: { yearId: number | null; higherEd: boolean; t: Awaited<ReturnType<typeof getT>>["t"] }) {
-  const s = yearId ? await getOfficeStats(yearId) : null;
-  const rows: { k: string; v: number | null; href: string; icon: IconName; tone: Tone }[] = [
-    { k: t("common.students"), v: s?.students ?? 0, href: "/dashboard/students", icon: "students", tone: "sky" },
-    ...(!higherEd ? [{ k: t("roles.staff"), v: s?.staff ?? 0, href: "/dashboard/staff", icon: "staff" as IconName, tone: "slate" as Tone }] : []),
-    { k: t("nav.allotments"), v: s?.allotments ?? 0, href: "/dashboard/allotments", icon: "classes", tone: "blue" },
-    higherEd
-      ? { k: t("marks.released"), v: s?.released ?? 0, href: "/dashboard/marks", icon: "exams", tone: "violet" }
-      : { k: t("nav.reportCards"), v: null, href: "/dashboard/report-cards", icon: "exams", tone: "violet" },
-  ];
-  return (
-    <Card icon="institution" title="This year" className="lg:col-span-4">
-      <ul>
-        {rows.map((r) => r.v === null ? (
-          <li key={r.k}>
-            <Link href={r.href} className="ct-row-link -mx-2 flex min-h-10 items-center gap-3 border-b border-[var(--ct-line)] px-2 py-1.5 last:border-b-0">
-              <span className="text-[14px]">{r.k}</span>
-              <span className="ml-auto text-[13px] font-semibold text-[var(--ct-link)]">Print</span>
-            </Link>
-          </li>
-        ) : <Row key={r.k} href={r.href} icon={r.icon} tone={r.tone} label={r.k} value={r.v} />)}
-      </ul>
-    </Card>
-  );
-}
-
 // ---------------------------------------------------------------- notices and events
 function DateTile({ iso, tone = "slate" }: { iso: string; tone?: Tone }) {
   const dt = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
@@ -302,10 +259,10 @@ function DateTile({ iso, tone = "slate" }: { iso: string; tone?: Tone }) {
   );
 }
 
-async function NoticesCard({ title }: { title: string }) {
+async function NoticesPart({ title }: { title: string }) {
   const notices = await getAnnouncements(4);
   return (
-    <Card icon="announcements" title={title} href="/dashboard/announcements" more="View all notices" className="lg:col-span-4">
+    <Part title={title} right={<Link href="/dashboard/announcements" className="ct-more">View all ›</Link>}>
       {notices.length === 0 ? (
         <Empty icon="announcements" title="No notices yet" action={<Link href="/dashboard/announcements#new-notice" className="ct-btn ct-btn-primary">Post a notice</Link>} />
       ) : (
@@ -320,17 +277,17 @@ async function NoticesCard({ title }: { title: string }) {
           ))}
         </ul>
       )}
-    </Card>
+    </Part>
   );
 }
 
-async function EventsCard() {
+async function EventsPart() {
   const supabase = await createClient();
   const today = todayIST();
   const { data: future } = await supabase.from("event").select("id, title, event_type, start_date").gte("start_date", today).order("start_date", { ascending: true }).limit(4);
   const rows = future ?? [];
   return (
-    <Card icon="calendar" title="Coming up" href="/dashboard/calendar" more="View calendar" className="lg:col-span-4">
+    <Part title="Coming up" right={<Link href="/dashboard/calendar" className="ct-more">Calendar ›</Link>}>
       {rows.length === 0 ? (
         <Empty icon="calendar" title="Nothing coming up" line="Holidays, exams and events show here."
           action={<Link href="/dashboard/calendar" className="ct-btn">Add an event</Link>} />
@@ -349,6 +306,6 @@ async function EventsCard() {
           ))}
         </ul>
       )}
-    </Card>
+    </Part>
   );
 }
