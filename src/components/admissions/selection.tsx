@@ -1,9 +1,12 @@
 "use client";
-import { useId, useState, useTransition } from "react";
+// Selection (desktop): pick a class, see its seats filling up and the merit list, then work
+// through applicants (score, application fee, test or interview, documents) in one register.
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/field";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { Icon } from "@/components/console/icons";
+import { PickField, TextField } from "@/components/admissions/fields";
+import { AdmCard, SaveLine, type Msg } from "@/components/admissions/ct-parts";
 import { setSeats, saveApplicant, addSlot, signAdmissionDoc, recordAdmissionDoc, admissionDocLink } from "@/app/dashboard/admissions/selection/actions";
 
 export type SeatRow = { class_id: number; class_name: string; seats: number | null; taken: number; available: number | null };
@@ -13,11 +16,11 @@ export type Applicant = { id: number; child_name: string; guardian_name: string;
   app_fee_amount: number | null; app_fee_paid_on: string | null; app_fee_ref: string | null; created_at: string;
   docs: { id: number; kind: string }[]; bookings: { slot_id: number; kind: string }[] };
 
-function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
-  if (!m) return null;
-  return <span role={m.ok ? "status" : "alert"} className={`text-[12px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</span>;
-}
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const num = (n: number) => Number(n).toLocaleString("en-IN");
+const DOC_KINDS = ["Birth certificate", "Aadhaar", "Previous report card", "Transfer certificate", "Photo", "Caste certificate", "Other"];
+const cell = "ct-input !h-8 !text-[13px]";
+const cellSel = "ct-select !h-8 !text-[13px]";
 
 function ApplicantRow({ a, slots, canEdit }: { a: Applicant; slots: SlotRow[]; canEdit: boolean }) {
   const [score, setScore] = useState(a.score == null ? "" : String(Number(a.score)));
@@ -30,30 +33,40 @@ function ApplicantRow({ a, slots, canEdit }: { a: Applicant; slots: SlotRow[]; c
   const slotOptions = (kind: "test" | "interview", current: number | "") => slots.filter((s) => s.kind === kind).map((s) => (
     <option key={s.id} value={s.id} disabled={s.used >= s.capacity && s.id !== current}>{when(s.starts_at)}{s.venue ? `, ${s.venue}` : ""} ({s.used}/{s.capacity})</option>));
   const [docKind, setDocKind] = useState("Birth certificate");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
-  const c = "h-8 text-[12px]";
   return (
-    <tr className="border-t border-hair align-top">
-      <td className="px-3 py-2"><p className="font-medium text-ink-900">{a.child_name}</p><p className="text-[11px] text-ink-500">{a.guardian_name}, {a.phone}</p></td>
-      <td className="px-2 py-2"><Input className={`${c} w-20`} aria-label={`${a.child_name}: score`} inputMode="decimal" disabled={!canEdit} value={score} onChange={(e) => setScore(e.target.value)} />
-        <Input className={`${c} mt-1 w-40`} aria-label={`${a.child_name}: score note`} placeholder="Note" disabled={!canEdit} value={note} onChange={(e) => setNote(e.target.value)} /></td>
-      <td className="px-2 py-2"><Input className={`${c} w-24`} aria-label={`${a.child_name}: application fee`} inputMode="decimal" placeholder="Rs" disabled={!canEdit} value={fee} onChange={(e) => setFee(e.target.value)} />
-        <Input type="date" className={`${c} mt-1 w-36`} aria-label={`${a.child_name}: fee paid on`} disabled={!canEdit} value={feeOn} onChange={(e) => setFeeOn(e.target.value)} />
-        <Input className={`${c} mt-1 w-36`} aria-label={`${a.child_name}: fee receipt`} placeholder="Receipt / UPI ref" disabled={!canEdit} value={feeRef} onChange={(e) => setFeeRef(e.target.value)} /></td>
-      <td className="px-2 py-2">
-        <Select className={`${c} w-52`} aria-label={`${a.child_name}: test slot`} disabled={!canEdit} value={testSlot} onChange={(e) => setTestSlot(e.target.value ? Number(e.target.value) : "")}>
-          <option value="">No test</option>{slotOptions("test", testSlot)}</Select>
-        <Select className={`${c} mt-1 w-52`} aria-label={`${a.child_name}: interview slot`} disabled={!canEdit} value={interviewSlot} onChange={(e) => setInterviewSlot(e.target.value ? Number(e.target.value) : "")}>
-          <option value="">No interview</option>{slotOptions("interview", interviewSlot)}</Select></td>
-      <td className="px-2 py-2 text-[12px]">
-        {a.docs.map((d) => <button key={d.id} className="block text-[#0F6CBD] hover:underline" onClick={() => start(async () => { const r = await admissionDocLink(d.id); if (r.ok) window.open(r.url, "_blank"); })}>{d.kind}</button>)}
+    <tr className="align-top">
+      <td className="!pt-2.5">
+        <span className="block font-medium">{a.child_name}</span>
+        <span className="ct-meta block">{a.guardian_name} · <span className="tabular-nums">{a.phone}</span></span>
+      </td>
+      <td>
+        <input className={`${cell} w-20 tabular-nums`} aria-label={`${a.child_name}: score`} inputMode="decimal" disabled={!canEdit} value={score} onChange={(e) => setScore(e.target.value)} />
+        <input className={`${cell} mt-1 block w-40`} aria-label={`${a.child_name}: score note`} placeholder="Note" disabled={!canEdit} value={note} onChange={(e) => setNote(e.target.value)} />
+      </td>
+      <td>
+        <input className={`${cell} w-24 tabular-nums`} aria-label={`${a.child_name}: application fee`} inputMode="decimal" placeholder="₹" disabled={!canEdit} value={fee} onChange={(e) => setFee(e.target.value)} />
+        <input type="date" className={`${cell} mt-1 block w-36`} aria-label={`${a.child_name}: fee paid on`} disabled={!canEdit} value={feeOn} onChange={(e) => setFeeOn(e.target.value)} />
+        <input className={`${cell} mt-1 block w-36`} aria-label={`${a.child_name}: fee receipt`} placeholder="Receipt / UPI ref" disabled={!canEdit} value={feeRef} onChange={(e) => setFeeRef(e.target.value)} />
+      </td>
+      <td>
+        <select className={`${cellSel} block w-52`} aria-label={`${a.child_name}: test slot`} disabled={!canEdit} value={testSlot} onChange={(e) => setTestSlot(e.target.value ? Number(e.target.value) : "")}>
+          <option value="">No test</option>{slotOptions("test", testSlot)}</select>
+        <select className={`${cellSel} mt-1 block w-52`} aria-label={`${a.child_name}: interview slot`} disabled={!canEdit} value={interviewSlot} onChange={(e) => setInterviewSlot(e.target.value ? Number(e.target.value) : "")}>
+          <option value="">No interview</option>{slotOptions("interview", interviewSlot)}</select>
+      </td>
+      <td className="text-[13px]">
+        {a.docs.length === 0 && !canEdit && <span className="text-[var(--ct-faint)]">—</span>}
+        {a.docs.map((d) => (
+          <button key={d.id} type="button" className="ct-link block text-left" onClick={() => start(async () => { const r = await admissionDocLink(d.id); if (r.ok) window.open(r.url, "_blank"); })}>{d.kind}</button>
+        ))}
         {canEdit && (
           <div className="mt-1 flex items-center gap-1">
-            <Select className="h-7 w-36 text-[11px]" aria-label={`${a.child_name}: document type`} value={docKind} onChange={(e) => setDocKind(e.target.value)}>
-              {["Birth certificate", "Aadhaar", "Previous report card", "Transfer certificate", "Photo", "Caste certificate", "Other"].map((k) => <option key={k}>{k}</option>)}</Select>
-            <label className="cursor-pointer rounded-sm border border-hair bg-panel px-2 py-1 text-[11px]">Upload
+            <select className={`${cellSel} !h-7 w-40 !text-[12px]`} aria-label={`${a.child_name}: document type`} value={docKind} onChange={(e) => setDocKind(e.target.value)}>
+              {DOC_KINDS.map((k) => <option key={k}>{k}</option>)}</select>
+            <label className="ct-btn h-7 cursor-pointer px-2 text-[12px]">Upload
               <input type="file" className="sr-only" aria-label={`${a.child_name}: upload document`} accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => {
                 const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
                 start(async () => {
@@ -69,79 +82,128 @@ function ApplicantRow({ a, slots, canEdit }: { a: Applicant; slots: SlotRow[]; c
           </div>
         )}
       </td>
-      <td className="px-2 py-2">
-        {canEdit && <Button size="sm" disabled={pending} onClick={() => start(async () => {
+      <td className="whitespace-nowrap text-right">
+        {canEdit && <button type="button" className="ct-btn h-8 px-3" disabled={pending} onClick={() => start(async () => {
           const r = await saveApplicant(a.id, { score, scoreNote: note, fee, feeOn, feeRef, testSlot: testSlot === "" ? null : testSlot, interviewSlot: interviewSlot === "" ? null : interviewSlot });
           setMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error }); if (r.ok) router.refresh();
-        })}>Save</Button>}
-        <div className="mt-1"><Msg m={msg} /></div>
+        })}>Save</button>}
+        <div className="mt-1"><SaveLine m={msg} className="!text-[12px]" /></div>
       </td>
     </tr>
   );
 }
 
 export function SelectionDesk({ canEdit, classId, seats, applicants, slots, merit }: { canEdit: boolean; classId: number; seats: SeatRow[]; applicants: Applicant[]; slots: SlotRow[]; merit: MeritRow[] }) {
-  const uid = useId();
   const router = useRouter();
   const cur = seats.find((s) => s.class_id === classId);
   const [seatVal, setSeatVal] = useState(cur?.seats == null ? "" : String(cur.seats));
   const [slot, setSlot] = useState({ kind: "test" as "test" | "interview", startsAt: "", venue: "", capacity: "30", forClass: true });
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [slotMsg, setSlotMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
+  const taken = cur?.taken ?? 0;
+  const limit = cur?.seats ?? null;
+  const pct = limit ? Math.min(100, Math.round((taken / limit) * 100)) : 0;
+
+  if (seats.length === 0) {
+    return (
+      <section className="ct-card px-5 py-12 text-center">
+        <div className="text-[15px] font-semibold">No classes yet</div>
+        <a href="/dashboard/settings/classes" className="ct-meta ct-link mt-1 inline-block">Add classes</a>
+      </section>
+    );
+  }
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Class">
+    <div className="flex flex-col gap-4">
+      {/* Class picker: tabs, with seats left beside each class that has a limit */}
+      <div className="ct-tabs overflow-x-auto" role="tablist" aria-label="Class">
         {seats.map((s) => (
-          <button key={s.class_id} role="tab" aria-selected={s.class_id === classId} onClick={() => router.push(`?class=${s.class_id}`)}
-            className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.class_id === classId ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>
-            {s.class_name}{s.seats != null && <span className="ml-1 text-[11px] opacity-80">{s.available} left</span>}</button>
+          <button key={s.class_id} type="button" role="tab" aria-selected={s.class_id === classId} onClick={() => router.push(`?class=${s.class_id}`)}
+            className="ct-tab flex shrink-0 items-baseline gap-1.5">
+            {s.class_name}
+            {s.seats != null && <span className={`text-[12px] font-normal ${s.available ? "text-[var(--ct-muted)]" : "text-[var(--ct-warn)]"}`}>{s.available ? `${s.available} left` : "Full"}</span>}
+          </button>
         ))}
       </div>
-      <Card>
-        <CardHeader title={`Seats in ${cur?.class_name ?? ""}`} action={<Msg m={msg} />} />
-        <CardBody className="flex flex-wrap items-end gap-3">
-          <Field label="Seats this year (empty = no limit)" htmlFor={`${uid}-s`}><Input id={`${uid}-s`} className="w-28" inputMode="numeric" disabled={!canEdit} value={seatVal} onChange={(e) => setSeatVal(e.target.value)} /></Field>
-          {canEdit && <Button disabled={pending} onClick={() => start(async () => { const r = await setSeats(classId, seatVal); setMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error }); router.refresh(); })}>Save seats</Button>}
-          <span className="text-[13px] text-ink-700">{cur?.taken ?? 0} admitted{cur?.seats != null ? `, ${cur.available} left` : ""}. Admit refuses a child once the class is full.</span>
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Merit list" action={<span className="text-[12px] text-ink-500">Higher score first; ties: a brother or sister here, then the earlier enquiry</span>} />
-        <CardBody className="p-0">
-          {merit.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Enter scores to see the merit list.</p> : (
-            <table className="w-full text-[13px]">
-              <thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Rank</th><th className="px-4 py-2 font-medium">Child</th><th className="px-4 py-2 text-right font-medium">Score</th><th className="px-4 py-2 font-medium">Sibling</th><th className="px-4 py-2 font-medium">Seat</th></tr></thead>
+
+      <div className="grid gap-4 lg:grid-cols-12">
+        <AdmCard icon="classes" title={`Seats in ${cur?.class_name ?? ""}`} className="flex flex-col lg:col-span-4">
+          <div className="mt-4 flex items-baseline gap-2">
+            <span className={`ct-fig text-[34px]${taken ? "" : " is-zero"}`}>{num(taken)}</span>
+            <span className="ct-meta">{limit != null ? `of ${num(limit)} admitted` : "admitted · no limit"}</span>
+          </div>
+          {limit != null && (
+            <>
+              <div className={`ct-track mt-4${taken >= limit ? " is-done" : ""}`}><i style={{ width: `${pct}%` }} /></div>
+              <div className="ct-meta mt-2">{cur?.available ? `${num(cur.available)} left` : "Class is full · Admit stops here"}</div>
+            </>
+          )}
+          <div className="mt-auto flex items-end gap-2 pt-5">
+            <div className="w-36"><TextField label="Seats this year" placeholder="No limit" inputMode="numeric" disabled={!canEdit} value={seatVal} onChange={setSeatVal} optional /></div>
+            {canEdit && <button type="button" className="ct-btn" disabled={pending} onClick={() => start(async () => { const r = await setSeats(classId, seatVal); setMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error }); router.refresh(); })}>Save</button>}
+          </div>
+          <SaveLine m={msg} className="mt-2" />
+        </AdmCard>
+
+        <AdmCard icon="exams" title="Merit list" className="lg:col-span-8"
+          right={merit.length > 0 && <span className="ct-meta">Higher score first · ties: sibling here, then earlier enquiry</span>}>
+          {merit.length === 0 ? (
+            <div className="py-8 text-center">
+              <div className="text-[15px] font-semibold">No scores yet</div>
+              <div className="ct-meta mt-1">Enter scores under Applicants to build the list.</div>
+            </div>
+          ) : (
+            <table className="ct-table mt-2">
+              <thead><tr><th className="w-14">Rank</th><th>Child</th><th className="text-right">Score</th><th>Sibling</th><th>Seat</th></tr></thead>
               <tbody>{merit.map((m) => (
-                <tr key={m.enquiry_id} className="border-t border-hair"><td className="px-4 py-1.5 tabular">{m.rank}</td><td className="px-4 py-1.5">{m.child_name}</td><td className="px-4 py-1.5 text-right tabular">{Number(m.score)}</td>
-                  <td className="px-4 py-1.5">{m.sibling ? "Yes" : ""}</td><td className="px-4 py-1.5">{m.within_seats ? <span className="text-up">Within seats</span> : <span className="text-ink-500">Waiting list</span>}</td></tr>))}
+                <tr key={m.enquiry_id}>
+                  <td className="ct-code">{m.rank}</td>
+                  <td className="font-medium">{m.child_name}</td>
+                  <td className="text-right tabular-nums">{Number(m.score)}</td>
+                  <td className="text-[var(--ct-text-2)]">{m.sibling ? "Yes" : ""}</td>
+                  <td>{m.within_seats ? <span className="ct-status ct-ok">Within seats</span> : <span className="ct-status text-[var(--ct-muted)]">Waiting list</span>}</td>
+                </tr>))}
               </tbody>
             </table>
           )}
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title={`Applicants (${applicants.length})`} />
-        <CardBody className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1000px] text-[13px]">
-              <thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-3 py-2 font-medium">Child</th><th className="px-2 py-2 font-medium">Score</th><th className="px-2 py-2 font-medium">Application fee</th><th className="px-2 py-2 font-medium">Test / interview</th><th className="px-2 py-2 font-medium">Documents</th><th /></tr></thead>
+        </AdmCard>
+      </div>
+
+      <AdmCard icon="students" title="Applicants" right={<span className="ct-meta">{num(applicants.length)}</span>}>
+        {applicants.length === 0 ? (
+          <div className="py-8 text-center">
+            <div className="text-[15px] font-semibold">No applicants for {cur?.class_name}</div>
+            <a href="/dashboard/admissions" className="ct-meta ct-link mt-1 inline-block">Go to enquiries</a>
+          </div>
+        ) : (
+          <div className="mt-2 overflow-x-auto">
+            <table className="ct-table min-w-[1000px]">
+              <thead><tr><th>Child</th><th>Score</th><th>Application fee</th><th>Test / interview</th><th>Documents</th><th><span className="sr-only">Save</span></th></tr></thead>
               <tbody>{applicants.map((a) => <ApplicantRow key={a.id} a={a} slots={slots} canEdit={canEdit} />)}</tbody>
             </table>
           </div>
-        </CardBody>
-      </Card>
+        )}
+      </AdmCard>
+
       {canEdit && (
-        <Card>
-          <CardHeader title="Add a test or interview slot" />
-          <CardBody className="flex flex-wrap items-end gap-3">
-            <Field label="Kind" htmlFor={`${uid}-k`}><Select id={`${uid}-k`} value={slot.kind} onChange={(e) => setSlot({ ...slot, kind: e.target.value as "test" | "interview" })}><option value="test">Entrance test</option><option value="interview">Interview</option></Select></Field>
-            <Field label="Date and time" htmlFor={`${uid}-t`}><Input id={`${uid}-t`} type="datetime-local" value={slot.startsAt} onChange={(e) => setSlot({ ...slot, startsAt: e.target.value })} /></Field>
-            <Field label="Venue" htmlFor={`${uid}-v`}><Input id={`${uid}-v`} value={slot.venue} onChange={(e) => setSlot({ ...slot, venue: e.target.value })} /></Field>
-            <Field label="Places" htmlFor={`${uid}-c`}><Input id={`${uid}-c`} className="w-20" inputMode="numeric" value={slot.capacity} onChange={(e) => setSlot({ ...slot, capacity: e.target.value })} /></Field>
-            <label className="flex items-center gap-1.5 pb-2 text-[13px]"><input type="checkbox" checked={slot.forClass} onChange={(e) => setSlot({ ...slot, forClass: e.target.checked })} className="h-4 w-4 accent-[#0F6CBD]" />Only for {cur?.class_name}</label>
-            <Button disabled={pending} onClick={() => start(async () => { const r = await addSlot({ kind: slot.kind, classId: slot.forClass ? classId : null, startsAt: slot.startsAt, venue: slot.venue, capacity: slot.capacity }); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>Add slot</Button>
-          </CardBody>
-        </Card>
+        <AdmCard icon="calendar" title="Add a test or interview slot">
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            <div className="w-44"><PickField label="Kind" value={slot.kind} onChange={(v) => setSlot({ ...slot, kind: v as "test" | "interview" })}
+              options={[{ value: "test", label: "Entrance test" }, { value: "interview", label: "Interview" }]} /></div>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-medium">Date and time</span>
+              <input type="datetime-local" className="ct-input" value={slot.startsAt} onChange={(e) => setSlot({ ...slot, startsAt: e.target.value })} />
+            </label>
+            <div className="w-52"><TextField label="Venue" value={slot.venue} onChange={(v) => setSlot({ ...slot, venue: v })} optional /></div>
+            <div className="w-24"><TextField label="Places" inputMode="numeric" value={slot.capacity} onChange={(v) => setSlot({ ...slot, capacity: v })} /></div>
+            <div className="pb-2"><CheckboxInput label={`Only for ${cur?.class_name ?? ""}`} value={slot.forClass} onChange={(c) => setSlot({ ...slot, forClass: c })} /></div>
+            <button type="button" className="ct-btn ct-btn-primary" disabled={pending} onClick={() => start(async () => { const r = await addSlot({ kind: slot.kind, classId: slot.forClass ? classId : null, startsAt: slot.startsAt, venue: slot.venue, capacity: slot.capacity }); setSlotMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>
+              <Icon name="new" size={16} />Add slot
+            </button>
+          </div>
+          <SaveLine m={slotMsg} className="mt-2" />
+        </AdmCard>
       )}
     </div>
   );

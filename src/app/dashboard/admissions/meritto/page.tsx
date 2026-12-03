@@ -1,7 +1,7 @@
 import Link from "@/components/ui/hover-link";
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui/page-header";
+import { AdmHead } from "@/components/admissions/ct-parts";
 import { MerittoQueue, type IntakeRow } from "@/components/admissions/meritto-queue";
 
 // Admissions, Meritto: confirmed students pushed from Meritto, waiting for the office.
@@ -18,9 +18,9 @@ export default async function MerittoQueuePage() {
   const dupIds = [...new Set(list.map((r) => r.duplicate_enquiry).filter((x): x is number => !!x))];
   const { data: dups } = dupIds.length ? await supabase.from("admission_enquiry").select("id, child_name, phone, status").in("id", dupIds) : { data: [] };
   return (
-    <div className="space-y-5">
-      <PageHeader title="From Meritto" description="Confirmed in Meritto. Accept to add to Admissions."
-        actions={<Link href="/dashboard/settings/meritto" className="text-[13px] font-medium text-gold-700">Meritto settings</Link>} />
+    <div className="mx-auto max-w-[1240px]">
+      <AdmHead title="From Meritto" sub="Confirmed in Meritto. Accept to add to Admissions." back={{ href: "/dashboard/admissions", label: "Enquiries" }}
+        actions={<Link href="/dashboard/settings/meritto" className="ct-btn">Meritto settings</Link>} />
       <MerittoQueue rows={list} classes={(classes.data ?? []) as { id: number; name: string }[]} dups={(dups ?? []) as { id: number; child_name: string; phone: string; status: string }[]} />
     </div>
   );

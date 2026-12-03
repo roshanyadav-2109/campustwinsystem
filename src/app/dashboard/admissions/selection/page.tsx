@@ -1,10 +1,8 @@
 import { higherWords } from "@/i18n/translate";
-import Link from "@/components/ui/hover-link";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { getAdmissionYear, getAdmissionYearChoices } from "@/lib/data/admissions";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
+import { AdmHead, Plain } from "@/components/admissions/ct-parts";
 import { createClient } from "@/lib/supabase/server";
 import { SelectionDesk, type Applicant, type SeatRow, type SlotRow, type MeritRow } from "@/components/admissions/selection";
 import { AdmissionRules } from "@/components/admissions/admission-rules";
@@ -17,9 +15,9 @@ export default async function SelectionPage({ searchParams }: { searchParams: SP
   const denied = await guardTab("/dashboard/admissions");
   if (denied) return denied;
   const session = await getSession();
-  if (!session?.seesAll) return <EmptyState art="no-access" title={higherWords("Admissions are handled by the school office", session?.school.edition)} />;
+  if (!session?.seesAll) return <Plain title={higherWords("Admissions are handled by the school office", session?.school.edition)} next={{ href: "/dashboard", label: "Back to Home" }} />;
   const year = await getAdmissionYear();
-  if (!year) return <EmptyState art="nothing-yet" title="No academic year is open yet" hint="The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year." />;
+  if (!year) return <Plain title="No academic year is open yet" hint="The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year." next={{ href: "/dashboard/promotion", label: "Open Promotion" }} />;
   const sp = await searchParams;
   const supabase = await createClient();
   const { data: seatData } = await supabase.rpc("admission_seats" as never, { p_year: year.id } as never);
@@ -50,11 +48,10 @@ export default async function SelectionPage({ searchParams }: { searchParams: SP
   const slotRows = ((slots.data ?? []) as unknown as SlotRow[]).filter((s) => s.class_id == null || s.class_id === classId)
     .map((s) => ({ ...s, used: usedBy.get(s.id) ?? 0 }));
   return (
-    <div className="space-y-4">
-      <PageHeader title="Admissions: selection" description={year.name} />
-      <Link href="/dashboard/admissions" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Back to enquiries</Link>
-      <AdmissionRules years={await getAdmissionYearChoices()} yearId={year.id} fee={ru?.application_fee ?? null} offerDays={ru?.offer_days ?? 7} auto={ru?.auto_waitlist ?? true} canEdit={session.staffRole === "office"} />
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
+      <AdmHead title="Selection" sub={`Seats, tests and merit list · ${year.name}`} back={{ href: "/dashboard/admissions", label: "Enquiries" }} />
       <SelectionDesk key={classId} canEdit={session.staffRole === "office"} classId={classId} seats={seats} applicants={applicants} slots={slotRows} merit={(merit.data ?? []) as unknown as MeritRow[]} />
+      <AdmissionRules years={await getAdmissionYearChoices()} yearId={year.id} fee={ru?.application_fee ?? null} offerDays={ru?.offer_days ?? 7} auto={ru?.auto_waitlist ?? true} canEdit={session.staffRole === "office"} />
     </div>
   );
 }
