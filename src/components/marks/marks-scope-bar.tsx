@@ -1,14 +1,16 @@
 "use client";
 import { useSearchParams, usePathname } from "next/navigation";
-import { Select } from "@/components/ui/field";
 import { useI18n } from "@/i18n/provider";
 import { fmtDate } from "@/i18n/format";
 import type { YearOpt, SectionMeta } from "@/lib/data/scope";
 import type { AssessmentOpt } from "@/lib/data/marks";
 import { useNavigate } from "@/components/nav-progress";
+import { FilterBar, Filter } from "@/ui/parts";
 
+// Year, section, subject and exam as one filter bar of blue words. Changing one moves through the
+// shared navigate(), so the unsaved-marks guard can hold it. `right` holds the view switch.
 export function MarksScopeBar({
-  years, sectionMeta, assessments, yearId, sectionId, subjectId, assessmentId,
+  years, sectionMeta, assessments, yearId, sectionId, subjectId, assessmentId, right,
 }: {
   years: YearOpt[];
   sectionMeta: SectionMeta[];
@@ -17,6 +19,7 @@ export function MarksScopeBar({
   sectionId: number;
   subjectId: number | null;
   assessmentId: number | null;
+  right?: React.ReactNode;
 }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
@@ -34,34 +37,19 @@ export function MarksScopeBar({
     navigate(`${pathname}?${next.toString()}`);
   }
 
+  // a disabled "—" first when nothing is picked, as before
+  const none = { value: "", label: "—" };
   return (
-    <div className="mb-5 grid gap-3 rounded-md border border-hair bg-surface p-3 shadow-[var(--shadow-card)] sm:grid-cols-2 lg:grid-cols-4">
-      <div>
-        <label className="t-label mb-1 block">{t("common.year")}</label>
-        <Select value={yearId} onChange={(e) => update({ year: e.target.value }, true, true)}>
-          {years.map((y) => (<option key={y.id} value={y.id}>{y.name}{y.is_current ? " ★" : ""}</option>))}
-        </Select>
-      </div>
-      <div>
-        <label className="t-label mb-1 block">{t("common.section")}</label>
-        <Select value={sectionId} onChange={(e) => update({ section: e.target.value }, true, true)}>
-          {sectionMeta.map((s) => (<option key={s.id} value={s.id}>{s.label}{s.isClassTeacher ? " · " + t("dashboard.myClass") : ""}</option>))}
-        </Select>
-      </div>
-      <div>
-        <label className="t-label mb-1 block">{t("common.subject")}</label>
-        <Select value={subjectId ?? ""} onChange={(e) => update({ subject: e.target.value }, true)}>
-          <option value="" disabled>—</option>
-          {subjectOptions.map((s) => (<option key={s.id} value={s.id}>{s.name}</option>))}
-        </Select>
-      </div>
-      <div>
-        <label className="t-label mb-1 block">{t("marks.assessment")}</label>
-        <Select value={assessmentId ?? ""} onChange={(e) => update({ assessment: e.target.value })} disabled={!assessments.length}>
-          <option value="" disabled>—</option>
-          {assessments.map((a) => (<option key={a.id} value={a.id}>{a.name} · {fmtDate(locale, a.assessed_on, { day: "numeric", month: "short" })}</option>))}
-        </Select>
-      </div>
-    </div>
+    <FilterBar label="Marks filters" right={right}>
+      <Filter label={t("common.year")} value={String(yearId)} onChange={(v) => update({ year: v }, true, true)}
+        options={years.map((y) => ({ value: String(y.id), label: `${y.name}${y.is_current ? " ★" : ""}` }))} />
+      <Filter label={t("common.section")} value={String(sectionId)} onChange={(v) => update({ section: v }, true, true)}
+        options={sectionMeta.map((s) => ({ value: String(s.id), label: `${s.label}${s.isClassTeacher ? " · " + t("dashboard.myClass") : ""}` }))} />
+      <Filter label={t("common.subject")} value={subjectId ? String(subjectId) : ""} onChange={(v) => update({ subject: v }, true)}
+        options={[...(subjectId ? [] : [none]), ...subjectOptions.map((s) => ({ value: String(s.id), label: s.name }))]} />
+      <Filter label={t("marks.assessment")} value={assessmentId ? String(assessmentId) : ""} onChange={(v) => update({ assessment: v })}
+        disabled={!assessments.length}
+        options={[...(assessmentId ? [] : [none]), ...assessments.map((a) => ({ value: String(a.id), label: `${a.name} · ${fmtDate(locale, a.assessed_on, { day: "numeric", month: "short" })}` }))]} />
+    </FilterBar>
   );
 }

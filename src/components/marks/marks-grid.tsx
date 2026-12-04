@@ -1,9 +1,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { CheckIcon } from "@/components/icons";
+import { Btn, BtnRow, Card, Chip, Info, Metric, Note, PageHead, Track } from "@/ui/parts";
 import { cn } from "@/lib/utils";
 import { saveMarks } from "@/app/dashboard/marks/actions";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
@@ -17,7 +15,13 @@ const shown = (e: Entry | undefined) => (!e ? "" : e.absent ? "AB" : e.exempt ? 
 
 // Every exam of one subject as a column, the class down the side: type across and down like a spreadsheet.
 // Saves only the boxes that changed, through the same save as the one-exam view.
-export function MarksGrid({ cols, roster, initial }: { cols: Col[]; roster: Row[]; initial: Record<number, Record<number, Entry>> }) {
+export function MarksGrid({ cols, roster, initial, tools, side }: {
+  cols: Col[]; roster: Row[]; initial: Record<number, Record<number, Entry>>;
+  /** buttons for the title row (New exam) */
+  tools?: React.ReactNode;
+  /** the narrow card beside the sheet (Excel sheet) */
+  side?: React.ReactNode;
+}) {
   const router = useRouter();
   const start0 = () => Object.fromEntries(cols.map((c) => [c.id, Object.fromEntries(roster.map((r) => [r.id, shown(initial[c.id]?.[r.id])]))]));
   const [typed, setTyped] = useState<Record<number, Record<number, string>>>(start0);
@@ -34,6 +38,10 @@ export function MarksGrid({ cols, roster, initial }: { cols: Col[]; roster: Row[
   };
   const changed = cols.flatMap((c) => roster.filter((r) => (typed[c.id][r.id] ?? "") !== (base[c.id][r.id] ?? "")).map((r) => ({ c, r })));
   const bad = changed.filter(({ c, r }) => wrong(c, typed[c.id][r.id]));
+  // summary: boxes filled across every exam, exams released
+  const total = cols.length * roster.length;
+  const filled = cols.reduce((n, c) => n + roster.filter((r) => (typed[c.id][r.id] ?? "").trim() !== "").length, 0);
+  const released = cols.filter((c) => c.status === "Released").length;
 
   const set = (cid: number, rid: number, v: string) => setTyped((t) => ({ ...t, [cid]: { ...t[cid], [rid]: v } }));
   const focus = (ri: number, ci: number) => { const el = cells.current[`${ri}:${ci}`]; if (el) { el.focus(); el.select(); } };
@@ -65,7 +73,7 @@ export function MarksGrid({ cols, roster, initial }: { cols: Col[]; roster: Row[
 
   function save() {
     setMsg(null);
-    if (bad.length) { setMsg({ ok: false, text: `Check ${bad.slice(0, 4).map(({ c, r }) => `${r.name}, ${c.name} (${typed[c.id][r.id]})`).join("; ")}${bad.length > 4 ? " and more" : ""}. Marks are from 0 to the exam's maximum; AB is absent, EX is exempt.` }); return; }
+    if (bad.length) { setMsg({ ok: false, text: `Check ${bad.slice(0, 4).map(({ c, r }) => `${r.name}, ${c.name} (${typed[c.id][r.id]})`).join("; ")}${bad.length > 4 ? " and more" : ""}: up to the exam's maximum, AB or EX.` }); return; }
     if (!changed.length) { setMsg({ ok: true, text: "Nothing changed." }); return; }
     start(async () => {
       const byCol = new Map<number, { c: Col; rows: Row[] }>();
@@ -89,54 +97,78 @@ export function MarksGrid({ cols, roster, initial }: { cols: Col[]; roster: Row[
   }
 
   return (
-    <Card>
-      <CardHeader eyebrow="All exams" title="Type across and down" action={<span className="text-[12px] text-ink-500">Enter down, Tab across. AB absent, EX exempt.</span>} />
-      <CardBody className="pt-2">
-        <UnsavedGuard dirty={changed.length > 0 && !pending} what="marks" />
-        <div className="overflow-x-auto">
-          <table className="text-[13px]">
-            <thead>
-              <tr className="text-left text-ink-500">
-                <th className="sticky left-0 z-[1] bg-surface px-2 py-1.5 font-medium">Student</th>
-                {cols.map((c) => (
-                  <th key={c.id} className="px-1 py-1.5 text-right font-medium">
-                    <div className="whitespace-nowrap text-ink-900">{c.name}</div>
-                    <div className="whitespace-nowrap text-[11px]">of {c.max}{c.status ? ` · ${c.status}` : ""}</div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {roster.map((r, ri) => (
-                <tr key={r.id} className="border-t border-hair">
-                  <td className="sticky left-0 z-[1] max-w-[180px] truncate bg-surface px-2 py-1 text-ink-900"><span className="mr-1.5 tabular text-ink-500">{r.roll ?? ""}</span>{r.name}</td>
-                  {cols.map((c, ci) => {
-                    const v = typed[c.id][r.id] ?? "";
-                    const isWrong = wrong(c, v);
-                    const isChanged = v !== (base[c.id][r.id] ?? "");
-                    return (
-                      <td key={c.id} className="px-1 py-1">
-                        <input ref={(el) => { cells.current[`${ri}:${ci}`] = el; }} value={v}
-                          aria-label={`${r.name}, ${c.name}`} aria-invalid={isWrong || undefined}
-                          type="text" inputMode="decimal" autoComplete="off" enterKeyHint="next"
-                          onFocus={(e) => e.currentTarget.select()} onBlur={() => norm(c.id, r.id)}
-                          onChange={(e) => set(c.id, r.id, e.target.value)} onKeyDown={(e) => onKey(ri, ci, e)} onPaste={(e) => onPaste(ri, ci, e)}
-                          className={cn("h-9 w-16 rounded-sm border px-1.5 text-right text-[14px] tabular focus-visible:outline-none focus-visible:ring-2 disabled:bg-panel disabled:text-ink-500",
-                            isWrong ? "border-down text-down focus-visible:ring-down/30" : "border-hair focus-visible:border-[#0F6CBD] focus-visible:ring-[#0F6CBD]/30",
-                            isChanged && !isWrong && "bg-[#FFF8E6]")} />
+    <div className="flex flex-col gap-4">
+      <UnsavedGuard dirty={changed.length > 0 && !pending} what="marks" />
+      <PageHead title="Marks · All exams">{tools && <BtnRow>{tools}</BtnRow>}</PageHead>
+
+      <Card>
+        <div className="ct-metrics gap-y-4 [&>*]:min-w-[132px] [&>*]:flex-1">
+          <Metric label="Exams" value={String(cols.length)} />
+          <Metric label="Students" value={String(roster.length)} zero={!roster.length} />
+          <Metric label="Entered" value={`${filled}/${total}`} zero={!filled}
+            note={<Track done={filled} total={total} className="mt-1 w-full max-w-[160px]" />} />
+          <Metric label="Released" value={`${released}/${cols.length}`} zero={!released} />
+        </div>
+      </Card>
+
+      <div className="grid items-start gap-4 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-8">
+          <Card title="All exams" flush
+            right={<Info text="Enter or down: next student. Tab or arrows: across. AB absent, EX exempt. Paste a block from Excel. Ctrl+S saves." />}>
+            <div className="overflow-x-auto px-5">
+              <table className="ct-table w-auto! min-w-full">
+                <thead>
+                  <tr>
+                    <th className="sticky left-0 z-[1] bg-white">Student</th>
+                    {cols.map((c) => (
+                      <th key={c.id} className="num px-1! align-bottom">
+                        <div className="whitespace-nowrap">{c.name}</div>
+                        <div className="mt-1 flex items-center justify-end gap-1.5 whitespace-nowrap text-[var(--ct-muted)]">
+                          <span className="tabular-nums">/{c.max}</span>
+                          {c.status && <Chip tone={c.status === "Released" ? "ok" : "link"}>{c.status}</Chip>}
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {roster.map((r, ri) => (
+                    <tr key={r.id}>
+                      <td className="sticky left-0 z-[1] max-w-[200px] truncate bg-white">
+                        <span className="ct-code mr-2 inline-block min-w-[20px]">{r.roll ?? ""}</span><span className="text-[14px] font-medium">{r.name}</span>
                       </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                      {cols.map((c, ci) => {
+                        const v = typed[c.id][r.id] ?? "";
+                        const isWrong = wrong(c, v);
+                        const isChanged = v !== (base[c.id][r.id] ?? "");
+                        return (
+                          <td key={c.id} className="num px-1!">
+                            <input ref={(el) => { cells.current[`${ri}:${ci}`] = el; }} value={v}
+                              aria-label={`${r.name}, ${c.name}`} aria-invalid={isWrong || undefined}
+                              type="text" inputMode="decimal" autoComplete="off" enterKeyHint="next"
+                              onFocus={(e) => e.currentTarget.select()} onBlur={() => norm(c.id, r.id)}
+                              onChange={(e) => set(c.id, r.id, e.target.value)} onKeyDown={(e) => onKey(ri, ci, e)} onPaste={(e) => onPaste(ri, ci, e)}
+                              className={cn("ct-input w-16 px-2 text-right tabular-nums",
+                                isWrong ? "border-[var(--ct-bad)] text-[var(--ct-bad)]" : isChanged && "border-[var(--ct-link)]")} />
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-b-[8px] bg-white px-5 py-3 shadow-[inset_0_1px_0_var(--ct-line)]">
+              {changed.length > 0 ? <Chip tone="link">{changed.length} not saved</Chip> : <span className="text-[14px] tabular-nums">{filled}/{total} entered</span>}
+              {msg && <Note ok={msg.ok}>{msg.text}</Note>}
+              <BtnRow className="ml-auto">
+                <Btn kind="primary" icon="check" onClick={save} disabled={pending}>{pending ? "Saving…" : changed.length ? `Save ${changed.length} ${changed.length === 1 ? "mark" : "marks"}` : "Save marks"}</Btn>
+              </BtnRow>
+            </div>
+          </Card>
         </div>
-        <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center gap-3 border-t border-hair bg-surface px-4 py-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:px-0 sm:py-0">
-          <Button onClick={save} disabled={pending}><CheckIcon size={16} />{pending ? "Saving…" : changed.length ? `Save ${changed.length} ${changed.length === 1 ? "mark" : "marks"}` : "Save marks"}</Button>
-          {msg && <span role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</span>}
-        </div>
-      </CardBody>
-    </Card>
+        {side && <div className="flex lg:col-span-4">{side}</div>}
+      </div>
+    </div>
   );
 }

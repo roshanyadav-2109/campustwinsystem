@@ -1,15 +1,12 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { BandChip } from "@/components/ui/status";
-import { CheckIcon } from "@/components/icons";
+import { Btn, BtnRow, CAT, Card, Chip, Info, Metric, Note, PageHead, RowBlock, Split, Track } from "@/ui/parts";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/utils";
 import { saveMarks, releaseAssessment, submitMarks } from "@/app/dashboard/marks/actions";
 
-type Row = { id: number; name: string; roll: number | null };
+type Row = { id: number; name: string; roll: number | null; photo?: string | null };
 type Entry = { marks: number | null; absent: boolean; exempt?: boolean };
 // AB for absent, EX for exempt, as in the Excel marks sheet
 const ABSENT = /^(a|ab|abs|absent)$/i;
@@ -20,9 +17,13 @@ function band(pct: number | null) {
   if (pct >= 91) return "A1"; if (pct >= 81) return "A2"; if (pct >= 71) return "B1"; if (pct >= 61) return "B2";
   if (pct >= 51) return "C1"; if (pct >= 41) return "C2"; if (pct >= 33) return "D"; return "E";
 }
+// band quality as a chip tone: top bands good, the two lowest bad
+const bandTone = (b: string) => (b.startsWith("A") ? "ok" : b === "D" || b === "E" ? "bad" : "neutral") as "ok" | "bad" | "neutral";
+const GROUPS = ["A", "B", "C", "D", "E"] as const;
+const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 export function MarksEntry({
-  assessmentId, assessmentName, maxMarks, roster, initial, published, approval = null, approvalNote = null,
+  assessmentId, assessmentName, maxMarks, roster, initial, published, approval = null, approvalNote = null, tools, side,
 }: {
   assessmentId: number;
   assessmentName: string;
@@ -33,6 +34,10 @@ export function MarksEntry({
   /** schools (0252): marks go to the principal for release; null keeps the direct release (colleges) */
   approval?: "draft" | "submitted" | "returned" | null;
   approvalNote?: string | null;
+  /** buttons for the title row, left of Release (New exam) */
+  tools?: React.ReactNode;
+  /** the narrow card beside the list (Excel sheet) */
+  side?: React.ReactNode;
 }) {
   const t = useT();
   const [releasing, startRelease] = useTransition();
@@ -75,9 +80,19 @@ export function MarksEntry({
     return !Number.isFinite(n) || n < 0 || n > maxMarks;
   };
   const bad = roster.filter((r) => wrongBox(typed[r.id] ?? ""));
-  const badText = () => `Check ${bad.length === 1 ? "this box" : `these ${bad.length} boxes`}: ${bad.slice(0, 4).map((r) => `${r.name} (${typed[r.id]})`).join(", ")}${bad.length > 4 ? " and more" : ""}. Marks are from 0 to ${maxMarks}; AB is absent, EX is exempt.`;
+  const badText = () => `Check ${bad.slice(0, 4).map((r) => `${r.name} (${typed[r.id]})`).join(", ")}${bad.length > 4 ? " and more" : ""}: 0 to ${maxMarks}, AB or EX.`;
   const filled = roster.filter((r) => entries[r.id].absent || entries[r.id].exempt || entries[r.id].marks != null).length;
 
+  // summary figures, live as marks are typed
+  const scores = roster.map((r) => entries[r.id].marks).filter((m): m is number => m != null);
+  const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+  const hi = scores.length ? Math.max(...scores) : null;
+  const lo = scores.length ? Math.min(...scores) : null;
+  const pctOf = (m: number) => Math.round((m / maxMarks) * 100);
+  const groups = GROUPS.map((g, i) => {
+    const n = scores.filter((m) => band(pctOf(m))?.startsWith(g)).length;
+    return { key: g, label: g, value: n, text: String(n), color: CAT[i] };
+  });
 
   // one box's text into the entry
   function setMark(id: number, raw: string) {
@@ -127,81 +142,97 @@ export function MarksEntry({
     });
   }
 
+  // state chip and the one release action for the title row
+  const state: { chip: React.ReactNode; action: React.ReactNode } = approval === null ? {
+    chip: published ? <Chip tone="ok" title={t("marks.released")}>Released</Chip> : <Chip title={t("marks.draft")}>Draft</Chip>,
+    action: <Btn disabled={releasing} onClick={toggleRelease}>{releasing ? t("common.saving") : published ? t("marks.unpublish") : "Release"}</Btn>,
+  } : published ? {
+    chip: <Chip tone="ok" title="Released by the principal">Released</Chip>, action: null,
+  } : {
+    chip: approval === "submitted" ? <Chip tone="link" title="Waiting for the principal">With principal</Chip>
+      : approval === "returned" ? <Chip tone="bad" title="Returned by the principal">Returned</Chip> : <Chip>Draft</Chip>,
+    action: <Btn disabled={releasing} onClick={toggleRelease}>{releasing ? t("common.saving") : approval === "submitted" ? "Take back" : "Send for approval"}</Btn>,
+  };
+
   return (
-    <Card>
-      <CardHeader eyebrow={t("marks.enter")} title={`${assessmentName} · ${t("marks.maxMarks", { max: maxMarks })}`}
-        action={
-          approval === null ? (
-            <div className="flex items-center gap-3">
-              <span className={cn("text-[13px]", published ? "text-up" : "text-down")}>{published ? t("marks.released") : t("marks.draft")}</span>
-              <Button size="sm" variant={published ? "ghost" : "primary"} disabled={releasing} onClick={toggleRelease}>
-                {releasing ? t("common.saving") : published ? t("marks.unpublish") : t("marks.release")}
-              </Button>
-            </div>
-          ) : published ? (
-            <span className="text-[13px] font-medium text-up">Released by the principal</span>
-          ) : (
-            <div className="flex flex-wrap items-center justify-end gap-3">
-              <span className={cn("text-[13px]", approval === "submitted" ? "text-watch" : approval === "returned" ? "text-down" : "text-ink-700")}>
-                {approval === "submitted" ? "Waiting for the principal" : approval === "returned" ? "Returned by the principal" : t("marks.draft")}
-              </span>
-              <Button size="sm" variant={approval === "submitted" ? "ghost" : "primary"} disabled={releasing} onClick={toggleRelease}>
-                {releasing ? t("common.saving") : approval === "submitted" ? "Take back" : "Send for approval"}
-              </Button>
-            </div>
-          )
-        } />
-      <CardBody className="pt-2">
-        <UnsavedGuard dirty={dirty} what="marks" />
-        {approval === "returned" && approvalNote && !published && (
-          <p className="mb-2 rounded-sm border border-down/30 bg-down-soft px-3 py-2 text-[13px] text-ink-900"><b className="font-semibold">Principal&apos;s note: </b>{approvalNote}</p>
-        )}
-        {relErr && <p className="mb-2 text-[13px] font-medium text-down" role="alert">{relErr}</p>}
-        <p className="mb-1 hidden text-[12px] text-ink-500 sm:block">Enter: next student. AB absent, EX exempt. You can paste from Excel.</p>
-        <ul className="divide-y divide-hair">
-          {roster.map((r, i) => {
-            const e = entries[r.id];
-            const wrong = wrongBox(typed[r.id] ?? "");
-            const pct = e.marks == null ? null : Math.round((e.marks / maxMarks) * 100);
-            return (
-              <li key={r.id} className="flex items-center gap-3 py-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-panel text-[11px] font-semibold text-ink-700 tabular">{r.roll ?? "–"}</span>
-                <span className="flex-1 truncate text-[14px] text-ink-900">{r.name}</span>
-                <span className="hidden sm:inline-flex"><BandChip band={band(pct)} /></span>
-                <input
-                  ref={(el) => { boxes.current[i] = el; }}
-                  type="text" inputMode="decimal" autoComplete="off" enterKeyHint="next"
-                  aria-label={`Marks for ${r.name}`} aria-invalid={wrong || undefined}
-                  value={typed[r.id] ?? ""}
-                  onFocus={(ev) => ev.currentTarget.select()}
-                  onBlur={() => { const v = (typed[r.id] ?? "").trim(); if (ABSENT.test(v) || EXEMPT.test(v)) setTyped((x) => ({ ...x, [r.id]: ABSENT.test(v) ? "AB" : "EX" })); }}
-                  onChange={(ev) => setMark(r.id, ev.target.value)}
-                  onKeyDown={(ev) => onKey(i, ev)}
-                  onPaste={(ev) => onPaste(i, ev)}
-                  className={cn("h-10 w-20 rounded-sm border bg-surface px-2 text-right text-[16px] tabular focus-visible:outline-none focus-visible:ring-2 sm:h-9 sm:text-[14px]",
-                    wrong ? "border-down text-down focus-visible:ring-down/30" : "border-hair focus-visible:border-[#0F6CBD] focus-visible:ring-[#0F6CBD]/30",
-                    (e.absent || e.exempt) && "bg-panel text-ink-500")}
-                  placeholder={String(maxMarks)}
-                />
-                <button onClick={() => toggleAbsent(r.id)} aria-pressed={e.absent}
-                  className={cn("h-8 rounded-sm px-2 text-[12px] font-semibold", e.absent ? "bg-down text-white" : "bg-panel text-ink-500 hover:bg-[#0F6CBD]/[0.05]")}>
-                  {t("marks.absent")}
-                </button>
-                <button onClick={() => toggleExempt(r.id)} aria-pressed={!!e.exempt} title="Exempt: not counted (for example medical)"
-                  className={cn("h-8 rounded-sm px-2 text-[12px] font-semibold", e.exempt ? "bg-ink-900 text-white" : "bg-panel text-ink-500 hover:bg-[#0F6CBD]/[0.05]")}>
-                  Exempt
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center gap-3 border-t border-hair bg-surface px-4 py-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:px-0 sm:py-0">
-          <Button onClick={save} disabled={pending}><CheckIcon size={16} />{pending ? t("common.saving") : t("marks.saveMarks")}</Button>
-          <span className="text-[13px] tabular text-ink-700" aria-live="polite">{filled} of {roster.length} entered{dirty && <span className="ml-2 font-medium text-watch">Not saved yet</span>}</span>
-          {saved && <span role="status" className="text-[13px] font-medium text-up">{t("common.saved")}</span>}
-          {err && <span role="alert" className="text-[13px] font-medium text-down">{err}</span>}
+    <div className="flex flex-col gap-4">
+      <UnsavedGuard dirty={dirty} what="marks" />
+      <PageHead title={`Marks · ${assessmentName}`} sub={<span className="inline-flex items-center gap-2 self-center">{state.chip}<span className="tabular-nums">Out of {maxMarks}</span></span>}>
+        <BtnRow>{tools}{state.action}</BtnRow>
+      </PageHead>
+      {relErr && <Note ok={false}>{relErr}</Note>}
+
+      <Card>
+        <div className="ct-metrics gap-y-4 [&>*]:min-w-[132px] [&>*]:flex-1">
+          <Metric label="Entered" value={`${filled}/${roster.length}`} zero={!filled}
+            note={<Track done={filled} total={roster.length} className="mt-1 w-full max-w-[160px]" />} />
+          <Metric label="Average" value={avg == null ? "—" : fmt(avg)} zero={avg == null} note={avg == null ? undefined : `${pctOf(avg)}%`} />
+          <Metric label="Highest" value={hi == null ? "—" : fmt(hi)} zero={hi == null} />
+          <Metric label="Lowest" value={lo == null ? "—" : fmt(lo)} zero={lo == null} />
+          <div className="min-w-0 basis-[240px]! grow-[2]!">
+            <div className="ct-mlabel">Bands</div>
+            <div className="mt-3"><Split label="Students by band" parts={groups} /></div>
+          </div>
         </div>
-      </CardBody>
-    </Card>
+      </Card>
+
+      <div className="grid items-start gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <Card title="Students" count={roster.length} flush
+            right={<Info text="Enter or down: next student. Up: the one before. AB absent, EX exempt. Paste a column from Excel. Ctrl+S saves." />}>
+            {approval === "returned" && approvalNote && !published && (
+              <div className="flex items-start gap-3 px-5 pt-4"><Chip tone="bad">Principal&apos;s note</Chip><p className="min-w-0 text-[14px]">{approvalNote}</p></div>
+            )}
+            <div>
+              {roster.map((r, i) => {
+                const e = entries[r.id];
+                const wrong = wrongBox(typed[r.id] ?? "");
+                const pct = e.marks == null ? null : pctOf(e.marks);
+                const b = band(pct);
+                return (
+                  <RowBlock key={r.id} name={r.name} photo={r.photo} lead={r.roll ?? "–"}
+                    chips={b ? <Chip tone={bandTone(b)}>{b}</Chip> : null}
+                    aside={
+                      <input
+                        ref={(el) => { boxes.current[i] = el; }}
+                        type="text" inputMode="decimal" autoComplete="off" enterKeyHint="next"
+                        aria-label={`Marks for ${r.name}`} aria-invalid={wrong || undefined}
+                        value={typed[r.id] ?? ""}
+                        onFocus={(ev) => ev.currentTarget.select()}
+                        onBlur={() => { const v = (typed[r.id] ?? "").trim(); if (ABSENT.test(v) || EXEMPT.test(v)) setTyped((x) => ({ ...x, [r.id]: ABSENT.test(v) ? "AB" : "EX" })); }}
+                        onChange={(ev) => setMark(r.id, ev.target.value)}
+                        onKeyDown={(ev) => onKey(i, ev)}
+                        onPaste={(ev) => onPaste(i, ev)}
+                        className={cn("ct-input w-[72px] text-right text-[16px] font-semibold tabular-nums",
+                          wrong && "border-[var(--ct-bad)] text-[var(--ct-bad)]",
+                          (e.absent || e.exempt) && "bg-[var(--ct-paper)] text-[var(--ct-muted)]")}
+                        placeholder={String(maxMarks)}
+                      />
+                    }
+                    actions={
+                      <span className="ct-seg">
+                        <button type="button" onClick={() => toggleAbsent(r.id)} aria-pressed={e.absent} aria-label={`${t("marks.absent")}: ${r.name}`} title={t("marks.absent")}
+                          className="text-[12px] font-semibold">AB</button>
+                        <button type="button" onClick={() => toggleExempt(r.id)} aria-pressed={!!e.exempt} aria-label={`Exempt: ${r.name}`} title="Exempt: not counted (for example medical)"
+                          className="text-[12px] font-semibold">EX</button>
+                      </span>
+                    } />
+                );
+              })}
+            </div>
+            <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-b-[8px] bg-white px-5 py-3 shadow-[inset_0_1px_0_var(--ct-line)]">
+              <span className="text-[14px] tabular-nums" aria-live="polite">{filled}/{roster.length} entered</span>
+              {dirty && <Chip tone="link">Not saved</Chip>}
+              {saved && <Note ok>{t("common.saved")}</Note>}
+              {err && <Note ok={false}>{err}</Note>}
+              <BtnRow className="ml-auto">
+                <Btn kind="primary" icon="check" onClick={save} disabled={pending}>{pending ? t("common.saving") : t("marks.saveMarks")}</Btn>
+              </BtnRow>
+            </div>
+          </Card>
+        </div>
+        {side && <div className="flex lg:col-span-4">{side}</div>}
+      </div>
+    </div>
   );
 }

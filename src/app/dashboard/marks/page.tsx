@@ -1,8 +1,7 @@
 import { AccessBeacon } from "@/components/access-beacon";
 import { getDashT } from "@/i18n/server";
 import { getSession } from "@/lib/session";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
+import { Btn, BtnRow, Card, Empty, PageHead } from "@/ui/parts";
 import { MarksScopeBar } from "@/components/marks/marks-scope-bar";
 import { MarksEntry } from "@/components/marks/marks-entry";
 import { MarksApprovals, type PendingMarks } from "@/components/marks/marks-approvals";
@@ -32,8 +31,8 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
   if (session?.staffRole === "principal" && session.school.edition === "school") {
     const items = await pendingMarks();
     return (
-      <div>
-        <PageHeader title="Marks for approval" description="Release marks, or return them with a note." />
+      <div className="flex flex-col gap-4">
+        <PageHead title="Marks for approval" />
         <MarksApprovals items={items} />
       </div>
     );
@@ -41,9 +40,12 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
   // The Principal is view-only for marks elsewhere; teachers enter and release.
   if (session?.staffRole === "principal") {
     return (
-      <div>
-        <PageHeader title={t("marks.title")} />
-        <EmptyState art="marks-office-only" title={t("x.marksPrincipalTitle")} hint={t("x.marksPrincipalHint")} />
+      <div className="flex flex-col gap-4">
+        <PageHead title={t("marks.title")} />
+        <Card>
+          <Empty icon="exams" title="For teachers and office" line="See marks under Progress."
+            action={<Btn href="/dashboard/progress">Progress</Btn>} />
+        </Card>
       </div>
     );
   }
@@ -51,7 +53,12 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
   const scope = await getStaffScope();
 
   if (!scope.sections.length || !scope.subjects.length || !scope.currentYearId) {
-    return (<div><PageHeader title={t("marks.title")} /><EmptyState art="no-sections" title={t("common.noData")} hint={t("x.marksNoSubjects")} /></div>);
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHead title={t("marks.title")} />
+        <Card><Empty icon="exams" title={t("common.noData")} line={t("x.marksNoSubjects")} /></Card>
+      </div>
+    );
   }
 
   const yearId = num(sp.year) ?? scope.currentYearId;
@@ -92,29 +99,35 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
   };
   const school = session?.school.edition === "school";
 
+  const tools = subjectId ? <NewExamButton classId={section.class_id} subjectId={subjectId} yearId={yearId} className={section.class_name} /> : null;
+  const side = <MarksSheet sectionId={section.id} sectionLabel={`${section.class_name}-${section.name}`} yearId={yearId} />;
+
   return (
     <div>
       <AccessBeacon entity="Marks sheet" />
-      <PageHeader title={t("marks.title")} />
       <MarksScopeBar years={scope.years} sectionMeta={scope.sectionMeta} assessments={assessments}
-        yearId={yearId} sectionId={section.id} subjectId={subjectId} assessmentId={assessmentId} />
-      {subjectId ? <NewExamButton classId={section.class_id} subjectId={subjectId} yearId={yearId} className={section.class_name} /> : null}
-      {assessments.length > 1 && (
-        <div className="mb-3 flex gap-1.5" role="tablist" aria-label="Marks view">
-          <Link href={viewHref(false)} role="tab" aria-selected={!gridView} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${!gridView ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>One exam</Link>
-          <Link href={viewHref(true)} role="tab" aria-selected={gridView} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${gridView ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>All exams ({assessments.length})</Link>
-        </div>
-      )}
+        yearId={yearId} sectionId={section.id} subjectId={subjectId} assessmentId={assessmentId}
+        right={assessments.length > 1 ? (
+          <nav className="ct-seg" aria-label="Marks view">
+            <Link href={viewHref(false)} aria-current={!gridView ? "page" : undefined}>One exam</Link>
+            <Link href={viewHref(true)} aria-current={gridView ? "page" : undefined}>All exams <span className="ml-1 tabular-nums text-[var(--ct-muted)]">{assessments.length}</span></Link>
+          </nav>
+        ) : undefined} />
       {gridView ? (
-        <MarksGrid key={`${section.id}-${subjectId}`} roster={roster} initial={gridInitial}
-          cols={assessments.map((a) => ({ id: a.id, name: a.name, max: a.max_marks, date: a.assessed_on, status: a.is_published ? "released" : school && a.approval === "submitted" ? "with the principal" : null }))} />
+        <MarksGrid key={`${section.id}-${subjectId}`} roster={roster} initial={gridInitial} tools={tools} side={side}
+          cols={assessments.map((a) => ({ id: a.id, name: a.name, max: a.max_marks, date: a.assessed_on, status: a.is_published ? "Released" : school && a.approval === "submitted" ? "With principal" : null }))} />
       ) : assessment ? (
         <MarksEntry key={assessment.id} assessmentId={assessment.id} assessmentName={assessment.name} maxMarks={assessment.max_marks} roster={roster} initial={initial} published={assessment.is_published}
-          approval={session?.school.edition === "school" ? assessment.approval : null} approvalNote={assessment.approval_note} />
+          approval={session?.school.edition === "school" ? assessment.approval : null} approvalNote={assessment.approval_note} tools={tools} side={side} />
       ) : (
-        <EmptyState art="no-marks" title={t("marks.pickAssessment")} />
+        <div className="flex flex-col gap-4">
+          <PageHead title={t("marks.title")}>{tools && <BtnRow>{tools}</BtnRow>}</PageHead>
+          <div className="grid items-start gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-8"><Card><Empty icon="exams" title="No exam chosen" line={t("marks.pickAssessment")} /></Card></div>
+            <div className="flex lg:col-span-4">{side}</div>
+          </div>
+        </div>
       )}
-      <MarksSheet sectionId={section.id} sectionLabel={`${section.class_name}-${section.name}`} yearId={yearId} />
     </div>
   );
 }
