@@ -371,7 +371,7 @@ export function AppShell({
         <div className="flex flex-col items-center px-5 pb-5 pt-2 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- static brand wordmark */}
           <img src="/brand/campustwin-wordmark.webp" alt="CampusTwin" width={118} height={21} className="block h-auto w-[118px]" />
-          <div className="mt-1.5 text-[10px] font-normal tracking-[0.14em] text-[var(--ct-muted)]" style={{ fontFamily: "var(--font-body), sans-serif" }}>A PRODUCT OF ETERNITY</div>
+          <div className="mt-1.5 text-[10px] font-normal tracking-[0.14em] text-[var(--ct-muted)]" style={{ fontFamily: "var(--font-body), sans-serif" }}>A PRODUCT OF ETERNITY INC</div>
         </div>
       </aside>
 
