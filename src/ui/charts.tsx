@@ -74,7 +74,7 @@ export function AreaTrend({ points, label, format = n0, min, max, cap, height = 
         <div className="ct-plot" style={{ height }}>
           {s.ticks.map((t, i) => <i key={i} className="ct-grid" style={{ bottom: `${s.y(t)}%` }} aria-hidden />)}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-            <path d={area} fill={color} fillOpacity={0.12} />
+            <path d={area} fill={color} fillOpacity={0.1} />{/* big areas light, the line deep */}
             <path d={line} fill="none" stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
           </svg>
           <span className="ct-trend-last" style={{ left: `${x(n - 1)}%`, bottom: `${100 - y(last.value)}%` }} aria-hidden />
@@ -125,7 +125,7 @@ export function Columns({ items, label, series, highlight, values = false, forma
                 <span key={c.key} className="ct-bar" style={{ ["--i" as string]: i } as React.CSSProperties}>
                   <span className="ct-bar-stack" style={{ height: `${Math.max(c.value > 0 ? 1.5 : 0, h)}%` }}>
                     {parts.map((p, k) => p > 0 && (
-                      <i key={k} style={{ flexGrow: p / sum, background: series ? series[k]?.color ?? C[k % 5] : solid ? color : `color-mix(in srgb, ${color} 34%, white)` }} />
+                      <i key={k} style={(() => { const deep = series ? series[k]?.color ?? C[k % 5] : color; return { flexGrow: p / sum, background: solid && !series ? deep : `color-mix(in srgb, ${deep} 38%, white)`, boxShadow: `inset 0 2px 0 ${deep}` }; })()} />
                     ))}
                     {values && <em>{format(c.value)}</em>}
                   </span>

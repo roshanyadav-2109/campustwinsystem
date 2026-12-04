@@ -148,9 +148,9 @@
 /* Five cool hues for parts of a whole and per-area accents. Never for status; crimson stays the brand marker only. */
 .ct {
   --ct-link: #2a5ee0; --ct-link-hover: #1b47b8;           /* clickable figures and names */
-  --ct-c1: #0f8f7a; --ct-c2: #f2873a; --ct-c3: #2a5ee0; --ct-c4: #5b6472; --ct-c5: #a3a8a6; /* owner, 4 Dec: no pink or purple; deep teal, orange, blue, slate, grey */
+  --ct-c1: #2fb38f; --ct-c2: #ff7f66; --ct-c3: #4c7df0; --ct-c4: #94a0b4; --ct-c5: #c9cfd8; /* owner, 4 Dec: medium tones (green growth, coral warmth, mid blue trust, slate); big areas use light tints of these, small marks the full colour */
 }
-.ct .t-blue   { --tone: #0f8f7a; --tone-soft: #e3f3ef; --tone-ink: #0b6e5e; }
+.ct .t-blue   { --tone: #2fb38f; --tone-soft: #e2f5ef; --tone-ink: #1d8a6c; }
 .ct .t-violet { --tone: #5b6472; --tone-soft: #eef0f1; --tone-ink: #3e4652; }
 .ct .t-teal   { --tone: #4fb8a4; --tone-soft: #e3f9f2; --tone-ink: #0b8a66; }
 .ct .t-sky    { --tone: #f58a3c; --tone-soft: #fdf0e6; --tone-ink: #b3561a; }
@@ -263,13 +263,13 @@
 /* columns over time: past in a blue tint, today solid; value on hover */
 .ct .ct-cols { display: flex; align-items: flex-end; gap: 4px; height: 96px; border-bottom: 1px solid var(--ct-line-strong); }
 .ct .ct-col { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: default; }
-.ct .ct-col > i { display: block; width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; background: #b7ddd5;
+.ct .ct-col > i { display: block; width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; background: #bfe8dc;
   transform-origin: bottom; animation: ct-grow 420ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 12ms); transition: background-color 120ms ease; }
 .ct .ct-col.is-today > i { background: var(--ct-c1); }
 .ct .ct-cols.is-empty { opacity: 0.6; }
 .ct .ct-cols.is-empty .ct-col > i { background: var(--ct-line); }
 .ct .ct-cols.is-empty .ct-col > b { display: none; }
-.ct .ct-col:hover > i { background: #6dbfae; }
+.ct .ct-col:hover > i { background: #2fb38f; }
 .ct .ct-col.is-today:hover > i { background: var(--ct-c1); }
 .ct .ct-col > b { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
   background: var(--ct-ink); color: #fff; font-size: 12px; font-weight: 500; padding: 4px 8px; border-radius: 6px; opacity: 0; transition: opacity 100ms ease; z-index: 2; }
