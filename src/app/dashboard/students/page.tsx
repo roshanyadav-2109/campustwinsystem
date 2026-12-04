@@ -150,7 +150,7 @@ function SectionSummary({ roster, records, addHref }: {
         {girls + boys > 0 && (
           <div className="min-w-[260px]">
             <Donut size={84} stroke={12} label="Girls and boys" parts={[
-              { key: "g", label: "Girls", value: girls, color: CAT[2] },
+              { key: "g", label: "Girls", value: girls, color: CAT[1] },
               { key: "b", label: "Boys", value: boys, color: CAT[0] },
             ]} />
           </div>

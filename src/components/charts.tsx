@@ -11,9 +11,9 @@ export const C = {
   ink: "#1b1d1c",
   ink500: "#6b6d6c",
   muted: "#6b6d6c",
-  gold: "#6366e8", // no gold/yellow any more (owner, 3 Dec): old names point at Semrush indigo
-  gold700: "#4a4dc9",
-  gold300: "#c5c6f6",
+  gold: "#0f8f7a", // no gold/yellow any more (owner, 3 Dec): old names point at Semrush indigo
+  gold700: "#0b6e5e",
+  gold300: "#b7ddd5",
   hair: "#eceeed",
   panel: "#f4f5f5",
   up: "#08916a",
@@ -21,9 +21,9 @@ export const C = {
   down: "#c2410c",
 };
 // Multi-series palette, Semrush chart hues first (indigo, mint, lilac), then cool extras. No yellow.
-export const SERIES = ["#6366e8", "#33d6a6", "#c084f5", "#38a3e5", "#2a5ee0", "#0b8a66", "#8a8f8d", "#7136c2"];
+export const SERIES = ["#0f8f7a", "#f2873a", "#2a5ee0", "#5b6472", "#a3a8a6", "#0b6e5e", "#c8102e", "#1b1d1c"]; // no pink or purple
 // Single-series bars and the exam-history line.
-export const PRIMARY = "#6366e8";
+export const PRIMARY = "#0f8f7a";
 
 const axis = { stroke: "#BDBDBD", tick: { fill: "#242424", fontSize: 12, fontWeight: 600 }, tickLine: false };
 
@@ -162,7 +162,7 @@ export function KVBarChart({
 }) {
   const BAR = PRIMARY;
   // Grades: green good → yellow middling → red weak, in Power BI's status colours.
-  const bandColor: Record<string, string> = { A1: "#08916a", A2: "#08916a", B1: "#33d6a6", B2: "#33d6a6", C1: "#f0a37a", C2: "#f0a37a", D: "#c2410c", E: "#c2410c" };
+  const bandColor: Record<string, string> = { A1: "#08916a", A2: "#08916a", B1: "#4fb8a4", B2: "#4fb8a4", C1: "#f0a37a", C2: "#f0a37a", D: "#c2410c", E: "#c2410c" };
   // Vertical bars with many categories scroll horizontally instead of squashing;
   // horizontal bars grow taller so each row stays readable.
   const minWidth = !horizontal && data.length > 8 ? data.length * 52 : undefined;

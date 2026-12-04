@@ -269,7 +269,7 @@ async function ClassAttendanceCard({ yearId }: { yearId: number }) {
 async function StudentsByClassCard({ yearId }: { yearId: number }) {
   const rows = await getClassGender(yearId);
   const other = rows.reduce((a, r) => a + r.other, 0);
-  const series = [{ label: "Girls", color: CAT[2] }, { label: "Boys", color: CAT[0] }, ...(other ? [{ label: "Not given", color: CAT[4] }] : [])];
+  const series = [{ label: "Girls", color: CAT[1] }, { label: "Boys", color: CAT[0] }, ...(other ? [{ label: "Not given", color: CAT[4] }] : [])];
   return (
     <Card icon="students" title="Students by class" href="/dashboard/students" className="w-full">
       <Columns label="Students by class" height={150} series={series} empty="No students yet"
