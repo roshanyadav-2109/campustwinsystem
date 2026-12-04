@@ -562,9 +562,9 @@
 .ct .ct-ruler-now::before { content: ""; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--ct-crimson); }
 
 /* owner, 4 Dec: filter blocks are FILLED with semibold text, never empty outlined boxes */
-.ct .ct-tog { border: 0; background: color-mix(in srgb, var(--c) 14%, white); font-weight: 600; color: var(--ct-text); }
-.ct .ct-tog:hover { background: color-mix(in srgb, var(--c) 22%, white); }
-.ct .ct-tog:has(input:not(:checked)) { background: var(--ct-paper); color: var(--ct-muted); }
+.ct .ct-tog { border: 0; background: var(--ct-paper); font-weight: 600; color: var(--ct-text); } /* neutral grey pill; colour only in the checkbox */
+.ct .ct-tog:hover { background: var(--ct-paper-hover); }
+.ct .ct-tog:has(input:not(:checked)) { color: var(--ct-muted); }
 .ct .ct-filter { border: 0; background: var(--ct-paper); font-weight: 600; }
 .ct .ct-filter:hover { background: var(--ct-paper-hover); }
 .ct .ct-filter-k { font-weight: 500; }
