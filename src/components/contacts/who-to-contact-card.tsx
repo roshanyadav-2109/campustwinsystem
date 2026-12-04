@@ -26,22 +26,13 @@ async function institutionMailApp(schoolId: number): Promise<MailApp> {
   const p = (auth.user?.app_metadata as { provider?: string } | undefined)?.provider;
   return p === "google" ? "gmail" : p === "azure" ? "outlook" : "mail";
 }
-// Small marks so people know which app opens (drawn simply; the click opens that app's compose window).
+// The real Gmail and Outlook logos (official artwork, public/brand/mail-*.svg) so people know which app opens.
 function MailMark({ app }: { app: MailApp }) {
-  if (app === "gmail") return (
-    <svg width="18" height="14" viewBox="0 0 24 18" aria-hidden>
-      <path d="M1.6 18H5.5V8.6L0 4.5V16.4C0 17.3.7 18 1.6 18Z" fill="#4285F4" /><path d="M18.5 18H22.4C23.3 18 24 17.3 24 16.4V4.5L18.5 8.6Z" fill="#34A853" />
-      <path d="M18.5 1.5V8.6L24 4.5V2.3C24 .3 21.7-.8 20.1.4Z" fill="#FBBC04" /><path d="M5.5 8.6V1.5L12 6.4 18.5 1.5V8.6L12 13.5Z" fill="#EA4335" />
-      <path d="M0 2.3V4.5L5.5 8.6V1.5L3.9.4C2.3-.8 0 .3 0 2.3Z" fill="#C5221F" />
-    </svg>
-  );
-  if (app === "outlook") return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-      <rect x="9" y="4" width="14" height="16" rx="2" fill="#28A8EA" /><path d="M9 8L16 13L23 8V18C23 19.1 22.1 20 21 20H11C9.9 20 9 19.1 9 18Z" fill="#0078D4" />
-      <rect x="1" y="6" width="12" height="12" rx="2" fill="#0F5FB4" /><ellipse cx="7" cy="12" rx="3" ry="3.4" fill="none" stroke="#fff" strokeWidth="1.8" />
-    </svg>
-  );
-  return <Icon name="mail" size={16} />;
+  // eslint-disable-next-line @next/next/no-img-element -- tiny static logo
+  if (app === "gmail") return <img src="/brand/mail-gmail.svg" alt="" width={20} height={15} />;
+  // eslint-disable-next-line @next/next/no-img-element -- tiny static logo
+  if (app === "outlook") return <img src="/brand/mail-outlook.svg" alt="" width={20} height={19} />;
+  return <Icon name="mail" size={18} />;
 }
 import type { Session } from "@/lib/session";
 import { getContacts, getInstitutionOffice, topContacts, type Contact } from "@/lib/data/contacts";
