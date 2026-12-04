@@ -226,7 +226,7 @@ export function AppShell({
     <nav aria-label={AREA[shown].label} className="flex flex-col px-2 pb-3 pt-0">
       {universityLink}
       {/* the institution's logo and name at the top of the panel, plain (no box); a campus name under it when there is one */}
-      <div className="mb-2 flex h-14 items-center gap-3 px-3">
+      <div className="mb-2 flex h-16 items-center gap-3 px-3">
         <Mark logo={bLogo} mono={bMono} name={bName} size={32} />
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-[14px] font-semibold text-[var(--ct-text)]">{bName}</span>
@@ -291,7 +291,7 @@ export function AppShell({
         </form>
       )}
       <button onClick={() => { setOpen(false); setMenuOpen(true); }} aria-haspopup="dialog"
-        className="flex w-full items-center gap-2.5 rounded-[var(--ct-r)] px-2 py-1.5 text-left hover:bg-[var(--ct-paper-hover)]">
+        className={cn("flex w-full items-center gap-2.5 rounded-[var(--ct-r)] px-2 py-1.5 text-left hover:bg-[var(--ct-paper-hover)]", strip && "lg:hidden")}>
         <span className="ct-face h-8 w-8 text-[12px]">{initials}</span>
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[13px] font-semibold">{name}</span>
@@ -341,6 +341,10 @@ export function AppShell({
                 : <button key={g} type="button" aria-pressed={on} onClick={() => { setPicked(g); setFolded(false); }} className={cls}>{inner}</button>;
             })}
           </nav>
+          {/* my profile on the black bar (owner, 4 Dec): opens the same profile menu */}
+          <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label={`${name}, ${roleLabel}: profile`} title={`${name}
+${roleLabel}`}
+            className="mx-auto mb-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[13px] font-semibold text-[var(--ct-ink)] ring-2 ring-transparent transition hover:ring-white/40">{initials}</button>
           <button type="button" onClick={() => setFolded((f) => !f)} aria-label={folded ? "Show panel" : "Hide panel"} title={folded ? "Show panel" : "Hide panel"}
             className="flex h-11 shrink-0 items-center justify-center text-[16px] hover:text-white">{folded ? "»" : "«"}</button>
         </aside>
@@ -372,7 +376,7 @@ export function AppShell({
         promptLabel={t("dashboard.logoutPrompt")} confirmLabel={t("dashboard.confirmSignOut")} cancelLabel={t("dashboard.cancel")} />
 
       <div className="flex min-w-0 flex-col bg-[var(--ct-canvas)]">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-[var(--ct-canvas)] px-3 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-[var(--ct-canvas)] px-3 sm:px-6 lg:h-16 lg:px-8">
           <button aria-label="Menu" onClick={() => setOpen(true)} className="flex h-11 w-11 shrink-0 items-center justify-center lg:hidden"><Glyph d={MENU} /></button>
           {!strip && (
             <button aria-label={folded ? "Show menu" : "Hide menu"} title={folded ? "Show menu" : "Hide menu"} onClick={() => setFolded((f) => !f)}

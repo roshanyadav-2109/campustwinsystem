@@ -93,8 +93,8 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
   const term = q.trim();
 
   return (
-    <div ref={box} className="relative w-full max-w-[460px]">
-      <div className="flex h-9 items-center gap-2 rounded-[var(--ct-r,8px)] border border-transparent bg-[var(--ct-paper,#f5f6f8)] px-3 text-[var(--ct-muted,#77777f)] transition-colors focus-within:border-[var(--ct-line-strong,#d3d6dc)] focus-within:bg-white">
+    <div ref={box} className="relative w-full max-w-[720px]">
+      <div className="flex h-12 items-center gap-3 rounded-full border border-transparent bg-[var(--ct-paper,#f5f6f8)] px-5 text-[var(--ct-muted,#77777f)] transition-colors focus-within:border-[var(--ct-line-strong,#d3d6dc)] focus-within:bg-white">
         <SearchIcon size={18} />
         <input
           ref={input}
@@ -108,7 +108,7 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
           enterKeyHint="search"
           role="combobox"
           aria-expanded={open && term.length >= 2}
-          className="h-9 w-full bg-transparent text-[14px] text-[var(--ct-text,#17171a)] outline-none placeholder:text-[var(--ct-muted,#77777f)]"
+          className="h-12 w-full bg-transparent text-[15px] text-[var(--ct-text,#17171a)] outline-none placeholder:text-[var(--ct-muted,#77777f)]"
         />
         {pending && <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-hair border-t-[var(--ct-ink,#17171a)]" aria-hidden />}
       </div>
