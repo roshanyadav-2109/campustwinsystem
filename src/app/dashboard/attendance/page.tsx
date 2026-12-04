@@ -211,7 +211,9 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   // the institution's own minimum attendance (Settings > Attendance rules), not a fixed 75%
   const { data: minRow } = await supabase.from("school").select("attendance_minimum" as "id").eq("id", session.schoolId).maybeSingle();
   const minimum = Number((minRow as unknown as { attendance_minimum?: number } | null)?.attendance_minimum ?? 75) || 75;
-  const [roster, initialMap, summaryMap, onLeave, holidayName, { data: corrData }] = await Promise.all([
+  // Twin insight inputs (owner, 4 Dec): the section's recent daily figures and each student's absent run before this date
+  const since21 = new Date(`${date}T00:00:00Z`); since21.setUTCDate(since21.getUTCDate() - 21);
+  const [roster, initialMap, summaryMap, onLeave, holidayName, { data: corrData }, { data: dailyData }, { data: recentData }] = await Promise.all([
     getSectionStudents(section.id, yearId),
     getDateAttendance(section.id, date),
     getSectionAttendanceSummary(section.id, yearId),
@@ -221,7 +223,23 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
     canMark
       ? acad(supabase).from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note, by_parent").eq("section_id", section.id).eq("status", "pending").is("period", null).order("created_at").limit(100)
       : Promise.resolve({ data: [] }),
+    supabase.rpc("section_attendance_daily" as never, { p_section: section.id, p_days: 60 } as never),
+    acad(supabase).from("attendance_record").select("student_id, on_date, status" as "on_date").eq("section_id", section.id).is("period", null)
+      .lt("on_date", date).gte("on_date", since21.toISOString().slice(0, 10)).order("on_date", { ascending: false }).limit(3000),
   ]);
+  // absent run: consecutive marked days absent, counting back from the day before `date`
+  const streak: Record<number, number> = {};
+  {
+    const recent = ((recentData ?? []) as unknown as { student_id: number; on_date: string; status: string }[]).filter((x) => x.status !== "holiday");
+    const done = new Set<number>();
+    for (const x of recent) { // newest first
+      if (done.has(x.student_id)) continue;
+      if (x.status === "absent") streak[x.student_id] = (streak[x.student_id] ?? 0) + 1;
+      else done.add(x.student_id);
+    }
+  }
+  const daily = ((dailyData ?? []) as unknown as { on_date: string; present: number; total: number }[])
+    .map((d) => ({ on_date: d.on_date, present: Number(d.present), total: Number(d.total) }));
   await attach(supabase, corrData ?? [], "student_id", "student", "student", "full_name");
   const inbox = ((corrData ?? []) as unknown as (Omit<Correction, "student"> & { by_parent: boolean; student: { full_name: string } | null })[])
     .map((c) => ({ ...c, subject: null, student: c.student?.full_name ?? "" }));
@@ -232,7 +250,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
 
   return (
     <div className="mx-auto max-w-[1240px]">
-      <AttendanceBoard filters={<AttendanceFilters years={scope.years} sections={sections} yearId={yearId} sectionId={section.id} date={date} />} key={`${section.id}-${date}`} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} minimum={minimum} readOnly={!canMark}
+      <AttendanceBoard filters={<AttendanceFilters years={scope.years} sections={sections} yearId={yearId} sectionId={section.id} date={date} />} key={`${section.id}-${date}`} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} minimum={minimum} insight={{ daily, streak }} readOnly={!canMark}
         extra={inbox.length > 0 ? <CorrectionsInbox rows={inbox} /> : undefined} />
     </div>
   );

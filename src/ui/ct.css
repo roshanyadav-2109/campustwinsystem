@@ -708,3 +708,30 @@
 .ct .ct-floatbar { position: sticky; left: auto; bottom: 20px; transform: none; width: auto; margin-top: 16px; animation: none; }
 @media (min-width: 1024px) { .ct .ct-floatbar { left: auto; } }
 @media (max-width: 1023px) { .ct .ct-floatbar { bottom: calc(72px + env(safe-area-inset-bottom)); } }
+
+/* Twin insight: the CampusTwin AI's note. White card with a slowly moving peach-to-orange edge, the living cell,
+   text that writes itself in. No glow, no cream fill. */
+.ct .ct-twin { position: relative; padding: 14px 16px 16px; border-radius: 12px; background: #fff; isolation: isolate; }
+.ct .ct-twin::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; z-index: -1;
+  background: linear-gradient(120deg, #ffb38a, #f2661c, #f5a300, #ffb38a) 0 0 / 300% 300%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: ct-twin-edge 6s linear infinite; }
+@keyframes ct-twin-edge { to { background-position: 300% 0; } }
+.ct .ct-twin-name { font-size: 13px; font-weight: 600; background: linear-gradient(90deg, #e0560f, #f5a300); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ct .ct-twin-text { margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--ct-text); }
+.ct .ct-twin-text > span { opacity: 0; animation: ct-twin-word 260ms ease-out forwards; }
+@keyframes ct-twin-word { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
+.ct .ct-twin-step { width: 24px; height: 24px; border-radius: 999px; font-size: 16px; line-height: 1; color: var(--ct-text); }
+.ct .ct-twin-step:hover:not(:disabled) { background: #f1f3f4; }
+.ct .ct-twin-step:disabled { opacity: 0.3; }
+.ct .ct-twin-face { margin-right: -8px; border-radius: 8px; box-shadow: 0 0 0 2px #fff; display: inline-flex; }
+.ct .ct-twin-orb .ct-twin-n1 { animation: ct-twin-n1 4.2s ease-in-out infinite; }
+.ct .ct-twin-orb .ct-twin-n2 { animation: ct-twin-n2 4.2s ease-in-out infinite; }
+.ct .ct-twin-orb .ct-twin-mem { transform-origin: 20px 20px; animation: ct-twin-mem 4.2s ease-in-out infinite; }
+@keyframes ct-twin-n1 { 0%, 100% { transform: none; } 45%, 55% { transform: translateX(-3px); } }
+@keyframes ct-twin-n2 { 0%, 100% { transform: none; } 45%, 55% { transform: translateX(3px); } }
+@keyframes ct-twin-mem { 0%, 100% { transform: none; } 45%, 55% { transform: scale(1.06, 0.95); } }
+@media (prefers-reduced-motion: reduce) {
+  .ct .ct-twin::before, .ct .ct-twin-orb * { animation: none; }
+  .ct .ct-twin-text > span { animation: none; opacity: 1; }
+}

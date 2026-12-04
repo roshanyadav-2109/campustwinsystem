@@ -7,13 +7,14 @@ import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { useI18n } from "@/i18n/provider";
 import { fmtDate } from "@/i18n/format";
 import { saveDailyAttendance, type AttStatus } from "@/app/dashboard/attendance/actions";
+import { TwinInsight } from "./twin-insight";
 import { Btn, BtnRow, Card, Chip, Clear, Empty, Face, Info, Input, Metric, PageHead, Ring, RowBlock, Kv, Speedometer, fmtPct } from "@/ui/parts";
 
 type Row = { id: number; name: string; roll: number | string | null; photo?: string | null };
 type Snap = { marks: Record<number, AttStatus>; holiday: boolean };
 
 export function AttendanceBoard({
-  sectionId, yearId, date, roster, initial, summary, onLeave = [], holidayName = null, readOnly = false, extra, filters, minimum = 75,
+  sectionId, yearId, date, roster, initial, summary, onLeave = [], holidayName = null, readOnly = false, extra, filters, minimum = 75, insight,
 }: {
   sectionId: number;
   yearId: number;
@@ -24,6 +25,7 @@ export function AttendanceBoard({
   onLeave?: number[];          // students whose approved leave covers this date
   holidayName?: string | null; // a calendar holiday on this date, if any
   readOnly?: boolean;
+  insight?: { daily: { on_date: string; present: number; total: number }[]; streak: Record<number, number> }; // Twin insight inputs
   extra?: React.ReactNode;     // shown under the summary (the corrections inbox)
   filters?: React.ReactNode;   // the filter bar, drawn under the title (Semrush order: breadcrumb, title, filters)
   minimum?: number;            // the institution's minimum attendance % (Settings > Attendance rules)
@@ -179,6 +181,12 @@ export function AttendanceBoard({
                 <div className="min-w-0"><div className="ct-mlabel">{t("attendance.absent")}</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 32, color: counts.absent ? "var(--ct-absent)" : undefined }}>{counts.absent}</span></div></div>
               )}
             </div>
+            {!dayOff && insight && (
+              <div className="min-w-[280px] flex-1 lg:ml-auto lg:max-w-[400px]">
+                <TwinInsight roster={roster} marks={shown} summary={summary} minimum={minimum} date={date}
+                  todayPct={!nothingSaved && counted > 0 ? (counts.present / counted) * 100 : null} daily={insight.daily} streak={insight.streak} />
+              </div>
+            )}
           </div>
         </Card>
       )}
