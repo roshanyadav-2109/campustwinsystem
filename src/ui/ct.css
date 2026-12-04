@@ -646,3 +646,8 @@
 .ct .ct-speedo-needle { animation: ct-needle 900ms cubic-bezier(.2,.9,.25,1.15) both; }
 @keyframes ct-needle { from { transform: rotate(-120deg); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ct .ct-speedo-needle { animation: none; } }
+
+/* absent rows: light red; consecutive absent rows join into one band (no gaps, corners only at the ends) */
+.ct .ct-row.is-absent, .ct .ct-row.is-absent:hover { background: #fdecea; }
+.ct .ct-row.is-absent + .ct-row.is-absent { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.ct .ct-row.is-absent:has(+ .ct-row.is-absent) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

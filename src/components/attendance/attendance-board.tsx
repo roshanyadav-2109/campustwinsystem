@@ -142,19 +142,19 @@ export function AttendanceBoard({
       {/* the day at a glance: one hero figure, one split bar, the absent count */}
       {roster.length > 0 && (
         <Card title="Summary">
-          <div className="ct-metrics is-even gap-y-4" aria-live="polite">
-            {dayOff ? <Metric label={t("attendance.title")} value={t("attendance.holiday")} size={32} note={holidayName ?? undefined} />
-              : nothingSaved ? <Metric label={t("attendance.title")} value="Not marked" zero size={32} />
-              : <Metric label={t("attendance.present")} value={`${counts.present}/${roster.length}`} zero={!counts.present} size={32} />}
+          {/* the meter on the left, the two figures beside it, all centred on one line */}
+          <div className="flex flex-wrap items-center gap-x-12 gap-y-4" aria-live="polite">
             {!dayOff && !nothingSaved && counted > 0 && (
-              // a speedometer: the needle at today's present %, red to green, a tick at the institution's minimum
-              <div className="flex min-w-0 basis-full justify-center sm:basis-0 sm:flex-[2]">
-                <Speedometer pct={(counts.present / counted) * 100} minimum={minimum} label={`Present ${dayLabel}`} size={200} />
-              </div>
+              <Speedometer pct={(counts.present / counted) * 100} minimum={minimum} label={`Present ${dayLabel}`} size={180} />
             )}
-            {!dayOff && !nothingSaved && (
-              <div className="min-w-0"><div className="ct-mlabel">{t("attendance.absent")}</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 24, color: counts.absent ? "var(--ct-absent)" : undefined }}>{counts.absent}</span></div></div>
-            )}
+            <div className="ct-metrics items-center">
+              {dayOff ? <Metric label={t("attendance.title")} value={t("attendance.holiday")} size={32} note={holidayName ?? undefined} />
+                : nothingSaved ? <Metric label={t("attendance.title")} value="Not marked" zero size={32} />
+                : <Metric label={t("attendance.present")} value={`${counts.present}/${roster.length}`} zero={!counts.present} size={32} />}
+              {!dayOff && !nothingSaved && (
+                <div className="min-w-0"><div className="ct-mlabel">{t("attendance.absent")}</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 32, color: counts.absent ? "var(--ct-absent)" : undefined }}>{counts.absent}</span></div></div>
+              )}
+            </div>
           </div>
         </Card>
       )}
@@ -174,7 +174,7 @@ export function AttendanceBoard({
                 const absent = !dayOff && m === "absent";
                 const word = dayOff ? t("attendance.holiday") : m ? t(`attendance.${m}`) : "Not marked";
                 return (
-                  <div key={r.id} className={`ct-row ${absent ? "bg-[#fdecea]" : ""}`} title={`${r.name}: ${word}`}>
+                  <div key={r.id} className={`ct-row ${absent ? "is-absent" : ""}`} title={`${r.name}: ${word}`}>
                     <div className="ct-row-lead">{r.roll ?? "–"}</div>
                     <Face name={r.name} photo={r.photo} size={40} />
                     <div className="min-w-0 flex-1">

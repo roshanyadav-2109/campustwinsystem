@@ -320,7 +320,7 @@ export function Speedometer({ pct, minimum = 75, label, size = 220 }: { pct: num
   const w = size, h = size * 0.62, cx = w / 2, cy = size * 0.54, r = size * 0.4, sw = size * 0.085;
   const pt = (v: number, rr = r) => { const a = Math.PI * (1 - v / 100); return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)]; };
   const arc = (a: number, b: number) => { const [x1, y1] = pt(a), [x2, y2] = pt(b); return `M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`; };
-  const [nx, ny] = pt(p, r - sw * 0.2);
+  const [nx, ny] = pt(p, r - sw * 1.1); // the needle stays inside the arc
   const [m1x, m1y] = pt(minimum, r - sw / 2 - 2), [m2x, m2y] = pt(minimum, r + sw / 2 + 2);
   const id = `spd-${Math.round(p * 10)}-${size}`;
   const ok = p >= minimum;
@@ -328,14 +328,15 @@ export function Speedometer({ pct, minimum = 75, label, size = 220 }: { pct: num
     <figure className="ct-speedo" role="img" aria-label={`${label}: ${Math.round(p)}%, minimum ${minimum}%`} style={{ width: w }}>
       <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden>
         <defs>
+          {/* one colour fading light to deep (owner, 4 Dec): green at or above the minimum, red below it */}
           <linearGradient id={id} x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="#d93025" /><stop offset={`${Math.max(5, minimum - 10)}%`} stopColor="#f08a24" />
-            <stop offset={`${minimum}%`} stopColor="#7cc243" /><stop offset="100%" stopColor="#1f9d55" />
+            <stop offset="0%" stopColor={ok ? "#1f9d55" : "#d93025"} stopOpacity="0.18" />
+            <stop offset="100%" stopColor={ok ? "#1f9d55" : "#d93025"} stopOpacity="1" />
           </linearGradient>
         </defs>
         <path d={arc(0, 100)} fill="none" stroke="#eef0f1" strokeWidth={sw} strokeLinecap="round" />
-        <path d={arc(0, 100)} fill="none" stroke={`url(#${id})`} strokeWidth={sw} strokeLinecap="round" opacity="0.9" />
-        <line x1={m1x} y1={m1y} x2={m2x} y2={m2y} stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        {p > 0 && <path d={arc(0, Math.max(0.5, p))} fill="none" stroke={`url(#${id})`} strokeWidth={sw} strokeLinecap="round" />}
+        <line x1={m1x} y1={m1y} x2={m2x} y2={m2y} stroke="#1b1d1c" strokeOpacity="0.55" strokeWidth="2.5" strokeLinecap="round" />
         <g className="ct-speedo-needle" style={{ transformOrigin: `${cx}px ${cy}px` }}>
           <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="#1b1d1c" strokeWidth="4" strokeLinecap="round" />
         </g>
