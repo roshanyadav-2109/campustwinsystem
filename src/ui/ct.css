@@ -657,3 +657,43 @@
 .ct .ct-holiday-sun { transform-origin: 60px 22px; }
 @keyframes ct-hol { 0% { transform: translateY(10px) scale(0.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ct .ct-holiday-art { animation: none; } }
+
+/* floating save bar: a pill hovering at the bottom centre of the content area */
+.ct .ct-floatbar { position: fixed; z-index: 45; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px;
+  width: min(640px, calc(100vw - 32px)); padding: 10px 10px 10px 20px; border-radius: 999px; background: #fff; border: 1px solid var(--ct-line-strong);
+  box-shadow: 0 16px 40px -12px rgb(23 23 26 / 0.28), 0 2px 8px rgb(23 23 26 / 0.08); animation: ct-float-in 260ms cubic-bezier(.2,.8,.2,1) both; }
+.ct .ct-floatbar .ct-btn { border-radius: 999px; }
+@media (min-width: 1024px) { .ct .ct-floatbar { left: calc(356px + (100vw - 356px) / 2); } }
+@media (max-width: 1023px) { .ct .ct-floatbar { bottom: calc(72px + env(safe-area-inset-bottom)); } }
+@keyframes ct-float-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .ct .ct-floatbar { animation: none; } }
+
+/* premium floating bar (owner, 4 Dec): a blue fade with white text; Save is a white pill */
+.ct .ct-floatbar { background: linear-gradient(100deg, #0f1b3d 0%, #18337f 45%, #2a5ee0 100%); border-color: transparent; color: #fff;
+  box-shadow: 0 18px 44px -14px rgb(24 51 127 / 0.55), 0 2px 8px rgb(15 27 61 / 0.25); }
+.ct .ct-floatbar .ct-meta, .ct .ct-floatbar .ct-needs, .ct .ct-floatbar .ct-status { color: rgb(255 255 255 / 0.88); }
+.ct .ct-floatbar .ct-needs::before { background: #ffb4a8; }
+.ct .ct-floatbar .ct-btn { background: transparent; border-color: transparent; color: #fff; }
+.ct .ct-floatbar .ct-btn:hover:not(:disabled) { background: rgb(255 255 255 / 0.12); }
+.ct .ct-floatbar .ct-btn:disabled { color: rgb(255 255 255 / 0.45); }
+.ct .ct-floatbar .ct-btn-primary { background: #fff; border-color: #fff; color: #0f1b3d; font-weight: 600; }
+.ct .ct-floatbar .ct-btn-primary:hover:not(:disabled) { background: #eef3fe; }
+.ct .ct-floatbar input { color: var(--ct-text); }
+
+/* Undo is plain text inside the bar: underline on hover, never a button block */
+.ct .ct-undo { padding: 0 6px; background: none; border: 0; font-size: 14px; font-weight: 500; color: inherit; cursor: pointer; text-underline-offset: 3px; }
+.ct .ct-floatbar .ct-undo { color: #fff; }
+.ct .ct-undo:hover:not(:disabled) { text-decoration: underline; }
+.ct .ct-undo:disabled { opacity: 0.45; cursor: default; }
+
+/* floating bar in light blue (owner, 4 Dec): a soft light-blue fade, dark text, crimson Save */
+.ct .ct-floatbar { background: linear-gradient(100deg, #eef4ff 0%, #dce8fd 55%, #c9dcfb 100%); border: 1px solid #c3d6f7; color: #17213a;
+  box-shadow: 0 16px 36px -14px rgb(42 94 224 / 0.35), 0 2px 6px rgb(23 33 58 / 0.08); }
+.ct .ct-floatbar .ct-meta, .ct .ct-floatbar .ct-needs, .ct .ct-floatbar .ct-status { color: #17213a; }
+.ct .ct-floatbar .ct-needs::before { background: var(--ct-absent); }
+.ct .ct-floatbar .ct-undo { color: #17213a; }
+.ct .ct-floatbar .ct-btn-primary { background: var(--ct-crimson); border-color: var(--ct-crimson); color: #fff; }
+.ct .ct-floatbar .ct-btn-primary:hover:not(:disabled) { background: var(--ct-crimson); filter: brightness(1.08); }
+
+/* floating bar, final (owner, 4 Dec: gradient looked AI): flat solid light blue, thin border, soft shadow */
+.ct .ct-floatbar { background: #e8f0fe; border: 1px solid #d2e3fc; box-shadow: 0 6px 20px -8px rgb(23 33 58 / 0.22); animation: ct-float-in 200ms ease-out both; }

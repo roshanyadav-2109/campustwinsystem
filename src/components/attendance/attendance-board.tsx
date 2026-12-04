@@ -222,8 +222,10 @@ export function AttendanceBoard({
             </div>
           )}
 
+          {/* room under the last student so the floating bar never covers their toggle */}
+          {marking && <div aria-hidden className="h-24 shrink-0" />}
           {marking && (
-            <div className="sticky bottom-0 z-10 mt-auto flex flex-wrap items-center gap-2 rounded-b-[8px] border-t border-[var(--ct-line)] bg-white px-5 py-3">
+            <div className="ct-floatbar" role="region" aria-label="Save attendance">{/* floating save bar (owner, 4 Dec) */}{void headSeen}
               <span className="min-w-0 flex-1" aria-live="polite">
                 {saved ? (
                   <span role="status" className="ct-status ct-ok">{t("attendance.savedFor", { date: fmtDate(locale, date) })}</span>
@@ -240,8 +242,8 @@ export function AttendanceBoard({
                   aria-label="Reason for changing a saved day" placeholder="Reason for the change" className="min-w-[200px] flex-1" />
               )}
               <BtnRow>
-                <Btn kind="quiet" onClick={undo} disabled={!history.length || pending}>Undo</Btn>
-                {!headSeen && saveBtn}
+                <button type="button" className="ct-undo" onClick={undo} disabled={!history.length || pending}>Undo</button>
+                {saveBtn}
               </BtnRow>
             </div>
           )}
