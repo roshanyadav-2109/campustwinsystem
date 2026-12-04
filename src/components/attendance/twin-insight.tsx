@@ -1,6 +1,6 @@
 "use client";
 // Twin insight (owner, 4 Dec): the right end of the attendance Summary. Worked out here from the register's own
-// numbers (no model call), shown as Twin, the CampusTwin AI. One insight at a time, most important first:
+// numbers (no model call), shown as Twin, the CampusTwin AI. One insight at a time, most important first (see the list in the code below):
 //   1. students who fall under the institution's minimum with one more absence
 //   2. a student marked present today after several absent days in a row (welcome them back)
 //   3. today against this section's usual
@@ -16,6 +16,7 @@ type Insight = { key: string; text: string; people?: Row[]; spark?: number[] };
 const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 const first = (n: string) => n.split(" ")[0];
 const pct = (n: number) => `${Math.round(n)}%`;
+const ord = (n: number) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 
 export function TwinInsight({ roster, marks, summary, minimum, date, todayPct, daily, streak }: {
   roster: Row[];
@@ -30,61 +31,95 @@ export function TwinInsight({ roster, marks, summary, minimum, date, todayPct, d
   const list = useMemo<Insight[]>(() => {
     const out: Insight[] = [];
 
+    const names = (rs: Row[], n = 2) => rs.length <= n ? rs.map((r) => r.name).join(" and ") : `${rs.slice(0, n).map((r) => r.name).join(", ")} and ${rs.length - n} more`;
+    const withSum = roster.filter((r) => summary[r.id] && summary[r.id].total >= 5);
+
     // 1. one more absence takes them under the minimum
-    const edge = roster.filter((r) => {
-      const s = summary[r.id];
-      if (!s || s.total < 5 || s.pct < minimum) return false;
-      return (s.present / (s.total + 1)) * 100 < minimum;
+    const edge = withSum.filter((r) => { const s = summary[r.id]; return s.pct >= minimum && (s.present / (s.total + 1)) * 100 < minimum; });
+    if (edge.length) out.push({
+      key: "edge", people: edge.slice(0, 6),
+      text: `${names(edge)} ${edge.length === 1 ? "is" : "are"} just above ${pct(minimum)}. One more absence takes ${edge.length === 1 ? "them" : "each of them"} below the minimum, so a word today could keep ${edge.length === 1 ? "them" : "them all"} on track.`,
     });
-    if (edge.length) {
+
+    // 2. absent again today, several days running
+    const again = roster.filter((r) => (streak[r.id] ?? 0) >= 2 && marks[r.id] === "absent").sort((a, b) => (streak[b.id] ?? 0) - (streak[a.id] ?? 0));
+    if (again.length) { const r = again[0]; out.push({
+      key: "again", people: again.slice(0, 6),
+      text: `${r.name} is absent for the ${ord((streak[r.id] ?? 0) + 1)} day in a row${again.length > 1 ? `, and ${again.length - 1} more also have a run going` : ""}. A call home today helps find out what is going on.`,
+    }); }
+
+    // 3. back after several days away
+    const back = roster.filter((r) => (streak[r.id] ?? 0) >= 3 && marks[r.id] !== "absent" && marks[r.id] !== "leave").sort((a, b) => (streak[b.id] ?? 0) - (streak[a.id] ?? 0));
+    if (back.length) { const r = back[0]; out.push({
+      key: "back", people: back.slice(0, 6),
+      text: `${r.name} is back after ${streak[r.id]} days away${back.length > 1 ? `, along with ${back.length - 1} more` : ""}. A quick welcome back and help with missed work makes it easier for ${first(r.name)} to settle in.`,
+    }); }
+
+    // 4. already below: how many present days in a row bring each one back
+    const under = withSum.filter((r) => summary[r.id].pct < minimum).sort((a, b) => summary[a.id].pct - summary[b.id].pct);
+    if (under.length) {
+      const need = (r: Row) => { const s = summary[r.id]; return Math.max(1, Math.ceil((minimum * s.total - 100 * s.present) / (100 - minimum))); };
+      const r = under[0];
       out.push({
-        key: "edge", people: edge.slice(0, 5),
-        text: edge.length === 1
-          ? `${edge[0].name} drops below ${pct(minimum)} with one more absence. Worth a word today.`
-          : `${edge.length} students drop below ${pct(minimum)} with one more absence. Worth a word today.`,
+        key: "under", people: under.slice(0, 6),
+        text: under.length === 1
+          ? `${r.name} is at ${pct(summary[r.id].pct)}, below the ${pct(minimum)} minimum. ${first(r.name)} needs ${need(r)} present ${need(r) === 1 ? "day" : "days"} in a row to get back above it.`
+          : `${under.length} students are below the ${pct(minimum)} minimum. ${r.name} is lowest at ${pct(summary[r.id].pct)} and needs ${need(r)} present days in a row to recover.`,
       });
     }
 
-    // 2. back after several days away
-    const back = roster.filter((r) => (streak[r.id] ?? 0) >= 3 && marks[r.id] !== "absent" && marks[r.id] !== "leave")
-      .sort((a, b) => (streak[b.id] ?? 0) - (streak[a.id] ?? 0));
-    if (back.length) {
-      const r = back[0];
-      out.push({
-        key: "back", people: back.slice(0, 5),
-        text: back.length === 1
-          ? `${r.name} is back after ${streak[r.id]} days away. A quick welcome back helps ${first(r.name)} settle in.`
-          : `${back.length} students are back after 3 or more days away, ${r.name} after ${streak[r.id]}. A quick welcome back helps.`,
-      });
-    }
-
-    // 3. today against the usual (the recent days before this one)
+    // 5. today against the usual (the recent days before this one)
     const before = daily.filter((d) => d.on_date < date && d.total > 0).slice(-30);
     if (todayPct != null && before.length >= 5) {
       const usual = (before.reduce((a, d) => a + d.present / d.total, 0) / before.length) * 100;
       const diff = Math.round(todayPct - usual);
       out.push({
         key: "usual", spark: [...before.slice(-14).map((d) => (d.present / d.total) * 100), todayPct],
-        text: diff === 0 ? `Today is right on this class's usual ${pct(usual)}.`
-          : diff > 0 ? `Today is ${diff} points above this class's usual ${pct(usual)}.`
-          : `Today is ${-diff} points below this class's usual ${pct(usual)}. Check if something is going on.`,
+        text: diff === 0 ? `Today is right on this class's usual ${pct(usual)}, the average of the last ${before.length} school days.`
+          : diff > 0 ? `Today is ${diff} points above this class's usual ${pct(usual)}, the average of the last ${before.length} school days. A good day.`
+          : `Today is ${-diff} points below this class's usual ${pct(usual)}, the average of the last ${before.length} school days. Worth checking if something is going on.`,
       });
     }
 
-    // 4. the weekday that runs lowest (needs a few weeks of days)
-    if (daily.length >= 15) {
+    // 6. this week against last week
+    const days = daily.filter((d) => d.total > 0 && d.on_date <= date);
+    if (days.length >= 10) {
+      const avgOf = (xs: typeof days) => (xs.reduce((a, d) => a + d.present / d.total, 0) / xs.length) * 100;
+      const now = avgOf(days.slice(-5)), prev = avgOf(days.slice(-10, -5)), diff = Math.round(now - prev);
+      if (Math.abs(diff) >= 1) out.push({
+        key: "week", spark: days.slice(-10).map((d) => (d.present / d.total) * 100),
+        text: diff > 0 ? `Attendance is climbing: the last 5 school days averaged ${pct(now)}, up ${diff} points on the 5 before (${pct(prev)}).`
+          : `Attendance is slipping: the last 5 school days averaged ${pct(now)}, down ${-diff} points on the 5 before (${pct(prev)}).`,
+      });
+    }
+
+    // 7. the weekday that runs lowest
+    if (daily.length >= 10) {
       const by = new Map<number, { s: number; n: number }>();
-      let all = 0;
+      let all = 0, n = 0;
       for (const d of daily) {
         if (!d.total) continue;
         const w = new Date(`${d.on_date}T00:00:00Z`).getUTCDay();
-        const p = (d.present / d.total) * 100; all += p;
+        const p = (d.present / d.total) * 100; all += p; n += 1;
         const v = by.get(w) ?? { s: 0, n: 0 }; v.s += p; v.n += 1; by.set(w, v);
       }
-      const avg = all / daily.length;
+      const avg = all / Math.max(1, n);
       const low = [...by.entries()].filter(([, v]) => v.n >= 2).map(([w, v]) => ({ w, p: v.s / v.n })).sort((a, b) => a.p - b.p)[0];
-      if (low && avg - low.p >= 2) out.push({ key: "weekday", text: `${WEEKDAYS[low.w]} run lowest for this class at ${pct(low.p)}, against ${pct(avg)} on other days.` });
+      if (low && avg - low.p >= 1) out.push({ key: "weekday", text: `${WEEKDAYS[low.w]} run lowest for this class at ${pct(low.p)}, against ${pct(avg)} overall. Plan tests and key lessons away from ${WEEKDAYS[low.w]} where you can.` });
     }
+
+    // 8. class average this year against the minimum
+    if (withSum.length >= 5) {
+      const avg = withSum.reduce((a, r) => a + summary[r.id].pct, 0) / withSum.length;
+      out.push({ key: "avg", text: `This class averages ${pct(avg)} attendance this year, ${avg >= minimum ? `${Math.round(avg - minimum)} points above` : `${Math.round(minimum - avg)} points below`} the ${pct(minimum)} minimum set by the institution.` });
+    }
+
+    // 9. perfect attendance
+    const perfect = withSum.filter((r) => summary[r.id].present >= summary[r.id].total);
+    if (perfect.length) out.push({
+      key: "perfect", people: perfect.slice(0, 6),
+      text: `${perfect.length === 1 ? `${perfect[0].name} has` : `${perfect.length} students have`} not missed a single day this year. A word of praise in class keeps it going.`,
+    });
     return out;
   }, [roster, marks, summary, minimum, date, todayPct, daily, streak]);
 
