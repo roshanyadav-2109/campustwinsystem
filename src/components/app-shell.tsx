@@ -18,6 +18,7 @@ import type { Edition } from "@/core/edition";
 import { useT } from "@/i18n/provider";
 import { SCHOOL } from "@/lib/school";
 import { Icon as SetIcon, type IconName } from "@/components/console/icons";
+import { Face } from "@/ui/parts";
 import { SignOutModal } from "@/components/dashboards/profile-menu";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ProductSwitcher } from "@/components/product-switcher";
@@ -344,9 +345,9 @@ export function AppShell({
           {/* my profile on the black bar (owner, 4 Dec): the picture opens a small profile card; sign out is its own icon below */}
           <details className="ct-me relative mx-auto mb-3">
             <summary aria-label={`${name}, ${roleLabel}: profile`} title={name}
-              className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full bg-white text-[13px] font-semibold text-[var(--ct-ink)] ring-2 ring-transparent transition hover:ring-white/40 [&::-webkit-details-marker]:hidden">{initials}</summary>
+              className="flex cursor-pointer list-none rounded-[10px] ring-2 ring-transparent transition hover:ring-white/40 [&::-webkit-details-marker]:hidden"><Face name={name} size={40} /></summary>
             <div className="ct-me-card">
-              <span className="ct-face h-10 w-10 text-[13px]">{initials}</span>
+              <Face name={name} size={48} />
               <span className="min-w-0 leading-tight">
                 <span className="block truncate text-[14px] font-semibold text-[var(--ct-text)]">{name}</span>
                 <span className="block truncate text-[12px] text-[var(--ct-muted)]">{roleLabel}</span>
