@@ -1,14 +1,13 @@
 "use client";
 import { useEffect } from "react";
-import { useChosenChild, setChosenChild, CHILD_KEY } from "@/lib/chosen-child";
-import Link from "@/components/ui/hover-link";
-import { cn } from "@/lib/utils";
-import { ReceiptButton } from "@/components/fees/fees-downloads";
+import { useChosenChild, setChosenChild, withChild, CHILD_KEY } from "@/lib/chosen-child";
+import { Card, Chip, Face, Btn } from "@/ui/parts";
 import type { ReceiptData } from "@/components/fees/shared";
+import type { FamilyExtras } from "@/components/dashboards/family-data";
+import { FamilySummary, DaysCard, HomeworkCard, MarksCard } from "@/components/dashboards/family-parts";
 
-// The parent's home (0252 guardian_home): for the chosen child, fees due with
-// Pay now, today's attendance and homework due today or tomorrow. A parent with
-// several children switches between them here; the choice is remembered.
+// The parent's home (0252 guardian_home): the chosen child's attendance, fees, homework and marks. A parent with
+// several children switches between them with the tabs; the choice is remembered and follows them to other pages.
 export type ChildHome = {
   id: number; name: string; section: string | null; roll: number | null;
   fee_due: number; fee_next: string | null;
@@ -16,14 +15,17 @@ export type ChildHome = {
   homework: { id: number; title: string; subject: string; due: string; done: boolean }[];
 };
 
-const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const day = (iso: string) => { const [, m, d] = iso.split("-").map(Number); return `${String(d).padStart(2, "0")} ${MON[m - 1]}`; };
-const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+const EMPTY: FamilyExtras = { attPct: null, attPresent: 0, attTotal: 0, days: [], exam: null, marks: [], avg: null, band: null };
+const TODAY: Record<string, { tone: "ok" | "bad" | "neutral"; label: string }> = {
+  present: { tone: "ok", label: "Present" }, absent: { tone: "bad", label: "Absent" }, late: { tone: "neutral", label: "Late" },
+};
 
-export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts = {}, apaar = {}, apaarLabel = "APAAR ID" }: { kids: ChildHome[]; today: string; feesOn: boolean; healthOn?: boolean; receipts?: Record<number, ReceiptData>; apaar?: Record<number, string | null>; apaarLabel?: string }) {
+export function GuardianHome({ kids, extras = {}, today, feesOn, online = false, healthOn = false, higherEd = false, receipts = {}, apaar = {}, apaarLabel = "APAAR ID", events }: {
+  kids: ChildHome[]; extras?: Record<number, FamilyExtras>; today: string; feesOn: boolean; online?: boolean; healthOn?: boolean; higherEd?: boolean;
+  receipts?: Record<number, ReceiptData>; apaar?: Record<number, string | null>; apaarLabel?: string; events?: React.ReactNode;
+}) {
   // the choice is kept in this browser and follows the parent to the other pages (menu, phone bar, home links)
   const saved = useChosenChild();
-  const pick = (v: number) => setChosenChild(v);
   const c = kids.find((k) => k.id === saved) ?? kids[0];
   // nothing chosen yet, or a child who isn't this parent's (another parent used this browser): the child shown here
   // becomes the chosen one, so the menu and links open the same child
@@ -34,76 +36,83 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
     if (kids[0] && !kids.some((k) => k.id === stored)) setChosenChild(kids[0].id);
   }, [kids]);
   if (!c) return null;
-  const att = c.attendance;
-  const initials = c.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const x = extras[c.id] ?? EMPTY;
+  const q = `?child=${c.id}`;
+  const now = c.attendance ? TODAY[c.attendance] : { tone: "neutral" as const, label: "Not marked" };
+  const id = apaar[c.id];
+  const homeworkDue = c.homework.filter((h) => !h.done).length;
+
+  // arrow keys move between the child tabs
+  const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const i = kids.findIndex((k) => k.id === c.id);
+    const next = kids[(i + (e.key === "ArrowRight" ? 1 : kids.length - 1)) % kids.length];
+    setChosenChild(next.id);
+    (e.currentTarget.querySelector(`[data-child="${next.id}"]`) as HTMLElement | null)?.focus();
+  };
 
   return (
-    <section className="mb-6" aria-label="Your child today">
+    <div className="flex flex-col gap-5">
+      <header className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <h1 className="ct-h1">Home</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <Btn href={withChild("/dashboard/progress", c.id)}>Progress</Btn>
+          {/* a college parent doesn't apply leave (the student does); colleges have Results, schools report cards */}
+          {!higherEd && <Btn href="/dashboard/leave">Apply leave</Btn>}
+          <Btn href={higherEd ? "/dashboard/results" : "/dashboard/report-cards"}>{higherEd ? "Results" : "Report card"}</Btn>
+          {healthOn && <Btn href={`/dashboard/health${q}`}>Health</Btn>}
+        </div>
+      </header>
+
       {kids.length > 1 && (
-        <div className="mb-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Choose a child">
+        <div className="ct-tabs overflow-x-auto" role="tablist" aria-label="Choose a child" onKeyDown={onTabKey}>
           {kids.map((k) => (
-            <button key={k.id} type="button" role="tab" aria-selected={k.id === c.id} onClick={() => pick(k.id)}
-              className={cn("h-9 rounded-sm border px-3 text-[13px] font-medium transition-colors",
-                k.id === c.id ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA]")}>
-              {k.name.split(" ")[0]}
+            <button key={k.id} type="button" role="tab" data-child={k.id} aria-selected={k.id === c.id} tabIndex={k.id === c.id ? 0 : -1}
+              onClick={() => setChosenChild(k.id)} className="ct-tab inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
+              <Face name={k.name} size={24} />{k.name.split(" ")[0]}
             </button>
           ))}
         </div>
       )}
-      <div className="rounded-md border border-hair bg-surface p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-panel text-[15px] font-semibold text-ink-900">{initials}</span>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[16px] font-semibold text-ink-900">{c.name}</div>
-            <div className="text-[13px] text-ink-700">{c.section ? `Class ${c.section}` : "—"}{c.roll != null ? ` Roll ${c.roll}` : ""}</div>
-            <div className="text-[12px] text-ink-500">{apaarLabel}: {apaar[c.id] ? apaar[c.id]!.replace(/(\d{4})(?=\d)/g, "$1 ") : "ask the office"}</div>
-          </div>
-          {healthOn && <Link href={`/dashboard/health?child=${c.id}`} className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Health</Link>}
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="flex lg:col-span-4">
+          <Card className="w-full">
+            <div className="flex items-center gap-4">
+              <Face name={c.name} size={56} />
+              <div className="min-w-0">
+                <div className="truncate text-[16px] font-bold text-[var(--ct-text)]">{c.name}</div>
+                <div className="mt-1 flex flex-wrap gap-x-3 text-[14px] text-[var(--ct-muted)]">
+                  {c.section && <span>{c.section}</span>}
+                  {c.roll != null && <span>Roll {c.roll}</span>}
+                </div>
+              </div>
+            </div>
+            <dl className="mt-5 grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-3 text-[14px]">
+              <dt className="text-[var(--ct-muted)]">Today</dt>
+              <dd><Chip tone={now.tone}>{now.label}</Chip></dd>
+              <dt className="text-[var(--ct-muted)]">{apaarLabel}</dt>
+              <dd className="tabular-nums text-[var(--ct-text)]">{id ? id.replace(/(\d{4})(?=\d)/g, "$1 ") : "Ask the office"}</dd>
+            </dl>
+          </Card>
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-sm border border-hair p-3">
-            <div className="text-[12px] font-semibold text-ink-700">Attendance today</div>
-            <div className={cn("mt-1 text-[20px] font-semibold", att === "absent" ? "text-down" : att === "present" ? "text-up" : att === "late" ? "text-watch" : "text-ink-500")}>
-              {att === "absent" ? "Absent" : att === "present" ? "Present" : att === "late" ? "Late" : "Not marked yet"}
-            </div>
-            <Link href={`/dashboard/attendance?child=${c.id}`} className="mt-1 inline-block text-[12px] text-[#2a5ee0] hover:underline">See attendance</Link>
-          </div>
-          {feesOn && (
-            <div className="rounded-sm border border-hair p-3">
-              <div className="text-[12px] font-semibold text-ink-700">Fees due</div>
-              <div className={cn("mt-1 text-[20px] font-semibold tabular", c.fee_due > 0 ? "text-ink-900" : "text-up")}>{c.fee_due > 0 ? rupees(c.fee_due) : "Nothing due"}</div>
-              {c.fee_due > 0 && (
-                <div className="mt-1 flex items-center justify-between gap-2 text-[12px]">
-                  <span className={cn("text-ink-700", c.fee_next && c.fee_next < today && "font-semibold text-down")}>
-                    {c.fee_next ? (c.fee_next < today ? `Overdue since ${day(c.fee_next)}` : `Due ${day(c.fee_next)}`) : ""}
-                  </span>
-                  <Link href={`/dashboard/fees?child=${c.id}`} className="rounded-sm bg-[#c8102e] px-2.5 py-1 font-semibold text-white hover:bg-[#a50d26]">Pay now</Link>
-                </div>
-              )}
-              {receipts[c.id] && (
-                <div className="mt-2 flex items-center justify-between gap-2 border-t border-hair pt-2 text-[12px] text-ink-700">
-                  <span>Last paid {rupees(receipts[c.id].amount)} on {day(receipts[c.id].paidOn)}</span>
-                  <ReceiptButton receipt={receipts[c.id]} />
-                </div>
-              )}
-            </div>
-          )}
-          <div className="rounded-sm border border-hair p-3">
-            <div className="text-[12px] font-semibold text-ink-700">Homework due</div>
-            {c.homework.length ? (
-              <ul className="mt-1 space-y-0.5 text-[13px]">
-                {c.homework.slice(0, 4).map((hw) => (
-                  <li key={hw.id} className="flex justify-between gap-2">
-                    <span className="min-w-0 truncate">{hw.title} <span className="text-ink-500">{hw.subject}</span></span>
-                    <span className={cn("shrink-0 text-[12px]", hw.done ? "text-up" : "text-ink-700")}>{hw.done ? "Handed in" : hw.due === today ? "Today" : "Tomorrow"}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="mt-1 text-[13px] text-ink-500">Nothing due.</p>}
-            <Link href={`/dashboard/homework?child=${c.id}`} className="mt-1 inline-block text-[12px] text-[#2a5ee0] hover:underline">All homework</Link>
-          </div>
+        <div className="flex lg:col-span-8">
+          <FamilySummary today={today} attPct={x.attPct} attPresent={x.attPresent} attTotal={x.attTotal} attHref={`/dashboard/attendance${q}`}
+            fee={feesOn ? { due: c.fee_due, next: c.fee_next, href: `/dashboard/fees${q}`, online, receipt: receipts[c.id] ?? null } : null}
+            homeworkDue={homeworkDue} homeworkHref={`/dashboard/homework${q}`}
+            result={{ avg: x.avg, band: x.band, exam: x.exam, href: `/dashboard/progress${q}` }} />
         </div>
       </div>
-    </section>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="flex lg:col-span-8"><DaysCard days={x.days} href={`/dashboard/attendance${q}`} /></div>
+        <div className="flex lg:col-span-4">{events}</div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="flex lg:col-span-6"><HomeworkCard items={c.homework} today={today} href={`/dashboard/homework${q}`} /></div>
+        <div className="flex lg:col-span-6"><MarksCard marks={x.marks} exam={x.exam} href={`/dashboard/progress${q}`} /></div>
+      </div>
+    </div>
   );
 }

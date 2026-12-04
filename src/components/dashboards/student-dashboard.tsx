@@ -1,286 +1,225 @@
-import { Suspense } from "react";
-import Link from "@/components/ui/hover-link";
+import { Suspense, cache } from "react";
 import { getCurrentYear, getStudentCard, type Session } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
-import { fmtPercent, fmtDate } from "@/i18n/format";
 import { getStudentStanding } from "@/lib/data/analytics";
-import { getStudentAttendance } from "@/lib/data/attendance";
 import { getRideSummaries } from "@/lib/data/transport";
+import { getLatestReceipts } from "@/lib/data/fees";
 import { createClient } from "@/lib/supabase/server";
-import { CardBody, CardHeader } from "@/components/ui/card";
-import { navFor } from "@/lib/nav";
-import { CalendarIcon, ArrowRightIcon, ProgressIcon, ReportIcon } from "@/components/icons";
-import { ProfileMenu } from "@/components/dashboards/profile-menu";
-import { AnnouncementsList } from "@/components/dashboards/announcements-list";
-import { transportCardLabels, ActionButtons } from "@/components/dashboards/parts";
-import { TransportCard } from "@/components/transport/transport-card";
-import { transportOn } from "@/lib/transport-on";
-import { cn } from "@/lib/utils";
-import { TrendArrow } from "@/components/ui/status";
-import { StudentTodayPanel, PanelSkeleton } from "@/components/dashboards/home-panels";
 import { untyped } from "@/lib/comms-db";
+import { transportOn } from "@/lib/transport-on";
+import { Btn, Card, Chip, Face, Metric, RowBlock, CAT } from "@/ui/parts";
+import { ProfileMenu } from "@/components/dashboards/profile-menu";
+import { TransportCard } from "@/components/transport/transport-card";
+import { FamilySummary, DaysCard, EventsCard, HomeworkCard, MarksCard } from "@/components/dashboards/family-parts";
+import { NoticesCard } from "@/components/dashboards/family-notices";
+import { getFamilyExtras, getFamilyEvents, getFamilyNotices, busLabels } from "@/components/dashboards/family-data";
+import type { ReceiptData } from "@/components/fees/shared";
 
-type Att = Awaited<ReturnType<typeof getStudentAttendance>>;
-type Standing = Awaited<ReturnType<typeof getStudentStanding>>;
+// The student's home: the same picture a parent sees, for themselves. Row security keeps every read to their own
+// record. The figures stream in on their own, so the title and buttons never wait for them.
+type Period = { period: number; label: string; start: string | null; end: string | null; subject: string | null; room?: string | null };
+type StudentToday = { periods: Period[]; homework: { id: number; title: string; subject: string; due: string }[]; tests: { id: number; title: string; opens: string; closes: string | null }[] };
 
-// White section, defined by a hairline border on the page.
-function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cn("rounded-md border border-hair bg-surface", className)}>{children}</div>;
-}
+const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+const nowHM = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+const whenIST = (iso: string) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })
+    .formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.day} ${p.month} ${p.hour}:${p.minute} ${String(p.dayPeriod ?? "").toLowerCase()}`.trim();
+};
 
-function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: string; tone?: "ink" | "up" | "down" | "gold" }) {
-  return (
-    <div className="rounded-sm border border-hair bg-surface p-4">
-      <div className="text-[13px] font-semibold text-ink-700">{label}</div>
-      <div className="mt-2 flex items-center gap-1.5 text-[28px] font-semibold leading-none tabular text-ink-900">
-        {value}
-        {(tone === "up" || tone === "down") && <TrendArrow tone={tone} size={18} />}
-      </div>
-      {sub && <div className="mt-1.5 text-[12px] font-normal text-ink-900">{sub}</div>}
-    </div>
-  );
-}
-
-// Two columns: the student's overview (main) and a right column stacking the
-// profile card, Announcements, Quick Links and the Event Calendar.
-// The overview (rank, averages, attendance) streams in on its own, so the rest of the page does not wait for it.
 export async function StudentDashboard({ session }: { session: Session }) {
   const studentId = session.studentId!;
+  const he = !!session.school.higherEd;
+  const m = session.school.modules ?? {};
+  // a school shows fees to students only when it chooses to (parents pay); colleges always do
+  const feesOn = !!m.fees && (he || !!m.student_fees);
   return (
-    <div className="grid max-w-6xl items-start gap-3 lg:grid-cols-[minmax(0,1fr)_18.5rem]">
-      <div className="flex min-w-0 flex-col gap-3">
-        <Suspense fallback={<div className="h-[420px] animate-pulse rounded-md border border-hair bg-surface" />}>
-          <StudentMain session={session} studentId={studentId} />
-        </Suspense>
+    <div className="flex flex-col gap-5">
+      <header className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <h1 className="ct-h1">Home</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          {he ? <><Btn href="/dashboard/courses">My courses</Btn><Btn href="/dashboard/results">My results</Btn></>
+            : <><Btn href="/dashboard/progress">My progress</Btn><Btn href="/dashboard/report-cards">Report card</Btn></>}
+        </div>
+      </header>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="flex lg:col-span-4"><MeCard name={session.fullName} studentId={studentId} he={he} /></div>
+        <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[150px] w-full" />}><Summary studentId={studentId} feesOn={feesOn} /></Suspense></div>
       </div>
-      <div className="flex flex-col gap-3">
-        <ProfileCard name={session.fullName} studentId={studentId} higherEd={!!session.school.higherEd} />
-        <BusCard studentId={studentId} />
-        <AnnouncementsCard />
-        <EventCalendarCard />
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><TodayCard /></Suspense></div>
+        <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><Events /></Suspense></div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><Days studentId={studentId} /></Suspense></div>
+        <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><Notices /></Suspense></div>
+      </div>
+
+      <Suspense fallback={<div className="ct-card h-[280px] w-full" />}><Work studentId={studentId} he={he} /></Suspense>
+
+      <Suspense fallback={null}><BusCards studentId={studentId} /></Suspense>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- me
+async function MeCard({ name, studentId, he }: { name: string; studentId: number; he: boolean }) {
+  const card = await getStudentCard(studentId);
+  const gender = card?.gender ? card.gender[0].toUpperCase() + card.gender.slice(1) : "—";
+  const rows: [string, React.ReactNode][] = [
+    ["Roll", card?.roll ?? "—"],
+    [he ? "Programme" : "Class", card?.classSection ?? "—"],
+    ["Gender", gender],
+    [he ? "In-charge" : "Class teacher", card?.classTeacher ?? "—"],
+  ];
+  return (
+    <Card className="w-full">
+      <div className="flex items-center gap-4">
+        <Face name={name} size={56} />
+        <div className="min-w-0 flex-1 truncate text-[16px] font-bold text-[var(--ct-text)]">{name}</div>
+        <ProfileMenu promptLabel="Sign out of CampusTwin?" confirmLabel="Sign out" cancelLabel="Cancel" />
+      </div>
+      <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-[14px]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-[var(--ct-muted)]">{label}</dt>
+            <dd className="min-w-0 truncate tabular-nums text-[var(--ct-text)]">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- shared reads (one per request)
+const readToday = cache(async (): Promise<StudentToday | null> => {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("student_today" as never);
+  return data as StudentToday | null;
+});
+const extras = cache(async (studentId: number) => getFamilyExtras(studentId, (await getCurrentYear())?.id ?? null));
+
+async function Summary({ studentId, feesOn }: { studentId: number; feesOn: boolean }) {
+  const supabase = await createClient();
+  const [x, t, inv, gw, receipts] = await Promise.all([
+    extras(studentId),
+    readToday(),
+    feesOn ? untyped(supabase).schema("fees").from("fee_invoice").select("amount, paid_amount, due_date, status").eq("student_id", studentId).in("status", ["due", "part"]).then((r: { data: unknown }) => r.data) : Promise.resolve(null),
+    feesOn ? supabase.rpc("online_payment_available" as never).then((r) => r.data) : Promise.resolve(null),
+    feesOn ? getLatestReceipts([studentId]).catch(() => ({})) : Promise.resolve({}),
+  ]);
+  const open = (inv ?? []) as { amount: number; paid_amount: number; due_date: string | null }[];
+  const due = open.reduce((n, i) => n + Number(i.amount) - Number(i.paid_amount), 0);
+  const next = open.map((i) => i.due_date).filter((d): d is string => !!d).sort()[0] ?? null;
+  const receipt = (receipts as Record<number, ReceiptData>)[studentId] ?? null;
+  return (
+    <FamilySummary today={todayIST()} attPct={x.attPct} attPresent={x.attPresent} attTotal={x.attTotal} attHref="/dashboard/attendance"
+      fee={feesOn ? { due, next, href: "/dashboard/fees", online: !!((gw ?? []) as unknown[])[0], receipt } : null}
+      homeworkDue={t?.homework.length ?? 0} homeworkHref="/dashboard/homework"
+      result={{ avg: x.avg, band: x.band, exam: x.exam, href: "/dashboard/progress" }} />
+  );
+}
+
+// Today's periods as small blocks (the one running now is tinted) and the online tests opening this week.
+async function TodayCard() {
+  const d = await readToday();
+  const periods = d?.periods ?? [];
+  const tests = d?.tests ?? [];
+  const t = nowHM();
+  const now = periods.find((p) => p.start && p.end && p.start <= t && t < p.end) ?? null;
+  const next = periods.find((p) => p.start && p.start > t) ?? null;
+  const hue = CAT[0];
+  return (
+    <Card title="Today" href="/dashboard/schedule" className="w-full">
+      {periods.length === 0 ? <div className="ct-meta">No classes today</div> : (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {periods.map((p) => {
+            const on = p === now;
+            return (
+              <div key={p.period} className="min-w-0 rounded-[8px] px-3 py-2.5" style={{ background: on ? `color-mix(in srgb, ${hue} 14%, white)` : "var(--ct-sunk)" }}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12px] tabular-nums text-[var(--ct-muted)]">{p.start ?? p.label}</span>
+                  {on ? <Chip tone="link">Now</Chip> : p === next ? <Chip>Next</Chip> : null}
+                </div>
+                <div className="mt-1 truncate text-[14px] font-medium text-[var(--ct-text)]">{p.subject ?? "Free"}</div>
+                {p.room && <div className="ct-meta truncate">{p.room}</div>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {tests.length > 0 && (
+        <div className="mt-5">
+          <h3 className="mb-1 text-[16px] font-medium text-[var(--ct-text)]">Online tests</h3>
+          {tests.map((x) => (
+            <RowBlock key={x.id} name={x.title} face={false} href="/dashboard/tests" aside={<span className="ct-meta">{whenIST(x.opens)}</span>} />
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+async function Events() {
+  return <EventsCard events={await getFamilyEvents()} />;
+}
+async function Notices() {
+  return <NoticesCard items={await getFamilyNotices()} />;
+}
+
+async function Days({ studentId }: { studentId: number }) {
+  return <DaysCard days={(await extras(studentId)).days} href="/dashboard/attendance" />;
+}
+
+// Homework and marks side by side on desktop, one under the other on phones.
+async function Work({ studentId, he }: { studentId: number; he: boolean }) {
+  const year = await getCurrentYear();
+  const [x, t, standing] = await Promise.all([
+    extras(studentId),
+    readToday(),
+    year ? getStudentStanding(studentId, year.id) : Promise.resolve(null),
+  ]);
+  const today = todayIST();
+  const pct = (n: number | null) => (n == null ? "—" : `${Math.round(n * 10) / 10}%`);
+  return (
+    <div className="grid gap-5 lg:grid-cols-12">
+      <div className="flex lg:col-span-6">
+        <HomeworkCard today={today} href="/dashboard/homework"
+            items={(t?.homework ?? []).map((h) => ({ ...h, done: false }))} />
+        </div>
+        <div className="flex lg:col-span-6">
+          <MarksCard marks={x.marks} exam={x.exam} href={he ? "/dashboard/results" : "/dashboard/progress"}
+            top={standing ? (
+              <div className="ct-metrics mb-5">
+                <Metric label="Average" value={pct(standing.studentAvg)} zero={standing.studentAvg == null} />
+                <Metric label="Section rank" value={standing.sectionRank ? `${standing.sectionRank}/${standing.sectionSize}` : "—"} note={`Section ${pct(standing.sectionAvg)}`} />
+                <Metric label={he ? "Year rank" : "Class rank"} value={standing.classRank ? `${standing.classRank}/${standing.classSize}` : "—"} note={`${he ? "Year" : "Class"} ${pct(standing.classAvg)}`} />
+              </div>
+            ) : undefined} />
       </div>
     </div>
   );
 }
 
-async function StudentMain({ session, studentId }: { session: Session; studentId: number }) {
-  const year = await getCurrentYear();
-  const [standing, att] = await Promise.all([
-    year ? getStudentStanding(studentId, year.id) : Promise.resolve(null),
-    year ? getStudentAttendance(studentId, year.id) : Promise.resolve(null),
-  ]);
-  return <MainContent name={session.fullName} standing={standing} att={att} session={session} today={<Suspense fallback={<PanelSkeleton height={150} />}><StudentTodayPanel /></Suspense>} />;
-}
-
-// ── Right column: student profile card, with a vertical ⋮ menu by the name ───
-async function ProfileCard({ name, studentId, higherEd = false }: { name: string; studentId: number; higherEd?: boolean }) {
-  const { t } = await getDashT();
-  const card = await getStudentCard(studentId);
-  const genderLabel = card?.gender ? card.gender[0].toUpperCase() + card.gender.slice(1) : "—";
-  const rows: [string, React.ReactNode][] = [
-    [t("dashboard.rollNo"), card?.roll ?? "—"],
-    [higherEd ? "Programme and section" : t("dashboard.classLabel"), card?.classSection ?? "—"],
-    [t("dashboard.gender"), genderLabel],
-    [higherEd ? "Section in-charge" : t("dashboard.classTeacher"), card?.classTeacher ?? "—"],
-  ];
-  return (
-    <Panel>
-      <CardBody>
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 truncate text-[20px] font-normal leading-tight text-ink-900">{name}</div>
-          <ProfileMenu
-            promptLabel={t("dashboard.logoutPrompt")}
-            confirmLabel={t("dashboard.confirmSignOut")}
-            cancelLabel={t("dashboard.cancel")}
-          />
-        </div>
-        <dl className="mt-3.5 space-y-2 border-t border-hair pt-3">
-          {rows.map(([label, value]) => (
-            <div key={label} className="flex items-baseline justify-between gap-3">
-              <dt className="text-[12px] text-ink-900">{label}</dt>
-              <dd className="min-w-0 truncate text-right text-[13px] font-normal text-ink-900 tabular">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </CardBody>
-    </Panel>
-  );
-}
-
-// ── Right column: the pupil's bus, live ──────────────────────────────────────
-// A pupil who does not ride a bus sees nothing at all here — an empty state
-// would only advertise a service they have not bought.
-async function BusCard({ studentId }: { studentId: number }) {
+// The pupil's bus, live. A pupil who does not ride a bus sees nothing here.
+async function BusCards({ studentId }: { studentId: number }) {
   if (!(await transportOn())) return null;
   const rides = await getRideSummaries([studentId]);
   if (!rides.length) return null;
   const { t } = await getDashT();
+  const labels = busLabels(t);
   return (
-    <>
+    <div className="grid gap-5 lg:grid-cols-12">
       {rides.map((ride) => (
-        <TransportCard
-          serverNow={new Date().toISOString()}
-          key={ride.studentId}
-          ride={ride}
-          labels={transportCardLabels(t)}
-        />
-      ))}
-    </>
-  );
-}
-
-// ── Middle: the largest area — greeting + performance overview ───────────────
-async function MainContent({ name, standing, att, session, today }: { name: string; standing: Standing | null; att: Att | null; session: Session; today?: React.ReactNode }) {
-  const { t, locale } = await getDashT();
-  const firstName = name.split(" ").slice(-1)[0];
-  const allLinks = navFor("student", session.school.modules, session.school.edition).filter((l) => l.href !== "/dashboard");
-  // the student's everyday places, not the whole menu again
-  const he = !!session.school.higherEd;
-  const TOP = he
-    ? ["/dashboard/courses", "/dashboard/schedule", "/dashboard/lectures", "/dashboard/homework", "/dashboard/results", "/dashboard/exam-timetable", "/dashboard/fees", "/dashboard/tests", "/dashboard/library"]
-    : ["/dashboard/homework", "/dashboard/schedule", "/dashboard/attendance", "/dashboard/tests", "/dashboard/report-cards", "/dashboard/exam-timetable", "/dashboard/fees", "/dashboard/library"];
-  // college words for the same pages (as in the side menu)
-  const HE_LABEL: Record<string, string> = { "/dashboard/homework": "nav.assignments", "/dashboard/lectures": "nav.attendanceTopics" };
-  // say where the hall ticket (college, university) or admit card (school) is, so nobody has to guess
-  const SAYS: Record<string, string> = { "/dashboard/exam-timetable": he ? "Exam timetable and hall ticket" : "Exam timetable and admit card" };
-  const picked = TOP.map((h) => allLinks.find((l) => l.href === h)).filter((l): l is (typeof allLinks)[number] => !!l);
-  const links = (picked.length >= 4 ? picked : allLinks).slice(0, 8);
-  // A distinct, lively colour per quick link.
-  const linkColor: Record<string, string> = {
-    "/dashboard/progress": "text-[rgb(79,70,229)]",
-    "/dashboard/attendance": "text-[rgb(22,163,74)]",
-    "/dashboard/announcements": "text-[rgb(217,119,6)]",
-    "/dashboard/calendar": "text-[rgb(219,39,119)]",
-    "/dashboard/reports": "text-[rgb(124,58,237)]",
-    "/dashboard/leave": "text-[rgb(13,148,136)]",
-  };
-  return (
-    <section className="flex flex-col gap-3">
-      <div>
-        <h1 className="t-h1 text-ink-900">{t("dashboard.hello", { name: firstName })}</h1>
-      </div>
-
-      <ActionButtons actions={he ? [
-        { href: "/dashboard/courses", label: "My courses", icon: ProgressIcon },
-        { href: "/dashboard/results", label: "My results", icon: ReportIcon },
-      ] : [
-        { href: "/dashboard/progress", label: t("dashboard.ctaMyProgress"), icon: ProgressIcon },
-        { href: "/dashboard/report-cards", label: t("dashboard.ctaReportCard"), icon: ReportIcon },
-      ]} />
-
-      {/* today first: the timetable, homework due and tests, right under the greeting */}
-      {today}
-
-      <div className="grid grid-cols-2 gap-3">
-        <Stat label={`${t("progress.overall")} ${t("progress.average")}`} value={fmtPercent(locale, standing?.studentAvg ?? null, 1)} tone="gold" />
-        <Stat label={t("attendance.percent")} value={att ? `${att.pct}%` : "—"} tone={att && att.pct < 75 ? "down" : "up"} sub={att ? `${att.present}/${att.total}` : undefined} />
-        <Stat label={t("progress.sectionStanding")} value={standing?.sectionRank ? `${standing.sectionRank}/${standing.sectionSize}` : "—"} sub={standing ? `${t("progress.sectionAvg")} ${fmtPercent(locale, standing.sectionAvg, 1)}` : undefined} />
-        <Stat label={he ? "Rank in your year" : t("progress.classStanding")} value={standing?.classRank ? `${standing.classRank}/${standing.classSize}` : "—"} sub={standing ? `${he ? "Year average" : t("progress.classAvg")} ${fmtPercent(locale, standing.classAvg, 1)}` : undefined} />
-      </div>
-
-      {/* Quick links — same wrapping grid as the other dashboards, above My Progress */}
-      <div>
-        <div className="mb-3 text-[16px] font-semibold text-ink-900">{t("dashboard.quickLinks")}</div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {links.map((l) => {
-            const Icon = l.icon;
-            return (
-              <Link
-                key={l.href + l.labelKey}
-                href={l.href}
-                className="group flex items-center gap-3 rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#2a5ee0]/40 hover:bg-[#c8102e]/[0.05]"
-              >
-                <Icon size={32} className={linkColor[l.href] ?? "text-ink-900"} />
-                <span className="text-[15px] font-medium text-ink-900">{SAYS[l.href] ?? t(he && HE_LABEL[l.href] ? HE_LABEL[l.href] : l.labelKey)}</span>
-              </Link>
-            );
-          })}
+        <div key={ride.studentId} className="min-w-0 lg:col-span-6">
+          <TransportCard serverNow={new Date().toISOString()} ride={ride} labels={labels} />
         </div>
-      </div>
-
-    </section>
+      ))}
+    </div>
   );
 }
 
-// ── Right column: Announcements ──────────────────────────────────────────────
-async function AnnouncementsCard() {
-  const supabase = await createClient();
-  const { t, locale } = await getDashT();
-  const { data } = await untyped(supabase).schema("comms").from("announcement")
-    .select("id, title, body, published_at")
-    .order("published_at", { ascending: false })
-    .limit(4);
-  const items = ((data ?? []) as { id: number; title: string; body: string; published_at: string }[]).map((a) => ({ id: a.id, title: a.title, body: a.body, date: fmtDate(locale, a.published_at) }));
-  return (
-    <Panel>
-      <CardHeader
-        title={t("announce.title")}
-        action={
-          <Link href="/dashboard/announcements" className="inline-flex items-center gap-1 text-[12px] font-normal text-[#2a5ee0] hover:text-ink-900">
-            {t("dashboard.viewAll")}
-            <ArrowRightIcon size={13} />
-          </Link>
-        }
-      />
-      <CardBody className="pt-2">
-        <AnnouncementsList items={items} emptyLabel={t("common.noData")} />
-      </CardBody>
-    </Panel>
-  );
-}
-
-// ── Right column: Event Calendar (this month's upcoming events) ──────────────
-async function EventCalendarCard() {
-  const { t, locale } = await getDashT();
-  const supabase = await createClient();
-  const now = new Date();
-  const today = now.toISOString().slice(0, 10);
-  const monthEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
-  const [{ data: inMonth }, { data: future }] = await Promise.all([
-    supabase.from("event").select("id, title, event_type, start_date").gte("start_date", today).lte("start_date", monthEnd).order("start_date", { ascending: true }).limit(5),
-    supabase.from("event").select("id, title, event_type, start_date").gte("start_date", today).order("start_date", { ascending: true }).limit(4),
-  ]);
-  const events = (inMonth && inMonth.length ? inMonth : future ?? []).slice(0, 5);
-
-  return (
-    <Panel>
-      <CardHeader
-        title={t("announce.events")}
-        action={
-          <Link href="/dashboard/calendar" className="inline-flex items-center gap-1 text-[12px] font-normal text-[#2a5ee0] hover:text-ink-900">
-            {t("dashboard.viewAll")}
-            <ArrowRightIcon size={13} />
-          </Link>
-        }
-      />
-      <CardBody className="pt-2">
-        {events.length ? (
-          <ul className="space-y-1.5">
-            {events.map((e) => {
-              const d = new Date(e.start_date);
-              return (
-                <li key={e.id}>
-                  <Link href="/dashboard/calendar" className="group flex items-center gap-2.5 rounded-sm p-1 transition-colors hover:bg-panel">
-                    <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-sm bg-ink-900 leading-none text-gold-100">
-                      <span className="text-[15px] font-bold tabular">{fmtDate(locale, d, { day: "2-digit" })}</span>
-                      <span className="text-[9px] font-semibold uppercase tracking-wide text-gold-300">{fmtDate(locale, d, { month: "short" })}</span>
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-semibold text-ink-900 group-hover:text-[#2a5ee0]">{e.title}</span>
-                      <span className="hidden text-[11px] capitalize text-ink-900 sm:block">{e.event_type}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <div className="flex items-center gap-2 rounded-sm border border-hair px-3 py-4 text-[13px] text-ink-900">
-            <CalendarIcon size={16} className="text-ink-900" />
-            {t("dashboard.noEventsMonth")}
-          </div>
-        )}
-      </CardBody>
-    </Panel>
-  );
-}
