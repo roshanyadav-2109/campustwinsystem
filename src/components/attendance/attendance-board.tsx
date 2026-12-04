@@ -225,8 +225,6 @@ export function AttendanceBoard({
             </div>
           )}
 
-          {/* room under the last student so the floating bar never covers their toggle */}
-          {marking && <div aria-hidden className="h-24 shrink-0" />}
           {marking && (
             <div className="ct-floatbar" role="region" aria-label="Save attendance">{/* floating save bar (owner, 4 Dec) */}{void headSeen}
               <span className="min-w-0 flex-1" aria-live="polite">

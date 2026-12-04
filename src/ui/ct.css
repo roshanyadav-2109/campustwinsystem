@@ -702,3 +702,9 @@
 .ct .ct-card.ct-card-bare { background: transparent; border: 0; box-shadow: none; border-radius: 0; }
 .ct .ct-card.ct-card-bare > .ct-card-head { padding-left: 0; padding-right: 0; }
 .ct .ct-card.ct-card-bare .ct-row { margin-left: 0; margin-right: 0; }
+
+/* save bar lives in the Students column (owner, 4 Dec): as wide as the list, sticks to the bottom while scrolling,
+   rests under the last student at the end (so it never covers anyone) */
+.ct .ct-floatbar { position: sticky; left: auto; bottom: 20px; transform: none; width: auto; margin-top: 16px; animation: none; }
+@media (min-width: 1024px) { .ct .ct-floatbar { left: auto; } }
+@media (max-width: 1023px) { .ct .ct-floatbar { bottom: calc(72px + env(safe-area-inset-bottom)); } }
