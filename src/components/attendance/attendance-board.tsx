@@ -186,7 +186,7 @@ export function AttendanceBoard({
       {extra}
 
       <div className="grid gap-5 lg:grid-cols-12">
-        <Card flush className="ct-card-bare lg:col-span-8" count={roster.length || undefined}
+        <Card flush className="ct-card-bare lg:col-span-7" count={roster.length || undefined}
           title={<span className="inline-flex items-center gap-1.5">{t("common.students")}{marking && <Info text="Everyone starts present. Tap who is absent, then save." />}</span>}>
           {roster.length === 0 ? (
             <Empty icon="students" title="No students yet" line="The office adds them on Students." className="py-10" />
@@ -256,11 +256,11 @@ export function AttendanceBoard({
         </Card>
 
         {/* students under the institution's minimum this year, shown in red */}
-        <Card title={`Below ${fmtPct(minimum)}`} count={below.length || undefined} flush className="ct-card-bare self-start lg:col-span-4">
+        <Card title={`Below ${fmtPct(minimum)}`} count={below.length || undefined} flush className="ct-card-bare self-start lg:col-span-5">
           {below.length ? (
             below.map(({ r, s }) => (
-              <RowBlock key={r.id} name={r.name} photo={r.photo} code={<Kv k="Roll" v={r.roll ?? "–"} />}
-                aside={<span className="t-absent inline-flex items-center gap-3" style={{ ["--tone" as string]: "var(--ct-absent)" } as React.CSSProperties}><Ring pct={s!.pct} label={`${fmtPct(s!.pct)} attended, below ${fmtPct(minimum)}`} /><span className="w-14 text-[var(--ct-absent)]">{fmtPct(s!.pct)}</span></span>} />
+              <RowBlock key={r.id} name={r.name} photo={r.photo} code={<Kv k="Roll" v={r.roll ?? "–"} />} className="gap-3"
+                aside={<span className="t-absent inline-flex items-center gap-2 whitespace-nowrap" style={{ ["--tone" as string]: "var(--ct-absent)" } as React.CSSProperties}><Ring pct={s!.pct} label={`${fmtPct(s!.pct)} attended, below ${fmtPct(minimum)}`} /><span className="text-[var(--ct-absent)]">{fmtPct(s!.pct)}</span></span>} />
             ))
           ) : (
             <div className="p-5">

@@ -493,7 +493,7 @@ export function RowBlock({ name, title, photo, face = true, faceSize = 40, code,
 // "Label: value" under a name (owner, 4 Dec: a bare "10" says nothing; write "Roll: 10").
 export function Kv({ k, v }: { k: string; v: React.ReactNode }) {
   if (v == null || v === "") return null;
-  return <span className="mr-4 inline-block max-w-full truncate whitespace-nowrap align-bottom"><span className="text-[var(--ct-muted)]">{k}: </span><span className="text-[var(--ct-text)]">{v}</span></span>;
+  return <span className="mr-4 inline-block whitespace-nowrap"><span className="text-[var(--ct-muted)]">{k}: </span><span className="text-[var(--ct-text)]">{v}</span></span>;
 }
 
 // Tiles of RowBlocks (or any tiles) when the only job is to look at or tap people: 2 to 6 per row on desktop.
