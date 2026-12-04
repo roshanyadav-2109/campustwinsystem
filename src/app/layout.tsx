@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Reddit_Sans, Fraunces, Inter, IBM_Plex_Mono } from "next/font/google";
+import { Reddit_Sans, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./layers.css"; // first: cascade layer order for Astryx + Tailwind
 import "./globals.css";
 import "@astryxdesign/core/reset.css";
@@ -24,14 +24,6 @@ const body = Reddit_Sans({
 const ctUi = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--ct-font-ui", display: "swap" });
 const ctMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--ct-font-mono", display: "swap" });
 
-// Distinctive display serif — used for the sign-in hero and headings.
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-display",
-  display: "swap",
-});
-
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBrand();
   return {
@@ -47,7 +39,7 @@ export const preferredRegion = "sin1";
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={`${body.variable} ${fraunces.variable} ${ctUi.variable} ${ctMono.variable}`}>
+    <html lang={locale} className={`${body.variable} ${ctUi.variable} ${ctMono.variable}`}>
       <body className="min-h-dvh antialiased">
         <I18nProvider locale={locale}>{children}</I18nProvider>
         <StaleActionNotice />

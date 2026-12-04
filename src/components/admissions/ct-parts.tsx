@@ -3,7 +3,7 @@
 import { Icon } from "@/components/console/icons";
 import { Card, Empty, PageHead } from "@/ui/parts";
 import Link from "@/components/ui/hover-link";
-export { ChannelMark, Metric, Split, Track, MiniBar, Badge, Info, Face, Gauge } from "@/ui/parts";
+export { Metric, Split, Track, MiniBar, Badge, Info, Face, Gauge } from "@/ui/parts";
 
 // Page title row: title, a short line under it, a quiet way back, and the page's buttons on the right.
 export function AdmHead({ title, sub, back, actions }: {

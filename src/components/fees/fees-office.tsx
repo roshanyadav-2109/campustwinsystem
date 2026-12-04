@@ -7,7 +7,7 @@ import Link from "@/components/ui/hover-link";
 import { Icon } from "@/components/console/icons";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import { FeeDialog } from "@/components/fees/fee-dialog";
-import { BTN, BTN_PRIMARY, BTN_QUIET, BTN_SM, Fld, INPUT, Note, Panel, SELECT, ModeMark } from "@/components/fees/ui";
+import { BTN, BTN_PRIMARY, BTN_QUIET, BTN_SM, Fld, INPUT, Note, Panel, SELECT } from "@/components/fees/ui";
 import {
   cancelInvoice, cancelReceipt, chequeBounced, chequeCleared, decideFeeApproval, lastYearFeeAmounts, moveStudentCredit, payBills, raiseFees, recordPayment, saveFeeHead, saveFeeStructure,
   waiveLateFee, waivePart, withdrawFeeApproval, type PayBillsLine,
@@ -356,7 +356,7 @@ function ModePicker({ value, onChange, modes }: { value: FeeMode; onChange: (m: 
       {modes.map((m) => (
         <button key={m} type="button" role="radio" aria-checked={value === m} onClick={() => onChange(m)}
           className={`ct-btn h-10! gap-2! pl-1.5! ${value === m ? "border-[var(--ct-ink)]! bg-[var(--ct-ink)]! text-white! hover:bg-[var(--ct-ink)]!" : ""}`}>
-          <ModeMark mode={m} size={26} />{MODE_LABEL[m]}
+          {MODE_LABEL[m]}
         </button>
       ))}
     </div>
@@ -370,7 +370,7 @@ function Saved({ title, receiptNo, lines, made, nextStudent, onClose, waiting }:
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <span className={`ct-clear${waiting ? "" : " is-check"}`} style={waiting ? { background: "var(--ct-warn-soft)", color: "var(--ct-warn)" } : undefined}>
+        <span className={`ct-clear${waiting ? "" : " is-check"}`} style={waiting ? { background: "var(--ct-paper)", color: "var(--ct-warn)" } : undefined}>
           {waiting ? <Icon name="pulse" size={18} /> : <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden><path d="M4.5 10.5L8.25 14.25L15.5 6.5" /></svg>}
         </span>
         <div role="status">

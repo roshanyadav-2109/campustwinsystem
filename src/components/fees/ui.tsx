@@ -2,7 +2,7 @@
 // this file keeps the Fees names so the screens import as before. Server and client safe.
 import type { IconName } from "@/components/console/icons";
 import { Card, Empty as SharedEmpty, CAT } from "@/ui/parts";
-export { Fld, Note, Face, Tabs, Choice, Fig, Split, Track, MoneyMark, ModeMark, Metric, Delta, Gauge, Ring, MiniBar, Badge, Info } from "@/ui/parts";
+export { Fld, Note, Face, Tabs, Choice, Fig, Split, Track, Metric, Delta, Gauge, Ring, MiniBar, Badge, Info } from "@/ui/parts";
 
 // A white card: tinted icon tile + 16px title with a rule under it, things on the right, then the body.
 export function Panel({ title, icon, meta, right, href, more, className = "", children, id }: {

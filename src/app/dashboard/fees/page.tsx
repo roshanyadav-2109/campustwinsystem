@@ -25,7 +25,7 @@ import { CopyNumbersButton, DemandNoticesButton, DuesExcelButton, TuitionCertifi
 import { InvoiceTable, OverviewView, PaymentTable } from "@/components/fees/fees-views";
 import { PayOnline } from "@/components/fees/pay-online";
 import { SubmitOnChange } from "@/components/fees/submit-on-change";
-import { Choice, Empty, Face, Fig, INK, Panel, Split, Tabs, Track, ModeMark, MoneyMark } from "@/components/fees/ui";
+import { Choice, Empty, Face, Fig, INK, Panel, Split, Tabs, Track } from "@/components/fees/ui";
 import { createClient as createSupabase } from "@/lib/supabase/server";
 import { fmtDay, fmtMoney, MODE_LABEL } from "@/components/fees/shared";
 import { schoolTodayISO } from "@/lib/data/homework";
@@ -127,7 +127,6 @@ async function ownerScreen(session: Session, sp: SP) {
           {totalDue > 0 ? (
             <>
               <div className="mt-2 flex flex-wrap items-center gap-3">
-                <MoneyMark kind={overdueAmt > 0 ? "overdue" : "due"} size={28} />
                 <span className={`ct-fig text-[32px] ${overdueAmt > 0 ? "v-bad" : "v-due"}`}>{fmtMoney(totalDue)}</span>
                 {overdueAmt > 0 ? <span className="ct-needs">{fmtMoney(overdueAmt)} late</span> : nextDue && <span className="ct-meta">by {fmtDay(nextDue)}</span>}
               </div>
@@ -142,7 +141,7 @@ async function ownerScreen(session: Session, sp: SP) {
         </div>
         <div className="min-w-0 flex-1 px-5 py-4">
           <div className="flex items-baseline justify-between gap-2"><span className="ct-mlabel">Paid this year</span><span className="ct-meta">{billed > 0 ? `of ${fmtMoney(billed)}` : ""}</span></div>
-          <div className="mt-2 flex items-center gap-2"><MoneyMark kind="in" /><span className={`ct-fig text-[24px] ${totalPaid ? "v-in" : "is-zero"}`}>{fmtMoney(totalPaid)}</span></div>
+          <div className="mt-2 flex items-center gap-2"><span className={`ct-fig text-[24px] ${totalPaid ? "v-in" : "is-zero"}`}>{fmtMoney(totalPaid)}</span></div>
           <Track done={totalPaid} total={billed} className="mt-3" />
         </div>
         <div className="flex min-w-0 flex-col justify-center gap-2 px-5 py-4">
@@ -522,7 +521,7 @@ async function adminScreen(session: Session, sp: SP) {
                   <tbody>
                     {modes.map(([mode, m]) => (
                       <tr key={mode}>
-                        <td><span className="inline-flex items-center gap-2.5"><ModeMark mode={mode} />{MODE_LABEL[mode as keyof typeof MODE_LABEL] ?? mode}</span></td>
+                        <td><span className="inline-flex items-center gap-2.5">{MODE_LABEL[mode as keyof typeof MODE_LABEL] ?? mode}</span></td>
                         <td className="text-right tabular-nums text-[var(--ct-text-2)]">{m.n}</td>
                         <td className="text-right font-semibold tabular-nums text-[var(--ct-ok)]">{fmtMoney(m.inAmt)}</td>
                         <td className={`text-right tabular-nums ${m.outAmt ? "font-semibold text-[var(--ct-bad)]" : "text-[var(--ct-faint)]"}`}>{m.outAmt ? fmtMoney(m.outAmt) : "—"}</td>

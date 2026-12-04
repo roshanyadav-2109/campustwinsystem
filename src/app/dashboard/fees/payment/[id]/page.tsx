@@ -43,7 +43,7 @@ export default async function PaymentResultPage({ params }: { params: Promise<{ 
       <section className="ct-card p-6">
         <div className="flex items-start gap-3">
           {view.tone === "ok" && <span className="ct-clear is-check shrink-0"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden><path d="M4.5 10.5L8.25 14.25L15.5 6.5" /></svg></span>}
-          {view.tone === "wait" && <span className="ct-clear shrink-0" style={{ background: "var(--ct-warn-soft)", color: "var(--ct-warn)" }}><Icon name="pulse" size={18} /></span>}
+          {view.tone === "wait" && <span className="ct-clear shrink-0" style={{ background: "var(--ct-paper)", color: "var(--ct-warn)" }}><Icon name="pulse" size={18} /></span>}
           {view.tone === "bad" && <span className="ct-clear shrink-0" style={{ background: "var(--ct-bad-soft)", color: "var(--ct-bad)" }}><Icon name="alert" size={18} /></span>}
           <div>
             <h2 className="ct-h2">{view.title}</h2>

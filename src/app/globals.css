@@ -104,16 +104,6 @@
   main.cx-main table td {
     border: 0;
   }
-  /* Register tables (new desktop design): ruled lines only, no cell boxes, no header fill. */
-  main table.t-register,
-  main table.t-register th,
-  main table.t-register td {
-    border-left: 0;
-    border-right: 0;
-    border-top: 0;
-    padding-left: 0;
-  }
-  main table.t-register thead th { background: transparent; }
   body {
     background: var(--color-paper);
     color: var(--color-ink-900);
@@ -163,41 +153,6 @@
 .t-label {
   font-size: 12px; font-weight: 500; letter-spacing: 0;
   color: var(--color-ink-700);
-}
-
-/* Distinctive display serif (sign-in hero/headings), Indic serif fallbacks */
-.font-display {
-  font-family: var(--font-display), Georgia, "Noto Serif Devanagari",
-    "Noto Serif Bengali", serif;
-  font-optical-sizing: auto;
-}
-
-/* Staggered load reveal (neutralised under prefers-reduced-motion above) */
-@keyframes reveal {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
-.reveal { animation: reveal 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-
-/* Page-loading animation: the illustration floats, the dots pulse in turn.
-   Both are neutralised by the prefers-reduced-motion rule above. */
-@keyframes loader-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-}
-.loader-float { animation: loader-float 1.6s ease-in-out infinite; }
-
-@keyframes loader-dot {
-  0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
-  40% { opacity: 1; transform: scale(1); }
-}
-.loader-dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: #0f6cbd;
-  animation: loader-dot 1.2s ease-in-out infinite;
 }
 
 /* Phones: tables sit tighter so more columns fit before sideways scrolling.

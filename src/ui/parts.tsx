@@ -21,32 +21,30 @@ export const inr = (n: number) => `₹${Math.round(Number(n)).toLocaleString("en
 
 // ------------------------------------------------------------------ card
 // White card, measured from Semrush report cards: a 44px head (16/700 title, optional count, quiet meta,
-// actions on the right) over a faint rule, a 20px body, and an optional small outline "View details" button
-// in the head, top right (owner, 4 Dec: no lone button at the bottom of a card). No icon tiles in the head (Semrush has none); `icon` only picks the area tone for charts.
-export function Card({ icon, tone, title, count, meta, tag, right, href, more = "View details", id, flush, className = "", children }: {
-  icon?: IconName; tone?: Tone; title?: React.ReactNode; count?: React.ReactNode; meta?: React.ReactNode; tag?: string;
+// actions on the right) over a faint rule, and a 20px body. A card that opens a page gets a link in the head,
+// right side, ONLY when `more` is passed with `href` (no default "View details", no button at the foot).
+// No icon tiles in the head (Semrush has none); `icon` only picks the area tone for charts.
+export function Card({ icon, tone, title, count, meta, right, href, more, id, flush, className = "", children }: {
+  icon?: IconName; tone?: Tone; title?: React.ReactNode; count?: React.ReactNode; meta?: React.ReactNode;
   right?: React.ReactNode; href?: string; more?: string; id?: string; flush?: boolean; className?: string; children?: React.ReactNode;
 }) {
   const t = toneOf(icon, tone);
+  const link = href && more ? href : null;
   return (
     <section id={id} className={`ct-card t-${t} flex flex-col ${className}`}>
-      {tag && <span className="ct-sectag">{tag}</span>}
-      {!tag && (title || right || href) && (
+      {(title || right || link) && (
         <div className="ct-card-head flex-wrap">
           {title && <h2>{title}{count != null && <small>{count}</small>}</h2>}
           {meta && <span className="ct-meta">{meta}</span>}
-          {(right || href) && (
+          {(right || link) && (
             <div className="ml-auto flex flex-wrap items-center gap-3">
               {right}
-              {href && <Link prefetch={false} href={href} className="ct-more ml-0!">{more}<span aria-hidden>›</span></Link>}
+              {link && <Link prefetch={false} href={link} className="ct-more ml-0!">{more}<span aria-hidden>›</span></Link>}
             </div>
           )}
         </div>
       )}
-      <div className={`ct-card-body ${tag ? "pt-12" : ""} ${flush ? "p-0!" : ""}`}>
-        {children}
-        {tag && href && <div className="pt-4"><Link prefetch={false} href={href} className="ct-more ml-0!">{more}<span aria-hidden>›</span></Link></div>}
-      </div>
+      <div className={`ct-card-body ${flush ? "p-0!" : ""}`}>{children}</div>
     </section>
   );
 }
@@ -114,7 +112,7 @@ export function Delta({ pct, upIsGood = true }: { pct: number | null; upIsGood?:
 
 // One figure: label (+ info) above, value (blue when it opens a page), an inline delta, a mark or a note.
 // The NAME is black and regular; the VALUE is bold and coloured by meaning: blue when it opens a page,
-// green for money in / good, amber for due, burnt orange for overdue / bad, ink when neutral.
+// green for money in / good, burnt orange for due and overdue / bad, ink when neutral.
 export type Kind = "link" | "in" | "due" | "bad" | "neutral";
 export function Metric({ label, info, value, zero, href, kind, delta, upIsGood, mark, note, size = 24 }: {
   label: string; info?: string; value: React.ReactNode; zero?: boolean; href?: string; kind?: Kind; delta?: number | null; upIsGood?: boolean;
@@ -149,7 +147,7 @@ export function Fig({ value, text, size = 24, kind = "neutral", money, className
 // A soft quality word beside a score ("Good", "Low"). Tone follows meaning, never decoration.
 export function Badge({ tone = "slate", children }: { tone?: Tone | "warn" | "bad"; children: React.ReactNode }) {
   const map: Record<string, [string, string]> = {
-    ok: ["var(--ct-ok-soft)", "var(--ct-ok)"], warn: ["var(--ct-warn-soft)", "var(--ct-warn)"], bad: ["var(--ct-bad-soft)", "var(--ct-bad)"],
+    ok: ["var(--ct-ok-soft)", "var(--ct-ok)"], warn: ["var(--ct-paper)", "var(--ct-warn)"], bad: ["var(--ct-bad-soft)", "var(--ct-bad)"],
   };
   const [bg, fg] = map[tone] ?? ["var(--tone-soft)", "var(--tone-ink)"];
   return <span className={`t-${tone} inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-semibold`} style={{ background: bg, color: fg }}>{children}</span>;
@@ -217,26 +215,10 @@ export function Gauge({ pct, size = 44, label, good = 90, low = 75 }: { pct: num
 }
 
 // ------------------------------------------------------------------ meaningful marks
-// ₹ chip beside money: green = money in / collected, neutral = billed, amber = due, burnt orange = overdue.
+// ₹ chip beside money (snippet art only): green = money in, neutral = billed, burnt orange text = due / overdue.
 function MoneyArt({ kind = "billed", size = 22, symbol = "₹" }: { kind?: "in" | "billed" | "due" | "overdue"; size?: number; symbol?: string }) {
-  const c = { in: ["var(--ct-ok-soft)", "var(--ct-ok)"], billed: ["#eef0f4", "#4b5263"], due: ["var(--ct-warn-soft)", "var(--ct-warn)"], overdue: ["var(--ct-bad-soft)", "var(--ct-bad)"] }[kind];
+  const c = { in: ["var(--ct-ok-soft)", "var(--ct-ok)"], billed: ["#eef0f4", "#4b5263"], due: ["var(--ct-paper)", "var(--ct-warn)"], overdue: ["var(--ct-bad-soft)", "var(--ct-bad)"] }[kind];
   return <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-[6px] font-semibold" style={{ width: size, height: size, background: c[0], color: c[1], fontSize: Math.round(size * 0.6) }}>{symbol}</span>;
-}
-
-// Payment modes and gateways. We draw neutral marks to our spec (no altered or unlicensed brand logos):
-// a short word in a small rounded box, coloured only by the kind of payment.
-const MODE: Record<string, { word: string; tone: Tone }> = {
-  upi: { word: "UPI", tone: "violet" }, cash: { word: "₹", tone: "ok" }, card: { word: "Card", tone: "blue" }, cheque: { word: "Chq", tone: "slate" },
-  bank: { word: "Bank", tone: "sky" }, neft: { word: "NEFT", tone: "sky" }, rtgs: { word: "RTGS", tone: "sky" }, online: { word: "Web", tone: "teal" },
-  razorpay: { word: "Rzp", tone: "blue" }, cashfree: { word: "CF", tone: "teal" }, payu: { word: "PayU", tone: "ok" }, dd: { word: "DD", tone: "slate" },
-};
-function ModeArt({ mode, size = 22 }: { mode: string | null | undefined; size?: number }) {
-  const key = (mode ?? "").toLowerCase().replace(/[^a-z]/g, "");
-  const m = MODE[key] ?? MODE[Object.keys(MODE).find((k) => key.includes(k)) ?? ""] ?? { word: (mode ?? "?").slice(0, 3), tone: "slate" as Tone };
-  return (
-    <span aria-hidden className={`t-${m.tone} inline-flex shrink-0 items-center justify-center rounded-[6px] px-1 font-bold tracking-[-0.02em]`}
-      style={{ minWidth: size, height: size, fontSize: m.word.length > 3 ? 9.5 : 10.5, background: "var(--tone-soft)", color: "var(--tone-ink)" }}>{m.word}</span>
-  );
 }
 
 // Where a message or enquiry came from or went: WhatsApp, SMS, email, phone, walk-in, website, app, referral.
@@ -265,13 +247,6 @@ function ChannelArt({ channel, size = 22 }: { channel: string | null | undefined
     </span>
   );
 }
-
-// Owner, 3 Dec 2026: no small icon tiles or marks inside cards (Semrush has none). The ₹ stays in the figure's
-// text and colour. These keep their signatures so callers compile, and draw nothing in working screens.
-export function MoneyMark(_: { kind?: "in" | "billed" | "due" | "overdue"; size?: number; symbol?: string }) { void _; return null; }
-export function ModeMark(_: { mode: string | null | undefined; size?: number }) { void _; return null; }
-export function ChannelMark(_: { channel: string | null | undefined; size?: number }) { void _; return null; }
-void ModeArt;
 
 // ------------------------------------------------------------------ people
 // Photo or initials in a softly rounded square; initials get a calm tint picked from the name.
@@ -313,7 +288,7 @@ export function SnippetArt({ kind }: { kind?: IconName }) {
       case "admissions": return (<>
         <Mini className="left-0 top-2 w-[136px]"><div className="text-[10px] text-[var(--ct-muted)]">Enquiries</div><div className="mt-0.5 text-[14px] font-semibold text-[var(--ct-link)]">48</div>
           <div className="mt-1.5 flex h-1.5 gap-[2px] overflow-hidden rounded-[2px]">{[40, 25, 20, 15].map((w, i) => <i key={i} style={{ width: `${w}%`, background: CAT[i] }} />)}</div></Mini>
-        <Mini className="right-0 top-12 w-[116px]"><div className="flex items-center gap-1.5"><ChannelArt channel="phone" size={16} /><span className="text-[10px] font-semibold">Call back</span></div><span className="mt-1 inline-flex rounded-[4px] bg-[var(--ct-warn-soft)] px-1.5 text-[9.5px] font-semibold text-[var(--ct-warn)]">Today</span></Mini>
+        <Mini className="right-0 top-12 w-[116px]"><div className="flex items-center gap-1.5"><ChannelArt channel="phone" size={16} /><span className="text-[10px] font-semibold">Call back</span></div><span className="mt-1 inline-flex rounded-[4px] bg-[var(--ct-paper)] px-1.5 text-[9.5px] font-semibold text-[var(--ct-warn)]">Today</span></Mini>
       </>);
       case "students": case "idcard": case "guardians": return (<>
         <Mini className="left-0 top-3 w-[128px]"><div className="text-[10px] text-[var(--ct-muted)]">Students</div><div className="mt-0.5 text-[14px] font-semibold text-[var(--ct-link)]">1,799</div><div className="mt-1 flex gap-1">{["AB", "RK", "SP"].map((n) => <Face key={n} name={n} size={16} />)}</div></Mini>
@@ -346,18 +321,6 @@ export function Empty({ icon = "overview", tone, title, line, action, className 
   );
 }
 
-// Start / call-to-action card: icon in a soft tinted circle, a bold 2–4 word title, ONE short line, "Start now →".
-export function StartCard({ icon, tone, title, line, href, cta = "Start now" }: { icon: IconName; tone?: Tone; title: string; line?: string; href: string; cta?: string }) {
-  return (
-    <Link prefetch={false} href={href} className={`ct-card ct-card-link t-${toneOf(icon, tone)} group flex flex-col gap-3 p-5`}>
-      <span className="flex h-10 w-10 items-center justify-center rounded-full" style={{ background: "var(--tone-soft)", color: "var(--tone-ink)" }}><Icon name={icon} size={18} /></span>
-      <span className="text-[15px] font-semibold text-[var(--ct-text)]">{title}</span>
-      {line && <span className="text-[13px] text-[var(--ct-text-2)]">{line}</span>}
-      <span className="mt-auto inline-flex items-center gap-1 text-[14px] font-medium text-[var(--ct-link)]">{cta}<span aria-hidden className="transition-transform duration-150 group-hover:translate-x-0.5">→</span></span>
-    </Link>
-  );
-}
-
 // A green check that draws in once: the "all clear" mark.
 export function Clear({ title, line }: { title: string; line?: React.ReactNode }) {
   return (
@@ -374,7 +337,7 @@ export function Clear({ title, line }: { title: string; line?: React.ReactNode }
 }
 
 // ------------------------------------------------------------------ navigation
-// Page sections as tabs (Semrush: 16px, bold + blue underline on the open one). `needs` puts a small amber count after a label.
+// Page sections as tabs (Semrush: 16px, bold + blue underline on the open one). `needs` puts a small burnt-orange count after a label.
 export function Tabs({ label, items }: { label: string; items: { href: string; label: string; active: boolean; needs?: number }[] }) {
   return (
     <nav aria-label={label} className="ct-tabs mb-5 overflow-x-auto">
@@ -398,6 +361,117 @@ export function Choice({ label, items }: { label: string; items: { href: string;
   );
 }
 
+// ------------------------------------------------------------------ buttons
+// One button. 32px in page and card heads, 28px inside rows; 6px radius; 14/500. Order in a row:
+// quiet, secondary, primary (one dark primary per view, at the right end). A link when `href` is given.
+export type BtnKind = "primary" | "secondary" | "quiet" | "danger";
+type BtnProps = { size?: 28 | 32; kind?: BtnKind; icon?: IconName; href?: string; className?: string; children?: React.ReactNode }
+  & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children">;
+const btnClass = (size: 28 | 32, kind: BtnKind, className: string) =>
+  `ct-btn${kind === "primary" ? " ct-btn-primary" : kind === "quiet" ? " ct-btn-quiet" : kind === "danger" ? " ct-btn-danger" : ""}${size === 28 ? " ct-btn-28" : ""} ${className}`;
+export function Btn({ size = 32, kind = "secondary", icon, href, className = "", children, type = "button", ...rest }: BtnProps) {
+  const cls = btnClass(size, kind, className);
+  const inner = <>{icon && <Icon name={icon} size={16} />}{children}</>;
+  if (href) return <Link prefetch={false} href={href} className={cls} aria-label={rest["aria-label"]} title={rest.title}>{inner}</Link>;
+  return <button type={type} className={cls} {...rest}>{inner}</button>;
+}
+
+// Icon-only row action: 28px square, grey until pointed at; the name is the aria-label and the tooltip.
+export function IconBtn({ icon, label, href, className = "", ...rest }: { icon: IconName; label: string; href?: string; className?: string }
+  & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children">) {
+  const cls = `ct-icon-btn ${className}`;
+  if (href) return <Link prefetch={false} href={href} className={cls} aria-label={label} title={label}><Icon name={icon} size={16} /></Link>;
+  return <button type="button" className={cls} aria-label={label} title={label} {...rest}><Icon name={icon} size={16} /></button>;
+}
+
+// A row of buttons on one line, 8px apart, right-aligned by default (put the primary last).
+export function BtnRow({ align = "end", className = "", children }: { align?: "start" | "end"; className?: string; children: React.ReactNode }) {
+  return <div className={`ct-btnrow${align === "start" ? " is-start" : ""} ${className}`}>{children}</div>;
+}
+
+// ------------------------------------------------------------------ filters
+// The filter bar above the title row: one white bar of blue words with a chevron ("2026-27 ⌄  VIII-A ⌄  Maths ⌄").
+// No labels above controls; the name of each filter is its aria-label. `right` holds a search box if any.
+export function FilterBar({ label = "Filters", right, className = "", children }: { label?: string; right?: React.ReactNode; className?: string; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className={`ct-filterbar ${className}`}>
+      {children}
+      {right && <div className="ml-auto flex items-center gap-2">{right}</div>}
+    </div>
+  );
+}
+
+// One filter. Either `items` (links; opens a small menu, no script needed) or `options` + `onChange`
+// (a native select drawn as blue words, for client screens). `label` names the filter for screen readers.
+type FilterOption = { value: string; label: string };
+export function Filter(props: { label: string; className?: string } & (
+  | { items: { href: string; label: string; active: boolean }[] }
+  | { options: FilterOption[]; value: string; onChange: (value: string) => void; name?: string; disabled?: boolean }
+)) {
+  const { label, className = "" } = props;
+  if ("items" in props) {
+    const on = props.items.find((i) => i.active);
+    return (
+      <details className={`ct-filter-menu ${className}`}>
+        <summary className="ct-filter" aria-label={`${label}: ${on?.label ?? label}`}>{on?.label ?? label}<Icon name="chevron-down" size={14} /></summary>
+        <div className="ct-menu" role="menu">
+          {props.items.map((i) => (
+            <Link prefetch={false} key={i.href} href={i.href} role="menuitem" aria-current={i.active ? "true" : undefined}>{i.label}</Link>
+          ))}
+        </div>
+      </details>
+    );
+  }
+  const { options, value, onChange, name, disabled } = props;
+  return (
+    <span className={`ct-filter ct-filter-select ${className}`}>
+      <select aria-label={label} name={name} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      <Icon name="chevron-down" size={14} />
+    </span>
+  );
+}
+
+// ------------------------------------------------------------------ chips
+// A small status chip (22px, 6px radius, 12/600), only for problems and states: "No photo", "Leave", "A1".
+// Cool tones only: ok (green), bad (burnt orange), neutral (grey), link (blue).
+export function Chip({ tone = "neutral", title, children }: { tone?: "ok" | "bad" | "neutral" | "link"; title?: string; children: React.ReactNode }) {
+  return <span className={`ct-chip is-${tone}`} title={title}>{children}</span>;
+}
+
+// ------------------------------------------------------------------ rows
+// One person or item as a block (rule 9): square photo or initials, name 14/500, a mono code line, chips,
+// figures on the right, 28px icon actions at the far right. 64px tall. With `href` the whole row opens it;
+// actions stay clickable above the row link. `lead` sits before the photo (e.g. a roll number).
+export function RowBlock({ name, title, photo, face = true, faceSize = 40, code, chips, aside, actions, href, lead, className = "" }: {
+  name: string; title?: React.ReactNode; photo?: string | null; face?: boolean; faceSize?: number; code?: React.ReactNode; chips?: React.ReactNode;
+  aside?: React.ReactNode; actions?: React.ReactNode; href?: string; lead?: React.ReactNode; className?: string;
+}) {
+  const shown = title ?? name;
+  return (
+    <div className={`ct-row${href ? " is-link" : ""} ${className}`}>
+      {lead && <div className="ct-row-lead">{lead}</div>}
+      {face && <Face name={name} photo={photo} size={faceSize} />}
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          {href ? <Link prefetch={false} href={href} className="ct-row-name ct-row-hit">{shown}</Link> : <span className="ct-row-name">{shown}</span>}
+          {chips}
+        </div>
+        {code != null && <div className="ct-code mt-0.5">{code}</div>}
+      </div>
+      {aside && <div className="ct-row-aside">{aside}</div>}
+      {actions && <div className="ct-row-tools">{actions}</div>}
+    </div>
+  );
+}
+
+// Tiles of RowBlocks (or any tiles) when the only job is to look at or tap people: 2 to 6 per row on desktop.
+export function RowGrid({ cols = 4, className = "", children }: { cols?: 2 | 3 | 4 | 5 | 6; className?: string; children: React.ReactNode }) {
+  const c = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" }[cols];
+  return <div className={`ct-rowgrid grid grid-cols-1 sm:grid-cols-2 ${c} ${className}`}>{children}</div>;
+}
+
 // ------------------------------------------------------------------ forms
 export function Fld({ label, htmlFor, hint, className = "", children }: { label: string; htmlFor?: string; hint?: string; className?: string; children: React.ReactNode }) {
   return (
@@ -409,9 +483,20 @@ export function Fld({ label, htmlFor, hint, className = "", children }: { label:
   );
 }
 
+// Form controls on the .ct-input / .ct-select classes (forms only; filters use FilterBar). Full width by default.
+export function Input({ className = "", ...rest }: React.InputHTMLAttributes<HTMLInputElement> & { ref?: React.Ref<HTMLInputElement> }) {
+  return <input className={`ct-input w-full ${className}`} {...rest} />;
+}
+export function Select({ className = "", children, ...rest }: React.SelectHTMLAttributes<HTMLSelectElement> & { ref?: React.Ref<HTMLSelectElement> }) {
+  return <select className={`ct-select w-full ${className}`} {...rest}>{children}</select>;
+}
+export function Textarea({ className = "", ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: React.Ref<HTMLTextAreaElement> }) {
+  return <textarea className={`ct-input ct-textarea w-full ${className}`} {...rest} />;
+}
+
 // The answer after a save: green dot when done, burnt orange words when it did not go through.
 export function Note({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return ok
     ? <p role="status" className="ct-status ct-ok">{children}</p>
-    : <p role="alert" className="text-[13px] font-medium text-[var(--ct-bad)]">{children}</p>;
+    : <p role="alert" className="text-[12px] font-medium text-[var(--ct-bad)]">{children}</p>;
 }

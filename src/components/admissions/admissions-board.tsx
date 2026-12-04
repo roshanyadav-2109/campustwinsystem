@@ -13,7 +13,7 @@ import { downloadXlsx } from "@/lib/xlsx";
 import { useNavigate } from "@/components/nav-progress";
 import { EnquiryForm } from "@/components/admissions/enquiry-form";
 import { EnquiryDetail } from "@/components/admissions/enquiry-detail";
-import { AdmCard, AdmHead, SaveLine, ChannelMark, Gauge } from "@/components/admissions/ct-parts";
+import { AdmCard, AdmHead, SaveLine, Gauge } from "@/components/admissions/ct-parts";
 import {
   CLOSED_STATUSES, SOURCES, SOURCE_LABEL, STATUS_LABEL, fmtDate, todayIso,
   type ClassRef, type Enquiry, type EnquiryStatus, type Followup, type SourceReportRow, type StaffRef,
@@ -176,7 +176,7 @@ export function AdmissionsBoard({
                     <td><StatusWord s={r.status} /></td>
                     <td><NextCall r={r} /></td>
                     <td className="text-[var(--ct-text-2)]">{r.assignedName ?? <span className="text-[var(--ct-faint)]">—</span>}</td>
-                    <td className="text-[var(--ct-text-2)]"><span className="inline-flex items-center gap-2"><ChannelMark channel={r.source} size={20} />{SOURCE_LABEL[r.source]}</span></td>
+                    <td className="text-[var(--ct-text-2)]"><span className="inline-flex items-center gap-2">{SOURCE_LABEL[r.source]}</span></td>
                     <td className="tabular-nums text-[var(--ct-text-2)]">{shortDay(r.createdAt)}</td>
                     <td className="whitespace-nowrap text-right">
                       <span className="ct-row-actions inline-flex">
@@ -357,7 +357,7 @@ function SourcesCard({ report, className }: { report: SourceReportRow[]; classNa
           {used.map((r) => (
             <li key={r.source}>
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-[14px]"><ChannelMark channel={r.source} size={20} />{SOURCE_LABEL[r.source]}</span>
+                <span className="inline-flex items-center gap-2 text-[14px]">{SOURCE_LABEL[r.source]}</span>
                 <span className="text-[13px]"><span className="font-semibold text-[var(--ct-link)] tabular-nums">{num(r.admitted)}</span> <span className="ct-meta">of {num(r.total)}</span></span>
               </div>
               <div className={`ct-track mt-1.5${r.admitted === r.total ? " is-done" : ""}`}><i style={{ width: `${(r.admitted / r.total) * 100}%` }} /></div>
