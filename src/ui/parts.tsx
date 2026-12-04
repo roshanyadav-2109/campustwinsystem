@@ -268,7 +268,7 @@ const BACK = ["#e8e6fb", "#dff5ee", "#f1e6fd", "#fde9dc", "#eceeed", "#e4ecea"];
 function Portrait({ name, size }: { name: string; size: number }) {
   let h = 2166136261; for (const ch of name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   const pick = <T,>(a: T[], k: number) => a[(h >>> k) % a.length];
-  const skin = pick(SKIN, 0), hair = pick(HAIR, 5), back = pick(BACK, 10), style = (h >>> 15) % 4, shirt = CAT[(h >>> 20) % 4];
+  const skin = pick(SKIN, 0), hair = pick(HAIR, 5), back = pick(BACK, 10), style = [0, 1, 3][(h >>> 15) % 3], // short styles only: the name does not tell us gender shirt = CAT[(h >>> 20) % 4];
   return (
     <span role="img" aria-label={`${name}, no photo yet`} className="ct-face" style={{ width: size, height: size, background: back }}>
       <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden>
