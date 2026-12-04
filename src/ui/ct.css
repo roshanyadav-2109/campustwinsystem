@@ -735,3 +735,7 @@
   .ct .ct-twin::before, .ct .ct-twin-orb * { animation: none; }
   .ct .ct-twin-text > span { animation: none; opacity: 1; }
 }
+
+/* Twin insight without its own box (owner, 4 Dec: no section inside a section) */
+.ct .ct-twin { padding: 0; border-radius: 0; background: none; }
+.ct .ct-twin::before { content: none; }
