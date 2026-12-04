@@ -101,9 +101,6 @@ function bySub<T extends { href: string }>(list: T[]): { sub: string; items: T[]
   }
   return out.sort((a, b) => (a.sub === "" ? -1 : b.sub === "" ? 1 : 0));
 }
-const SubHead = ({ children }: { children: React.ReactNode }) => (
-  <div className="px-3 pb-1.5 pt-5 text-[12px] font-medium leading-4 text-[var(--ct-muted)]">{children}</div>
-);
 
 export function AppShell({
   name,
@@ -228,10 +225,26 @@ export function AppShell({
   const panelArea = (
     <nav aria-label={AREA[shown].label} className="flex flex-col px-2 pb-3 pt-0">
       {universityLink}
-      <div className="flex h-14 shrink-0 items-center px-3 text-[14px] font-bold leading-5 text-[var(--ct-text)]">{areaName(shown)}</div>
+      {/* the institution's own logo and name at the top of the panel (Search Console's site card); no area title */}
+      <div className="mx-1 mb-2 mt-3 flex items-center gap-3 rounded-[12px] border border-[var(--ct-line-strong)] bg-white px-3 py-2.5">
+        <Mark logo={bLogo} mono={bMono} name={bName} size={32} />
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-[14px] font-semibold text-[var(--ct-text)]">{bName}</span>
+          {bPlace && <span className="block truncate text-[12px] text-[var(--ct-muted)]">{bPlace}</span>}
+        </span>
+      </div>
       {(() => { const list = items.filter((i) => i.group === shown); const parts = bySub(list);
         return parts.length < 2 ? list.map((i) => itemLink(i)) : parts.map((p) => (
-          <div key={p.sub || "top"}>{p.sub && <SubHead>{p.sub}</SubHead>}{p.items.map((i) => itemLink(i))}</div>
+          p.sub ? (
+            // a group folds up or down from its heading; the group holding the open page starts open
+            <details key={p.sub} className="ct-navgrp" open>
+              <summary className="ct-navgrp-head">
+                <span>{p.sub}</span>
+                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden className="ct-navgrp-chev"><path d="M5.5 12L10 7.5L14.5 12" /></svg>
+              </summary>
+              {p.items.map((i) => itemLink(i))}
+            </details>
+          ) : <div key="top">{p.items.map((i) => itemLink(i))}</div>
         )); })()}
       {shown === "campus" && opsLink}
     </nav>
@@ -300,8 +313,9 @@ export function AppShell({
 
   // An area with a single page needs no panel (the strip already names it).
   const single = strip && !university && !(shown === "campus" && opsHref) && items.filter((i) => i.group === shown).length <= 1;
-  const panelOff = folded || single;
-  const cols = strip ? (panelOff ? "lg:grid-cols-[76px_1fr]" : "lg:grid-cols-[76px_216px_1fr]") : (folded ? "lg:grid-cols-[1fr]" : "lg:grid-cols-[248px_1fr]");
+  const panelOff = folded; // the panel always shows (it carries the institution card), unless folded away
+  void single;
+  const cols = strip ? (panelOff ? "lg:grid-cols-[76px_1fr]" : "lg:grid-cols-[76px_280px_1fr]") : (folded ? "lg:grid-cols-[1fr]" : "lg:grid-cols-[248px_1fr]");
 
   return (
     <NavProgress>
@@ -310,7 +324,7 @@ export function AppShell({
     <div className={cn("ct min-h-dvh bg-[var(--ct-page)] lg:grid", cols)}>
       {strip && (
         <aside className="sticky top-0 hidden h-dvh flex-col bg-[var(--ct-strip)] text-[var(--ct-strip-text)] lg:flex">
-          <div className="flex h-14 shrink-0 items-center justify-center"><Mark logo={bLogo} mono={bMono} name={bName} size={32} onInk /></div>
+          <div className="h-3 shrink-0" aria-hidden />
           <nav aria-label="Areas" className="flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 py-2">
             {groups.map((g) => {
               const on = g === shown;
@@ -364,10 +378,6 @@ export function AppShell({
             <button aria-label={folded ? "Show menu" : "Hide menu"} title={folded ? "Show menu" : "Hide menu"} onClick={() => setFolded((f) => !f)}
               className="hidden h-8 w-8 items-center justify-center rounded-[var(--ct-r-sm)] text-[var(--ct-muted)] hover:bg-[var(--ct-paper)] hover:text-[var(--ct-text)] lg:flex"><Glyph d={MENU} size={18} /></button>
           )}
-          {strip && <div className="hidden min-w-0 shrink-0 leading-tight lg:block">
-            <div className="truncate text-[14px] font-bold">{bName}</div>
-            {bPlace && <div className="truncate text-[12px] text-[var(--ct-muted)]">{bPlace}</div>}
-          </div>}
           {role !== "transport" && <SearchBox placeholder={t(isStaffRole ? "x.searchEverything" : "x.searchFamily")} />}
           <div className="ml-auto flex items-center gap-1">
             {role === "guardian" && isDashboard && <LocaleSwitcher />}
