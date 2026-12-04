@@ -148,8 +148,9 @@ export function AttendanceBoard({
               <Speedometer pct={(counts.present / counted) * 100} minimum={minimum} label={`Present ${dayLabel}`} size={180} />
             )}
             <div className="ct-metrics items-center">
-              {dayOff ? <Metric label={t("attendance.title")} value={t("attendance.holiday")} size={32} note={holidayName ?? undefined} />
-                : nothingSaved ? <Metric label={t("attendance.title")} value="Not marked" zero size={32} />
+              {/* no "Attendance" label above Holiday / Not marked: the page already says Attendance */}
+              {dayOff ? <div className="min-w-0"><span className="ct-fig block text-[32px]">{t("attendance.holiday")}</span>{holidayName && <div className="ct-meta mt-1">{holidayName}</div>}</div>
+                : nothingSaved ? <span className="ct-fig text-[32px] text-[var(--ct-muted)]">Not marked</span>
                 : <Metric label={t("attendance.present")} value={`${counts.present}/${roster.length}`} zero={!counts.present} size={32} />}
               {!dayOff && !nothingSaved && (
                 <div className="min-w-0"><div className="ct-mlabel">{t("attendance.absent")}</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 32, color: counts.absent ? "var(--ct-absent)" : undefined }}>{counts.absent}</span></div></div>
