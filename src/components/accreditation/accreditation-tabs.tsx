@@ -131,7 +131,7 @@ export function AccreditationTabs({ summary, obe, programmes, courses, canSwitch
     <div className="space-y-4">
       <div role="tablist" className="flex flex-wrap gap-1 border-b border-hair">
         {tabs.map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}
-          className={`-mb-px border-b-2 px-3 py-2 text-[13px] font-medium ${tab === k ? "border-[#0F6CBD] text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900"}`}>{l}</button>)}
+          className={`-mb-px border-b-2 px-3 py-2 text-[13px] font-medium ${tab === k ? "border-[#2a5ee0] text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900"}`}>{l}</button>)}
       </div>
       {tab === "naac" && <NaacExport summary={summary} obe={obe} />}
       {tab === "naac" && <RowsTable rows={naacRows(summary)} file="NAAC data by criterion.csv" title="NAAC: summary by criterion" />}

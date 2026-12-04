@@ -213,7 +213,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
   const pending: PendingRow[] = regRows.map((r) => ({ id: r.id, student: r.student?.full_name ?? "", adm: r.student?.admission_no ?? "", course: r.pc?.course ? `${r.pc.course.code} ${r.pc.course.name}` : "" }));
   const unallotted = runs && !summer && sectionCounts.length > 0 && s.elective_mode === "preference" && !s.electives_allotted_at;
   return frame(<>
-      {unallotted && <p className="text-[13px] text-ink-700">Students rank electives; seats aren&apos;t allotted yet. <Link href="?tab=setup" className="text-[#0F6CBD] hover:underline">Allot in Setup</Link></p>}
+      {unallotted && <p className="text-[13px] text-ink-700">Students rank electives; seats aren&apos;t allotted yet. <Link href="?tab=setup" className="text-[#2a5ee0] hover:underline">Allot in Setup</Link></p>}
       <RegistrationDesk semesterId={s.id} sections={sectionCounts} runs={runs} summer={summer} override={office || !!session?.isAdminScope} />
       {pending.length > 0 && <ChoiceApprovals semesterId={s.id} pending={pending} canApprove={office || isScopedLead(session)} more={pending.length >= 500} />}
       {pending.length === 0 && sectionCounts.length === 0 && !runs && <EmptyState art="all-done" title="Nothing to approve" hint="Registration hasn't opened, or none of your sections is on it." />}

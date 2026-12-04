@@ -17,7 +17,7 @@ export function Note({ m }: { m: Msg }) {
 }
 export const when = istShort;
 export const chip = (on: boolean) => `rounded-sm border px-2.5 py-1 text-[13px] ${on ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`;
-export const tagChip = (campus: boolean) => `inline-block rounded-sm px-1.5 py-0.5 text-[11.5px] ${campus ? "bg-[#EBF3FC] text-[#0F6CBD]" : "bg-panel text-ink-700"}`;
+export const tagChip = (campus: boolean) => `inline-block rounded-sm px-1.5 py-0.5 text-[11.5px] ${campus ? "bg-[#f4f5f5] text-[#2a5ee0]" : "bg-panel text-ink-700"}`;
 
 /** Post text as written: paragraphs kept, https links made clickable, @mentions shown as names; never rendered as HTML. */
 export function Body({ text, people = {} }: { text: string; people?: Record<string, string> }) {
@@ -26,8 +26,8 @@ export function Body({ text, people = {} }: { text: string; people?: Record<stri
     <p className="whitespace-pre-wrap break-words text-[14px] leading-6 text-ink-900">
       {parts.map((p, i) => {
         if (i % 2 === 0) return <span key={i}>{p}</span>;
-        if (p.startsWith("@[")) return <b key={i} className="font-semibold text-[#0F6CBD]">@{people[p.slice(2, -1)] ?? "someone"}</b>;
-        return <a key={i} href={p} target="_blank" rel="noopener noreferrer nofollow" className="text-[#0F6CBD] underline">{p}</a>;
+        if (p.startsWith("@[")) return <b key={i} className="font-semibold text-[#2a5ee0]">@{people[p.slice(2, -1)] ?? "someone"}</b>;
+        return <a key={i} href={p} target="_blank" rel="noopener noreferrer nofollow" className="text-[#2a5ee0] underline">{p}</a>;
       })}
     </p>
   );
@@ -35,7 +35,7 @@ export function Body({ text, people = {} }: { text: string; people?: Record<stri
 
 export function Banner({ home }: { home: Home }) {
   return (
-    <div className="rounded-sm border border-hair bg-white px-4 py-3" style={{ borderTop: `3px solid ${home.space.color || "#0F6CBD"}` }}>
+    <div className="rounded-sm border border-hair bg-white px-4 py-3" style={{ borderTop: `3px solid ${home.space.color || "#2a5ee0"}` }}>
       <h1 className="text-[22px] font-semibold text-ink-900">{home.space.name}</h1>
       <p className="mt-0.5 text-[13px] text-ink-500">{home.space.description || (home.space.university
         ? "The community of every campus: ask, share and discuss. Add a campus tag so the right people see it."
@@ -101,7 +101,7 @@ function Board({ home }: { home: Home }) {
       <Card>
         <CardHeader title={category ? home.categories.find((c) => c.id === category)?.name ?? "Threads" : "All threads"}
           action={<div className="flex items-center gap-2"><Note m={msg} />
-            {home.me.admin && <Link href={talkPath.settings()} className="text-[13px] text-[#0F6CBD] hover:underline">Settings</Link>}
+            {home.me.admin && <Link href={talkPath.settings()} className="text-[13px] text-[#2a5ee0] hover:underline">Settings</Link>}
             <Button size="sm" variant="ghost" onClick={async () => { const r = await markAllRead(); if (r.ok) { setMsg({ ok: true, text: "All marked as read." }); void load(0); } else setMsg({ ok: false, text: r.error }); }}>Mark all read</Button>
             {home.me.can_post && <Button size="sm" onClick={() => setComposing((x) => !x)}>{composing ? "Close" : "New thread"}</Button>}</div>} />
         <CardBody className="space-y-2">
@@ -126,7 +126,7 @@ function Board({ home }: { home: Home }) {
             <div className="flex flex-wrap items-center gap-1 text-[12px] text-ink-500">
               <span>Tags:</span>
               {home.tags.map((t) => <button key={t.id} type="button" className={`${tagChip(false)} ${tag === t.id ? "ring-1 ring-ink-900" : ""}`} onClick={() => setTag((x) => (x === t.id ? null : t.id))}>#{t.name}</button>)}
-              {tagName && <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setTag(null)}>clear</button>}
+              {tagName && <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setTag(null)}>clear</button>}
             </div>
           )}
           {composing && <Composer home={home} onDone={(id) => router.push(talkPath.thread(id))} />}
@@ -151,8 +151,8 @@ function ThreadItem({ t }: { t: ThreadRow }) {
         <span className="flex flex-wrap items-center gap-2 text-[13px]">
           {t.pinned && <span className="text-[12px] font-medium text-ink-900">Pinned</span>}
           <span className="text-[12px] text-ink-500">{t.category}</span>
-          {t.unread && <span className="h-2 w-2 shrink-0 rounded-full bg-[#0F6CBD]" aria-label="Unread" />}
-          <span className={`text-[#0F6CBD] ${t.unread ? "font-bold" : "font-medium"} ${t.deleted ? "italic text-ink-500" : ""}`}>{t.title}</span>
+          {t.unread && <span className="h-2 w-2 shrink-0 rounded-full bg-[#c8102e]" aria-label="Unread" />}
+          <span className={`text-[#2a5ee0] ${t.unread ? "font-bold" : "font-medium"} ${t.deleted ? "italic text-ink-500" : ""}`}>{t.title}</span>
           {t.edited && !t.deleted && <span className="text-[12px] text-ink-500">edited</span>}
           {t.accepted && <span className="text-[12px] font-medium text-up">Answered</span>}
           {t.locked && <span className="text-[12px] text-ink-500">Locked</span>}

@@ -250,16 +250,20 @@ function ChannelArt({ channel, size = 22 }: { channel: string | null | undefined
 
 // ------------------------------------------------------------------ people
 // Photo or initials in a softly rounded square; initials get a calm tint picked from the name.
-const FACE_TONES: Tone[] = ["blue", "violet", "teal", "sky", "slate"];
 export function Face({ name, photo, size = 32 }: { name: string; photo?: string | null; size?: number }) {
-  const initials = name.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   if (photo) {
     // eslint-disable-next-line @next/next/no-img-element -- small stored photo, sized here
     return <img src={photo} alt="" width={size} height={size} loading="lazy" className="ct-face" style={{ width: size, height: size }} />;
   }
-  let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const t = FACE_TONES[h % FACE_TONES.length];
-  return <span aria-hidden className={`ct-face t-${t}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.36), background: "var(--tone-soft)", color: "var(--tone-ink)" }}>{initials}</span>;
+  // No photo yet: a general person picture (owner, 4 Dec: no initials boxes), the same for everyone.
+  return (
+    <span role="img" aria-label={`${name}, no photo`} className="ct-face ct-face-blank" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden>
+        <circle cx="20" cy="15.5" r="7.5" fill="#b9bdbb" />
+        <path d="M5 40C5 30.6 11.7 25 20 25C28.3 25 35 30.6 35 40Z" fill="#b9bdbb" />
+      </svg>
+    </span>
+  );
 }
 
 // ------------------------------------------------------------------ states

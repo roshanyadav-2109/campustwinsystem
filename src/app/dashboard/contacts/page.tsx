@@ -32,8 +32,8 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
       <PageHeader title="Who to contact" />
       {office?.phone && (
         <p className="mb-4 text-[13px] text-ink-700">
-          Institution office: <a href={tel(office.phone)} className="text-[#0F6CBD] hover:underline">{office.phone}</a>
-          {office.email ? <> · <a href={`mailto:${office.email}`} className="text-[#0F6CBD] hover:underline">{office.email}</a></> : null}
+          Institution office: <a href={tel(office.phone)} className="text-[#2a5ee0] hover:underline">{office.phone}</a>
+          {office.email ? <> · <a href={`mailto:${office.email}`} className="text-[#2a5ee0] hover:underline">{office.email}</a></> : null}
         </p>
       )}
       <nav className="mb-5 flex flex-wrap gap-1.5 border-b border-hair pb-3" aria-label="Who to contact">
@@ -41,7 +41,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
           const on = v === "chart" ? chart : v === "faculty" ? faculty : !chart && !faculty;
           return (
             <Link key={label} prefetch={false} href={v ? `/dashboard/contacts?view=${v}` : "/dashboard/contacts"} aria-current={on ? "page" : undefined}
-              className={`rounded-sm border px-3.5 py-2 text-[14px] font-medium transition-colors ${on ? "border-[#0F6CBD] bg-[#EBF3FC] font-semibold text-[#0F6CBD]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>
+              className={`rounded-sm border px-3.5 py-2 text-[14px] font-medium transition-colors ${on ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>
               {label}
             </Link>
           );

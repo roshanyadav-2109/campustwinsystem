@@ -49,7 +49,7 @@ export function MyQuestionPapers({ rows }: { rows: MyPaper[] }) {
             {r.note && <span className="text-[12px] text-down">Moderator: {r.note}</span>}
             {r.has_file && <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(() => open(r.qp_id, null, setMsg))}>Open</Button>}
             {r.role === "setter" && r.status !== "approved" && (
-              <label className="cursor-pointer text-[#0F6CBD] hover:underline">{r.has_file ? "Upload a new version" : "Upload the paper"}
+              <label className="cursor-pointer text-[#2a5ee0] hover:underline">{r.has_file ? "Upload a new version" : "Upload the paper"}
                 <input type="file" className="sr-only" aria-label={`Question paper for ${r.subject}`} accept="application/pdf,.docx" disabled={pending}
                   onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(r.qp_id, f); }} /></label>)}
             {r.role === "moderator" && r.status === "submitted" && <>

@@ -28,12 +28,12 @@ function currentOrNext(periods: Period[]): { now: Period | null; next: Period | 
 
 function PeriodRow({ p, highlight }: { p: Period; highlight?: string }) {
   return (
-    <li className={cn("flex items-baseline gap-3 rounded-sm px-2 py-1.5 text-[13px]", highlight && "bg-[#EBF3FC]")}>
+    <li className={cn("flex items-baseline gap-3 rounded-sm px-2 py-1.5 text-[13px]", highlight && "bg-[#f4f5f5]")}>
       <span className="w-24 shrink-0 tabular text-ink-500">{p.start ? `${p.start}–${p.end ?? ""}` : p.label}</span>
       <span className="min-w-0 flex-1 truncate text-ink-900">
         {p.subject ?? "—"}{p.section ? <span className="text-ink-500"> · {p.section}</span> : null}{p.room ? <span className="text-ink-500"> · {p.room}</span> : null}
       </span>
-      {highlight && <span className="shrink-0 text-[11px] font-semibold text-[#0F6CBD]">{highlight}</span>}
+      {highlight && <span className="shrink-0 text-[11px] font-semibold text-[#2a5ee0]">{highlight}</span>}
     </li>
   );
 }
@@ -98,7 +98,7 @@ export async function MyDayPanel() {
               ))}
             </ul>
           ) : <p className="mt-1.5 text-[13px] text-ink-500">None.</p>}
-          <Link href="/dashboard/hr" className="mt-2 inline-block text-[13px] font-medium text-[#0F6CBD] hover:underline">Apply for leave</Link>
+          <Link href="/dashboard/hr" className="mt-2 inline-block text-[13px] font-medium text-[#2a5ee0] hover:underline">Apply for leave</Link>
         </div>
       </div>
     </section>

@@ -147,7 +147,7 @@ export function SearchBox({ placeholder }: { placeholder: string }) {
             </div>
           ))}
           <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(`/dashboard/search?q=${encodeURIComponent(term)}`)}
-            className="block w-full border-t border-hair px-3 py-2 text-left text-[13px] font-medium text-[#0F6CBD] hover:bg-[#F5F9FE]">
+            className="block w-full border-t border-hair px-3 py-2 text-left text-[13px] font-medium text-[#2a5ee0] hover:bg-[#F5F9FE]">
             {t("x.searchSeeAll", { q: term })}
           </button>
         </div>

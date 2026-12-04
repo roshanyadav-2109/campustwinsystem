@@ -59,7 +59,7 @@ export default async function UniversityPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-[15px] font-semibold text-ink-900">{c.name}</div>
                   {active && (
-                    <span className="rounded-full bg-[#0F6CBD]/10 px-2 py-0.5 text-[11px] font-medium text-[#0F6CBD]">
+                    <span className="rounded-full bg-[#c8102e]/10 px-2 py-0.5 text-[11px] font-medium text-[#2a5ee0]">
                       Current
                     </span>
                   )}

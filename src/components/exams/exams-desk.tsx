@@ -47,7 +47,7 @@ function SessionForm({ s, types, onSaved }: { s: SessionView | null; types: Opt[
         <Field label="Exam type" htmlFor={`${uid}-y`}><Select id={`${uid}-y`} value={typeId} onChange={(e) => setTypeId(Number(e.target.value))}>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>
       </div>
       <Field label="Instructions on the admit card (optional)" htmlFor={`${uid}-i`}><Textarea id={`${uid}-i`} rows={3} value={instructions} onChange={(e) => setInstructions(e.target.value)} /></Field>
-      <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={withhold} onChange={(e) => setWithhold(e.target.checked)} className="h-4 w-4 accent-[#0F6CBD]" />
+      <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={withhold} onChange={(e) => setWithhold(e.target.checked)} className="h-4 w-4 accent-[#2a5ee0]" />
         Hold back admit cards of students with overdue fees before the first paper</label>
       <div className="flex items-center gap-3">
         <Button disabled={pending} onClick={() => start(async () => { const r = await saveSession({ id: s?.id, name, term, typeId, instructions, withhold }); setMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error }); if (r.ok) onSaved(r.id); })}>{s ? "Save exam" : "Create exam"}</Button>
@@ -175,12 +175,12 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Class">
               {byCourse && (
                 <button role="tab" aria-selected={classId === 0} onClick={() => { setClassId(0); setPaper(blankPaper); }}
-                  className={`rounded-sm border px-2.5 py-1 text-[13px] ${classId === 0 ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-white text-ink-700"}`}>
+                  className={`rounded-sm border px-2.5 py-1 text-[13px] ${classId === 0 ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700"}`}>
                   By course<span className="ml-1 text-[11px] text-ink-500">{papers.filter((p) => p.class_id == null).length || ""}</span></button>
               )}
               {classes.map((c) => (
                 <button key={c.id} role="tab" aria-selected={c.id === classId} onClick={() => { setClassId(c.id); setPaper(blankPaper); }}
-                  className={`rounded-sm border px-2.5 py-1 text-[13px] ${c.id === classId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-white text-ink-700"}`}>
+                  className={`rounded-sm border px-2.5 py-1 text-[13px] ${c.id === classId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700"}`}>
                   {c.name}<span className="ml-1 text-[11px] text-ink-500">{papers.filter((p) => p.class_id === c.id).length || ""}</span></button>
               ))}
             </div>

@@ -105,7 +105,7 @@ export function NaacExport({ summary, obe }: { summary: S; obe: ObeSummary }) {
             <tbody>{rows.map((m, i) => <tr key={i} className="border-t border-hair align-top"><td className="tabular py-1 pr-2 font-medium">{num(m)}<span className="font-normal text-ink-500">{flag(m)}</span></td>
               <td className="py-1 pr-2">{m.title}</td><td className="tabular py-1 pr-2">{m.value}</td>
               <td className={`py-1 pr-2 ${m.missing ? "text-down" : "text-ink-500"}`}>{m.source}</td>
-              <td className="py-1 text-right"><button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => saveCsv(file(m), header, [row(m)])}>CSV</button></td></tr>)}</tbody></table></div>
+              <td className="py-1 text-right"><button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => saveCsv(file(m), header, [row(m)])}>CSV</button></td></tr>)}</tbody></table></div>
         </CardBody>
       </Card>
       <Card>

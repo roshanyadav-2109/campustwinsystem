@@ -78,7 +78,7 @@ export function OfficePreview({ id, kind, name }: { id: number; kind: Kind; name
     return (
       <div className="mx-auto mt-16 max-w-sm text-center text-[14px] text-ink-700">
         <p>{st.msg}</p>
-        <a href={`/api/files/homework/${id}?download=1`} className="mt-3 inline-block font-medium text-[#0F6CBD] hover:underline">Download {name}</a>
+        <a href={`/api/files/homework/${id}?download=1`} className="mt-3 inline-block font-medium text-[#2a5ee0] hover:underline">Download {name}</a>
       </div>
     );
   }

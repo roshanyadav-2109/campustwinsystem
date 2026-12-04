@@ -37,7 +37,7 @@ export function BankPicker({ subjectId, onAdd, onClose }: { subjectId: number; o
   const [pool, setPool] = useState("");
   const shown = useMemo(() => (rows ?? []).filter((r) => match(r, f)), [rows, f]);
   return (
-    <Card className="border-[#0F6CBD]">
+    <Card className="border-[#2a5ee0]">
       <CardHeader title="Add from the question bank" />
       <CardBody className="space-y-2 text-[13px]">
         {rows === undefined ? <p className="text-ink-500">Loading…</p> : rows === null ? <p className="text-down">Couldn&apos;t open the bank.</p> : rows.length === 0 ? <p className="text-ink-500">Bank is empty. Save a test&apos;s questions to it.</p> : <>
@@ -48,7 +48,7 @@ export function BankPicker({ subjectId, onAdd, onClose }: { subjectId: number; o
               <span><span className="text-ink-900">{r.prompt}</span><span className="block text-[12px] text-ink-500">{BANK_KIND[r.kind] ?? r.kind} · {Number(r.marks)} mark{Number(r.marks) === 1 ? "" : "s"}{r.topic ? ` · ${r.topic}` : ""}{r.difficulty ? ` · ${r.difficulty}` : ""}{r.used ? ` · used in ${r.used} test${r.used === 1 ? "" : "s"}` : ""}</span></span>
             </label>))}</div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => setSel(new Set(shown.map((r) => r.id)))}>Tick all shown ({shown.length})</button>
+            <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => setSel(new Set(shown.map((r) => r.id)))}>Tick all shown ({shown.length})</button>
             <label className="flex items-center gap-1">Into pool<Input className="h-8 w-32" aria-label="Pool name" placeholder="none" value={pool} onChange={(e) => setPool(e.target.value)} /></label>
             <Button size="sm" disabled={!sel.size} onClick={() => onAdd((rows ?? []).filter((r) => sel.has(r.id)), pool.trim())}>Add {sel.size || ""} question{sel.size === 1 ? "" : "s"}</Button>
           </div></>}
@@ -106,7 +106,7 @@ export function BankManager({ subjects }: { subjects: { id: number; name: string
           <table className="w-full"><tbody>{rows.filter((r) => match(r, f)).map((r) => (
             <tr key={r.id} className="border-t border-hair">
               <td className="py-1.5 pr-2">{r.prompt}<span className="block text-[12px] text-ink-500">{BANK_KIND[r.kind] ?? r.kind} · {Number(r.marks)} mark{Number(r.marks) === 1 ? "" : "s"}{r.topic ? ` · ${r.topic}` : ""}{r.difficulty ? ` · ${r.difficulty}` : ""}{r.used ? ` · used in ${r.used} test${r.used === 1 ? "" : "s"}` : ""}</span></td>
-              <td className="py-1.5 text-right"><button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" disabled={pending} onClick={() => start(async () => { const x = await bankArchive(r.id, !r.archived); setMsg(x.ok ? { ok: true, text: x.message ?? "" } : { ok: false, text: x.error }); load(); })}>{r.archived ? "Bring back" : "Put away"}</button></td>
+              <td className="py-1.5 text-right"><button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" disabled={pending} onClick={() => start(async () => { const x = await bankArchive(r.id, !r.archived); setMsg(x.ok ? { ok: true, text: x.message ?? "" } : { ok: false, text: x.error }); load(); })}>{r.archived ? "Bring back" : "Put away"}</button></td>
             </tr>))}</tbody></table></>}
       </CardBody></Card>
     </div>);

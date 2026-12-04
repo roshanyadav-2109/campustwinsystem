@@ -22,7 +22,7 @@ export const NAV_COLOR: Record<string, string> = {
   "/dashboard/progress": "text-[rgb(79,70,229)]",
   "/dashboard/attendance": "text-[rgb(22,163,74)]",
   "/dashboard/marks": "text-[rgb(219,39,119)]",
-  "/dashboard/students": "text-[#0F6CBD]",
+  "/dashboard/students": "text-[#2a5ee0]",
   "/dashboard/announcements": "text-[rgb(234,88,12)]",
   "/dashboard/calendar": "text-[rgb(219,39,119)]",
   "/dashboard/reports": "text-[rgb(124,58,237)]",
@@ -57,7 +57,7 @@ export function StatCard({ label, value, sub, tone = "ink", href }: { label: str
     </>
   );
   const base = "block rounded-md border border-hair bg-surface p-4";
-  if (href) return <Link href={href} className={cn(base, "transition-colors hover:border-[#0F6CBD]")}>{inner}</Link>;
+  if (href) return <Link href={href} className={cn(base, "transition-colors hover:border-[#2a5ee0]")}>{inner}</Link>;
   return <div className={base}>{inner}</div>;
 }
 
@@ -165,7 +165,7 @@ export async function QuickLinks({ role }: { role: NavRole }) {
               key={l.href + l.labelKey}
               href={l.href}
               follow={role === "guardian"}
-              className="group flex items-center gap-3 rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#0F6CBD]/40 hover:bg-[#0F6CBD]/[0.05]"
+              className="group flex items-center gap-3 rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#2a5ee0]/40 hover:bg-[#c8102e]/[0.05]"
             >
               <Icon size={32} />
               <span className="text-[15px] font-medium text-ink-900">{t(l.labelKey)}</span>

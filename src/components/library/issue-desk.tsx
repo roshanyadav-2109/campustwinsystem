@@ -180,7 +180,7 @@ export function IssueDesk() {
                 const none = b.copies_available <= 0;
                 return (
                   <button key={b.id} type="button" disabled={none}
-                    className={cn(rowBtn, book?.id === b.id && "bg-[#EBF3FC]", none && "cursor-not-allowed opacity-60 hover:bg-transparent")}
+                    className={cn(rowBtn, book?.id === b.id && "bg-[#f4f5f5]", none && "cursor-not-allowed opacity-60 hover:bg-transparent")}
                     onClick={() => { setBook(b); setBookProblem(null); setDone(null); }}>
                     <span className="min-w-0">
                       <span className="block text-[14px] font-medium text-ink-900">{b.title}</span>

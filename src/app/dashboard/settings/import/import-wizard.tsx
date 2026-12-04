@@ -176,8 +176,8 @@ export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: Sec
           <li>Columns: {spec.columns.map((c, i) => <span key={c.key}>{i ? ", " : ""}<span className={c.required ? "font-medium text-ink-900" : ""}>{c.label}</span></span>)} (the darker ones are needed).</li>
         </ul>
         <div className="mt-3 flex flex-wrap items-center gap-4 text-[13px]">
-          <button type="button" onClick={() => downloadXlsx(`${kind}-template.xlsx`, t.headers, [t.example], "Template")} className="inline-flex items-center gap-1 font-medium text-[#0F6CBD] hover:underline"><ExcelIcon size={15} />Excel template</button>
-          <button type="button" onClick={() => downloadCsv(`${kind}-template.csv`, t.headers, t.example)} className="font-medium text-[#0F6CBD] hover:underline">CSV template</button>
+          <button type="button" onClick={() => downloadXlsx(`${kind}-template.xlsx`, t.headers, [t.example], "Template")} className="inline-flex items-center gap-1 font-medium text-[#2a5ee0] hover:underline"><ExcelIcon size={15} />Excel template</button>
+          <button type="button" onClick={() => downloadCsv(`${kind}-template.csv`, t.headers, t.example)} className="font-medium text-[#2a5ee0] hover:underline">CSV template</button>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">

@@ -8,16 +8,16 @@
 .ct {
   /* ink and paper */
   --ct-ink: #17171a;
-  --ct-strip: #1c1c20;
-  --ct-strip-hover: #27272c;
-  --ct-strip-on: #303036;
-  --ct-strip-text: #a3a3ab;
+  --ct-strip: #0b0b0c; /* owner: dark black, not faded */
+  --ct-strip-hover: #1d1d20;
+  --ct-strip-on: #2a2a2e;
+  --ct-strip-text: #e4e4e7;
   --ct-page: #ffffff;
   --ct-paper: #f4f5f5;
   --ct-paper-hover: #ebecec;
   --ct-paper-on: #e3e3e3;
   --ct-sunk: #f8f9f9;
-  --ct-canvas: #f4f5f5; /* page behind white cards: Semrush's exact grey */
+  --ct-canvas: #ffffff; /* owner, 4 Dec: white page; cards are set apart by a border instead */
   --ct-line: #eceeed; /* Semrush rgba(0,21,16,.07) on white */
   --ct-line-strong: #d6d9d8; /* Semrush control border rgba(0,12,8,.16) */
   /* text */
@@ -74,14 +74,14 @@
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 .ct .ct-btn:hover { background: var(--ct-paper); border-color: #c4c8c6; }
-.ct .ct-btn-primary { background: #202321; border-color: #202321; color: #fff; }
-.ct .ct-btn-primary:hover { background: #343836; border-color: #343836; }
+.ct .ct-btn-primary { background: var(--ct-crimson); border-color: var(--ct-crimson); color: #fff; } /* brand kit: CampusTwin crimson, not black */
+.ct .ct-btn-primary:hover { background: #a50d26; border-color: #a50d26; }
 .ct .ct-btn-quiet { border-color: transparent; background: transparent; }
 .ct .ct-btn-quiet:hover { background: var(--ct-paper-hover); }
 .ct .ct-link { color: var(--ct-text); text-decoration: underline; text-decoration-color: var(--ct-line-strong); text-underline-offset: 3px; }
 .ct .ct-link:hover { text-decoration-color: var(--ct-crimson); }
 .ct :focus-visible { outline: 2px solid var(--ct-link); outline-offset: 2px; border-radius: var(--ct-r-sm); }
-.ct ::selection { background: #c9d8fa; color: var(--ct-text); }
+.ct ::selection { background: #d6d9d8; color: var(--ct-text); }
 .ct { accent-color: var(--ct-link); }
 
 /* icon-only action (row tools): 28px square, grey until pointed at, name in the tooltip */
@@ -106,7 +106,7 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2377777f' stroke-width='1.5'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 9px center; }
 .ct .ct-textarea { height: auto; min-height: 80px; padding: 8px 10px; line-height: 20px; resize: vertical; }
-.ct .ct-input:focus, .ct .ct-select:focus { outline: none; border-color: var(--ct-link); box-shadow: 0 0 0 3px rgb(42 94 224 / 0.15); }
+.ct .ct-input:focus, .ct .ct-select:focus { outline: none; border-color: var(--ct-link); box-shadow: 0 0 0 3px rgb(27 29 28 / 0.08); }
 
 /* ---------- tabs (crimson underline on the selected one only) ---------- */
 .ct .ct-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--ct-line); scrollbar-width: none; }
@@ -135,6 +135,7 @@
 .ct .ct-ok { color: var(--ct-ok); } .ct .ct-warn { color: var(--ct-warn); } .ct .ct-bad { color: var(--ct-bad); }
 
 /* ---------- face (photo or initials): a square with softly rounded corners, like an ID photo ---------- */
+.ct .ct-face-blank { background: #e6e8e7; align-items: flex-end; }
 .ct .ct-face { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 8px;
   background: var(--ct-paper-on); color: var(--ct-text-2); font-weight: 600; object-fit: cover; overflow: hidden; }
 
@@ -142,20 +143,20 @@
 /* Five cool hues for parts of a whole and per-area accents. Never for status; crimson stays the brand marker only. */
 .ct {
   --ct-link: #2a5ee0; --ct-link-hover: #1b47b8;           /* clickable figures and names */
-  --ct-c1: #6366e8; --ct-c2: #33d6a6; --ct-c3: #c084f5; --ct-c4: #38a3e5; --ct-c5: #8a8f8d;
+  --ct-c1: #6366e8; --ct-c2: #33d6a6; --ct-c3: #c084f5; --ct-c4: #f58a3c; --ct-c5: #8a8f8d; /* Semrush chart hues: indigo, mint, lilac, orange, grey; no light blue */
 }
 .ct .t-blue   { --tone: #6366e8; --tone-soft: #efeffd; --tone-ink: #4a4dc9; }
 .ct .t-violet { --tone: #c084f5; --tone-soft: #f6eefe; --tone-ink: #8a46c8; }
 .ct .t-teal   { --tone: #33d6a6; --tone-soft: #e3f9f2; --tone-ink: #0b8a66; }
-.ct .t-sky    { --tone: #38a3e5; --tone-soft: #e5f3fc; --tone-ink: #1b76b0; }
+.ct .t-sky    { --tone: #f58a3c; --tone-soft: #fdf0e6; --tone-ink: #b3561a; }
 .ct .t-slate  { --tone: #8a8f8d; --tone-soft: #f0f1f1; --tone-ink: #4f5452; }
 .ct .t-ok     { --tone: #08916a; --tone-soft: #e3f5ee; --tone-ink: #08916a; }
 
 /* ---------- cards: measured from Semrush report cards (3 Dec 2026) ----------
    white, 8px corners, NO border, hairline shadow; head 44px tall, 8px 20px, 16/700 title, faint rule under it;
    body 20px; cards 16px apart. Secondary actions (Export, View details) are small outline buttons, never black. */
-.ct .ct-card { position: relative; background: #fff; border: 0; border-radius: 8px;
-  box-shadow: 0 0 1px rgb(0 21 16 / 0.07), 0 1px 3px rgb(0 21 16 / 0.07), 0 0 0 1px rgb(0 21 16 / 0.035); }
+.ct .ct-card { position: relative; background: #fff; border: 1px solid #e2e4e3; border-radius: 8px;
+  box-shadow: 0 1px 2px rgb(0 21 16 / 0.04); }
 .ct a.ct-card, .ct .ct-card-link { transition: box-shadow 120ms ease; }
 .ct a.ct-card:hover, .ct .ct-card-link:hover { box-shadow: 0 0 1px rgb(0 21 16 / 0.1), 0 4px 12px rgb(0 21 16 / 0.08), 0 0 0 1px rgb(0 21 16 / 0.05); }
 .ct .ct-card-head { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 20px; box-shadow: inset 0 -1px 0 var(--ct-line); }
@@ -170,7 +171,7 @@
   background: #f8f9f9; border: 1px solid var(--ct-line-strong); color: var(--ct-muted); }
 .ct .ct-btn-xs:hover, .ct .ct-btn-sec:hover { background: var(--ct-paper-hover); color: var(--ct-text); }
 .ct .ct-more { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 400; color: var(--ct-link); border-radius: 6px; padding: 2px 4px 2px 6px; transition: color 120ms ease, background-color 120ms ease; }
-.ct .ct-more:hover { color: var(--ct-link-hover); background: #eff3fd; }
+.ct .ct-more:hover { color: var(--ct-link-hover); background: var(--ct-paper-hover); }
 /* segmented choice (Visits | Unique Visitors | ...): joined 28px buttons, the chosen one blue-tinted with a blue edge */
 .ct .ct-seg { display: inline-flex; }
 .ct .ct-seg > * { display: inline-flex; align-items: center; height: 28px; padding: 0 8px; font-size: 14px; color: var(--ct-text); background: #fff;
@@ -178,13 +179,13 @@
 .ct .ct-seg > *:first-child { margin-left: 0; border-radius: 6px 0 0 6px; }
 .ct .ct-seg > *:last-child { border-radius: 0 6px 6px 0; }
 .ct .ct-seg > *:hover { background: var(--ct-sunk); }
-.ct .ct-seg > [aria-current="page"], .ct .ct-seg > [aria-pressed="true"] { position: relative; z-index: 1; background: #eef3fe; border-color: #8fb0f2; }
+.ct .ct-seg > [aria-current="page"], .ct .ct-seg > [aria-pressed="true"] { position: relative; z-index: 1; background: #f4f5f5; border-color: var(--ct-text); font-weight: 600; }
 /* filter row under the page tools: blue words with a chevron (Worldwide v, Oct 2026 v) */
 .ct .ct-filter { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--ct-link); }
 .ct .ct-filter:hover { color: var(--ct-link-hover); }
 /* filter bar: one white bar of filters above the title row, 16px above it */
 .ct .ct-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-height: 44px; padding: 6px 20px; margin-bottom: 16px;
-  background: #fff; border-radius: 8px; box-shadow: 0 0 1px rgb(0 21 16 / 0.07), 0 1px 3px rgb(0 21 16 / 0.07), 0 0 0 1px rgb(0 21 16 / 0.035); }
+  background: #fff; border-radius: 8px; border: 1px solid #e2e4e3; box-shadow: 0 1px 2px rgb(0 21 16 / 0.04); }
 .ct .ct-filter { cursor: pointer; height: 32px; white-space: nowrap; }
 .ct .ct-filter-select { position: relative; }
 .ct .ct-filter-select select { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; padding: 0 18px 0 0; margin-right: -18px; height: 32px; cursor: pointer; }
@@ -203,7 +204,7 @@
 .ct .ct-chip.is-ok { background: var(--ct-ok-soft); color: var(--ct-ok); }
 .ct .ct-chip.is-bad { background: var(--ct-bad-soft); color: var(--ct-bad); }
 .ct .ct-chip.is-neutral { background: #f0f1f1; color: var(--ct-text); }
-.ct .ct-chip.is-link { background: #eef3fe; color: var(--ct-link); }
+.ct .ct-chip.is-link { background: #f4f5f5; color: var(--ct-link); }
 /* row block: one person or item, 12px 20px, 64px with a 40px photo; rows split by faint rules */
 .ct .ct-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 20px; transition: background-color 100ms ease; }
 .ct .ct-row + .ct-row { box-shadow: inset 0 1px 0 var(--ct-line); }

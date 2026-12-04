@@ -34,7 +34,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
                     <li key={i}>
                       {h.href ? (
                         <Link prefetch={false} href={h.href} className="block px-4 py-2.5 hover:bg-[#F5F9FE]">
-                          <span className="block text-[14px] font-medium text-[#0F6CBD]">{h.title}</span>
+                          <span className="block text-[14px] font-medium text-[#2a5ee0]">{h.title}</span>
                           {h.detail && <span className="block text-[13px] text-ink-500">{h.detail}</span>}
                         </Link>
                       ) : (

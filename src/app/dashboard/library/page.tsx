@@ -136,7 +136,7 @@ async function OverviewView({ settings }: { settings: LibrarySettings }) {
           </ul>
           {o.overdueNow > 0 && (
             <p className="mt-3 text-[13px]">
-              <Link prefetch={false} href={hrefFor({ view: "overdue" })} className="font-medium text-[#0F6CBD] hover:underline">See the overdue list</Link>
+              <Link prefetch={false} href={hrefFor({ view: "overdue" })} className="font-medium text-[#2a5ee0] hover:underline">See the overdue list</Link>
             </p>
           )}
         </CardBody>
@@ -162,7 +162,7 @@ async function CatalogueView({ sp, canEdit }: { sp: Params; canEdit: boolean }) 
         <SearchBar view="catalogue" q={q} category={category} categories={categories} extra={extra}
           placeholder="Title, author, accession no or ISBN" />
         {canEdit && (
-          <Link prefetch={false} className="text-[13px] font-medium text-[#0F6CBD] hover:underline"
+          <Link prefetch={false} className="text-[13px] font-medium text-[#2a5ee0] hover:underline"
             href={hrefFor({ view: "catalogue", q, cat: category, show: showInactive ? null : "all" })}>
             {showInactive ? "Hide books not in use" : "Show books not in use"}
           </Link>

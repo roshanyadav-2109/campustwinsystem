@@ -298,9 +298,9 @@ function CreateForm({
         <div className="mt-4">
           <div className="mb-1.5 flex flex-wrap items-center gap-3">
             <span className="t-label">Subjects</span>
-            <button type="button" className="text-[13px] font-medium text-[#0F6CBD] hover:underline"
+            <button type="button" className="text-[13px] font-medium text-[#2a5ee0] hover:underline"
               onClick={() => setPicked(new Set(subjects.map((s) => s.id)))}>Tick all</button>
-            <button type="button" className="text-[13px] font-medium text-[#0F6CBD] hover:underline"
+            <button type="button" className="text-[13px] font-medium text-[#2a5ee0] hover:underline"
               onClick={() => setPicked(new Set())}>Clear</button>
           </div>
           {usingAll && (
@@ -314,7 +314,7 @@ function CreateForm({
               return (
                 <button key={s.id} type="button" aria-pressed={on} onClick={() => toggle(s.id)}
                   className={cn("rounded-sm border px-3 py-1.5 text-[13px] transition-colors",
-                    on ? "border-[#0F6CBD] bg-[#EBF3FC] font-semibold text-[#0F6CBD]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA]")}>
+                    on ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA]")}>
                   {s.name}
                 </button>
               );

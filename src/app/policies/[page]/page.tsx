@@ -104,7 +104,7 @@ export default async function PolicyPage({ params }: { params: Promise<{ page: s
       <p className="text-[13px] text-ink-500">{d.name}</p>
       <h1 className="mt-1 text-[26px] font-semibold text-ink-900">{PAGES[page as Page]}</h1>
       <nav className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
-        {(Object.keys(PAGES) as Page[]).map((k) => <Link key={k} href={`/policies/${k}`} className={k === page ? "font-medium text-ink-900" : "text-[#0F6CBD] hover:underline"}>{PAGES[k]}</Link>)}
+        {(Object.keys(PAGES) as Page[]).map((k) => <Link key={k} href={`/policies/${k}`} className={k === page ? "font-medium text-ink-900" : "text-[#2a5ee0] hover:underline"}>{PAGES[k]}</Link>)}
       </nav>
       <article className="mt-4">{body[page as Page]}</article>
       <footer className="mt-10 border-t border-hair pt-3 text-[12px] text-ink-500">{who}{contact ? ` · ${contact}` : ""} · Last updated {updated}</footer>

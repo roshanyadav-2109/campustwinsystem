@@ -256,7 +256,7 @@ function BulkAdd({ onDone }: { onDone: (message: string) => void }) {
     <div className="space-y-3">
       <p className="text-[14px] text-ink-900">
         One book per row, in this order: <span className="font-medium">{BULK_HEADERS.join(", ")}</span>.{" "}
-        <button type="button" onClick={downloadTemplate} className="font-medium text-[#0F6CBD] hover:underline">Download template</button>
+        <button type="button" onClick={downloadTemplate} className="font-medium text-[#2a5ee0] hover:underline">Download template</button>
       </p>
       <Field label="Paste rows from Excel">
         <Textarea rows={6} value={text} onChange={(e) => { setText(e.target.value); setRows(null); }}

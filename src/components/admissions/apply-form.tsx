@@ -64,7 +64,7 @@ export function ApplyForm({ classes }: { classes: ClassRef[] }) {
         <p className="mt-2 text-[14px] text-ink-700">
           Thank you. We have received the application for {sentFor}. The office will contact you about the next steps.
         </p>
-        {token && <p className="mt-3 text-[14px]"><a href={`/apply/status/${token}`} className="font-medium text-[#0F6CBD] hover:underline">Follow your application, pay the application fee and answer an offer here</a>. Keep this link; it is private to you.</p>}
+        {token && <p className="mt-3 text-[14px]"><a href={`/apply/status/${token}`} className="font-medium text-[#2a5ee0] hover:underline">Follow your application, pay the application fee and answer an offer here</a>. Keep this link; it is private to you.</p>}
       </div>
     );
   }
@@ -130,7 +130,7 @@ export function ApplyForm({ classes }: { classes: ClassRef[] }) {
 
       <label className="mt-4 flex items-start gap-2 text-[13px] text-ink-900">
         <input type="checkbox" className="mt-0.5" checked={v.consent} onChange={(e) => setV({ ...v, consent: e.target.checked })} />
-        <span>I am the child&apos;s parent or guardian. I agree that the institution keeps these details to process this application, as set out in its <Link href="/policies/privacy" className="text-[#0F6CBD] underline">privacy notice</Link>.</span>
+        <span>I am the child&apos;s parent or guardian. I agree that the institution keeps these details to process this application, as set out in its <Link href="/policies/privacy" className="text-[#2a5ee0] underline">privacy notice</Link>.</span>
       </label>
 
       {error && <p role="alert" className="mt-4 text-[13px] font-medium text-down">{error}</p>}

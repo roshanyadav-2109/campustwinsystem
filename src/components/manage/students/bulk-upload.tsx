@@ -116,7 +116,7 @@ export function BulkUpload({ sections, onImported }: { sections: SectionRef[]; o
         <ol className="list-decimal space-y-1 pl-5 text-[14px] text-ink-900">
           <li>
             Download the template and fill in one student per row.{" "}
-            <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1 font-medium text-[#0F6CBD] hover:underline">
+            <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1 font-medium text-[#2a5ee0] hover:underline">
               <ExcelIcon size={15} />Download template
             </button>
           </li>

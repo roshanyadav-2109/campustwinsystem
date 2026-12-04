@@ -23,7 +23,7 @@ export function HowRegistrationWorks({ who }: { who: "student" | "staff" }) {
   const items = who === "student" ? STUDENT : STAFF;
   return (
     <details className="relative text-[13px] [&_summary::-webkit-details-marker]:hidden">
-      <summary className="cursor-pointer list-none text-[#0F6CBD] hover:underline">How registration works</summary>
+      <summary className="cursor-pointer list-none text-[#2a5ee0] hover:underline">How registration works</summary>
       <div className="absolute left-0 top-full z-20 mt-2 w-[min(34rem,calc(100vw-2rem))] rounded-md border border-hair bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:left-auto sm:right-0">
         <dl className="space-y-2">{items.map(([k, v]) => <div key={k}><dt className="font-semibold text-ink-900">{k}</dt><dd className="text-ink-700">{v}</dd></div>)}</dl>
       </div>

@@ -4,7 +4,7 @@ export function Card({ className, children }: { className?: string; children: Re
   return (
     <div
       className={cn(
-        "rounded-[8px] bg-white shadow-[0_0_1px_rgb(0_21_16/0.07),0_1px_3px_rgb(0_21_16/0.07),0_0_0_1px_rgb(0_21_16/0.035)]", // Semrush card
+        "rounded-[8px] border border-[#e2e4e3] bg-white shadow-[0_1px_2px_rgb(0_21_16/0.04)]", // card on the white page: set apart by a border
         className,
       )}
     >

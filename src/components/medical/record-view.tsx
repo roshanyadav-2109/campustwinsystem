@@ -95,7 +95,7 @@ function Conditions({ sid, rows, canEdit }: { sid: number; rows: Rec["conditions
           <b>{c.name}</b> <span className="text-ink-500">({KINDS.find((k) => k[0] === c.kind)?.[1] ?? c.kind})</span>
           {c.care_plan && <div>Care plan: {c.care_plan}</div>}
           {c.emergency_instruction && <div className="text-down">In an emergency: {c.emergency_instruction}</div>}
-          {canEdit && <button type="button" disabled={pending} className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => run(() => setConditionActive(c.id, sid, !c.active), c.active ? "Marked as no longer current." : "Marked as current.")}>{c.active ? "No longer current" : "Current again"}</button>}
+          {canEdit && <button type="button" disabled={pending} className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => run(() => setConditionActive(c.id, sid, !c.active), c.active ? "Marked as no longer current." : "Marked as current.")}>{c.active ? "No longer current" : "Current again"}</button>}
         </li>
       ))}</ul> : <p className="text-[13px] text-ink-500">None recorded.</p>}
       {canEdit && (
@@ -232,7 +232,7 @@ function Documents({ sid, rows, canUpload }: { sid: number; rows: Rec["documents
   return (
     <Section title="Documents">
       {rows.length ? <ul className="space-y-1.5 text-[13px]">{rows.map((d) => (
-        <li key={d.id}><button type="button" className="font-medium text-[#0F6CBD] hover:underline" onClick={() => open(d.id)}>{d.title}</button> <span className="text-ink-500">· {day(d.uploaded_at)}</span></li>
+        <li key={d.id}><button type="button" className="font-medium text-[#2a5ee0] hover:underline" onClick={() => open(d.id)}>{d.title}</button> <span className="text-ink-500">· {day(d.uploaded_at)}</span></li>
       ))}</ul> : <p className="text-[13px] text-ink-500">No documents.</p>}
       {canUpload && (
         <div className="mt-3 grid gap-2 border-t border-hair pt-3">

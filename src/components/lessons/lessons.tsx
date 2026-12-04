@@ -74,14 +74,14 @@ export function Feed({ rows, canEdit, showAttendance, pinned = [] }: { rows: Fee
           {(l.materials.length > 0 || canEdit) && <div className="mt-1.5 flex flex-wrap items-center gap-2">
             {l.materials.map((m) => (
               <span key={m.id} className="inline-flex items-center gap-1 rounded-sm bg-[#f5f5f5] px-1.5 py-0.5">
-                {m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-[#0F6CBD] hover:underline">{m.title}</a>
-                  : <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => { const w = window.open("about:blank", "_blank"); start(async () => { const r = await materialLink(m.id); if (r.ok && w) { w.opener = null; w.location.href = r.url; } else { w?.close(); setMsg({ ok: false, text: r.ok ? "Allow pop-ups to open the file." : r.error }); } }); }}>{m.title}</button>}
+                {m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-[#2a5ee0] hover:underline">{m.title}</a>
+                  : <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => { const w = window.open("about:blank", "_blank"); start(async () => { const r = await materialLink(m.id); if (r.ok && w) { w.opener = null; w.location.href = r.url; } else { w?.close(); setMsg({ ok: false, text: r.ok ? "Allow pop-ups to open the file." : r.error }); } }); }}>{m.title}</button>}
                 {canEdit && <button type="button" aria-label={`${pinned.includes(m.id) ? "Unpin" : "Pin"} ${m.title} as a resource`} title={pinned.includes(m.id) ? "Unpin from resources" : "Pin to the course's resources"}
-                  className={`text-[11px] ${pinned.includes(m.id) ? "font-medium text-[#0F6CBD]" : "text-ink-500 hover:text-[#0F6CBD]"}`} disabled={pending}
+                  className={`text-[11px] ${pinned.includes(m.id) ? "font-medium text-[#2a5ee0]" : "text-ink-500 hover:text-[#2a5ee0]"}`} disabled={pending}
                   onClick={() => start(async () => { const r = await pinMaterial(m.id, !pinned.includes(m.id)); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>{pinned.includes(m.id) ? "Pinned" : "Pin"}</button>}
                 {canEdit && <button type="button" aria-label={`Remove ${m.title}`} className="text-ink-500 hover:text-down" disabled={pending} onClick={() => start(async () => { const r = await removeMaterial(m.id); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>×</button>}
               </span>))}
-            {canEdit && <label className="cursor-pointer text-[12px] text-[#0F6CBD] hover:underline">Add a file
+            {canEdit && <label className="cursor-pointer text-[12px] text-[#2a5ee0] hover:underline">Add a file
               <input type="file" className="sr-only" aria-label={`File for the lesson of ${l.on_date}`} accept=".pdf,.docx,.pptx,.xlsx,.jpg,.jpeg,.png" disabled={pending}
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(l.id, f); }} /></label>}
           </div>}
@@ -102,8 +102,8 @@ export function Resources({ rows }: { rows: { id: number; title: string; url: st
         <Note m={msg} />
         <ul className="space-y-1">{rows.map((m) => (
           <li key={m.id} className="flex items-baseline gap-2">
-            {m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-[#0F6CBD] hover:underline">{m.title}</a>
-              : <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => { const w = window.open("about:blank", "_blank"); start(async () => { const r = await materialLink(m.id); if (r.ok && w) { w.opener = null; w.location.href = r.url; } else { w?.close(); setMsg({ ok: false, text: r.ok ? "Allow pop-ups to open the file." : r.error }); } }); }}>{m.title}</button>}
+            {m.url ? <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-[#2a5ee0] hover:underline">{m.title}</a>
+              : <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => { const w = window.open("about:blank", "_blank"); start(async () => { const r = await materialLink(m.id); if (r.ok && w) { w.opener = null; w.location.href = r.url; } else { w?.close(); setMsg({ ok: false, text: r.ok ? "Allow pop-ups to open the file." : r.error }); } }); }}>{m.title}</button>}
             <span className="text-[12px] text-ink-500">{dmy(m.on_date)}</span>
           </li>))}</ul>
       </CardBody>
@@ -145,7 +145,7 @@ export function TeacherLessons({ sectionId, subjectId, classId, progress, today,
               <Input className="h-8 w-48" aria-label={`Link title ${i + 1}`} placeholder="Link title (optional)" value={l.title} onChange={(e) => setLinks(links.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
               <Input className="h-8 flex-1" aria-label={`Link ${i + 1}`} placeholder="https://… (video, slides, reading)" value={l.url} onChange={(e) => setLinks(links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))} />
             </div>))}
-            <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => setLinks([...links, { title: "", url: "" }])}>Add another link</button></div>
+            <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => setLinks([...links, { title: "", url: "" }])}>Add another link</button></div>
           {otherSections.length > 0 && <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="text-ink-700">Also for:</span>{otherSections.map((o) => (
             <label key={o.id} className="flex items-center gap-1"><input type="checkbox" checked={also.includes(o.id)} onChange={(e) => setAlso(e.target.checked ? [...also, o.id] : also.filter((x) => x !== o.id))} />{o.label}</label>))}</div>}
           <div className="flex items-center gap-2">

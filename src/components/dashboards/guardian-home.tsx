@@ -44,7 +44,7 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
           {kids.map((k) => (
             <button key={k.id} type="button" role="tab" aria-selected={k.id === c.id} onClick={() => pick(k.id)}
               className={cn("h-9 rounded-sm border px-3 text-[13px] font-medium transition-colors",
-                k.id === c.id ? "border-[#0F6CBD] bg-[#EBF3FC] font-semibold text-[#0F6CBD]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA]")}>
+                k.id === c.id ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA]")}>
               {k.name.split(" ")[0]}
             </button>
           ))}
@@ -58,7 +58,7 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
             <div className="text-[13px] text-ink-700">{c.section ? `Class ${c.section}` : "—"}{c.roll != null ? ` · Roll ${c.roll}` : ""}</div>
             <div className="text-[12px] text-ink-500">{apaarLabel}: {apaar[c.id] ? apaar[c.id]!.replace(/(\d{4})(?=\d)/g, "$1 ") : "ask the office"}</div>
           </div>
-          {healthOn && <Link href={`/dashboard/health?child=${c.id}`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Health</Link>}
+          {healthOn && <Link href={`/dashboard/health?child=${c.id}`} className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Health</Link>}
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="rounded-sm border border-hair p-3">
@@ -66,7 +66,7 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
             <div className={cn("mt-1 text-[20px] font-semibold", att === "absent" ? "text-down" : att === "present" ? "text-up" : att === "late" ? "text-watch" : "text-ink-500")}>
               {att === "absent" ? "Absent" : att === "present" ? "Present" : att === "late" ? "Late" : "Not marked yet"}
             </div>
-            <Link href={`/dashboard/attendance?child=${c.id}`} className="mt-1 inline-block text-[12px] text-[#0F6CBD] hover:underline">See attendance</Link>
+            <Link href={`/dashboard/attendance?child=${c.id}`} className="mt-1 inline-block text-[12px] text-[#2a5ee0] hover:underline">See attendance</Link>
           </div>
           {feesOn && (
             <div className="rounded-sm border border-hair p-3">
@@ -77,7 +77,7 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
                   <span className={cn("text-ink-700", c.fee_next && c.fee_next < today && "font-semibold text-down")}>
                     {c.fee_next ? (c.fee_next < today ? `Overdue since ${day(c.fee_next)}` : `Due ${day(c.fee_next)}`) : ""}
                   </span>
-                  <Link href={`/dashboard/fees?child=${c.id}`} className="rounded-sm bg-[#0F6CBD] px-2.5 py-1 font-semibold text-white hover:bg-[#115EA3]">Pay now</Link>
+                  <Link href={`/dashboard/fees?child=${c.id}`} className="rounded-sm bg-[#c8102e] px-2.5 py-1 font-semibold text-white hover:bg-[#a50d26]">Pay now</Link>
                 </div>
               )}
               {receipts[c.id] && (
@@ -100,7 +100,7 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
                 ))}
               </ul>
             ) : <p className="mt-1 text-[13px] text-ink-500">Nothing due.</p>}
-            <Link href={`/dashboard/homework?child=${c.id}`} className="mt-1 inline-block text-[12px] text-[#0F6CBD] hover:underline">All homework</Link>
+            <Link href={`/dashboard/homework?child=${c.id}`} className="mt-1 inline-block text-[12px] text-[#2a5ee0] hover:underline">All homework</Link>
           </div>
         </div>
       </div>

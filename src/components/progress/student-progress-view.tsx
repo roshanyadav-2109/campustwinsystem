@@ -66,7 +66,7 @@ export function StudentProgressView({ data, standing }: { data: Progress; standi
                 aria-pressed={chartType === k}
                 onClick={() => setChartType(k)}
                 className={cn("flex h-7 w-8 items-center justify-center rounded-sm border transition-colors",
-                  chartType === k ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]")}
+                  chartType === k ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]")}
               >
                 {k === "line" ? <ChartLineIcon size={18} /> : <ViewsIcon size={18} />}
               </button>

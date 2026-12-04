@@ -12,7 +12,7 @@ type View = "overview" | "student";
 type Row = { id: number; name: string };
 
 const chipClass = (on: boolean) => cn("h-10 rounded-sm border px-3.5 text-[13px] font-medium transition-colors",
-  on ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]");
+  on ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]");
 
 function Chip({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
   return <button type="button" onClick={onClick} aria-pressed={on} className={chipClass(on)}>{label}</button>;

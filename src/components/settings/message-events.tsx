@@ -39,7 +39,7 @@ export function MessageEvents({ events, live }: { events: EventRow[]; live: Reco
                   <td className="px-4 py-2">{e.label}{e.urgent && <span className="ml-2 text-[12px] text-ink-500">sent at any hour</span>}</td>
                   {CH.map((c) => (
                     <td key={c.key} className="px-4 py-2 text-center">
-                      <input type="checkbox" aria-label={`${e.label} by ${c.label}`} checked={e.on[c.key]} onChange={() => toggle(e.key, c.key)} className="h-4 w-4 accent-[#0F6CBD]" />
+                      <input type="checkbox" aria-label={`${e.label} by ${c.label}`} checked={e.on[c.key]} onChange={() => toggle(e.key, c.key)} className="h-4 w-4 accent-[#2a5ee0]" />
                     </td>
                   ))}
                 </tr>

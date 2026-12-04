@@ -56,7 +56,7 @@ export function Surveys({ scope }: { scope: { course: number } | { programme: nu
               <tbody>{rows.map((s) => <tr key={s.id} className={`border-t border-hair ${s.id === sel ? "bg-panel" : ""}`}><td className="py-1 pr-2">{s.title}</td><td className="py-1 pr-2">{KIND[s.kind]}</td>
                 <td className="py-1 pr-2">{s.status}{s.closes_at ? ` · closes ${new Date(s.closes_at).toLocaleDateString("en-IN")}` : ""}</td>
                 <td className="tabular py-1 pr-2 text-right">{s.responses}{s.asked != null ? ` (${s.answered} of ${s.asked} asked)` : ""}</td>
-                <td className="py-1 text-right"><button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => setSel(s.id === sel ? null : s.id)}>{s.id === sel ? "Close" : "Open"}</button></td></tr>)}</tbody></table>}
+                <td className="py-1 text-right"><button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => setSel(s.id === sel ? null : s.id)}>{s.id === sel ? "Close" : "Open"}</button></td></tr>)}</tbody></table>}
           <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-3">
             {kinds.length > 1 && <label>Kind<Select className="mt-1" value={newKind} onChange={(e) => setNewKind(e.target.value as SurveyKind)}>{kinds.map((k) => <option key={k} value={k}>{KIND[k]}</option>)}</Select></label>}
             <label className="min-w-[14rem] flex-1">Title<Input className="mt-1" value={title} maxLength={160} placeholder={`${KIND[newKind]} survey`} onChange={(e) => setTitle(e.target.value)} /></label>
@@ -130,7 +130,7 @@ function SurveyDetail({ s, onChange }: { s: SurveyRow; onChange: () => Promise<v
           <Button size="sm" variant="subtle" disabled={pending || !labels.trim()} onClick={makeLinks}>Make links (CSV)</Button>
           {s.kind === "alumni" && <AlumniSend survey={s.id} open={s.status === "open"} />}
         </div>}
-        {s.can_edit && <details><summary className="cursor-pointer text-[#0F6CBD]">Import answers collected elsewhere (Google Forms, paper)</summary>
+        {s.can_edit && <details><summary className="cursor-pointer text-[#2a5ee0]">Import answers collected elsewhere (Google Forms, paper)</summary>
           <div className="mt-2 space-y-2">
             <p className="text-ink-500">A CSV with a header row: optional Name and Organisation columns, then one column per outcome code ({items.map((i) => code(i.prompt)).join(", ")}) with ratings 1 to {s.scale_max}. Blank cells are skipped.</p>
             <Button size="sm" variant="ghost" onClick={() => saveCsv(`Template - ${s.title}.csv`, ["Name", "Organisation", ...items.map((i) => code(i.prompt))], [])}>Download template</Button>

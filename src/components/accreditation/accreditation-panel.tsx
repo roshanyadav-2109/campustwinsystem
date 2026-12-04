@@ -11,7 +11,7 @@ export async function AccreditationPanel() {
   if (!s) return null;
   return (
     <Card className="mb-5">
-      <CardHeader eyebrow="Accreditation" title="Outcome-based education" action={<Link href="/dashboard/accreditation" className="text-[13px] text-[#0F6CBD] hover:underline">NAAC, NBA and NIRF reports</Link>} />
+      <CardHeader eyebrow="Accreditation" title="Outcome-based education" action={<Link href="/dashboard/accreditation" className="text-[13px] text-[#2a5ee0] hover:underline">NAAC, NBA and NIRF reports</Link>} />
       <CardBody>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard label="Programmes with POs" value={`${s.programmes_with_pos} / ${s.programmes}`} tone={s.programmes_with_pos < s.programmes ? "watch" : "up"} href="/dashboard/accreditation?tab=nba" />

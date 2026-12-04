@@ -45,7 +45,7 @@ export function ProctorNotice({ rules, resume, needsCode, busy, error, onAgree }
       {error && <p role="alert" className="text-[13px] text-down">{error}</p>}
       <div className="flex gap-2">
         <Button disabled={busy || !agree || blocked || (needsCode && !code.trim())} onClick={() => onAgree(code)}>{busy ? "Checking your network and device…" : resume ? "Continue" : "Start the exam"}</Button>
-        <Link href="/dashboard/tests" className="self-center text-[13px] text-[#0F6CBD] underline">Back</Link>
+        <Link href="/dashboard/tests" className="self-center text-[13px] text-[#2a5ee0] underline">Back</Link>
       </div>
     </CardBody></Card>);
 }
@@ -119,7 +119,7 @@ export function FileAnswer({ attempt, question, value, onSaved, disabled }: { at
   return (
     <div className="space-y-1 text-[13px]">
       {v?.name && <p>Saved: <b>{v.name}</b>{v.size ? ` (${Math.max(1, Math.round(v.size / 1024))} KB)` : ""}</p>}
-      <label className={`inline-flex cursor-pointer items-center gap-1 rounded-sm border border-hair bg-white px-2.5 py-1 font-medium text-[#0F6CBD] ${disabled || busy ? "pointer-events-none opacity-60" : ""}`}>
+      <label className={`inline-flex cursor-pointer items-center gap-1 rounded-sm border border-hair bg-white px-2.5 py-1 font-medium text-[#2a5ee0] ${disabled || busy ? "pointer-events-none opacity-60" : ""}`}>
         {busy ? "Uploading…" : v?.name ? "Replace the file" : "Upload a file (PDF or picture, up to 10 MB)"}
         <input type="file" accept="application/pdf,image/png,image/jpeg,image/webp" className="hidden" aria-label="Answer file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} /></label>
       {err && <p role="alert" className="text-down">{err}</p>}
@@ -129,6 +129,6 @@ export function FileAnswer({ attempt, question, value, onSaved, disabled }: { at
 /** Opens an answer file (teacher marking, or the student's own) through a short-lived private link. */
 export function AnswerFileLink({ attempt, question, name }: { attempt: number; question: number; name?: string }) {
   const [busy, setBusy] = useState(false);
-  return <button type="button" disabled={busy} className="text-[#0F6CBD] hover:underline" onClick={async () => { setBusy(true); const u = await answerFileLink(attempt, question); setBusy(false); if (u) window.open(u, "_blank", "noopener"); }}>
+  return <button type="button" disabled={busy} className="text-[#2a5ee0] hover:underline" onClick={async () => { setBusy(true); const u = await answerFileLink(attempt, question); setBusy(false); if (u) window.open(u, "_blank", "noopener"); }}>
     {busy ? "Opening…" : `Open ${name ?? "the file"}`}</button>;
 }

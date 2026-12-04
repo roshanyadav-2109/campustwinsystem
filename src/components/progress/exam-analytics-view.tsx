@@ -48,7 +48,7 @@ export function ExamAnalyticsView({ data, examName, subjectName }: { data: Data;
             <ol className="space-y-1.5">
               {data.topPerformers.map((s, i) => (
                 <li key={i} className="flex items-center gap-3 rounded-sm px-2 py-1.5 odd:bg-panel/50">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F6CBD]/[0.1] text-[12px] font-bold text-[#0F6CBD] tabular">{i + 1}</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#c8102e]/[0.1] text-[12px] font-bold text-[#2a5ee0] tabular">{i + 1}</span>
                   <span className="flex-1 truncate text-[14px] text-ink-900">{s.student_name}</span>
                   {data.sectionComparison.length > 1 && <span className="rounded-xs bg-panel px-1.5 py-0.5 text-[11px] font-semibold text-ink-900 tabular">{s.section_name}</span>}
                   <span className="text-[14px] font-semibold tabular text-ink-900">{fmtPercent(locale, Number(s.avg_percent), 1)}</span>

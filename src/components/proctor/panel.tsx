@@ -40,11 +40,11 @@ function SecondDevice({ r }: { r: ProctorRow }) {
   const map = mapBoth(r.here, w);
   return (<span className="block font-medium text-down">Second device · {verdictText(w, r.here, w)}{net ? ` (${net})` : ""}
     {w.mismatch_km != null && <span className="block font-normal">its location doesn&apos;t match its network ({w.mismatch_km} km apart)</span>}
-    {map && <a href={map} target="_blank" rel="noreferrer" className="ml-1 font-normal text-[#0F6CBD] underline" onClick={(e) => e.stopPropagation()}>map</a>}</span>);
+    {map && <a href={map} target="_blank" rel="noreferrer" className="ml-1 font-normal text-[#2a5ee0] underline" onClick={(e) => e.stopPropagation()}>map</a>}</span>);
 }
 const placeLine = (label: string, p?: Place | null) => p && (p.ip || p.lat != null) ? (
   <p className="text-[12px]">{label}: {p.device_name ?? "device"}{placeName(p) ? ` · ${placeName(p)}` : ""}{p.isp ? ` · ${p.isp}` : ""}{p.ip ? ` · ${p.ip}` : ""}
-    {p.lat != null && <> · GPS ±{Math.round(p.acc ?? 0)} m <a href={mapOne(p)!} target="_blank" rel="noreferrer" className="text-[#0F6CBD] underline">map</a></>}</p>) : null;
+    {p.lat != null && <> · GPS ±{Math.round(p.acc ?? 0)} m <a href={mapOne(p)!} target="_blank" rel="noreferrer" className="text-[#2a5ee0] underline">map</a></>}</p>) : null;
 
 const levelText = (r: ProctorRow) => r.level === "high" ? <span className="font-semibold text-down">high ({r.suspicion})</span> : r.level === "review" ? <span className="font-medium text-[#7A4A00]">review ({r.suspicion})</span>
   : r.level === "ok" ? <span className="text-ink-700">{r.suspicion}</span> : null;
@@ -99,7 +99,7 @@ export function ProctorPanel({ testId }: { testId: number }) {
               <td className="px-3 py-1.5"><b>{r.student_name}</b><span className="block text-[11px] text-ink-500">{r.section}{r.roll_no ? ` · roll ${r.roll_no}` : ""}</span></td>
               <td className="px-2">{r.status === "not_started" ? <span className="text-ink-500">not started</span> : r.status === "submitted"
                 ? <span className="text-up">submitted{r.auto_reason === "ended" ? <span className="text-down"> (ended by staff)</span> : r.auto_reason === "flags" ? <span className="text-down"> (suspicion limit)</span> : r.auto_reason === "time" ? <span className="text-[#7A4A00]"> (time up)</span> : null}</span>
-                : <span className={r.online ? "font-medium text-[#0F6CBD]" : "text-[#7A4A00]"}>{r.online ? (r.fullscreen === false ? "out of full screen" : r.on_page ? "writing" : "page in background") : `not seen ${ago(r.last_seen)}`}</span>}
+                : <span className={r.online ? "font-medium text-[#2a5ee0]" : "text-[#7A4A00]"}>{r.online ? (r.fullscreen === false ? "out of full screen" : r.on_page ? "writing" : "page in background") : `not seen ${ago(r.last_seen)}`}</span>}
                 {(r.extra_minutes ?? 0) > 0 && <span className="block text-[11px] text-ink-500">+{r.extra_minutes} min</span>}</td>
               <td className="px-2 tabular">{levelText(r)}{r.reviewed_at && <span className="block text-[11px] text-ink-500">reviewed</span>}</td>
               <td className="px-2 text-[12px]">{Object.entries(r.flags ?? {}).filter(([, n]) => n > 0).map(([k, n]) => `${FLAG[k] ?? k} ${n}×`).join(", ")}</td>

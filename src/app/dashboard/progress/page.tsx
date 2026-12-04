@@ -60,7 +60,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
                 return (
                   <Link prefetch={false} key={c.id} href={`/dashboard/progress?child=${c.id}`}
                     className={cn("rounded-sm border px-3 py-1.5 text-[13px] font-medium transition-colors",
-                      active ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]")}>
+                      active ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]")}>
                     {c.full_name}
                   </Link>
                 );
@@ -142,7 +142,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
         <PageHeader title={t("progress.title")}
           description={data.student ? `${data.student.full_name} · ${data.student.admission_no}` : undefined} />
         {filters}
-        <Link prefetch={false} href={`/dashboard/progress?${backQs.toString()}`} className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-[#0F6CBD] hover:underline">
+        <Link prefetch={false} href={`/dashboard/progress?${backQs.toString()}`} className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-[#2a5ee0] hover:underline">
           <ArrowRightIcon size={14} className="rotate-180" /> {backLabel}
         </Link>
         <StudentProgressView data={data} standing={standing} />

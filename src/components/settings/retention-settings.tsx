@@ -90,15 +90,15 @@ export function RetentionSettings({ retention, holds, due, canEdit }: { retentio
                 <ul className="divide-y divide-hair rounded-md border border-hair">
                   {files.map((f) => (
                     <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-[13px]">
-                      <a href={`/api/files/homework/${f.id}?download=1`} className="min-w-0 max-w-[16rem] truncate font-medium text-[#0F6CBD] hover:underline">{f.name}</a>
+                      <a href={`/api/files/homework/${f.id}?download=1`} className="min-w-0 max-w-[16rem] truncate font-medium text-[#2a5ee0] hover:underline">{f.name}</a>
                       <span className="text-ink-500">{size(f.size)}</span>
                       <span className="min-w-0 flex-1 truncate text-ink-700">{[f.class_section, f.homework, f.student ?? "Teacher's file"].filter(Boolean).join(" · ")}</span>
                       {canEdit && (
                         <span className="flex gap-3">
-                          <button type="button" className="text-[#0F6CBD] hover:underline disabled:opacity-50" disabled={pending}
+                          <button type="button" className="text-[#2a5ee0] hover:underline disabled:opacity-50" disabled={pending}
                             onClick={() => run(() => keepFiles({ homeworkId: f.homework_id }), "Every file of this homework will be kept.")}>Keep this homework</button>
                           {f.student_id != null && (
-                            <button type="button" className="text-[#0F6CBD] hover:underline disabled:opacity-50" disabled={pending}
+                            <button type="button" className="text-[#2a5ee0] hover:underline disabled:opacity-50" disabled={pending}
                               onClick={() => run(() => keepFiles({ studentId: f.student_id }), "Every file of this student will be kept.")}>Keep this student&apos;s files</button>
                           )}
                         </span>

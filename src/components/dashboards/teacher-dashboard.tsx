@@ -62,8 +62,8 @@ export async function TeacherDashboard({ session, lead }: { session: Session; le
               {classActions.map((l) => {
                 const Icon = l.icon;
                 return (
-                  <Link key={l.label} href={l.href} className="flex items-center gap-2 rounded-md border border-hair bg-surface px-3 py-3 text-[13px] font-medium text-ink-900 transition-colors hover:border-[#0F6CBD]/40">
-                    <Icon size={18} className={NAV_COLOR[l.path] ?? "text-[#0F6CBD]"} />{l.label}
+                  <Link key={l.label} href={l.href} className="flex items-center gap-2 rounded-md border border-hair bg-surface px-3 py-3 text-[13px] font-medium text-ink-900 transition-colors hover:border-[#2a5ee0]/40">
+                    <Icon size={18} className={NAV_COLOR[l.path] ?? "text-[#2a5ee0]"} />{l.label}
                   </Link>
                 );
               })}
@@ -78,7 +78,7 @@ export async function TeacherDashboard({ session, lead }: { session: Session; le
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {subjectSections.map((m) => (
               <Link key={m.id} href={`/dashboard/progress?section=${m.id}&year=${yr}${m.subjects[0] ? `&subject=${m.subjects[0].id}` : ""}`}
-                className="group rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#0F6CBD]/40 hover:bg-[#0F6CBD]/[0.05]">
+                className="group rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#2a5ee0]/40 hover:bg-[#c8102e]/[0.05]">
                 <div className="flex items-center justify-between">
                   <span className="text-[15px] font-semibold text-ink-900">{m.label}</span>
                   

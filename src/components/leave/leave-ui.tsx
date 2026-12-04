@@ -130,6 +130,6 @@ export function StudentLeaveForm({ students }: { students: { id: number; full_na
 export function ProofLink({ leaveId }: { leaveId: number }) {
   const [err, setErr] = useState<string | null>(null);
   return (<>
-    <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => { const w = window.open("about:blank", "_blank"); void leaveProofLink(leaveId).then((r) => { if (r.ok && w) { w.opener = null; w.location.href = r.url; } else { w?.close(); setErr(r.ok ? "Allow pop-ups to open it." : r.error); } }); }}>Open proof</button>
+    <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => { const w = window.open("about:blank", "_blank"); void leaveProofLink(leaveId).then((r) => { if (r.ok && w) { w.opener = null; w.location.href = r.url; } else { w?.close(); setErr(r.ok ? "Allow pop-ups to open it." : r.error); } }); }}>Open proof</button>
     {err && <span className="ml-2 text-[12px] text-down">{err}</span>}</>);
 }

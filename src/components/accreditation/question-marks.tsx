@@ -95,7 +95,7 @@ export function QuestionMarks({ tests }: { tests: Test[] }) {
         {saved.length > 0 && <Card>
           <CardHeader title="Marks per question" action={sheet.can_edit && <Button size="sm" disabled={pending} onClick={saveMarks}>Save marks</Button>} />
           <CardBody className="space-y-3 text-[13px]">
-            {sheet.can_edit && <details><summary className="cursor-pointer text-[#0F6CBD]">Paste from a spreadsheet</summary>
+            {sheet.can_edit && <details><summary className="cursor-pointer text-[#2a5ee0]">Paste from a spreadsheet</summary>
               <div className="mt-2 space-y-2">
                 <p className="text-ink-500">Copy the rows from Excel or Sheets: admission number (or roll number) first, then one column per question in the order above ({saved.map((p) => p.label).join(", ")}).</p>
                 <Textarea rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={"ADM001\t5\t3\t4"} />

@@ -103,7 +103,7 @@ export function StaffImport() {
       <CardBody>
         <ol className="list-decimal space-y-1 pl-5 text-[14px] text-ink-900">
           <li>Use the template, or any sheet with the headings <span className="font-medium">{HEADERS.join(", ")}</span>.{" "}
-            <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1 font-medium text-[#0F6CBD] hover:underline"><ExcelIcon size={15} />Download template</button>
+            <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1 font-medium text-[#2a5ee0] hover:underline"><ExcelIcon size={15} />Download template</button>
           </li>
           <li>Write the role in plain words: Teacher, Class teacher, Principal, Office, Driver or Conductor.</li>
           <li>Staff already on file (same employee code, or same email) are updated; blank cells never wipe what is there.</li>

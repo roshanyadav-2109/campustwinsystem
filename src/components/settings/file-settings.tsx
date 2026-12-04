@@ -84,7 +84,7 @@ export function FileSettings({ policy, drive, onedrive, canStorage, canRules, ow
   };
 
   const option = (value: Policy["storage"], title: string, body: React.ReactNode, disabled?: boolean) => (
-    <label className={`flex cursor-pointer gap-3 rounded-md border px-4 py-3 ${storage === value ? "border-[#0F6CBD] bg-[#F5F9FE]" : "border-hair bg-surface"} ${disabled ? "cursor-not-allowed opacity-60" : ""}`}>
+    <label className={`flex cursor-pointer gap-3 rounded-md border px-4 py-3 ${storage === value ? "border-[#2a5ee0] bg-[#F5F9FE]" : "border-hair bg-surface"} ${disabled ? "cursor-not-allowed opacity-60" : ""}`}>
       <input type="radio" name="storage" className="mt-1" checked={storage === value} disabled={!canStorage || disabled || pending} onChange={() => setStorage(value)} />
       <span className="min-w-0">
         <span className="block text-[14px] font-semibold text-ink-900">{title}</span>
@@ -169,7 +169,7 @@ function StudentStorageCard({ canEdit, ownerNote }: { canEdit: boolean; ownerNot
     start(async () => { const r = await saveStudentStorage(next); setMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error }); });
   };
   const option = (value: StudentStoragePolicy["student_storage"], title: string, body: string) => (
-    <label className={`flex cursor-pointer gap-3 rounded-md border px-4 py-3 ${pol.student_storage === value ? "border-[#0F6CBD] bg-[#F5F9FE]" : "border-hair bg-surface"}`}>
+    <label className={`flex cursor-pointer gap-3 rounded-md border px-4 py-3 ${pol.student_storage === value ? "border-[#2a5ee0] bg-[#F5F9FE]" : "border-hair bg-surface"}`}>
       <input type="radio" name="student-storage" className="mt-1" checked={pol.student_storage === value} disabled={!canEdit || pending}
         onChange={() => save({ ...pol, student_storage: value })} />
       <span className="min-w-0">

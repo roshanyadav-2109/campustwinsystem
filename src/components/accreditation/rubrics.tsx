@@ -73,7 +73,7 @@ export function Rubrics({ courseId, cos }: { courseId: number; cos: { co_id: num
             <table className="w-full"><thead><tr className="text-ink-500"><th className={th}>Title</th><th className={th}>Kind</th><th className={th}>Section</th><th /></tr></thead>
               <tbody>{list.map((r) => <tr key={r.id} className="border-t border-hair"><td className="py-1 pr-2">{r.title}</td><td className="py-1 pr-2">{r.kind}</td>
                 <td className="py-1 pr-2">{pairLabel(r.section_id, r.subject_id)}</td>
-                <td className="py-1 text-right"><button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => start(() => show(r.id))}>Open</button></td></tr>)}</tbody></table>}
+                <td className="py-1 text-right"><button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => start(() => show(r.id))}>Open</button></td></tr>)}</tbody></table>}
         </CardBody>
       </Card>
 

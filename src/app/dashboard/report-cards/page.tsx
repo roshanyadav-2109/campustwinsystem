@@ -66,7 +66,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
         {picker}
         <EmptyState art="coming-soon" title={`No report card scheme for ${section.label} yet`}
           hint={session.staffRole === "office" ? "Choose one in Settings, Report cards." : "Ask the office to choose a scheme for this class."}>
-          {session.staffRole === "office" && <Link className="text-[14px] font-medium text-[#0F6CBD] hover:underline" href="/dashboard/settings/report-cards">Open Settings, Report cards</Link>}
+          {session.staffRole === "office" && <Link className="text-[14px] font-medium text-[#2a5ee0] hover:underline" href="/dashboard/settings/report-cards">Open Settings, Report cards</Link>}
         </EmptyState>
       </div>
     );
@@ -120,7 +120,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
       <div className="flex flex-wrap gap-1.5" role="navigation" aria-label="Choose a term">
         {termTabs.map((x) => (
           <Link key={x.term} href={`${BASE_PATH}?section=${section.id}&term=${x.term}`}
-            className={`rounded-sm border px-2.5 py-1 text-[13px] ${x.term === t ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>
+            className={`rounded-sm border px-2.5 py-1 text-[13px] ${x.term === t ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>
             {x.name}{x.term !== 0 && locked.has(x.term) ? " (locked)" : ""}</Link>
         ))}
       </div>

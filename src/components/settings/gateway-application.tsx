@@ -20,7 +20,7 @@ function Copy({ label, value }: { label: string; value: string }) {
     <div className="flex flex-wrap items-center gap-2 border-t border-hair py-1.5 text-[13px] first:border-0">
       <span className="w-48 shrink-0 text-ink-500">{label}</span>
       <span className="min-w-0 flex-1 break-all text-ink-900">{value || <span className="text-ink-500">Not filled yet</span>}</span>
-      {value && <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => { void navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1500); }}>{done ? "Copied" : "Copy"}</button>}
+      {value && <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => { void navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1500); }}>{done ? "Copied" : "Copy"}</button>}
     </div>
   );
 }

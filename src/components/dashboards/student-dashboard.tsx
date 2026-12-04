@@ -188,7 +188,7 @@ async function MainContent({ name, standing, att, session, today }: { name: stri
               <Link
                 key={l.href + l.labelKey}
                 href={l.href}
-                className="group flex items-center gap-3 rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#0F6CBD]/40 hover:bg-[#0F6CBD]/[0.05]"
+                className="group flex items-center gap-3 rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#2a5ee0]/40 hover:bg-[#c8102e]/[0.05]"
               >
                 <Icon size={32} className={linkColor[l.href] ?? "text-ink-900"} />
                 <span className="text-[15px] font-medium text-ink-900">{SAYS[l.href] ?? t(he && HE_LABEL[l.href] ? HE_LABEL[l.href] : l.labelKey)}</span>
@@ -216,7 +216,7 @@ async function AnnouncementsCard() {
       <CardHeader
         title={t("announce.title")}
         action={
-          <Link href="/dashboard/announcements" className="inline-flex items-center gap-1 text-[12px] font-normal text-[#0F6CBD] hover:text-ink-900">
+          <Link href="/dashboard/announcements" className="inline-flex items-center gap-1 text-[12px] font-normal text-[#2a5ee0] hover:text-ink-900">
             {t("dashboard.viewAll")}
             <ArrowRightIcon size={13} />
           </Link>
@@ -247,7 +247,7 @@ async function EventCalendarCard() {
       <CardHeader
         title={t("announce.events")}
         action={
-          <Link href="/dashboard/calendar" className="inline-flex items-center gap-1 text-[12px] font-normal text-[#0F6CBD] hover:text-ink-900">
+          <Link href="/dashboard/calendar" className="inline-flex items-center gap-1 text-[12px] font-normal text-[#2a5ee0] hover:text-ink-900">
             {t("dashboard.viewAll")}
             <ArrowRightIcon size={13} />
           </Link>
@@ -266,7 +266,7 @@ async function EventCalendarCard() {
                       <span className="text-[9px] font-semibold uppercase tracking-wide text-gold-300">{fmtDate(locale, d, { month: "short" })}</span>
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-semibold text-ink-900 group-hover:text-[#0F6CBD]">{e.title}</span>
+                      <span className="block truncate text-[13px] font-semibold text-ink-900 group-hover:text-[#2a5ee0]">{e.title}</span>
                       <span className="hidden text-[11px] capitalize text-ink-900 sm:block">{e.event_type}</span>
                     </span>
                   </Link>

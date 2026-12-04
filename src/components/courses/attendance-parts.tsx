@@ -55,7 +55,7 @@ export function MyCorrections({ studentId, absences, sent, parent = false }: { s
             {waiting.has(key(a)) ? <span className="text-ink-500">correction asked</span> : open === key(a) ? <>
               <Input className="h-8 w-72 text-[12px]" aria-label={`Why ${parent ? "your child was" : "you were"} present on ${a.on_date}`} placeholder={parent ? "What happened (your child was present)" : "What happened (you were present)"} value={reason} onChange={(e) => setReason(e.target.value)} />
               <Button size="sm" disabled={pending || reason.trim().length < 3} onClick={() => start(async () => { const r = await requestCorrection({ studentId, date: a.on_date, period: a.period, subjectId: a.subject_id, reason }); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) { setOpen(null); setReason(""); router.refresh(); } })}>Send</Button></>
-              : <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => { setOpen(key(a)); setReason(""); }}>{parent ? "Was present" : "I was present"}</button>}
+              : <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => { setOpen(key(a)); setReason(""); }}>{parent ? "Was present" : "I was present"}</button>}
           </li>))}</ul>}
         {sent.length > 0 && <div className="border-t border-hair pt-2"><p className="font-medium text-ink-900">Corrections asked</p>
           <ul className="mt-1 space-y-0.5">{sent.map((c) => <li key={c.id}>{dmy(c.on_date)}{c.period ? ` · P${c.period}` : ""} {c.subject ?? ""}: <span className={c.status === "accepted" ? "text-up" : c.status === "declined" ? "text-down" : "text-ink-500"}>{c.status === "pending" ? "waiting" : c.status}{c.decision_note ? ` (${c.decision_note})` : ""}</span></li>)}</ul></div>}
@@ -116,7 +116,7 @@ export function PartsSetup({ sectionId, sectionLabel, subjects, roster, batches,
         <CardHeader title={`Lab batches of ${sectionLabel}`} />
         <CardBody className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">Batches:{labels.map((l, i) => <Input key={i} className="h-8 w-20" aria-label={`Batch ${i + 1} name`} value={l} onChange={(e) => setLabels(labels.map((x, j) => (j === i ? e.target.value : x)))} />)}
-            <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => setLabels([...labels, `B${labels.length + 1}`])}>Add a batch</button></div>
+            <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => setLabels([...labels, `B${labels.length + 1}`])}>Add a batch</button></div>
           <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">{roster.map((r) => (
             <label key={r.id} className="flex items-center justify-between gap-2 rounded-sm border border-hair px-2 py-1"><span><span className="tabular">{r.roll ?? "-"}</span> {r.name}</span>
               <Select className="h-7 w-24 text-[12px]" aria-label={`Batch of ${r.name}`} value={member[r.id] ?? ""} onChange={(e) => setMember({ ...member, [r.id]: e.target.value })}>

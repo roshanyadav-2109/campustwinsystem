@@ -170,8 +170,8 @@ export function HealthDesk({ visits }: { visits: HealthRow[] }) {
           <Field label="Student" htmlFor={`${uid}-s`}><StudentPicker label="Student for the health visit" onPick={setStudent} /></Field>
           <Field label="Problem" htmlFor={`${uid}-c`}><Input id={`${uid}-c`} value={f.complaint} onChange={(e) => setF({ ...f, complaint: e.target.value })} /></Field>
           <Field label="What was done" htmlFor={`${uid}-a`}><Input id={`${uid}-a`} value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })} /></Field>
-          <label className="flex items-center gap-1.5 pb-2 text-[13px]"><input type="checkbox" checked={f.sentHome} onChange={(e) => setF({ ...f, sentHome: e.target.checked })} className="h-4 w-4 accent-[#0F6CBD]" />Send home</label>
-          <label className="flex items-center gap-1.5 pb-2 text-[13px]"><input type="checkbox" checked={f.tellParent} onChange={(e) => setF({ ...f, tellParent: e.target.checked })} className="h-4 w-4 accent-[#0F6CBD]" />Tell the parents</label>
+          <label className="flex items-center gap-1.5 pb-2 text-[13px]"><input type="checkbox" checked={f.sentHome} onChange={(e) => setF({ ...f, sentHome: e.target.checked })} className="h-4 w-4 accent-[#2a5ee0]" />Send home</label>
+          <label className="flex items-center gap-1.5 pb-2 text-[13px]"><input type="checkbox" checked={f.tellParent} onChange={(e) => setF({ ...f, tellParent: e.target.checked })} className="h-4 w-4 accent-[#2a5ee0]" />Tell the parents</label>
           <Button disabled={pending || !student} onClick={() => run(() => addHealthVisit({ studentId: student!.id, ...f }), () => setF({ complaint: "", action: "", sentHome: false, tellParent: true }))}>Save</Button>
           {student && (
             <p className="col-span-full rounded-sm border border-hair bg-[#fafafa] px-3 py-2 text-[13px]">

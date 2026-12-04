@@ -39,7 +39,7 @@ export function SupportAccess({ info }: { info: SupportInfo }) {
                   <p className="text-[13px] text-ink-700">{o.email}{o.phone ? ` · ${o.phone}` : ""}</p>
                 </div>
                 {o.grant
-                  ? <span className="rounded-sm bg-[#EBF3FC] px-2 py-1 text-[12.5px] font-medium text-[#0F6CBD]">Allowed until {istShort(o.grant.expires_at)} · {o.grant.can_write ? "can make changes" : "read-only"}</span>
+                  ? <span className="rounded-sm bg-[#f4f5f5] px-2 py-1 text-[12.5px] font-medium text-[#2a5ee0]">Allowed until {istShort(o.grant.expires_at)} · {o.grant.can_write ? "can make changes" : "read-only"}</span>
                   : <span className="rounded-sm bg-panel px-2 py-1 text-[12.5px] text-ink-700">No access</span>}
               </div>
               {o.request && !o.grant && (

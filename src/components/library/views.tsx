@@ -48,7 +48,7 @@ export function SearchBar({ view, q, placeholder, categories, category, extra }:
         </Select>
       )}
       <Button type="submit" variant="subtle">Search</Button>
-      {filtered && <Link prefetch={false} href={hrefFor({ view, ...(extra ?? {}) })} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Clear</Link>}
+      {filtered && <Link prefetch={false} href={hrefFor({ view, ...(extra ?? {}) })} className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Clear</Link>}
     </form>
   );
 }
@@ -58,7 +58,7 @@ export function Pager({ page, pageSize, total, params }: { page: number; pageSiz
   const last = Math.max(0, Math.ceil(total / pageSize) - 1);
   const from = total ? page * pageSize + 1 : 0;
   const to = Math.min(total, (page + 1) * pageSize);
-  const link = "text-[13px] font-medium text-[#0F6CBD] hover:underline";
+  const link = "text-[13px] font-medium text-[#2a5ee0] hover:underline";
   return (
     <div className="flex items-center justify-between gap-3 border-t border-hair px-4 py-2.5">
       <span className="text-[13px] tabular text-ink-500">{from} to {to} of {total}</span>

@@ -19,7 +19,7 @@ export type AdminRow = FormStudent & { left: boolean };
 type Open = { kind: "add" } | { kind: "edit"; student: AdminRow } | { kind: "left"; student: AdminRow } | null;
 
 const todayIndia = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-const toggleOn = "border-[#0F6CBD] bg-[#EBF3FC] font-semibold text-[#0F6CBD]";
+const toggleOn = "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]";
 const toggleOff = "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA]";
 
 // The office's list of students: find, add, edit, mark as left, bulk upload.
@@ -94,7 +94,7 @@ export function StudentAdmin({
         <div role="status" className={cn("rounded-md border border-hair px-4 py-2.5 text-[13px] font-medium",
           note.ok ? "bg-up-soft text-up" : "bg-down-soft text-down")}>
           {note.text}
-          {note.link && <>{" "}<Link href={note.link.href} className="text-[#0F6CBD] underline">{note.link.label}</Link></>}
+          {note.link && <>{" "}<Link href={note.link.href} className="text-[#2a5ee0] underline">{note.link.label}</Link></>}
         </div>
       )}
 
@@ -164,7 +164,7 @@ export function StudentAdmin({
               <tbody>
                 {rows.map((s) => (
                   <tr key={s.id} className="hover:bg-panel">
-                    <td className="py-2 font-medium"><Link href={`/dashboard/students/${s.id}`} className="text-[#0F6CBD] hover:underline">{s.fullName}</Link></td>
+                    <td className="py-2 font-medium"><Link href={`/dashboard/students/${s.id}`} className="text-[#2a5ee0] hover:underline">{s.fullName}</Link></td>
                     <td className="py-2 tabular text-ink-900">{s.admissionNo}</td>
                     <td className="py-2 text-ink-900">{s.classSection ?? "—"}</td>
                     <td className="py-2 tabular text-ink-900">{s.rollNo ?? "—"}</td>

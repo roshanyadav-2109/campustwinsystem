@@ -26,11 +26,11 @@ function CopyBtn({ value }: { value: string }) {
 function NodeCard({ n, office, hit }: { n: ChartNode; office: string | null; hit: boolean }) {
   const where = [n.section, n.dept, n.campus].filter(Boolean).join(" · ");
   return (
-    <div className={`w-full min-w-0 rounded-sm border bg-surface p-3 text-left sm:w-[260px] ${hit ? "border-[#0F6CBD] ring-2 ring-[#B4D6FA]" : "border-hair"}`}>
+    <div className={`w-full min-w-0 rounded-sm border bg-surface p-3 text-left sm:w-[260px] ${hit ? "border-[#2a5ee0] ring-2 ring-[#B4D6FA]" : "border-hair"}`}>
       <div className="flex items-start gap-2.5">
         {n.photo
           ? <img src={n.photo} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> // eslint-disable-line @next/next/no-img-element
-          : <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EBF3FC] text-[12px] font-semibold text-[#0F6CBD]">{initials(n.person)}</span>}
+          : <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f4f5f5] text-[12px] font-semibold text-[#2a5ee0]">{initials(n.person)}</span>}
         <div className="min-w-0">
           <div className="truncate text-[13.5px] font-semibold text-ink-900">{n.person}</div>
           <div className="text-[12.5px] text-ink-700">{n.role}{where ? <span className="text-ink-500"> · {where}</span> : null}</div>
@@ -40,10 +40,10 @@ function NodeCard({ n, office, hit }: { n: ChartNode; office: string | null; hit
         {tags(n.handles).map((t) => <span key={t} className="rounded-full border border-hair bg-panel px-2 py-0.5 text-[11.5px] text-ink-700">{t}</span>)}
       </div>
       <div className="mt-2 grid gap-0.5 text-[12.5px]">
-        {n.work_phone && <div className="flex items-center gap-2"><a href={tel(n.work_phone)} className="text-[#0F6CBD] hover:underline">{n.work_phone}</a><CopyBtn value={n.work_phone} /></div>}
-        {n.work_email && <div className="flex min-w-0 items-center gap-2"><a href={`mailto:${n.work_email}`} className="truncate text-[#0F6CBD] hover:underline">{n.work_email}</a><CopyBtn value={n.work_email} /></div>}
+        {n.work_phone && <div className="flex items-center gap-2"><a href={tel(n.work_phone)} className="text-[#2a5ee0] hover:underline">{n.work_phone}</a><CopyBtn value={n.work_phone} /></div>}
+        {n.work_email && <div className="flex min-w-0 items-center gap-2"><a href={`mailto:${n.work_email}`} className="truncate text-[#2a5ee0] hover:underline">{n.work_email}</a><CopyBtn value={n.work_email} /></div>}
         {(n.office_room || n.hours) && <div className="text-ink-700">{[n.office_room, n.hours].filter(Boolean).join(" · ")}</div>}
-        {!n.work_phone && !n.work_email && <div className="text-ink-500">Through the office{office ? <>: <a href={tel(office)} className="text-[#0F6CBD] hover:underline">{office}</a></> : null}</div>}
+        {!n.work_phone && !n.work_email && <div className="text-ink-500">Through the office{office ? <>: <a href={tel(office)} className="text-[#2a5ee0] hover:underline">{office}</a></> : null}</div>}
       </div>
     </div>
   );

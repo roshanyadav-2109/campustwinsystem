@@ -29,7 +29,7 @@ export default async function FeeStructurePage() {
         <p role="alert" className="rounded-sm border border-[#F2C94C] bg-[#FFF8E1] px-4 py-3 text-[14px] text-ink-900">
           {paidRoutes
             ? <>The <strong>{transportHead.name}</strong> fee head charges every student, and bus routes also charge their riders. Switch the head off below so riders are not billed twice.</>
-            : <>Charge transport per bus route so only bus riders pay. Set each route&apos;s yearly fee in <Link href="/dashboard/settings/transport" className="font-medium text-[#0F6CBD] underline">Buses and routes</Link>, then switch off the <strong>{transportHead.name}</strong> head.</>}
+            : <>Charge transport per bus route so only bus riders pay. Set each route&apos;s yearly fee in <Link href="/dashboard/settings/transport" className="font-medium text-[#2a5ee0] underline">Buses and routes</Link>, then switch off the <strong>{transportHead.name}</strong> head.</>}
         </p>
       )}
       <div className="grid gap-5 lg:grid-cols-[320px_1fr]">

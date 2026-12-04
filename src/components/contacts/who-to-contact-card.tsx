@@ -15,8 +15,8 @@ export function ContactLine({ c }: { c: Contact }) {
       <div className="mt-0.5 text-[13px] text-ink-900">{c.person}</div>
       {(c.work_email || c.work_phone) && (
         <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[12.5px]">
-          {c.work_phone && <a href={tel(c.work_phone)} className="text-[#0F6CBD] hover:underline">{c.work_phone}</a>}
-          {c.work_email && <a href={`mailto:${c.work_email}`} className="break-all text-[#0F6CBD] hover:underline">{c.work_email}</a>}
+          {c.work_phone && <a href={tel(c.work_phone)} className="text-[#2a5ee0] hover:underline">{c.work_phone}</a>}
+          {c.work_email && <a href={`mailto:${c.work_email}`} className="break-all text-[#2a5ee0] hover:underline">{c.work_email}</a>}
         </div>
       )}
     </div>
@@ -31,7 +31,7 @@ export async function WhoToContactCard({ session }: { session: Session }) {
   return (
     <section className="mt-6" aria-label="Who to contact">
       <Card>
-        <CardHeader title="Who to contact" action={<span className="flex gap-3"><Link href="/dashboard/contacts?view=chart" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">See the full chart</Link><Link href="/dashboard/contacts" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">See all</Link></span>} />
+        <CardHeader title="Who to contact" action={<span className="flex gap-3"><Link href="/dashboard/contacts?view=chart" className="text-[13px] font-medium text-[#2a5ee0] hover:underline">See the full chart</Link><Link href="/dashboard/contacts" className="text-[13px] font-medium text-[#2a5ee0] hover:underline">See all</Link></span>} />
         <CardBody>
           {top.length > 0 && (
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -40,8 +40,8 @@ export async function WhoToContactCard({ session }: { session: Session }) {
           )}
           {office?.phone && (
             <p className={`${top.length ? "mt-4 border-t border-hair pt-3" : ""} text-[12.5px] text-ink-500`}>
-              Institution office: <a href={tel(office.phone)} className="text-[#0F6CBD] hover:underline">{office.phone}</a>
-              {office.email ? <> · <a href={`mailto:${office.email}`} className="text-[#0F6CBD] hover:underline">{office.email}</a></> : null}
+              Institution office: <a href={tel(office.phone)} className="text-[#2a5ee0] hover:underline">{office.phone}</a>
+              {office.email ? <> · <a href={`mailto:${office.email}`} className="text-[#2a5ee0] hover:underline">{office.email}</a></> : null}
             </p>
           )}
         </CardBody>

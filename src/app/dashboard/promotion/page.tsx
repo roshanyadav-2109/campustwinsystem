@@ -41,7 +41,7 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
     return (
       <div>
         <PageHeader title="Start the new year" description="Check what is ready, then start the next year." />
-        <p className="mb-4 text-[13px]"><Link prefetch={false} href="/dashboard/promotion" className="font-medium text-[#0F6CBD] hover:underline">Back to promotion</Link></p>
+        <p className="mb-4 text-[13px]"><Link prefetch={false} href="/dashboard/promotion" className="font-medium text-[#2a5ee0] hover:underline">Back to promotion</Link></p>
         {check ? <YearSwitchChecklist check={check} canStart={canStart} /> : <EmptyState art="no-access" title={t("common.noAccess")} />}
       </div>
     );

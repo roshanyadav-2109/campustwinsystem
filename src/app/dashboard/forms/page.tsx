@@ -9,7 +9,7 @@ import { FormBuilder, FormFill, FormResults, type FormEdit, type OpenForm, type 
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-const back = <Link href="/dashboard/forms" className="text-[13px] text-[#0F6CBD] hover:underline">Back to forms</Link>;
+const back = <Link href="/dashboard/forms" className="text-[13px] text-[#2a5ee0] hover:underline">Back to forms</Link>;
 
 // Forms and surveys: everyone fills the ones sent to them; the office, principal, examinations department, Deans,
 // Heads of Department and class teachers make them for their groups.
@@ -64,11 +64,11 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
             <td className="px-4 py-2"><b>{f.title}</b>{f.anonymous && <span className="ml-1.5 text-[12px] text-ink-500">anonymous</span>}<span className="block text-[12px] text-ink-500">{f.closes_at ? `closes ${when(f.closes_at)}` : "open"}{f.description ? ` · ${f.description.slice(0, 90)}` : ""}</span></td>
             <td className="px-4 py-2 text-right">{f.open && f.children && f.children.length > 1 ? (
               <span className="flex flex-col items-end gap-0.5">{f.children.map((c) => (c.answered
-                ? (f.editable ? <Link key={c.id} href={`?fill=${f.id}&child=${c.id}`} className="text-[#0F6CBD] hover:underline">{c.name}: answered · change</Link> : <span key={c.id} className="text-up">{c.name}: answered</span>)
-                : <Link key={c.id} href={`?fill=${f.id}&child=${c.id}`} className="font-medium text-[#0F6CBD] hover:underline">Fill it for {c.name}</Link>))}</span>
+                ? (f.editable ? <Link key={c.id} href={`?fill=${f.id}&child=${c.id}`} className="text-[#2a5ee0] hover:underline">{c.name}: answered · change</Link> : <span key={c.id} className="text-up">{c.name}: answered</span>)
+                : <Link key={c.id} href={`?fill=${f.id}&child=${c.id}`} className="font-medium text-[#2a5ee0] hover:underline">Fill it for {c.name}</Link>))}</span>
             ) : !f.open ? <span className="text-ink-500">{f.answered ? "answered" : f.closes_at && f.closes_at < nowIso ? "closed" : `opens ${when(f.opens_at)}`}</span> : f.answered
-              ? (f.editable ? <Link href={`?fill=${f.id}`} className="text-[#0F6CBD] hover:underline">Answered · change</Link> : <span className="text-up">answered</span>)
-              : <Link href={`?fill=${f.id}`} className="font-medium text-[#0F6CBD] hover:underline">Fill it</Link>}</td>
+              ? (f.editable ? <Link href={`?fill=${f.id}`} className="text-[#2a5ee0] hover:underline">Answered · change</Link> : <span className="text-up">answered</span>)
+              : <Link href={`?fill=${f.id}`} className="font-medium text-[#2a5ee0] hover:underline">Fill it</Link>}</td>
           </tr>))}</tbody></table>)}</CardBody></Card>
       {canMake && <>
         <Link href="?new=1" className="inline-block rounded-sm bg-ink-900 px-3 py-1.5 text-[13px] font-medium text-white">New form or survey</Link>
@@ -79,7 +79,7 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
               <td className="px-4 py-2"><b>{f.title}</b><span className="block text-[12px] text-ink-500">to {f.audience}{f.closes_at ? ` · closes ${when(f.closes_at)}` : ""}{f.anonymous ? " · anonymous" : ""}</span></td>
               <td className="px-2 py-2">{f.published ? <span className="text-up">published</span> : <span className="text-ink-500">draft</span>}</td>
               <td className="px-2 py-2 tabular">{f.responses} response{f.responses === 1 ? "" : "s"}</td>
-              <td className="px-4 py-2 text-right"><Link href={`?edit=${f.id}`} className="text-[#0F6CBD] hover:underline">Edit</Link> · <Link href={`?results=${f.id}`} className="text-[#0F6CBD] hover:underline">Results</Link></td>
+              <td className="px-4 py-2 text-right"><Link href={`?edit=${f.id}`} className="text-[#2a5ee0] hover:underline">Edit</Link> · <Link href={`?results=${f.id}`} className="text-[#2a5ee0] hover:underline">Results</Link></td>
             </tr>))}</tbody></table>)}</CardBody></Card>
       </>}
     </div>

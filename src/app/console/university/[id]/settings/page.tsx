@@ -32,8 +32,8 @@ export default async function UniversitySettingsZone({ params }: { params: Promi
             <div>
               <label className={labelCls}>Primary colour</label>
               <div className="flex items-center gap-2">
-                <span className="h-9 w-9 shrink-0 rounded-md border border-cx-line" style={{ background: u.primary_color ?? "#0F6CBD" }} />
-                <input name="primary_color" defaultValue={u.primary_color ?? "#0F6CBD"} className={inputCls} />
+                <span className="h-9 w-9 shrink-0 rounded-md border border-cx-line" style={{ background: u.primary_color ?? "#2a5ee0" }} />
+                <input name="primary_color" defaultValue={u.primary_color ?? "#2a5ee0"} className={inputCls} />
               </div>
             </div>
             <div className="sm:col-span-2"><label className={labelCls}>Logo URL</label><input name="logo_url" defaultValue={u.logo_url ?? ""} className={inputCls} /></div>

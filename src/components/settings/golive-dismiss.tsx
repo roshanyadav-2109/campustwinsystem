@@ -11,7 +11,7 @@ export function GoLiveDismiss({ show = false }: { show?: boolean }) {
   return (
     <span className="flex items-center gap-2">
       {error && <span role="alert" className="text-[12px] text-down">{error}</span>}
-      <button type="button" disabled={pending} className="text-[13px] font-medium text-[#0F6CBD] hover:underline disabled:opacity-50"
+      <button type="button" disabled={pending} className="text-[13px] font-medium text-[#2a5ee0] hover:underline disabled:opacity-50"
         onClick={() => start(async () => {
           const r = await dismissGoLive(show);
           if (!r.ok) { setError(r.error ?? "Could not save."); return; }

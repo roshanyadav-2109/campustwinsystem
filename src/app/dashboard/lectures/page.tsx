@@ -80,7 +80,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     const { data: scoped } = await supabase.rpc("my_scope_sections" as never);
     for (const x of (scoped ?? []) as unknown as { id: number; label: string }[]) if (!sections.some((o) => o.id === x.id)) sections.push({ id: x.id, label: x.label, subjects: [] });
   }
-  if (!sections.length) return (<div className="space-y-4"><PageHeader title="Lectures" /><Link href="/dashboard/lectures/backlog" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Backlog classes</Link><EmptyState art="no-sections" title="No sections to show" hint="Your lectures show once the office assigns you courses." /></div>);
+  if (!sections.length) return (<div className="space-y-4"><PageHeader title="Lectures" /><Link href="/dashboard/lectures/backlog" className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Backlog classes</Link><EmptyState art="no-sections" title="No sections to show" hint="Your lectures show once the office assigns you courses." /></div>);
   // electives this teacher takes across sections: one roster for the whole course
   const { data: elData } = await supabase.rpc("my_elective_courses" as never);
   const electives = (elData ?? []) as unknown as { subject_id: number; subject_name: string; sections: number }[];
@@ -131,7 +131,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     return (
       <div className="space-y-4">
         <PageHeader title="Lectures: set-up" description="Theory and practical parts, lab batches and teachers." />
-        <Link href={`?section=${section.id}`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Back to marking</Link>
+        <Link href={`?section=${section.id}`} className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Back to marking</Link>
         <div className="flex flex-wrap gap-1.5">{sections.map((s) => (
           <Link key={s.id} href={`?section=${s.id}&view=setup`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === section.id ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{s.label}</Link>))}</div>
         <PartsSetup sectionId={section.id} sectionLabel={section.label} canSubjects={scope.isAdmin}
@@ -146,9 +146,9 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     <div className="space-y-4">
       <PageHeader title="Lectures" description={`${sem.kind === "odd" ? "Odd" : "Even"} semester. Mark each lecture; a course below its minimum (${minimum}% unless the course sets its own) is a shortage.`} />
       {electives.length > 0 && <div className="flex flex-wrap gap-1.5">{electives.map((e) => (
-        <Link key={e.subject_id} href={`?elective=${e.subject_id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${e.subject_id === electiveId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-white text-ink-700"}`}>Elective: {e.subject_name} ({e.sections} sections)</Link>))}</div>}
-      <Link href="/dashboard/lectures/backlog" className="mr-4 text-[13px] font-medium text-[#0F6CBD] hover:underline">Backlog classes</Link>
-      {(scope.isAdmin || isCt) && <Link href={`?section=${section.id}&view=setup`} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Set-up: parts, batches, teachers</Link>}
+        <Link key={e.subject_id} href={`?elective=${e.subject_id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${e.subject_id === electiveId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700"}`}>Elective: {e.subject_name} ({e.sections} sections)</Link>))}</div>}
+      <Link href="/dashboard/lectures/backlog" className="mr-4 text-[13px] font-medium text-[#2a5ee0] hover:underline">Backlog classes</Link>
+      {(scope.isAdmin || isCt) && <Link href={`?section=${section.id}&view=setup`} className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Set-up: parts, batches, teachers</Link>}
       <CorrectionsInbox rows={inbox} />
       <div className="flex flex-wrap gap-1.5">{sections.map((s) => (
         <Link key={s.id} href={`?section=${s.id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === section.id ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700 hover:bg-panel"}`}>{s.label}</Link>))}

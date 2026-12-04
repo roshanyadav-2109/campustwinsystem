@@ -74,7 +74,7 @@ export function GoLiveCard({ data, session }: { data: GoLive; session: Session }
                 <div className="text-[13px] text-ink-700">{s.note}</div>
               </div>
               {can(s.href) ? (
-                <Link prefetch={false} href={s.href} className="shrink-0 text-[13px] font-medium text-[#0F6CBD] hover:underline">{s.done ? "Open" : "Set up"}</Link>
+                <Link prefetch={false} href={s.href} className="shrink-0 text-[13px] font-medium text-[#2a5ee0] hover:underline">{s.done ? "Open" : "Set up"}</Link>
               ) : (
                 <span className="shrink-0 text-[12px] text-ink-500">{s.done ? "" : "Ask the office"}</span>
               )}

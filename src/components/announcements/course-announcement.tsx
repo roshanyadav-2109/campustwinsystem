@@ -40,7 +40,7 @@ export function CourseAnnouncement({ courses, isAdmin, parents }: { courses: Ann
             {chosen.length > 0 && (
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 pl-6">
                 {batches.map((b) => <label key={b.id} className="flex items-center gap-1.5"><input type="checkbox" checked={chosen.includes(b.id)} onChange={() => flip(b.id)} />{b.label}</label>)}
-                <button type="button" className="font-medium text-[#0F6CBD] hover:underline" onClick={() => setChosen(batches.map((b) => b.id))}>All my batches</button>
+                <button type="button" className="font-medium text-[#2a5ee0] hover:underline" onClick={() => setChosen(batches.map((b) => b.id))}>All my batches</button>
               </div>
             )}
           </fieldset>

@@ -126,7 +126,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
               <div>
                 <div className="mb-1 text-[12px] text-ink-500">Siblings here</div>
                 <ul className="flex flex-wrap gap-2">{s.siblings.map((b) => (
-                  <li key={b.id}><Link href={`/dashboard/students/${b.id}`} className="rounded-sm border border-hair px-2 py-1 text-[13px] text-[#0F6CBD] hover:bg-panel">{b.name}{b.classLabel ? `, ${b.classLabel}` : ""}</Link></li>
+                  <li key={b.id}><Link href={`/dashboard/students/${b.id}`} className="rounded-sm border border-hair px-2 py-1 text-[13px] text-[#2a5ee0] hover:bg-panel">{b.name}{b.classLabel ? `, ${b.classLabel}` : ""}</Link></li>
                 ))}</ul>
               </div>
             )}

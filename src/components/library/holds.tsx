@@ -70,7 +70,7 @@ export function DigitalLibrary({ links, canEdit }: { links: LinkRow[]; canEdit: 
       {groups.length === 0 && <p className="text-ink-500">No digital resources yet.</p>}
       {groups.map((k) => (
         <Card key={k}><CardHeader title={KIND[k]} /><CardBody className="space-y-1">{links.filter((l) => l.kind === k).map((l) => (
-          <p key={l.id} className="flex items-center gap-2"><a href={l.url} target="_blank" rel="noopener noreferrer" className="font-medium text-[#0F6CBD] hover:underline">{l.title}</a>{l.note && <span className="text-ink-500">{l.note}</span>}
+          <p key={l.id} className="flex items-center gap-2"><a href={l.url} target="_blank" rel="noopener noreferrer" className="font-medium text-[#2a5ee0] hover:underline">{l.title}</a>{l.note && <span className="text-ink-500">{l.note}</span>}
             {canEdit && <button type="button" className="text-[12px] text-ink-500 hover:text-down" onClick={() => start(async () => { const r = await removeLink(l.id); setMsg(r.ok ? { ok: true, text: "Removed." } : { ok: false, text: r.error }); router.refresh(); })}>remove</button>}</p>))}</CardBody></Card>))}
       {canEdit && <Card><CardHeader title="Add a resource" /><CardBody className="flex flex-wrap items-end gap-2">
         <Select className="h-8 w-40" aria-label="Kind of resource" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{Object.entries(KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>

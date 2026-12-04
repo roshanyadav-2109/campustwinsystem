@@ -54,7 +54,7 @@ export function FormBuilder({ initial, sections, isAdmin, positions = [], years 
   const shownSecs = sections.filter((s) => f.section_ids.includes(s.id) || !secQ.trim() || s.label.toLowerCase().includes(secQ.trim().toLowerCase()));
   return (
     <div className="mx-auto max-w-3xl space-y-3 text-[13px]">
-      <Card className="border-t-4 border-t-[#0F6CBD]"><CardBody className="space-y-2">
+      <Card className="border-t-4 border-t-[#2a5ee0]"><CardBody className="space-y-2">
         <Input className="h-11 border-0 border-b border-hair px-0 text-[22px] font-semibold shadow-none focus:ring-0" aria-label="Form title" placeholder="Untitled form" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
         <Textarea className="border-0 border-b border-hair px-0 shadow-none focus:ring-0" rows={2} aria-label="Form description" placeholder="What it is for (optional)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
       </CardBody></Card>
@@ -66,7 +66,7 @@ export function FormBuilder({ initial, sections, isAdmin, positions = [], years 
         {(f.to_students || f.to_guardians) && <div className="space-y-1">
           <p className="text-ink-700">{isAdmin ? "Students and parents of: (none ticked means everyone)" : "Of the sections:"}</p>
           <div className="flex flex-wrap items-center gap-2">{sections.length > 12 && <Input className="h-8 w-56" aria-label="Find a section" placeholder="Find a class or section" value={secQ} onChange={(e) => setSecQ(e.target.value)} />}
-            <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => setF({ ...f, section_ids: [...new Set([...f.section_ids, ...shownSecs.map((x) => x.id)])] })}>tick all shown</button>
+            <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => setF({ ...f, section_ids: [...new Set([...f.section_ids, ...shownSecs.map((x) => x.id)])] })}>tick all shown</button>
             <button type="button" className="text-[12px] text-ink-500 hover:underline" onClick={() => setF({ ...f, section_ids: [] })}>untick all</button></div>
           <div className="flex max-h-40 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">{shownSecs.map((s) => (
             <label key={s.id} className="flex items-center gap-1"><input type="checkbox" checked={f.section_ids.includes(s.id)} onChange={(e) => setF({ ...f, section_ids: e.target.checked ? [...f.section_ids, s.id] : f.section_ids.filter((x) => x !== s.id) })} />{s.label}</label>))}</div>
@@ -89,7 +89,7 @@ export function FormBuilder({ initial, sections, isAdmin, positions = [], years 
       {locked && <p className="rounded-sm border border-hair bg-panel px-3 py-2 text-ink-700">Questions are locked after the first answer. Recipients and dates can still change.</p>}
       {qs.map((q, i) => (
         <div key={q.key} className="space-y-2">
-          {q.section && <Card className="border-l-4 border-l-[#0F6CBD]"><CardBody className="space-y-1">
+          {q.section && <Card className="border-l-4 border-l-[#2a5ee0]"><CardBody className="space-y-1">
             <Input className="h-9 text-[15px] font-semibold" aria-label={`Section title before question ${i + 1}`} disabled={locked} placeholder="Section title" value={q.section_title} onChange={(e) => setQ(q.key, { section_title: e.target.value })} />
             <Input className="h-8" aria-label={`Section description before question ${i + 1}`} disabled={locked} placeholder="Description (optional)" value={q.section_note} onChange={(e) => setQ(q.key, { section_note: e.target.value })} />
           </CardBody></Card>}
@@ -110,7 +110,7 @@ export function FormBuilder({ initial, sections, isAdmin, positions = [], years 
             <div className="flex flex-wrap items-center gap-3 border-t border-hair pt-2 text-[12px]">
               <label className="flex items-center gap-1"><input type="checkbox" disabled={locked} checked={q.required} onChange={(e) => setQ(q.key, { required: e.target.checked })} />Required</label>
               {!locked && <span className="ml-auto flex flex-wrap gap-2">
-                <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setQ(q.key, { section: !q.section })}>{q.section ? "No section here" : "Start a section"}</button>
+                <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setQ(q.key, { section: !q.section })}>{q.section ? "No section here" : "Start a section"}</button>
                 <button type="button" aria-label={`Move question ${i + 1} up`} disabled={i === 0} className="px-1 disabled:text-ink-300" onClick={() => move(i, -1)}>↑</button>
                 <button type="button" aria-label={`Move question ${i + 1} down`} disabled={i === qs.length - 1} className="px-1 disabled:text-ink-300" onClick={() => move(i, 1)}>↓</button>
                 <button type="button" className="hover:underline" onClick={() => setQs((a) => [...a.slice(0, i + 1), { ...q, key: seq++, section: false }, ...a.slice(i + 1)])}>Duplicate</button>
@@ -147,12 +147,12 @@ export function FormFill({ form }: { form: OpenForm }) {
   const kid = kids.find((k) => k.id === form.child) ?? null;
   const next = kids.find((k) => k.id !== form.child && !k.answered);
   if (done) return <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">Sent{kid ? ` for ${kid.name}` : ""}.</p>{form.done_message && <p className="text-ink-700">{form.done_message}</p>}
-    {next && <Link href={`/dashboard/forms?fill=${form.id}&child=${next.id}`} className="block font-medium text-[#0F6CBD] underline">Now fill it for {next.name}</Link>}
-    <Link href="/dashboard/forms" className="text-[#0F6CBD] underline">Back to forms</Link></CardBody></Card>;
+    {next && <Link href={`/dashboard/forms?fill=${form.id}&child=${next.id}`} className="block font-medium text-[#2a5ee0] underline">Now fill it for {next.name}</Link>}
+    <Link href="/dashboard/forms" className="text-[#2a5ee0] underline">Back to forms</Link></CardBody></Card>;
   const readOnly = !form.open || !!form.preview || (!!form.mine && !form.editable);
   return (
     <div className="space-y-3 text-[14px]">
-      <Card className="border-t-4 border-t-[#0F6CBD]"><CardBody className="space-y-1"><p className="text-[20px] font-semibold text-ink-900">{form.title}</p>{form.description && <p className="whitespace-pre-line text-ink-700">{form.description}</p>}
+      <Card className="border-t-4 border-t-[#2a5ee0]"><CardBody className="space-y-1"><p className="text-[20px] font-semibold text-ink-900">{form.title}</p>{form.description && <p className="whitespace-pre-line text-ink-700">{form.description}</p>}
         <p className="text-[12px] text-ink-500">{form.anonymous ? "Anonymous: your name is not shown with your answers." : "Your name is shown with your answers."}{form.mine ? (form.editable && form.open ? " You have answered; you can change your answers." : " You have answered.") : ""}{form.preview ? " Preview: this is how the form looks to the group." : form.not_yet ? ` Opens ${form.opens_at ? when(form.opens_at) : "later"}.` : !form.open ? " This form is closed." : ""}</p>
         {kids.length > 1 && <div className="flex flex-wrap items-center gap-1.5 text-[13px]"><span className="text-ink-700">Answering for:</span>{kids.map((k) => (
           <Link key={k.id} href={`/dashboard/forms?fill=${form.id}&child=${k.id}`} className={`rounded-sm border px-2 py-0.5 ${k.id === form.child ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{k.name}{k.answered ? " (answered)" : ""}</Link>))}</div>}
@@ -160,7 +160,7 @@ export function FormFill({ form }: { form: OpenForm }) {
         <p className="text-[12px] text-down">* Required</p></CardBody></Card>
       {form.questions.map((q, i) => (
         <div key={q.id} className="space-y-2">
-          {q.section_title && <div className="rounded-sm border-l-4 border-[#0F6CBD] bg-[#EBF3FC] px-3 py-2"><p className="font-semibold">{q.section_title}</p>{q.section_note && <p className="text-[13px] text-ink-700">{q.section_note}</p>}</div>}
+          {q.section_title && <div className="rounded-sm border-l-4 border-[#2a5ee0] bg-[#f4f5f5] px-3 py-2"><p className="font-semibold">{q.section_title}</p>{q.section_note && <p className="text-[13px] text-ink-700">{q.section_note}</p>}</div>}
           <Card><CardBody className="space-y-2">
             <p className="font-medium text-ink-900">{q.prompt}{q.required && <span className="text-down"> *</span>}</p>
             {q.hint && <p className="text-[12px] text-ink-500">{q.hint}</p>}
@@ -220,7 +220,7 @@ export function FormResults({ formId, title, data, anonymous }: { formId: number
     const el = document.createElement("a"); el.href = URL.createObjectURL(blob); el.download = `${title.replace(/[^\w\- ]+/g, "").trim() || "form"}.csv`; el.click(); URL.revokeObjectURL(el.href);
     logDownload("Form answers", el.download, { rows: all.length });
   };
-  const bar = (n: number, of: number) => (<span className="flex items-center gap-2"><span className="h-3 flex-1 rounded-sm bg-panel"><span className="block h-3 rounded-sm bg-[#0F6CBD]" style={{ width: `${of ? (100 * n) / of : 0}%` }} /></span><span className="w-16 text-right tabular text-ink-700">{n} ({of ? Math.round((100 * n) / of) : 0}%)</span></span>);
+  const bar = (n: number, of: number) => (<span className="flex items-center gap-2"><span className="h-3 flex-1 rounded-sm bg-panel"><span className="block h-3 rounded-sm bg-[#c8102e]" style={{ width: `${of ? (100 * n) / of : 0}%` }} /></span><span className="w-16 text-right tabular text-ink-700">{n} ({of ? Math.round((100 * n) / of) : 0}%)</span></span>);
   return (
     <div className="space-y-3 text-[13px]">
       <div className="flex flex-wrap items-center gap-4"><p className="text-[20px] font-semibold tabular">{data.responses} <span className="text-[13px] font-normal text-ink-500">responses</span></p>

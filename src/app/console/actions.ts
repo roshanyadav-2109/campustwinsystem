@@ -184,7 +184,7 @@ export async function updateBranding(formData: FormData) {
   if (!id) return;
   const patch: Record<string, string | null> = {
     name: String(formData.get("name") || "").trim(),
-    primary_color: String(formData.get("primary_color") || "").trim() || "#0F6CBD",
+    primary_color: String(formData.get("primary_color") || "").trim() || "#2a5ee0",
     logo_url: String(formData.get("logo_url") || "").trim() || null,
   };
   if (kind !== "university") patch.place = String(formData.get("place") || "").trim() || null;

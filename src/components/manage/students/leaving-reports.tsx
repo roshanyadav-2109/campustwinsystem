@@ -24,7 +24,7 @@ export function LeavingReports({ yearName, leavers, absentees, days, provisional
           <CardHeader title={`Provisional admissions · ${provisional.filter((p) => p.overdue).length} overdue`} />
           <CardBody className="text-[13px]">
             <ul className="space-y-1">{provisional.slice(0, 50).map((p) => (
-              <li key={p.student_id}><Link href={`/dashboard/students/${p.student_id}`} className="text-[#0F6CBD] hover:underline">{p.full_name}</Link>
+              <li key={p.student_id}><Link href={`/dashboard/students/${p.student_id}`} className="text-[#2a5ee0] hover:underline">{p.full_name}</Link>
                 <span className={p.overdue ? "text-down" : "text-ink-500"}> · by {p.provisional_until}{p.provisional_note ? ` · ${p.provisional_note}` : ""}</span></li>
             ))}</ul>
           </CardBody>
@@ -47,7 +47,7 @@ export function LeavingReports({ yearName, leavers, absentees, days, provisional
         <CardBody className="text-[13px]">
           {absentees.length === 0 ? <p className="text-ink-500">No one.</p> : (
             <ul className="space-y-1">{absentees.slice(0, 50).map((a) => (
-              <li key={a.student_id}><Link href={`/dashboard/students/${a.student_id}`} className="text-[#0F6CBD] hover:underline">{a.full_name}</Link>
+              <li key={a.student_id}><Link href={`/dashboard/students/${a.student_id}`} className="text-[#2a5ee0] hover:underline">{a.full_name}</Link>
                 <span className="text-ink-500"> · {a.class_section ?? a.admission_no} · {a.absent_days} days since {a.absent_since}</span></li>
             ))}</ul>
           )}

@@ -114,7 +114,7 @@ export function MyExamPeriod({ studentId, name, offers }: { studentId: number; n
               ) : <p className="text-ink-500">None of your courses has a paper here.</p>}
               {others.length > 0 && (
                 <div>
-                  <button type="button" className="text-[12px] text-[#0F6CBD] underline" onClick={() => setShowAll((x) => ({ ...x, [s.session_id]: !x[s.session_id] }))}>
+                  <button type="button" className="text-[12px] text-[#2a5ee0] underline" onClick={() => setShowAll((x) => ({ ...x, [s.session_id]: !x[s.session_id] }))}>
                     {showAll[s.session_id] ? "Hide" : "Show"} the other {others.length} papers of this exam</button>
                   {showAll[s.session_id] && (
                     <ul className="mt-1 text-[12px] text-ink-700">{others.map((o) => <li key={`${o.course_id}-${o.exam_date}-${o.starts_at}`}>{dmy(o.exam_date)} {hm(o.starts_at)}: {o.course_code} {o.course_name}</li>)}</ul>

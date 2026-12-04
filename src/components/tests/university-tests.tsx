@@ -42,8 +42,8 @@ export function SendToCampuses({ testId, campuses }: { testId: number; campuses:
       <CardBody className="space-y-3 text-[13px]">
         <p className="text-ink-700">Each campus gets its own copy, matched by course code or name. Its examinations department picks exam areas, invigilators and times inside your window. Sending again updates every copy nobody has started.</p>
         <div className="flex gap-3 text-[12px]">
-          <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setPick(campuses.map((c) => c.id))}>Tick all</button>
-          <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setPick([])}>Untick all</button>
+          <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setPick(campuses.map((c) => c.id))}>Tick all</button>
+          <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setPick([])}>Untick all</button>
         </div>
         <table className="w-full"><tbody>{campuses.map((c) => (
           <tr key={c.id} className="border-t border-hair first:border-t-0">

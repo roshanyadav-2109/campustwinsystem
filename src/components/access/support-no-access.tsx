@@ -21,8 +21,8 @@ export function SupportNoAccess() {
         ended or been withdrawn. Read-only access opens in the company console.
       </p>
       <p className="mt-6 flex gap-4 text-[13px]">
-        <a href={`https://console.${BASE}/console`} className="font-medium text-[#0F6CBD] hover:underline">Open the console</a>
-        <a href="/auth/signout" className="font-medium text-[#0F6CBD] hover:underline">Sign out</a>
+        <a href={`https://console.${BASE}/console`} className="font-medium text-[#2a5ee0] hover:underline">Open the console</a>
+        <a href="/auth/signout" className="font-medium text-[#2a5ee0] hover:underline">Sign out</a>
       </p>
     </main>
   );

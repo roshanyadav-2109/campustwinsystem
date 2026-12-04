@@ -43,7 +43,7 @@ export function SignInHelp({ kind, id, name, via = "school", compact = false }: 
   const btn = "rounded-sm border border-hair bg-white px-2.5 py-1 text-[12.5px] text-ink-900 hover:bg-panel disabled:opacity-60";
   return (
     <div className={compact ? "inline-block" : ""}>
-      <button type="button" className="text-[12.5px] text-[#0F6CBD] hover:underline" onClick={() => setOpen((o) => !o)}>{open ? "Hide sign-in help" : "Sign-in help"}</button>
+      <button type="button" className="text-[12.5px] text-[#2a5ee0] hover:underline" onClick={() => setOpen((o) => !o)}>{open ? "Hide sign-in help" : "Sign-in help"}</button>
       {open && (
         <div className="mt-2 max-w-[520px] space-y-2 rounded-sm border border-hair bg-panel p-3 text-[13px] text-ink-900">
           <p className="text-ink-700">For {name}. Nothing is emailed; you give the person the link yourself.</p>

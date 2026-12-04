@@ -108,7 +108,7 @@ export function YearSwitchChecklist({ check, canStart }: { check: YearSwitchChec
                 <div className="text-[14px] font-semibold text-ink-900">{r.title}</div>
                 <div className="text-[13px] text-ink-700">{r.detail}</div>
               </div>
-              {r.href && r.state !== "ok" && <Link prefetch={false} href={r.href} className="shrink-0 text-[13px] font-medium text-[#0F6CBD] hover:underline">{r.link}</Link>}
+              {r.href && r.state !== "ok" && <Link prefetch={false} href={r.href} className="shrink-0 text-[13px] font-medium text-[#2a5ee0] hover:underline">{r.link}</Link>}
             </li>
           ))}
         </ul>

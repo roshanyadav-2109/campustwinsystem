@@ -35,13 +35,13 @@ export default async function ExamCellPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Exam cell" description="Exams by stage, results by semester, and what is waiting." />
-      <p className="text-[13px]"><Link href="/dashboard/exam-cell/online" className="text-[#0F6CBD] hover:underline">Online exams</Link> <span className="text-ink-500">· proctored, no camera</span></p>
+      <p className="text-[13px]"><Link href="/dashboard/exam-cell/online" className="text-[#2a5ee0] hover:underline">Online exams</Link> <span className="text-ink-500">· proctored, no camera</span></p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[["Revaluations waiting", o.reval_waiting, "/dashboard/revaluation"], ["Scripts to mark", o.scripts_unmarked, "/dashboard/scripts"], ["Scripts to decode", o.scripts_to_decode, "/dashboard/scripts"], ["Invigilation duties today", o.duties_today, "/dashboard/seating"]].map(([k, v, href]) => (
           <Link key={k as string} href={href as string} className="rounded-sm border border-hair bg-white p-3 hover:bg-panel"><div className="text-[22px] font-semibold tabular">{v as number}</div><div className="text-[12px] text-ink-700">{k}</div></Link>))}
       </div>
       <Incidents rows={(inc ?? []) as unknown as Incident[]} canDecide={!!o.can_publish} />
-      {alerts.length > 0 && <Card><CardHeader title="Needs attention" /><CardBody className="space-y-1 text-[13px]">{alerts.map(([t, href]) => <p key={t}><Link href={href} className="text-[#0F6CBD] hover:underline">{t}</Link></p>)}</CardBody></Card>}
+      {alerts.length > 0 && <Card><CardHeader title="Needs attention" /><CardBody className="space-y-1 text-[13px]">{alerts.map(([t, href]) => <p key={t}><Link href={href} className="text-[#2a5ee0] hover:underline">{t}</Link></p>)}</CardBody></Card>}
       <Card>
         <CardHeader title="Exams this year" />
         <CardBody className="p-0">{o.sessions.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No exams yet.</p> : (
@@ -58,7 +58,7 @@ export default async function ExamCellPage() {
         <CardBody className="p-0"><table className="w-full text-[13px]"><tbody>{o.semesters.map((m) => (
           <tr key={m.id} className="border-t border-hair first:border-t-0"><td className="px-4 py-1.5 font-medium">{m.kind === "odd" ? "Odd" : "Even"} semester {m.starts_on.slice(0, 4)}</td>
             <td className="px-4 py-1.5 tabular">{m.published} of {m.registered} students published</td>
-            <td className="px-4 py-1.5 text-right"><Link href={`/dashboard/results?semester=${m.id}`} className="text-[#0F6CBD] hover:underline">Results</Link></td></tr>))}</tbody></table>
+            <td className="px-4 py-1.5 text-right"><Link href={`/dashboard/results?semester=${m.id}`} className="text-[#2a5ee0] hover:underline">Results</Link></td></tr>))}</tbody></table>
           {!o.can_publish && <p className="px-4 pb-3 text-[12px] text-ink-500">The Controller of Examinations publishes results.</p>}
         </CardBody>
       </Card>

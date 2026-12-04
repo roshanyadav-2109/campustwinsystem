@@ -27,7 +27,7 @@ const DASHBOARDS: { value: Dashboard; label: string }[] = [
 const STAFF: Dashboard[] = ["principal", "office", "class_teacher", "subject_teacher", "transport"];
 const RELATIONS = ["Father", "Mother", "Guardian", "Grandparent", "Uncle", "Aunt", "Brother", "Sister"];
 
-const toggleOn = "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold";
+const toggleOn = "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold";
 const toggleOff = "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]";
 
 // Manage School → Give access: a name, an email and a dashboard. The person
@@ -255,7 +255,7 @@ function StudentPicker({ multiple, chosen, onChange, label }: {
       {chosen.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-1.5">
           {chosen.map((c) => (
-            <span key={c.id} className="inline-flex items-center gap-1.5 rounded-sm border border-[#0F6CBD] bg-[#EBF3FC] px-2.5 py-1 text-[13px] text-[#0F6CBD]">
+            <span key={c.id} className="inline-flex items-center gap-1.5 rounded-sm border border-[#2a5ee0] bg-[#f4f5f5] px-2.5 py-1 text-[13px] text-[#2a5ee0]">
               {c.name}{c.classSection ? ` · ${c.classSection}` : ""}
               <button type="button" aria-label={`Remove ${c.name}`} onClick={() => onChange(chosen.filter((x) => x.id !== c.id))} className="font-semibold">×</button>
             </span>

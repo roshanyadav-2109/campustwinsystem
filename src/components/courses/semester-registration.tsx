@@ -46,7 +46,7 @@ export function MySemesterRegistration({ semesterId, studentId, reg, onSlip, nam
       <CardHeader title={`${name ? `${name}: ` : ""}Semester ${reg.semester_no}`}
         action={<span className="flex items-center gap-3 text-[13px]">
           {electives && <span className="tabular text-ink-900"><b>{electives.credits}</b> credits</span>}
-          {registered && !onSlip && !name && <a href="?slip=1" className="text-[#0F6CBD] hover:underline">Slip</a>}</span>} />
+          {registered && !onSlip && !name && <a href="?slip=1" className="text-[#2a5ee0] hover:underline">Slip</a>}</span>} />
       <ol className="divide-y divide-hair text-[13px]">
         <Step n={1} done={registered} title={registered ? `Registered ${dmy(reg.registered_at)}` : reg.status === "held" ? "Register: on hold" : "Register for the semester"}
           side={!registered && reg.closes ? <span className="text-ink-500">by {dmy(reg.closes)}</span> : undefined}>
@@ -120,7 +120,7 @@ export function RegistrationDesk({ semesterId, sections, runs, summer = false, o
   };
   const note = summer ? <p className="text-[13px] text-ink-700">Summer semester: approve course by course below.</p> : null;
   if (!sections.length) return note ?? (runs
-    ? <p className="text-[13px] text-ink-700">Registration isn&apos;t open. <Link href="?tab=setup" className="text-[#0F6CBD] hover:underline">Open it in Setup</Link></p>
+    ? <p className="text-[13px] text-ink-700">Registration isn&apos;t open. <Link href="?tab=setup" className="text-[#2a5ee0] hover:underline">Open it in Setup</Link></p>
     : null);
   return (
     <>{note}<Card>

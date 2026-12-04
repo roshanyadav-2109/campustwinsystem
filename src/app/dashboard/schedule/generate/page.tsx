@@ -62,7 +62,7 @@ export default async function GeneratePage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Generate timetable" description={`Set how many periods each subject needs, when teachers are not available and the rules; then make the week for ${year.name}, check it and save.`} />
-      <Link href="/dashboard/schedule" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Back to the schedule</Link>
+      <Link href="/dashboard/schedule" className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Back to the schedule</Link>
       <TimetableGenerator data={data} canEdit={session.staffRole === "office"} />
     </div>
   );

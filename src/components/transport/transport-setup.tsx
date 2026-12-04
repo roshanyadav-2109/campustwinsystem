@@ -118,7 +118,7 @@ function RoutesCard({ routes }: { routes: RouteRow[] }) {
               {routes.map((r) => (
                 <li key={r.id}>
                   <button type="button" onClick={() => { setOpen(r.id); setMsg(null); }} aria-pressed={open === r.id}
-                    className={`w-full rounded-sm border px-3 py-2 text-left text-[14px] ${open === r.id ? "border-[#0F6CBD] bg-[#EBF3FC]" : "border-hair hover:bg-panel"}`}>
+                    className={`w-full rounded-sm border px-3 py-2 text-left text-[14px] ${open === r.id ? "border-[#2a5ee0] bg-[#f4f5f5]" : "border-hair hover:bg-panel"}`}>
                     <span className={`font-medium ${r.active ? "text-ink-900" : "text-ink-500 line-through"}`}>{r.code} {r.name}</span>
                     <span className="block text-[12px] text-ink-500">{r.stops.length} stop{r.stops.length === 1 ? "" : "s"}{r.annualFee ? ` · ₹${r.annualFee.toLocaleString("en-IN")} a year` : ""}{r.active ? "" : " · not in use"}</span>
                   </button>

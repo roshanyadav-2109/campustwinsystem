@@ -74,7 +74,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     const switcher = session.role === "guardian" && children.length > 1 && (
       <div className="seg mb-5 flex flex-wrap gap-2">
         {children.map((c) => (
-          <Link prefetch={false} key={c.id} href={`${BASE}?child=${c.id}`} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${c.id === studentId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>{c.full_name}</Link>
+          <Link prefetch={false} key={c.id} href={`${BASE}?child=${c.id}`} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${c.id === studentId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>{c.full_name}</Link>
         ))}
       </div>
     );
@@ -207,7 +207,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
         <div>
           <PageHeader title={TITLE} />
           <EmptyState art="not-found" title="This homework is not available" hint="It was deleted, or it is for a class you don't teach.">
-            <Link prefetch={false} href={listHref} className="text-[14px] font-medium text-[#0F6CBD] hover:underline">Back to homework</Link>
+            <Link prefetch={false} href={listHref} className="text-[14px] font-medium text-[#2a5ee0] hover:underline">Back to homework</Link>
           </EmptyState>
         </div>
       );
@@ -240,7 +240,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
 
     return (
       <div>
-        <Link prefetch={false} href={listHref} className="mb-3 inline-block text-[13px] font-medium text-[#0F6CBD] hover:underline">Back to homework</Link>
+        <Link prefetch={false} href={listHref} className="mb-3 inline-block text-[13px] font-medium text-[#2a5ee0] hover:underline">Back to homework</Link>
         <PageHeader eyebrow={where} title={hw.title}
           actions={isMine ? <HomeworkOwnerActions hw={hw} afterDeleteHref={listHref} /> : undefined} />
         <div className="grid gap-5 lg:grid-cols-[1fr_300px] lg:items-start">
@@ -318,7 +318,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div className="min-w-0">
                   <div className="t-label">{sectionLabel.get(h.section_id) ?? "Class"} · {names.subject.get(h.subject_id) ?? "Subject"}</div>
-                  <Link prefetch={false} href={openHref(h.id)} className="mt-0.5 block text-[15px] font-semibold text-[#0F6CBD] hover:underline">{h.title}</Link>
+                  <Link prefetch={false} href={openHref(h.id)} className="mt-0.5 block text-[15px] font-semibold text-[#2a5ee0] hover:underline">{h.title}</Link>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-ink-700">
                     <span className="tabular">Due {fmtDay(h.due_date)}</span>
                     <span className="tabular">{c.submitted} of {total ?? "-"} submitted</span>

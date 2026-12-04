@@ -113,7 +113,7 @@ export function OrgChart({ chart, staff, canEdit }: { chart: Chart; staff: { id:
     </li>
   );
   const Unit = ({ u, depth }: { u: Chart["units"][number]; depth: number }) => (
-    <li className="space-y-2 border-l-2 border-[#0F6CBD]/30 pl-3">
+    <li className="space-y-2 border-l-2 border-[#2a5ee0]/30 pl-3">
       <div className="text-[14px] font-semibold text-ink-900">{u.name}</div>
       <Positions list={ofUnit(u.id)} staff={staff} canEdit={canEdit} />
       {!ofUnit(u.id).some((p) => p.type === "dean") && deanTitle && <Vacant title={deanTitle} place={{ unitId: u.id }} staff={staff} canEdit={canEdit} />}

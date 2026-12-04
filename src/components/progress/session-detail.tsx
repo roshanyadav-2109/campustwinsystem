@@ -19,7 +19,7 @@ export function SessionDetail({ sessions }: { sessions: Sessions }) {
           const active = s.yearId === sess.yearId;
           return (
             <button key={s.yearId} onClick={() => setYearId(s.yearId)}
-              className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium transition-colors ${active ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>
+              className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium transition-colors ${active ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>
               {s.yearName}
             </button>
           );

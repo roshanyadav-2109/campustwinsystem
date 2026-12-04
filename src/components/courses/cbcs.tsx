@@ -232,7 +232,7 @@ export function CbcsRules({ semesterId, settings, window: win, history, fees, op
             <label className="flex-1">Reason for the change<Input className="mt-1 h-8 min-w-48" disabled={!edit} value={w.reason} onChange={(e) => setW({ ...w, reason: e.target.value })} /></label>
             {edit && <Button size="sm" disabled={pending} onClick={() => run(() => saveAddDrop(semesterId, w.opens, w.closes, w.reason))}>Save dates</Button>}
           </div>
-          {history.length > 0 && <details><summary className="cursor-pointer text-[#0F6CBD]">Changes ({history.length})</summary>
+          {history.length > 0 && <details><summary className="cursor-pointer text-[#2a5ee0]">Changes ({history.length})</summary>
             <div className="overflow-x-auto"><table className="w-full min-w-[32rem]"><thead className="text-left text-ink-500"><tr><th className={TH}>When</th><th className={TH}>Date</th><th className={TH}>From</th><th className={TH}>To</th><th className={TH}>Reason</th><th className={TH}>By</th></tr></thead>
               <tbody>{history.map((h, i) => <tr key={i} className="border-t border-hair"><td className={TD}>{dmy(h.changed_at)}</td><td className={TD}>{h.field}</td><td className={TD}>{dmy(h.old_value) || "none"}</td><td className={TD}>{dmy(h.new_value) || "none"}</td><td className={TD}>{h.reason ?? ""}</td><td className={TD}>{h.changed_by}</td></tr>)}</tbody></table></div></details>}
         </CardBody>

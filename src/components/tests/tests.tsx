@@ -145,7 +145,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
     <label className={`flex items-center gap-1.5 ${disabled ? "text-ink-500" : ""}`}><input type="checkbox" disabled={disabled} checked={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.checked })} />{label}</label>);
   return (
     <div className="mx-auto max-w-3xl space-y-3 text-[13px]">
-      <Card className="border-t-4 border-t-[#0F6CBD]">
+      <Card className="border-t-4 border-t-[#2a5ee0]">
         <CardBody className="space-y-2">
           <div className="flex flex-wrap items-center gap-3 text-[12px]">{!initial?.locked && ([["test", "Test or quiz (marked)"], ["survey", "Survey (not marked)"]] as const).map(([k, l]) => (
             <label key={k} className="flex items-center gap-1"><input type="radio" name="form-kind" checked={f.kind === k} onChange={() => setF({ ...f, kind: k })} />{l}</label>))}
@@ -231,7 +231,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
       {locked && <p className="rounded-sm border border-hair bg-panel px-3 py-2 text-ink-700">Students have started, so questions are locked. Timing, sections and settings can still change.</p>}
       {qs.map((q, i) => (
         <div key={q.key} className="space-y-2">
-          {q.section && <Card className="border-l-4 border-l-[#0F6CBD]"><CardBody className="space-y-1">
+          {q.section && <Card className="border-l-4 border-l-[#2a5ee0]"><CardBody className="space-y-1">
             <Input className="h-9 text-[15px] font-semibold" aria-label={`Section title before question ${i + 1}`} disabled={locked} placeholder="Section title (for example: Part A)" value={q.section_title} onChange={(e) => setQ(q.key, { section_title: e.target.value })} />
             <Input className="h-8" aria-label={`Section description before question ${i + 1}`} disabled={locked} placeholder="Description (optional)" value={q.section_note} onChange={(e) => setQ(q.key, { section_note: e.target.value })} />
           </CardBody></Card>}
@@ -247,7 +247,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={q.image_url} alt={`Picture for question ${i + 1}`} className="max-h-48 rounded-sm border border-hair" />
                   {!locked && <button type="button" className="text-[12px] text-ink-500 hover:text-down" onClick={() => setQ(q.key, { image_url: "" })}>remove picture</button>}</div>
-                  : !locked && <label className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-[#0F6CBD] hover:underline">{uploading === q.key ? "Uploading…" : "Add a picture"}
+                  : !locked && <label className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-[#2a5ee0] hover:underline">{uploading === q.key ? "Uploading…" : "Add a picture"}
                     <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" aria-label={`Picture for question ${i + 1}`} onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(q.key, file); e.target.value = ""; }} /></label>}
                 {(CHOICE(q.kind) || q.kind === "grid") && <div className="space-y-1.5">{q.kind === "grid" && <p className="text-[12px] text-ink-700">Columns</p>}
                   {q.options.map((o, k) => (
@@ -261,7 +261,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                       {!locked && q.options.length > 2 && <button type="button" aria-label={`Remove choice ${k + 1}`} className="px-1 text-ink-500 hover:text-down" onClick={() => setQ(q.key, { options: q.options.filter((_, j) => j !== k), correct: q.correct.filter((c) => c !== k).map((c) => (c > k ? c - 1 : c)),
                         gcorrect: q.gcorrect.map((c) => (c == null || c === k ? (undefined as unknown as number) : c > k ? c - 1 : c)) })}>×</button>}
                     </div>))}
-                  {!locked && <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => setQ(q.key, { options: [...q.options, ""] })}>Add a choice</button>}
+                  {!locked && <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => setQ(q.key, { options: [...q.options, ""] })}>Add a choice</button>}
                   <p className="text-[12px] text-ink-500">{isSurvey || q.kind === "grid" ? "" : `Tick the correct ${q.kind === "multi" ? "choices" : "choice"}. `}Paste a list to add several.</p>
                 </div>}
                 {q.kind === "grid" && <div className="space-y-1.5">
@@ -298,9 +298,9 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                 <label className="flex items-center gap-1"><input type="checkbox" disabled={locked} checked={q.required} onChange={(e) => setQ(q.key, { required: e.target.checked })} />Required</label>
                 {!isSurvey && <label className="flex items-center gap-1">Pool<Input className="h-8 w-24" aria-label={`Question ${i + 1} pool`} disabled={locked} placeholder="none" value={q.pool} onChange={(e) => setQ(q.key, { pool: e.target.value })} /></label>}
                 <span className="ml-auto flex flex-wrap items-center gap-2 text-[12px]">
-                  <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setQ(q.key, { more: !q.more })}>{q.more ? "Less" : "Help text, feedback"}</button>
+                  <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setQ(q.key, { more: !q.more })}>{q.more ? "Less" : "Help text, feedback"}</button>
                   {!locked && <>
-                    <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setQ(q.key, { section: !q.section })}>{q.section ? "No section here" : "Start a section"}</button>
+                    <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setQ(q.key, { section: !q.section })}>{q.section ? "No section here" : "Start a section"}</button>
                     <button type="button" aria-label={`Move question ${i + 1} up`} className="px-1 text-ink-700 disabled:text-ink-300" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                     <button type="button" aria-label={`Move question ${i + 1} down`} className="px-1 text-ink-700 disabled:text-ink-300" disabled={i === qs.length - 1} onClick={() => move(i, 1)}>↓</button>
                     <button type="button" className="text-ink-700 hover:underline" onClick={() => setQs((all) => [...all.slice(0, i + 1), { ...q, key: seq++, section: false }, ...all.slice(i + 1)])}>Duplicate</button>
@@ -496,28 +496,28 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       <div className="flex gap-2"><Input className="w-48" aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && code.trim()) open(code); }} />
         <Button disabled={pending || !code.trim()} onClick={() => open(code)}>Start the test</Button></div>
       {err && <p role="alert" className="text-[13px] text-down">{err}</p>}
-      <Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] underline">Back</Link>
+      <Link href="/dashboard/tests" className="text-[13px] text-[#2a5ee0] underline">Back</Link>
     </CardBody></Card>);
   if (other && !t) return (
     <Card><CardBody className="space-y-2 text-[14px]">
       <p className="font-semibold text-ink-900">This test is already open on another device. Ask your teacher.</p>
       <p className="text-[13px] text-ink-700">Your teacher can move the test to this device. Then press Try again.</p>
-      <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#0F6CBD] underline">Back</Link></div>
+      <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#2a5ee0] underline">Back</Link></div>
     </CardBody></Card>);
   if (needLoc && !t) return (
     <Card><CardBody className="space-y-2 text-[14px]">
       <p className="font-medium text-ink-900">Allow location to start this test.</p>
       {err && <p role="alert" className="text-[13px] text-down">{err}</p>}
       <p className="text-[13px] text-ink-700">Allow location for this site in your browser, turn on location on your phone, then try again.</p>
-      <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking where you are…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#0F6CBD] underline">Back</Link></div>
+      <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking where you are…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#2a5ee0] underline">Back</Link></div>
     </CardBody></Card>);
   if (lost) return (
     <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">This exam is now open on another device</p>
       <p className="text-ink-700">It closed here because you opened it on another device. Your invigilator is told. Continue on the last device.</p>
-      <Link href="/dashboard/tests" className="text-[#0F6CBD] underline">Back to tests</Link></CardBody></Card>);
+      <Link href="/dashboard/tests" className="text-[#2a5ee0] underline">Back to tests</Link></CardBody></Card>);
   if (gate && !t && rules) return <ProctorNotice rules={rules} resume={resume} needsCode={needsCode && !resume} busy={pending} error={err}
     onAgree={(c) => { if (rules.fullscreen) void enterFullscreen(); open(c || undefined, true); }} />;
-  if (err && !t) return <p role="alert" className="text-[13px] text-down">{err} <Link href="/dashboard/tests" className="text-[#0F6CBD] underline">Back</Link></p>;
+  if (err && !t) return <p role="alert" className="text-[13px] text-down">{err} <Link href="/dashboard/tests" className="text-[#2a5ee0] underline">Back</Link></p>;
   if (!t) return <p className="text-[13px] text-ink-500">Opening the test…</p>;
   if (done) return (
     <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">Submitted.</p>
@@ -527,7 +527,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       {(t as { kind?: string }).kind !== "survey" && (done.score == null || done.held
         ? <p>Your answers are saved. The results are shown when your {rules?.exam ? "examinations department" : "teacher"} releases them.</p>
         : <p>Score so far: {Number(done.score)} of {Number(t.total)}{done.to_mark ? ` (${done.to_mark} written answer${done.to_mark === 1 ? "" : "s"} still to be marked by the teacher)` : ""}.</p>)}
-      <Link href="/dashboard/tests" className="text-[#0F6CBD] underline">Back to tests</Link></CardBody></Card>);
+      <Link href="/dashboard/tests" className="text-[#2a5ee0] underline">Back to tests</Link></CardBody></Card>);
 
   const qsAll = t.questions;
   const count = t.count ?? qsAll.length;
@@ -559,9 +559,9 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
           const q = qsAll[i]; const on = !!q && has(q.id) && saved.has(q.id); const rv = !!q && review.has(q.id);
           return (
             <button key={i} type="button" disabled={pending || !q || t.no_back} onClick={() => go(i)} aria-label={`Question ${i + 1}${on ? ", answered" : ""}${rv ? ", marked for review" : ""}`}
-              className={`h-7 w-7 rounded-sm border text-[12px] tabular ${t.one_per_page && i === cur ? "ring-2 ring-ink-900" : ""} ${t.no_back && i < floor ? "opacity-50" : ""} ${rv ? "border-[#B86E00] bg-[#FFF4CE] text-[#7A4A00]" : on ? "border-[#0F6CBD] bg-[#0F6CBD] text-white" : "border-hair bg-white text-ink-700"}`}>{i + 1}</button>);
+              className={`h-7 w-7 rounded-sm border text-[12px] tabular ${t.one_per_page && i === cur ? "ring-2 ring-ink-900" : ""} ${t.no_back && i < floor ? "opacity-50" : ""} ${rv ? "border-[#B86E00] bg-[#FFF4CE] text-[#7A4A00]" : on ? "border-[#2a5ee0] bg-[#c8102e] text-white" : "border-hair bg-white text-ink-700"}`}>{i + 1}</button>);
         })}</div>
-        <p className="text-[11px] text-ink-500"><span className="mr-2 inline-block h-2 w-2 bg-[#0F6CBD]" />answered <span className="mx-2 inline-block h-2 w-2 border border-[#B86E00] bg-[#FFF4CE]" />marked for review{t.no_back ? " · earlier questions cannot be reopened" : ""}</p>
+        <p className="text-[11px] text-ink-500"><span className="mr-2 inline-block h-2 w-2 bg-[#c8102e]" />answered <span className="mx-2 inline-block h-2 w-2 border border-[#B86E00] bg-[#FFF4CE]" />marked for review{t.no_back ? " · earlier questions cannot be reopened" : ""}</p>
       </div>
       {where && where.inside === false && <p role="alert" className="rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[13px] text-down">You seem to be outside the exam area{where.zone ? ` (${where.zone})` : ""}{where.dist ? `, about ${where.dist} m away` : ""}. Your teacher can see this.</p>}
       {leaves > 0 && <p role="alert" className="rounded-sm border border-[#B86E00] bg-[#FFF4CE] px-3 py-2 text-[13px] text-[#7A4A00]">You left the test page {leaves} time{leaves === 1 ? "" : "s"}{t.max_leaves ? `; after ${t.max_leaves} the test is submitted` : ""}. Your teacher can see this.</p>}
@@ -570,7 +570,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       <Note m={msg} />
       {shown.map((x) => { const i = qsAll.indexOf(x); return (
         <div key={x.id} id={`q-${x.id}`} className="space-y-2">
-          {x.section_title && <div className="rounded-sm border-l-4 border-[#0F6CBD] bg-[#EBF3FC] px-3 py-2"><p className="font-semibold text-ink-900">{x.section_title}</p>{x.section_note && <p className="text-[13px] text-ink-700">{x.section_note}</p>}</div>}
+          {x.section_title && <div className="rounded-sm border-l-4 border-[#2a5ee0] bg-[#f4f5f5] px-3 py-2"><p className="font-semibold text-ink-900">{x.section_title}</p>{x.section_note && <p className="text-[13px] text-ink-700">{x.section_note}</p>}</div>}
           <Card><CardBody className="space-y-2">
             <div className="flex items-start justify-between gap-2">
               <p className="select-none font-medium text-ink-900">{i + 1}. {x.prompt}{x.required && <span className="text-down" aria-label="required"> *</span>} {(t as { kind?: string }).kind !== "survey" && <span className="text-[12px] font-normal text-ink-500">({Number(x.marks)} mark{Number(x.marks) === 1 ? "" : "s"}{Number(x.negative) ? `, minus ${Number(x.negative)} if wrong` : ""})</span>}</p>
@@ -676,7 +676,7 @@ export function TestSummary({ testId, survey = false }: { testId: number; survey
   const bands = Array.from({ length: 10 }, (_, b) => s.scores.filter(([sc]) => Math.min(9, Math.floor((Number(sc) / top) * 10)) === b).length);
   const peak = Math.max(...bands, 1);
   const bar = (n: number, of: number, good = false) => (
-    <span className="flex items-center gap-2"><span className="h-3 flex-1 rounded-sm bg-panel"><span className={`block h-3 rounded-sm ${good ? "bg-up" : "bg-[#0F6CBD]"}`} style={{ width: `${of ? (100 * n) / of : 0}%` }} /></span><span className="w-16 text-right tabular text-ink-700">{n} ({of ? Math.round((100 * n) / of) : 0}%)</span></span>);
+    <span className="flex items-center gap-2"><span className="h-3 flex-1 rounded-sm bg-panel"><span className={`block h-3 rounded-sm ${good ? "bg-up" : "bg-[#c8102e]"}`} style={{ width: `${of ? (100 * n) / of : 0}%` }} /></span><span className="w-16 text-right tabular text-ink-700">{n} ({of ? Math.round((100 * n) / of) : 0}%)</span></span>);
   return (
     <div className="space-y-3 text-[13px]">
       <Card><CardBody className="space-y-3">
@@ -686,7 +686,7 @@ export function TestSummary({ testId, survey = false }: { testId: number; survey
         </div>
         {!survey && <div><p className="mb-1 text-[12px] text-ink-500">Scores (share of the marks)</p>
           <div className="flex h-24 items-end gap-1" role="img" aria-label="How the scores are spread">{bands.map((n, b) => (
-            <div key={b} className="flex flex-1 flex-col items-center gap-0.5"><span className="text-[10px] tabular text-ink-500">{n || ""}</span><span className="w-full rounded-t-sm bg-[#0F6CBD]" style={{ height: `${(70 * n) / peak}px` }} /><span className="text-[10px] tabular text-ink-500">{b * 10}%</span></div>))}</div></div>}
+            <div key={b} className="flex flex-1 flex-col items-center gap-0.5"><span className="text-[10px] tabular text-ink-500">{n || ""}</span><span className="w-full rounded-t-sm bg-[#c8102e]" style={{ height: `${(70 * n) / peak}px` }} /><span className="text-[10px] tabular text-ink-500">{b * 10}%</span></div>))}</div></div>}
       </CardBody></Card>
       {s.questions.map((q, i) => {
         const correct = (k: number) => (q.kind === "multi" ? ((q.answer as number[]) ?? []).includes(k) : Number(q.answer) === k);
@@ -782,7 +782,7 @@ export function TestMonitor({ testId, title, live, locationMode, survey = false 
               <td className="px-3 py-1.5"><b>{r.student_name}</b><span className="block text-[11px] text-ink-500">{r.section}{r.roll_no ? ` · roll ${r.roll_no}` : ""}{r.attempts > 1 ? ` · attempt ${r.attempt_no}` : ""}</span></td>
               <td className="px-2">{r.status === "not_started" ? <span className="text-ink-500">not started</span> : r.status === "submitted"
                 ? <span className="text-up">submitted{r.auto_reason ? <span className="text-[#7A4A00]"> ({r.auto_reason === "time" ? "time up" : "left too often"})</span> : null}</span>
-                : <span className={r.online ? "font-medium text-[#0F6CBD]" : "text-[#7A4A00]"}>{r.online ? (r.on_page ? "writing" : "page in background") : `not seen ${ago(r.last_seen)}`}</span>}</td>
+                : <span className={r.online ? "font-medium text-[#2a5ee0]" : "text-[#7A4A00]"}>{r.online ? (r.on_page ? "writing" : "page in background") : `not seen ${ago(r.last_seen)}`}</span>}</td>
               {live && <td className="px-2 tabular">{r.status === "in_progress" && r.viewing ? `${r.viewing} of ${r.questions}` : ""}</td>}
               <td className="px-2 tabular">{r.attempt_id ? `${r.answered ?? 0} of ${r.questions ?? 0}` : ""}</td>
               <td className="px-2 tabular">{mins(r.seconds_used)}</td>
@@ -790,7 +790,7 @@ export function TestMonitor({ testId, title, live, locationMode, survey = false 
               {loc && <td className="px-2">{!r.attempt_id ? "" : (r as MonitorRow & { loc_off?: boolean }).loc_off && r.status === "in_progress" ? <span className="text-[#7A4A00]">location not shared since {ago((r as MonitorRow & { loc_at?: string | null }).loc_at ?? r.started_at)}</span>
                 : r.inside == null && r.start_inside == null ? <span className="text-ink-500">not shared</span>
                 : <span className={r.inside === false || (r.outside_count ?? 0) > 0 ? "text-down" : "text-up"}>{r.inside === false ? `outside (${r.dist ?? "?"} m)` : "inside"}{(r.outside_count ?? 0) > 0 ? ` · went out ${r.outside_count}×` : ""}</span>}
-                {r.lat != null && r.lng != null && <a href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=17/${r.lat}/${r.lng}`} target="_blank" rel="noopener noreferrer" className="ml-1 text-[11px] text-[#0F6CBD] hover:underline" onClick={(e) => e.stopPropagation()}>map</a>}</td>}
+                {r.lat != null && r.lng != null && <a href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=17/${r.lat}/${r.lng}`} target="_blank" rel="noopener noreferrer" className="ml-1 text-[11px] text-[#2a5ee0] hover:underline" onClick={(e) => e.stopPropagation()}>map</a>}</td>}
               <td className="px-2 text-[12px] text-ink-700">{device(r.device)}</td>
               {!survey && <td className="px-2 tabular">{r.status === "submitted" && r.score != null ? `${Number(r.score)} / ${Number(r.total)}` : ""}</td>}
             </tr>

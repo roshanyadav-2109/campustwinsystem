@@ -25,7 +25,7 @@ export default async function GoPage({ params, searchParams }: { params: Promise
   if (!keys) redirect(ret);
   const origin = `https://${(await headers()).get("host") ?? ""}`;
   const out = await g.start(order, keys, { origin, callbackUrl: callbackFor(origin, g.id, id, ret) });
-  if (!out.ok) return <main className="mx-auto max-w-md px-4 py-16 text-center text-[14px] text-down">{out.error} <a className="text-[#0F6CBD] underline" href={ret}>Back</a></main>;
+  if (!out.ok) return <main className="mx-auto max-w-md px-4 py-16 text-center text-[14px] text-down">{out.error} <a className="text-[#2a5ee0] underline" href={ret}>Back</a></main>;
   if (out.providerOrderId) await admin.rpc("set_payment_order_ref" as never, { p_public_id: id, p_provider_order_id: out.providerOrderId } as never);
   if (out.step.kind === "redirect") redirect(out.step.url);
   return (

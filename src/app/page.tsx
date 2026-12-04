@@ -52,9 +52,9 @@ export default async function Home() {
                     <div className="truncate text-[15px] font-semibold text-ink-900">{c.name}</div>
                     {c.place && <div className="truncate text-[13px] text-ink-500">{c.place}</div>}
                     <div className="mt-1 text-[12px] text-muted">{c.slug}.{BASE}</div>
-                    {demoAccountsFor(c.slug).length > 0 && <div className="mt-1.5 inline-block rounded-sm bg-[#EBF3FC] px-1.5 py-0.5 text-[11.5px] font-medium text-[#0F6CBD]">Try the demo here</div>}
+                    {demoAccountsFor(c.slug).length > 0 && <div className="mt-1.5 inline-block rounded-sm bg-[#f4f5f5] px-1.5 py-0.5 text-[11.5px] font-medium text-[#2a5ee0]">Try the demo here</div>}
                   </div>
-                  <span className="ml-3 shrink-0 text-ink-500 transition-colors group-hover:text-[#0F6CBD]" aria-hidden>→</span>
+                  <span className="ml-3 shrink-0 text-ink-500 transition-colors group-hover:text-[#2a5ee0]" aria-hidden>→</span>
                 </a>
               ))}
             </div>
@@ -71,7 +71,7 @@ export default async function Home() {
   // Apex / unknown host -> neutral CampusTwin placeholder (no school).
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-paper px-6 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#0F6CBD] text-[20px] font-bold text-white">CT</div>
+      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#c8102e] text-[20px] font-bold text-white">CT</div>
       <h1 className="mt-5 text-[26px] font-semibold text-ink-900">CampusTwin</h1>
       <p className="mt-2 max-w-md text-[15px] text-ink-500">
         School &amp; campus management, one platform. Each institution has its own address, e.g. <span className="text-ink-700">yourschool.{BASE}</span>.

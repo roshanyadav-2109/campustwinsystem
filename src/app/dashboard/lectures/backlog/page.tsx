@@ -30,7 +30,7 @@ export default async function BacklogClassesPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Backlog classes" description="Failed courses taken again in a class of their own. Choose the courses in Settings, Programmes." />
-      <Link href="/dashboard/lectures" className="text-[13px] text-[#0F6CBD] underline">Back to lectures</Link>
+      <Link href="/dashboard/lectures" className="text-[13px] text-[#2a5ee0] underline">Back to lectures</Link>
       <BacklogDesk semesterId={sem.id} batches={(b ?? []) as unknown as Batch[]} waiting={(w ?? []) as unknown as Waiting[]}
         staff={((st ?? []) as unknown as { id: number; full_name: string }[]).map((s) => ({ id: s.id, name: s.full_name }))}
         courses={courses} types={((types ?? []) as unknown as { id: number; name: string; is_numeric: boolean }[]).filter((t) => t.is_numeric).map((t) => ({ id: t.id, name: t.name }))}

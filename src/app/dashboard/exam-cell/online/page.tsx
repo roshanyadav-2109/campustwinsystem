@@ -24,7 +24,7 @@ export default async function OnlineExamsPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Online exams" description="Run any timetable paper online, proctored without a camera, with a live view for invigilators." />
-      <Link href="/dashboard/exam-cell" className="text-[13px] text-[#0F6CBD] hover:underline">Back to the exam cell</Link>
+      <Link href="/dashboard/exam-cell" className="text-[13px] text-[#2a5ee0] hover:underline">Back to the exam cell</Link>
       {error ? <p className="text-[13px] text-ink-700">Only the examinations department sets online exams.</p> : (
         <Card><CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No papers in the exam timetable.</p> : (
           <table className="w-full text-[13px]"><thead><tr className="text-left text-[12px] text-ink-500"><th className="px-4 py-2 font-normal">Paper</th><th className="px-2 font-normal">When</th><th className="px-2 font-normal">Online exam</th><th className="px-4" /></tr></thead>
@@ -35,7 +35,7 @@ export default async function OnlineExamsPage() {
                 <td className="px-2 py-2">{r.test_id == null ? <span className="text-ink-500">not online</span>
                   : <span>{r.published ? <span className="text-up">published</span> : <span className="text-ink-500">draft</span>} · {r.questions} question{r.questions === 1 ? "" : "s"} · {r.submitted} submitted{r.released ? " · results released" : ""}{r.marks_sent ? " · marks sent" : ""}</span>}</td>
                 <td className="px-4 py-2 text-right">{r.test_id == null ? <OnlineExamButton paperId={r.paper_id} />
-                  : <><Link href={`/dashboard/tests?edit=${r.test_id}`} className="text-[#0F6CBD] hover:underline">Questions and rules</Link> · <Link href={`/dashboard/tests?invigilate=${r.test_id}`} className="text-[#0F6CBD] hover:underline">Invigilators</Link> · <Link href={`/dashboard/tests?monitor=${r.test_id}`} className="text-[#0F6CBD] hover:underline">Live view</Link> · <Link href={`/dashboard/tests?results=${r.test_id}`} className="text-[#0F6CBD] hover:underline">Results</Link></>}</td>
+                  : <><Link href={`/dashboard/tests?edit=${r.test_id}`} className="text-[#2a5ee0] hover:underline">Questions and rules</Link> · <Link href={`/dashboard/tests?invigilate=${r.test_id}`} className="text-[#2a5ee0] hover:underline">Invigilators</Link> · <Link href={`/dashboard/tests?monitor=${r.test_id}`} className="text-[#2a5ee0] hover:underline">Live view</Link> · <Link href={`/dashboard/tests?results=${r.test_id}`} className="text-[#2a5ee0] hover:underline">Results</Link></>}</td>
               </tr>))}</tbody></table>)}</CardBody></Card>)}
     </div>
   );

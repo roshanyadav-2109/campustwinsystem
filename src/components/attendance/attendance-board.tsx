@@ -7,7 +7,7 @@ import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { useI18n } from "@/i18n/provider";
 import { fmtDate } from "@/i18n/format";
 import { saveDailyAttendance, type AttStatus } from "@/app/dashboard/attendance/actions";
-import { Btn, BtnRow, CAT, Card, Chip, Clear, Empty, Face, Info, Input, Metric, PageHead, Ring, RowBlock, RowGrid, Split, fmtPct } from "@/ui/parts";
+import { Btn, BtnRow, CAT, Card, Chip, Clear, Empty, Face, Info, Input, Metric, PageHead, Ring, RowBlock, Split, fmtPct } from "@/ui/parts";
 
 type Row = { id: number; name: string; roll: number | null; photo?: string | null };
 type Snap = { marks: Record<number, AttStatus>; holiday: boolean };
@@ -71,11 +71,7 @@ export function AttendanceBoard({
   // "Mark all" never overrides a student who is on approved leave.
   const setAll = (status: AttStatus) => change({ marks: Object.fromEntries(roster.map((r) => [r.id, leave.has(r.id) ? "leave" : status])), holiday });
   // One tap: present <-> absent. A student on approved leave goes leave -> present (came after all) -> absent -> leave.
-  const toggle = (id: number) => {
-    const m = marks[id];
-    const next: AttStatus = leave.has(id) ? (m === "leave" ? "present" : m === "absent" ? "leave" : "absent") : m === "absent" ? "present" : "absent";
-    change({ marks: { ...marks, [id]: next }, holiday });
-  };
+  const setTo = (id: number, status: AttStatus) => { if (marks[id] !== status) change({ marks: { ...marks, [id]: status }, holiday }); };
 
   // nothing saved for this day yet: everyone shows present, so the save bar says plainly that it isn't saved
   const unmarked = roster.length > 0 && roster.every((r) => !initial[r.id]);
@@ -173,42 +169,36 @@ export function AttendanceBoard({
           {roster.length === 0 ? (
             <Empty icon="students" title="No students yet" line="The office adds them on Students." className="py-10" />
           ) : (
-            <div className="p-5">
-              <RowGrid cols={5} className="max-sm:grid-cols-2">
-                {roster.map((r) => {
-                  const m = shown[r.id];
-                  const absent = !dayOff && m === "absent";
-                  const first = r.name.split(" ").filter(Boolean)[0] ?? r.name;
-                  const word = dayOff ? t("attendance.holiday") : m ? t(`attendance.${m}`) : "Not marked";
-                  const body = (
-                    <>
-                      <Face name={r.name} photo={r.photo} size={40} />
-                      <span className="min-w-0 flex-1 text-left">
-                        <span className={`ct-row-name block truncate ${absent ? "text-white" : ""}`}>{first}</span>
-                        <span className="mt-0.5 flex items-center gap-1.5">
-                          <span className={`ct-code ${absent ? "text-white" : ""}`}>{r.roll ?? "–"}</span>
-                          {!dayOff && m === "leave" && <Chip>Leave</Chip>}
-                          {!dayOff && m === "late" && <Chip>{t("attendance.late")}</Chip>}
-                        </span>
-                        {!tappable && <span className="sr-only">{word}</span>}
-                      </span>
-                    </>
-                  );
-                  const look = `transition-colors duration-[120ms] ${absent ? "bg-[var(--ct-ink)] shadow-none" : ""}`;
-                  return tappable ? (
-                    <button key={r.id} type="button" onClick={() => toggle(r.id)} aria-pressed={absent} title={r.name}
-                      aria-label={`${r.name}, ${r.roll ?? ""}: ${word}`}
-                      className={`ct-row w-full cursor-pointer select-none ${look} ${absent ? "hover:bg-[var(--ct-strip-hover)]" : "hover:bg-[var(--ct-sunk)]"}`}>
-                      {body}
-                    </button>
-                  ) : (
-                    <div key={r.id} title={`${r.name}: ${word}`}
-                      className={`ct-row ${look} ${marking ? "cursor-not-allowed opacity-60" : ""}`}>
-                      {body}
+            // one full-width row per student (owner, 4 Dec: no small blocks): roll, photo, name, then Present | Absent
+            <div>
+              {roster.map((r) => {
+                const m = shown[r.id];
+                const absent = !dayOff && m === "absent";
+                const word = dayOff ? t("attendance.holiday") : m ? t(`attendance.${m}`) : "Not marked";
+                return (
+                  <div key={r.id} className={`ct-row ${absent ? "bg-[var(--ct-bad-soft)]" : ""}`} title={`${r.name}: ${word}`}>
+                    <div className="ct-row-lead">{r.roll ?? "–"}</div>
+                    <Face name={r.name} photo={r.photo} size={40} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="ct-row-name truncate">{r.name}</span>
+                        {!dayOff && m === "leave" && <Chip>Leave</Chip>}
+                        {!dayOff && m === "late" && <Chip>{t("attendance.late")}</Chip>}
+                      </div>
                     </div>
-                  );
-                })}
-              </RowGrid>
+                    {tappable ? (
+                      <div className="ct-seg shrink-0" role="group" aria-label={`${r.name}, ${r.roll ?? ""}`}>
+                        <button type="button" aria-pressed={!absent && m !== "leave"} onClick={() => setTo(r.id, "present")}
+                          className={!absent && m !== "leave" ? "font-semibold text-[var(--ct-ok)]" : ""}>{t("attendance.present")}</button>
+                        <button type="button" aria-pressed={absent} onClick={() => setTo(r.id, "absent")}
+                          className={absent ? "font-semibold text-[var(--ct-bad)]" : ""}>{t("attendance.absent")}</button>
+                      </div>
+                    ) : (
+                      <span className={`shrink-0 text-[14px] ${absent ? "font-semibold text-[var(--ct-bad)]" : "text-[var(--ct-muted)]"}`}>{word}</span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
 

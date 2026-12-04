@@ -80,7 +80,7 @@ export function FamilyMess({ studentId, today, from, week, mess, menu, sick, chi
                         <span className={sk ? "text-ink-500 line-through" : "text-ink-700"}>{m ? m.items.join(", ") : <span className="text-ink-500">Not set</span>}</span>
                         {m && !m.veg && <span className="ml-1 text-[11px] text-ink-500">(non-veg)</span>}
                         {on && d >= today && (
-                          <button type="button" disabled={pending} className="block text-[12px] text-[#0F6CBD] hover:underline disabled:opacity-50"
+                          <button type="button" disabled={pending} className="block text-[12px] text-[#2a5ee0] hover:underline disabled:opacity-50"
                             onClick={() => start(async () => done(await skipMeal(studentId, d, k, !sk)))}>
                             {sk ? "Undo skip" : "Skip"}
                           </button>

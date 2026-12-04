@@ -15,7 +15,7 @@ export default async function StudentHealthPage({ params }: { params: Promise<{ 
   if (!r.ok) return <EmptyState art="no-access" title="This record can't be opened" hint={r.error} />;
   return (
     <div>
-      <div className="mb-2 text-[13px]"><Link href="/dashboard/health-room" className="text-[#0F6CBD] hover:underline">← Health room</Link></div>
+      <div className="mb-2 text-[13px]"><Link href="/dashboard/health-room" className="text-[#2a5ee0] hover:underline">← Health room</Link></div>
       <PageHeader title={r.record.student.name} description={`Medical record${r.record.student.class ? ` · ${r.record.student.class}` : ""}`} />
       <MedicalRecordView record={r.record} canEdit canUpload />
     </div>

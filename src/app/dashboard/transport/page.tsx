@@ -99,7 +99,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
                   <Link prefetch={false}
                     key={r.studentId}
                     href={`/dashboard/transport?child=${r.studentId}`}
-                    className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${r.studentId === ride.studentId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}
+                    className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${r.studentId === ride.studentId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}
                   >
                     {r.studentName}
                   </Link>

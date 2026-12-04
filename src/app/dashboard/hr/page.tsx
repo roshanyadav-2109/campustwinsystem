@@ -26,10 +26,10 @@ const BASE = "/dashboard/hr";
 
 const tabCls = (on: boolean) =>
   cn("rounded-sm border px-3.5 py-2 text-[14px] font-medium transition-colors",
-    on ? "border-[#0F6CBD] bg-[#EBF3FC] font-semibold text-[#0F6CBD]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]");
+    on ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]");
 const chipCls = (on: boolean) =>
   cn("inline-flex h-8 items-center rounded-sm border px-3 text-[13px] font-medium transition-colors",
-    on ? "border-[#0F6CBD] bg-[#EBF3FC] font-semibold text-[#0F6CBD]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]");
+    on ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]");
 
 const STATUS_TONE: Record<LeaveStatus, Status> = { pending: "watch", approved: "up", rejected: "down", cancelled: "flat" };
 const round1 = (x: number) => Math.round(x * 10) / 10;

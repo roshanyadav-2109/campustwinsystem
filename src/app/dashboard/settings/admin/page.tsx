@@ -26,7 +26,7 @@ const MODULES: { key: string; label: string }[] = [
   { key: "admissions", label: "Admissions" }, { key: "hr", label: "Staff leave" }, { key: "transport", label: "Transport" },
 ];
 const tabCls = (on: boolean) => cn("rounded-sm border px-3.5 py-2 text-[14px] font-medium transition-colors",
-  on ? "border-[#0F6CBD] bg-[#EBF3FC] font-semibold text-[#0F6CBD]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]");
+  on ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]");
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "Never");
 const ROLE: Record<string, string> = { staff: "Staff", guardian: "Parent", student: "Student" };
 const th = "py-2 pr-3 text-left text-[12px] font-semibold text-ink-700";
@@ -99,7 +99,7 @@ async function Overview({ schoolId }: { schoolId: number }) {
           <CardHeader title="What each plan includes" />
           <CardBody className="overflow-x-auto pt-1">
             <table className="w-full min-w-[520px]">
-              <thead><tr className="border-b border-hair"><th className={th}>Module</th>{plans.map((p) => <th key={p.code} className={cn(th, p.code === me?.plan && "text-[#0F6CBD]")}>{p.name}{p.code === me?.plan ? " (yours)" : ""}</th>)}<th className={th}>{await hw("Your school")}</th></tr></thead>
+              <thead><tr className="border-b border-hair"><th className={th}>Module</th>{plans.map((p) => <th key={p.code} className={cn(th, p.code === me?.plan && "text-[#2a5ee0]")}>{p.name}{p.code === me?.plan ? " (yours)" : ""}</th>)}<th className={th}>{await hw("Your school")}</th></tr></thead>
               <tbody>
                 {MODULES.map((m) => (
                   <tr key={m.key} className="border-b border-hair last:border-0">
@@ -146,7 +146,7 @@ async function Activity({ who, what }: { who?: string; what?: string }) {
           <select name="who" defaultValue={who ?? ""} aria-label="Who" className="h-8 rounded-sm border border-hair bg-surface px-2 text-[13px]"><option value="">Everyone</option>{people.map((p) => <option key={p}>{p}</option>)}</select>
           <select name="what" defaultValue={what ?? ""} aria-label="What" className="h-8 rounded-sm border border-hair bg-surface px-2 text-[13px]"><option value="">Everything</option>{kinds.map((k) => <option key={k}>{k}</option>)}</select>
           <button className="h-8 rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium">Show</button>
-          <Link prefetch={false} href="/dashboard/settings/access-log" className="inline-flex h-8 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-[#0F6CBD]">Full access log</Link>
+          <Link prefetch={false} href="/dashboard/settings/access-log" className="inline-flex h-8 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-[#2a5ee0]">Full access log</Link>
         </form>
       } />
       <CardBody className="pt-1">
@@ -177,7 +177,7 @@ async function Access() {
   return (
     <div className="grid items-start gap-5 xl:grid-cols-2">
       <Card>
-        <CardHeader title={`Logins (${people.length})`} action={<Link href="/dashboard/settings/access" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Give or remove access</Link>} />
+        <CardHeader title={`Logins (${people.length})`} action={<Link href="/dashboard/settings/access" className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Give or remove access</Link>} />
         <CardBody className="overflow-x-auto pt-1">
           <table className="w-full min-w-[480px]">
             <thead><tr className="border-b border-hair"><th className={th}>Person</th><th className={th}>Signs in as</th><th className={th}>Last signed in</th></tr></thead>

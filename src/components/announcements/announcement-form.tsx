@@ -141,8 +141,8 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel }: { sec
               <div className="flex items-center justify-between border-b border-hair bg-[#fafafa] px-2.5 py-1.5 text-[12px]">
                 <span className="font-semibold text-ink-900">{t("announce.chosenCount", { n: chosen.size })}</span>
                 <span className="flex gap-3">
-                  <button type="button" className="font-medium text-[#0F6CBD] hover:underline" onClick={() => setChosen(new Set(allIds))}>{t("leave.selectAll")}</button>
-                  <button type="button" className="font-medium text-[#0F6CBD] hover:underline" onClick={() => setChosen(new Set())}>{t("announce.clear")}</button>
+                  <button type="button" className="font-medium text-[#2a5ee0] hover:underline" onClick={() => setChosen(new Set(allIds))}>{t("leave.selectAll")}</button>
+                  <button type="button" className="font-medium text-[#2a5ee0] hover:underline" onClick={() => setChosen(new Set())}>{t("announce.clear")}</button>
                 </span>
               </div>
               <ul className="max-h-64 divide-y divide-hair overflow-y-auto">
@@ -188,7 +188,7 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel }: { sec
             </div>
           ) : (
             <button type="button" onClick={() => fileInput.current?.click()}
-              className="w-full rounded-sm border border-dashed border-hair px-3 py-3 text-[13px] font-medium text-[#0F6CBD] hover:border-[#B4D6FA] hover:bg-[#F5F9FE]">
+              className="w-full rounded-sm border border-dashed border-hair px-3 py-3 text-[13px] font-medium text-[#2a5ee0] hover:border-[#B4D6FA] hover:bg-[#F5F9FE]">
               + {t("announce.addImage")}
             </button>
           )}

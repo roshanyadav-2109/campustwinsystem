@@ -58,7 +58,7 @@ function HomeworkFields({
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {chips.map(([label, d]) => (
                 <button key={label} type="button" onClick={() => setDue(d)} aria-pressed={due === d}
-                  className={`h-8 rounded-sm border px-2.5 text-[12px] font-medium ${due === d ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-surface text-ink-700 hover:bg-panel"}`}>{label}</button>
+                  className={`h-8 rounded-sm border px-2.5 text-[12px] font-medium ${due === d ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:bg-panel"}`}>{label}</button>
               ))}
             </div>
           )}

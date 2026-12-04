@@ -76,7 +76,7 @@ export default async function SupplementaryPage({ searchParams }: { searchParams
       {sems.length ? <NewSupplementary semesters={sems} /> : <p className="text-[13px] text-ink-500">Available once a semester&apos;s results are published.</p>}
       {cur && courses.length > 1 && (
         <div className="flex flex-wrap gap-1.5">{courses.map((c) => (
-          <Link key={c.id} href={`?session=${cur.id}&course=${c.id}`} className={`rounded-sm border px-2.5 py-1 text-[12px] ${c.id === courseId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-white text-ink-700"}`}>{c.code}</Link>))}
+          <Link key={c.id} href={`?session=${cur.id}&course=${c.id}`} className={`rounded-sm border px-2.5 py-1 text-[12px] ${c.id === courseId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700"}`}>{c.code}</Link>))}
         </div>
       )}
       {cur ? (

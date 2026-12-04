@@ -39,7 +39,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
     const nav = (
       <div className="flex flex-wrap items-center gap-1.5">
         {tabs.map(([k, l]) => <Link key={k} prefetch={false} href={`?tab=${k}${childQ}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${tab === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>)}
-        {tab !== "passes" && kids.length > 1 && <span className="ml-2 flex gap-1">{kids.map((k) => <Link key={k.id} prefetch={false} href={`?tab=${tab}&child=${k.id}`} className={`rounded-sm px-2 py-1 text-[12px] ${k.id === child?.id ? "bg-[#EBF3FC] text-[#0F6CBD]" : "text-ink-700"}`}>{k.name}</Link>)}</span>}
+        {tab !== "passes" && kids.length > 1 && <span className="ml-2 flex gap-1">{kids.map((k) => <Link key={k.id} prefetch={false} href={`?tab=${tab}&child=${k.id}`} className={`rounded-sm px-2 py-1 text-[12px] ${k.id === child?.id ? "bg-[#f4f5f5] text-[#2a5ee0]" : "text-ink-700"}`}>{k.name}</Link>)}</span>}
       </div>);
     let body: React.ReactNode;
     if (tab === "mess" && child) {
@@ -84,7 +84,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
   const nav = (
     <div className="flex flex-wrap gap-1.5">{tabs.map(([k, l]) => (
       <Link key={k} href={`?view=${k}&hostel=${hostelId}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${view === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}
-      {(view === "roll" || view === "passes") && myHostels.length > 1 && <span className="ml-2 flex gap-1">{myHostels.map((h) => <Link key={h.id} href={`?view=${view}&hostel=${h.id}`} className={`rounded-sm px-2 py-1 text-[12px] ${h.id === hostelId ? "bg-[#EBF3FC] text-[#0F6CBD]" : "text-ink-700"}`}>{h.name}</Link>)}</span>}
+      {(view === "roll" || view === "passes") && myHostels.length > 1 && <span className="ml-2 flex gap-1">{myHostels.map((h) => <Link key={h.id} href={`?view=${view}&hostel=${h.id}`} className={`rounded-sm px-2 py-1 text-[12px] ${h.id === hostelId ? "bg-[#f4f5f5] text-[#2a5ee0]" : "text-ink-700"}`}>{h.name}</Link>)}</span>}
     </div>);
   let body: React.ReactNode = null;
   if (view === "passes") {

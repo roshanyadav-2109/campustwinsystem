@@ -63,7 +63,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
         {session.role === "guardian" && children.length > 1 && (
           <div className="seg no-print mb-3 flex flex-wrap gap-2">
             {children.map((c) => (
-              <Link prefetch={false} key={c.id} href={`/dashboard/reports?child=${c.id}&month=${month}`} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${c.id === studentId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>{c.full_name}</Link>
+              <Link prefetch={false} key={c.id} href={`/dashboard/reports?child=${c.id}&month=${month}`} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${c.id === studentId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>{c.full_name}</Link>
             ))}
           </div>
         )}
@@ -199,7 +199,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
                   <tr key={r.id} className="border-t border-hair">
                     <td className="py-2 text-muted tabular">{r.roll ?? "–"}</td>
                     <td className="py-2">
-                      <Link prefetch={false} href={cardHref(r.id)} className="text-ink-900 hover:text-[#0F6CBD] hover:underline" title="Open this student's report card">{r.name}</Link>
+                      <Link prefetch={false} href={cardHref(r.id)} className="text-ink-900 hover:text-[#2a5ee0] hover:underline" title="Open this student's report card">{r.name}</Link>
                     </td>
                     <td className="py-2 text-right font-normal tabular text-ink-900">{r.avg != null ? fmtPercent(locale, r.avg, 1) : "—"}</td>
                     {showAtt && <td className="py-2 text-right tabular text-ink-900"><AttPct v={r.attPct} /></td>}

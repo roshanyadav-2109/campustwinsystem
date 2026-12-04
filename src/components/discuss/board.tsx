@@ -65,7 +65,7 @@ function Queue({ onOpen }: { onOpen: (id: number) => void }) {
         <li key={r.thread_id} className="flex flex-wrap items-center gap-2 border-t border-hair px-4 py-2 text-[13px] first:border-t-0">
           <span className={`w-20 font-medium ${r.why === "reported" ? "text-down" : "text-ink-700"}`}>{r.why === "reported" ? "Reported" : "Unanswered"}</span>
           <span className="w-20 text-ink-500">{r.course_code}</span>
-          <button type="button" className="flex-1 text-left text-[#0F6CBD] hover:underline" onClick={() => onOpen(r.thread_id)}>{r.title}</button>
+          <button type="button" className="flex-1 text-left text-[#2a5ee0] hover:underline" onClick={() => onOpen(r.thread_id)}>{r.title}</button>
           <span className="text-[12px] text-ink-500">{when(r.created_at)}</span>
         </li>))}</ul>
     </CardBody></Card>
@@ -120,7 +120,7 @@ function ThreadList({ board, onOpen }: { board: Board; onOpen: (id: number) => v
                 <span className="flex flex-wrap items-center gap-2 text-[13px]">
                   {t.pinned && <span className="text-[12px] font-medium text-ink-900">Pinned</span>}
                   <span className="text-[12px] text-ink-500">{KIND[t.kind] ?? t.kind}{t.week ? `, week ${t.week}` : ""}</span>
-                  <b className="text-[#0F6CBD]">{t.title}</b>
+                  <b className="text-[#2a5ee0]">{t.title}</b>
                   {t.accepted ? <span className="text-[12px] font-medium text-up">Answered</span> : t.answered ? <span className="text-[12px] text-up">Teacher replied</span> : t.kind === "doubt" ? <span className="text-[12px] text-ink-500">Waiting for an answer</span> : null}
                   {t.closed && <span className="text-[12px] text-ink-500">Closed</span>}
                   {t.hidden && <span className="text-[12px] text-down">Hidden</span>}
@@ -173,7 +173,7 @@ function Composer({ board, onDone }: { board: Board; onDone: (id: number) => voi
       </div>
       {like.length > 0 && (
         <div className="text-[12px] text-ink-700"><p className="font-medium">Asked before?</p>
-          <ul>{like.map((x) => <li key={x.id}><button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => onDone(x.id)}>{x.title}</button>{x.answered ? " (answered)" : ""}, {x.reply_count} replies</li>)}</ul></div>
+          <ul>{like.map((x) => <li key={x.id}><button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => onDone(x.id)}>{x.title}</button>{x.answered ? " (answered)" : ""}, {x.reply_count} replies</li>)}</ul></div>
       )}
       <Textarea className="min-h-32 text-[13px]" aria-label="Thread text" value={body} maxLength={8000} onChange={(e) => setBody(e.target.value)} />
       <div className="flex flex-wrap items-center gap-3 text-[12px] text-ink-700">

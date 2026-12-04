@@ -43,7 +43,7 @@ export default async function NotificationsPage() {
                 {rows.map((r) => (
                   <li key={r.id} className="border-b border-hair px-4 py-3 last:border-b-0">
                     <div className="flex items-start gap-3">
-                      <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${r.read_at ? "bg-transparent" : "bg-[#0F6CBD]"}`} />
+                      <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${r.read_at ? "bg-transparent" : "bg-[#c8102e]"}`} />
                       <div className="min-w-0 flex-1">
                         <p className={`text-[14px] ${r.read_at ? "text-ink-700" : "font-semibold text-ink-900"}`}>{r.title}</p>
                         <p className="mt-0.5 whitespace-pre-line text-[13px] text-ink-700">{r.body}</p>
@@ -54,8 +54,8 @@ export default async function NotificationsPage() {
                             const to = notificationHref(r.link, slug);
                             if (!to) return null;
                             return <> · {to.external
-                              ? <a className="text-[#0F6CBD] hover:underline" href={to.href}>Open</a>
-                              : <Link className="text-[#0F6CBD] hover:underline" href={to.href}>Open</Link>}</>;
+                              ? <a className="text-[#2a5ee0] hover:underline" href={to.href}>Open</a>
+                              : <Link className="text-[#2a5ee0] hover:underline" href={to.href}>Open</Link>}</>;
                           })()}
                         </p>
                       </div>

@@ -77,11 +77,11 @@ export function DriveInviteCard({ invites, connected }: { invites: DriveInvite[]
                 {i.state === "waiting" && (
                   <span className="ml-auto flex gap-3">
                     <button type="button" className="text-down hover:underline disabled:opacity-50" disabled={pending} onClick={() => cancel(i.id)}>Cancel</button>
-                    <button type="button" className="text-[#0F6CBD] hover:underline disabled:opacity-50" disabled={pending} onClick={() => send(i.email, i.provider ?? "google")}>Resend</button>
+                    <button type="button" className="text-[#2a5ee0] hover:underline disabled:opacity-50" disabled={pending} onClick={() => send(i.email, i.provider ?? "google")}>Resend</button>
                   </span>
                 )}
                 {(i.state === "expired" || i.state === "cancelled") && (
-                  <button type="button" className="ml-auto text-[#0F6CBD] hover:underline disabled:opacity-50" disabled={pending} onClick={() => send(i.email, i.provider ?? "google")}>Send again</button>
+                  <button type="button" className="ml-auto text-[#2a5ee0] hover:underline disabled:opacity-50" disabled={pending} onClick={() => send(i.email, i.provider ?? "google")}>Send again</button>
                 )}
               </li>
             ))}

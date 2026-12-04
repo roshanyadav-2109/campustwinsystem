@@ -39,7 +39,7 @@ export function RequestList({ data, view, page }: { data: ReqList; view: string;
             {rows.map((r) => (
               <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                 <div className="min-w-0 max-w-xl">
-                  <Link href={`/dashboard/requests/${r.id}`} className="text-[14px] font-medium text-[#0F6CBD] hover:underline">{r.subject}</Link>
+                  <Link href={`/dashboard/requests/${r.id}`} className="text-[14px] font-medium text-[#2a5ee0] hover:underline">{r.subject}</Link>
                   <p className="mt-0.5 text-[12.5px] text-ink-500">{r.ref} · {r.requester}{r.requester_kind ? ` (${r.requester_kind})` : ""}{r.type ? ` · ${r.type}` : ""}{r.team ? ` · ${r.team}` : ""}</p>
                 </div>
                 <div className="text-right">
@@ -56,8 +56,8 @@ export function RequestList({ data, view, page }: { data: ReqList; view: string;
       </Card>
       {(page > 0 || data.has_more) && (
         <div className="flex gap-3 text-[13px]">
-          {page > 0 && <Link className="text-[#0F6CBD] hover:underline" href={`/dashboard/requests?view=${view}&page=${page - 1}`}>Newer</Link>}
-          {data.has_more && <Link className="text-[#0F6CBD] hover:underline" href={`/dashboard/requests?view=${view}&page=${page + 1}`}>Older</Link>}
+          {page > 0 && <Link className="text-[#2a5ee0] hover:underline" href={`/dashboard/requests?view=${view}&page=${page - 1}`}>Newer</Link>}
+          {data.has_more && <Link className="text-[#2a5ee0] hover:underline" href={`/dashboard/requests?view=${view}&page=${page + 1}`}>Older</Link>}
         </div>
       )}
     </div>

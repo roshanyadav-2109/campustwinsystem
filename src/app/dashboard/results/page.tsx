@@ -93,7 +93,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
     <div className="space-y-4">
       <PageHeader title="Results" description="CIA and ESE marks, grades, SGPA and CGPA. Publishing freezes them." />
       <div className="flex flex-wrap gap-1.5">{sems.map((s) => (
-        <Link key={s.id} href={link({ semester: s.id })} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === semId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-white text-ink-700"}`}>
+        <Link key={s.id} href={link({ semester: s.id })} className={`rounded-sm border px-2.5 py-1 text-[13px] ${s.id === semId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700"}`}>
           {s.kind === "odd" ? "Odd" : "Even"} semester {s.starts_on.slice(0, 4)}{s.is_current ? " (current)" : ""}</Link>))}
       </div>
       <div className="flex flex-wrap gap-1.5">{sections.map((s) => (

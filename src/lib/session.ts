@@ -245,7 +245,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     logoUrl: realLogo(sc?.logo_url),
     loginImageUrl: sc?.login_image_url ?? null,
     loginVideoId: sc?.login_video_id ?? null,
-    primaryColor: sc?.primary_color ?? "#0F6CBD",
+    primaryColor: sc?.primary_color ?? "#2a5ee0",
     modules: (sc?.modules as SchoolModules) ?? {},
     status: sc?.status ?? "active",
     edition: editionOf({ institution_type: sc?.institution_type, university_id: sc?.university_id }),
@@ -271,7 +271,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
       school = {
         slug: a.slug, name: a.name, shortName: a.short_name, place: a.place, monogram: a.monogram,
         logoUrl: realLogo(a.logo_url), loginImageUrl: a.login_image_url, loginVideoId: a.login_video_id,
-        primaryColor: a.primary_color ?? "#0F6CBD", modules: (a.modules as SchoolModules) ?? {}, status: a.status ?? "active",
+        primaryColor: a.primary_color ?? "#2a5ee0", modules: (a.modules as SchoolModules) ?? {}, status: a.status ?? "active",
         edition: editionOf(a),
         higherEd: isHigherEd(editionOf(a)),
         talkName: a.talk_name ?? null,
@@ -297,7 +297,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
         slug: uni.slug,
         shortName: uni.short_name ?? null,
         logoUrl: realLogo(uni.logo_url),
-        primaryColor: uni.primary_color ?? "#0F6CBD",
+        primaryColor: uni.primary_color ?? "#2a5ee0",
       };
     }
     campuses = ((rollup as { campus_id: number; campus_name: string; slug: string; status: string; students: number; staff: number }[] | null) ?? [])
@@ -384,7 +384,7 @@ async function supportSession(supabase: Awaited<ReturnType<typeof createClient>>
     isClassTeacher: false, navRole: "support",
     school: {
       slug: sc.slug, name: sc.name, shortName: sc.short_name, place: sc.place, monogram: sc.monogram, logoUrl: realLogo(sc.logo_url),
-      loginImageUrl: sc.login_image_url, loginVideoId: sc.login_video_id, primaryColor: sc.primary_color ?? "#0F6CBD",
+      loginImageUrl: sc.login_image_url, loginVideoId: sc.login_video_id, primaryColor: sc.primary_color ?? "#2a5ee0",
       modules: sc.modules ?? {}, status: sc.status ?? "active", edition, higherEd: isHigherEd(edition),
       talkName: sc.talk_name, talkHost: sc.talk_host,
     },

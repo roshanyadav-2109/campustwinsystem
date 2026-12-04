@@ -33,7 +33,7 @@ function Bed({ roomId, bed, taken, canEdit }: { roomId: number; bed: number; tak
   const [, startS] = useTransition();
   const { msg, pending, run } = useAct();
   return (
-    <div className={`rounded-sm border p-2 text-[12px] ${taken ? "border-[#0F6CBD]/40 bg-[#EBF3FC]" : "border-hair bg-white"}`}>
+    <div className={`rounded-sm border p-2 text-[12px] ${taken ? "border-[#2a5ee0]/40 bg-[#f4f5f5]" : "border-hair bg-white"}`}>
       <p className="font-semibold text-ink-900">Bed {bed}</p>
       {taken ? (
         <>

@@ -382,7 +382,7 @@ function Make({ data, canEdit }: { data: GenData; canEdit: boolean }) {
         </div>
         {data.drafts.length > 0 && <div className="flex flex-wrap items-center gap-2 text-[12px]"><span className="text-ink-700">Drafts:</span>{data.drafts.map((d) => (
           <span key={d.id} className="flex items-center gap-1 rounded-sm border border-hair px-1.5 py-0.5">{d.name}
-            <button className="text-[#0F6CBD] hover:underline" onClick={() => { setResult({ cells: d.rows.map((x) => ({ sectionId: x.section_id, day: x.day, period: x.period, subjectId: x.subject_id, staffId: x.staff_id, groupId: x.group_id, room: x.room, extras: x.extras.map((e) => ({ subjectId: e.subject_id, staffId: e.staff_id })) })),
+            <button className="text-[#2a5ee0] hover:underline" onClick={() => { setResult({ cells: d.rows.map((x) => ({ sectionId: x.section_id, day: x.day, period: x.period, subjectId: x.subject_id, staffId: x.staff_id, groupId: x.group_id, room: x.room, extras: x.extras.map((e) => ({ subjectId: e.subject_id, staffId: e.staff_id })) })),
               unplaced: [], attempts: 0, placed: d.rows.length, wanted: d.rows.length, sectionIds: d.section_ids, kept: [] }); setView(d.section_ids[0] ?? null); }}>open</button>
             {canEdit && <button className="text-ink-500 hover:underline" onClick={() => start(async () => { await deleteDraft(d.id); router.refresh(); })}>remove</button>}</span>))}</div>}
         {result && <div className="space-y-3">
@@ -403,7 +403,7 @@ function Make({ data, canEdit }: { data: GenData; canEdit: boolean }) {
               <tr key={d.n}><td className="pr-2 text-ink-700">{d.short}</td>{data.periods.map((per) => { const c = m.get(`${d.n}-${per.no}`);
                 const isLocked = locked.has(`${view}|${d.n}|${per.no}`), isPick = pick?.sec === view && pick.d === d.n && pick.p === per.no;
                 if (per.isBreak) return <td key={per.no} className="h-11 w-24 border border-hair bg-panel" />;
-                return <td key={per.no} className={`h-11 w-24 cursor-pointer border px-1 align-top ${isPick ? "border-[#0F6CBD] bg-[#EBF3FC]" : "border-hair"} ${c?.kept ? "bg-[#F5F9FE]" : "bg-white"}`}
+                return <td key={per.no} className={`h-11 w-24 cursor-pointer border px-1 align-top ${isPick ? "border-[#2a5ee0] bg-[#f4f5f5]" : "border-hair"} ${c?.kept ? "bg-[#F5F9FE]" : "bg-white"}`}
                   onClick={() => click(view, d.n, per.no)} aria-label={`${d.long} ${per.label || per.no}: ${label(c) || "free"}`}>
                   {c ? <><div className="font-medium">{label(c)}{isLocked ? " (locked)" : ""}</div><div className="truncate text-ink-500">{teachers(c).map((t) => tName.get(t) ?? "").join(", ") || "no teacher"}</div>{c.room && <div className="truncate text-ink-400">{c.room}</div>}</> : null}</td>; })}</tr>); })}</tbody></table></div>}
           {canEdit && <div className="flex flex-wrap items-center gap-2">

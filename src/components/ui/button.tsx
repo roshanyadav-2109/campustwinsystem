@@ -4,8 +4,8 @@ type Variant = "primary" | "gold" | "subtle" | "ghost" | "danger";
 type Size = "sm" | "md";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-[#202321] text-white hover:bg-[#343836] border border-transparent",
-  gold: "bg-[#202321] text-white hover:bg-[#343836] border border-transparent", // no gold any more
+  primary: "bg-[#c8102e] text-white hover:bg-[#a50d26] border border-transparent", // brand crimson
+  gold: "bg-[#c8102e] text-white hover:bg-[#a50d26] border border-transparent", // no gold any more
   subtle: "bg-white text-ink-900 hover:bg-[#f4f5f5] border border-[#d6d9d8]",
   ghost: "bg-transparent text-ink-700 hover:bg-[#ebecec] border border-transparent",
   danger: "bg-[#c2410c] text-white hover:opacity-90 border border-transparent",
