@@ -32,6 +32,12 @@ export const getClassGender = cache(async (yearId: number): Promise<ClassGender[
   return rows.map((r) => ({ id: Number(r.class_id), name: r.class_name, level: Number(r.class_level), girls: Number(r.girls), boys: Number(r.boys), other: Number(r.other) }));
 });
 
+export type SectionGender = ClassGender & { classId: number };
+export const getSectionGender = cache(async (yearId: number): Promise<SectionGender[]> => {
+  const rows = await rpc<{ section_id: number; section_name: string; class_id: number; class_level: number; girls: number; boys: number; other: number }>("section_gender", { p_year: yearId });
+  return rows.map((r) => ({ id: Number(r.section_id), name: r.section_name, classId: Number(r.class_id), level: Number(r.class_level), girls: Number(r.girls), boys: Number(r.boys), other: Number(r.other) }));
+});
+
 export type FeeYear = { billed: number; collected: number; due: number; overdue: number };
 export const getFeeYear = cache(async (yearId: number): Promise<FeeYear> => {
   const [r] = await rpc<{ billed: number; collected: number; due: number; overdue: number }>("fee_year_totals", { p_year: yearId });

@@ -13,7 +13,8 @@ import { getFleetSummary } from "@/lib/data/transport";
 import { transportOn } from "@/lib/transport-on";
 import { Card, Metric, Clear, CAT, AreaTrend, BarList, Columns, Donut, PixelBars, PixelGrid, fmtPct, shade, type Tone } from "@/ui/parts";
 import { getAttendanceOverview } from "@/lib/data/attendance";
-import { getAttendanceDaily, getClassGender, getFeeYear, dayLabel } from "@/lib/data/charts";
+import { StudentsDrill } from "@/components/dashboards/students-drill";
+import { getAttendanceDaily, getClassGender, getSectionGender, getFeeYear, dayLabel } from "@/lib/data/charts";
 import { todayIST } from "@/components/fees/shared";
 
 type OfficeDay = { collected_today: number; receipts_today: number; enquiries: Record<string, number>; follow_ups_due: number;
@@ -266,13 +267,11 @@ async function ClassAttendanceCard({ yearId }: { yearId: number }) {
 
 // Students enrolled this year in each class, girls and boys stacked.
 async function StudentsByClassCard({ yearId }: { yearId: number }) {
-  const rows = await getClassGender(yearId);
-  const other = rows.reduce((a, r) => a + r.other, 0);
-  const series = [{ label: "Girls", color: CAT[2] }, { label: "Boys", color: shade(CAT[2], 2) }, ...(other ? [{ label: "Not given", color: shade(CAT[2], 3) }] : [])]; // one hue: mint
+  const [rows, secs] = await Promise.all([getClassGender(yearId), getSectionGender(yearId)]);
   return (
     <Card icon="students" title="Students by class" href="/dashboard/students" className="w-full">
-      <Columns label="Students by class" height={150} series={series} empty="No students yet"
-        items={rows.map((r) => ({ key: String(r.id), label: r.name, value: r.girls + r.boys + r.other, parts: other ? [r.girls, r.boys, r.other] : [r.girls, r.boys] }))} />
+      {/* click a class to zoom into its sections */}
+      <StudentsDrill classes={rows} sections={secs} />
     </Card>
   );
 }

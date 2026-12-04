@@ -102,9 +102,9 @@ export function AreaTrend({ points, label, format = n0, min, max, cap, height = 
 // ------------------------------------------------------------------ Columns
 // Vertical bars with their label underneath. `parts` + `series` stack a column (girls and boys); `highlight`
 // draws one column solid and the rest in a tint. `values` prints each total above its column (few columns only).
-export type Column = { key: string; label: string; value: number; parts?: number[]; tip?: string };
-export function Columns({ items, label, series, highlight, values = false, format = n0, height = 160, color, empty = "No data yet" }: {
-  items: Column[]; label: string; series?: { label: string; color: string }[]; highlight?: string; values?: boolean;
+export type Column = { key: string; label: string; value: number; parts?: number[]; tip?: string; group?: string };
+export function Columns({ items, label, series, groups, highlight, values = false, format = n0, height = 160, color, empty = "No data yet", onBar }: {
+  items: Column[]; label: string; series?: { label: string; color: string }[]; groups?: { key: string; label: string }[]; highlight?: string; values?: boolean; onBar?: (key: string) => void;
   format?: (n: number) => string; height?: number; color?: string; empty?: string;
 }) {
   const total = items.reduce((a, c) => a + Math.max(0, c.value), 0);
@@ -118,19 +118,21 @@ export function Columns({ items, label, series, highlight, values = false, forma
         <div className="ct-yaxis" aria-hidden style={axisW(s.ticks.map(format))}>{s.ticks.map((t, i) => <span key={i} style={{ bottom: `${s.y(t)}%` }}>{format(t)}</span>)}</div>
         <div className="ct-plot" style={{ height }}>
           {s.ticks.map((t, i) => <i key={i} className="ct-grid" style={{ bottom: `${s.y(t)}%` }} aria-hidden />)}
-          <div className="ct-bars" aria-hidden>
+          <div className="ct-bars" aria-hidden={onBar ? undefined : true}>
             {items.map((c, i) => {
               const h = s.y(Math.max(0, c.value));
               const parts = c.parts && series ? c.parts : [c.value];
               const sum = parts.reduce((a, b) => a + Math.max(0, b), 0) || 1;
               const solid = !tint || c.key === highlight;
               return (
-                <span key={c.key} className="ct-bar" style={{ ["--i" as string]: i } as React.CSSProperties}>
+                <span key={c.key} className={`ct-bar${onBar ? " is-pick" : ""}`} data-g={c.group} style={{ ["--i" as string]: i } as React.CSSProperties}
+                  {...(onBar ? { role: "button", tabIndex: 0, "aria-label": `${c.label}: open sections`, onClick: () => onBar(c.key), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onBar(c.key); } } } : {})}>
                   <span className="ct-bar-stack" style={{ height: `${Math.max(c.value > 0 ? 1.5 : 0, h)}%` }}>
-                    {parts.map((p, k) => p > 0 && (
-                      <i key={k} style={(() => { const deep = series ? series[k]?.color ?? shade(C[0], k) : color ?? C[0]; return { flexGrow: p / sum, background: solid ? deep : `color-mix(in srgb, ${deep} 35%, white)` }; })()} />
+                    {parts.map((p, k) => (
+                      <i key={k} style={(() => { const deep = series ? series[k]?.color ?? shade(C[0], k) : color ?? C[0]; return { display: p > 0 ? undefined : "none", flexGrow: p / sum, background: solid ? deep : `color-mix(in srgb, ${deep} 35%, white)` }; })()}></i>
                     ))}
-                    {values && <em>{format(c.value)}</em>}
+                    {values && <em data-s="all">{format(c.value)}</em>}
+                    {values && series && c.parts && series.length === 2 && <><em data-s="0">{format(c.parts[0] ?? 0)}</em><em data-s="1">{format(c.parts[1] ?? 0)}</em></>}
                   </span>
                   <b>{c.tip ?? `${c.label} ${format(c.value)}${c.parts && series ? ` (${series.map((x, k) => `${x.label} ${format(c.parts![k] ?? 0)}`).join(", ")})` : ""}`}</b>
                 </span>
@@ -141,7 +143,25 @@ export function Columns({ items, label, series, highlight, values = false, forma
         <span aria-hidden />
         <div className="ct-collabels" aria-hidden>{items.map((c) => <span key={c.key}>{c.label}</span>)}</div>
       </div>
-      {series && <Legend items={series.map((x, k) => ({ label: x.label, color: x.color, text: format(items.reduce((a, c) => a + (c.parts?.[k] ?? 0), 0)) }))} />}
+      {series && (
+        // Semrush-style legend: a checkbox chip per part, no number beside it; untick to hide that part of every bar
+        // (CSS only, works without script). Exact numbers are in each bar's hover.
+        <div className="ct-togs" role="group" aria-label={`${label}: show or hide`}>
+          {groups && groups.length > 0 && (
+            // a deeper filter: show one stage of the school at a time (CSS only, no reload)
+            <span className="ct-seg ct-gsel" role="radiogroup" aria-label={`${label}: stage`}>
+              <label><input type="radio" name={`g-${label}`} value="" defaultChecked />All</label>
+              {groups.map((g) => <label key={g.key}><input type="radio" name={`g-${label}`} value={g.key} />{g.label}</label>)}
+            </span>
+          )}
+          {series.map((x, k) => (
+            <label key={x.label} className="ct-tog" style={{ ["--c" as string]: x.color } as React.CSSProperties}>
+              <input type="checkbox" defaultChecked data-k={k} aria-label={`Show ${x.label}`} />
+              <span className="ct-tog-box" aria-hidden />{x.label}
+            </label>
+          ))}
+        </div>
+      )}
     </figure>
   );
 }

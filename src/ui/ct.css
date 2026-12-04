@@ -460,3 +460,59 @@
 .ct .ct-pix-value { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ct .ct-pixgrid { display: grid; gap: 4px; }
 .ct .ct-pixgrid > i { display: block; width: 14px; height: 14px; border-radius: 3px; background: #eef0f1; }
+
+/* legend chips that toggle a part of every bar (Semrush legend): white chip, coloured checkbox, label only */
+.ct .ct-togs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ct .ct-tog { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 10px; border: 1px solid var(--ct-line-strong); border-radius: 6px;
+  background: #fff; font-size: 14px; font-weight: 500; color: var(--ct-text); cursor: pointer; user-select: none; transition: background-color 120ms ease, border-color 120ms ease; }
+.ct .ct-tog:hover { background: var(--ct-sunk); }
+.ct .ct-tog input { position: absolute; opacity: 0; width: 0; height: 0; }
+.ct .ct-tog-box { width: 16px; height: 16px; border-radius: 4px; border: 2px solid var(--c); background: var(--c); position: relative; }
+.ct .ct-tog-box::after { content: ""; position: absolute; left: 3.5px; top: 0.5px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ct .ct-tog input:not(:checked) + .ct-tog-box { background: #fff; }
+.ct .ct-tog input:not(:checked) + .ct-tog-box::after { display: none; }
+.ct .ct-tog:has(input:not(:checked)) { color: var(--ct-muted); }
+.ct .ct-tog input:focus-visible + .ct-tog-box { outline: 2px solid var(--ct-link); outline-offset: 2px; }
+.ct .ct-chart:has(.ct-tog input[data-k="0"]:not(:checked)) .ct-bar-stack > i:nth-of-type(1),
+.ct .ct-chart:has(.ct-tog input[data-k="1"]:not(:checked)) .ct-bar-stack > i:nth-of-type(2),
+.ct .ct-chart:has(.ct-tog input[data-k="2"]:not(:checked)) .ct-bar-stack > i:nth-of-type(3) { display: none; }
+
+/* each part of a stacked bar carries its own number (no hover needed); the bar total hides while a part is switched off */
+.ct .ct-bar-stack > i { position: relative; }
+.ct .ct-bar-part { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: var(--ct-text); font-variant-numeric: tabular-nums; pointer-events: none; }
+.ct .ct-bar-stack > em[data-s="0"], .ct .ct-bar-stack > em[data-s="1"] { display: none; }
+/* the number on top follows the legend: total, or the one part still shown */
+.ct .ct-chart:has(.ct-tog input[data-k="1"]:not(:checked)) .ct-bar-stack > em[data-s="all"],
+.ct .ct-chart:has(.ct-tog input[data-k="0"]:not(:checked)) .ct-bar-stack > em[data-s="all"] { display: none; }
+.ct .ct-chart:has(.ct-tog input[data-k="1"]:not(:checked)):has(.ct-tog input[data-k="0"]:checked) .ct-bar-stack > em[data-s="0"] { display: block; }
+.ct .ct-chart:has(.ct-tog input[data-k="0"]:not(:checked)):has(.ct-tog input[data-k="1"]:checked) .ct-bar-stack > em[data-s="1"] { display: block; }
+
+.ct .ct-bar-part { font-style: normal; }
+.ct .ct-bar-stack > i { font-style: normal; }
+/* stage filter on column charts: radios drawn as the joined segmented control */
+.ct .ct-gsel { margin-right: 8px; }
+.ct .ct-gsel > label { display: inline-flex; align-items: center; height: 32px; padding: 0 10px; cursor: pointer; font-size: 14px; }
+.ct .ct-gsel input { position: absolute; opacity: 0; width: 0; height: 0; }
+.ct .ct-gsel > label:has(input:checked) { position: relative; z-index: 1; background: #f4f5f5; border-color: var(--ct-text); font-weight: 600; }
+.ct .ct-gsel > label:has(input:focus-visible) { outline: 2px solid var(--ct-link); outline-offset: 2px; }
+.ct .ct-chart:has(.ct-gsel input[value="p"]:checked) .ct-bar:not([data-g="p"]),
+.ct .ct-chart:has(.ct-gsel input[value="m"]:checked) .ct-bar:not([data-g="m"]),
+.ct .ct-chart:has(.ct-gsel input[value="s"]:checked) .ct-bar:not([data-g="s"]) { display: none; }
+
+/* (Classes | Sections switch replaced by click-to-zoom) */
+.ct .ct-viewsw .ct-seg > label { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; cursor: pointer; font-size: 14px; }
+.ct .ct-viewsw .ct-seg input { position: absolute; opacity: 0; width: 0; height: 0; }
+.ct .ct-viewsw .ct-seg > label:has(input:checked) { position: relative; z-index: 1; background: #f4f5f5; border-color: var(--ct-text); font-weight: 600; }
+.ct .ct-viewsw .ct-view-s { display: none; }
+.ct .ct-viewsw:has(input[name="sbc-view"][value="s"]:checked) .ct-view-s { display: block; }
+.ct .ct-viewsw:has(input[name="sbc-view"][value="s"]:checked) .ct-view-c { display: none; }
+
+/* drill into a class: the chart zooms in (and back out), bars you can open lift on hover */
+.ct .ct-bar.is-pick { cursor: pointer; }
+.ct .ct-bar.is-pick:hover .ct-bar-stack { filter: brightness(0.9); transform: translateY(-2px); }
+.ct .ct-bar.is-pick:focus-visible { outline: 2px solid var(--ct-link); outline-offset: 2px; border-radius: 4px; }
+.ct .ct-zoom-in { animation: ct-zoom-in 320ms cubic-bezier(.2,.7,.2,1) both; transform-origin: center bottom; }
+.ct .ct-zoom-out { animation: ct-zoom-out 260ms cubic-bezier(.2,.7,.2,1) both; transform-origin: center bottom; }
+@keyframes ct-zoom-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes ct-zoom-out { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ct .ct-zoom-in, .ct .ct-zoom-out { animation: none; } }
