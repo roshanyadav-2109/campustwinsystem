@@ -64,10 +64,10 @@ export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fe
 // ---------------------------------------------------------------- last 30 days
 const HUE = CAT[2]; // attendance: mint (owner: no purple overload)
 const DAY_STYLE: Record<DayStatus, { bg: string; fg: string; label: string }> = {
-  present: { bg: "color-mix(in srgb, " + HUE + " 80%, #0b6e5e)", fg: "#fff", label: "Present" },
-  late: { bg: shade(HUE, 1), fg: "#fff", label: "Late" },
+  present: { bg: "var(--ct-present)", fg: "#fff", label: "Present" },
+  late: { bg: "color-mix(in srgb, var(--ct-present) 55%, white)", fg: "#fff", label: "Late" },
   leave: { bg: shade(HUE, 3), fg: "var(--ct-text)", label: "Leave" },
-  absent: { bg: "var(--ct-bad)", fg: "#fff", label: "Absent" },
+  absent: { bg: "var(--ct-absent)", fg: "#fff", label: "Absent" },
   holiday: { bg: "#eef0f1", fg: "var(--ct-muted)", label: "Holiday" },
 };
 // legend chips untick to fade that kind of day (CSS only); literal classes so Tailwind keeps them
@@ -112,8 +112,8 @@ export function DaysCard({ days, href }: { days: DayMark[]; href: string }) {
             </div>
           </div>
           <div className="ct-metrics shrink-0">
-            <Metric label="Present" value={`${present}/${counted.length}`} zero={!present} />
-            <Metric label="Absent" value={String(absent)} zero={!absent} kind={absent ? "bad" : undefined} />
+            <div className="min-w-0"><div className="ct-mlabel">Present</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 24, color: "var(--ct-present)" }}>{present}/{counted.length}</span></div></div>
+            <div className="min-w-0"><div className="ct-mlabel">Absent</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 24, color: absent ? "var(--ct-absent)" : undefined }}>{absent}</span></div></div>
           </div>
         </div>
       )}

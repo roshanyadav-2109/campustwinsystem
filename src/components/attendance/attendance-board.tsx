@@ -7,7 +7,7 @@ import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { useI18n } from "@/i18n/provider";
 import { fmtDate } from "@/i18n/format";
 import { saveDailyAttendance, type AttStatus } from "@/app/dashboard/attendance/actions";
-import { Btn, BtnRow, CAT, Card, Chip, Clear, Empty, Face, Info, Input, Metric, PageHead, Ring, RowBlock, Split, fmtPct } from "@/ui/parts";
+import { Btn, BtnRow, Card, Chip, Clear, Empty, Face, Info, Input, Metric, PageHead, Ring, RowBlock, Split, fmtPct } from "@/ui/parts";
 
 type Row = { id: number; name: string; roll: number | null; photo?: string | null };
 type Snap = { marks: Record<number, AttStatus>; holiday: boolean };
@@ -149,15 +149,15 @@ export function AttendanceBoard({
               <div className="min-w-0 basis-full sm:basis-0 sm:flex-[2]">
                 <div className="mt-2">
                   <Split label={dayLabel} parts={[
-                    { key: "present", label: t("attendance.present"), value: counts.present, text: String(counts.present), color: CAT[0] },
-                    { key: "absent", label: t("attendance.absent"), value: counts.absent, text: String(counts.absent), color: CAT[2] },
-                    ...(counts.leave ? [{ key: "leave", label: t("attendance.leave"), value: counts.leave, text: String(counts.leave), color: CAT[3] }] : []),
+                    { key: "present", label: t("attendance.present"), value: counts.present, text: String(counts.present), color: "var(--ct-present)" },
+                    { key: "absent", label: t("attendance.absent"), value: counts.absent, text: String(counts.absent), color: "var(--ct-absent)" },
+                    ...(counts.leave ? [{ key: "leave", label: t("attendance.leave"), value: counts.leave, text: String(counts.leave), color: "#9aa3a0" }] : []),
                   ]} />
                 </div>
               </div>
             )}
             {!dayOff && !nothingSaved && (
-              <Metric label={t("attendance.absent")} value={String(counts.absent)} zero={!counts.absent} kind={counts.absent ? "bad" : "neutral"} />
+              <Metric label={t("attendance.absent")} value={String(counts.absent)} zero={!counts.absent} kind="neutral" />
             )}
           </div>
         </Card>
@@ -178,7 +178,7 @@ export function AttendanceBoard({
                 const absent = !dayOff && m === "absent";
                 const word = dayOff ? t("attendance.holiday") : m ? t(`attendance.${m}`) : "Not marked";
                 return (
-                  <div key={r.id} className={`ct-row ${absent ? "bg-[var(--ct-bad-soft)]" : ""}`} title={`${r.name}: ${word}`}>
+                  <div key={r.id} className={`ct-row ${absent ? "bg-[#fdecea]" : ""}`} title={`${r.name}: ${word}`}>
                     <div className="ct-row-lead">{r.roll ?? "–"}</div>
                     <Face name={r.name} photo={r.photo} size={40} />
                     <div className="min-w-0 flex-1">
@@ -189,11 +189,11 @@ export function AttendanceBoard({
                       </div>
                     </div>
                     {tappable ? (
-                      <div className="ct-seg shrink-0" role="group" aria-label={`${r.name}, ${r.roll ?? ""}`}>
+                      <div className="ct-seg ct-att shrink-0" role="group" aria-label={`${r.name}, ${r.roll ?? ""}`}>
                         <button type="button" aria-pressed={!absent && m !== "leave"} onClick={() => setTo(r.id, "present")}
-                          className={!absent && m !== "leave" ? "font-semibold text-[var(--ct-ok)]" : ""}>{t("attendance.present")}</button>
+                          className={!absent && m !== "leave" ? "font-semibold" : ""}>{t("attendance.present")}</button>
                         <button type="button" aria-pressed={absent} onClick={() => setTo(r.id, "absent")}
-                          className={absent ? "font-semibold text-[var(--ct-bad)]" : ""}>{t("attendance.absent")}</button>
+                          className={absent ? "font-semibold" : ""}>{t("attendance.absent")}</button>
                       </div>
                     ) : (
                       <span className={`shrink-0 text-[14px] ${absent ? "font-semibold text-[var(--ct-bad)]" : "text-[var(--ct-muted)]"}`}>{word}</span>

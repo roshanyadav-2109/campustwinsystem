@@ -27,6 +27,7 @@
   --ct-faint: #a6a9a8;
   /* brand */
   --ct-crimson: #c8102e;
+  --ct-present: #1f9d55; --ct-absent: #d93025; /* attendance: proper green and red (owner, 4 Dec) */
   --ct-crimson-soft: #fbe9ec;
   --ct-gold: #e0a526; /* Twin (AI) avatar only */
   /* status (burnt orange, never crimson, for bad; warn is text only, no fill, never yellow or amber) */
@@ -616,3 +617,7 @@
 .ct .ct-menu > a[aria-current="true"] { font-weight: 600; }
 .ct .ct-fm-pick > span { white-space: nowrap; }
 .ct .ct-fm-panel:has(.ct-fm-pick) { min-width: 300px; }
+
+/* attendance toggles: the chosen side fills green (present) or red (absent) */
+.ct .ct-seg.ct-att > button[aria-pressed="true"]:first-child { background: var(--ct-present); border-color: var(--ct-present); color: #fff; }
+.ct .ct-seg.ct-att > button[aria-pressed="true"]:last-child { background: var(--ct-absent); border-color: var(--ct-absent); color: #fff; }
