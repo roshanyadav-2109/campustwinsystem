@@ -1,15 +1,12 @@
-import Link from "@/components/ui/hover-link";
 import { RosterGrid } from "@/components/students/roster-grid";
 import { getSession } from "@/lib/session";
 import { getStudentRecords } from "@/app/dashboard/students/manage/data";
 import { getDashT } from "@/i18n/server";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
-import { Card, CardBody } from "@/components/ui/card";
-import { ScopeBar } from "@/components/scope-bar";
-import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
+import { getStaffScope, getSectionStudents, type YearOpt, type SectionOpt } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
-import { Card as CtCard, PageHead, Metric, Split, Ring, Info, Empty, CAT, fmtNum } from "@/ui/parts";
+import {
+  Card, PageHead, Metric, Split, Ring, Empty, Btn, BtnRow, FilterBar, Filter, RowBlock, Input, CAT, fmtNum,
+} from "@/ui/parts";
 import { Crumb } from "@/ui/breadcrumbs";
 
 import { numParam, strParam } from "@/lib/utils";
@@ -17,6 +14,30 @@ import { guardTab } from "@/lib/access";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const num = numParam;
+const BASE = "/dashboard/students";
+
+// Search box in the filter bar: a plain GET form, so it works before any script loads.
+function Search({ q }: { q?: string }) {
+  return (
+    <form action={BASE} role="search" className="w-[240px] max-w-full">
+      <Input type="search" name="q" defaultValue={q} placeholder="Name or admission no" aria-label="Search students" />
+    </form>
+  );
+}
+
+// Year and section as blue words with a menu (links, no script needed).
+function Scope({ years, sections, yearId, sectionId }: { years: YearOpt[]; sections: SectionOpt[]; yearId: number; sectionId: number }) {
+  return (
+    <FilterBar label="Students filters" right={<Search />}>
+      <Filter label="Year" items={years.map((y) => ({
+        href: `${BASE}?year=${y.id}&section=${sectionId}`, label: `${y.name}${y.is_current ? " ★" : ""}`, active: y.id === yearId,
+      }))} />
+      <Filter label="Section" items={sections.map((s) => ({
+        href: `${BASE}?year=${yearId}&section=${s.id}`, label: `${s.class_name}-${s.name}`, active: s.id === sectionId,
+      }))} />
+    </FilterBar>
+  );
+}
 
 export default async function StudentsPage({ searchParams }: { searchParams: SP }) {
   const denied = await guardTab("/dashboard/students");
@@ -25,52 +46,47 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   const { t } = await getDashT();
   const scope = await getStaffScope();
   if (!scope.sections.length || !scope.currentYearId) {
-    return (<div><PageHeader title={t("nav.students")} /><EmptyState title={t("common.noData")} /></div>);
+    return (
+      <div className="mx-auto max-w-[1240px]">
+        <PageHead title={t("nav.students")} />
+        <Card><Empty icon="students" title={t("common.noData")} /></Card>
+      </div>
+    );
   }
   const yearId = num(sp.year) ?? scope.currentYearId;
   const canEditRecords = (await getSession())?.staffRole === "office";
+  const actions = canEditRecords ? (
+    <BtnRow>
+      <Btn href="/dashboard/students/manage">Import</Btn>
+      <Btn kind="primary" icon="new" href="/dashboard/students/manage">Add</Btn>
+    </BtnRow>
+  ) : null;
 
   // Search from the top bar: name or admission number, across every section
   // this person may see (the database limits it to their own scope).
   const q = (strParam(sp.q) ?? "").trim();
   if (q) {
     const results = await searchStudents(q, scope.currentYearId);
+    const yr = scope.currentYearId;
     return (
-      <div>
-        <PageHeader title={t("nav.students")} description={t("x.searchResults", { q })} />
-        {results.length ? (
-          <Card>
-            <CardBody className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-[14px]">
-                <thead>
-                  <tr className="text-left text-[13px] text-ink-700">
-                    <th className="py-2 font-semibold">{t("common.student")}</th>
-                    <th className="py-2 font-semibold">{t("transport.admissionNo")}</th>
-                    <th className="py-2 font-semibold">{t("common.class")}</th>
-                    <th className="py-2 font-semibold">{t("dashboard.rollNo")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {results.map((r) => (
-                    <tr key={r.id} className="hover:bg-panel">
-                      <td className="py-2">
-                        <Link prefetch={false} className="font-medium text-[#0F6CBD] hover:underline"
-                          href={r.sectionId ? `/dashboard/progress?studentId=${r.id}&section=${r.sectionId}&year=${scope.currentYearId}` : `/dashboard/progress?studentId=${r.id}`}>
-                          {r.name}
-                        </Link>
-                      </td>
-                      <td className="py-2 tabular text-ink-900">{r.admissionNo}</td>
-                      <td className="py-2 text-ink-900">{r.classSection ?? "—"}</td>
-                      <td className="py-2 tabular text-ink-900">{r.roll ?? "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </CardBody>
-          </Card>
-        ) : (
-          <EmptyState art="no-results" title={t("transport.noResults")} hint={t("x.searchNone", { q })} />
-        )}
+      <div className="mx-auto max-w-[1240px]">
+        <FilterBar label="Students filters" right={<Search q={q} />}>
+          <Filter label="Section" items={[{ href: BASE, label: "All sections", active: false }]} />
+        </FilterBar>
+        <PageHead title={t("nav.students")} sub={`“${q}” · ${fmtNum(results.length)}`}>{actions}</PageHead>
+        <Card title="Results" count={results.length ? fmtNum(results.length) : undefined} flush>
+          {results.length ? (
+            <div>
+              {results.map((r) => (
+                <RowBlock key={r.id} name={r.name} lead={r.roll ?? "–"} code={r.admissionNo}
+                  href={r.sectionId ? `/dashboard/progress?studentId=${r.id}&section=${r.sectionId}&year=${yr}` : `/dashboard/progress?studentId=${r.id}`}
+                  aside={<span className="text-[14px] font-normal text-[var(--ct-muted)]">{r.classSection ?? "—"}</span>} />
+              ))}
+            </div>
+          ) : (
+            <div className="p-5"><Empty icon="students" title={t("transport.noResults")} line="Try the admission number" /></div>
+          )}
+        </Card>
       </div>
     );
   }
@@ -95,67 +111,61 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   return (
     <div className="mx-auto max-w-[1240px]">
       <Crumb items={[secName]} />
-      <PageHead title={t("nav.students")}>
-        {canEditRecords && <Link href="/dashboard/students/manage" className="ct-btn ct-btn-primary">{t("nav.studentRecords")}</Link>}
-      </PageHead>
-      <ScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
-      {roster.length > 0 && <SectionSummary roster={roster} records={records} />}
-      <CtCard icon="students" title={`Class ${secName}`} count={roster.length ? fmtNum(roster.length) : undefined} className="mt-4 pb-2">
-        {roster.length === 0 ? (
-          <Empty icon="students" title={`No students in ${secName} yet`}
-            action={canEditRecords ? <Link href="/dashboard/students/manage" className="ct-btn ct-btn-primary">Add students</Link> : undefined} />
-        ) : (
-          <div>
+      <Scope years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
+      <PageHead title={t("nav.students")} sub={fmtNum(roster.length)}>{actions}</PageHead>
+      <div className="flex flex-col gap-4">
+        {roster.length > 0 && <SectionSummary roster={roster} records={records} addHref={canEditRecords ? "/dashboard/students/manage" : undefined} />}
+        <Card icon="students" title={`Class ${secName}`} count={roster.length ? fmtNum(roster.length) : undefined} flush>
+          {roster.length === 0 ? (
+            <div className="p-5">
+              <Empty icon="students" title="No students yet"
+                action={canEditRecords ? <Btn href="/dashboard/students/manage">Add students</Btn> : undefined} />
+            </div>
+          ) : (
             <RosterGrid roster={roster} records={records} sectionId={section.id} yearId={yearId} mode={mode} sections={sectionRefs} />
-          </div>
-        )}
-      </CtCard>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }
 
-// The section at a glance, in one card with a section tag: how many (girls and boys as a split bar),
-// and how ready the records are (photos for ID cards, a parent's phone for messages) as rings.
-function SectionSummary({ roster, records }: { roster: { photo?: string | null }[]; records: { gender: string | null; phone: string | null; guardian: { phone: string | null } | null }[] }) {
+// The section at a glance, one row of figures split by rules: how many (girls and boys as a split bar),
+// photos on file as a ring, and how many have no parent phone (only when the records are loaded).
+function SectionSummary({ roster, records, addHref }: {
+  roster: { photo?: string | null }[];
+  records: { gender: string | null; phone: string | null; guardian: { phone: string | null } | null }[];
+  addHref?: string;
+}) {
   const n = roster.length;
   const girls = records.filter((r) => r.gender === "female").length;
   const boys = records.filter((r) => r.gender === "male").length;
   const photos = roster.filter((r) => r.photo).length;
-  const phones = records.filter((r) => r.guardian?.phone || r.phone).length;
-  const pct = (a: number) => Math.round((a / n) * 100);
-  const Ready = ({ label, info, have, href }: { label: string; info: string; have: number; href?: string }) => (
-    <div className="flex min-w-0 items-center gap-3">
-      <Ring pct={pct(have)} size={40} stroke={5} label={`${label}: ${have} of ${n}`} />
-      <div className="min-w-0">
-        <div className="ct-mlabel">{label}<Info text={info} /></div>
-        <div className="mt-1 flex items-baseline gap-2">
-          <span className={`ct-fig text-[22px] ${have === n ? "v-in" : have === 0 ? "v-due" : "ct-fig-link"}`}>{pct(have)}%</span>
-          <span className="ct-meta tabular-nums">{have}/{n}</span>
-          {have < n && href ? <Link href={href} className="text-[12px] font-medium text-[var(--ct-link)] hover:underline">Add</Link> : null}
-        </div>
-      </div>
-    </div>
-  );
+  const noPhone = records.filter((r) => !(r.guardian?.phone || r.phone)).length;
+  const pct = Math.round((photos / n) * 100);
   return (
-    <section className="ct-card t-sky mt-4 p-5">
-      <div className="ct-metrics items-center gap-y-4">
-        <div className="min-w-[260px] flex-1">
-          <div className="flex items-end gap-5">
-            <Metric label="Students" value={fmtNum(n)} size={28} />
-            {girls + boys > 0 && (
-              <div className="min-w-0 flex-1 pb-1">
-                <Split label="Girls and boys" parts={[
-                  { key: "g", label: "Girls", value: girls, text: fmtNum(girls), color: CAT[2] },
-                  { key: "b", label: "Boys", value: boys, text: fmtNum(boys), color: CAT[0] },
-                ]} />
-              </div>
-            )}
-          </div>
+    <Card>
+      <div className="ct-metrics is-even items-center gap-y-4">
+        <div className="min-w-[240px]">
+          <Metric label="Students" value={fmtNum(n)} size={32} />
+          {girls + boys > 0 && (
+            <div className="mt-3">
+              <Split label="Girls and boys" parts={[
+                { key: "g", label: "Girls", value: girls, text: fmtNum(girls), color: CAT[2] },
+                { key: "b", label: "Boys", value: boys, text: fmtNum(boys), color: CAT[0] },
+              ]} />
+            </div>
+          )}
         </div>
-        <div className="flex-1">{Ready({ label: "Photos", info: "Students with a photo on file. ID cards need one.", have: photos })}</div>
-        {records.length > 0 && <div className="flex-1">{Ready({ label: "Parent phone", info: "Students with a parent's phone number, so messages reach home.", have: phones, href: "/dashboard/students/manage" })}</div>}
+        <Metric label="Photos" info="Students with a photo on file. ID cards need one." value={`${pct}%`}
+          kind={photos === n ? "in" : photos === 0 ? "due" : "neutral"}
+          mark={<Ring pct={pct} size={32} stroke={4} label={`Photos: ${photos}/${n}`} />} note={`${fmtNum(photos)}/${fmtNum(n)}`} />
+        {records.length > 0 && (
+          <Metric label="No phone" info="Students without a parent's phone number, so messages do not reach home."
+            value={fmtNum(noPhone)} zero={!noPhone} kind={noPhone ? "due" : "neutral"} href={noPhone ? addHref : undefined} />
+        )}
       </div>
-    </section>
+    </Card>
   );
 }
 
