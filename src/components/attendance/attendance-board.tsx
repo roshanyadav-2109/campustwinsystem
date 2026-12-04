@@ -184,7 +184,7 @@ export function AttendanceBoard({
       {extra}
 
       <div className="grid gap-5 lg:grid-cols-12">
-        <Card flush className="lg:col-span-8" count={roster.length || undefined}
+        <Card flush className="ct-card-bare lg:col-span-8" count={roster.length || undefined}
           title={<span className="inline-flex items-center gap-1.5">{t("common.students")}{marking && <Info text="Everyone starts present. Tap who is absent, then save." />}</span>}>
           {roster.length === 0 ? (
             <Empty icon="students" title="No students yet" line="The office adds them on Students." className="py-10" />
@@ -232,7 +232,10 @@ export function AttendanceBoard({
                 ) : err ? (
                   <span role="alert" className="text-[12px] font-medium text-[var(--ct-bad)]">{err}</span>
                 ) : dirty || (unmarked && !holiday) ? (
-                  <span className={dirty ? "ct-needs" : "ct-meta"}>Not saved yet</span>
+                  <span className="text-[14px]">{/* owner, 4 Dec: no "Not saved yet" + dot; the live counts instead */}
+                    <Kv k={t("attendance.present")} v={<b className="font-semibold text-[var(--ct-present)]">{counts.present}</b>} />
+                    <Kv k={t("attendance.absent")} v={<b className="font-semibold text-[var(--ct-absent)]">{counts.absent}</b>} />
+                  </span>
                 ) : (
                   <span className="ct-meta">Saved for {dayLabel}</span>
                 )}
@@ -250,7 +253,7 @@ export function AttendanceBoard({
         </Card>
 
         {/* students under the institution's minimum this year, shown in red */}
-        <Card title={`Below ${fmtPct(minimum)}`} count={below.length || undefined} flush className="self-start lg:col-span-4">
+        <Card title={`Below ${fmtPct(minimum)}`} count={below.length || undefined} flush className="ct-card-bare self-start lg:col-span-4">
           {below.length ? (
             below.map(({ r, s }) => (
               <RowBlock key={r.id} name={r.name} photo={r.photo} code={<Kv k="Roll" v={r.roll ?? "–"} />}

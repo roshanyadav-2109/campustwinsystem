@@ -697,3 +697,8 @@
 
 /* floating bar, final (owner, 4 Dec: gradient looked AI): flat solid light blue, thin border, soft shadow */
 .ct .ct-floatbar { background: #e8f0fe; border: 1px solid #d2e3fc; box-shadow: 0 6px 20px -8px rgb(23 33 58 / 0.22); animation: ct-float-in 200ms ease-out both; }
+
+/* a section without its box (owner, 4 Dec: attendance Students + Below list sit straight on the page) */
+.ct .ct-card.ct-card-bare { background: transparent; border: 0; box-shadow: none; border-radius: 0; }
+.ct .ct-card.ct-card-bare > .ct-card-head { padding-left: 0; padding-right: 0; }
+.ct .ct-card.ct-card-bare .ct-row { margin-left: 0; margin-right: 0; }
