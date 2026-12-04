@@ -187,6 +187,21 @@ Illustrations:
 - F4: a card reader and a phone showing a blank payment screen.
 - F5: a phone showing a calendar tile and a bell, beside a bag. Phone size 280×210.
 
+### I4b. Animated states (owner, 4 Dec 2026)
+These are playful, small and short. The owner generates them in ChatGPT. Until then the code draws a stand-in.
+
+**A1. Holiday.** Where: Attendance → Summary card, when the day is a holiday (`src/components/attendance/attendance-board.tsx`, look for "a playful holiday").
+- The stand-in in code is an inline SVG, 84×84. It shows a calendar page with a crimson top and a green tick, an orange sun rising behind it, and a few confetti dots. It does one gentle bounce on load. The class is `.ct-holiday-art` in `src/ui/ct.css`.
+- The real one should look the same, animated: the sun rises and turns slowly, the calendar settles with a soft bounce, and a little confetti falls once.
+  - **Format:** Lottie JSON, or an animated SVG or WebP.
+  - **Size:** 160×160, shown at 84px.
+  - **Timing:** 2 to 3 seconds, playing once then resting on the last frame.
+  - **Background:** transparent, so it sits on white.
+- To swap it in: put the file at `public/art/holiday.(json|svg|webp)` and replace the inline SVG in the "a playful holiday" block. Keep the `prefers-reduced-motion` stop.
+
+**ChatGPT prompt for A1 (paste as is):**
+> Create a short, playful animation for a school and college attendance app, shown when today is a holiday. Flat, geometric, friendly style on a transparent background, 160×160 px. Scene: a single desk-calendar page with a crimson (#c8102e) top band and two dark binding rings, a bold green (#1f9d55) check mark on the page, an orange (#ff8c43) sun rising from behind the top-right corner, and 5 to 8 small confetti pieces in blue (#2bb3ff), green (#1f9d55), crimson (#c8102e) and orange (#ff8c43). Ink outlines in #1b1d1c, 2.5px. Motion (2.5 seconds, plays once, ends still): the calendar drops in with a soft bounce, the sun rises and turns a quarter turn, and the confetti falls gently and settles. No text, no people, faces or mascots, no yellow, no purple, no gradients or glow. Export as Lottie JSON (preferred), or an animated SVG or animated WebP with transparency.
+
 ### I5. Rulings
 1. Icons: pending owner examples (see I1). Interim: no icon libraries, and no new glyphs beyond what a change strictly needs.
 2. Illustrations are flat, geometric and objects-only, in the palette above, and appear only in empty, success, first-run and error states. We stop using people, faces, mascots and illustrations on work screens.
