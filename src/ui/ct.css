@@ -238,6 +238,11 @@
 .ct .ct-metrics > * { padding: 0 24px; border-left: 1px solid var(--ct-line-strong); }
 .ct .ct-metrics > *:first-child { padding-left: 0; border-left: 0; }
 .ct .ct-metrics.is-even > * { flex: 1 1 0; } /* figures spread over the full card width */
+/* phone: figures two to a row, no side rules, nothing squeezed past the edge */
+@media (max-width: 639px) {
+  .ct .ct-metrics { row-gap: 16px; }
+  .ct .ct-metrics > *, .ct .ct-metrics.is-even > * { flex: 1 1 45%; min-width: 0; padding: 0 12px 0 0; border-left: 0; }
+}
 .ct .ct-meta { font-size: 12px; font-weight: 400; color: var(--ct-text-2); }
 .ct .ct-up { color: var(--ct-ok); } .ct .ct-down { color: var(--ct-bad); }
 .ct .ct-row-link { transition: background-color 120ms ease; border-radius: 6px; }

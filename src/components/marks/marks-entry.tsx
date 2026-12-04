@@ -177,7 +177,7 @@ export function MarksEntry({
       </Card>
 
       <div className="grid items-start gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+        <div className="min-w-0 lg:col-span-8">
           <Card title="Students" count={roster.length} flush
             right={<Info text="Enter or down: next student. Up: the one before. AB absent, EX exempt. Paste a column from Excel. Ctrl+S saves." />}>
             {approval === "returned" && approvalNote && !published && (
@@ -231,7 +231,7 @@ export function MarksEntry({
             </div>
           </Card>
         </div>
-        {side && <div className="flex lg:col-span-4">{side}</div>}
+        {side && <div className="flex min-w-0 lg:col-span-4">{side}</div>}
       </div>
     </div>
   );

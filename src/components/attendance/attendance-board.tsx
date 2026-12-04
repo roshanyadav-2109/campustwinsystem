@@ -129,7 +129,7 @@ export function AttendanceBoard({
         {marking && (
           <div ref={headSave}>
             <BtnRow>
-              <Btn kind="quiet" disabled={holiday} onClick={() => setAll("absent")}>All absent</Btn>
+              <Btn kind="secondary" disabled={holiday} onClick={() => setAll("absent")}>All absent</Btn>
               <Btn disabled={holiday} onClick={() => setAll("present")}>All present</Btn>
               <Btn aria-pressed={holiday} onClick={() => change({ marks, holiday: !holiday })}
                 className={holiday ? "border-[var(--ct-link)] bg-[var(--ct-paper-on)] text-[var(--ct-link)]" : ""}>{t("attendance.holiday")}</Btn>
@@ -142,15 +142,14 @@ export function AttendanceBoard({
       <div className="flex flex-col gap-4">
       {/* the day at a glance: one hero figure, one split bar, the absent count */}
       {roster.length > 0 && (
-        <Card title="Summary" meta={dayLabel}>
+        <Card title="Summary">
           <div className="ct-metrics is-even gap-y-4" aria-live="polite">
             {dayOff ? <Metric label={t("attendance.title")} value={t("attendance.holiday")} size={32} note={holidayName ?? undefined} />
               : nothingSaved ? <Metric label={t("attendance.title")} value="Not marked" zero size={32} />
               : <Metric label={t("attendance.present")} value={`${counts.present}/${roster.length}`} zero={!counts.present} size={32} />}
             {!dayOff && !nothingSaved && counted > 0 && (
-              <div className="min-w-0 flex-[2]">
-                <div className="ct-mlabel">{dayLabel}</div>
-                <div className="mt-3">
+              <div className="min-w-0 basis-full sm:basis-0 sm:flex-[2]">
+                <div className="mt-2">
                   <Split label={dayLabel} parts={[
                     { key: "present", label: t("attendance.present"), value: counts.present, text: String(counts.present), color: CAT[0] },
                     { key: "absent", label: t("attendance.absent"), value: counts.absent, text: String(counts.absent), color: CAT[2] },

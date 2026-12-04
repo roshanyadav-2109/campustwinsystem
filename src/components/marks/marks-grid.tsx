@@ -167,7 +167,7 @@ export function MarksGrid({ cols, roster, initial, tools, side }: {
             </div>
           </Card>
         </div>
-        {side && <div className="flex lg:col-span-4">{side}</div>}
+        {side && <div className="flex min-w-0 lg:col-span-4">{side}</div>}
       </div>
     </div>
   );

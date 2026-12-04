@@ -123,7 +123,7 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
         <div className="flex flex-col gap-4">
           <PageHead title={t("marks.title")}>{tools && <BtnRow>{tools}</BtnRow>}</PageHead>
           <div className="grid items-start gap-4 lg:grid-cols-12">
-            <div className="lg:col-span-8"><Card><Empty icon="exams" title="No exam chosen" line={t("marks.pickAssessment")} /></Card></div>
+            <div className="min-w-0 lg:col-span-8"><Card><Empty icon="exams" title="No exam chosen" line={t("marks.pickAssessment")} /></Card></div>
             <div className="flex lg:col-span-4">{side}</div>
           </div>
         </div>
