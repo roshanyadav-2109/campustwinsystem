@@ -8,7 +8,7 @@ export * from "./charts";
 // ------------------------------------------------------------------ colour
 export type Tone = "blue" | "violet" | "teal" | "sky" | "slate" | "ok";
 // Category palette, in order, for parts of a whole (dots in legends and tables use the same order).
-export const CAT = ["var(--ct-c1)", "var(--ct-c2)", "var(--ct-c3)", "var(--ct-c4)", "var(--ct-c5)"] as const;
+export const CAT = ["var(--ct-c1)", "var(--ct-c2)", "var(--ct-c3)", "var(--ct-c4)", "var(--ct-c5)", "var(--ct-c6)", "var(--ct-c7)", "var(--ct-c8)", "var(--ct-c9)", "var(--ct-c10)"] as const;
 // Each area has one accent, used for its icon tile, section tag, tracks and empty-state art.
 const AREA_TONE: Partial<Record<IconName, Tone>> = {
   fees: "teal", attendance: "blue", admissions: "violet", enquiry: "violet", students: "sky", staff: "slate", guardians: "sky",

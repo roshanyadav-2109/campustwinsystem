@@ -148,7 +148,9 @@
 /* Five cool hues for parts of a whole and per-area accents. Never for status; crimson stays the brand marker only. */
 .ct {
   --ct-link: #2a5ee0; --ct-link-hover: #1b47b8;           /* clickable figures and names */
-  --ct-c1: #2fb38f; --ct-c2: #ff7f66; --ct-c3: #4c7df0; --ct-c4: #94a0b4; --ct-c5: #c9cfd8; /* owner, 4 Dec: medium tones (green growth, coral warmth, mid blue trust, slate); big areas use light tints of these, small marks the full colour */
+  --ct-c1: #4e79a7; --ct-c2: #f28e2b; --ct-c3: #59a14f; --ct-c4: #e15759; --ct-c5: #2fa7a0;
+  --ct-c6: #9c755f; --ct-c7: #8c6bb1; --ct-c8: #3b9e6e; --ct-c9: #ff9f40; --ct-c10: #6b7a90;
+  /* owner, 4 Dec: many colours (ten, cycled); big areas use light tints, small marks the full colour */
 }
 .ct .t-blue   { --tone: #2fb38f; --tone-soft: #e2f5ef; --tone-ink: #1d8a6c; }
 .ct .t-violet { --tone: #5b6472; --tone-soft: #eef0f1; --tone-ink: #3e4652; }

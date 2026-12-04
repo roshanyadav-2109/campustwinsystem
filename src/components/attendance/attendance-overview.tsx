@@ -1,6 +1,6 @@
 import Link from "@/components/ui/hover-link";
 import { getDashT } from "@/i18n/server";
-import { AreaTrend, BarList, CAT, Card, Empty, Gauge, Metric, Track, fmtNum, fmtPct } from "@/ui/parts";
+import { AreaTrend, BarList, Card, Empty, Gauge, Metric, Track, fmtNum, fmtPct } from "@/ui/parts";
 import { dayLabel, type AttDay } from "@/lib/data/charts";
 
 type Overview = Awaited<ReturnType<typeof import("@/lib/data/attendance").getAttendanceOverview>>;
@@ -44,7 +44,7 @@ export async function AttendanceOverview({ overview, label, hrefForSection, sele
             <BarList label={`Attendance by class, ${label}`} max={100} empty="Nothing marked"
               items={overview.classes.filter((c) => c.pct != null).map((c) => ({
                 key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0),
-                color: (c.pct ?? 0) < 75 ? "var(--ct-bad)" : CAT[0], note: `${c.name}: ${fmtNum(c.present)}/${fmtNum(c.total)}`,
+                color: (c.pct ?? 0) < 75 ? "var(--ct-bad)" : undefined, note: `${c.name}: ${fmtNum(c.present)}/${fmtNum(c.total)}`,
               }))} />
           </Card>
         </div>

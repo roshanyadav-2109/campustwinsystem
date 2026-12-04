@@ -5,7 +5,8 @@
 // one-line state shown when there is nothing to draw. Re-exported from src/ui/parts.tsx.
 import Link from "@/components/ui/hover-link";
 
-const C = ["var(--ct-c1)", "var(--ct-c2)", "var(--ct-c3)", "var(--ct-c4)", "var(--ct-c5)"] as const;
+// owner, 4 Dec: many colours, not five; charts cycle through ten
+const C = ["var(--ct-c1)", "var(--ct-c2)", "var(--ct-c3)", "var(--ct-c4)", "var(--ct-c5)", "var(--ct-c6)", "var(--ct-c7)", "var(--ct-c8)", "var(--ct-c9)", "var(--ct-c10)"] as const;
 const n0 = (n: number) => Number(n).toLocaleString("en-IN");
 const pctText = (n: number) => `${Math.round(n)}%`;
 
@@ -100,7 +101,7 @@ export function AreaTrend({ points, label, format = n0, min, max, cap, height = 
 // Vertical bars with their label underneath. `parts` + `series` stack a column (girls and boys); `highlight`
 // draws one column solid and the rest in a tint. `values` prints each total above its column (few columns only).
 export type Column = { key: string; label: string; value: number; parts?: number[]; tip?: string };
-export function Columns({ items, label, series, highlight, values = false, format = n0, height = 160, color = C[0], empty = "No data yet" }: {
+export function Columns({ items, label, series, highlight, values = false, format = n0, height = 160, color, empty = "No data yet" }: {
   items: Column[]; label: string; series?: { label: string; color: string }[]; highlight?: string; values?: boolean;
   format?: (n: number) => string; height?: number; color?: string; empty?: string;
 }) {
@@ -125,7 +126,7 @@ export function Columns({ items, label, series, highlight, values = false, forma
                 <span key={c.key} className="ct-bar" style={{ ["--i" as string]: i } as React.CSSProperties}>
                   <span className="ct-bar-stack" style={{ height: `${Math.max(c.value > 0 ? 1.5 : 0, h)}%` }}>
                     {parts.map((p, k) => p > 0 && (
-                      <i key={k} style={(() => { const deep = series ? series[k]?.color ?? C[k % 5] : color; return { flexGrow: p / sum, background: solid && !series ? deep : `color-mix(in srgb, ${deep} 38%, white)`, boxShadow: `inset 0 2px 0 ${deep}` }; })()} />
+                      <i key={k} style={(() => { const deep = series ? series[k]?.color ?? C[k % C.length] : color ?? C[i % C.length]; return { flexGrow: p / sum, background: `color-mix(in srgb, ${deep} ${solid ? 42 : 22}%, white)`, boxShadow: `inset 0 2px 0 ${deep}` }; })()} />
                     ))}
                     {values && <em>{format(c.value)}</em>}
                   </span>
@@ -147,7 +148,7 @@ export function Columns({ items, label, series, highlight, values = false, forma
 // Ranked horizontal bars, Semrush "Top pages": label on the left, bar in the middle, value on the right.
 // A row opens a page when it has `href`. `color` per row picks a meaning colour (low attendance in burnt orange).
 export type BarItem = { key: string; label: string; value: number; text?: string; href?: string; color?: string; note?: string };
-export function BarList({ items, label, max, format = n0, color = C[0], empty = "No data yet", limit }: {
+export function BarList({ items, label, max, format = n0, color, empty = "No data yet", limit }: {
   items: BarItem[]; label: string; max?: number; format?: (n: number) => string; color?: string; empty?: string; limit?: number;
 }) {
   const shown = limit ? items.slice(0, limit) : items;
@@ -163,7 +164,7 @@ export function BarList({ items, label, max, format = n0, color = C[0], empty = 
         const inner = (
           <>
             <span className="ct-bl-label" title={b.note ?? b.label}>{b.label}</span>
-            <span className="ct-bl-track" aria-hidden><i style={{ width: `${Math.max(b.value > 0 ? 1 : 0, Math.min(100, (b.value / top) * 100))}%`, background: b.color ?? color, ["--i" as string]: i } as React.CSSProperties} /></span>
+            <span className="ct-bl-track" aria-hidden><i style={{ width: `${Math.max(b.value > 0 ? 1 : 0, Math.min(100, (b.value / top) * 100))}%`, background: b.color ?? color ?? C[i % C.length], ["--i" as string]: i } as React.CSSProperties} /></span>
             <span className="ct-bl-value">{b.text ?? format(b.value)}</span>
           </>
         );
@@ -185,7 +186,7 @@ export function Donut({ parts, label, center, size = 136, stroke = 18, format = 
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, gap = parts.filter((p) => p.value > 0).length > 1 ? 2 : 0;
   const lens = parts.map((p) => (Math.max(0, p.value) / total) * c);
   const arcs = parts.map((p, i) => ({
-    key: p.key, color: p.color ?? C[i % 5], dash: `${Math.max(0, lens[i] - gap)} ${c}`, len: lens[i],
+    key: p.key, color: p.color ?? C[i % C.length], dash: `${Math.max(0, lens[i] - gap)} ${c}`, len: lens[i],
     offset: -lens.slice(0, i).reduce((a, b) => a + b, 0),
   }));
   const aria = `${label}: ${parts.map((p) => `${p.label} ${p.text ?? format(p.value)} (${pctText((p.value / total) * 100)})`).join("; ")}`;
@@ -205,7 +206,7 @@ export function Donut({ parts, label, center, size = 136, stroke = 18, format = 
           </span>
         )}
       </span>
-      <Legend rows items={parts.map((p, i) => ({ label: p.label, color: p.color ?? C[i % 5], text: p.text ?? format(p.value), pct: pctText((p.value / total) * 100) }))} />
+      <Legend rows items={parts.map((p, i) => ({ label: p.label, color: p.color ?? C[i % C.length], text: p.text ?? format(p.value), pct: pctText((p.value / total) * 100) }))} />
     </figure>
   );
 }
@@ -222,10 +223,10 @@ export function StackBar({ parts, label, format = n0, height = 12, empty = "No d
     <figure className="ct-chart" role="img" aria-label={aria}>
       <div className="ct-stackbar" style={{ height }} aria-hidden>
         {parts.map((p, i) => p.value > 0 && (
-          <i key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: p.color ?? C[i % 5] }} title={`${p.label} ${p.text ?? format(p.value)}`} />
+          <i key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: p.color ?? C[i % C.length] }} title={`${p.label} ${p.text ?? format(p.value)}`} />
         ))}
       </div>
-      <Legend items={parts.map((p, i) => ({ label: p.label, color: p.color ?? C[i % 5], text: p.text ?? format(p.value), pct: pctText((p.value / total) * 100) }))} />
+      <Legend items={parts.map((p, i) => ({ label: p.label, color: p.color ?? C[i % C.length], text: p.text ?? format(p.value), pct: pctText((p.value / total) * 100) }))} />
     </figure>
   );
 }

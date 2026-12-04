@@ -260,7 +260,7 @@ async function ClassAttendanceCard({ yearId }: { yearId: number }) {
   return (
     <Card icon="attendance" title="By class" href="/dashboard/attendance?period=month" className="w-full">
       <BarList label="Attendance by class, average of the last 30 days marked" max={100} empty="No attendance yet"
-        items={classes.map((c) => ({ key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0), color: (c.pct ?? 0) < 75 ? "var(--ct-bad)" : CAT[0], note: `${c.name}: ${num(c.present)}/${num(c.total)}` }))} />
+        items={classes.map((c) => ({ key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0), color: (c.pct ?? 0) < 75 ? "var(--ct-bad)" : undefined, note: `${c.name}: ${num(c.present)}/${num(c.total)}` }))} />
     </Card>
   );
 }
