@@ -92,12 +92,12 @@ export function DaysCard({ days, href }: { days: DayMark[]; href: string }) {
       {days.length === 0 ? <div className="ct-meta">Not marked yet</div> : (
         <div className={`flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-8 ${kinds.map((k) => FADE[k]).join(" ")}`}>
           <div className="min-w-0 flex-1">
-            <div role="img" aria-label={aria} className="grid w-full max-w-[340px] grid-cols-10 gap-1 sm:max-w-[560px] sm:grid-cols-15">
+            <div role="img" aria-label={aria} className="grid w-full grid-cols-10 gap-1.5 sm:grid-cols-15">
               {days.map((d) => {
                 const s = DAY_STYLE[d.status] ?? DAY_STYLE.holiday;
                 return (
                   <span key={d.date} data-d={d.status} title={`${shortDay(d.date)} ${s.label}`}
-                    className="flex aspect-square items-center justify-center rounded-[4px] text-[12px] font-semibold tabular-nums transition-opacity"
+                    className="flex aspect-square items-center justify-center rounded-[6px] text-[13px] font-semibold tabular-nums transition-opacity"
                     style={{ background: s.bg, color: s.fg }}>{Number(d.date.slice(8, 10))}</span>
                 );
               })}
