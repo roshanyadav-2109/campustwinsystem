@@ -1,6 +1,6 @@
 "use client";
 import { useSearchParams, usePathname } from "next/navigation";
-import { Input } from "@/components/ui/field";
+import { Input } from "@/ui/parts";
 import { useNavigate } from "@/components/nav-progress";
 
 export function DateParam({ date }: { date: string }) {

@@ -500,3 +500,15 @@ export function Note({ ok, children }: { ok: boolean; children: React.ReactNode 
     ? <p role="status" className="ct-status ct-ok">{children}</p>
     : <p role="alert" className="text-[12px] font-medium text-[var(--ct-bad)]">{children}</p>;
 }
+
+// attendance builder
+// A date or month filter drawn as blue words, for the FilterBar ("4 Dec 2026 ⌄"). `label` names it for screen readers.
+export function FilterDate({ label, type = "date", value, onChange, max, className = "" }: {
+  label: string; type?: "date" | "month"; value: string; onChange: (value: string) => void; max?: string; className?: string;
+}) {
+  return (
+    <span className={`ct-filter ct-filter-date ${className}`}>
+      <input type={type} aria-label={label} value={value} max={max} onChange={(e) => e.target.value && onChange(e.target.value)} />
+    </span>
+  );
+}

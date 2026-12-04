@@ -345,3 +345,8 @@
 .ct .ct-card-body:has(> .overflow-x-auto:first-child),
 .ct .ct-card-body:has(> div:first-child > table:first-child),
 .ct .ct-card-body:has(> div:first-child > div:first-child > table.ct-table) { padding-top: 2px; }
+
+/* attendance builder: date / month filter as blue words (FilterDate) */
+.ct .ct-filter-date input { border: 0; background: transparent; color: inherit; font: inherit; height: 32px; padding: 0; cursor: pointer; }
+.ct .ct-filter-date input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; }
+.ct .ct-filter-date input:focus-visible { outline: 2px solid var(--ct-link); outline-offset: 2px; border-radius: 4px; }

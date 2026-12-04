@@ -3,7 +3,7 @@ import Link from "@/components/ui/hover-link";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
 import { fmtDate, fmtMonth } from "@/i18n/format";
-import { ScopeBar } from "@/components/scope-bar";
+import { AttendanceFilters } from "@/components/attendance/attendance-filters";
 import { AttendanceBoard } from "@/components/attendance/attendance-board";
 import { AttendanceOverview } from "@/components/attendance/attendance-overview";
 import { AttendanceAdminControls } from "@/components/attendance/attendance-admin-controls";
@@ -19,7 +19,7 @@ import { createClient } from "@/lib/supabase/server";
 import { acad, attach } from "@/lib/acad-db";
 import type { Absence, Correction } from "@/components/courses/attendance-parts";
 import { MyCorrections, CorrectionsInbox } from "@/components/attendance/corrections";
-import { Card, Empty, PageHead, Track, fmtPct } from "@/components/attendance/parts";
+import { Card, Empty, PageHead, Track, fmtPct } from "@/ui/parts";
 import { higherWords } from "@/i18n/translate";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -27,7 +27,7 @@ const num = numParam;
 const str = strParam;
 // a day's status as a word with a dot (present green, absent ink, the rest quiet)
 const statusCls: Record<string, string> = { present: "ct-ok", absent: "text-[var(--ct-text)]", leave: "text-[var(--ct-muted)]", holiday: "text-[var(--ct-muted)]" };
-// unit squares: present ink, absent amber ("needs a look"), leave and holidays idle
+// unit squares: present blue, absent burnt orange ("needs a look"), leave and holidays idle
 const unitCls: Record<string, string> = { present: "on", absent: "warn" };
 
 // Page frame for a short message with one next step.
@@ -35,7 +35,7 @@ function Message({ title, heading, line, action }: { title: string; heading: str
   return (
     <div className="mx-auto max-w-[1240px]">
       <PageHead title={title} />
-      <section className="ct-card"><Empty title={heading} line={line} action={action} /></section>
+      <section className="ct-card"><Empty icon="attendance" title={heading} line={line} action={action} className="py-10" /></section>
     </div>
   );
 }
@@ -59,7 +59,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       children = await getMyChildren();
       { const asked = num(sp.child) ?? await chosenChildCookie(); studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null; }
     }
-    if (!studentId || !year) return <Message title={t("attendance.title")} heading={t("common.noData")} line={higherWords("Child missing? Ask the class teacher or the school office.", session.school.edition)} />;
+    if (!studentId || !year) return <Message title={t("attendance.title")} heading={t("common.noData")} line={higherWords("Ask the class teacher or the office.", session.school.edition)} />;
     const since = daysAgoIST(15);
     const supabase = await createClient();
     const [att, { data: absData }, { data: corrData }] = await Promise.all([
@@ -90,20 +90,20 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
         <div className="grid gap-4 lg:grid-cols-12">
           <Card icon="attendance" title="This year" className="lg:col-span-4">
             <div className="mt-4 flex items-baseline gap-2">
-              <span className={`ct-fig text-[34px]${att.total ? "" : " is-zero"}`}>{att.total ? fmtPct(att.pct) : "—"}</span>
-              <span className="ct-meta">{att.present} of {att.total} days {t("attendance.present").toLowerCase()}</span>
+              <span className={`ct-fig text-[32px]${att.total ? "" : " is-zero"}`}>{att.total ? fmtPct(att.pct) : "—"}</span>
+              <span className="ct-meta">{att.present}/{att.total} days</span>
             </div>
             <Track pct={att.pct} className="mt-4" />
             <div className="mt-auto pt-4">
-              {!att.total ? <span className="ct-meta">Nothing marked yet this year</span>
+              {!att.total ? <span className="ct-meta">Nothing marked yet</span>
                 : att.pct < 75 ? <span className="ct-needs">{t("attendance.belowThreshold")}</span>
-                : <span className="ct-meta">At or above 75%</span>}
+                : <span className="ct-meta">75% or more</span>}
             </div>
           </Card>
           <Card icon="calendar" title={`Last ${att.recent.length || 30} days`} className="lg:col-span-8"
             right={absentDays ? <span className="ct-meta">{absentDays} absent</span> : undefined}>
             {att.recent.length === 0 ? (
-              <div className="ct-meta mt-4">No days marked yet. They show here once the class teacher saves attendance.</div>
+              <div className="ct-meta">No days marked yet</div>
             ) : (
               <>
                 <div className="ct-units mt-4" role="img" aria-label={`${att.recent.length - absentDays} days present or off, ${absentDays} absent`}>
@@ -114,7 +114,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
                     const st = r.status === "late" ? "present" : r.status; // only present / absent
                     return (
                       <li key={i} className="flex items-center justify-between border-b border-[var(--ct-line)] py-2">
-                        <span className="text-[13px] tabular-nums text-[var(--ct-text-2)]">{fmtDate(locale, r.on_date, { day: "numeric", month: "short" })}</span>
+                        <span className="text-[14px] tabular-nums text-[var(--ct-text)]">{fmtDate(locale, r.on_date, { day: "numeric", month: "short" })}</span>
                         <span className={`ct-status ${statusCls[st] ?? "text-[var(--ct-muted)]"}`}>{t(`attendance.${st}`)}</span>
                       </li>
                     );
@@ -134,7 +134,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   // section for per-student detail.
   if (session.seesAll) {
     const year = await getCurrentYear();
-    if (!year) return <Message title={t("attendance.title")} heading={higherWords("No school year is open yet", session.school.edition)} line="The office starts the new year on the Promotion page." />;
+    if (!year) return <Message title={t("attendance.title")} heading={higherWords("No school year is open yet", session.school.edition)} line="Started on the Promotion page." />;
 
     const period: "day" | "month" = str(sp.period) === "month" ? "month" : "day";
     const date = str(sp.date) ?? (await getLatestAttendanceDateAll(year.id)) ?? new Date().toISOString().slice(0, 10);
@@ -181,8 +181,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
 
     return (
       <div className="mx-auto max-w-[1240px]">
-        <PageHead title={t("attendance.title")} sub={label} />
         <AttendanceAdminControls period={period} date={date} month={month} />
+        <PageHead title={t("attendance.title")} sub={label} />
         <AttendanceOverview overview={overview} label={label} hrefForSection={hrefForSection} selectedSection={selectedSection} />
       </div>
     );
@@ -191,7 +191,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   // ---- Teachers: mark (own class) or read-only (subject sections) ----
   const scope = await getStaffScope();
   if (!scope.sections.length || !scope.currentYearId) {
-    return <Message title={t("attendance.title")} heading={t("x.attNoSections")} line="Ask the office to give you a class or a subject." />;
+    return <Message title={t("attendance.title")} heading={t("x.attNoSections")} line="Ask the office for a class." />;
   }
   const yearId = num(sp.year) ?? scope.currentYearId;
 
@@ -219,7 +219,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   ]);
   await attach(supabase, corrData ?? [], "student_id", "student", "student", "full_name");
   const inbox = ((corrData ?? []) as unknown as (Omit<Correction, "student"> & { by_parent: boolean; student: { full_name: string } | null })[])
-    .map((c) => ({ ...c, subject: null, student: `${c.student?.full_name ?? ""}${c.by_parent ? " (asked by the parent)" : ""}` }));
+    .map((c) => ({ ...c, subject: null, student: c.student?.full_name ?? "" }));
   const initial: Record<number, AttStatus> = {};
   for (const [k, v] of initialMap) if (v !== "holiday") initial[k] = v as AttStatus;
   const summary: Record<number, { pct: number; present: number; total: number }> = {};
@@ -227,11 +227,9 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
 
   return (
     <div className="mx-auto max-w-[1240px]">
-      <PageHead title={t("attendance.title")}
-        sub={<>{t("common.class")} {section.class_name}-{section.name} · {fmtDate(locale, date, { weekday: "long", day: "numeric", month: "long" })}{canMark ? "" : <> · {t("x.attViewOnly")}</>}</>} />
-      <ScopeBar years={scope.years} sections={sections} yearId={yearId} sectionId={section.id} date={date} />
-      {inbox.length > 0 && <div className="mb-4"><CorrectionsInbox rows={inbox} /></div>}
-      <AttendanceBoard key={`${section.id}-${date}`} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} readOnly={!canMark} />
+      <AttendanceFilters years={scope.years} sections={sections} yearId={yearId} sectionId={section.id} date={date} />
+      <AttendanceBoard key={`${section.id}-${date}`} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} readOnly={!canMark}
+        extra={inbox.length > 0 ? <CorrectionsInbox rows={inbox} /> : undefined} />
     </div>
   );
 }
