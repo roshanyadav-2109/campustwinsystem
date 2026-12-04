@@ -269,7 +269,7 @@ export function AppShell({
 
   const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const person = (
-    <div className="border-t border-[var(--ct-line)] p-3">
+    <div className="p-3">
       {institutions.length > 1 && (
         <details className="mb-2 rounded-[var(--ct-r)] border border-[var(--ct-line)] bg-[var(--ct-page)]">
           <summary className="cursor-pointer list-none px-3 py-2 text-[13px]">Switch institution ({institutions.length})</summary>
@@ -302,7 +302,7 @@ export function AppShell({
   );
 
   const head = (
-    <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-[var(--ct-line)] px-4">
+    <div className="flex h-14 shrink-0 items-center gap-2.5 px-4">
       {!strip && <Mark logo={bLogo} mono={bMono} name={bName} size={28} />}
       <div className="min-w-0 leading-tight">
         <div className="truncate font-[family-name:var(--ct-title)] text-[14px] font-bold">{bName}</div>
@@ -345,7 +345,7 @@ export function AppShell({
             className="flex h-11 shrink-0 items-center justify-center text-[16px] hover:text-white">{folded ? "»" : "«"}</button>
         </aside>
       )}
-      <aside className={cn("sticky top-0 hidden h-dvh flex-col border-r border-[var(--ct-line)] bg-white", !(strip ? panelOff : folded) && "lg:flex")}>
+      <aside className={cn("sticky top-0 hidden h-dvh flex-col bg-white", !(strip ? panelOff : folded) && "lg:flex")}>
         {!strip && head}
         <div className="flex-1 overflow-y-auto">{strip ? panelArea : fullMenu()}</div>
         {person}
@@ -355,7 +355,7 @@ export function AppShell({
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-[rgb(23_23_26/0.35)]" onClick={() => setOpen(false)} />
           <aside className="absolute left-0 top-0 flex h-full w-[86%] max-w-[320px] flex-col bg-white shadow-[var(--ct-shadow-pop)]">
-            <div className="flex h-14 items-center justify-between border-b border-[var(--ct-line)] px-4">
+            <div className="flex h-14 items-center justify-between px-4">
               <div className="flex min-w-0 items-center gap-2.5">
                 <Mark logo={bLogo} mono={bMono} name={bName} size={28} />
                 <span className="truncate font-[family-name:var(--ct-title)] text-[14px] font-bold">{bName}</span>
@@ -372,7 +372,7 @@ export function AppShell({
         promptLabel={t("dashboard.logoutPrompt")} confirmLabel={t("dashboard.confirmSignOut")} cancelLabel={t("dashboard.cancel")} />
 
       <div className="flex min-w-0 flex-col bg-[var(--ct-canvas)]">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-[var(--ct-line)] bg-[var(--ct-canvas)] px-3 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-[var(--ct-canvas)] px-3 sm:px-6 lg:px-8">
           <button aria-label="Menu" onClick={() => setOpen(true)} className="flex h-11 w-11 shrink-0 items-center justify-center lg:hidden"><Glyph d={MENU} /></button>
           {!strip && (
             <button aria-label={folded ? "Show menu" : "Hide menu"} title={folded ? "Show menu" : "Hide menu"} onClick={() => setFolded((f) => !f)}
