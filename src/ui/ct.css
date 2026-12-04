@@ -621,3 +621,6 @@
 /* attendance toggles: the chosen side fills green (present) or red (absent) */
 .ct .ct-seg.ct-att > button[aria-pressed="true"]:first-child { background: var(--ct-present); border-color: var(--ct-present); color: #fff; }
 .ct .ct-seg.ct-att > button[aria-pressed="true"]:last-child { background: var(--ct-absent); border-color: var(--ct-absent); color: #fff; }
+
+/* uploaded photos: a background-removed (transparent) photo sits on white; a normal photo shows as it is. Faces are framed from the top. */
+.ct img.ct-face { background: #fff; object-fit: cover; object-position: center top; }
