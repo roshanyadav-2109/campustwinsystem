@@ -254,12 +254,31 @@ export function Face({ name, photo, size = 32 }: { name: string; photo?: string 
     // eslint-disable-next-line @next/next/no-img-element -- small stored photo, sized here
     return <img src={photo} alt="" width={size} height={size} loading="lazy" className="ct-face" style={{ width: size, height: size }} />;
   }
-  // No photo yet: a general person picture (owner, 4 Dec: no initials boxes), the same for everyone.
+  return <Portrait name={name} size={size} />;
+}
+
+// No photo yet: an illustrated portrait drawn in code (owner, 4 Dec: show an image, not initials). Not a real person;
+// picked from the name so the same student always gets the same one. A real uploaded photo replaces it.
+const SKIN = ["#f1c7a5", "#e0ac84", "#c98e66", "#a86f4c", "#8a5638", "#f5d6bf"];
+const HAIR = ["#1f1a17", "#2e221b", "#4a3326", "#6b4a32", "#131313", "#3a2a20"];
+const BACK = ["#e8e6fb", "#dff5ee", "#f1e6fd", "#fde9dc", "#eceeed", "#e4ecea"];
+function Portrait({ name, size }: { name: string; size: number }) {
+  let h = 2166136261; for (const ch of name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const pick = <T,>(a: T[], k: number) => a[(h >>> k) % a.length];
+  const skin = pick(SKIN, 0), hair = pick(HAIR, 5), back = pick(BACK, 10), style = (h >>> 15) % 4, shirt = CAT[(h >>> 20) % 4];
   return (
-    <span role="img" aria-label={`${name}, no photo`} className="ct-face ct-face-blank" style={{ width: size, height: size }}>
+    <span role="img" aria-label={`${name}, no photo yet`} className="ct-face" style={{ width: size, height: size, background: back }}>
       <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden>
-        <circle cx="20" cy="15.5" r="7.5" fill="#b9bdbb" />
-        <path d="M5 40C5 30.6 11.7 25 20 25C28.3 25 35 30.6 35 40Z" fill="#b9bdbb" />
+        <path d="M6 40C6 32 12.5 28 20 28C27.5 28 34 32 34 40Z" fill={shirt} opacity="0.85" />
+        <rect x="17" y="23" width="6" height="6" rx="2" fill={skin} />
+        {style === 2 && <path d="M10.5 17C10.5 9 14.5 6 20 6C25.5 6 29.5 9 29.5 17V27C27 25 26.5 22 26.5 20H13.5C13.5 22 13 25 10.5 27Z" fill={hair} />}
+        <ellipse cx="20" cy="17.5" rx="7" ry="8" fill={skin} />
+        {style === 0 && <path d="M12.6 16C12.6 10.5 15.8 8.2 20 8.2C24.2 8.2 27.4 10.5 27.4 16C26 13.6 23.5 12.6 20 12.6C16.5 12.6 14 13.6 12.6 16Z" fill={hair} />}
+        {style === 1 && <path d="M12.4 17C12 11 15.4 8 20 8C24.6 8 28 11 27.6 17C26.6 14 24.8 12.8 22.4 12.4C20 12 17 13 15 12.4C13.8 13.6 13 15.2 12.4 17Z" fill={hair} />}
+        {style === 2 && <path d="M12.8 16C13 11 16 8.6 20 8.6C24 8.6 27 11 27.2 16C25 13.4 22.5 12.4 20 12.4C17.5 12.4 15 13.4 12.8 16Z" fill={hair} />}
+        {style === 3 && <path d="M12.5 15.5C12.5 10.4 15.8 8 20 8C24.2 8 27.5 10.4 27.5 15.5L26 14.2C24.5 12.2 22.4 11.6 20 11.6C17.6 11.6 15.5 12.2 14 14.2Z" fill={hair} />}
+        <circle cx="17.2" cy="18" r="0.9" fill="#2b2b2b" /><circle cx="22.8" cy="18" r="0.9" fill="#2b2b2b" />
+        <path d="M18 21.6C19.2 22.5 20.8 22.5 22 21.6" stroke="#8a4b3a" strokeWidth="0.9" fill="none" strokeLinecap="round" />
       </svg>
     </span>
   );
