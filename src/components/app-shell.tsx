@@ -345,7 +345,7 @@ export function AppShell({
             className="flex h-11 shrink-0 items-center justify-center text-[16px] hover:text-white">{folded ? "»" : "«"}</button>
         </aside>
       )}
-      <aside className={cn("sticky top-0 hidden h-dvh flex-col border-r border-[var(--ct-line)] bg-[#fafafa]", !(strip ? panelOff : folded) && "lg:flex")}>
+      <aside className={cn("sticky top-0 hidden h-dvh flex-col border-r border-[var(--ct-line)] bg-white", !(strip ? panelOff : folded) && "lg:flex")}>
         {!strip && head}
         <div className="flex-1 overflow-y-auto">{strip ? panelArea : fullMenu()}</div>
         {person}
@@ -354,7 +354,7 @@ export function AppShell({
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-[rgb(23_23_26/0.35)]" onClick={() => setOpen(false)} />
-          <aside className="absolute left-0 top-0 flex h-full w-[86%] max-w-[320px] flex-col bg-[#fafafa] shadow-[var(--ct-shadow-pop)]">
+          <aside className="absolute left-0 top-0 flex h-full w-[86%] max-w-[320px] flex-col bg-white shadow-[var(--ct-shadow-pop)]">
             <div className="flex h-14 items-center justify-between border-b border-[var(--ct-line)] px-4">
               <div className="flex min-w-0 items-center gap-2.5">
                 <Mark logo={bLogo} mono={bMono} name={bName} size={28} />
