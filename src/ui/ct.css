@@ -541,3 +541,9 @@
 .ct .ct-bigsearch:focus-within { border-color: var(--ct-text); box-shadow: 0 0 0 3px rgba(27, 29, 28, 0.06); }
 .ct .ct-bigsearch input { flex: 1; min-width: 0; height: 100%; padding: 0 16px 0 48px; border: 0; background: transparent; font-size: 16px; color: var(--ct-text); outline: none; }
 .ct .ct-bigsearch input::placeholder { color: var(--ct-muted); }
+
+/* a card nested in a wide card loses its own box (student home: profile + summary in one card) */
+.ct .ct-card .ct-card { border: 0; border-radius: 0; background: transparent; }
+
+/* nothing (hidden chart tooltips included) may push the page sideways on phones */
+.ct main { overflow-x: clip; }

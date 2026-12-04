@@ -7,7 +7,7 @@ import { getLatestReceipts } from "@/lib/data/fees";
 import { createClient } from "@/lib/supabase/server";
 import { untyped } from "@/lib/comms-db";
 import { transportOn } from "@/lib/transport-on";
-import { Btn, Card, Chip, Face, Metric, RowBlock, CAT } from "@/ui/parts";
+import { Btn, Card, Chip, Face, Metric, RowBlock } from "@/ui/parts";
 import { ProfileMenu } from "@/components/dashboards/profile-menu";
 import { TransportCard } from "@/components/transport/transport-card";
 import { FamilySummary, DaysCard, EventsCard, HomeworkCard, MarksCard } from "@/components/dashboards/family-parts";
@@ -44,22 +44,26 @@ export async function StudentDashboard({ session }: { session: Session }) {
         </div>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-12">
-        <div className="flex lg:col-span-4"><MeCard name={session.fullName} studentId={studentId} he={he} /></div>
-        <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[150px] w-full" />}><Summary studentId={studentId} feesOn={feesOn} /></Suspense></div>
-      </div>
+      {/* one wide card: who I am on the left, my numbers on the right (no half-empty boxes) */}
+      <section className="ct-card flex flex-col lg:flex-row">
+        <div className="lg:w-[34%] lg:shrink-0 lg:border-r lg:border-[var(--ct-line)]"><MeCard name={session.fullName} studentId={studentId} he={he} /></div>
+        <div className="min-w-0 flex-1"><Suspense fallback={<div className="h-[150px]" />}><Summary studentId={studentId} feesOn={feesOn} /></Suspense></div>
+      </section>
 
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><TodayCard /></Suspense></div>
-        <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><Events /></Suspense></div>
+        <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><HomeworkNow /></Suspense></div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><Days studentId={studentId} /></Suspense></div>
-        <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><Notices /></Suspense></div>
+        <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><Events /></Suspense></div>
       </div>
 
-      <Suspense fallback={<div className="ct-card h-[280px] w-full" />}><Work studentId={studentId} he={he} /></Suspense>
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[280px] w-full" />}><Marks studentId={studentId} he={he} /></Suspense></div>
+        <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><Notices /></Suspense></div>
+      </div>
 
       <Suspense fallback={null}><BusCards studentId={studentId} /></Suspense>
     </div>
@@ -69,29 +73,22 @@ export async function StudentDashboard({ session }: { session: Session }) {
 // ---------------------------------------------------------------- me
 async function MeCard({ name, studentId, he }: { name: string; studentId: number; he: boolean }) {
   const card = await getStudentCard(studentId);
-  const gender = card?.gender ? card.gender[0].toUpperCase() + card.gender.slice(1) : "—";
-  const rows: [string, React.ReactNode][] = [
-    ["Roll", card?.roll ?? "—"],
-    [he ? "Programme" : "Class", card?.classSection ?? "—"],
-    ["Gender", gender],
-    [he ? "In-charge" : "Class teacher", card?.classTeacher ?? "—"],
-  ];
   return (
-    <Card className="w-full">
-      <div className="flex items-center gap-4">
-        <Face name={name} size={56} />
-        <div className="min-w-0 flex-1 truncate text-[16px] font-bold text-[var(--ct-text)]">{name}</div>
+    <div className="h-full p-6">
+      <div className="flex items-start gap-4">
+        <Face name={name} size={64} />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[18px] font-bold text-[var(--ct-text)]">{name}</div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {card?.classSection && <Chip>{card.classSection}</Chip>}
+            {card?.roll && <Chip>Roll {card.roll}</Chip>}
+          </div>
+          {card?.classTeacher && <div className="mt-3 text-[13px] text-[var(--ct-muted)]">{he ? "In-charge" : "Class teacher"}</div>}
+          {card?.classTeacher && <div className="text-[14px] font-medium text-[var(--ct-text)]">{card.classTeacher}</div>}
+        </div>
         <ProfileMenu promptLabel="Sign out of CampusTwin?" confirmLabel="Sign out" cancelLabel="Cancel" />
       </div>
-      <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-[14px]">
-        {rows.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-[var(--ct-muted)]">{label}</dt>
-            <dd className="min-w-0 truncate tabular-nums text-[var(--ct-text)]">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </Card>
+    </div>
   );
 }
 
@@ -132,7 +129,6 @@ async function TodayCard() {
   const t = nowHM();
   const now = periods.find((p) => p.start && p.end && p.start <= t && t < p.end) ?? null;
   const next = periods.find((p) => p.start && p.start > t) ?? null;
-  const hue = CAT[0];
   return (
     <Card title="Today" href="/dashboard/schedule" className="w-full">
       {periods.length === 0 ? <div className="ct-meta">No classes today</div> : (
@@ -140,10 +136,10 @@ async function TodayCard() {
           {periods.map((p) => {
             const on = p === now;
             return (
-              <div key={p.period} className="min-w-0 rounded-[8px] px-3 py-2.5" style={{ background: on ? `color-mix(in srgb, ${hue} 14%, white)` : "var(--ct-sunk)" }}>
+              <div key={p.period} className="min-w-0 rounded-[8px] px-3 py-2.5" style={{ background: on ? "#fff" : "var(--ct-sunk)", boxShadow: on ? "inset 0 0 0 2px var(--ct-crimson)" : undefined }}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[12px] tabular-nums text-[var(--ct-muted)]">{p.start ?? p.label}</span>
-                  {on ? <Chip tone="link">Now</Chip> : p === next ? <Chip>Next</Chip> : null}
+                  {on ? <span className="text-[12px] font-semibold text-[var(--ct-crimson)]">Now</span> : p === next ? <span className="text-[12px] font-medium text-[var(--ct-muted)]">Next</span> : null}
                 </div>
                 <div className="mt-1 truncate text-[14px] font-medium text-[var(--ct-text)]">{p.subject ?? "Free"}</div>
                 {p.room && <div className="ct-meta truncate">{p.room}</div>}
@@ -175,33 +171,24 @@ async function Days({ studentId }: { studentId: number }) {
   return <DaysCard days={(await extras(studentId)).days} href="/dashboard/attendance" />;
 }
 
-// Homework and marks side by side on desktop, one under the other on phones.
-async function Work({ studentId, he }: { studentId: number; he: boolean }) {
+async function HomeworkNow() {
+  const t = await readToday();
+  return <HomeworkCard today={todayIST()} href="/dashboard/homework" items={(t?.homework ?? []).map((h) => ({ ...h, done: false }))} />;
+}
+
+async function Marks({ studentId, he }: { studentId: number; he: boolean }) {
   const year = await getCurrentYear();
-  const [x, t, standing] = await Promise.all([
-    extras(studentId),
-    readToday(),
-    year ? getStudentStanding(studentId, year.id) : Promise.resolve(null),
-  ]);
-  const today = todayIST();
+  const [x, standing] = await Promise.all([extras(studentId), year ? getStudentStanding(studentId, year.id) : Promise.resolve(null)]);
   const pct = (n: number | null) => (n == null ? "—" : `${Math.round(n * 10) / 10}%`);
   return (
-    <div className="grid gap-5 lg:grid-cols-12">
-      <div className="flex lg:col-span-6">
-        <HomeworkCard today={today} href="/dashboard/homework"
-            items={(t?.homework ?? []).map((h) => ({ ...h, done: false }))} />
+    <MarksCard marks={x.marks} exam={x.exam} href={he ? "/dashboard/results" : "/dashboard/progress"}
+      top={standing ? (
+        <div className="ct-metrics mb-5">
+          <Metric label="Average" value={pct(standing.studentAvg)} kind="neutral" />
+          <Metric label="Section rank" value={standing.sectionRank ? `${standing.sectionRank}/${standing.sectionSize}` : "—"} kind="neutral" />
+          <Metric label={he ? "Year rank" : "Class rank"} value={standing.classRank ? `${standing.classRank}/${standing.classSize}` : "—"} kind="neutral" />
         </div>
-        <div className="flex lg:col-span-6">
-          <MarksCard marks={x.marks} exam={x.exam} href={he ? "/dashboard/results" : "/dashboard/progress"}
-            top={standing ? (
-              <div className="ct-metrics mb-5">
-                <Metric label="Average" value={pct(standing.studentAvg)} zero={standing.studentAvg == null} />
-                <Metric label="Section rank" value={standing.sectionRank ? `${standing.sectionRank}/${standing.sectionSize}` : "—"} note={`Section ${pct(standing.sectionAvg)}`} />
-                <Metric label={he ? "Year rank" : "Class rank"} value={standing.classRank ? `${standing.classRank}/${standing.classSize}` : "—"} note={`${he ? "Year" : "Class"} ${pct(standing.classAvg)}`} />
-              </div>
-            ) : undefined} />
-      </div>
-    </div>
+      ) : undefined} />
   );
 }
 

@@ -38,7 +38,7 @@ const AREA: Record<NavGroup, { label: string; icon: IconName }> = {
   duties: { label: "Duties", icon: "briefcase" },
   settings: { label: "Settings", icon: "settings" },
 };
-const STRIP_ROLES: NavRole[] = ["office", "principal", "management", "class_teacher", "subject_teacher"]; // owner, 4 Dec: teachers get the icon bar too
+const STRIP_ROLES: NavRole[] = ["office", "principal", "management", "class_teacher", "subject_teacher", "student"]; // owner, 4 Dec: teachers get the icon bar too
 
 // Small glyphs drawn to the same spec as the Figma set: 20 grid, 1.5 stroke, square caps, mitred joins.
 function Glyph({ d, size = 20 }: { d: string[]; size?: number }) {

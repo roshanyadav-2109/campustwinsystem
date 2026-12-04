@@ -2,7 +2,7 @@
 // Owner rules: one hue per section, big areas light and small marks full colour, nothing beside titles,
 // numbers readable without hover, no lines between rows.
 import Link from "@/components/ui/hover-link";
-import { Card, Metric, Gauge, Chip, Columns, Clear, RowBlock, Btn, CAT, inr, shade } from "@/ui/parts";
+import { Card, Metric, Chip, Columns, Clear, RowBlock, Btn, CAT, inr, shade } from "@/ui/parts";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import type { ReceiptData } from "@/components/fees/shared";
 import type { DayMark, DayStatus, EventItem, SubjectMark } from "@/components/dashboards/family-data";
@@ -26,14 +26,13 @@ export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fe
   return (
     <Card title="Summary" className="w-full">
       <div className="ct-metrics is-even gap-y-6">
-        <Metric label="Attendance" href={attHref} value={attPct != null ? `${Math.round(attPct)}%` : "None yet"} zero={attPct == null}
-          mark={<Gauge pct={attPct ?? 0} size={56} label={attPct != null ? `Attendance ${Math.round(attPct)}%` : "No attendance yet"} />}
+        <Metric label="Attendance" href={attHref} kind="neutral" value={attPct != null ? `${Math.round(attPct)}%` : "None yet"}
           note={attTotal ? `${attPresent}/${attTotal} days` : undefined} />
         {fee && (
           <div className="min-w-0">
             <div className="ct-mlabel">Fees due</div>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <Link prefetch={false} href={fee.href} className={`ct-fig ${fee.due > 0 ? (late ? "v-bad" : "ct-fig-link") : "is-zero"}`} style={{ fontSize: 24 }}>{inr(fee.due)}</Link>
+              <Link prefetch={false} href={fee.href} className={`ct-fig ${fee.due > 0 && late ? "v-bad" : ""}`} style={{ fontSize: 24 }}>{inr(fee.due)}</Link>
               {fee.due > 0 && fee.online && <Btn kind="primary" size={28} href={fee.href}>Pay</Btn>}
             </div>
             {fee.due > 0 && (
@@ -49,8 +48,8 @@ export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fe
             )}
           </div>
         )}
-        <Metric label="Homework due" value={String(homeworkDue)} zero={!homeworkDue} href={homeworkHref} />
-        <Metric label="Last result" href={result.href} value={result.avg != null ? `${result.avg}%` : "None yet"} zero={result.avg == null}
+        <Metric label="Homework due" value={String(homeworkDue)} href={homeworkHref} kind="neutral" />
+        <Metric label="Last result" href={result.href} kind="neutral" value={result.avg != null ? `${result.avg}%` : "None yet"}
           note={result.avg != null ? (
             <span className="inline-flex flex-wrap items-center gap-2">
               {result.band && <Chip tone={bandTone(result.band)}>{result.band}</Chip>}
@@ -63,9 +62,9 @@ export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fe
 }
 
 // ---------------------------------------------------------------- last 30 days
-const HUE = CAT[1]; // attendance: indigo
+const HUE = CAT[2]; // attendance: mint (owner: no purple overload)
 const DAY_STYLE: Record<DayStatus, { bg: string; fg: string; label: string }> = {
-  present: { bg: HUE, fg: "#fff", label: "Present" },
+  present: { bg: "color-mix(in srgb, " + HUE + " 80%, #0b6e5e)", fg: "#fff", label: "Present" },
   late: { bg: shade(HUE, 1), fg: "#fff", label: "Late" },
   leave: { bg: shade(HUE, 3), fg: "var(--ct-text)", label: "Leave" },
   absent: { bg: "var(--ct-bad)", fg: "#fff", label: "Absent" },
@@ -126,7 +125,7 @@ export function DaysCard({ days, href }: { days: DayMark[]; href: string }) {
 export function DateTile({ iso, hue }: { iso: string; hue: string }) {
   const [, m, d] = iso.slice(0, 10).split("-").map(Number);
   return (
-    <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-[8px] leading-none" style={{ background: `color-mix(in srgb, ${hue} 12%, white)` }}>
+    <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-[8px] leading-none" style={{ background: "var(--ct-paper)" }}>
       <span className="text-[12px] font-semibold" style={{ color: hue }}>{MON[m - 1]}</span>
       <span className="ct-fig mt-0.5 text-[16px]">{d}</span>
     </span>
@@ -140,7 +139,7 @@ export function EventsCard({ events }: { events: EventItem[] }) {
           {events.map((e) => (
             <li key={e.id}>
               <Link prefetch={false} href="/dashboard/calendar" className="ct-row-link -mx-2 flex items-center gap-3 px-2 py-1.5">
-                <DateTile iso={e.date} hue={CAT[8]} />
+                <DateTile iso={e.date} hue="var(--ct-crimson)" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-medium text-[var(--ct-text)]">{e.title}</span>
                   {e.type && <span className="ct-meta block capitalize">{e.type}</span>}
