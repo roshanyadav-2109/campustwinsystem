@@ -412,10 +412,11 @@
 /* columns */
 .ct .ct-bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 6px; padding: 0 2px; }
 .ct .ct-bar { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.ct .ct-bar-stack { position: relative; display: flex; flex-direction: column-reverse; width: 100%; max-width: 40px; border-radius: 3px 3px 0 0; overflow: visible;
+.ct .ct-bar-stack { position: relative; display: flex; flex-direction: column-reverse; gap: 2px; width: 100%; max-width: 40px; border-radius: 4px 4px 0 0; overflow: visible;
   transform-origin: bottom; animation: ct-grow 420ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 20ms); }
 .ct .ct-bar-stack > i { display: block; flex-basis: 0; min-height: 0; }
-.ct .ct-bar-stack > i:last-of-type { border-radius: 3px 3px 0 0; }
+.ct .ct-bar-stack > i { border-radius: 2px; } /* parts sit apart by a clean 2px white gap, so the change of shade reads as intended, not a seam */
+.ct .ct-bar-stack > i:last-of-type { border-radius: 4px 4px 2px 2px; }
 .ct .ct-bar-stack > em { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-style: normal; font-size: 12px; font-weight: 600; color: var(--ct-text); font-variant-numeric: tabular-nums; }
 .ct .ct-bar:hover .ct-bar-stack { filter: brightness(0.92); }
 .ct .ct-collabels { display: flex; gap: 6px; padding: 0 2px; }
