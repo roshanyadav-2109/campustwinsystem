@@ -9,7 +9,7 @@ import { fmtDate } from "@/i18n/format";
 import { saveDailyAttendance, type AttStatus } from "@/app/dashboard/attendance/actions";
 import { Btn, BtnRow, Card, Chip, Clear, Empty, Face, Info, Input, Metric, PageHead, Ring, RowBlock, Kv, Speedometer, fmtPct } from "@/ui/parts";
 
-type Row = { id: number; name: string; roll: number | null; photo?: string | null };
+type Row = { id: number; name: string; roll: number | string | null; photo?: string | null };
 type Snap = { marks: Record<number, AttStatus>; holiday: boolean };
 
 export function AttendanceBoard({
@@ -108,6 +108,8 @@ export function AttendanceBoard({
   const dayOff = holiday || savedDayHoliday;
   const marking = !readOnly && roster.length > 0;
   const tappable = marking && !holiday;
+  // long roll numbers (colleges: 25SCS1003001150) go under the name; short school rolls stay in the left column
+  const longRoll = roster.some((x) => String(x.roll ?? "").length > 4);
   const saveBtn = (
     <Btn kind="primary" icon="check" onClick={save} disabled={pending || (askReason && reason.trim().length < 3)}>
       {pending ? t("common.saving") : t("attendance.saveAttendance")}
@@ -197,7 +199,7 @@ export function AttendanceBoard({
                 const word = dayOff ? t("attendance.holiday") : m ? t(`attendance.${m}`) : "Not marked";
                 return (
                   <div key={r.id} className={`ct-row ${absent ? "is-absent" : ""}`} title={`${r.name}: ${word}`}>
-                    <div className="ct-row-lead">{r.roll ?? "–"}</div>
+                    {!longRoll && <div className="ct-row-lead">{r.roll ?? "–"}</div>}
                     <Face name={r.name} photo={r.photo} size={40} />
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -205,6 +207,7 @@ export function AttendanceBoard({
                         {!dayOff && m === "leave" && <Chip>Leave</Chip>}
                         {!dayOff && m === "late" && <Chip>{t("attendance.late")}</Chip>}
                       </div>
+                      {longRoll && <div className="mt-0.5 text-[13px]"><Kv k="Roll" v={r.roll ?? "–"} /></div>}
                     </div>
                     {tappable ? (
                       <div className="ct-seg ct-att shrink-0" role="group" aria-label={`${r.name}, ${r.roll ?? ""}`}>
