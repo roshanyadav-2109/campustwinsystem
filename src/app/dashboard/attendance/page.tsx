@@ -208,6 +208,9 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
   const date = str(sp.date) ?? (canMark ? daysAgoIST(0) : (await getLatestAttendanceDate(section.id)) ?? daysAgoIST(0));
 
   const supabase = await createClient();
+  // the institution's own minimum attendance (Settings > Attendance rules), not a fixed 75%
+  const { data: minRow } = await supabase.from("school").select("attendance_minimum" as "id").eq("id", session.schoolId).maybeSingle();
+  const minimum = Number((minRow as unknown as { attendance_minimum?: number } | null)?.attendance_minimum ?? 75) || 75;
   const [roster, initialMap, summaryMap, onLeave, holidayName, { data: corrData }] = await Promise.all([
     getSectionStudents(section.id, yearId),
     getDateAttendance(section.id, date),
@@ -229,7 +232,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
 
   return (
     <div className="mx-auto max-w-[1240px]">
-      <AttendanceBoard filters={<AttendanceFilters years={scope.years} sections={sections} yearId={yearId} sectionId={section.id} date={date} />} key={`${section.id}-${date}`} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} readOnly={!canMark}
+      <AttendanceBoard filters={<AttendanceFilters years={scope.years} sections={sections} yearId={yearId} sectionId={section.id} date={date} />} key={`${section.id}-${date}`} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} minimum={minimum} readOnly={!canMark}
         extra={inbox.length > 0 ? <CorrectionsInbox rows={inbox} /> : undefined} />
     </div>
   );

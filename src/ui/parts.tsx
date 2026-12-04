@@ -3,6 +3,7 @@
 import Link from "@/components/ui/hover-link";
 import { Icon, type IconName } from "@/components/console/icons";
 import { FilterSelect, FilterDay } from "./filter-menu";
+import { FaceZoom } from "./face-zoom";
 // Report charts (AreaTrend, Columns, BarList, Donut, StackBar) live in their own file; import them from here.
 export * from "./charts";
 
@@ -254,12 +255,13 @@ function ChannelArt({ channel, size = 22 }: { channel: string | null | undefined
 // ------------------------------------------------------------------ people
 // Photo or initials in a softly rounded square; initials get a calm tint picked from the name.
 export function Face({ name, photo, size = 32 }: { name: string; photo?: string | null; size?: number }) {
-  if (photo) {
-    // eslint-disable-next-line @next/next/no-img-element -- small stored photo, sized here
-    return <img src={photo} alt="" width={size} height={size} loading="lazy" className="ct-face" style={{ width: size, height: size }} />;
-  }
+  if (photo) return <FaceZoom src={photo} name={name} size={size} />; // click for a big view
+  // FOR NOW (owner, 4 Dec): every student or person without a photo shows the owner's sample photo.
+  // Set DEMO_PHOTO to null to go back to the drawn portraits (and remove before go-live).
+  if (DEMO_PHOTO) return <FaceZoom src={DEMO_PHOTO} name={name} size={size} />;
   return <Portrait name={name} size={size} />;
 }
+const DEMO_PHOTO: string | null = "/demo/student-photo.webp";
 
 // No photo yet: an illustrated portrait drawn in code (owner, 4 Dec: show an image, not initials). Not a real person;
 // picked from the name so the same student always gets the same one. A real uploaded photo replaces it.
@@ -486,6 +488,12 @@ export function RowBlock({ name, title, photo, face = true, faceSize = 40, code,
       {actions && <div className="ct-row-tools">{actions}</div>}
     </div>
   );
+}
+
+// "Label: value" under a name (owner, 4 Dec: a bare "10" says nothing; write "Roll: 10").
+export function Kv({ k, v }: { k: string; v: React.ReactNode }) {
+  if (v == null || v === "") return null;
+  return <span className="mr-4 inline-block whitespace-nowrap"><span className="text-[var(--ct-muted)]">{k}: </span><span className="text-[var(--ct-text)]">{v}</span></span>;
 }
 
 // Tiles of RowBlocks (or any tiles) when the only job is to look at or tap people: 2 to 6 per row on desktop.

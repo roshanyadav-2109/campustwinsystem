@@ -24,7 +24,7 @@ import { FamilyFeeLetters, OfficeFeeLetters } from "@/components/fees/fees-lette
 import { CopyNumbersButton, DemandNoticesButton, DuesExcelButton, TuitionCertificateButton } from "@/components/fees/fees-downloads";
 import { FEE_HUE, InvoiceTable, ModeDonut, OverviewView, PaymentTable, ReceiptRows, shortMoney } from "@/components/fees/fees-views";
 import { PayOnline } from "@/components/fees/pay-online";
-import { Btn, Card, Chip, Choice, Clear, Empty, Filter, FilterBar, Metric, PageHead, PixelBars, RowBlock, Tabs, Track } from "@/ui/parts";
+import { Btn, Card, Chip, Choice, Clear, Empty, Filter, FilterBar, Metric, PageHead, PixelBars, RowBlock, Tabs, Track, Kv } from "@/ui/parts";
 import { createClient as createSupabase } from "@/lib/supabase/server";
 import { fmtDay, fmtMoney, MODE_LABEL } from "@/components/fees/shared";
 import { schoolTodayISO } from "@/lib/data/homework";
@@ -287,7 +287,7 @@ async function adminScreen(session: Session, sp: SP) {
               <Card title="Students found">
                 {matches.map((m) => (
                   <RowBlock key={m.id} name={m.name} href={`${BASE}?view=collect&student=${m.id}`}
-                    code={<>{m.classLabel}{m.classLabel && m.admissionNo ? <span className="ml-3">{m.admissionNo}</span> : m.admissionNo}</>}
+                    code={<><Kv k="Class" v={m.classLabel} /><Kv k="Adm no" v={m.admissionNo} /></>}
                     actions={<Btn size={28} href={`${BASE}?view=collect&student=${m.id}`}>Open</Btn>} />
                 ))}
               </Card>
@@ -310,7 +310,7 @@ async function adminScreen(session: Session, sp: SP) {
         <Card>
           <RowBlock name={student.name} faceSize={48}
             title={<span className="text-[16px] font-semibold">{student.name}</span>}
-            code={<>{student.classLabel}{student.classLabel && student.admissionNo ? <span className="ml-3">{student.admissionNo}</span> : student.admissionNo}</>}
+            code={<><Kv k="Class" v={student.classLabel} /><Kv k="Adm no" v={student.admissionNo} /></>}
             chips={due > 0
               ? <>{late > 0 && <Chip tone="bad">{fmtMoney(late)} late</Chip>}<Chip tone={late > 0 ? "bad" : "neutral"}>{fmtMoney(due)} due</Chip></>
               : <Chip tone="ok">Nothing due</Chip>}
@@ -413,7 +413,7 @@ async function adminScreen(session: Session, sp: SP) {
             <div>
               {rows.map((r) => (
                 <RowBlock key={r.studentId} name={r.name} href={isOffice ? `${BASE}?view=collect&student=${r.studentId}` : undefined}
-                  code={<>{r.classLabel}<span className="ml-3">{r.admissionNo}</span></>}
+                  code={<><Kv k="Class" v={r.classLabel} /><Kv k="Adm no" v={r.admissionNo} /></>}
                   chips={r.overdue ? <Chip tone="bad">{r.daysOverdue}d late</Chip> : undefined}
                   aside={<>
                     {r.parentPhone && <a href={`tel:${r.parentPhone.replace(/[^\d+]/g, "")}`} className="ct-link relative z-[1] text-[14px] font-normal">{r.parentPhone}</a>}

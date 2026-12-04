@@ -5,8 +5,7 @@ import { getDashT } from "@/i18n/server";
 import { getStaffScope, getSectionStudents, type YearOpt, type SectionOpt } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
 import {
-  Card, PageHead, Metric, Donut, Ring, Empty, Btn, BtnRow, FilterBar, Filter, RowBlock, Input, CAT, fmtNum, shade,
-} from "@/ui/parts";
+  Card, PageHead, Metric, Donut, Ring, Empty, Btn, BtnRow, FilterBar, Filter, RowBlock, Input, CAT, fmtNum, shade, Kv } from "@/ui/parts";
 import { Crumb } from "@/ui/breadcrumbs";
 
 import { numParam, strParam } from "@/lib/utils";
@@ -78,7 +77,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
           {results.length ? (
             <div>
               {results.map((r) => (
-                <RowBlock key={r.id} name={r.name} lead={r.roll ?? "–"} code={r.admissionNo}
+                <RowBlock key={r.id} name={r.name} lead={r.roll ?? "–"} code={<Kv k="Adm no" v={r.admissionNo} />}
                   href={r.sectionId ? `/dashboard/progress?studentId=${r.id}&section=${r.sectionId}&year=${yr}` : `/dashboard/progress?studentId=${r.id}`}
                   aside={<span className="text-[14px] font-normal text-[var(--ct-muted)]">{r.classSection ?? "—"}</span>} />
               ))}

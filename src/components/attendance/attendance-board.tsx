@@ -7,13 +7,13 @@ import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { useI18n } from "@/i18n/provider";
 import { fmtDate } from "@/i18n/format";
 import { saveDailyAttendance, type AttStatus } from "@/app/dashboard/attendance/actions";
-import { Btn, BtnRow, Card, Chip, Clear, Empty, Face, Info, Input, Metric, PageHead, Ring, RowBlock, Split, fmtPct } from "@/ui/parts";
+import { Btn, BtnRow, Card, Chip, Clear, Empty, Face, Info, Input, Metric, PageHead, Ring, RowBlock, Kv, Speedometer, fmtPct } from "@/ui/parts";
 
 type Row = { id: number; name: string; roll: number | null; photo?: string | null };
 type Snap = { marks: Record<number, AttStatus>; holiday: boolean };
 
 export function AttendanceBoard({
-  sectionId, yearId, date, roster, initial, summary, onLeave = [], holidayName = null, readOnly = false, extra, filters,
+  sectionId, yearId, date, roster, initial, summary, onLeave = [], holidayName = null, readOnly = false, extra, filters, minimum = 75,
 }: {
   sectionId: number;
   yearId: number;
@@ -26,6 +26,7 @@ export function AttendanceBoard({
   readOnly?: boolean;
   extra?: React.ReactNode;     // shown under the summary (the corrections inbox)
   filters?: React.ReactNode;   // the filter bar, drawn under the title (Semrush order: breadcrumb, title, filters)
+  minimum?: number;            // the institution's minimum attendance % (Settings > Attendance rules)
 }) {
   const { t, locale } = useI18n();
   const leave = new Set(onLeave);
@@ -83,7 +84,7 @@ export function AttendanceBoard({
   const counted = counts.present + counts.absent + counts.leave;
   const below = roster
     .map((r) => ({ r, s: summary[r.id] }))
-    .filter((x) => x.s && x.s.total > 0 && x.s.pct < 75)
+    .filter((x) => x.s && x.s.total > 0 && x.s.pct < minimum)
     .sort((a, b) => a.s!.pct - b.s!.pct);
   const anySummary = Object.values(summary).some((s) => s.total > 0);
   const dayLabel = fmtDate(locale, date, { day: "numeric", month: "short" });
@@ -146,18 +147,13 @@ export function AttendanceBoard({
               : nothingSaved ? <Metric label={t("attendance.title")} value="Not marked" zero size={32} />
               : <Metric label={t("attendance.present")} value={`${counts.present}/${roster.length}`} zero={!counts.present} size={32} />}
             {!dayOff && !nothingSaved && counted > 0 && (
-              <div className="min-w-0 basis-full sm:basis-0 sm:flex-[2]">
-                <div className="mt-2">
-                  <Split label={dayLabel} parts={[
-                    { key: "present", label: t("attendance.present"), value: counts.present, text: String(counts.present), color: "var(--ct-present)" },
-                    { key: "absent", label: t("attendance.absent"), value: counts.absent, text: String(counts.absent), color: "var(--ct-absent)" },
-                    ...(counts.leave ? [{ key: "leave", label: t("attendance.leave"), value: counts.leave, text: String(counts.leave), color: "#9aa3a0" }] : []),
-                  ]} />
-                </div>
+              // a speedometer: the needle at today's present %, red to green, a tick at the institution's minimum
+              <div className="flex min-w-0 basis-full justify-center sm:basis-0 sm:flex-[2]">
+                <Speedometer pct={(counts.present / counted) * 100} minimum={minimum} label={`Present ${dayLabel}`} size={200} />
               </div>
             )}
             {!dayOff && !nothingSaved && (
-              <Metric label={t("attendance.absent")} value={String(counts.absent)} zero={!counts.absent} kind="neutral" />
+              <div className="min-w-0"><div className="ct-mlabel">{t("attendance.absent")}</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 24, color: counts.absent ? "var(--ct-absent)" : undefined }}>{counts.absent}</span></div></div>
             )}
           </div>
         </Card>
@@ -229,16 +225,16 @@ export function AttendanceBoard({
           )}
         </Card>
 
-        {/* students under 75% this year */}
-        <Card title="Below 75%" count={below.length || undefined} flush className="self-start lg:col-span-4">
+        {/* students under the institution's minimum this year, shown in red */}
+        <Card title={`Below ${fmtPct(minimum)}`} count={below.length || undefined} flush className="self-start lg:col-span-4">
           {below.length ? (
             below.map(({ r, s }) => (
-              <RowBlock key={r.id} name={r.name} photo={r.photo} code={r.roll ?? "–"}
-                aside={<><Ring pct={s!.pct} label={`${fmtPct(s!.pct)} attended`} /><span className="w-14">{fmtPct(s!.pct)}</span></>} />
+              <RowBlock key={r.id} name={r.name} photo={r.photo} code={<Kv k="Roll" v={r.roll ?? "–"} />}
+                aside={<span className="t-absent inline-flex items-center gap-3" style={{ ["--tone" as string]: "var(--ct-absent)" } as React.CSSProperties}><Ring pct={s!.pct} label={`${fmtPct(s!.pct)} attended, below ${fmtPct(minimum)}`} /><span className="w-14 text-[var(--ct-absent)]">{fmtPct(s!.pct)}</span></span>} />
             ))
           ) : (
             <div className="p-5">
-              {anySummary ? <Clear title="All at 75% or more" /> : <span className="ct-meta">Shows after the first save</span>}
+              {anySummary ? <Clear title={`All at ${fmtPct(minimum)} or more`} /> : <span className="ct-meta">Shows after the first save</span>}
             </div>
           )}
         </Card>

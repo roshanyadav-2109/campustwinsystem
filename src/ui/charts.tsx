@@ -311,3 +311,40 @@ export function PixelGrid({ done, total, label, color = C[0], cols = 12 }: { don
     </figure>
   );
 }
+
+// ------------------------------------------------------------------ speedometer (owner, 4 Dec: a bolder meter)
+// A half-circle meter: a thick arc running red to green, a needle at the value, a white tick at the institution's
+// minimum, and the % in the middle. Readable at a glance: is the class in the safe zone?
+export function Speedometer({ pct, minimum = 75, label, size = 220 }: { pct: number; minimum?: number; label: string; size?: number }) {
+  const p = Math.max(0, Math.min(100, pct));
+  const w = size, h = size * 0.62, cx = w / 2, cy = size * 0.54, r = size * 0.4, sw = size * 0.085;
+  const pt = (v: number, rr = r) => { const a = Math.PI * (1 - v / 100); return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)]; };
+  const arc = (a: number, b: number) => { const [x1, y1] = pt(a), [x2, y2] = pt(b); return `M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`; };
+  const [nx, ny] = pt(p, r - sw * 0.2);
+  const [m1x, m1y] = pt(minimum, r - sw / 2 - 2), [m2x, m2y] = pt(minimum, r + sw / 2 + 2);
+  const id = `spd-${Math.round(p * 10)}-${size}`;
+  const ok = p >= minimum;
+  return (
+    <figure className="ct-speedo" role="img" aria-label={`${label}: ${Math.round(p)}%, minimum ${minimum}%`} style={{ width: w }}>
+      <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden>
+        <defs>
+          <linearGradient id={id} x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0%" stopColor="#d93025" /><stop offset={`${Math.max(5, minimum - 10)}%`} stopColor="#f08a24" />
+            <stop offset={`${minimum}%`} stopColor="#7cc243" /><stop offset="100%" stopColor="#1f9d55" />
+          </linearGradient>
+        </defs>
+        <path d={arc(0, 100)} fill="none" stroke="#eef0f1" strokeWidth={sw} strokeLinecap="round" />
+        <path d={arc(0, 100)} fill="none" stroke={`url(#${id})`} strokeWidth={sw} strokeLinecap="round" opacity="0.9" />
+        <line x1={m1x} y1={m1y} x2={m2x} y2={m2y} stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        <g className="ct-speedo-needle" style={{ transformOrigin: `${cx}px ${cy}px` }}>
+          <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="#1b1d1c" strokeWidth="4" strokeLinecap="round" />
+        </g>
+        <circle cx={cx} cy={cy} r={sw * 0.55} fill="#1b1d1c" /><circle cx={cx} cy={cy} r={sw * 0.22} fill="#fff" />
+      </svg>
+      <figcaption>
+        <span className="ct-speedo-val" style={{ color: ok ? "var(--ct-present)" : "var(--ct-absent)" }}>{Math.round(p)}%</span>
+        <span className="ct-speedo-min">Minimum {minimum}%</span>
+      </figcaption>
+    </figure>
+  );
+}

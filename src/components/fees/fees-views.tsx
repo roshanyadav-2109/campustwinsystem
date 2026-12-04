@@ -4,7 +4,7 @@ import Link from "@/components/ui/hover-link";
 import { higherWords } from "@/i18n/translate";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import { ReceiptActions } from "@/components/fees/fees-office";
-import { CAT, Card, Chip, Columns, Donut, Empty, Gauge, Metric, RowBlock, Track, shade } from "@/ui/parts";
+import { CAT, Card, Chip, Columns, Donut, Empty, Gauge, Metric, RowBlock, Track, shade, Kv } from "@/ui/parts";
 import {
   KIND_LABEL, MODE_LABEL, fmtDay, fmtMoney,
   type FeeMode, type FeeOverview, type InvoiceView, type PaymentView,
@@ -128,7 +128,7 @@ export function ReceiptRows({ payments, studentHref, empty = "No fees yet" }: { 
         const off = p.status !== "valid";
         return (
           <RowBlock key={p.id} name={p.studentName} faceSize={32} href={studentHref?.(p.studentId)}
-            code={p.receiptNo}
+            code={<Kv k="Receipt" v={p.receiptNo} />}
             chips={<>
               {p.kind !== "payment" && <Chip>{KIND_LABEL[p.kind]}</Chip>}
               {off && <Chip tone="bad">{p.status === "bounced" ? "Bounced" : "Cancelled"}</Chip>}

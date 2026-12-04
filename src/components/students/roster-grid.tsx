@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { RowBlock, Chip, IconBtn, Note } from "@/ui/parts";
+import { RowBlock, Chip, IconBtn, Note, Kv } from "@/ui/parts";
 import { Dialog, StudentForm, type FormStudent } from "@/components/students/student-form";
 import { saveStudent, updateStudentDetails } from "@/app/dashboard/students/manage/actions";
 import type { SectionRef } from "@/app/dashboard/students/manage/rules";
@@ -39,7 +39,7 @@ export function RosterGrid({
         const phone = g?.phone || rec?.phone;
         const who = g ? `${g.fullName}${g.relation ? ` (${g.relation})` : ""}` : undefined;
         return (
-          <RowBlock key={s.id} name={s.name} photo={s.photo} lead={s.roll ?? "–"} code={s.admissionNo}
+          <RowBlock key={s.id} name={s.name} photo={s.photo} lead={s.roll ?? "–"} code={<Kv k="Adm no" v={s.admissionNo} />}
             href={`/dashboard/progress?studentId=${s.id}&section=${sectionId}&year=${yearId}`}
             chips={<>
               {somePhoto && !s.photo && <Chip tone="bad">No photo</Chip>}

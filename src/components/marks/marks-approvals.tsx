@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Btn, Card, Chip, Clear, Fld, IconBtn, Note, RowBlock, RowGrid, Textarea, Track } from "@/ui/parts";
+import { Btn, Card, Chip, Clear, Fld, IconBtn, Note, RowBlock, RowGrid, Textarea, Track, Kv } from "@/ui/parts";
 import { decideMarks } from "@/app/dashboard/marks/actions";
 import { istShort } from "@/lib/ist";
 
@@ -37,7 +37,7 @@ function Item({ m }: { m: PendingMarks }) {
     <div className="shadow-[inset_0_-1px_0_var(--ct-line)] last:shadow-none">
       <RowBlock face={false} name={`${m.name} ${m.subject}`} className="max-sm:flex-wrap"
         chips={<Chip>{m.section}</Chip>}
-        code={`/${m.max}${m.by ? ` ${m.by}` : ""}${m.at ? ` ${istShort(m.at)}` : ""}`}
+        code={<><Kv k="Out of" v={m.max} /><Kv k="By" v={m.by} /><Kv k="Sent" v={m.at ? istShort(m.at) : null} /></>}
         aside={
           <span className="flex flex-col items-end gap-1">
             <span className="tabular-nums">{m.entered}/{m.size}</span>
