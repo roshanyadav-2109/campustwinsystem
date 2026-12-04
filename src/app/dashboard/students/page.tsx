@@ -111,8 +111,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   return (
     <div className="mx-auto max-w-[1240px]">
       <Crumb items={[secName]} />
-      <Scope years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
       <PageHead title={t("nav.students")}>{actions}</PageHead>
+      <Scope years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
       <div className="flex flex-col gap-5">
         {roster.length > 0 && <SectionSummary roster={roster} records={records} addHref={canEditRecords ? "/dashboard/students/manage" : undefined} />}
         <Card icon="students" title={`Class ${secName}`} count={roster.length ? fmtNum(roster.length) : undefined} flush>

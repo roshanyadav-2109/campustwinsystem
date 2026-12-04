@@ -15,12 +15,13 @@ const shown = (e: Entry | undefined) => (!e ? "" : e.absent ? "AB" : e.exempt ? 
 
 // Every exam of one subject as a column, the class down the side: type across and down like a spreadsheet.
 // Saves only the boxes that changed, through the same save as the one-exam view.
-export function MarksGrid({ cols, roster, initial, tools, side }: {
+export function MarksGrid({ cols, roster, initial, tools, side, filters }: {
   cols: Col[]; roster: Row[]; initial: Record<number, Record<number, Entry>>;
   /** buttons for the title row (New exam) */
   tools?: React.ReactNode;
   /** the narrow card beside the sheet (Excel sheet) */
   side?: React.ReactNode;
+  filters?: React.ReactNode;
 }) {
   const router = useRouter();
   const start0 = () => Object.fromEntries(cols.map((c) => [c.id, Object.fromEntries(roster.map((r) => [r.id, shown(initial[c.id]?.[r.id])]))]));
@@ -100,6 +101,7 @@ export function MarksGrid({ cols, roster, initial, tools, side }: {
     <div className="flex flex-col gap-4">
       <UnsavedGuard dirty={changed.length > 0 && !pending} what="marks" />
       <PageHead title="All exams">{tools && <BtnRow>{tools}</BtnRow>}</PageHead>
+      {filters}
 
       <Card>
         <div className="ct-metrics gap-y-4 [&>*]:min-w-[132px] [&>*]:flex-1">

@@ -229,8 +229,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
 
   return (
     <div className="mx-auto max-w-[1240px]">
-      <AttendanceFilters years={scope.years} sections={sections} yearId={yearId} sectionId={section.id} date={date} />
-      <AttendanceBoard key={`${section.id}-${date}`} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} readOnly={!canMark}
+      <AttendanceBoard filters={<AttendanceFilters years={scope.years} sections={sections} yearId={yearId} sectionId={section.id} date={date} />} key={`${section.id}-${date}`} sectionId={section.id} yearId={yearId} date={date} roster={roster} initial={initial} summary={summary} onLeave={onLeave} holidayName={holidayName} readOnly={!canMark}
         extra={inbox.length > 0 ? <CorrectionsInbox rows={inbox} /> : undefined} />
     </div>
   );

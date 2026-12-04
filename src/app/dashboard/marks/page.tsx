@@ -102,26 +102,30 @@ export default async function MarksPage({ searchParams }: { searchParams: SP }) 
   const tools = subjectId ? <NewExamButton classId={section.class_id} subjectId={subjectId} yearId={yearId} className={section.class_name} /> : null;
   const side = <MarksSheet sectionId={section.id} sectionLabel={`${section.class_name}-${section.name}`} yearId={yearId} />;
 
+  const filters = (
+    <MarksScopeBar years={scope.years} sectionMeta={scope.sectionMeta} assessments={assessments}
+          yearId={yearId} sectionId={section.id} subjectId={subjectId} assessmentId={assessmentId}
+          right={assessments.length > 1 ? (
+            <nav className="ct-seg" aria-label="Marks view">
+              <Link href={viewHref(false)} aria-current={!gridView ? "page" : undefined}>One exam</Link>
+              <Link href={viewHref(true)} aria-current={gridView ? "page" : undefined}>All exams <span className="ml-1 tabular-nums text-[var(--ct-muted)]">{assessments.length}</span></Link>
+            </nav>
+          ) : undefined} />
+  );
   return (
     <div>
       <AccessBeacon entity="Marks sheet" />
-      <MarksScopeBar years={scope.years} sectionMeta={scope.sectionMeta} assessments={assessments}
-        yearId={yearId} sectionId={section.id} subjectId={subjectId} assessmentId={assessmentId}
-        right={assessments.length > 1 ? (
-          <nav className="ct-seg" aria-label="Marks view">
-            <Link href={viewHref(false)} aria-current={!gridView ? "page" : undefined}>One exam</Link>
-            <Link href={viewHref(true)} aria-current={gridView ? "page" : undefined}>All exams <span className="ml-1 tabular-nums text-[var(--ct-muted)]">{assessments.length}</span></Link>
-          </nav>
-        ) : undefined} />
+      {/* filters sit under the title (Semrush order); the title lives in the views below */}
       {gridView ? (
-        <MarksGrid key={`${section.id}-${subjectId}`} roster={roster} initial={gridInitial} tools={tools} side={side}
+        <MarksGrid filters={filters} key={`${section.id}-${subjectId}`} roster={roster} initial={gridInitial} tools={tools} side={side}
           cols={assessments.map((a) => ({ id: a.id, name: a.name, max: a.max_marks, date: a.assessed_on, status: a.is_published ? "Released" : school && a.approval === "submitted" ? "With principal" : null }))} />
       ) : assessment ? (
-        <MarksEntry key={assessment.id} assessmentId={assessment.id} assessmentName={assessment.name} maxMarks={assessment.max_marks} roster={roster} initial={initial} published={assessment.is_published}
+        <MarksEntry filters={filters} key={assessment.id} assessmentId={assessment.id} assessmentName={assessment.name} maxMarks={assessment.max_marks} roster={roster} initial={initial} published={assessment.is_published}
           approval={session?.school.edition === "school" ? assessment.approval : null} approvalNote={assessment.approval_note} tools={tools} side={side} />
       ) : (
         <div className="flex flex-col gap-4">
           <PageHead title={t("marks.title")}>{tools && <BtnRow>{tools}</BtnRow>}</PageHead>
+          {filters}
           <div className="grid items-start gap-4 lg:grid-cols-12">
             <div className="min-w-0 lg:col-span-8"><Card><Empty icon="exams" title="No exam chosen" line={t("marks.pickAssessment")} /></Card></div>
             <div className="flex lg:col-span-4">{side}</div>

@@ -23,7 +23,7 @@ const BANDS = ["A1", "A2", "B1", "B2", "C1", "C2", "D", "E"] as const;
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 export function MarksEntry({
-  assessmentId, assessmentName, maxMarks, roster, initial, published, approval = null, approvalNote = null, tools, side,
+  assessmentId, assessmentName, maxMarks, roster, initial, published, approval = null, approvalNote = null, tools, side, filters,
 }: {
   assessmentId: number;
   assessmentName: string;
@@ -38,6 +38,7 @@ export function MarksEntry({
   tools?: React.ReactNode;
   /** the narrow card beside the list (Excel sheet) */
   side?: React.ReactNode;
+  filters?: React.ReactNode; // the filter bar, under the title
 }) {
   const t = useT();
   const [releasing, startRelease] = useTransition();
@@ -161,6 +162,7 @@ export function MarksEntry({
       <PageHead title={assessmentName} sub={<span className="inline-flex items-center gap-2 self-center">{state.chip}<span className="tabular-nums">Out of {maxMarks}</span></span>}>
         <BtnRow>{tools}{state.action}</BtnRow>
       </PageHead>
+      {filters}
       {relErr && <Note ok={false}>{relErr}</Note>}
 
       <Card>

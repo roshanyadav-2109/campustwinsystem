@@ -43,7 +43,7 @@ export function Breadcrumbs({ trail }: { trail: CrumbLink[] }) {
         <ol className="flex flex-wrap items-center gap-1.5 text-[14px] leading-5">
           {parts.map((p, i) => (
             <li key={`${i}-${p.label}`} className="flex min-w-0 items-center gap-1">
-              {i > 0 && <span aria-hidden className="text-[var(--ct-faint)]">›</span>}
+              {i > 0 && <Icon name="chevron-right" size={16} className="shrink-0 text-[var(--ct-faint)]" />}{/* Semrush: a 16px chevron, light grey */}
               {!p.href
                 ? <span className="truncate text-[var(--ct-muted)]">{p.label}</span>
                 : <Link prefetch={false} href={p.href} className="truncate text-[var(--ct-muted)] transition-colors hover:text-[var(--ct-link)] hover:underline">{p.label}</Link>}

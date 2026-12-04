@@ -13,7 +13,7 @@ type Row = { id: number; name: string; roll: number | null; photo?: string | nul
 type Snap = { marks: Record<number, AttStatus>; holiday: boolean };
 
 export function AttendanceBoard({
-  sectionId, yearId, date, roster, initial, summary, onLeave = [], holidayName = null, readOnly = false, extra,
+  sectionId, yearId, date, roster, initial, summary, onLeave = [], holidayName = null, readOnly = false, extra, filters,
 }: {
   sectionId: number;
   yearId: number;
@@ -25,6 +25,7 @@ export function AttendanceBoard({
   holidayName?: string | null; // a calendar holiday on this date, if any
   readOnly?: boolean;
   extra?: React.ReactNode;     // shown under the summary (the corrections inbox)
+  filters?: React.ReactNode;   // the filter bar, drawn under the title (Semrush order: breadcrumb, title, filters)
 }) {
   const { t, locale } = useI18n();
   const leave = new Set(onLeave);
@@ -134,6 +135,7 @@ export function AttendanceBoard({
           </div>
         )}
       </PageHead>
+      {filters}
 
       <div className="flex flex-col gap-5">
       {/* the day at a glance: one hero figure, one split bar, the absent count */}
