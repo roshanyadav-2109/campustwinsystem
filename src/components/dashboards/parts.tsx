@@ -17,21 +17,6 @@ import { TrendArrow } from "@/components/ui/status";
 import { transportOn } from "@/lib/transport-on";
 import { ChildLink } from "@/components/ui/child-link";
 
-// A distinct, premium colour per destination — icons only, no block behind.
-export const NAV_COLOR: Record<string, string> = {
-  "/dashboard/progress": "text-[rgb(79,70,229)]",
-  "/dashboard/attendance": "text-[rgb(22,163,74)]",
-  "/dashboard/marks": "text-[rgb(219,39,119)]",
-  "/dashboard/students": "text-[#2a5ee0]",
-  "/dashboard/announcements": "text-[rgb(234,88,12)]",
-  "/dashboard/calendar": "text-[rgb(219,39,119)]",
-  "/dashboard/reports": "text-[rgb(124,58,237)]",
-  "/dashboard/leave": "text-[rgb(13,148,136)]",
-  "/dashboard/allotments": "text-[rgb(2,132,199)]",
-  "/dashboard/feedback": "text-[rgb(217,70,239)]",
-  "/dashboard/promotion": "text-[rgb(5,150,105)]",
-};
-
 export async function DashHeader({ name, subtitleKey }: { name: string; subtitleKey?: string }) {
   const { t } = await getDashT();
   const firstName = name.split(" ").slice(-1)[0];
