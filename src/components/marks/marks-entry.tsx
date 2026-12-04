@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
-import { Btn, BtnRow, CAT, Card, Chip, Info, Metric, Note, PageHead, RowBlock, Split, Track } from "@/ui/parts";
+import { Btn, BtnRow, Card, Chip, Columns, Info, Metric, Note, PageHead, Part, Parts, RowBlock, Track } from "@/ui/parts";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/utils";
 import { saveMarks, releaseAssessment, submitMarks } from "@/app/dashboard/marks/actions";
@@ -19,7 +19,7 @@ function band(pct: number | null) {
 }
 // band quality as a chip tone: top bands good, the two lowest bad
 const bandTone = (b: string) => (b.startsWith("A") ? "ok" : b === "D" || b === "E" ? "bad" : "neutral") as "ok" | "bad" | "neutral";
-const GROUPS = ["A", "B", "C", "D", "E"] as const;
+const BANDS = ["A1", "A2", "B1", "B2", "C1", "C2", "D", "E"] as const;
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 export function MarksEntry({
@@ -89,9 +89,12 @@ export function MarksEntry({
   const hi = scores.length ? Math.max(...scores) : null;
   const lo = scores.length ? Math.min(...scores) : null;
   const pctOf = (m: number) => Math.round((m / maxMarks) * 100);
-  const groups = GROUPS.map((g, i) => {
-    const n = scores.filter((m) => band(pctOf(m))?.startsWith(g)).length;
-    return { key: g, label: g, value: n, text: String(n), color: CAT[i] };
+  // students per band (A1 to E) and per tenth of the paper (0-9% to 90-100%), for the two charts
+  const bands = BANDS.map((b) => ({ key: b, label: b, value: scores.filter((m) => band(pctOf(m)) === b).length }));
+  const topBand = bands.reduce((a, b) => (b.value > a.value ? b : a), bands[0]);
+  const spread = Array.from({ length: 10 }, (_, i) => {
+    const n = scores.filter((m) => Math.min(9, Math.floor(((m / maxMarks) * 100) / 10)) === i).length;
+    return { key: String(i), label: `${i * 10}%`, value: n, tip: `${i * 10} to ${i === 9 ? 100 : i * 10 + 9}%: ${n}` };
   });
 
   // one box's text into the entry
@@ -169,12 +172,21 @@ export function MarksEntry({
           <Metric label="Average" value={avg == null ? "—" : fmt(avg)} zero={avg == null} note={avg == null ? undefined : `${pctOf(avg)}%`} />
           <Metric label="Highest" value={hi == null ? "—" : fmt(hi)} zero={hi == null} />
           <Metric label="Lowest" value={lo == null ? "—" : fmt(lo)} zero={lo == null} />
-          <div className="min-w-0 basis-[240px]! grow-[2]!">
-            <div className="ct-mlabel">Bands</div>
-            <div className="mt-3"><Split label="Students by band" parts={groups} /></div>
-          </div>
         </div>
       </Card>
+
+      {scores.length > 0 && (
+        <Card flush>
+          <Parts cols={2}>
+            <Part title="Bands">
+              <Columns label="Students by band" items={bands} highlight={topBand.value ? topBand.key : undefined} values height={120} />
+            </Part>
+            <Part title="Score spread">
+              <Columns label="Students by score, in tenths of the paper (%)" items={spread} values height={120} color="var(--ct-c3)" />
+            </Part>
+          </Parts>
+        </Card>
+      )}
 
       <div className="grid items-start gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">

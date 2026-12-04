@@ -11,7 +11,9 @@ import { getTodo } from "@/lib/data/todo";
 import { getAnnouncements } from "@/lib/data/announcements";
 import { getFleetSummary } from "@/lib/data/transport";
 import { transportOn } from "@/lib/transport-on";
-import { Card, Metric, Split, Gauge, Clear, Badge, CAT, type Tone } from "@/ui/parts";
+import { Card, Metric, Gauge, Clear, Badge, CAT, AreaTrend, BarList, Columns, Donut, fmtPct, type Tone } from "@/ui/parts";
+import { getAttendanceOverview } from "@/lib/data/attendance";
+import { getAttendanceDaily, getClassGender, getFeeYear, dayLabel } from "@/lib/data/charts";
 import { todayIST } from "@/components/fees/shared";
 
 type OfficeDay = { collected_today: number; receipts_today: number; enquiries: Record<string, number>; follow_ups_due: number;
@@ -62,6 +64,18 @@ export async function OfficeHome({ session, lead }: { session: Session; lead?: R
         {!higherEd && <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><FeesCard /></Suspense></div>}
         <div className={`flex ${higherEd ? "lg:col-span-12" : "lg:col-span-4"}`}><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><WorkCard session={session} title={t("todo.title")} /></Suspense></div>
       </div>
+      {!higherEd && year && (
+        <div className="grid gap-5 lg:grid-cols-12">
+          <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[300px] w-full" />}><AttendanceTrendCard yearId={year.id} /></Suspense></div>
+          <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[300px] w-full" />}><ClassAttendanceCard yearId={year.id} /></Suspense></div>
+        </div>
+      )}
+      {year && (
+        <div className="grid gap-5 lg:grid-cols-12">
+          <div className={`flex ${higherEd ? "lg:col-span-12" : "lg:col-span-8"}`}><Suspense fallback={<div className="ct-card h-[280px] w-full" />}><StudentsByClassCard yearId={year.id} /></Suspense></div>
+          {!higherEd && <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[280px] w-full" />}><FeesYearCard yearId={year.id} /></Suspense></div>}
+        </div>
+      )}
       <div className="grid gap-5 lg:grid-cols-12">
         {!higherEd && <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><AttendanceCard /></Suspense></div>}
         <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><FrontOfficeCard /></Suspense></div>
@@ -145,7 +159,8 @@ async function FrontOfficeCard() {
   const open = Object.values(enq).reduce((a, b) => a + Number(b), 0);
   return (
     <Card title="Front office" href="/dashboard/front-desk" more="View" className="w-full">
-      {open > 0 && <div className="mb-2"><Split label="Open enquiries by stage" parts={STAGES.map((s) => ({ key: s.key, label: s.label, value: Number(enq[s.key] ?? 0), text: num(Number(enq[s.key] ?? 0)), color: s.color }))} /></div>}
+      {open > 0 && <div className="mb-4"><Donut size={104} stroke={14} label="Open enquiries by stage" center={{ value: num(open), label: "open" }}
+        parts={STAGES.map((s) => ({ key: s.key, label: s.label, value: Number(enq[s.key] ?? 0), color: s.color }))} /></div>}
       <ul className="-mt-1">
         <Row href="/dashboard/front-desk" icon="visitor" tone="violet" label="Visitors" value={d?.visitors_today ?? 0}
           note={d?.visitors_inside ? `${num(d.visitors_inside)} inside` : undefined} />
@@ -248,6 +263,72 @@ async function FeesCard() {
           <div className="ct-meta mt-2 flex justify-between"><span>{shortDate(days[0])}</span><span>Today</span></div>
         </div>
       )}
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- charts
+// Present share each day over the last 30 days that have attendance (the latest earlier year when this one has none).
+async function AttendanceTrendCard({ yearId }: { yearId: number }) {
+  const { days } = await getAttendanceDaily(yearId, 30);
+  const last = days[days.length - 1];
+  const present = days.reduce((a, d) => a + d.present, 0), total = days.reduce((a, d) => a + d.total, 0);
+  const avg = total ? Math.round((present / total) * 1000) / 10 : 0;
+  return (
+    <Card icon="attendance" title="Attendance trend" meta={days.length ? `Present each day, last ${days.length} days marked` : undefined}
+      href="/dashboard/attendance" more="View" className="w-full">
+      {days.length > 0 && (
+        <div className="ct-metrics mb-5">
+          <Metric label={`Latest ${dayLabel(last.date)}`} value={fmtPct(last.pct)} kind={last.pct >= 90 ? "in" : last.pct < 75 ? "bad" : "neutral"} note={`${num(last.present)}/${num(last.total)}`} />
+          <Metric label="Average" value={fmtPct(avg)} kind={avg >= 90 ? "in" : avg < 75 ? "bad" : "neutral"} />
+          <Metric label="Lowest day" value={fmtPct(Math.min(...days.map((d) => d.pct)))} />
+        </div>
+      )}
+      <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} height={170} empty="No attendance marked yet"
+        points={days.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${fmtPct(d.pct)} (${num(d.present)}/${num(d.total)})` }))} />
+    </Card>
+  );
+}
+
+// Class-wise average over the same days as the trend, classes in order (I to XII); below 75% in burnt orange.
+async function ClassAttendanceCard({ yearId }: { yearId: number }) {
+  const { yearId: y, days } = await getAttendanceDaily(yearId, 30);
+  const ov = days.length && y ? await getAttendanceOverview(days[0].date, days[days.length - 1].date, y) : null;
+  const classes = (ov?.classes ?? []).filter((c) => c.pct != null);
+  return (
+    <Card icon="attendance" title="By class" meta={classes.length ? `Average, ${dayLabel(days[0].date)} to ${dayLabel(days[days.length - 1].date)}` : undefined} className="w-full">
+      <BarList label="Attendance by class" max={100} empty="No attendance marked yet"
+        items={classes.map((c) => ({ key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0), color: (c.pct ?? 0) < 75 ? "var(--ct-bad)" : CAT[0], note: `${c.name}: ${num(c.present)}/${num(c.total)}` }))} />
+    </Card>
+  );
+}
+
+// Students enrolled this year in each class, girls and boys stacked.
+async function StudentsByClassCard({ yearId }: { yearId: number }) {
+  const rows = await getClassGender(yearId);
+  const girls = rows.reduce((a, r) => a + r.girls, 0), boys = rows.reduce((a, r) => a + r.boys, 0), other = rows.reduce((a, r) => a + r.other, 0);
+  const series = [{ label: "Girls", color: CAT[2] }, { label: "Boys", color: CAT[0] }, ...(other ? [{ label: "Not given", color: CAT[4] }] : [])];
+  return (
+    <Card icon="students" title="Students by class" meta={rows.length ? `${num(girls + boys + other)} enrolled this year` : undefined}
+      href="/dashboard/students" more="View" className="w-full">
+      <Columns label="Students by class" height={150} series={series} empty="No students enrolled yet"
+        items={rows.map((r) => ({ key: String(r.id), label: r.name, value: r.girls + r.boys + r.other, parts: other ? [r.girls, r.boys, r.other] : [r.girls, r.boys] }))} />
+    </Card>
+  );
+}
+
+// The year's bills: collected, still to come, overdue.
+async function FeesYearCard({ yearId }: { yearId: number }) {
+  const f = await getFeeYear(yearId);
+  const pct = f.billed ? Math.round((f.collected / f.billed) * 100) : 0;
+  return (
+    <Card icon="fees" title="Fees this year" meta={f.billed ? `${inr(f.billed)} billed` : undefined} href="/dashboard/fees?view=overview" more="View" className="w-full">
+      <Donut label="Fees this year" format={inr} center={{ value: `${pct}%`, label: "collected" }} empty="No fees billed this year yet"
+        parts={[
+          { key: "in", label: "Collected", value: f.collected, color: CAT[1] },
+          { key: "due", label: "To come", value: f.due, color: CAT[0] },
+          { key: "late", label: "Overdue", value: f.overdue, color: CAT[3] },
+        ]} />
     </Card>
   );
 }

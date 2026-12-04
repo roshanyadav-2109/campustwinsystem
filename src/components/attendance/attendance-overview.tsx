@@ -1,13 +1,16 @@
 import Link from "@/components/ui/hover-link";
 import { getDashT } from "@/i18n/server";
-import { Card, Chip, Empty, Gauge, Metric, Track, fmtNum, fmtPct } from "@/ui/parts";
+import { AreaTrend, BarList, CAT, Card, Chip, Empty, Gauge, Metric, Track, fmtNum, fmtPct } from "@/ui/parts";
+import { dayLabel, type AttDay } from "@/lib/data/charts";
 
 type Overview = Awaited<ReturnType<typeof import("@/lib/data/attendance").getAttendanceOverview>>;
 
 // School-wide + class-wise attendance. When `hrefForSection` is provided
 // (principal), each section becomes a link to the per-student detail.
-export async function AttendanceOverview({ overview, label, hrefForSection, selectedSection }: {
+export async function AttendanceOverview({ overview, label, hrefForSection, selectedSection, trend }: {
   overview: Overview;
+  /** the last 30 days that have attendance, for the trend chart */
+  trend?: AttDay[];
   label: string;
   hrefForSection?: (id: number) => string;
   selectedSection?: number | null;
@@ -31,6 +34,25 @@ export async function AttendanceOverview({ overview, label, hrefForSection, sele
           <Metric label="Classes below 75%" value={fmtNum(low)} zero={!low} kind={low ? "bad" : "neutral"} />
         </div>
       </Card>
+
+      {/* the period as pictures: 30-day trend beside the class ranking for the chosen day or month */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="flex min-w-0 lg:col-span-8">
+          <Card icon="attendance" title="Attendance trend" meta={trend?.length ? `Present each day, last ${trend.length} days marked` : undefined} className="w-full">
+            <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} height={180} empty="No attendance marked yet"
+              points={(trend ?? []).map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${fmtPct(d.pct)} (${fmtNum(d.present)}/${fmtNum(d.total)})` }))} />
+          </Card>
+        </div>
+        <div className="flex min-w-0 lg:col-span-4">
+          <Card icon="classes" title="By class" meta={label} className="w-full">
+            <BarList label={`Attendance by class, ${label}`} max={100} empty="Nothing marked"
+              items={overview.classes.filter((c) => c.pct != null).map((c) => ({
+                key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0),
+                color: (c.pct ?? 0) < 75 ? "var(--ct-bad)" : CAT[0], note: `${c.name}: ${fmtNum(c.present)}/${fmtNum(c.total)}`,
+              }))} />
+          </Card>
+        </div>
+      </div>
 
       <Card icon="classes" title={t("x.attendanceOverview")}>
         {overview.classes.length ? (

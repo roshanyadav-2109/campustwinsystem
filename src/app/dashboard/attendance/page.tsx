@@ -6,6 +6,7 @@ import { fmtDate, fmtMonth } from "@/i18n/format";
 import { AttendanceFilters } from "@/components/attendance/attendance-filters";
 import { AttendanceBoard } from "@/components/attendance/attendance-board";
 import { AttendanceOverview } from "@/components/attendance/attendance-overview";
+import { getAttendanceDaily } from "@/lib/data/charts";
 import { AttendanceAdminControls } from "@/components/attendance/attendance-admin-controls";
 import { DetailedSectionAttendance } from "@/components/attendance/detailed-section-attendance";
 import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
@@ -148,10 +149,11 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       label = fmtMonth(locale, `${month}-01`);
     }
 
-    const overview = await getAttendanceOverview(start, end, year.id);
     // the principal and the head of the institution can open any class from the overview (read)
     const isPrincipal = session.staffRole === "principal" || session.staffRole === "management";
     const selectedSection = isPrincipal ? num(sp.section) : null;
+    // the 30-day trend only for the overview (a section's own page does not draw it)
+    const [overview, trend] = await Promise.all([getAttendanceOverview(start, end, year.id), selectedSection ? null : getAttendanceDaily(year.id, 30)]);
 
     const hrefForSection = isPrincipal
       ? (secId: number) => {
@@ -183,7 +185,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       <div className="mx-auto max-w-[1240px]">
         <AttendanceAdminControls period={period} date={date} month={month} />
         <PageHead title={t("attendance.title")} sub={label} />
-        <AttendanceOverview overview={overview} label={label} hrefForSection={hrefForSection} selectedSection={selectedSection} />
+        <AttendanceOverview overview={overview} label={label} hrefForSection={hrefForSection} selectedSection={selectedSection} trend={trend?.days} />
       </div>
     );
   }

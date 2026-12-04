@@ -5,7 +5,7 @@ import { getDashT } from "@/i18n/server";
 import { getStaffScope, getSectionStudents, type YearOpt, type SectionOpt } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
 import {
-  Card, PageHead, Metric, Split, Ring, Empty, Btn, BtnRow, FilterBar, Filter, RowBlock, Input, CAT, fmtNum,
+  Card, PageHead, Metric, Donut, Ring, Empty, Btn, BtnRow, FilterBar, Filter, RowBlock, Input, CAT, fmtNum,
 } from "@/ui/parts";
 import { Crumb } from "@/ui/breadcrumbs";
 
@@ -130,7 +130,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   );
 }
 
-// The section at a glance, one row of figures split by rules: how many (girls and boys as a split bar),
+// The section at a glance, one row of figures split by rules: how many, girls and boys as a donut (with shares),
 // photos on file as a ring, and how many have no parent phone (only when the records are loaded).
 function SectionSummary({ roster, records, addHref }: {
   roster: { photo?: string | null }[];
@@ -146,17 +146,15 @@ function SectionSummary({ roster, records, addHref }: {
   return (
     <Card>
       <div className="ct-metrics is-even items-center gap-y-4">
-        <div className="min-w-[240px]">
-          <Metric label="Total students" value={fmtNum(n)} size={32} />
-          {girls + boys > 0 && (
-            <div className="mt-3">
-              <Split label="Girls and boys" parts={[
-                { key: "g", label: "Girls", value: girls, text: fmtNum(girls), color: CAT[2] },
-                { key: "b", label: "Boys", value: boys, text: fmtNum(boys), color: CAT[0] },
-              ]} />
-            </div>
-          )}
-        </div>
+        <Metric label="Total students" value={fmtNum(n)} size={32} />
+        {girls + boys > 0 && (
+          <div className="min-w-[260px]">
+            <Donut size={84} stroke={12} label="Girls and boys" parts={[
+              { key: "g", label: "Girls", value: girls, color: CAT[2] },
+              { key: "b", label: "Boys", value: boys, color: CAT[0] },
+            ]} />
+          </div>
+        )}
         <Metric label="Photos" info="Students with a photo on file. ID cards need one." value={`${pct}%`}
           kind={photos === n ? "in" : photos === 0 ? "due" : "neutral"}
           mark={<Ring pct={pct} size={32} stroke={4} label={`Photos: ${photos}/${n}`} />} note={`${fmtNum(photos)}/${fmtNum(n)}`} />

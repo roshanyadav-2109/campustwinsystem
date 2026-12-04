@@ -373,3 +373,71 @@
 
 /* rows directly in a flush card body keep the box's 24px side space */
 .ct .ct-card-body.p-0\! > .ct-row, .ct .ct-card-body.p-0\! > div > .ct-row { margin: 0 12px; }
+
+/* ---------- charts (src/ui/charts.tsx): trend, columns, bar list, donut, stacked bar ---------- */
+@layer components {
+.ct .ct-chart { margin: 0; min-width: 0; }
+.ct .ct-chart-empty { display: flex; align-items: center; min-height: 48px; font-size: 13px; color: var(--ct-muted); }
+.ct .ct-plotwrap { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 8px; }
+.ct .ct-yaxis { position: relative; }
+.ct .ct-yaxis > span { position: absolute; right: 0; transform: translateY(50%); font-size: 12px; line-height: 1; color: var(--ct-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ct .ct-plot { position: relative; min-width: 0; }
+.ct .ct-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ct .ct-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid #eef0ef; pointer-events: none; }
+.ct .ct-grid:first-child { border-top-color: #d6d9d8; }
+.ct .ct-xaxis { position: relative; height: 16px; }
+.ct .ct-xaxis > span { position: absolute; top: 0; transform: translateX(-50%); font-size: 12px; line-height: 16px; color: var(--ct-muted); white-space: nowrap; }
+.ct .ct-xaxis > span.is-first { transform: translateX(-20%); }
+.ct .ct-xaxis > span.is-last { transform: translateX(-80%); }
+.ct .ct-trend-last { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid var(--c); transform: translate(-50%, 50%); pointer-events: none; }
+.ct .ct-hits { position: absolute; inset: 0; display: flex; }
+.ct .ct-hit { position: relative; flex: 1; height: 100%; }
+.ct .ct-hit::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed #c9cccb; opacity: 0; }
+.ct .ct-hit > i { position: absolute; left: 50%; width: 9px; height: 9px; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--c); transform: translate(-50%, 50%); opacity: 0; }
+.ct .ct-hit:hover::before, .ct .ct-hit:hover > i { opacity: 1; }
+.ct .ct-hit > b, .ct .ct-bar > b { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; z-index: 3;
+  background: var(--ct-ink); color: #fff; font-size: 12px; font-weight: 500; padding: 4px 8px; border-radius: 6px; opacity: 0; transition: opacity 100ms ease; }
+.ct .ct-hit > b { bottom: auto; top: -30px; }
+.ct .ct-hit > b.is-start { left: 0; transform: none; }
+.ct .ct-hit > b.is-end { left: auto; right: 0; transform: none; }
+.ct .ct-hit:hover > b, .ct .ct-bar:hover > b { opacity: 1; }
+/* columns */
+.ct .ct-bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 6px; padding: 0 2px; }
+.ct .ct-bar { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.ct .ct-bar-stack { position: relative; display: flex; flex-direction: column-reverse; width: 100%; max-width: 40px; border-radius: 3px 3px 0 0; overflow: visible;
+  transform-origin: bottom; animation: ct-grow 420ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 20ms); }
+.ct .ct-bar-stack > i { display: block; flex-basis: 0; min-height: 0; }
+.ct .ct-bar-stack > i:last-of-type { border-radius: 3px 3px 0 0; }
+.ct .ct-bar-stack > em { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-style: normal; font-size: 12px; font-weight: 600; color: var(--ct-text); font-variant-numeric: tabular-nums; }
+.ct .ct-bar:hover .ct-bar-stack { filter: brightness(0.92); }
+.ct .ct-collabels { display: flex; gap: 6px; padding: 0 2px; }
+.ct .ct-collabels > span { flex: 1; min-width: 0; text-align: center; font-size: 12px; color: var(--ct-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ranked bar list */
+.ct .ct-barlist { display: flex; flex-direction: column; }
+.ct .ct-bl-row { display: grid; align-items: center; gap: 12px; min-height: 30px; padding: 0 6px; margin: 0 -6px; border-radius: 6px; font-size: 14px; }
+.ct .ct-bl-row.is-link { transition: background-color 120ms ease; }
+.ct .ct-bl-row.is-link:hover { background: var(--ct-sunk); }
+.ct .ct-bl-row.is-link .ct-bl-label { color: var(--ct-link); }
+.ct .ct-bl-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ct-text); }
+.ct .ct-bl-track { height: 8px; border-radius: 4px; background: #f0f1f1; overflow: hidden; }
+.ct .ct-bl-track > i { display: block; height: 100%; border-radius: 4px; transform-origin: left; animation: ct-grow-x 480ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 25ms); }
+.ct .ct-bl-value { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ct-text); }
+/* donut and stacked bar */
+.ct .ct-donut { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 24px; }
+.ct .ct-donut circle { transition: stroke-dasharray 600ms cubic-bezier(.2,.7,.2,1); }
+.ct .ct-donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.15; }
+.ct .ct-stackbar { display: flex; gap: 2px; border-radius: 4px; overflow: hidden; background: #eceeed; }
+.ct .ct-stackbar > i { display: block; height: 100%; transform-origin: left; animation: ct-grow-x 420ms cubic-bezier(.2,.7,.2,1) both; }
+.ct .ct-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-size: 13px; }
+.ct .ct-legend > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.ct .ct-legend strong { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ct-text); }
+.ct .ct-legend-name { color: var(--ct-text); }
+.ct .ct-legend-pct { color: var(--ct-muted); font-variant-numeric: tabular-nums; }
+.ct .ct-legend.is-rows { flex: 1; min-width: 150px; flex-direction: column; gap: 10px; margin-top: 0; }
+.ct .ct-legend.is-rows > span { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 40px; gap: 8px; }
+.ct .ct-legend.is-rows .ct-legend-pct { text-align: right; }
+@media (prefers-reduced-motion: reduce) {
+  .ct .ct-bar-stack, .ct .ct-bl-track > i, .ct .ct-stackbar > i { animation: none; }
+  .ct .ct-donut circle { transition: none; }
+}
+}

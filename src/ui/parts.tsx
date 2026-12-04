@@ -2,6 +2,8 @@
 // ("Decisions: Semrush cards" and "Meaningful marks"). Styles: src/ui/ct.css. Server and client safe.
 import Link from "@/components/ui/hover-link";
 import { Icon, type IconName } from "@/components/console/icons";
+// Report charts (AreaTrend, Columns, BarList, Donut, StackBar) live in their own file; import them from here.
+export * from "./charts";
 
 // ------------------------------------------------------------------ colour
 export type Tone = "blue" | "violet" | "teal" | "sky" | "slate" | "ok";
