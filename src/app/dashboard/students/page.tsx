@@ -157,7 +157,7 @@ function SectionSummary({ roster, records, addHref }: {
         )}
         <Metric label="Photos" info="Students with a photo on file. ID cards need one." value={`${pct}%`}
           kind={photos === n ? "in" : photos === 0 ? "due" : "neutral"}
-          mark={<Ring pct={pct} size={32} stroke={4} label={`Photos: ${photos}/${n}`} />} note={`${fmtNum(photos)}/${fmtNum(n)}`} />
+          mark={<Ring pct={pct} size={40} stroke={6} label={`Photos: ${photos}/${n}`} />} />
         {records.length > 0 && (
           <Metric label="No phone" info="Students without a parent's phone number, so messages do not reach home."
             value={fmtNum(noPhone)} zero={!noPhone} kind={noPhone ? "due" : "neutral"} href={noPhone ? addHref : undefined} />

@@ -9,8 +9,26 @@ const C = ["var(--ct-c1)", "var(--ct-c2)", "var(--ct-c3)", "var(--ct-c4)", "var(
 const n0 = (n: number) => Number(n).toLocaleString("en-IN");
 const pctText = (n: number) => `${Math.round(n)}%`;
 
-function ChartEmpty({ text, height }: { text: string; height?: number }) {
-  return <div className="ct-chart-empty" style={height ? { minHeight: height } : undefined}>{text}</div>;
+// Nothing to draw: the chart's own frame, faded, with a 2 to 3 word line over it ("No fees yet").
+function ChartEmpty({ text, kind = "cols", height = 120 }: { text: string; kind?: "trend" | "cols" | "bars" | "donut"; height?: number }) {
+  const shape = kind === "donut" ? (
+    <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden><circle cx="48" cy="48" r="39" fill="none" stroke="#eceeed" strokeWidth="14" /></svg>
+  ) : kind === "bars" ? (
+    <div className="flex w-full flex-col gap-3" aria-hidden>{[88, 70, 56, 40].map((w, i) => <i key={i} className="block h-2 rounded-[4px] bg-[#eceeed]" style={{ width: `${w}%` }} />)}</div>
+  ) : kind === "trend" ? (
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-full w-full" aria-hidden>
+      <path d="M0 30 L14 26 L28 28 L42 20 L56 23 L70 15 L84 18 L100 12 L100 40 L0 40 Z" fill="#f1f2f2" />
+      <path d="M0 30 L14 26 L28 28 L42 20 L56 23 L70 15 L84 18 L100 12" fill="none" stroke="#e3e5e4" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    </svg>
+  ) : (
+    <div className="flex h-full w-full items-end gap-[6px]" aria-hidden>{[40, 62, 48, 74, 56, 84, 66, 50, 70, 58].map((h, i) => <i key={i} className="block flex-1 rounded-t-[3px] bg-[#eceeed]" style={{ height: `${h}%` }} />)}</div>
+  );
+  return (
+    <div className={`ct-chart-empty is-${kind}`} style={{ height: kind === "donut" ? undefined : height }} role="img" aria-label={text}>
+      {shape}
+      <span>{text}</span>
+    </div>
+  );
 }
 
 // A readable scale: three ticks (bottom, middle, top) on round numbers; min/max fix an end, cap limits the top.
@@ -35,11 +53,11 @@ const axisW = (labels: string[]) => ({ width: Math.max(24, Math.max(...labels.ma
 // A line over time with a soft area under it. Y ticks at bottom, middle and top as faint lines; dates under it at
 // start, middle and end; the last point carries a dot. Hover a day for its value.
 export type TrendPoint = { label: string; value: number; tip?: string };
-export function AreaTrend({ points, label, format = n0, min, max, cap, height = 180, color = C[0], empty = "Nothing to show yet" }: {
+export function AreaTrend({ points, label, format = n0, min, max, cap, height = 180, color = C[0], empty = "No data yet" }: {
   points: TrendPoint[]; label: string; format?: (n: number) => string; min?: number; max?: number; cap?: number;
   height?: number; color?: string; empty?: string;
 }) {
-  if (!points.length) return <ChartEmpty text={empty} />;
+  if (!points.length) return <ChartEmpty text={empty} kind="trend" height={height} />;
   const s = scale(points.map((p) => p.value), { min, max, cap });
   const n = points.length;
   const x = (i: number) => ((i + 0.5) / n) * 100;
@@ -82,12 +100,12 @@ export function AreaTrend({ points, label, format = n0, min, max, cap, height = 
 // Vertical bars with their label underneath. `parts` + `series` stack a column (girls and boys); `highlight`
 // draws one column solid and the rest in a tint. `values` prints each total above its column (few columns only).
 export type Column = { key: string; label: string; value: number; parts?: number[]; tip?: string };
-export function Columns({ items, label, series, highlight, values = false, format = n0, height = 160, color = C[0], empty = "Nothing to show yet" }: {
+export function Columns({ items, label, series, highlight, values = false, format = n0, height = 160, color = C[0], empty = "No data yet" }: {
   items: Column[]; label: string; series?: { label: string; color: string }[]; highlight?: string; values?: boolean;
   format?: (n: number) => string; height?: number; color?: string; empty?: string;
 }) {
   const total = items.reduce((a, c) => a + Math.max(0, c.value), 0);
-  if (!items.length || total === 0) return <ChartEmpty text={empty} />;
+  if (!items.length || total === 0) return <ChartEmpty text={empty} kind="cols" height={height} />;
   const s = scale(items.map((c) => c.value), { min: 0 });
   const aria = `${label}: ${items.map((c) => `${c.label} ${format(c.value)}`).join("; ")}`;
   const tint = highlight != null;
@@ -129,11 +147,11 @@ export function Columns({ items, label, series, highlight, values = false, forma
 // Ranked horizontal bars, Semrush "Top pages": label on the left, bar in the middle, value on the right.
 // A row opens a page when it has `href`. `color` per row picks a meaning colour (low attendance in burnt orange).
 export type BarItem = { key: string; label: string; value: number; text?: string; href?: string; color?: string; note?: string };
-export function BarList({ items, label, max, format = n0, color = C[0], empty = "Nothing to show yet", limit }: {
+export function BarList({ items, label, max, format = n0, color = C[0], empty = "No data yet", limit }: {
   items: BarItem[]; label: string; max?: number; format?: (n: number) => string; color?: string; empty?: string; limit?: number;
 }) {
   const shown = limit ? items.slice(0, limit) : items;
-  if (!shown.length || shown.every((b) => !b.value)) return <ChartEmpty text={empty} />;
+  if (!shown.length || shown.every((b) => !b.value)) return <ChartEmpty text={empty} kind="bars" height={110} />;
   const top = max ?? Math.max(...shown.map((b) => b.value), 1);
   // one label and one value column for every row, so the bars line up (about 7.5px a character at 14px)
   const cols = {
@@ -158,12 +176,12 @@ export function BarList({ items, label, max, format = n0, color = C[0], empty = 
 // ------------------------------------------------------------------ Donut
 // Parts of a whole as a ring with a legend of value and percent; `center` puts a figure in the hole.
 export type Slice = { key: string; label: string; value: number; text?: string; color?: string };
-export function Donut({ parts, label, center, size = 136, stroke = 18, format = n0, empty = "Nothing to show yet" }: {
+export function Donut({ parts, label, center, size = 136, stroke = 18, format = n0, empty = "No data yet" }: {
   parts: Slice[]; label: string; center?: { value: string; label?: string }; size?: number; stroke?: number;
   format?: (n: number) => string; empty?: string;
 }) {
   const total = parts.reduce((a, p) => a + Math.max(0, p.value), 0);
-  if (total <= 0) return <ChartEmpty text={empty} />;
+  if (total <= 0) return <ChartEmpty text={empty} kind="donut" />;
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, gap = parts.filter((p) => p.value > 0).length > 1 ? 2 : 0;
   const lens = parts.map((p) => (Math.max(0, p.value) / total) * c);
   const arcs = parts.map((p, i) => ({
@@ -194,11 +212,11 @@ export function Donut({ parts, label, center, size = 136, stroke = 18, format = 
 
 // ------------------------------------------------------------------ StackBar
 // One 100% bar split into parts, with a legend of value and percent under it.
-export function StackBar({ parts, label, format = n0, height = 12, empty = "Nothing to show yet" }: {
+export function StackBar({ parts, label, format = n0, height = 12, empty = "No data yet" }: {
   parts: Slice[]; label: string; format?: (n: number) => string; height?: number; empty?: string;
 }) {
   const total = parts.reduce((a, p) => a + Math.max(0, p.value), 0);
-  if (total <= 0) return <ChartEmpty text={empty} />;
+  if (total <= 0) return <ChartEmpty text={empty} kind="bars" height={40} />;
   const aria = `${label}: ${parts.map((p) => `${p.label} ${p.text ?? format(p.value)} (${pctText((p.value / total) * 100)})`).join("; ")}`;
   return (
     <figure className="ct-chart" role="img" aria-label={aria}>

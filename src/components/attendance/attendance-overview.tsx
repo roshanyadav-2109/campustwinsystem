@@ -1,6 +1,6 @@
 import Link from "@/components/ui/hover-link";
 import { getDashT } from "@/i18n/server";
-import { AreaTrend, BarList, CAT, Card, Chip, Empty, Gauge, Metric, Track, fmtNum, fmtPct } from "@/ui/parts";
+import { AreaTrend, BarList, CAT, Card, Empty, Gauge, Metric, Track, fmtNum, fmtPct } from "@/ui/parts";
 import { dayLabel, type AttDay } from "@/lib/data/charts";
 
 type Overview = Awaited<ReturnType<typeof import("@/lib/data/attendance").getAttendanceOverview>>;
@@ -18,33 +18,29 @@ export async function AttendanceOverview({ overview, label, hrefForSection, sele
   const { t } = await getDashT();
   const s = overview.school;
   const low = overview.classes.filter((c) => c.pct != null && c.pct < 75).length;
-  const sections = overview.classes.reduce((n, c) => n + c.sections.length, 0);
 
   return (
     <div className="flex flex-col gap-4">
       {/* one row of figures */}
-      <Card title="Summary" meta={label}>
+      <Card title="Summary">
         <div className="ct-metrics is-even gap-y-4">
           <Metric label={t("x.schoolWide")} size={32} value={s.pct != null ? fmtPct(s.pct) : "—"} zero={!s.pct}
             kind={!s.pct ? "neutral" : s.pct >= 90 ? "in" : s.pct < 75 ? "bad" : "neutral"}
-            mark={<Gauge pct={s.pct ?? 0} size={56} label={`${s.pct ?? 0}% attended`} />}
-            note={<span className="inline-flex items-center gap-2">{fmtNum(s.present)}/{fmtNum(s.total)}
-              {s.pct != null && s.pct > 0 && (s.pct >= 90 ? <Chip tone="ok">Good</Chip> : s.pct < 75 ? <Chip tone="bad">Low</Chip> : <Chip>Fair</Chip>)}</span>} />
-          <Metric label="Classes" value={fmtNum(overview.classes.length)} zero={!overview.classes.length} note={`${fmtNum(sections)} sections`} />
-          <Metric label="Classes below 75%" value={fmtNum(low)} zero={!low} kind={low ? "bad" : "neutral"} />
+            mark={<Gauge pct={s.pct ?? 0} size={64} label={`${s.pct ?? 0}% attended`} />} />
+          <Metric label="Below 75%" info="Classes whose attendance is below 75% in this period." size={32} value={fmtNum(low)} zero={!low} kind={low ? "bad" : "neutral"} />
         </div>
       </Card>
 
       {/* the period as pictures: 30-day trend beside the class ranking for the chosen day or month */}
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 lg:col-span-8">
-          <Card icon="attendance" title="Attendance trend" meta={trend?.length ? `Present each day, last ${trend.length} days marked` : undefined} className="w-full">
-            <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} height={180} empty="No attendance marked yet"
+          <Card icon="attendance" title="Attendance trend" className="w-full">
+            <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} height={180} empty="No attendance yet"
               points={(trend ?? []).map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${fmtPct(d.pct)} (${fmtNum(d.present)}/${fmtNum(d.total)})` }))} />
           </Card>
         </div>
         <div className="flex min-w-0 lg:col-span-4">
-          <Card icon="classes" title="By class" meta={label} className="w-full">
+          <Card icon="classes" title="By class" className="w-full">
             <BarList label={`Attendance by class, ${label}`} max={100} empty="Nothing marked"
               items={overview.classes.filter((c) => c.pct != null).map((c) => ({
                 key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0),

@@ -86,8 +86,6 @@ export function MarksEntry({
   // summary figures, live as marks are typed
   const scores = roster.map((r) => entries[r.id].marks).filter((m): m is number => m != null);
   const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
-  const hi = scores.length ? Math.max(...scores) : null;
-  const lo = scores.length ? Math.min(...scores) : null;
   const pctOf = (m: number) => Math.round((m / maxMarks) * 100);
   // students per band (A1 to E) and per tenth of the paper (0-9% to 90-100%), for the two charts
   const bands = BANDS.map((b) => ({ key: b, label: b, value: scores.filter((m) => band(pctOf(m)) === b).length }));
@@ -169,20 +167,18 @@ export function MarksEntry({
         <div className="ct-metrics gap-y-4 [&>*]:min-w-[132px] [&>*]:flex-1">
           <Metric label="Entered" value={`${filled}/${roster.length}`} zero={!filled}
             note={<Track done={filled} total={roster.length} className="mt-1 w-full max-w-[160px]" />} />
-          <Metric label="Average" value={avg == null ? "—" : fmt(avg)} zero={avg == null} note={avg == null ? undefined : `${pctOf(avg)}%`} />
-          <Metric label="Highest" value={hi == null ? "—" : fmt(hi)} zero={hi == null} />
-          <Metric label="Lowest" value={lo == null ? "—" : fmt(lo)} zero={lo == null} />
+          <Metric label="Average" value={avg == null ? "—" : fmt(avg)} zero={avg == null} />
         </div>
       </Card>
 
-      {scores.length > 0 && (
+      {roster.length > 0 && (
         <Card flush>
           <Parts cols={2}>
             <Part title="Bands">
-              <Columns label="Students by band" items={bands} highlight={topBand.value ? topBand.key : undefined} values height={120} />
+              <Columns label="Students by band" items={bands} highlight={topBand.value ? topBand.key : undefined} values height={120} empty="No marks yet" />
             </Part>
             <Part title="Score spread">
-              <Columns label="Students by score, in tenths of the paper (%)" items={spread} values height={120} color="var(--ct-c3)" />
+              <Columns label={scores.length ? `Students by score, in tenths of the paper; highest ${fmt(Math.max(...scores))}, lowest ${fmt(Math.min(...scores))}` : "Students by score"} items={spread} values height={120} color="var(--ct-c3)" empty="No marks yet" />
             </Part>
           </Parts>
         </Card>

@@ -2,7 +2,7 @@
 // Semrush report skeleton: full-width cards stacked; sections inside one card; links in the card head.
 import { Suspense, cache } from "react";
 import Link from "@/components/ui/hover-link";
-import { Icon, type IconName } from "@/components/console/icons";
+import { Icon } from "@/components/console/icons";
 import { getCurrentYear, type Session } from "@/lib/session";
 import { getT } from "@/i18n/server";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +11,7 @@ import { getTodo } from "@/lib/data/todo";
 import { getAnnouncements } from "@/lib/data/announcements";
 import { getFleetSummary } from "@/lib/data/transport";
 import { transportOn } from "@/lib/transport-on";
-import { Card, Metric, Gauge, Clear, Badge, CAT, AreaTrend, BarList, Columns, Donut, fmtPct, type Tone } from "@/ui/parts";
+import { Card, Metric, Gauge, Clear, CAT, AreaTrend, BarList, Columns, Donut, fmtPct, type Tone } from "@/ui/parts";
 import { getAttendanceOverview } from "@/lib/data/attendance";
 import { getAttendanceDaily, getClassGender, getFeeYear, dayLabel } from "@/lib/data/charts";
 import { todayIST } from "@/components/fees/shared";
@@ -22,7 +22,6 @@ type OfficeDay = { collected_today: number; receipts_today: number; enquiries: R
 const fleet = cache(async () => ((await transportOn()) ? getFleetSummary() : null));
 const inr = (n: number) => `₹${Math.round(Number(n)).toLocaleString("en-IN")}`;
 const num = (n: number) => Number(n).toLocaleString("en-IN");
-const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
 const shortDate = (iso: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 const addDays = (iso: string, d: number) => { const x = new Date(`${iso}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + d); return x.toISOString().slice(0, 10); };
 
@@ -30,9 +29,6 @@ const addDays = (iso: string, d: number) => { const x = new Date(`${iso}T00:00:0
 const TODO_LABEL: Record<string, string> = {
   attendance: "Sections not marked", marks: "Marks not shared", enquiries: "Enquiries to call back",
   overdue: "Bills past due", letters: "Fee letter requests", staffLeave: "Leave requests", desk: "Open requests",
-};
-const TODO_ICON: Record<string, IconName> = {
-  attendance: "attendance", marks: "exams", enquiries: "enquiry", overdue: "fees", letters: "fees", staffLeave: "staff", desk: "pulse",
 };
 
 
@@ -107,17 +103,14 @@ async function SummaryCard({ yearId, higherEd, t }: { yearId: number | null; hig
   const [s, d, att, f] = await Promise.all([yearId ? getOfficeStats(yearId) : null, officeToday(), sectionsMarked(), fleet()]);
   const open = Object.values(d?.enquiries ?? {}).reduce((a, b) => a + Number(b), 0);
   return (
-    <Card title="Summary" meta={new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).format(new Date())}>
+    <Card title="Summary">
       <div className="ct-metrics is-even gap-y-4">
         <Metric label={t("common.students")} value={num(s?.students ?? 0)} href="/dashboard/students" />
         {!higherEd && <Metric label={t("roles.staff")} value={num(s?.staff ?? 0)} href="/dashboard/staff" />}
-        <Metric label="Attendance marked" value={`${att.pct}%`} zero={!att.pct} href="/dashboard/attendance"
-          note={att.sunday ? "Sunday" : `${num(att.done)}/${num(att.total)}`} />
+        <Metric label="Marked today" value={`${att.pct}%`} zero={!att.pct} href="/dashboard/attendance" />
         {!higherEd && <Metric label="Fees today" value={inr(d?.collected_today ?? 0)} zero={!d?.collected_today} kind="in" href="/dashboard/fees?view=dayend" />}
-        <Metric label="Enquiries" value={num(open)} zero={!open} href="/dashboard/admissions"
-          note={d?.follow_ups_due ? `${num(d.follow_ups_due)} due` : undefined} />
-        {f?.buses ? <Metric label="Buses running" value={`${num(f.running)}/${num(f.buses)}`} zero={!f.running} href="/dashboard/transport"
-          note={`${num(f.riders)} riders`} /> : null}
+        <Metric label="Enquiries" value={num(open)} zero={!open} href="/dashboard/admissions" />
+        {f?.buses ? <Metric label="Buses running" value={`${num(f.running)}/${num(f.buses)}`} zero={!f.running} href="/dashboard/transport" /> : null}
       </div>
     </Card>
   );
@@ -129,7 +122,8 @@ async function WorkCard({ session, title }: { session: Session; title: string })
   return (
     <Card title={title} className="w-full">
       {todo.length === 0 ? <Clear title="All caught up" /> : (
-        <ul>{todo.map((i) => <Row key={i.key} href={i.href} icon={TODO_ICON[i.key] ?? "pulse"} tone="blue" label={TODO_LABEL[i.key] ?? i.key} value={i.count} due />)}</ul>
+        <BarList label="Waiting on the office" color="var(--ct-bad)"
+          items={todo.map((i) => ({ key: i.key, label: TODO_LABEL[i.key] ?? i.key, value: i.count, href: i.href }))} />
       )}
     </Card>
   );
@@ -138,16 +132,10 @@ async function WorkCard({ session, title }: { session: Session; title: string })
 async function AttendanceCard() {
   const att = await sectionsMarked();
   return (
-    <Card title="Attendance marked" href="/dashboard/attendance" more="View" className="w-full">
-      <div className="flex items-center gap-4">
-        <Gauge pct={att.pct} size={96} label={`${att.pct}% of sections marked`} />
-        <div>
-          <span className="ct-fig text-[24px]">{att.pct}%</span>
-          <div className="ct-meta mt-1 tabular-nums">{num(att.done)}/{num(att.total)} sections</div>
-        </div>
-      </div>
-      <div className="mt-4">
-        {att.sunday ? <Badge tone="slate">Sunday</Badge> : att.done === att.total && att.total ? <Badge tone="ok">All marked</Badge> : <Badge tone="warn">{num(att.total - att.done)} to mark</Badge>}
+    <Card title="Marked today" href="/dashboard/attendance" className="w-full">
+      <div className="flex items-center gap-5">
+        <Gauge pct={att.pct} size={120} label={`${att.pct}% of sections marked`} />
+        <span className={`ct-fig text-[32px] ${att.pct >= 100 ? "v-in" : !att.pct ? "is-zero" : ""}`}>{att.sunday ? "Sunday" : `${att.pct}%`}</span>
       </div>
     </Card>
   );
@@ -158,29 +146,23 @@ async function FrontOfficeCard() {
   const enq = d?.enquiries ?? {};
   const open = Object.values(enq).reduce((a, b) => a + Number(b), 0);
   return (
-    <Card title="Front office" href="/dashboard/front-desk" more="View" className="w-full">
+    <Card title="Front office" href="/dashboard/front-desk" className="w-full">
       {open > 0 && <div className="mb-4"><Donut size={104} stroke={14} label="Open enquiries by stage" center={{ value: num(open), label: "open" }}
         parts={STAGES.map((s) => ({ key: s.key, label: s.label, value: Number(enq[s.key] ?? 0), color: s.color }))} /></div>}
-      <ul className="-mt-1">
-        <Row href="/dashboard/front-desk" icon="visitor" tone="violet" label="Visitors" value={d?.visitors_today ?? 0}
-          note={d?.visitors_inside ? `${num(d.visitors_inside)} inside` : undefined} />
-        <Row href="/dashboard/id-card" icon="idcard" tone="sky" label="ID cards to print" value={d?.id_cards_to_print ?? 0} due />
-        <Row href="/dashboard/students" icon="exams" tone="blue" label="Certificates" value={d?.certificates_month ?? 0} />
-      </ul>
+      <BarList label="Front office today" empty="Quiet today" items={[
+        { key: "v", label: "Visitors", value: d?.visitors_today ?? 0, href: "/dashboard/front-desk", color: CAT[2] },
+        { key: "id", label: "ID cards", value: d?.id_cards_to_print ?? 0, href: "/dashboard/id-card", color: CAT[3] },
+        { key: "c", label: "Certificates", value: d?.certificates_month ?? 0, href: "/dashboard/students", color: CAT[0] },
+      ]} />
     </Card>
   );
 }
 
 // Notices (latest three) and what is coming up, stacked in one card.
 async function NewsCard({ noticesTitle }: { noticesTitle: string }) {
-  const supabase = await createClient();
-  const [notices, { data: future }] = await Promise.all([
-    getAnnouncements(3),
-    supabase.from("event").select("id, title, start_date").gte("start_date", todayIST()).order("start_date", { ascending: true }).limit(2),
-  ]);
-  const events = future ?? [];
+  const notices = await getAnnouncements(3);
   return (
-    <Card title={noticesTitle} href="/dashboard/announcements" more="View all" className="w-full">
+    <Card title={noticesTitle} href="/dashboard/announcements" className="w-full">
       {notices.length === 0 ? <div className="ct-meta">No notices yet</div> : (
         <ul className="-my-1">
           {notices.map((a) => (
@@ -193,12 +175,6 @@ async function NewsCard({ noticesTitle }: { noticesTitle: string }) {
           ))}
         </ul>
       )}
-      <div className="mt-3 flex items-center gap-2 border-t border-[var(--ct-line)] pt-3 text-[14px]">
-        <span className="font-medium">Coming up</span>
-        {events.length === 0
-          ? <><span className="text-[var(--ct-muted)]">Nothing yet</span><Link href="/dashboard/calendar" className="ml-auto text-[var(--ct-link)] hover:underline">Add event</Link></>
-          : <Link href="/dashboard/calendar" className="ml-auto min-w-0 truncate text-[var(--ct-link)] hover:underline">{events[0].title} {shortDate(events[0].start_date)}</Link>}
-      </div>
     </Card>
   );
 }
@@ -212,12 +188,8 @@ async function FeesCard() {
   const lastMonthStart = (() => { const d = new Date(`${monthStart}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); })();
   const from29 = addDays(today, -29);
   const from = lastMonthStart < from29 ? lastMonthStart : from29;
-  const [{ data: rows }, { data: day }] = await Promise.all([
-    supabase.schema("fees" as never).from("fee_payment" as never)
-      .select("amount, is_refund, paid_on").gte("paid_on", from).lte("paid_on", today).eq("is_test", false).limit(5000),
-    supabase.rpc("office_today" as never),
-  ]);
-  const d = day as unknown as OfficeDay | null;
+  const { data: rows } = await supabase.schema("fees" as never).from("fee_payment" as never)
+    .select("amount, is_refund, paid_on").gte("paid_on", from).lte("paid_on", today).eq("is_test", false).limit(5000);
   const byDay = new Map<string, number>();
   for (const r of (rows ?? []) as { amount: number; is_refund: boolean | null; paid_on: string }[]) {
     byDay.set(r.paid_on, (byDay.get(r.paid_on) ?? 0) + (r.is_refund ? -1 : 1) * Number(r.amount));
@@ -232,24 +204,16 @@ async function FeesCard() {
   const vals = days.map((k) => Math.max(0, byDay.get(k) ?? 0));
   const max = Math.max(...vals, 1);
   const thirty = vals.reduce((a, b) => a + b, 0);
-  const month = new Intl.DateTimeFormat("en-IN", { month: "long", timeZone: "UTC" }).format(new Date(`${monthStart}T00:00:00Z`));
-  const todayAmt = d?.collected_today ?? 0;
 
   return (
-    <Card icon="fees" title="Fee collection" href="/dashboard/fees?view=dayend" more="View day end" className="w-full">
+    <Card icon="fees" title="Fee collection" href="/dashboard/fees?view=dayend" className="w-full">
       <div className="ct-metrics">
-        <Metric label={`${month} so far`} info="Fees received this month, less refunds, compared with the same days last month."
+        <Metric label="This month" info="Fees received this month, less refunds, compared with the same days last month."
           value={inr(mtd)} zero={!mtd} kind="in" size={28} delta={change} />
-        <Metric label="Today" value={inr(todayAmt)} zero={!todayAmt} href="/dashboard/fees?view=dayend"
-          note={plural(d?.receipts_today ?? 0, "receipt")} />
         <Metric label="Last 30 days" value={inr(thirty)} zero={!thirty} href="/dashboard/fees?view=overview" />
       </div>
       {thirty === 0 ? (
-        // nothing to chart: one line, not an empty chart
-        <div className="mt-4 flex items-center gap-2 border-t border-[var(--ct-line)] pt-4 text-[14px]">
-          <span className="text-[var(--ct-muted)]">No fees collected in the last 30 days.</span>
-          <Link href="/dashboard/fees" className="font-medium text-[var(--ct-link)] hover:underline">Collect the first fee</Link>
-        </div>
+        <div className="pt-6"><Columns label="Fees collected each day" items={[]} height={96} empty="No fees yet" /></div>
       ) : (
         <div className="relative pt-6">
           <div className="ct-cols" role="img" aria-label={`Fees collected each day, last 30 days: ${inr(thirty)} in all`}>
@@ -275,16 +239,14 @@ async function AttendanceTrendCard({ yearId }: { yearId: number }) {
   const present = days.reduce((a, d) => a + d.present, 0), total = days.reduce((a, d) => a + d.total, 0);
   const avg = total ? Math.round((present / total) * 1000) / 10 : 0;
   return (
-    <Card icon="attendance" title="Attendance trend" meta={days.length ? `Present each day, last ${days.length} days marked` : undefined}
-      href="/dashboard/attendance" more="View" className="w-full">
+    <Card icon="attendance" title="Attendance trend" href="/dashboard/attendance" className="w-full">
       {days.length > 0 && (
         <div className="ct-metrics mb-5">
-          <Metric label={`Latest ${dayLabel(last.date)}`} value={fmtPct(last.pct)} kind={last.pct >= 90 ? "in" : last.pct < 75 ? "bad" : "neutral"} note={`${num(last.present)}/${num(last.total)}`} />
-          <Metric label="Average" value={fmtPct(avg)} kind={avg >= 90 ? "in" : avg < 75 ? "bad" : "neutral"} />
-          <Metric label="Lowest day" value={fmtPct(Math.min(...days.map((d) => d.pct)))} />
+          <Metric label={dayLabel(last.date)} value={fmtPct(last.pct)} size={28} kind={last.pct >= 90 ? "in" : last.pct < 75 ? "bad" : "neutral"} />
+          <Metric label="Average" value={fmtPct(avg)} size={28} kind={avg >= 90 ? "in" : avg < 75 ? "bad" : "neutral"} />
         </div>
       )}
-      <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} height={170} empty="No attendance marked yet"
+      <AreaTrend label="Present each day" format={(n) => `${Math.round(n)}%`} cap={100} height={170} empty="No attendance yet"
         points={days.map((d) => ({ label: dayLabel(d.date), value: d.pct, tip: `${dayLabel(d.date)} ${fmtPct(d.pct)} (${num(d.present)}/${num(d.total)})` }))} />
     </Card>
   );
@@ -296,8 +258,8 @@ async function ClassAttendanceCard({ yearId }: { yearId: number }) {
   const ov = days.length && y ? await getAttendanceOverview(days[0].date, days[days.length - 1].date, y) : null;
   const classes = (ov?.classes ?? []).filter((c) => c.pct != null);
   return (
-    <Card icon="attendance" title="By class" meta={classes.length ? `Average, ${dayLabel(days[0].date)} to ${dayLabel(days[days.length - 1].date)}` : undefined} className="w-full">
-      <BarList label="Attendance by class" max={100} empty="No attendance marked yet"
+    <Card icon="attendance" title="By class" href="/dashboard/attendance?period=month" className="w-full">
+      <BarList label="Attendance by class, average of the last 30 days marked" max={100} empty="No attendance yet"
         items={classes.map((c) => ({ key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0), color: (c.pct ?? 0) < 75 ? "var(--ct-bad)" : CAT[0], note: `${c.name}: ${num(c.present)}/${num(c.total)}` }))} />
     </Card>
   );
@@ -306,12 +268,11 @@ async function ClassAttendanceCard({ yearId }: { yearId: number }) {
 // Students enrolled this year in each class, girls and boys stacked.
 async function StudentsByClassCard({ yearId }: { yearId: number }) {
   const rows = await getClassGender(yearId);
-  const girls = rows.reduce((a, r) => a + r.girls, 0), boys = rows.reduce((a, r) => a + r.boys, 0), other = rows.reduce((a, r) => a + r.other, 0);
+  const other = rows.reduce((a, r) => a + r.other, 0);
   const series = [{ label: "Girls", color: CAT[2] }, { label: "Boys", color: CAT[0] }, ...(other ? [{ label: "Not given", color: CAT[4] }] : [])];
   return (
-    <Card icon="students" title="Students by class" meta={rows.length ? `${num(girls + boys + other)} enrolled this year` : undefined}
-      href="/dashboard/students" more="View" className="w-full">
-      <Columns label="Students by class" height={150} series={series} empty="No students enrolled yet"
+    <Card icon="students" title="Students by class" href="/dashboard/students" className="w-full">
+      <Columns label="Students by class" height={150} series={series} empty="No students yet"
         items={rows.map((r) => ({ key: String(r.id), label: r.name, value: r.girls + r.boys + r.other, parts: other ? [r.girls, r.boys, r.other] : [r.girls, r.boys] }))} />
     </Card>
   );
@@ -322,8 +283,8 @@ async function FeesYearCard({ yearId }: { yearId: number }) {
   const f = await getFeeYear(yearId);
   const pct = f.billed ? Math.round((f.collected / f.billed) * 100) : 0;
   return (
-    <Card icon="fees" title="Fees this year" meta={f.billed ? `${inr(f.billed)} billed` : undefined} href="/dashboard/fees?view=overview" more="View" className="w-full">
-      <Donut label="Fees this year" format={inr} center={{ value: `${pct}%`, label: "collected" }} empty="No fees billed this year yet"
+    <Card icon="fees" title="Fees this year" href="/dashboard/fees?view=overview" className="w-full">
+      <Donut label="Fees this year" format={inr} center={{ value: `${pct}%`, label: "collected" }} empty="No fees yet"
         parts={[
           { key: "in", label: "Collected", value: f.collected, color: CAT[1] },
           { key: "due", label: "To come", value: f.due, color: CAT[0] },
@@ -342,18 +303,6 @@ const STAGES: { key: string; label: string; color: string }[] = [
 ];
 
 
-// A list row (no icon tile): the name (black, regular), the value (bold, blue = opens the page; amber when it waits on you).
-function Row({ href, label, value, note, due }: { href: string; icon: IconName; tone: Tone; label: string; value: number; note?: string; due?: boolean }) {
-  return (
-    <li>
-      <Link href={href} className="ct-row-link -mx-2 flex min-h-10 items-center gap-3 border-b border-[var(--ct-line)] px-2 py-1.5 last:border-b-0">
-        <span className="text-[14px]">{label}</span>
-        {note && <span className="ct-meta">{note}</span>}
-        <span className={`ct-fig ml-auto text-[16px] ${!value ? "is-zero" : due ? "v-due" : "ct-fig-link"}`}>{num(value)}</span>
-      </Link>
-    </li>
-  );
-}
 
 // ---------------------------------------------------------------- notices and events
 function DateTile({ iso, tone = "slate" }: { iso: string; tone?: Tone }) {
