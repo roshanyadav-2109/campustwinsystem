@@ -651,3 +651,9 @@
 .ct .ct-row.is-absent, .ct .ct-row.is-absent:hover { background: #fdecea; }
 .ct .ct-row.is-absent + .ct-row.is-absent { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
 .ct .ct-row.is-absent:has(+ .ct-row.is-absent) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+/* holiday art: one gentle bounce, the sun turning slowly */
+.ct .ct-holiday-art { animation: ct-hol 600ms cubic-bezier(.2,.9,.25,1.3) both; overflow: visible; }
+.ct .ct-holiday-sun { transform-origin: 60px 22px; }
+@keyframes ct-hol { 0% { transform: translateY(10px) scale(0.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ct .ct-holiday-art { animation: none; } }

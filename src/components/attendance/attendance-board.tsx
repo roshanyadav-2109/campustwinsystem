@@ -149,7 +149,28 @@ export function AttendanceBoard({
             )}
             <div className="ct-metrics items-center">
               {/* no "Attendance" label above Holiday / Not marked: the page already says Attendance */}
-              {dayOff ? <div className="min-w-0"><span className="ct-fig block text-[32px]">{t("attendance.holiday")}</span>{holidayName && <div className="ct-meta mt-1">{holidayName}</div>}</div>
+              {dayOff ? (
+                // a playful holiday: a calendar page with the sun coming up over it and a little confetti
+                <div className="ct-holiday flex min-w-0 items-center gap-5">
+                  <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden className="ct-holiday-art">
+                    <circle className="ct-holiday-sun" cx="60" cy="22" r="13" fill="#ff8c43" />
+                    {[0, 45, 90, 135, 180, 225, 270, 315].map((d) => (
+                      <line key={d} x1="60" y1="2" x2="60" y2="6" stroke="#ff8c43" strokeWidth="3" strokeLinecap="round" transform={`rotate(${d} 60 22)`} />
+                    ))}
+                    <rect x="10" y="22" width="52" height="52" rx="10" fill="#fff" stroke="#1b1d1c" strokeWidth="2.5" />
+                    <path d="M10 32C10 26.5 14.5 22 20 22H52C57.5 22 62 26.5 62 32V36H10Z" fill="var(--ct-crimson)" />
+                    <line x1="22" y1="17" x2="22" y2="27" stroke="#1b1d1c" strokeWidth="2.5" strokeLinecap="round" />
+                    <line x1="50" y1="17" x2="50" y2="27" stroke="#1b1d1c" strokeWidth="2.5" strokeLinecap="round" />
+                    <path d="M26 54L33 61L47 47" fill="none" stroke="var(--ct-present)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                    <circle cx="8" cy="12" r="2.5" fill="#2bb3ff" /><circle cx="74" cy="56" r="2.5" fill="var(--ct-present)" />
+                    <rect x="70" y="44" width="5" height="5" rx="1" fill="var(--ct-crimson)" transform="rotate(20 72 46)" /><circle cx="4" cy="44" r="2" fill="#ff8c43" />
+                  </svg>
+                  <div className="min-w-0">
+                    <span className="ct-fig block text-[32px]">{t("attendance.holiday")}</span>
+                    {holidayName && <div className="mt-1 text-[14px] text-[var(--ct-muted)]">{holidayName}</div>}
+                  </div>
+                </div>
+              )
                 : nothingSaved ? <span className="ct-fig text-[32px] text-[var(--ct-muted)]">Not marked</span>
                 : <Metric label={t("attendance.present")} value={`${counts.present}/${roster.length}`} zero={!counts.present} size={32} />}
               {!dayOff && !nothingSaved && (
