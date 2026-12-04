@@ -591,3 +591,7 @@
 
 /* child pages sit indented under their group heading (parent > child, Search Console) */
 .ct .ct-navgrp > a { padding-left: 28px; }
+
+/* profile card that opens from the picture on the black bar */
+.ct .ct-me-card { position: fixed; left: 88px; bottom: 56px; z-index: 60; display: flex; gap: 12px; align-items: flex-start; width: 260px;
+  padding: 14px; border-radius: 12px; background: #fff; border: 1px solid var(--ct-line-strong); box-shadow: var(--ct-shadow-pop); }

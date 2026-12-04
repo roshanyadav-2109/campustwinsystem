@@ -323,7 +323,7 @@ export function AppShell({
     <Theme theme={themes[defaultThemeSlug]}>
     <div className={cn("ct min-h-dvh bg-[var(--ct-page)] lg:grid", cols)}>
       {strip && (
-        <aside className="sticky top-0 hidden h-dvh flex-col bg-[var(--ct-strip)] text-[var(--ct-strip-text)] lg:flex">
+        <aside className="sticky top-0 z-40 hidden h-dvh flex-col bg-[var(--ct-strip)] text-[var(--ct-strip-text)] lg:flex">
           <div className="h-3 shrink-0" aria-hidden />
           <nav aria-label="Areas" className="flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 py-2">
             {groups.map((g) => {
@@ -341,10 +341,23 @@ export function AppShell({
                 : <button key={g} type="button" aria-pressed={on} onClick={() => { setPicked(g); setFolded(false); }} className={cls}>{inner}</button>;
             })}
           </nav>
-          {/* my profile on the black bar (owner, 4 Dec): opens the same profile menu */}
-          <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label={`${name}, ${roleLabel}: profile`} title={`${name}
-${roleLabel}`}
-            className="mx-auto mb-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[13px] font-semibold text-[var(--ct-ink)] ring-2 ring-transparent transition hover:ring-white/40">{initials}</button>
+          {/* my profile on the black bar (owner, 4 Dec): the picture opens a small profile card; sign out is its own icon below */}
+          <details className="ct-me relative mx-auto mb-3">
+            <summary aria-label={`${name}, ${roleLabel}: profile`} title={name}
+              className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full bg-white text-[13px] font-semibold text-[var(--ct-ink)] ring-2 ring-transparent transition hover:ring-white/40 [&::-webkit-details-marker]:hidden">{initials}</summary>
+            <div className="ct-me-card">
+              <span className="ct-face h-10 w-10 text-[13px]">{initials}</span>
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-[14px] font-semibold text-[var(--ct-text)]">{name}</span>
+                <span className="block truncate text-[12px] text-[var(--ct-muted)]">{roleLabel}</span>
+                {(role === "student" || role === "guardian") && <Link href="/dashboard/details" className="mt-2 inline-block text-[13px] font-medium text-[var(--ct-link)] hover:underline">Personal details</Link>}
+              </span>
+            </div>
+          </details>
+          <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label="Sign out" title="Sign out"
+            className="mx-auto mb-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--ct-strip-text)] transition hover:bg-[var(--ct-strip-hover)] hover:text-white">
+            <SetIcon name="sign-out" size={18} />
+          </button>
           <button type="button" onClick={() => setFolded((f) => !f)} aria-label={folded ? "Show panel" : "Hide panel"} title={folded ? "Show panel" : "Hide panel"}
             className="flex h-11 shrink-0 items-center justify-center text-[16px] hover:text-white">{folded ? "»" : "«"}</button>
         </aside>
