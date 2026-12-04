@@ -7,7 +7,7 @@ import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { useI18n } from "@/i18n/provider";
 import { fmtDate } from "@/i18n/format";
 import { saveDailyAttendance, type AttStatus } from "@/app/dashboard/attendance/actions";
-import { TwinInsight } from "./twin-insight";
+import { useTwinInsights, TwinHead, TwinBody } from "./twin-insight";
 import { Btn, BtnRow, Card, Chip, Clear, Empty, Face, Info, Input, Metric, PageHead, Ring, RowBlock, Kv, Speedometer, fmtPct } from "@/ui/parts";
 
 type Row = { id: number; name: string; roll: number | string | null; photo?: string | null };
@@ -112,6 +112,12 @@ export function AttendanceBoard({
   const tappable = marking && !holiday;
   // long roll numbers (colleges: 25SCS1003001150) go under the name; short school rolls stay in the left column
   const longRoll = roster.some((x) => String(x.roll ?? "").length > 4);
+  // Twin insight: worked out from the register; its head sits in the Summary title row, the text below it
+  const twin = useTwinInsights({ roster, marks: shown, summary, minimum, date,
+    todayPct: !nothingSaved && counted > 0 ? (counts.present / counted) * 100 : null, daily: insight?.daily ?? [], streak: insight?.streak ?? {} });
+  const [twinStep, setTwinAt] = useState(0);
+  const twinAt = Math.min(twinStep, Math.max(0, twin.length - 1));
+  const twinOn = !dayOff && !!insight && twin.length > 0;
   const saveBtn = (
     <Btn kind="primary" icon="check" onClick={save} disabled={pending || (askReason && reason.trim().length < 3)}>
       {pending ? t("common.saving") : t("attendance.saveAttendance")}
@@ -145,7 +151,7 @@ export function AttendanceBoard({
       <div className="flex flex-col gap-5">
       {/* the day at a glance: one hero figure, one split bar, the absent count */}
       {roster.length > 0 && (
-        <Card title="Summary">
+        <Card title="Summary" right={twinOn ? <div className="hidden w-[400px] lg:block"><TwinHead count={twin.length} at={twinAt} onStep={setTwinAt} /></div> : undefined}>
           {/* the meter on the left, the two figures beside it, all centred on one line */}
           <div className="flex flex-wrap items-center gap-x-12 gap-y-4" aria-live="polite">
             {!dayOff && !nothingSaved && counted > 0 && (
@@ -181,10 +187,10 @@ export function AttendanceBoard({
                 <div className="min-w-0"><div className="ct-mlabel">{t("attendance.absent")}</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 32, color: counts.absent ? "var(--ct-absent)" : undefined }}>{counts.absent}</span></div></div>
               )}
             </div>
-            {!dayOff && insight && (
-              <div className="min-w-[280px] flex-1 lg:ml-auto lg:max-w-[400px]">
-                <TwinInsight roster={roster} marks={shown} summary={summary} minimum={minimum} date={date}
-                  todayPct={!nothingSaved && counted > 0 ? (counts.present / counted) * 100 : null} daily={insight.daily} streak={insight.streak} />
+            {twinOn && (
+              <div className="min-w-[280px] flex-1 lg:ml-auto lg:w-[400px] lg:flex-none">
+                <div className="mb-2 lg:hidden"><TwinHead count={twin.length} at={twinAt} onStep={setTwinAt} /></div>
+                <TwinBody item={twin[twinAt]} />
               </div>
             )}
           </div>

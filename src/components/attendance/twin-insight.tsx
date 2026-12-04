@@ -6,7 +6,7 @@
 //   3. today against this section's usual
 //   4. the weekday that runs lowest
 // The text writes itself in word by word when it changes; arrows step through the rest.
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Face } from "@/ui/parts";
 import { TwinOrb } from "@/ui/twin-orb";
 
@@ -18,7 +18,10 @@ const first = (n: string) => n.split(" ")[0];
 const pct = (n: number) => `${Math.round(n)}%`;
 const ord = (n: number) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 
-export function TwinInsight({ roster, marks, summary, minimum, date, todayPct, daily, streak }: {
+export type TwinItem = Insight;
+
+/** Works out the insights (most important first). The page shows the head in the card's title row and the body below. */
+export function useTwinInsights({ roster, marks, summary, minimum, date, todayPct, daily, streak }: {
   roster: Row[];
   marks: Record<number, string | undefined>;          // what the register shows now (present / absent / leave …)
   summary: Record<number, { pct: number; present: number; total: number }>;
@@ -108,10 +111,16 @@ export function TwinInsight({ roster, marks, summary, minimum, date, todayPct, d
       if (low && avg - low.p >= 1) out.push({ key: "weekday", text: `${WEEKDAYS[low.w]} run lowest for this class at ${pct(low.p)}, against ${pct(avg)} overall. Plan tests and key lessons away from ${WEEKDAYS[low.w]} where you can.` });
     }
 
-    // 8. class average this year against the minimum
-    if (withSum.length >= 5) {
-      const avg = withSum.reduce((a, r) => a + summary[r.id].pct, 0) / withSum.length;
-      out.push({ key: "avg", text: `This class averages ${pct(avg)} attendance this year, ${avg >= minimum ? `${Math.round(avg - minimum)} points above` : `${Math.round(minimum - avg)} points below`} the ${pct(minimum)} minimum set by the institution.` });
+    // 8. class average this week (Monday to this date) against the minimum, today counted live
+    {
+      const d0 = new Date(`${date}T00:00:00Z`); const mon = new Date(d0); mon.setUTCDate(d0.getUTCDate() - ((d0.getUTCDay() + 6) % 7));
+      const monday = mon.toISOString().slice(0, 10);
+      const wk = daily.filter((d) => d.total > 0 && d.on_date >= monday && d.on_date < date).map((d) => (d.present / d.total) * 100);
+      if (todayPct != null) wk.push(todayPct);
+      if (wk.length >= 2) {
+        const avg = wk.reduce((a, v) => a + v, 0) / wk.length;
+        out.push({ key: "avg", spark: wk, text: `This class averages ${pct(avg)} attendance this week over ${wk.length} school days, ${avg >= minimum ? `${Math.round(avg - minimum)} points above` : `${Math.round(minimum - avg)} points below`} the ${pct(minimum)} minimum set by the institution.` });
+      }
     }
 
     // 9. perfect attendance
@@ -123,36 +132,43 @@ export function TwinInsight({ roster, marks, summary, minimum, date, todayPct, d
     return out;
   }, [roster, marks, summary, minimum, date, todayPct, daily, streak]);
 
-  const [at, setAt] = useState(0);
-  if (!list.length) return null;
-  const i = Math.min(at, list.length - 1);
-  const cur = list[i];
+  return list;
+}
 
+/** The title-row half: the Twin mark, "Twin insight" and the ‹ n/m › steps. */
+export function TwinHead({ count, at, onStep }: { count: number; at: number; onStep: (i: number) => void }) {
+  if (!count) return null;
+  return (
+    <div className="flex items-center gap-2">
+      <TwinOrb size={24} />
+      <span className="ct-twin-name">Twin insight</span>
+      {count > 1 && (
+        <span className="ml-auto flex items-center gap-1">
+          <button type="button" className="ct-twin-step" aria-label="Previous insight" disabled={at === 0} onClick={() => onStep(at - 1)}>‹</button>
+          <span className="text-[12px] tabular-nums text-[var(--ct-muted)]">{at + 1}/{count}</span>
+          <button type="button" className="ct-twin-step" aria-label="Next insight" disabled={at === count - 1} onClick={() => onStep(at + 1)}>›</button>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The body: the insight text (writes itself in word by word), the people, a trend line. */
+export function TwinBody({ item }: { item?: Insight }) {
+  if (!item) return null;
   return (
     <aside className="ct-twin" aria-live="polite" aria-label="Twin insight">
-      <div className="flex items-center gap-2">
-        <TwinOrb size={24} />
-        <span className="ct-twin-name">Twin insight</span>
-        {list.length > 1 && (
-          <span className="ml-auto flex items-center gap-1">
-            <button type="button" className="ct-twin-step" aria-label="Previous insight" disabled={i === 0} onClick={() => setAt(i - 1)}>‹</button>
-            <span className="text-[12px] tabular-nums text-[var(--ct-muted)]">{i + 1}/{list.length}</span>
-            <button type="button" className="ct-twin-step" aria-label="Next insight" disabled={i === list.length - 1} onClick={() => setAt(i + 1)}>›</button>
-          </span>
-        )}
-      </div>
-      {/* the text writes itself in, word by word, each time the insight changes */}
-      <p key={cur.key + cur.text} className="ct-twin-text">
-        {cur.text.split(" ").map((w, k) => <span key={k} style={{ animationDelay: `${k * 35}ms` }}>{w} </span>)}
+      <p key={item.key + item.text} className="ct-twin-text mt-0!">
+        {item.text.split(" ").map((w, k) => <span key={k} style={{ animationDelay: `${k * 35}ms` }}>{w} </span>)}
       </p>
-      {cur.people && cur.people.length > 0 && (
+      {item.people && item.people.length > 0 && (
         <div className="mt-3 flex items-center">
-          {cur.people.map((p, k) => (
+          {item.people.map((p, k) => (
             <span key={p.id} className="ct-twin-face" style={{ zIndex: 10 - k }} title={p.name}><Face name={p.name} photo={p.photo} size={28} /></span>
           ))}
         </div>
       )}
-      {cur.spark && <Spark values={cur.spark} />}
+      {item.spark && <Spark values={item.spark} />}
     </aside>
   );
 }
