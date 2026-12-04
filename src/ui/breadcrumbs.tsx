@@ -39,8 +39,8 @@ export function Breadcrumbs({ trail }: { trail: CrumbLink[] }) {
   if (parts.length < 2) return parent?.href ? <BackLink href={parent.href} label={parent.label} /> : null;
   return (
     <>
-      <nav aria-label="Breadcrumb" className="mb-1 hidden lg:block">
-        <ol className="flex flex-wrap items-center gap-1 text-[12px] leading-4">
+      <nav aria-label="Breadcrumb" className="mb-2 hidden lg:block">
+        <ol className="flex flex-wrap items-center gap-1.5 text-[14px] leading-5">
           {parts.map((p, i) => (
             <li key={`${i}-${p.label}`} className="flex min-w-0 items-center gap-1">
               {i > 0 && <span aria-hidden className="text-[var(--ct-faint)]">›</span>}
