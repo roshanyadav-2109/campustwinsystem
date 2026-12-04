@@ -204,7 +204,7 @@ export function AppShell({
         target={isTalk ? "_blank" : undefined} rel={isTalk ? "noopener" : undefined}
         onClick={onDone} aria-current={on ? "page" : undefined}
         className={cn("flex min-h-7 items-center gap-2 rounded-[6px] px-3 py-1 text-[14px] leading-5 text-[var(--ct-text)] transition-colors duration-100",
-          on ? "ct-nav-on" : "hover:bg-[var(--ct-paper-hover)]")}>
+          on ? "ct-nav-on" : "ct-nav-item")}>
         <span className="min-w-0 flex-1 truncate">{itemName(item)}</span>
         {item.labelKey === "nav.talk" && talkName && <TalkUnreadBadge />}
       </Link>

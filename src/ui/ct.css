@@ -584,7 +584,7 @@
 .ct .ct-navgrp-head { display: flex; align-items: center; justify-content: space-between; list-style: none; cursor: pointer; user-select: none;
   padding: 8px 12px; font-size: 14px; font-weight: 500; line-height: 20px; color: var(--ct-text); border-radius: 6px; }
 .ct .ct-navgrp-head::-webkit-details-marker { display: none; }
-.ct .ct-navgrp-head:hover { background: var(--ct-paper-hover); }
+.ct .ct-navgrp-head:hover { background: linear-gradient(90deg, rgb(42 94 224 / 0.07) 0%, rgb(42 94 224 / 0.03) 55%, rgb(42 94 224 / 0) 100%); }
 .ct .ct-navgrp-chev { transition: transform 160ms ease; }
 .ct .ct-navgrp:not([open]) .ct-navgrp-chev { transform: rotate(180deg); } /* up when open, down when folded */
 .ct .ct-navgrp-head:focus-visible { outline: 2px solid var(--ct-link); outline-offset: 2px; }
@@ -595,3 +595,6 @@
 /* profile card that opens from the picture on the black bar */
 .ct .ct-me-card { position: fixed; left: 88px; bottom: 56px; z-index: 60; display: flex; gap: 12px; align-items: flex-start; width: 260px;
   padding: 14px; border-radius: 12px; background: #fff; border: 1px solid var(--ct-line-strong); box-shadow: var(--ct-shadow-pop); }
+
+/* hovering a page in the side panel previews the selection: a fainter light-blue fade (no grey) */
+.ct .ct-nav-item:hover { background: linear-gradient(90deg, rgb(42 94 224 / 0.08) 0%, rgb(42 94 224 / 0.03) 55%, rgb(42 94 224 / 0) 100%); }
