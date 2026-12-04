@@ -225,12 +225,12 @@ export function AppShell({
   const panelArea = (
     <nav aria-label={AREA[shown].label} className="flex flex-col px-2 pb-3 pt-0">
       {universityLink}
-      {/* the institution's own logo and name at the top of the panel (Search Console's site card); no area title */}
-      <div className="mx-1 mb-2 mt-3 flex items-center gap-3 rounded-[12px] border border-[var(--ct-line-strong)] bg-white px-3 py-2.5">
+      {/* the institution's logo and name at the top of the panel, plain (no box); a campus name under it when there is one */}
+      <div className="mb-2 flex h-14 items-center gap-3 px-3">
         <Mark logo={bLogo} mono={bMono} name={bName} size={32} />
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-[14px] font-semibold text-[var(--ct-text)]">{bName}</span>
-          {bPlace && <span className="block truncate text-[12px] text-[var(--ct-muted)]">{bPlace}</span>}
+          {university?.activeCampusName && <span className="block truncate text-[12px] text-[var(--ct-muted)]">{university.activeCampusName}</span>}
         </span>
       </div>
       {(() => { const list = items.filter((i) => i.group === shown); const parts = bySub(list);
