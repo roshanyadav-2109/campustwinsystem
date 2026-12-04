@@ -117,12 +117,12 @@ export function AttendanceBoard({
     <div>
       <UnsavedGuard dirty={dirty && !readOnly} what="attendance marks" />
       <PageHead title={t("attendance.title")}
-        sub={<span className="inline-flex flex-wrap items-center gap-2">
-          {fmtDate(locale, date, { weekday: "short", day: "numeric", month: "short" })}
+        sub={(readOnly || holidayName || (sunday && !dayOff)) ? <span className="inline-flex flex-wrap items-center gap-2">
+          {/* the date is in the Date filter; only notes that matter show here */}
           {readOnly && <Chip>View only</Chip>}
           {holidayName && <Chip tone="link">{holidayName}</Chip>}
           {sunday && !dayOff && !holidayName && <Chip>Sunday</Chip>}
-        </span>}>
+        </span> : undefined}>
         {marking && (
           <div ref={headSave}>
             <BtnRow>
