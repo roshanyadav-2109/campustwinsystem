@@ -19,18 +19,17 @@ import {
 import { DayCloseCard, FeeControlsCard, HostelRentCard, JoinerBilling, RefundQuoteCard, SponsorShares } from "@/components/fees/fees-more";
 import { InstalmentRaise, StudentConcessions } from "@/components/fees/fees-plan";
 import { createClient } from "@/lib/supabase/server";
-import { CollectButton, FeeApprovals, InvoiceActions, RaiseFeesForm, StudentCredit } from "@/components/fees/fees-office";
+import { CollectCard, FeeApprovals, InvoiceActions, RaiseFeesForm, StudentCredit } from "@/components/fees/fees-office";
 import { FamilyFeeLetters, OfficeFeeLetters } from "@/components/fees/fees-letters";
 import { CopyNumbersButton, DemandNoticesButton, DuesExcelButton, TuitionCertificateButton } from "@/components/fees/fees-downloads";
-import { InvoiceTable, OverviewView, PaymentTable } from "@/components/fees/fees-views";
+import { FEE_HUE, InvoiceTable, ModeDonut, OverviewView, PaymentTable, ReceiptRows, shortMoney } from "@/components/fees/fees-views";
 import { PayOnline } from "@/components/fees/pay-online";
-import { SubmitOnChange } from "@/components/fees/submit-on-change";
-import { Choice, Empty, Face, Fig, INK, Panel, Split, Tabs, Track } from "@/components/fees/ui";
+import { Btn, Card, Chip, Choice, Clear, Empty, Filter, FilterBar, Metric, PageHead, PixelBars, RowBlock, Tabs, Track } from "@/ui/parts";
 import { createClient as createSupabase } from "@/lib/supabase/server";
 import { fmtDay, fmtMoney, MODE_LABEL } from "@/components/fees/shared";
 import { schoolTodayISO } from "@/lib/data/homework";
 import type { Session } from "@/lib/session";
-import type { InvoiceView } from "@/components/fees/shared";
+import type { InvoiceView, PaymentView } from "@/components/fees/shared";
 
 type SP = Record<string, string | string[] | undefined>;
 const BASE = "/dashboard/fees";
@@ -47,25 +46,57 @@ const VIEWS = [
 ] as const;
 type ViewKey = (typeof VIEWS)[number]["key"];
 
-const CHECK = <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden><path d="M4.5 10.5L8.25 14.25L15.5 6.5" /></svg>;
-
-function Title({ sub, action }: { sub?: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <header className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-        <h1 className="ct-h1">Fees</h1>
-        {sub && <span className="text-[14px] text-[var(--ct-muted)]">{sub}</span>}
-      </div>
-      {action && <div className="flex flex-wrap gap-2">{action}</div>}
-    </header>
-  );
-}
-
 function Plain({ title, next }: { title: string; next?: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-[1240px]">
-      <Title />
-      <section className="ct-card"><Empty title={title} next={next} className="py-14" /></section>
+      <PageHead title="Fees" />
+      <Card><Empty icon="fees" title={title} line={next} className="py-14" /></Card>
+    </div>
+  );
+}
+
+// Fees taken each day over the last 30 days, net of refunds (the same read as Home's fee chart).
+async function lastThirtyDays(): Promise<{ day: string; amount: number }[]> {
+  const today = schoolTodayISO();
+  const addDays = (iso: string, d: number) => { const x = new Date(`${iso}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + d); return x.toISOString().slice(0, 10); };
+  const from = addDays(today, -29);
+  const supabase = await createClient();
+  const { data } = await supabase.schema("fees" as never).from("fee_payment" as never)
+    .select("amount, is_refund, paid_on").gte("paid_on", from).lte("paid_on", today).eq("is_test", false).limit(5000);
+  const byDay = new Map<string, number>();
+  for (const r of (data ?? []) as { amount: number; is_refund: boolean | null; paid_on: string }[]) {
+    byDay.set(r.paid_on, (byDay.get(r.paid_on) ?? 0) + (r.is_refund ? -1 : 1) * Number(r.amount));
+  }
+  return Array.from({ length: 30 }, (_, i) => { const day = addDays(from, i); return { day, amount: byDay.get(day) ?? 0 }; });
+}
+
+// Net money by mode for a list of receipts (refunds come off the mode they went back by).
+function byMode(rows: PaymentView[]) {
+  const by = new Map<string, { n: number; inAmt: number; outAmt: number }>();
+  for (const r of rows) {
+    const m = by.get(r.mode) ?? { n: 0, inAmt: 0, outAmt: 0 };
+    m.n += 1; if (r.isRefund) m.outAmt += r.amount; else m.inAmt += r.amount;
+    by.set(r.mode, m);
+  }
+  return by;
+}
+
+// Today at the counter: the receipts as rows and the money by mode, side by side.
+function TodayCards({ rows }: { rows: PaymentView[] }) {
+  const modes = [...byMode(rows)].map(([mode, m]) => ({ mode, amount: m.inAmt - m.outAmt }));
+  const net = modes.reduce((n, m) => n + m.amount, 0);
+  return (
+    <div className="grid gap-4 lg:grid-cols-12">
+      <div className="flex lg:col-span-8">
+        <Card title="Today's receipts" href={`${BASE}?view=dayend`} className="w-full">
+          <ReceiptRows payments={rows} studentHref={(id) => `${BASE}?view=collect&student=${id}`} />
+        </Card>
+      </div>
+      <div className="flex lg:col-span-4">
+        <Card title="Today by mode" className="w-full">
+          <ModeDonut label="Taken today by mode" modes={modes} size={120} center={net > 0 ? { value: shortMoney(net), label: "today" } : undefined} />
+        </Card>
+      </div>
     </div>
   );
 }
@@ -117,47 +148,36 @@ async function ownerScreen(session: Session, sp: SP) {
 
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
-      <Title sub={[student.name, student.classLabel].filter(Boolean).join(" ")} />
+      <PageHead title="Fees" sub={[student.name, student.classLabel].filter(Boolean).join(" ")} />
       {session.role === "guardian" && children.length > 1 && (
         <Choice label="Choose a child" items={children.map((c) => ({ href: `${BASE}?child=${c.id}`, label: c.full_name, active: c.id === student.id }))} />
       )}
-      <section className="ct-card flex flex-col divide-y divide-[var(--ct-line)] md:flex-row md:divide-x md:divide-y-0">
-        <div className="min-w-0 flex-[1.3] px-5 py-4">
-          <div className="ct-mlabel">Due now</div>
-          {totalDue > 0 ? (
-            <>
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <span className={`ct-fig text-[32px] ${overdueAmt > 0 ? "v-bad" : "v-due"}`}>{fmtMoney(totalDue)}</span>
-                {overdueAmt > 0 ? <span className="ct-needs">{fmtMoney(overdueAmt)} late</span> : nextDue && <span className="ct-meta">by {fmtDay(nextDue)}</span>}
-              </div>
-              <div className="ct-meta mt-3">{online ? `Pay online below${online.mode === "test" ? " (test mode, no real money)" : ""}, or at the office` : "Pay at the office or by bank transfer"}</div>
-            </>
-          ) : (
-            <div className="mt-2 flex items-center gap-3">
-              <span className="ct-clear is-check">{CHECK}</span>
-              <span className="text-[15px] font-semibold">Nothing due</span>
-            </div>
-          )}
+      <Card flush>
+        <div className="flex flex-col divide-y divide-[var(--ct-line)] md:flex-row md:divide-x md:divide-y-0">
+          <div className="min-w-0 flex-[1.3] p-5">
+            {totalDue > 0 ? (
+              <Metric label="Due now" value={fmtMoney(totalDue)} kind={overdueAmt > 0 ? "bad" : "due"} size={32}
+                note={overdueAmt > 0 ? <Chip tone="bad">{fmtMoney(overdueAmt)} late</Chip> : nextDue ? `by ${fmtDay(nextDue)}` : undefined} />
+            ) : <Clear title="Nothing due" />}
+            {totalDue > 0 && <div className="ct-meta mt-3">{online ? `Pay online below${online.mode === "test" ? " (test mode, no real money)" : ""}, or at the office` : "Pay at the office or by bank transfer"}</div>}
+          </div>
+          <div className="min-w-0 flex-1 p-5">
+            <Metric label="Paid this year" value={fmtMoney(totalPaid)} zero={!totalPaid} kind="in" note={billed > 0 ? `of ${fmtMoney(billed)}` : undefined} />
+            <Track done={totalPaid} total={billed} className="mt-3" />
+          </div>
+          <div className="flex min-w-0 flex-col justify-center gap-2 p-5">
+            <span className="ct-meta">Fee certificate (tax)</span>
+            <TuitionCertificateButton studentId={student.id} />
+          </div>
         </div>
-        <div className="min-w-0 flex-1 px-5 py-4">
-          <div className="flex items-baseline justify-between gap-2"><span className="ct-mlabel">Paid this year</span><span className="ct-meta">{billed > 0 ? `of ${fmtMoney(billed)}` : ""}</span></div>
-          <div className="mt-2 flex items-center gap-2"><span className={`ct-fig text-[24px] ${totalPaid ? "v-in" : "is-zero"}`}>{fmtMoney(totalPaid)}</span></div>
-          <Track done={totalPaid} total={billed} className="mt-3" />
-        </div>
-        <div className="flex min-w-0 flex-col justify-center gap-2 px-5 py-4">
-          <span className="ct-meta">Fee certificate (tax)</span>
-          <TuitionCertificateButton studentId={student.id} />
-        </div>
-      </section>
-      <Panel icon="fees" title="Bills" className="pb-2">
-        <div className="mt-2">
-          <InvoiceTable invoices={invoices} empty={<Empty title="No bills yet" next="Bills appear here once the office raises them." />}
-            action={online ? (inv) => (inv.balance > 0 ? <PayOnline invoiceId={inv.id} label={`Pay ${fmtMoney(inv.balance)}`} /> : null) : undefined} />
-        </div>
-      </Panel>
-      <Panel title="Payments" meta="Receipts to download" className="pb-2">
-        <div className="mt-2"><PaymentTable payments={payments} empty="No payments yet" /></div>
-      </Panel>
+      </Card>
+      <Card title="Bills">
+        <InvoiceTable invoices={invoices} empty={<Empty icon="fees" title="No bills yet" line="Bills appear once the office raises them." />}
+          action={online ? (inv) => (inv.balance > 0 ? <PayOnline invoiceId={inv.id} label={`Pay ${fmtMoney(inv.balance)}`} /> : null) : undefined} />
+      </Card>
+      <Card title="Payments">
+        <PaymentTable payments={payments} empty="No payments yet" />
+      </Card>
       {session.school.higherEd && <FamilyFeeLetters studentId={student.id} letters={letters} />}
     </div>
   );
@@ -177,26 +197,27 @@ async function adminScreen(session: Session, sp: SP) {
   const waitingLetters = isOffice && session.school.higherEd ? (await getFeeLetters({ limit: 200 })).filter((l) => l.status === "pending").length : 0;
   const frame = (body: React.ReactNode, action?: React.ReactNode) => (
     <div className="mx-auto max-w-[1240px]">
-      <Title sub={[year?.name, isOffice ? null : "View only"].filter(Boolean).join(" ") || undefined}
-        action={action ?? (isOffice && view !== "collect" ? <Link href={`${BASE}?view=collect`} className="ct-btn ct-btn-primary">Collect fee</Link> : undefined)} />
+      <PageHead title="Fees" sub={[year?.name, isOffice ? null : "View only"].filter(Boolean).join(" ") || undefined}>
+        {action ?? (isOffice && view !== "collect" ? <Btn kind="primary" href={`${BASE}?view=collect`}>Collect fee</Btn> : undefined)}
+      </PageHead>
       <Tabs label="Fees sections" items={views.map((v) => ({ href: `${BASE}?view=${v.key}`, label: v.label, active: v.key === view, needs: v.key === "letters" ? waitingLetters : 0 }))} />
       {body}
     </div>
   );
   if (!year) return frame(
-    <section className="ct-card"><Empty title="No academic year is open yet" next={<Link href="/dashboard/promotion" className="ct-link">Start the new year</Link>} className="py-14" /></section>,
+    <Card><Empty icon="fees" title="No year open yet" action={<Btn href="/dashboard/promotion">Start the new year</Btn>} className="py-14" /></Card>,
   );
 
   if (view === "overview") {
     const canDecide = session.staffRole === "principal" || session.staffRole === "management" || session.accessTypes.includes("finance_head");
-    const [data, approvals, controls] = await Promise.all([
+    const [data, approvals, controls, days] = await Promise.all([
       getFeeOverview(year.id, scope.sections), isOffice || canDecide ? getFeeApprovals() : Promise.resolve([]),
-      canDecide ? getFeeControls(year.id) : Promise.resolve(null),
+      canDecide ? getFeeControls(year.id) : Promise.resolve(null), lastThirtyDays(),
     ]);
     return frame(
       <div className="flex flex-col gap-4">
         <FeeApprovals items={approvals} myUid={session.userId} canDecide={canDecide} />
-        <OverviewView data={data} yearName={year.name} edition={session.school.edition} />
+        <OverviewView data={data} yearName={year.name} edition={session.school.edition} days={days} />
         {controls && <FeeControlsCard controls={controls} higherEd={session.school.higherEd} />}
       </div>,
     );
@@ -229,9 +250,10 @@ async function adminScreen(session: Session, sp: SP) {
   if (view === "collect") {
     const q = (strParam(sp.q) ?? "").slice(0, 60);
     const studentId = numParam(sp.student);
-    const [matches, askedStudent] = await Promise.all([
+    const [matches, askedStudent, today] = await Promise.all([
       q && !studentId ? searchStudents(q, year.id) : Promise.resolve([]),
       studentId ? getStudentBrief(studentId, year.id) : Promise.resolve(null),
+      getPaymentsOn(schoolTodayISO()),
     ]);
     // one match: open that student straight away instead of a one-line list to tap
     const student = askedStudent ?? (matches.length === 1 ? await getStudentBrief(matches[0].id, year.id) : null);
@@ -240,57 +262,41 @@ async function adminScreen(session: Session, sp: SP) {
       : [null, [], [], 0, []];
     const due = ledger ? ledger.invoices.reduce((n, i) => n + i.balance, 0) : 0;
 
+    // one big field: name or admission number, Enter to find
     const search = (
-      <form method="get" action={BASE} className="flex max-w-[680px] gap-2" role="search">
+      <form method="get" action={BASE} className="flex gap-2" role="search">
         <input type="hidden" name="view" value="collect" />
         <label htmlFor="fee-q" className="sr-only">Student name or admission number</label>
-        <span className="relative flex-1">
-          <Icon name="search" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ct-muted)]" />
-          <input id="fee-q" name="q" type="search" defaultValue={student ? "" : q} maxLength={60} placeholder="Student name or admission number"
-            autoFocus={!student} autoComplete="off" className="ct-input h-11! w-full pl-11! text-[15px]!" />
+        <span className="ct-bigsearch flex-1">
+          <Icon name="search" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ct-muted)]" />
+          <input id="fee-q" name="q" type="search" defaultValue={student ? "" : q} maxLength={60} placeholder="Find a student by name or admission number"
+            autoFocus={!student} autoComplete="off" />
         </span>
-        <button type="submit" className={`ct-btn h-11! px-5! ${student ? "" : "ct-btn-primary"}`}>Find</button>
+        <button type="submit" className="ct-btn h-12! px-5!">Find</button>
       </form>
     );
 
     if (!student || !ledger) {
       return frame(
-        <section className="ct-card p-6">
-          <div className="flex items-center gap-2"><Icon name="fees" size={16} className="text-[var(--ct-text-2)]" /><h2 className="text-[14px] font-semibold">Collect a fee</h2></div>
-          <div className="mt-4">{search}</div>
+        <div className="flex flex-col gap-4">
+          {search}
           {q ? (
             matches.length === 0 ? (
-              <Empty title={`No student found for "${q}"`} next="Try two letters of the name, or the admission number." className="py-10 text-left!" />
+              <Card><Empty icon="students" title="No student found" line="Try two letters of the name, or the admission number." /></Card>
             ) : (
-              <ul className="mt-4 max-w-[680px]">
-                <li className="ct-meta mb-1">{matches.length} students found</li>
+              <Card title="Students found">
                 {matches.map((m) => (
-                  <li key={m.id}>
-                    <Link prefetch={false} href={`${BASE}?view=collect&student=${m.id}`} className="ct-row-link -mx-2 flex items-center gap-3 px-2 py-2">
-                      <Face name={m.name} size={32} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[14px] font-medium">{m.name}</span>
-                        <span className="ct-meta block">{m.classLabel}{m.classLabel && m.admissionNo ? " " : ""}<span className="ct-code">{m.admissionNo}</span></span>
-                      </span>
-                      <span className="ct-btn h-7! px-2.5! text-[12.5px]!">Open</span>
-                    </Link>
-                  </li>
+                  <RowBlock key={m.id} name={m.name} href={`${BASE}?view=collect&student=${m.id}`}
+                    code={<>{m.classLabel}{m.classLabel && m.admissionNo ? <span className="ml-3">{m.admissionNo}</span> : m.admissionNo}</>}
+                    actions={<Btn size={28} href={`${BASE}?view=collect&student=${m.id}`}>Open</Btn>} />
                 ))}
-              </ul>
+              </Card>
             )
           ) : studentId ? (
-            <Empty title="Student not found" next="Search again by name or admission number." className="py-10 text-left!" />
-          ) : (
-            <ol className="mt-6 flex max-w-[680px] flex-wrap gap-x-8 gap-y-3" aria-label="How to collect a fee">
-              {["Find the student", "Collect the amount", "Print the receipt"].map((s, i) => (
-                <li key={s} className="flex items-center gap-2.5">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--ct-paper-on)] text-[12px] font-semibold text-[var(--ct-text-2)]">{i + 1}</span>
-                  <span className="text-[13px] text-[var(--ct-text-2)]">{s}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>,
+            <Card><Empty icon="students" title="Student not found" line="Search again by name or admission number." /></Card>
+          ) : null}
+          <TodayCards rows={today} />
+        </div>,
       );
     }
 
@@ -301,46 +307,49 @@ async function adminScreen(session: Session, sp: SP) {
     return frame(
       <div className="flex flex-col gap-4">
         {search}
-        <section className="ct-card p-5">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <Face name={student.name} size={44} />
-              <div className="min-w-0">
-                <div className="ct-h2 truncate">{student.name}</div>
-                <div className="ct-meta mt-0.5">{student.classLabel}{student.classLabel ? " " : ""}<span className="ct-code">{student.admissionNo}</span></div>
-              </div>
-            </div>
-            <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-3">
-              <div className="text-right">
-                <div className="ct-mlabel">Due now</div>
-                <div className="mt-1 flex items-center justify-end gap-2">
-                  {late > 0 && <span className="ct-needs">{fmtMoney(late)} late</span>}
-                  <Fig value={due} text={fmtMoney(due)} size={30} kind={late > 0 ? "bad" : "due"} money={late > 0 ? "overdue" : "due"} />
-                </div>
-              </div>
-              {due > 0
-                ? <CollectButton invoices={ledger.invoices} student={student} loans={session.school.higherEd} />
-                : <span className="flex items-center gap-2.5"><span className="ct-clear is-check">{CHECK}</span><span className="text-[15px] font-semibold">Nothing due</span></span>}
-            </div>
-          </div>
-          {billed > 0 && (
-            <div className="mt-5 border-t border-[var(--ct-line)] pt-4">
-              <div className="flex items-baseline justify-between gap-2"><span className="ct-meta">Paid this year</span><span className="ct-meta tabular-nums">{fmtMoney(paid)} of {fmtMoney(billed)}</span></div>
-              <Track done={paid} total={billed} className="mt-2" />
-            </div>
-          )}
+        <Card>
+          <RowBlock name={student.name} faceSize={48}
+            title={<span className="text-[16px] font-semibold">{student.name}</span>}
+            code={<>{student.classLabel}{student.classLabel && student.admissionNo ? <span className="ml-3">{student.admissionNo}</span> : student.admissionNo}</>}
+            chips={due > 0
+              ? <>{late > 0 && <Chip tone="bad">{fmtMoney(late)} late</Chip>}<Chip tone={late > 0 ? "bad" : "neutral"}>{fmtMoney(due)} due</Chip></>
+              : <Chip tone="ok">Nothing due</Chip>}
+            aside={billed > 0 ? (
+              <span className="flex w-[200px] flex-col gap-2">
+                <span className="flex items-baseline justify-between gap-2 text-[12px] font-normal text-[var(--ct-muted)]">
+                  <span>Paid this year</span><span className="tabular-nums text-[var(--ct-text)]">{fmtMoney(paid)}/{fmtMoney(billed)}</span>
+                </span>
+                <Track done={paid} total={billed} />
+              </span>
+            ) : undefined} />
           <StudentCredit studentId={student.id} credit={credit} hasOpen={due > 0} />
-        </section>
-        <Panel icon="fees" title="Bills" className="pb-2">
-          <div className="mt-2">
-            <InvoiceTable invoices={ledger.invoices}
-              empty={<Empty title="No bills for this student yet" next={<Link href={`${BASE}?view=raise`} className="ct-link">Raise fees</Link>} />}
-              action={(inv: InvoiceView) => <InvoiceActions key={inv.id} invoice={inv} loans={session.school.higherEd} student={student} />} />
+        </Card>
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="flex min-w-0 lg:col-span-8">
+            <Card title="Dues" className="w-full min-w-0">
+              <InvoiceTable invoices={ledger.invoices}
+                empty={<Empty icon="fees" title="No bills yet" action={<Btn href={`${BASE}?view=raise`}>Raise fees</Btn>} />}
+                action={(inv: InvoiceView) => <InvoiceActions key={inv.id} invoice={inv} loans={session.school.higherEd} student={student} />} />
+            </Card>
           </div>
-        </Panel>
-        <Panel title="Payments" right={<TuitionCertificateButton studentId={student.id} />} className="pb-2">
-          <div className="mt-2"><PaymentTable payments={ledger.payments} manage empty="No payments for this student yet" /></div>
-        </Panel>
+          <div className="flex lg:col-span-4">
+            <Card title="Collect" className="w-full">
+              <CollectCard invoices={ledger.invoices} student={student} loans={session.school.higherEd} />
+            </Card>
+          </div>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="flex min-w-0 lg:col-span-8">
+            <Card title="Payments" right={<TuitionCertificateButton studentId={student.id} />} className="w-full min-w-0">
+              <PaymentTable payments={ledger.payments} manage empty="No payments yet" />
+            </Card>
+          </div>
+          <div className="flex lg:col-span-4">
+            <Card title="Today's receipts" href={`${BASE}?view=dayend`} className="w-full">
+              <ReceiptRows payments={today} studentHref={(id) => `${BASE}?view=collect&student=${id}`} />
+            </Card>
+          </div>
+        </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <StudentConcessions studentId={student.id} granted={granted} types={types} />
           <SponsorShares shares={shares} invoices={ledger.invoices} />
@@ -360,108 +369,64 @@ async function adminScreen(session: Session, sp: SP) {
     const sec = scope.sections.find((s) => s.id === sectionId);
     const label = sec ? `${sec.class_name}-${sec.name}` : classId ? `Class ${scope.classes.find((c) => c.id === classId)?.name ?? ""}` : higherWords("Whole school", session.school.edition);
     const total = rows.reduce((n, r) => n + r.pending, 0);
-    const phones = rows.some((r) => r.parentPhone);
     const age = (lo: number, hi: number) => rows.filter((r) => (lo === 0 ? !r.overdue : r.overdue && r.daysOverdue >= lo && r.daysOverdue <= hi)).reduce((n, r) => n + r.pending, 0);
     const ages = [
-      { key: "90", label: "Over 90 days late", value: age(91, Infinity) },
-      { key: "31", label: "31–90 days", value: age(31, 90) },
-      { key: "1", label: "Up to 30 days", value: age(1, 30) },
       { key: "0", label: "Not late yet", value: age(0, 0) },
-    ].map((a, i) => ({ ...a, text: fmtMoney(a.value), color: INK[i] }));
+      { key: "1", label: "Up to 30 days", value: age(1, 30) },
+      { key: "31", label: "31–90 days", value: age(31, 90) },
+      { key: "90", label: "Over 90 days", value: age(91, Infinity) },
+    ].map((a) => ({ ...a, text: fmtMoney(a.value) }));
+    // filters are links: choosing a class clears the section, so the two never disagree
+    const href = (p: { class?: number | null; section?: number | null; over?: number }) => {
+      const u = new URLSearchParams({ view: "dues" });
+      if (p.class) u.set("class", String(p.class));
+      if (p.section) u.set("section", String(p.section));
+      if (p.over) u.set("over", String(p.over));
+      return `${BASE}?${u}`;
+    };
     return frame(
       <div className="flex flex-col gap-4">
-        <form method="get" action={BASE} className="flex flex-wrap items-end gap-3">
-          <input type="hidden" name="view" value="dues" />
-          <SubmitOnChange />
-          <label className="flex flex-col"><span className="ct-label mb-1.5">Class</span>
-            <select name="class" defaultValue={classId ?? ""} className="ct-select w-40">
-              <option value="">All classes</option>
-              {scope.classes.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
-            </select>
-          </label>
-          <label className="flex flex-col"><span className="ct-label mb-1.5">Section</span>
-            <select name="section" defaultValue={sectionId ?? ""} className="ct-select w-40">
-              <option value="">All sections</option>
-              {scope.sections.map((s) => (<option key={s.id} value={s.id}>{s.class_name}-{s.name}</option>))}
-            </select>
-          </label>
-          <label className="flex flex-col"><span className="ct-label mb-1.5">Late by</span>
-            <select name="over" defaultValue={overBy || ""} className="ct-select w-44">
-              <option value="">Everyone with dues</option>
-              <option value="30">More than 30 days</option>
-              <option value="60">More than 60 days</option>
-              <option value="90">More than 90 days</option>
-            </select>
-          </label>
-          <button type="submit" className="ct-btn ct-btn-quiet">Show</button>
-        </form>
+        <FilterBar label="Dues filters">
+          <Filter label="Class" items={[{ href: href({ over: overBy }), label: "All", active: !classId && !sectionId },
+            ...scope.classes.map((c) => ({ href: href({ class: c.id, over: overBy }), label: c.name, active: c.id === classId }))]} />
+          <Filter label="Section" items={[{ href: href({ class: classId, over: overBy }), label: "All", active: !sectionId },
+            ...scope.sections.map((s) => ({ href: href({ section: s.id, over: overBy }), label: `${s.class_name}-${s.name}`, active: s.id === sectionId }))]} />
+          <Filter label="Late by" items={[0, 30, 60, 90].map((d) => ({ href: href({ class: classId, section: sectionId, over: d }), label: d ? `Over ${d} days` : "Any", active: d === overBy }))} />
+        </FilterBar>
 
-        <section className="ct-card flex flex-col divide-y divide-[var(--ct-line)] md:flex-row md:divide-x md:divide-y-0">
-          <div className="min-w-0 flex-1 px-5 py-4">
-            <div className="ct-mlabel">To collect, {label}</div>
-            <div className="mt-2 flex items-center gap-3">
-              <Fig value={total} text={fmtMoney(total)} size={32} kind="due" money="due" />
-              <span className="ct-meta">{rows.length} {rows.length === 1 ? "student" : "students"}</span>
-            </div>
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="flex lg:col-span-4">
+            <Card title="To collect" meta={label} className="w-full">
+              <Metric label={`${rows.length} ${rows.length === 1 ? "student" : "students"}`} value={fmtMoney(total)} zero={!total} kind="due" size={32} />
+            </Card>
           </div>
-          <div className="min-w-0 flex-[1.4] px-5 py-4">
-            <div className="ct-meta mb-3">How late</div>
-            {total > 0 ? <Split label="Dues by how late" parts={ages} /> : <div className="ct-split" />}
+          <div className="flex lg:col-span-8">
+            <Card title="How late" className="w-full">
+              <PixelBars label="Dues by how late" items={ages} color="var(--ct-bad)" format={fmtMoney} empty="No dues" />
+            </Card>
           </div>
-        </section>
+        </div>
 
-        <Panel title="Students with dues" meta={label} className="pb-2"
+        <Card title="Students with dues" meta={label}
           right={rows.length > 0 && <><CopyNumbersButton rows={rows} /><DemandNoticesButton rows={rows} label={`${label} ${year.name}`} /><DuesExcelButton rows={rows} label={`${label} ${year.name}`} /></>}>
-          {rows.length === 0 ? (
-            <div className="flex items-center gap-3 py-8">
-              <span className="ct-clear is-check">{CHECK}</span>
-              <div><div className="text-[15px] font-semibold">No dues here</div><div className="ct-meta">Everyone in {label} has paid what is due.</div></div>
-            </div>
-          ) : (
-            <div className="mt-2 overflow-x-auto">
-              <table className="ct-table min-w-[760px]">
-                <thead><tr>
-                  <th>Student</th><th>Admission no.</th><th>Class</th>
-                  <th className="text-right">Bills</th><th className="text-right">To collect</th><th className="pl-2">Oldest due</th>
-                  {phones && <th>Parent phone</th>}
-                  {isOffice && <th><span className="sr-only">Actions</span></th>}
-                </tr></thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.studentId}>
-                      <td>
-                        <span className="flex items-center gap-3">
-                          <Face name={r.name} size={28} />
-                          {isOffice
-                            ? <Link prefetch={false} href={`${BASE}?view=collect&student=${r.studentId}`} className="font-medium hover:underline">{r.name}</Link>
-                            : <span className="font-medium">{r.name}</span>}
-                        </span>
-                      </td>
-                      <td className="ct-code">{r.admissionNo}</td>
-                      <td className="text-[var(--ct-text-2)]">{r.classLabel}</td>
-                      <td className="text-right tabular-nums text-[var(--ct-text-2)]">{r.invoices}</td>
-                      <td className="text-right font-semibold tabular-nums">{fmtMoney(r.pending)}</td>
-                      <td className="whitespace-nowrap pl-2 tabular-nums">
-                        <span className="text-[var(--ct-text-2)]">{fmtDay(r.oldestDue)}</span>
-                        {r.overdue && <span className="ct-needs ml-2">{r.daysOverdue} {r.daysOverdue === 1 ? "day" : "days"} late</span>}
-                      </td>
-                      {phones && (
-                        <td className="whitespace-nowrap tabular-nums">
-                          {r.parentPhone ? <a href={`tel:${r.parentPhone.replace(/[^\d+]/g, "")}`} className="ct-link">{r.parentPhone}</a> : <span className="text-[var(--ct-faint)]">—</span>}
-                        </td>
-                      )}
-                      {isOffice && (
-                        <td className="pr-0! text-right">
-                          <span className="ct-row-actions"><Link prefetch={false} href={`${BASE}?view=collect&student=${r.studentId}`} className="ct-btn h-7! px-2.5! text-[12.5px]!">Collect</Link></span>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {rows.length === 0 ? <Clear title="No dues here" line={`Everyone in ${label} has paid.`} /> : (
+            <div>
+              {rows.map((r) => (
+                <RowBlock key={r.studentId} name={r.name} href={isOffice ? `${BASE}?view=collect&student=${r.studentId}` : undefined}
+                  code={<>{r.classLabel}<span className="ml-3">{r.admissionNo}</span></>}
+                  chips={r.overdue ? <Chip tone="bad">{r.daysOverdue}d late</Chip> : undefined}
+                  aside={<>
+                    {r.parentPhone && <a href={`tel:${r.parentPhone.replace(/[^\d+]/g, "")}`} className="ct-link relative z-[1] text-[14px] font-normal">{r.parentPhone}</a>}
+                    <span className="flex flex-col items-end">
+                      <span>{fmtMoney(r.pending)}</span>
+                      <span className="ct-meta font-normal">{r.invoices} {r.invoices === 1 ? "bill" : "bills"} from {fmtDay(r.oldestDue)}</span>
+                    </span>
+                  </>}
+                  actions={isOffice ? <Btn size={28} href={`${BASE}?view=collect&student=${r.studentId}`}>Collect</Btn> : undefined} />
+              ))}
             </div>
           )}
-        </Panel>
+        </Card>
       </div>,
     );
   }
@@ -474,75 +439,68 @@ async function adminScreen(session: Session, sp: SP) {
     const isToday = day === schoolTodayISO();
     const canReopen = session.staffRole === "principal" || session.staffRole === "management" || session.accessTypes.includes("finance_head");
     const [rows, mine, closes] = await Promise.all([getPaymentsOn(day), getMyDay(day), getDayCloses(day)]);
-    const by = new Map<string, { n: number; inAmt: number; outAmt: number }>();
-    for (const r of rows) {
-      const m = by.get(r.mode) ?? { n: 0, inAmt: 0, outAmt: 0 };
-      m.n += 1; if (r.isRefund) m.outAmt += r.amount; else m.inAmt += r.amount;
-      by.set(r.mode, m);
-    }
+    const by = byMode(rows);
     const totalIn = rows.filter((r) => !r.isRefund).reduce((a, r) => a + r.amount, 0);
     const totalOut = rows.filter((r) => r.isRefund).reduce((a, r) => a + r.amount, 0);
     const modes = [...by.entries()].sort((a, b) => (b[1].inAmt - b[1].outAmt) - (a[1].inAmt - a[1].outAmt));
     const cash = by.get("cash");
+    const net = totalIn - totalOut;
     return frame(
       <div className="flex flex-col gap-4">
-        <section className="ct-card p-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <div className="ct-mlabel">{isToday ? "Taken today" : `Taken on ${fmtDay(day)}`}</div>
-              <div className="mt-2 flex items-center gap-3">
-                <Fig value={totalIn - totalOut} text={fmtMoney(totalIn - totalOut)} size={32} kind="in" money="in" />
-                <span className="ct-meta">{rows.length} {rows.length === 1 ? "receipt" : "receipts"}{totalOut ? ` ${fmtMoney(totalOut)} refunded` : ""}</span>
+        <FilterBar label="Day">
+          <form className="flex items-center gap-2">
+            <input type="hidden" name="view" value="dayend" />
+            <span className="ct-filter ct-filter-date">
+              <span className="ct-filter-k">Day</span>
+              <input type="date" name="day" aria-label="Day" defaultValue={day} max={schoolTodayISO()} />
+            </span>
+            <Btn type="submit" kind="quiet">Show</Btn>
+          </form>
+        </FilterBar>
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="flex lg:col-span-4">
+            <Card title={isToday ? "Taken today" : `Taken on ${fmtDay(day)}`} className="w-full">
+              <div className="ct-metrics mb-5">
+                <Metric label={`${rows.length} ${rows.length === 1 ? "receipt" : "receipts"}`} value={fmtMoney(net)} zero={!net} kind="in" size={28}
+                  note={totalOut ? `${fmtMoney(totalOut)} refunded` : undefined} />
+                {cash && <Metric label="Cash box" info="What the cash box should hold for this day." value={fmtMoney(cash.inAmt - cash.outAmt)} />}
               </div>
-            </div>
-            <form className="flex items-end gap-2">
-              <input type="hidden" name="view" value="dayend" />
-              <label className="flex flex-col"><span className="ct-label mb-1.5">Day</span>
-                <input type="date" name="day" defaultValue={day} max={schoolTodayISO()} className="ct-input" /></label>
-              <button className="ct-btn">Show</button>
-            </form>
+              <ModeDonut label="Taken by mode" size={120} modes={modes.map(([mode, m]) => ({ mode, amount: m.inAmt - m.outAmt }))}
+                center={net > 0 ? { value: shortMoney(net), label: "net" } : undefined} />
+            </Card>
           </div>
-          {rows.length === 0 ? (
-            <Empty title={isToday ? "Nothing collected yet today" : "Nothing collected this day"} next={<Link href={`${BASE}?view=collect`} className="ct-link">Collect a fee</Link>} />
-          ) : (
-            <div className="mt-5 grid gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-5">
-                <div className="ct-meta mb-3">By mode</div>
-                <Split label="Taken by mode" parts={modes.map(([mode, m], i) => ({
-                  key: mode, label: MODE_LABEL[mode as keyof typeof MODE_LABEL] ?? mode, value: m.inAmt - m.outAmt, text: fmtMoney(m.inAmt - m.outAmt), color: INK[Math.min(i, INK.length - 1)],
-                }))} />
-                {cash && <div className="mt-4 flex items-center gap-2 rounded-[8px] bg-[var(--ct-sunk)] px-3 py-2.5 text-[13px]">
-                  <Icon name="info" size={16} className="text-[var(--ct-muted)]" />Cash box should hold <span className="font-semibold tabular-nums">{fmtMoney(cash.inAmt - cash.outAmt)}</span>
-                </div>}
-              </div>
-              <div className="overflow-x-auto lg:col-span-7">
-                <table className="ct-table text-[13px]!">
-                  <thead><tr><th>Mode</th><th className="text-right">Receipts</th><th className="text-right">Received</th><th className="text-right">Refunded</th><th className="text-right pr-0!">Net</th></tr></thead>
-                  <tbody>
-                    {modes.map(([mode, m]) => (
-                      <tr key={mode}>
-                        <td><span className="inline-flex items-center gap-2.5">{MODE_LABEL[mode as keyof typeof MODE_LABEL] ?? mode}</span></td>
-                        <td className="text-right tabular-nums text-[var(--ct-text-2)]">{m.n}</td>
-                        <td className="text-right font-semibold tabular-nums text-[var(--ct-ok)]">{fmtMoney(m.inAmt)}</td>
-                        <td className={`text-right tabular-nums ${m.outAmt ? "font-semibold text-[var(--ct-bad)]" : "text-[var(--ct-faint)]"}`}>{m.outAmt ? fmtMoney(m.outAmt) : "—"}</td>
-                        <td className="pr-0! text-right font-semibold tabular-nums">{fmtMoney(m.inAmt - m.outAmt)}</td>
+          <div className="flex min-w-0 lg:col-span-8">
+            <Card title="By mode" className="w-full min-w-0">
+              {rows.length === 0 ? <p className="ct-meta py-6 text-center">No fees yet</p> : (
+                <div className="overflow-x-auto">
+                  <table className="ct-table">
+                    <thead><tr><th>Mode</th><th className="text-right">Receipts</th><th className="text-right">Received</th><th className="text-right">Refunded</th><th className="text-right pr-0!">Net</th></tr></thead>
+                    <tbody>
+                      {modes.map(([mode, m]) => (
+                        <tr key={mode}>
+                          <td>{MODE_LABEL[mode as keyof typeof MODE_LABEL] ?? mode}</td>
+                          <td className="text-right tabular-nums text-[var(--ct-text-2)]">{m.n}</td>
+                          <td className="text-right font-semibold tabular-nums" style={{ color: FEE_HUE }}>{fmtMoney(m.inAmt)}</td>
+                          <td className={`text-right tabular-nums ${m.outAmt ? "font-semibold text-[var(--ct-bad)]" : "text-[var(--ct-muted)]"}`}>{m.outAmt ? fmtMoney(m.outAmt) : "—"}</td>
+                          <td className="pr-0! text-right font-semibold tabular-nums">{fmtMoney(m.inAmt - m.outAmt)}</td>
+                        </tr>
+                      ))}
+                      <tr className="font-semibold">
+                        <td>Total</td><td className="text-right tabular-nums">{rows.length}</td><td className="text-right tabular-nums">{fmtMoney(totalIn)}</td>
+                        <td className="text-right tabular-nums">{totalOut ? fmtMoney(totalOut) : "—"}</td><td className="pr-0! text-right tabular-nums">{fmtMoney(net)}</td>
                       </tr>
-                    ))}
-                    <tr className="font-semibold">
-                      <td>Total</td><td className="text-right tabular-nums">{rows.length}</td><td className="text-right tabular-nums">{fmtMoney(totalIn)}</td>
-                      <td className="text-right tabular-nums">{totalOut ? fmtMoney(totalOut) : "—"}</td><td className="pr-0! text-right tabular-nums">{fmtMoney(totalIn - totalOut)}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </section>
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          </div>
+        </div>
         <DayCloseCard mine={mine} closes={closes} canReopen={canReopen} />
         {rows.length > 0 && (
-          <Panel title="Receipts" meta={fmtDay(day)} className="pb-2">
-            <div className="mt-2"><PaymentTable payments={rows} showStudent empty="" studentHref={(id) => `${BASE}?view=collect&student=${id}`} /></div>
-          </Panel>
+          <Card title="Receipts" meta={fmtDay(day)}>
+            <PaymentTable payments={rows} showStudent empty="" studentHref={(id) => `${BASE}?view=collect&student=${id}`} />
+          </Card>
         )}
       </div>,
     );
@@ -551,13 +509,11 @@ async function adminScreen(session: Session, sp: SP) {
   // Receipts
   const payments = await getRecentPayments(200);
   return frame(
-    <Panel icon="fees" title="Receipts" meta="Latest 200 payments and refunds" className="pb-2">
-      <div className="mt-2">
-        <PaymentTable payments={payments} showStudent
-          empty={<Empty title="No receipts yet" next={isOffice ? <Link href={`${BASE}?view=collect`} className="ct-link">Collect the first fee</Link> : undefined} />}
-          studentHref={isOffice ? (id) => `${BASE}?view=collect&student=${id}` : undefined} />
-      </div>
-    </Panel>,
+    <Card title="Receipts" meta="Latest 200">
+      <PaymentTable payments={payments} showStudent
+        empty={<Empty icon="fees" title="No receipts yet" action={isOffice ? <Btn href={`${BASE}?view=collect`}>Collect a fee</Btn> : undefined} />}
+        studentHref={isOffice ? (id) => `${BASE}?view=collect&student=${id}` : undefined} />
+    </Card>,
   );
 }
 

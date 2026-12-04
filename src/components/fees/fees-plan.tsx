@@ -2,13 +2,13 @@
 import { useId, useState, useTransition } from "react";
 import { useInst } from "@/i18n/provider";
 import { higherWords } from "@/i18n/translate";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card as OldCard, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import {
   grantConcession, previewLateRule, raiseInstalment, removeConcession, saveConcessionType, saveFeeHeadOptions, saveInstalments, saveLateRule,
 } from "@/app/dashboard/fees/actions";
-import { Empty, Fld, Note, Panel } from "@/components/fees/ui";
+import { Card, Empty, Fld, Note } from "@/ui/parts";
 import { fmtDay, fmtMoney, type ConcessionType, type FeeHead, type Instalment, type LateRule, type StudentConcession } from "@/components/fees/shared";
 
 const ERR = "text-[13px] text-down";
@@ -65,7 +65,7 @@ export function InstalmentPlanner({ instalments, yearStart, yearName }: { instal
     });
   };
   return (
-    <Card>
+    <OldCard>
       <CardHeader eyebrow="Instalments" title={`How the year's fees are collected, ${yearName}`} />
       <CardBody className="space-y-4">
         {!locked.length && (
@@ -104,7 +104,7 @@ export function InstalmentPlanner({ instalments, yearStart, yearName }: { instal
         {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? OK : ERR}>{msg.text}</p>}
         <p className="text-[12px] text-muted">Each head is split by these shares. The last instalment takes leftover paise. A once-a-year head goes in full on the first instalment. Raised instalments cannot be changed.</p>
       </CardBody>
-    </Card>
+    </OldCard>
   );
 }
 
@@ -123,7 +123,7 @@ export function HeadOptions({ heads }: { heads: FeeHead[] }) {
   };
   if (!heads.length) return null;
   return (
-    <Card>
+    <OldCard>
       <CardHeader title="How each head is charged" />
       <CardBody className="space-y-2">
         <ul>
@@ -143,7 +143,7 @@ export function HeadOptions({ heads }: { heads: FeeHead[] }) {
         {error && <p role="alert" className={ERR}>{error}</p>}
         <p className="hidden text-[12px] text-muted sm:block">Tuition fees are listed separately on the yearly certificate for income tax.</p>
       </CardBody>
-    </Card>
+    </OldCard>
   );
 }
 
@@ -168,7 +168,7 @@ export function ConcessionTypesManager({ types, heads }: { types: ConcessionType
     });
   };
   return (
-    <Card>
+    <OldCard>
       <CardHeader title="Concessions" action={!draft && <Button size="sm" variant="subtle" onClick={() => setDraft({ ...blank })}>Add a concession</Button>} />
       <CardBody className="space-y-3">
         {types.length === 0 && !draft && <p className="text-[13px] text-ink-500">None yet. For example a sibling discount or staff child concession.</p>}
@@ -221,7 +221,7 @@ export function ConcessionTypesManager({ types, heads }: { types: ConcessionType
         {error && <p role="alert" className={ERR}>{error}</p>}
         <p className="text-[12px] text-muted">Concessions come off when an instalment is raised. Bills already raised stay as they are.</p>
       </CardBody>
-    </Card>
+    </OldCard>
   );
 }
 
@@ -238,9 +238,9 @@ export function InstalmentRaise({ instalments, classes, sections, enrolled }: { 
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   if (!instalments.length) return (
-    <Panel title="Instalments" className="flex flex-col">
-      <Empty title="No instalments set for this year" next={<a className="ct-link" href="/dashboard/settings/fees/instalments">Set up instalments</a>} />
-    </Panel>
+    <Card title="Instalments" className="flex flex-col">
+      <Empty icon="fees" title="No instalments yet" action={<a className="ct-link" href="/dashboard/settings/fees/instalments">Set up instalments</a>} />
+    </Card>
   );
   const raise = () => {
     if (!insId) return;
@@ -253,7 +253,7 @@ export function InstalmentRaise({ instalments, classes, sections, enrolled }: { 
     });
   };
   return (
-    <Panel title="Instalments" meta={`${enrolled.toLocaleString("en-IN")} students this year`}>
+    <Card title="Instalments" meta={`${enrolled.toLocaleString("en-IN")} students this year`}>
       <ul className="mt-3">
         {instalments.map((i) => {
           const done = enrolled > 0 && i.raised >= enrolled;
@@ -289,7 +289,7 @@ export function InstalmentRaise({ instalments, classes, sections, enrolled }: { 
       </div>
       {msg && <div className="mt-3"><Note ok={msg.ok}>{msg.text}</Note></div>}
       <p className="ct-meta mt-3">Concessions come off. Students who already have it are skipped, so raise again after new admissions.</p>
-    </Panel>
+    </Card>
   );
 }
 
@@ -313,7 +313,7 @@ export function StudentConcessions({ studentId, granted, types }: { studentId: n
   };
   if (!types.length && !granted.length) return null;
   return (
-    <Panel title="Concessions" meta="This year">
+    <Card title="Concessions" meta="This year">
       {granted.length === 0 ? <p className="ct-meta mt-3">None given</p> : (
         <ul className="mt-3">{granted.map((g) => (
           <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ct-line)] py-2.5">
@@ -338,7 +338,7 @@ export function StudentConcessions({ studentId, granted, types }: { studentId: n
       {info && <div className="mt-3"><Note ok>{info}</Note></div>}
       {error && <div className="mt-3"><Note ok={false}>{error}</Note></div>}
       <p className="ct-meta mt-3">Once approved it also lowers bills already raised. Anything paid above becomes credit.</p>
-    </Panel>
+    </Card>
   );
 }
 
@@ -378,7 +378,7 @@ export function LateFeeCard({ rule }: { rule: LateRule | null }) {
   const unit = kind === "once" ? "once" : kind === "per_week" ? "for every week late" : "for every month late";
   const g = Number(grace) || 0;
   return (
-    <Card>
+    <OldCard>
       <CardHeader title="Late fee" />
       <CardBody className="space-y-3">
         <label className="flex items-center gap-2 text-[14px] font-medium text-ink-900">
@@ -408,6 +408,6 @@ export function LateFeeCard({ rule }: { rule: LateRule | null }) {
         {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? OK : ERR}>{msg.text}</p>}
         <p className="text-[12px] text-muted">Waive a late fee on any bill, with a reason. It is not added back.</p>
       </CardBody>
-    </Card>
+    </OldCard>
   );
 }

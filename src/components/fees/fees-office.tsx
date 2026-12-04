@@ -1,13 +1,13 @@
 "use client";
-import { useId, useMemo, useState, useTransition } from "react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { useId, useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { Card as OldCard, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import Link from "@/components/ui/hover-link";
 import { Icon } from "@/components/console/icons";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import { FeeDialog } from "@/components/fees/fee-dialog";
-import { BTN, BTN_PRIMARY, BTN_QUIET, BTN_SM, Fld, INPUT, Note, Panel, SELECT } from "@/components/fees/ui";
+import { Card, Clear, Fld, Note } from "@/ui/parts";
 import {
   cancelInvoice, cancelReceipt, chequeBounced, chequeCleared, decideFeeApproval, lastYearFeeAmounts, moveStudentCredit, payBills, raiseFees, recordPayment, saveFeeHead, saveFeeStructure,
   waiveLateFee, waivePart, withdrawFeeApproval, type PayBillsLine,
@@ -41,7 +41,7 @@ export function FeeHeadsManager({ heads }: { heads: FeeHead[] }) {
   };
 
   return (
-    <Card>
+    <OldCard>
       <CardHeader title="Fee heads" />
       <CardBody className="space-y-3">
         {heads.length === 0 && <p className="text-[13px] text-ink-500">No fee heads yet. Add the first one below.</p>}
@@ -83,7 +83,7 @@ export function FeeHeadsManager({ heads }: { heads: FeeHead[] }) {
         {error && <p role="alert" className={ERR}>{error}</p>}
         <p className="hidden text-[12px] text-muted sm:block">A head that is off stays out of new bills. Past bills keep it.</p>
       </CardBody>
-    </Card>
+    </OldCard>
   );
 }
 
@@ -140,7 +140,7 @@ export function FeeStructureGrid({ classes, heads, structure, yearName }: { clas
   }
 
   return (
-    <Card>
+    <OldCard>
       <CardHeader eyebrow="Amounts by class" title={yearName}
         action={heads.length > 0 && <Button size="sm" variant="subtle" disabled={pending} onClick={fillFromLastYear}>Fill from last year</Button>} />
       <CardBody>
@@ -186,7 +186,7 @@ export function FeeStructureGrid({ classes, heads, structure, yearName }: { clas
           </>
         )}
       </CardBody>
-    </Card>
+    </OldCard>
   );
 }
 
@@ -232,26 +232,26 @@ export function RaiseFeesForm({ classes, sections, classTotals }: { classes: Cla
   }
 
   return (
-    <Panel title="One bill for the year" meta="Without instalments" className="flex flex-col">
+    <Card title="One bill for the year" meta="Without instalments" className="flex flex-col">
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Fld label="Class" htmlFor={`${uid}-c`}>
-          <select id={`${uid}-c`} className={SELECT} value={classId} onChange={(e) => { const v = e.target.value; setClassId(v === "all" ? "all" : v ? Number(v) : ""); setSectionId(""); setResult(null); }}>
+          <select id={`${uid}-c`} className="ct-select w-full" value={classId} onChange={(e) => { const v = e.target.value; setClassId(v === "all" ? "all" : v ? Number(v) : ""); setSectionId(""); setResult(null); }}>
             <option value="">Choose a class</option>
             {billable.length > 1 && <option value="all">Every class with amounts ({billable.length})</option>}
             {classes.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
           </select>
         </Fld>
         <Fld label="Section" htmlFor={`${uid}-s`}>
-          <select id={`${uid}-s`} className={SELECT} value={sectionId} disabled={classId === "" || classId === "all"} onChange={(e) => setSectionId(e.target.value ? Number(e.target.value) : "")}>
+          <select id={`${uid}-s`} className="ct-select w-full" value={sectionId} disabled={classId === "" || classId === "all"} onChange={(e) => setSectionId(e.target.value ? Number(e.target.value) : "")}>
             <option value="">All sections</option>
             {classSections.map((s) => (<option key={s.id} value={s.id}>{s.name}</option>))}
           </select>
         </Fld>
         <Fld label="Bill name" htmlFor={`${uid}-t`}>
-          <input id={`${uid}-t`} className={INPUT} value={title} maxLength={80} placeholder="Term 1 fees" onChange={(e) => setTitle(e.target.value)} />
+          <input id={`${uid}-t`} className="ct-input w-full" value={title} maxLength={80} placeholder="Term 1 fees" onChange={(e) => setTitle(e.target.value)} />
         </Fld>
         <Fld label="Due date" htmlFor={`${uid}-d`}>
-          <input id={`${uid}-d`} className={INPUT} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          <input id={`${uid}-d`} className="ct-input w-full" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
         </Fld>
       </div>
       <div className="mt-3 min-h-5 text-[13px] text-[var(--ct-text-2)]">
@@ -261,7 +261,7 @@ export function RaiseFeesForm({ classes, sections, classTotals }: { classes: Cla
           : <span className="ct-needs">No amounts for this class. <Link href="/dashboard/settings/fees" className="ct-link">Set them</Link></span>)}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button type="button" className={BTN_PRIMARY} onClick={submit} disabled={pending || classId === "" || !title.trim() || !dueDate || (classId !== "all" && perStudent <= 0)}>{pending ? "Making bills" : "Raise fees"}</button>
+        <button type="button" className="ct-btn ct-btn-primary" onClick={submit} disabled={pending || classId === "" || !title.trim() || !dueDate || (classId !== "all" && perStudent <= 0)}>{pending ? "Making bills" : "Raise fees"}</button>
         {error && <Note ok={false}>{error}</Note>}
       </div>
       {result && (
@@ -273,7 +273,7 @@ export function RaiseFeesForm({ classes, sections, classTotals }: { classes: Cla
         </div>
       )}
       <p className="ct-meta mt-auto pt-4">Students who already have a bill with this name are skipped.</p>
-    </Panel>
+    </Card>
   );
 }
 
@@ -312,11 +312,11 @@ export function InvoiceActions({ invoice, loans = false, student = null }: { inv
   return (
     <div className="flex flex-col items-end gap-1.5">
       <div className="flex flex-wrap justify-end gap-1">
-        {invoice.balance > 0 && <button type="button" className={BTN_SM} onClick={() => setOpen("pay")}>Collect</button>}
-        {invoice.paid > 0 && <button type="button" className={BTN_QUIET} onClick={() => setOpen("refund")}>Refund</button>}
-        {hasLateFee && invoice.balance > 0 && !waiving && <button type="button" className={BTN_QUIET} onClick={() => setWaiving("late")}>Waive late fee</button>}
-        {invoice.balance > 0 && !waiving && <button type="button" className={BTN_QUIET} onClick={() => setWaiving("part")}>Waive part</button>}
-        {invoice.paid <= 0 && <button type="button" className={BTN_QUIET} disabled={pending} onClick={cancel}>Cancel bill</button>}
+        {invoice.balance > 0 && <button type="button" className="ct-btn ct-btn-28" onClick={() => setOpen("pay")}>Collect</button>}
+        {invoice.paid > 0 && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" onClick={() => setOpen("refund")}>Refund</button>}
+        {hasLateFee && invoice.balance > 0 && !waiving && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" onClick={() => setWaiving("late")}>Waive late fee</button>}
+        {invoice.balance > 0 && !waiving && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" onClick={() => setWaiving("part")}>Waive part</button>}
+        {invoice.paid <= 0 && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" disabled={pending} onClick={cancel}>Cancel bill</button>}
       </div>
       {waiving && (
         <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -325,8 +325,8 @@ export function InvoiceActions({ invoice, loans = false, student = null }: { inv
               placeholder="Amount" value={waiveAmt} onChange={(e) => setWaiveAmt(e.target.value)} />
           )}
           <input className="ct-input h-7! w-48 text-[13px]!" aria-label={waiving === "late" ? "Reason for waiving the late fee" : "Reason for the waiver"} placeholder="Reason" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
-          <button type="button" className={BTN_SM} disabled={pending || !reason.trim() || (waiving === "part" && !(Number(waiveAmt) > 0))} onClick={waive}>{waiving === "late" ? "Waive late fee" : "Waive"}</button>
-          <button type="button" className={BTN_QUIET} disabled={pending} onClick={() => setWaiving(null)}>Back</button>
+          <button type="button" className="ct-btn ct-btn-28" disabled={pending || !reason.trim() || (waiving === "part" && !(Number(waiveAmt) > 0))} onClick={waive}>{waiving === "late" ? "Waive late fee" : "Waive"}</button>
+          <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" disabled={pending} onClick={() => setWaiving(null)}>Back</button>
         </div>
       )}
       {info && <span role="status" className="ct-status ct-ok text-[12px]!">{info}</span>}
@@ -349,16 +349,25 @@ function rememberMode(m: FeeMode) {
   try { if (m !== "loan") window.localStorage.setItem(MODE_KEY, m); } catch { /* storage blocked */ }
 }
 
-// How the money came, as big buttons (like choosing how to pay in a payments app).
+// How the money came: one segmented control (Cash | UPI | Card | Bank), the rarer ways in a second one beside it.
+const MAIN_MODES: FeeMode[] = ["cash", "upi", "card", "bank"];
+const SHORT_MODE: Partial<Record<FeeMode, string>> = { bank: "Bank", dd: "DD", loan: "Loan" };
 function ModePicker({ value, onChange, modes }: { value: FeeMode; onChange: (m: FeeMode) => void; modes: FeeMode[] }) {
-  return (
-    <div role="radiogroup" aria-label="How was it paid" className="flex flex-wrap gap-1.5">
-      {modes.map((m) => (
-        <button key={m} type="button" role="radio" aria-checked={value === m} onClick={() => onChange(m)}
-          className={`ct-btn h-10! gap-2! pl-1.5! ${value === m ? "border-[var(--ct-ink)]! bg-[var(--ct-ink)]! text-white! hover:bg-[var(--ct-ink)]!" : ""}`}>
-          {MODE_LABEL[m]}
+  const seg = (list: FeeMode[]) => (
+    <span className="ct-seg is-big">
+      {list.map((m) => (
+        <button key={m} type="button" role="radio" aria-checked={value === m} aria-label={MODE_LABEL[m]} title={MODE_LABEL[m]} onClick={() => onChange(m)}>
+          {SHORT_MODE[m] ?? MODE_LABEL[m]}
         </button>
       ))}
+    </span>
+  );
+  const main = modes.filter((m) => MAIN_MODES.includes(m));
+  const more = modes.filter((m) => !MAIN_MODES.includes(m));
+  return (
+    <div role="radiogroup" aria-label="How was it paid" className="flex flex-wrap gap-2">
+      {main.length > 0 && seg(main)}
+      {more.length > 0 && seg(more)}
     </div>
   );
 }
@@ -370,20 +379,20 @@ function Saved({ title, receiptNo, lines, made, nextStudent, onClose, waiting }:
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <span className={`ct-clear${waiting ? "" : " is-check"}`} style={waiting ? { background: "var(--ct-paper)", color: "var(--ct-warn)" } : undefined}>
+        <span className={`ct-clear${waiting ? "" : " is-check"}`} style={waiting ? { background: "var(--ct-sunk)", color: "var(--ct-muted)" } : undefined}>
           {waiting ? <Icon name="pulse" size={18} /> : <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden><path d="M4.5 10.5L8.25 14.25L15.5 6.5" /></svg>}
         </span>
         <div role="status">
-          <div className="text-[15px] font-semibold">{title}</div>
-          {receiptNo && <div className="ct-meta mt-0.5">Receipt <span className="ct-code text-[var(--ct-text)]!">{receiptNo}</span></div>}
+          <div className="text-[16px] font-semibold">{title}</div>
+          {receiptNo && <div className="ct-meta mt-0.5">Receipt <span className="ct-code">{receiptNo}</span></div>}
         </div>
       </div>
       {lines}
       {receiptNo && !made && <p className="ct-meta">Print it from Payments below.</p>}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button type="button" className="ct-btn ct-btn-quiet h-10!" onClick={onClose}>Done</button>
+        {nextStudent && <Link href="/dashboard/fees?view=collect" className="ct-btn h-10! px-4!">Next student</Link>}
         {made && <ReceiptButton receipt={made} label="Print receipt" big />}
-        {nextStudent && <Link href="/dashboard/fees?view=collect" className={`${BTN} h-10! px-4!`}>Next student</Link>}
-        <button type="button" className={`ct-btn ct-btn-quiet h-10!`} onClick={onClose}>Done</button>
       </div>
     </div>
   );
@@ -446,25 +455,25 @@ function PaymentDialog({ invoice, refund, loans, student, onClose }: { invoice: 
             {needsRef && (
               <Fld label={mode === "loan" ? "Lender and loan number" : mode === "upi" ? "UPI reference" : mode === "cheque" || mode === "dd" ? "Cheque or DD number" : "Reference"} htmlFor={`${uid}-r`}
                 hint={mode === "loan" ? "For example, SBI 12345678" : undefined}>
-                <input id={`${uid}-r`} className={INPUT} value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
+                <input id={`${uid}-r`} className="ct-input w-full" value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
               </Fld>
             )}
             <Fld label="Date" htmlFor={`${uid}-d`}>
-              <input id={`${uid}-d`} className={INPUT} type="date" value={paidOn} max={todayIST()} onChange={(e) => setPaidOn(e.target.value)} />
+              <input id={`${uid}-d`} className="ct-input w-full" type="date" value={paidOn} max={todayIST()} onChange={(e) => setPaidOn(e.target.value)} />
             </Fld>
             {refund && (
               <Fld label="Paid to" htmlFor={`${uid}-p`} hint="For a minor, the parent">
-                <input id={`${uid}-p`} className={INPUT} value={payee} maxLength={120} onChange={(e) => setPayee(e.target.value)} />
+                <input id={`${uid}-p`} className="ct-input w-full" value={payee} maxLength={120} onChange={(e) => setPayee(e.target.value)} />
               </Fld>
             )}
             <Fld label={refund ? "Reason" : "Note (optional)"} htmlFor={`${uid}-n`} hint={refund ? "Needs the principal's or finance head's approval" : undefined}>
-              <input id={`${uid}-n`} className={INPUT} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
+              <input id={`${uid}-n`} className="ct-input w-full" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
             </Fld>
           </div>
           {amount.trim() !== "" && Number.isFinite(value) && value > limit && <span className="ct-needs">At most {fmtMoney(limit)}</span>}
           {error && <Note ok={false}>{error}</Note>}
           <div className="flex gap-2 pt-1">
-            <button type="submit" className={`${BTN_PRIMARY} h-10! px-5! text-[14px]!`} disabled={pending || !valid}>
+            <button type="submit" className={`ct-btn ct-btn-primary h-10! px-5! text-[14px]!`} disabled={pending || !valid}>
               {pending ? "Saving" : refund ? "Save refund" : `Save and get receipt`}
             </button>
             <button type="button" className="ct-btn ct-btn-quiet h-10!" onClick={onClose} disabled={pending}>Close</button>
@@ -476,8 +485,9 @@ function PaymentDialog({ invoice, refund, loans, student, onClose }: { invoice: 
 }
 
 // ---------------------------------------------------------------------------
-// The one Collect button for a student: one open bill opens that bill; several open bills take one
-// payment split oldest due first (0801), with one combined receipt.
+// The Collect card beside a student's dues: amount, how it was paid, one Collect button, then Print receipt in
+// the same card. One open bill pays that bill; several open bills take one payment split oldest due first (0801),
+// with one combined receipt.
 // ---------------------------------------------------------------------------
 function splitOldestFirst(bills: InvoiceView[], amount: number): Record<number, string> {
   let left = Math.round(amount * 100);
@@ -490,36 +500,49 @@ function splitOldestFirst(bills: InvoiceView[], amount: number): Record<number, 
   return out;
 }
 
-export function CollectButton({ invoices, student, loans = false }: { invoices: InvoiceView[]; student: StudentBrief; loans?: boolean }) {
+type CollectDone = { title: string; receiptNo: string; made: ReceiptData | null; lines?: PayBillsLine[] };
+
+export function CollectCard({ invoices, student, loans = false }: { invoices: InvoiceView[]; student: StudentBrief; loans?: boolean }) {
   const bills = useMemo(() => invoices.filter((i) => i.status !== "cancelled" && i.balance > 0)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id - b.id), [invoices]);
-  const [open, setOpen] = useState(false);
-  if (!bills.length) return null;
-  const total = round2(bills.reduce((n, b) => n + b.balance, 0));
-  return (
-    <>
-      <button type="button" className={`${BTN_PRIMARY} h-11! px-6! text-[15px]!`} onClick={() => setOpen(true)} autoFocus>
-        Collect {fmtMoney(total)}
-      </button>
-      {open && (bills.length === 1
-        ? <PaymentDialog invoice={bills[0]} refund={false} loans={loans} student={student} onClose={() => setOpen(false)} />
-        : <PayBillsDialog bills={bills} student={student} loans={loans} onClose={() => setOpen(false)} />)}
-    </>
-  );
+  const [done, setDone] = useState<CollectDone | null>(null);
+  const [round, setRound] = useState(0);
+  if (done) {
+    return done.receiptNo === ""
+      ? <Saved waiting title="Sent for approval" made={null} nextStudent={false} onClose={() => { setDone(null); setRound((r) => r + 1); }} />
+      : <Saved title={done.title} receiptNo={done.receiptNo} made={done.made} nextStudent onClose={() => { setDone(null); setRound((r) => r + 1); }}
+          lines={done.lines && (
+            <ul className="flex flex-col gap-1.5 text-[14px]">
+              {done.lines.map((l) => (
+                <li key={l.paymentId} className="flex items-center gap-3">
+                  <span className="min-w-0 flex-1 truncate">{l.title}</span><span className="ct-code">{l.receiptNo}</span><span className="w-24 text-right tabular-nums">{fmtMoney(l.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          )} />;
+  }
+  if (!bills.length) return <Clear title="Nothing due" />;
+  // a bill paid elsewhere on the page (a row's own Collect) starts the form again from the new balances
+  const sig = bills.map((b) => `${b.id}:${b.balance}`).join(",");
+  return <CollectForm key={`${round}|${sig}`} bills={bills} student={student} loans={loans} onSaved={setDone} />;
 }
 
-function PayBillsDialog({ bills, student, loans, onClose }: { bills: InvoiceView[]; student: StudentBrief; loans: boolean; onClose: () => void }) {
+// The counter's last mode, read once the page is in the browser (the server always draws Cash first).
+const noStore = () => () => {};
+function CollectForm({ bills, student, loans, onSaved }: { bills: InvoiceView[]; student: StudentBrief; loans: boolean; onSaved: (d: CollectDone) => void }) {
   const uid = useId();
+  const one = bills.length === 1;
   const total = round2(bills.reduce((n, b) => n + b.balance, 0));
   const [amount, setAmount] = useState(String(total));
   const [split, setSplit] = useState<Record<number, string>>(() => splitOldestFirst(bills, total));
   const [edited, setEdited] = useState(false);
-  const [mode, setMode] = useState<FeeMode>(() => lastMode());
+  const stored = useSyncExternalStore(noStore, lastMode, () => "cash" as FeeMode);
+  const [picked, setPicked] = useState<FeeMode | null>(null);
+  const mode = picked ?? stored;
   const [reference, setReference] = useState("");
   const [paidOn, setPaidOn] = useState(todayIST());
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ receiptNo: string; lines: PayBillsLine[] } | null>(null);
   const [pending, start] = useTransition();
 
   const value = Number(amount);
@@ -527,12 +550,14 @@ function PayBillsDialog({ bills, student, loans, onClose }: { bills: InvoiceView
   const lineVal = (id: number) => { const v = Number(split[id] || 0); return Number.isFinite(v) ? round2(v) : NaN; };
   const splitSum = round2(bills.reduce((n, b) => n + (lineVal(b.id) || 0), 0));
   const lineBad = bills.some((b) => { const v = lineVal(b.id); return Number.isNaN(v) || v < 0 || v > b.balance; });
-  const valid = amountOk && !lineBad && splitSum === round2(value) && !!paidOn && (mode !== "loan" || !!reference.trim());
+  const valid = one
+    ? amount.trim() !== "" && Number.isFinite(value) && value > 0 && value <= total && !!paidOn && (mode !== "loan" || !!reference.trim())
+    : amountOk && !lineBad && splitSum === round2(value) && !!paidOn && (mode !== "loan" || !!reference.trim());
 
   function changeAmount(v: string) {
     setAmount(v);
     const n = Number(v);
-    if (!edited && Number.isFinite(n) && n > 0) setSplit(splitOldestFirst(bills, Math.min(n, total)));
+    if (!one && !edited && Number.isFinite(n) && n > 0) setSplit(splitOldestFirst(bills, Math.min(n, total)));
   }
   function changeLine(id: number, v: string) { setEdited(true); setSplit((s) => ({ ...s, [id]: v })); }
   function resetSplit() { setEdited(false); setSplit(splitOldestFirst(bills, amountOk ? value : 0)); }
@@ -540,99 +565,96 @@ function PayBillsDialog({ bills, student, loans, onClose }: { bills: InvoiceView
   function submit() {
     setError(null);
     start(async () => {
+      if (one) {
+        const inv = bills[0];
+        const res = await recordPayment({ invoiceId: inv.id, amount: value, mode, reference, paidOn, note, isRefund: false, payee: "" });
+        if (!res.ok) { setError(res.error); return; }
+        rememberMode(mode);
+        const receiptNo = res.pending ? "" : res.receiptNo ?? "";
+        onSaved({
+          title: `${fmtMoney(value)} received`, receiptNo,
+          made: receiptNo ? {
+            receiptNo, paidOn, studentName: student.name, admissionNo: student.admissionNo, classLabel: student.classLabel,
+            invoiceTitle: inv.title, invoiceAmount: inv.amount, lines: inv.lines, amount: value, mode,
+            reference: reference.trim() || null, note: note.trim() || null, isRefund: false,
+          } : null,
+        });
+        return;
+      }
       const res = await payBills({ studentId: student.id, amount: round2(value), mode, reference, paidOn, note,
         split: bills.map((b) => ({ invoiceId: b.id, amount: lineVal(b.id) || 0 })).filter((l) => l.amount > 0) });
-      if (res.ok) { setDone({ receiptNo: res.receiptNo, lines: res.lines }); rememberMode(mode); } else setError(res.error);
+      if (!res.ok) { setError(res.error); return; }
+      rememberMode(mode);
+      onSaved({
+        title: `${fmtMoney(round2(value))} received`, receiptNo: res.receiptNo, lines: res.lines,
+        made: {
+          receiptNo: res.receiptNo, paidOn, studentName: student.name, admissionNo: student.admissionNo, classLabel: student.classLabel,
+          invoiceTitle: "Fees", invoiceAmount: round2(value), lines: [], amount: round2(value), mode,
+          reference: reference.trim() || null, note: note.trim() || null, isRefund: false,
+          combined: { receiptNo: res.receiptNo, bills: res.lines.map((l) => ({ receiptNo: l.receiptNo, title: l.title, amount: l.amount })) },
+        },
+      });
     });
   }
 
-  const made: ReceiptData | null = done ? {
-    receiptNo: done.receiptNo, paidOn, studentName: student.name, admissionNo: student.admissionNo, classLabel: student.classLabel,
-    invoiceTitle: "Fees", invoiceAmount: round2(value), lines: [], amount: round2(value), mode,
-    reference: reference.trim() || null, note: note.trim() || null, isRefund: false,
-    combined: { receiptNo: done.receiptNo, bills: done.lines.map((l) => ({ receiptNo: l.receiptNo, title: l.title, amount: l.amount })) },
-  } : null;
   const needsRef = mode !== "cash";
-
   return (
-    <FeeDialog title="Collect fee" subtitle={`${student.name} ${bills.length} bills open`} onClose={onClose} width={620}>
-      {done && made ? (
-        <Saved title={`${fmtMoney(round2(value))} received`} receiptNo={done.receiptNo} made={made} nextStudent onClose={onClose}
-          lines={(
-            <ul className="border-t border-[var(--ct-line)] text-[13px]">
-              {done.lines.map((l) => (
-                <li key={l.paymentId} className="flex items-center gap-3 border-b border-[var(--ct-line)] py-2">
-                  <span className="flex-1">{l.title}</span><span className="ct-code">{l.receiptNo}</span><span className="w-24 text-right tabular-nums">{fmtMoney(l.amount)}</span>
-                </li>
-              ))}
-            </ul>
-          )} />
-      ) : (
-        <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (valid && !pending) submit(); }}>
-          <div className="flex items-baseline justify-between gap-3 rounded-[8px] bg-[var(--ct-sunk)] px-4 py-3">
-            <span className="ct-meta">Due on {bills.length} bills</span>
-            <span className="ct-fig text-[22px]">{fmtMoney(total)}</span>
-          </div>
-          <Fld label="Amount received" htmlFor={`${uid}-a`}>
-            <input id={`${uid}-a`} className="ct-input h-11! w-full text-[18px]! font-semibold tabular-nums" type="number" min={0} max={total} step="0.01" inputMode="decimal" value={amount} autoFocus onChange={(e) => changeAmount(e.target.value)} />
-          </Fld>
-          <div>
-            <div className="ct-label mb-1.5">Paid by</div>
-            <ModePicker value={mode} onChange={setMode} modes={FEE_MODES.filter((m) => m !== "loan" || loans)} />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {needsRef && (
-              <Fld label={mode === "loan" ? "Lender and loan number" : mode === "upi" ? "UPI reference" : mode === "cheque" || mode === "dd" ? "Cheque or DD number" : "Reference"} htmlFor={`${uid}-r`}
-                hint={mode === "loan" ? "For example, SBI 12345678" : undefined}>
-                <input id={`${uid}-r`} className={INPUT} value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
-              </Fld>
-            )}
-            <Fld label="Date" htmlFor={`${uid}-d`}>
-              <input id={`${uid}-d`} className={INPUT} type="date" value={paidOn} max={todayIST()} onChange={(e) => setPaidOn(e.target.value)} />
-            </Fld>
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="ct-label">Goes to the oldest bill first</span>
-              {edited && <button type="button" className="ct-more" onClick={resetSplit}>Reset</button>}
-            </div>
-            <table className="ct-table mt-1">
-              <thead><tr><th>Bill</th><th>Due</th><th className="text-right">Balance</th><th className="text-right pr-0!">Pay now</th></tr></thead>
-              <tbody>
-                {bills.map((b) => {
-                  const v = lineVal(b.id);
-                  const bad = Number.isNaN(v) || v < 0 || v > b.balance;
-                  return (
-                    <tr key={b.id}>
-                      <td>{b.title}</td>
-                      <td className="whitespace-nowrap tabular-nums text-[var(--ct-text-2)]">{fmtDay(b.dueDate)}</td>
-                      <td className="text-right tabular-nums text-[var(--ct-text-2)]">{fmtMoney(b.balance)}</td>
-                      <td className="pr-0! text-right">
-                        <input className={`ct-input h-8! w-28 text-right tabular-nums ${bad ? "border-[var(--ct-warn)]!" : ""}`} type="number" min={0} max={b.balance} step="0.01" inputMode="decimal"
-                          aria-label={`Pay now on ${b.title}`} value={split[b.id] ?? ""} onChange={(e) => changeLine(b.id, e.target.value)} />
-                      </td>
-                    </tr>
-                  );
-                })}
-                <tr className="font-semibold">
-                  <td colSpan={3}>Total</td>
-                  <td className={`pr-0! text-right tabular-nums ${amountOk && splitSum !== round2(value) ? "text-[var(--ct-warn)]" : ""}`}>{fmtMoney(splitSum)}</td>
-                </tr>
-              </tbody>
-            </table>
-            {amountOk && splitSum !== round2(value) && <p className="ct-needs mt-2">Split is {fmtMoney(splitSum)}, received {fmtMoney(round2(value))}</p>}
-          </div>
-          <Fld label="Note (optional)" htmlFor={`${uid}-n`}>
-            <input id={`${uid}-n`} className={INPUT} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
-          </Fld>
-          {error && <Note ok={false}>{error}</Note>}
-          <div className="flex gap-2 pt-1">
-            <button type="submit" className={`${BTN_PRIMARY} h-10! px-5! text-[14px]!`} disabled={pending || !valid}>{pending ? "Saving" : "Save and get receipt"}</button>
-            <button type="button" className="ct-btn ct-btn-quiet h-10!" onClick={onClose} disabled={pending}>Close</button>
-          </div>
-        </form>
+    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (valid && !pending) submit(); }}>
+      <Fld label="Amount" htmlFor={`${uid}-a`}>
+        <input id={`${uid}-a`} className="ct-input h-11! w-full text-[20px]! font-semibold tabular-nums" type="number" min={0} max={total} step="0.01" inputMode="decimal"
+          value={amount} autoFocus onChange={(e) => changeAmount(e.target.value)} />
+      </Fld>
+      {one && amount.trim() !== "" && Number.isFinite(value) && value > total && <span className="ct-needs -mt-2">At most {fmtMoney(total)}</span>}
+      <div>
+        <div className="ct-label mb-1.5">Paid by</div>
+        <ModePicker value={mode} onChange={setPicked} modes={FEE_MODES.filter((m) => m !== "loan" || loans)} />
+      </div>
+      {needsRef && (
+        <Fld label={mode === "loan" ? "Lender and loan number" : mode === "upi" ? "UPI reference" : mode === "cheque" || mode === "dd" ? "Cheque or DD number" : "Reference"} htmlFor={`${uid}-r`}
+          hint={mode === "loan" ? "For example, SBI 12345678" : undefined}>
+          <input id={`${uid}-r`} className="ct-input w-full" value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
+        </Fld>
       )}
-    </FeeDialog>
+      <div className="grid grid-cols-2 gap-3">
+        <Fld label="Date" htmlFor={`${uid}-d`}>
+          <input id={`${uid}-d`} className="ct-input w-full" type="date" value={paidOn} max={todayIST()} onChange={(e) => setPaidOn(e.target.value)} />
+        </Fld>
+        <Fld label="Note" htmlFor={`${uid}-n`}>
+          <input id={`${uid}-n`} className="ct-input w-full" value={note} maxLength={300} placeholder="Optional" onChange={(e) => setNote(e.target.value)} />
+        </Fld>
+      </div>
+      {!one && (
+        <div>
+          <div className="mb-1.5 flex items-center gap-2">
+            <span className="ct-label">Oldest bill first</span>
+            {edited && <button type="button" className="ct-more" onClick={resetSplit}>Reset</button>}
+          </div>
+          <ul className="flex flex-col gap-1.5">
+            {bills.map((b) => {
+              const v = lineVal(b.id);
+              const bad = Number.isNaN(v) || v < 0 || v > b.balance;
+              return (
+                <li key={b.id} className="flex items-center gap-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px]">{b.title}</span>
+                    <span className="ct-meta block tabular-nums">{fmtMoney(b.balance)} by {fmtDay(b.dueDate)}</span>
+                  </span>
+                  <input className={`ct-input h-8! w-28 text-right tabular-nums ${bad ? "border-[var(--ct-bad)]!" : ""}`} type="number" min={0} max={b.balance} step="0.01" inputMode="decimal"
+                    aria-label={`Pay now on ${b.title}`} value={split[b.id] ?? ""} onChange={(e) => changeLine(b.id, e.target.value)} />
+                </li>
+              );
+            })}
+          </ul>
+          {amountOk && splitSum !== round2(value) && <p className="ct-needs mt-2">Split is {fmtMoney(splitSum)}, received {fmtMoney(round2(value))}</p>}
+        </div>
+      )}
+      {error && <Note ok={false}>{error}</Note>}
+      <div className="flex justify-end">
+        <button type="submit" className="ct-btn ct-btn-primary h-10! px-5!" disabled={pending || !valid}>
+          {pending ? "Saving" : valid ? `Collect ${fmtMoney(round2(value))}` : "Collect"}
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -659,9 +681,9 @@ export function ReceiptActions({ payment }: { payment: PaymentView }) {
     <div className="flex flex-col items-end gap-1">
       {!mode && (
         <div className="flex flex-wrap justify-end gap-1">
-          {cheque && <button type="button" className={BTN_QUIET} disabled={pending} onClick={() => run(() => chequeCleared(payment.id))}>Cleared</button>}
-          {cheque && <button type="button" className={BTN_QUIET} disabled={pending} onClick={() => setMode("bounce")}>Bounced</button>}
-          {payment.mode !== "online" && <button type="button" className={BTN_QUIET} disabled={pending} onClick={() => setMode("cancel")}>Cancel receipt</button>}
+          {cheque && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" disabled={pending} onClick={() => run(() => chequeCleared(payment.id))}>Cleared</button>}
+          {cheque && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" disabled={pending} onClick={() => setMode("bounce")}>Bounced</button>}
+          {payment.mode !== "online" && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" disabled={pending} onClick={() => setMode("cancel")}>Cancel receipt</button>}
         </div>
       )}
       {mode && (
@@ -672,11 +694,11 @@ export function ReceiptActions({ payment }: { payment: PaymentView }) {
             <input className="ct-input h-7! w-24 text-[13px]! tabular-nums" type="number" min={0} step="0.01" inputMode="decimal" aria-label="Bounce charge (optional)" placeholder="Charge"
               value={charge} onChange={(e) => setCharge(e.target.value)} />
           )}
-          <button type="button" className={BTN_SM} disabled={pending || !reason.trim()}
+          <button type="button" className="ct-btn ct-btn-28" disabled={pending || !reason.trim()}
             onClick={() => run(() => mode === "bounce"
               ? chequeBounced({ paymentId: payment.id, reason, charge: Number(charge) || 0 })
               : cancelReceipt({ paymentId: payment.id, reason }))}>{mode === "bounce" ? "Save bounce" : "Cancel receipt"}</button>
-          <button type="button" className={BTN_QUIET} disabled={pending} onClick={() => setMode(null)}>Back</button>
+          <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" disabled={pending} onClick={() => setMode(null)}>Back</button>
         </div>
       )}
       {msg && (msg.ok
@@ -700,7 +722,7 @@ export function StudentCredit({ studentId, credit, hasOpen }: { studentId: numbe
       <span className="ct-meta">{hasOpen ? "Can pay the open bills" : "Refund it from the bill that holds it"}</span>
       <span className="ml-auto flex items-center gap-2">
         {hasOpen && (
-          <button type="button" className={BTN_SM} disabled={pending} onClick={() => start(async () => {
+          <button type="button" className="ct-btn ct-btn-28" disabled={pending} onClick={() => start(async () => {
             const res = await moveStudentCredit(studentId);
             setMsg(res.ok ? { ok: true, text: "Used on the open bills" } : { ok: false, text: res.error });
           })}>Use on open bills</button>
@@ -724,10 +746,10 @@ export function FeeApprovals({ items, myUid, canDecide }: { items: FeeApproval[]
     start(async () => { const res = await fn(); if (!res.ok) setError(res.error); });
   };
   return (
-    <Panel icon="pulse" title="Waiting for approval" right={<span className="ct-needs">{items.length} {items.length === 1 ? "request" : "requests"}</span>}>
-      <ul className="mt-3">
+    <Card title="Waiting for approval">
+      <ul className="-my-1 flex flex-col gap-1">
         {items.map((a) => (
-          <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ct-line)] py-3">
+          <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
             <div className="min-w-0 flex-1">
               <div className="text-[14px]">{a.summary}</div>
               <div className="ct-meta">{a.reason} {fmtDay(a.createdAt.slice(0, 10))}</div>
@@ -737,17 +759,17 @@ export function FeeApprovals({ items, myUid, canDecide }: { items: FeeApproval[]
                 <>
                   <input className="ct-input h-7! w-44 text-[13px]!" aria-label="Note (needed to turn down)" placeholder="Note (to turn down)" maxLength={300}
                     value={note[a.id] ?? ""} onChange={(e) => setNote((n) => ({ ...n, [a.id]: e.target.value }))} />
-                  <button type="button" className={`${BTN_SM} ct-btn-primary`} disabled={pending} onClick={() => act(() => decideFeeApproval({ id: a.id, approve: true, note: note[a.id] }))}>Approve</button>
-                  <button type="button" className={BTN_QUIET} disabled={pending || !(note[a.id] ?? "").trim()}
+                  <button type="button" className={`ct-btn ct-btn-28 ct-btn-primary`} disabled={pending} onClick={() => act(() => decideFeeApproval({ id: a.id, approve: true, note: note[a.id] }))}>Approve</button>
+                  <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" disabled={pending || !(note[a.id] ?? "").trim()}
                     onClick={() => act(() => decideFeeApproval({ id: a.id, approve: false, note: note[a.id] }))}>Turn down</button>
                 </>
               )}
-              {a.makerUid === myUid && <button type="button" className={BTN_QUIET} disabled={pending} onClick={() => act(() => withdrawFeeApproval(a.id))}>Withdraw</button>}
+              {a.makerUid === myUid && <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" disabled={pending} onClick={() => act(() => withdrawFeeApproval(a.id))}>Withdraw</button>}
             </div>
           </li>
         ))}
       </ul>
       {error && <Note ok={false}>{error}</Note>}
-    </Panel>
+    </Card>
   );
 }

@@ -5,7 +5,7 @@ import { getDashT } from "@/i18n/server";
 import { getStaffScope, getSectionStudents, type YearOpt, type SectionOpt } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
 import {
-  Card, PageHead, Metric, Donut, Ring, Empty, Btn, BtnRow, FilterBar, Filter, RowBlock, Input, CAT, fmtNum,
+  Card, PageHead, Metric, Donut, Ring, Empty, Btn, BtnRow, FilterBar, Filter, RowBlock, Input, CAT, fmtNum, shade,
 } from "@/ui/parts";
 import { Crumb } from "@/ui/breadcrumbs";
 

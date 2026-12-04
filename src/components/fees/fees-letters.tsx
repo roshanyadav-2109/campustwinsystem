@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState, useTransition } from "react";
 import { Icon } from "@/components/console/icons";
-import { BTN, BTN_PRIMARY, BTN_SM, Fld, INPUT, Note, Panel, SELECT } from "@/components/fees/ui";
+import { Card, Fld, Note } from "@/ui/parts";
 import { downloadPdf } from "@/lib/pdf";
 import { decideFeeLetter, previewFeeLetter, requestFeeLetter } from "@/app/dashboard/fees/actions";
 import { PURPOSE_LABEL, feeLetterPdf, fmtDay, fmtMoney, type FeeLetterContent, type FeeLetterPurpose, type FeeLetterRequest } from "@/components/fees/shared";
@@ -12,7 +12,7 @@ export function FeeLetterDownload({ letter }: { letter: FeeLetterRequest }) {
   const [busy, setBusy] = useState(false);
   if (letter.status !== "issued" || !letter.content || !letter.letterNo) return null;
   return (
-    <button type="button" className={BTN_SM} disabled={busy} onClick={async () => {
+    <button type="button" className="ct-btn ct-btn-28" disabled={busy} onClick={async () => {
       setBusy(true);
       try { await downloadPdf(feeLetterPdf({ letterNo: letter.letterNo!, issuedOn: (letter.decidedAt ?? letter.createdAt).slice(0, 10), purpose: letter.purpose, addressedTo: letter.addressedTo, content: letter.content! })); }
       finally { setBusy(false); }
@@ -47,25 +47,25 @@ export function FamilyFeeLetters({ studentId, letters }: { studentId: number; le
     });
   };
   return (
-    <Panel title="Fee letter" meta="For a loan, visa or employer"
-      right={!open && !asking && <button type="button" className={BTN} onClick={() => { setAsking(true); setMsg(null); }}>Ask for a fee letter</button>}>
+    <Card title="Fee letter" meta="For a loan, visa or employer"
+      right={!open && !asking && <button type="button" className="ct-btn" onClick={() => { setAsking(true); setMsg(null); }}>Ask for a fee letter</button>}>
       {asking && (
         <div className="mt-4 rounded-[8px] border border-[var(--ct-line)] p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <Fld label="What is it for" htmlFor={`${uid}-p`}>
-              <select id={`${uid}-p`} className={SELECT} value={purpose} onChange={(e) => setPurpose(e.target.value as FeeLetterPurpose)}>
+              <select id={`${uid}-p`} className="ct-select w-full" value={purpose} onChange={(e) => setPurpose(e.target.value as FeeLetterPurpose)}>
                 {(Object.keys(PURPOSE_LABEL) as FeeLetterPurpose[]).map((k) => <option key={k} value={k}>{PURPOSE_LABEL[k]}</option>)}
               </select>
             </Fld>
             <Fld label={purpose === "education_loan" ? "Bank or loan company" : "Addressed to (optional)"} htmlFor={`${uid}-t`}>
-              <input id={`${uid}-t`} className={INPUT} value={to} maxLength={120} placeholder={purpose === "education_loan" ? "State Bank of India, Baner branch" : ""} onChange={(e) => setTo(e.target.value)} />
+              <input id={`${uid}-t`} className="ct-input w-full" value={to} maxLength={120} placeholder={purpose === "education_loan" ? "State Bank of India, Baner branch" : ""} onChange={(e) => setTo(e.target.value)} />
             </Fld>
           </div>
           <Fld label="Anything the office should know (optional)" htmlFor={`${uid}-n`} className="mt-3">
             <textarea id={`${uid}-n`} className="ct-input h-auto! w-full py-2!" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           </Fld>
           <div className="mt-3 flex gap-2">
-            <button type="button" className={BTN_PRIMARY} disabled={pending || (purpose === "education_loan" && !to.trim())} onClick={send}>{pending ? "Sending" : "Send request"}</button>
+            <button type="button" className="ct-btn ct-btn-primary" disabled={pending || (purpose === "education_loan" && !to.trim())} onClick={send}>{pending ? "Sending" : "Send request"}</button>
             <button type="button" className="ct-btn ct-btn-quiet" disabled={pending} onClick={() => setAsking(false)}>Cancel</button>
           </div>
         </div>
@@ -84,7 +84,7 @@ export function FamilyFeeLetters({ studentId, letters }: { studentId: number; le
           ))}
         </ul>
       ) : !asking && <p className="ct-meta mt-3">No letters asked for yet. The office checks each one first.</p>}
-    </Panel>
+    </Card>
   );
 }
 
@@ -131,16 +131,16 @@ function PendingLetter({ letter }: { letter: FeeLetterRequest }) {
           <div className="ct-meta">{PURPOSE_LABEL[letter.purpose]}{letter.addressedTo ? `, ${letter.addressedTo}` : ""} asked by {letter.requestedName ?? "the family"} on {day(letter.createdAt)}</div>
           {letter.note && <div className="mt-0.5 text-[13px] text-[var(--ct-text-2)]">“{letter.note}”</div>}
         </div>
-        {!content && <button type="button" className={BTN_SM} disabled={pending} onClick={look}>{pending ? "Loading" : "Check the letter"}</button>}
+        {!content && <button type="button" className="ct-btn ct-btn-28" disabled={pending} onClick={look}>{pending ? "Loading" : "Check the letter"}</button>}
       </div>
       {content && (
         <div className="mt-3 rounded-[8px] border border-[var(--ct-line)] p-4">
           <Summary c={content} />
           <Fld label="Note to the family (needed if you do not issue it)" htmlFor={`${uid}-n`} className="mt-4">
-            <input id={`${uid}-n`} className={INPUT} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+            <input id={`${uid}-n`} className="ct-input w-full" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
           </Fld>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={BTN_PRIMARY} disabled={pending} onClick={() => decide(true)}>Issue and share</button>
+            <button type="button" className="ct-btn ct-btn-primary" disabled={pending} onClick={() => decide(true)}>Issue and share</button>
             <button type="button" className="ct-btn ct-btn-quiet" disabled={pending} onClick={() => decide(false)}>Do not issue</button>
           </div>
           <p className="ct-meta mt-3">Figures are fixed when you issue. If they look wrong, correct the fee setup first.</p>
@@ -156,16 +156,16 @@ export function OfficeFeeLetters({ letters }: { letters: FeeLetterRequest[] }) {
   const done = letters.filter((l) => l.status !== "pending");
   return (
     <div className="flex flex-col gap-4">
-      <Panel icon="pulse" title="Waiting" right={waiting.length > 0 && <span className="ct-needs">{waiting.length} {waiting.length === 1 ? "request" : "requests"}</span>}>
+      <Card icon="pulse" title="Waiting" right={waiting.length > 0 && <span className="ct-needs">{waiting.length} {waiting.length === 1 ? "request" : "requests"}</span>}>
         {waiting.length === 0 ? (
           <div className="flex items-center gap-3 pt-4">
             <span className="ct-clear is-check"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden><path d="M4.5 10.5L8.25 14.25L15.5 6.5" /></svg></span>
             <div><div className="text-[15px] font-semibold">All caught up</div><div className="ct-meta">No fee letter requests waiting.</div></div>
           </div>
         ) : <ul className="mt-2">{waiting.map((l) => <PendingLetter key={l.id} letter={l} />)}</ul>}
-      </Panel>
+      </Card>
       {done.length > 0 ? (
-        <Panel title="Issued and declined">
+        <Card title="Issued and declined">
           <ul className="mt-2">{done.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ct-line)] py-2.5">
               <div>
@@ -178,7 +178,7 @@ export function OfficeFeeLetters({ letters }: { letters: FeeLetterRequest[] }) {
               <FeeLetterDownload letter={l} />
             </li>
           ))}</ul>
-        </Panel>
+        </Card>
       ) : null}
     </div>
   );

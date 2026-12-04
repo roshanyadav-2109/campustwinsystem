@@ -530,3 +530,13 @@
 .ct .ct-mini-track > i { display: block; height: 100%; border-radius: 4px; }
 .ct .ct-mini-pix { display: flex; flex-wrap: wrap; gap: 3px; }
 .ct .ct-mini-pix > i { width: 12px; height: 12px; border-radius: 3px; background: #eef0f1; }
+
+/* fees builder */
+/* the Collect card's payment mode: a segmented control of radios, a bigger target at the counter */
+.ct .ct-seg > [role="radio"][aria-checked="true"] { position: relative; z-index: 1; background: #f4f5f5; border-color: var(--ct-text); font-weight: 600; }
+.ct .ct-seg.is-big > * { height: 36px; padding: 0 14px; cursor: pointer; }
+/* the big student search at the top of Collect */
+.ct .ct-bigsearch { position: relative; display: flex; align-items: center; height: 48px; background: #fff; border: 1px solid var(--ct-line-strong); border-radius: 12px; transition: border-color 120ms ease, box-shadow 120ms ease; }
+.ct .ct-bigsearch:focus-within { border-color: var(--ct-text); box-shadow: 0 0 0 3px rgba(27, 29, 28, 0.06); }
+.ct .ct-bigsearch input { flex: 1; min-width: 0; height: 100%; padding: 0 16px 0 48px; border: 0; background: transparent; font-size: 16px; color: var(--ct-text); outline: none; }
+.ct .ct-bigsearch input::placeholder { color: var(--ct-muted); }

@@ -22,7 +22,7 @@ import { currentOrNext, type MyDay, type Period } from "@/components/dashboards/
 import { Card, PageHead, Btn, Metric, Chip, Clear, RowBlock, RowGrid, PixelGrid, AreaTrend, Columns, BarList, CAT, shade, fmtPct } from "@/ui/parts";
 
 // One hue per card: timetable blue, class attendance mint, marks indigo, leave teal; work waiting burnt orange.
-const DAY_C = CAT[0], ATT_C = CAT[2], MARK_C = CAT[1], LEAVE_C = CAT[7];
+const DAY_C = "var(--ct-crimson)", ATT_C = CAT[2], MARK_C = CAT[1], LEAVE_C = CAT[7];
 const num = (n: number) => Number(n).toLocaleString("en-IN");
 // "2026-12-05" -> "5 Dec"
 const short = (iso: string) => dayLabel(iso);
@@ -188,7 +188,7 @@ function Strip({ periods, now, next, cover, lo, hi }: { periods: Period[]; now?:
       {periods.map((p) => {
         const isNow = p === now, isNext = p === next, done = !!p.end && toMin(p.end) <= t && !isNow;
         const pos = timed ? { position: "absolute" as const, left: `calc(${((toMin(p.start!) - lo) / (hi - lo)) * 100}% + 2px)`, width: `calc(${((toMin(p.end!) - toMin(p.start!)) / (hi - lo)) * 100}% - 4px)`, top: 0, bottom: 0 } : { flex: "1 1 0" };
-        const bg = isNow ? DAY_C : done ? "#f4f5f5" : shade(DAY_C, 3);
+        const bg = isNow ? DAY_C : done ? "#f4f5f5" : "#fff"; // no light fills: now crimson, next outlined, others white or grey
         return (
           <div key={`${cover ? "c" : "p"}${p.period}`} className="min-w-0 overflow-hidden rounded-[8px] px-2.5 py-2"
             style={{ ...pos, background: bg, boxShadow: isNext ? `inset 0 0 0 2px ${DAY_C}` : undefined, color: isNow ? "#fff" : undefined }}

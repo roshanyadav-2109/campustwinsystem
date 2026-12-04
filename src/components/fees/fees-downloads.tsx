@@ -3,7 +3,6 @@ import { useState } from "react";
 import { downloadXlsx } from "@/lib/xlsx";
 import { downloadPdf, downloadPdfBook, type PdfDoc } from "@/lib/pdf";
 import { Icon } from "@/components/console/icons";
-import { BTN, BTN_PRIMARY, BTN_SM } from "@/components/fees/ui";
 import { getTuitionCertificate } from "@/app/dashboard/fees/actions";
 import { fmtDay, receiptPdf, round2, todayIST, type DueRow, type ReceiptData } from "@/components/fees/shared";
 
@@ -20,7 +19,7 @@ export function ReceiptButton({ receipt, label = "Receipt", big = false }: { rec
   }
   return (
     <span className={`inline-flex flex-col ${big ? "items-start" : "items-end"}`}>
-      <button type="button" className={big ? `${BTN_PRIMARY} h-10! px-5! text-[14px]!` : BTN_SM} onClick={save} disabled={busy} aria-busy={busy} aria-label={`${label}, receipt ${receipt.receiptNo}`}>
+      <button type="button" className={big ? `ct-btn ct-btn-primary h-10! px-5! text-[14px]!` : "ct-btn ct-btn-28"} onClick={save} disabled={busy} aria-busy={busy} aria-label={`${label}, receipt ${receipt.receiptNo}`}>
         <Icon name="print" size={big ? 16 : 14} /> {busy ? "Making PDF" : label}
       </button>
       {failed && <span role="alert" className="mt-1 text-[12px] text-[var(--ct-bad)]">Could not make the PDF. Try again.</span>}
@@ -31,7 +30,7 @@ export function ReceiptButton({ receipt, label = "Receipt", big = false }: { rec
 // Download the dues list on screen as an Excel sheet.
 export function DuesExcelButton({ rows, label }: { rows: DueRow[]; label: string }) {
   return (
-    <button type="button" className={BTN} disabled={!rows.length}
+    <button type="button" className="ct-btn" disabled={!rows.length}
       onClick={() => downloadXlsx(
         `Fee dues ${label}`,
         ["Student", "Admission no.", "Class", "Open invoices", "Pending (Rs.)", "Oldest due date", "Overdue", ...(rows.some((r) => r.parentPhone) ? ["Parent phone"] : [])],
@@ -49,7 +48,7 @@ export function CopyNumbersButton({ rows }: { rows: DueRow[] }) {
   const numbers = [...new Set(rows.map((r) => r.parentPhone).filter((p): p is string => !!p))];
   if (!numbers.length) return null;
   return (
-    <button type="button" className={BTN} onClick={() => { void navigator.clipboard?.writeText(numbers.join("\n")).then(() => setCopied(numbers.length)).catch(() => setCopied(-1)); }}>
+    <button type="button" className="ct-btn" onClick={() => { void navigator.clipboard?.writeText(numbers.join("\n")).then(() => setCopied(numbers.length)).catch(() => setCopied(-1)); }}>
       {copied === null ? `Copy ${numbers.length} phone ${numbers.length === 1 ? "number" : "numbers"}` : copied < 0 ? "Could not copy" : `Copied ${copied}`}
     </button>
   );
@@ -79,7 +78,7 @@ export function DemandNoticesButton({ rows, label }: { rows: DueRow[]; label: st
       await downloadPdfBook(docs, `Fee demand notices ${label}`);
     } finally { setBusy(false); }
   }
-  return <button type="button" className={BTN} disabled={!rows.length || busy} onClick={make}><Icon name="print" size={14} /> {busy ? "Making PDF" : "Demand notices"}</button>;
+  return <button type="button" className="ct-btn" disabled={!rows.length || busy} onClick={make}><Icon name="print" size={14} /> {busy ? "Making PDF" : "Demand notices"}</button>;
 }
 
 // Financial years from April: the current one and the three before it.
@@ -118,7 +117,7 @@ export function TuitionCertificateButton({ studentId }: { studentId: number }) {
       <select className="ct-select h-7! w-[104px] text-[12.5px]!" aria-label="Financial year for the fee certificate" value={fy} onChange={(e) => setFy(Number(e.target.value))}>
         {years.map((y) => <option key={y} value={y}>{`${y}-${String((y + 1) % 100).padStart(2, "0")}`}</option>)}
       </select>
-      <button type="button" className={BTN_SM} disabled={busy} onClick={make}><Icon name="download" size={14} /> {busy ? "Making PDF" : "Fee certificate"}</button>
+      <button type="button" className="ct-btn ct-btn-28" disabled={busy} onClick={make}><Icon name="download" size={14} /> {busy ? "Making PDF" : "Fee certificate"}</button>
       {error && <span role="alert" className="text-[12px] text-[var(--ct-bad)]">{error}</span>}
     </span>
   );
