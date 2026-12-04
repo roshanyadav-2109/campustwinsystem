@@ -4,7 +4,7 @@ import { useSearchParams, usePathname } from "next/navigation";
 import { useT } from "@/i18n/provider";
 import type { YearOpt, SectionOpt } from "@/lib/data/scope";
 import { useNavigate } from "@/components/nav-progress";
-import { FilterBar, Filter, FilterDate, Btn } from "@/ui/parts";
+import { FilterBar, Filter, FilterDate } from "@/ui/parts";
 
 const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
@@ -25,13 +25,12 @@ export function AttendanceFilters({ years, sections, yearId, sectionId, date }: 
   }
 
   return (
-    <FilterBar label={t("common.filter")}
-      right={date !== todayIST() ? <Btn size={28} kind="quiet" onClick={() => update({ date: todayIST() })}>Today</Btn> : undefined}>
+    <FilterBar label={t("common.filter")}>
       <Filter label={t("common.year")} value={String(yearId)} onChange={(v) => update({ year: v })}
         options={years.map((y) => ({ value: String(y.id), label: y.name }))} />
       <Filter label={t("common.section")} value={String(sectionId)} onChange={(v) => update({ section: v })}
         options={sections.map((s) => ({ value: String(s.id), label: `${s.class_name}-${s.name}` }))} />
-      <FilterDate label={t("attendance.date")} value={date} onChange={(v) => update({ date: v })} />
+      <FilterDate label={t("attendance.date")} value={date} max={todayIST()} onChange={(v) => update({ date: v })} />
     </FilterBar>
   );
 }

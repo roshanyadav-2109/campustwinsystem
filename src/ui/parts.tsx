@@ -2,6 +2,7 @@
 // ("Decisions: Semrush cards" and "Meaningful marks"). Styles: src/ui/ct.css. Server and client safe.
 import Link from "@/components/ui/hover-link";
 import { Icon, type IconName } from "@/components/console/icons";
+import { FilterSelect, FilterDay } from "./filter-menu";
 // Report charts (AreaTrend, Columns, BarList, Donut, StackBar) live in their own file; import them from here.
 export * from "./charts";
 
@@ -448,16 +449,10 @@ export function Filter(props: { label: string; className?: string } & (
       </details>
     );
   }
-  const { options, value, onChange, name, disabled } = props;
-  return (
-    <span className={`ct-filter ct-filter-select ${className}`}>
-      <span className="ct-filter-k">{label}</span>
-      <select aria-label={label} name={name} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-        {options.map((o) => <option key={o.value} value={o.value}>{clean(o.label)}</option>)}
-      </select>
-      <Icon name="chevron-down" size={14} />
-    </span>
-  );
+  const { options, value, onChange, disabled } = props;
+  // our own dropdown panel, not the browser's list (owner, 4 Dec)
+  return <FilterSelect label={label} value={value} disabled={disabled} onChange={onChange} className={className}
+    options={options.map((o) => ({ value: o.value, label: clean(o.label) }))} />;
 }
 
 // ------------------------------------------------------------------ chips
@@ -533,6 +528,8 @@ export function Note({ ok, children }: { ok: boolean; children: React.ReactNode 
 export function FilterDate({ label, type = "date", value, onChange, max, className = "" }: {
   label: string; type?: "date" | "month"; value: string; onChange: (value: string) => void; max?: string; className?: string;
 }) {
+  // days read as Today / Yesterday / Tomorrow (owner, 4 Dec); months keep the browser's month picker
+  if (type === "date") return <FilterDay label={label} value={value} onChange={onChange} max={max} className={className} />;
   return (
     <span className={`ct-filter ct-filter-date ${className}`}>
       <span className="ct-filter-k">{label}</span>

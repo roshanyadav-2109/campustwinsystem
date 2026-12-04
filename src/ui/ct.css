@@ -598,3 +598,21 @@
 
 /* hovering a page in the side panel previews the selection: a fainter light-blue fade (no grey) */
 .ct .ct-nav-item:hover { background: linear-gradient(90deg, rgb(42 94 224 / 0.08) 0%, rgb(42 94 224 / 0.03) 55%, rgb(42 94 224 / 0) 100%); }
+
+/* our own filter dropdown: white panel, 12px corners, roomy rows, tick on the chosen one */
+.ct .ct-fm { position: relative; display: inline-flex; }
+.ct .ct-fm-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 70; min-width: 240px; max-height: 340px; overflow-y: auto; padding: 6px;
+  background: #fff; border: 1px solid var(--ct-line-strong); border-radius: 12px; box-shadow: 0 12px 32px -8px rgb(23 23 26 / 0.18), 0 2px 6px rgb(23 23 26 / 0.06); }
+.ct .ct-fm-opt { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 8px; font-size: 14px; color: var(--ct-text); cursor: pointer; }
+.ct .ct-fm-opt.is-hi, .ct .ct-fm-opt:hover { background: var(--ct-paper); }
+.ct .ct-fm-opt.is-on { font-weight: 600; }
+.ct .ct-fm-opt svg { color: var(--ct-link); flex-shrink: 0; }
+.ct .ct-fm-pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; padding: 8px 10px 4px; border-top: 1px solid var(--ct-line); font-size: 14px; color: var(--ct-muted); }
+.ct .ct-fm-pick input { height: 32px; padding: 0 8px; border: 1px solid var(--ct-line-strong); border-radius: 8px; font: inherit; color: var(--ct-text); }
+.ct button.ct-filter { cursor: pointer; }
+/* the link-style filter menu (no script) matches */
+.ct .ct-menu { border-radius: 12px !important; padding: 6px !important; min-width: 240px; }
+.ct .ct-menu > a { display: flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 8px; font-size: 14px; }
+.ct .ct-menu > a[aria-current="true"] { font-weight: 600; }
+.ct .ct-fm-pick > span { white-space: nowrap; }
+.ct .ct-fm-panel:has(.ct-fm-pick) { min-width: 300px; }
