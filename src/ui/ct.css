@@ -575,3 +575,6 @@
 .ct .ct-nav-on { background: linear-gradient(90deg, rgb(42 94 224 / 0.16) 0%, rgb(42 94 224 / 0.07) 55%, rgb(42 94 224 / 0) 100%); } /* owner: light blue fade */
 .ct .ct-nav-on:hover { background: linear-gradient(90deg, rgb(42 94 224 / 0.2) 0%, rgb(42 94 224 / 0.09) 55%, rgb(42 94 224 / 0) 100%); }
 .ct .ct-nav-on::before { background: var(--ct-link); }
+
+/* owner: no deep edge line on the selected panel item; the fading block alone marks it */
+.ct .ct-nav-on::before { display: none; }
