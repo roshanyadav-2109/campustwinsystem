@@ -237,8 +237,9 @@
 
 /* ---------- figures ---------- */
 .ct .ct-fig { font-family: var(--ct-ui); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; line-height: 1.17; color: var(--ct-text); }
-.ct a.ct-fig, .ct .ct-fig-link { color: var(--ct-link); transition: color 120ms ease; }
-.ct a.ct-fig:hover, .ct .ct-fig-link:hover, .ct a:hover > .ct-fig-link { color: var(--ct-link-hover); }
+.ct .ct-fig-link { color: var(--ct-link); transition: color 120ms ease; }
+.ct a.ct-fig:not(.ct-fig-link):hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } /* black figures that open a page */
+.ct a.ct-fig-link:hover, .ct .ct-fig-link:hover, .ct a:hover > .ct-fig-link { color: var(--ct-link-hover); }
 .ct .ct-fig.is-zero { color: var(--ct-text); } /* Semrush shows 0 in plain black, never faded */
 .ct .ct-mlabel { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 400; color: var(--ct-text); } /* name: black, regular */
 .ct .ct-fig.v-in { color: var(--ct-ok); } .ct .ct-fig.v-due { color: var(--ct-warn); } .ct .ct-fig.v-bad { color: var(--ct-bad); } /* value: coloured by meaning */

@@ -100,33 +100,20 @@ const sectionsMarked = cache(async () => {
   return { total, done, pct: total ? Math.round((done / total) * 100) : 0, sunday: new Date(`${today}T00:00:00Z`).getUTCDay() === 0 };
 });
 
-// A small visual under some figures, so the row reads by shape, not just digits.
+// Summary, as Semrush Analytics' Summary: a plain 14px label, the figure 24/700 in black, no visuals (owner, 4 Dec).
+// Each figure still opens its page.
 async function SummaryCard({ yearId, higherEd, t }: { yearId: number | null; higherEd: boolean; t: Awaited<ReturnType<typeof getT>>["t"] }) {
-  const [s, d, att, f, cls] = await Promise.all([yearId ? getOfficeStats(yearId) : null, officeToday(), sectionsMarked(), fleet(), yearId ? getClassGender(yearId) : Promise.resolve([])]);
+  const [s, d, att, f] = await Promise.all([yearId ? getOfficeStats(yearId) : null, officeToday(), sectionsMarked(), fleet()]);
   const open = Object.values(d?.enquiries ?? {}).reduce((a, b) => a + Number(b), 0);
-  const girls = cls.reduce((a, r) => a + r.girls, 0), boys = cls.reduce((a, r) => a + r.boys, 0);
-  const hue = CAT[0]; // one colour for the whole Summary (owner rule: one hue per section)
   return (
     <Card title="Summary">
       <div className="ct-metrics is-even gap-y-4">
-        <div className="min-w-0">
-          <Metric label={t("common.students")} value={num(s?.students ?? 0)} href="/dashboard/students" />
-          {girls + boys > 0 && <div className="mt-3 h-4"><div className="ct-mini-split" title={`Girls ${num(girls)}  Boys ${num(boys)}`}>
-            <i style={{ flexGrow: girls, background: hue }} /><i style={{ flexGrow: boys, background: shade(hue, 2) }} /></div></div>}
-        </div>
-        {!higherEd && <div className="min-w-0"><Metric label={t("roles.staff")} value={num(s?.staff ?? 0)} href="/dashboard/staff" /></div>}
-        <div className="min-w-0">
-          <Metric label="Marked today" value={`${att.done}/${att.total}`} zero={!att.done} href="/dashboard/attendance" />
-          <div className="mt-3 h-4"><div className="ct-mini-track"><i style={{ width: `${att.pct}%`, background: hue }} /></div></div>
-        </div>
-        {!higherEd && <div className="min-w-0"><Metric label="Fees today" value={inr(d?.collected_today ?? 0)} zero={!d?.collected_today} kind="in" href="/dashboard/fees?view=dayend" /></div>}
-        <div className="min-w-0"><Metric label="Enquiries" value={num(open)} zero={!open} href="/dashboard/admissions" /></div>
-        {f?.buses ? (
-          <div className="min-w-0">
-            <Metric label="Buses running" value={`${num(f.running)}/${num(f.buses)}`} zero={!f.running} href="/dashboard/transport" />
-            <div className="mt-3 h-4"><span className="ct-mini-pix">{Array.from({ length: Math.min(f.buses, 24) }, (_, i) => <i key={i} style={i < f.running ? { background: hue } : undefined} />)}</span></div>
-          </div>
-        ) : null}
+        <Metric label={t("common.students")} value={num(s?.students ?? 0)} href="/dashboard/students" kind="neutral" />
+        {!higherEd && <Metric label={t("roles.staff")} value={num(s?.staff ?? 0)} href="/dashboard/staff" kind="neutral" />}
+        <Metric label="Marked today" value={`${att.done}/${att.total}`} href="/dashboard/attendance" kind="neutral" />
+        {!higherEd && <Metric label="Fees today" value={inr(d?.collected_today ?? 0)} href="/dashboard/fees?view=dayend" kind="neutral" />}
+        <Metric label="Enquiries" value={num(open)} href="/dashboard/admissions" kind="neutral" />
+        {f?.buses ? <Metric label="Buses running" value={`${num(f.running)}/${num(f.buses)}`} href="/dashboard/transport" kind="neutral" /> : null}
       </div>
     </Card>
   );
