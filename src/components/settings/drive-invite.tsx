@@ -73,7 +73,7 @@ export function DriveInviteCard({ invites, connected }: { invites: DriveInvite[]
             {invites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
                 <span className="text-ink-900">{NAME[i.provider ?? "google"]} invite sent to <span className="font-medium">{i.email}</span></span>
-                <span className="text-ink-500">· {STATE[i.state]} · {when(i.created_at)}{i.by_name ? ` by ${i.by_name}` : ""}</span>
+                <span className="text-ink-500">{STATE[i.state]} {when(i.created_at)}{i.by_name ? ` by ${i.by_name}` : ""}</span>
                 {i.state === "waiting" && (
                   <span className="ml-auto flex gap-3">
                     <button type="button" className="text-down hover:underline disabled:opacity-50" disabled={pending} onClick={() => cancel(i.id)}>Cancel</button>

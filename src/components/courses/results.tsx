@@ -73,7 +73,7 @@ export function ResultsDesk({ semesterId, sectionId, rows, published, canPublish
                     <td className="px-4 py-1.5 tabular">{s.roll_no ?? "-"}</td><td className="px-4 py-1.5 font-medium">{s.student_name}</td>
                     <td className="px-4 py-1.5">{list.map((r) => <span key={r.course_id} className={`mr-2 ${r.status === "fail" ? "text-down" : r.status === "incomplete" ? "text-ink-500" : ""}`}>{r.course_code} {r.status === "incomplete" ? "…" : r.grade}</span>)}</td>
                     <td className="px-4 py-1.5 text-right tabular">{sg == null ? "-" : sg.toFixed(2)}</td>
-                    <td className="px-4 py-1.5 text-right tabular">{pub ? (pub.withheld_reason ? <span className="text-down" title={pub.withheld_reason}>Held back</span> : <span className="text-up">SGPA {n(pub.sgpa)} · CGPA {n(pub.cgpa)}</span>) : <span className="text-ink-500">Not yet</span>}</td>
+                    <td className="px-4 py-1.5 text-right tabular">{pub ? (pub.withheld_reason ? <span className="text-down" title={pub.withheld_reason}>Held back</span> : <span className="text-up">SGPA {n(pub.sgpa)} CGPA {n(pub.cgpa)}</span>) : <span className="text-ink-500">Not yet</span>}</td>
                     <td className="px-4 py-1.5 text-right"><Button size="sm" variant="ghost" onClick={() => setOpen(open === s.student_id ? null : s.student_id)}>{open === s.student_id ? "Hide" : "Marks"}</Button></td>
                   </tr>
                   {open === s.student_id && (
@@ -141,7 +141,7 @@ export function MyResults({ cards, verifyBase, signers, studentId, open = [], wi
           <Card key={c.token}>
             <CardHeader title={`${c.student}: semester ${c.semester_no ?? ""}`} action={<Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { await downloadPdf(gradeCardPdf(c, verifyBase + c.token, signers)); })}>Download grade card</Button>} />
             <CardBody className="space-y-2">
-              <p className="text-[14px]"><b>SGPA {n(c.sgpa)}</b> · CGPA {n(c.cgpa)} · {n(c.credits_earned)} of {n(c.credits_registered)} credits earned{c.backlogs ? <span className="text-down"> · {c.backlogs} backlog{c.backlogs > 1 ? "s" : ""}</span> : null}</p>
+              <p className="text-[14px]"><b>SGPA {n(c.sgpa)}</b> CGPA {n(c.cgpa)} {n(c.credits_earned)} of {n(c.credits_registered)} credits earned{c.backlogs ? <span className="text-down"> {c.backlogs} backlog{c.backlogs > 1 ? "s" : ""}</span> : null}</p>
               {studentId && windowOpen && <p className="text-[12px] text-ink-500">Revaluation{revalFee ? ` (Rs ${n(revalFee)})` : ""} or retotalling{retotalFee ? ` (Rs ${n(retotalFee)})` : ""} can be asked for up to {windowDays} days after the results.</p>}
               <table className="w-full text-[13px]"><tbody>{c.courses.map((x) => {
                 const asked = requested.filter((r) => r.result_id === x.result_id);

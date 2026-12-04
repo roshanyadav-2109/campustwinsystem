@@ -83,7 +83,7 @@ export function RollCall({ hostelId, day, rows }: { hostelId: number; day: strin
         <button key={r.student_id} type="button" disabled={r.on_pass} aria-pressed={absent.has(r.student_id)} aria-label={`${r.student_name}: absent`}
           onClick={() => setAbsent((s) => { const n = new Set(s); if (n.has(r.student_id)) n.delete(r.student_id); else n.add(r.student_id); return n; })}
           className={`rounded-sm border px-2 py-1.5 text-left ${r.on_pass ? "border-hair bg-[#f5f5f5] text-ink-500" : absent.has(r.student_id) ? "border-down bg-down text-white" : "border-hair bg-white"}`}>
-          <span className="block text-[11px] opacity-70">{r.room}</span>{r.student_name}{r.on_pass ? " · on pass" : ""}</button>))}</div>
+          <span className="block text-[11px] opacity-70">{r.room}</span>{r.student_name}{r.on_pass ? " on pass" : ""}</button>))}</div>
       <Button size="sm" disabled={pending || !rows.length} onClick={() => start(async () => { const r = await markRoll(hostelId, day, [...absent]); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>Save the roll ({absent.size} absent)</Button>
     </CardBody></Card>
   );

@@ -38,7 +38,7 @@ export function Progress({ rows }: { rows: ProgressRow[] }) {
         <div key={i}>
           <p className="font-medium text-ink-900">{u.title} <span className="font-normal text-ink-500">({u.topics.filter((t) => t.covered).length}/{u.topics.length})</span></p>
           <ul className="mt-1 space-y-0.5">{u.topics.map((t) => (
-            <li key={t.id} className={t.covered ? "text-ink-900" : "text-ink-500"}>{t.covered ? "✓" : "○"} {t.title}{t.covered ? <span className="text-ink-500"> · {dmy(t.covered)}</span> : null}</li>))}</ul>
+            <li key={t.id} className={t.covered ? "text-ink-900" : "text-ink-500"}>{t.covered ? "✓" : "○"} {t.title}{t.covered ? <span className="text-ink-500"> {dmy(t.covered)}</span> : null}</li>))}</ul>
         </div>))}
     </div>
   );
@@ -64,12 +64,12 @@ export function Feed({ rows, canEdit, showAttendance, pinned = [] }: { rows: Fee
       <ol className="space-y-2">{rows.map((l) => (
         <li key={l.id} className="rounded-sm border border-hair bg-white p-3 text-[13px]">
           <div className="flex flex-wrap items-baseline gap-x-3">
-            <span className="font-medium text-ink-900">{dmy(l.on_date)}{l.period ? ` · Period ${l.period}` : ""}</span>
+            <span className="font-medium text-ink-900">{dmy(l.on_date)}{l.period ? ` Period ${l.period}` : ""}</span>
             {l.teacher && <span className="text-ink-500">{l.teacher}</span>}
             {l.course_wide && <span className="text-ink-500">all sections</span>}
             {showAttendance && l.attended && <span className={`ml-auto ${ATT[l.attended]?.[1] ?? "text-ink-700"}`}>{ATT[l.attended]?.[0] ?? l.attended}</span>}
           </div>
-          {l.topics.length > 0 && <p className="mt-1 text-ink-900">{l.topics.map((t) => t.title).join(" · ")} <span className="text-ink-500">({[...new Set(l.topics.map((t) => t.unit))].join(", ")})</span></p>}
+          {l.topics.length > 0 && <p className="mt-1 text-ink-900">{l.topics.map((t) => t.title).join(" ")} <span className="text-ink-500">({[...new Set(l.topics.map((t) => t.unit))].join(", ")})</span></p>}
           {l.summary && <p className="mt-1 whitespace-pre-line text-ink-700">{l.summary}</p>}
           {(l.materials.length > 0 || canEdit) && <div className="mt-1.5 flex flex-wrap items-center gap-2">
             {l.materials.map((m) => (

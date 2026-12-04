@@ -61,13 +61,13 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
       <Card><CardHeader title="For you to fill" /><CardBody className="p-0">{toFill.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nothing to fill.</p> : (
         <table className="w-full text-[13px]"><tbody>{toFill.map((f) => (
           <tr key={f.id} className="border-t border-hair first:border-t-0">
-            <td className="px-4 py-2"><b>{f.title}</b>{f.anonymous && <span className="ml-1.5 text-[12px] text-ink-500">anonymous</span>}<span className="block text-[12px] text-ink-500">{f.closes_at ? `closes ${when(f.closes_at)}` : "open"}{f.description ? ` · ${f.description.slice(0, 90)}` : ""}</span></td>
+            <td className="px-4 py-2"><b>{f.title}</b>{f.anonymous && <span className="ml-1.5 text-[12px] text-ink-500">anonymous</span>}<span className="block text-[12px] text-ink-500">{f.closes_at ? `closes ${when(f.closes_at)}` : "open"}{f.description ? ` ${f.description.slice(0, 90)}` : ""}</span></td>
             <td className="px-4 py-2 text-right">{f.open && f.children && f.children.length > 1 ? (
               <span className="flex flex-col items-end gap-0.5">{f.children.map((c) => (c.answered
-                ? (f.editable ? <Link key={c.id} href={`?fill=${f.id}&child=${c.id}`} className="text-[#2a5ee0] hover:underline">{c.name}: answered · change</Link> : <span key={c.id} className="text-up">{c.name}: answered</span>)
+                ? (f.editable ? <Link key={c.id} href={`?fill=${f.id}&child=${c.id}`} className="text-[#2a5ee0] hover:underline">{c.name}: answered change</Link> : <span key={c.id} className="text-up">{c.name}: answered</span>)
                 : <Link key={c.id} href={`?fill=${f.id}&child=${c.id}`} className="font-medium text-[#2a5ee0] hover:underline">Fill it for {c.name}</Link>))}</span>
             ) : !f.open ? <span className="text-ink-500">{f.answered ? "answered" : f.closes_at && f.closes_at < nowIso ? "closed" : `opens ${when(f.opens_at)}`}</span> : f.answered
-              ? (f.editable ? <Link href={`?fill=${f.id}`} className="text-[#2a5ee0] hover:underline">Answered · change</Link> : <span className="text-up">answered</span>)
+              ? (f.editable ? <Link href={`?fill=${f.id}`} className="text-[#2a5ee0] hover:underline">Answered change</Link> : <span className="text-up">answered</span>)
               : <Link href={`?fill=${f.id}`} className="font-medium text-[#2a5ee0] hover:underline">Fill it</Link>}</td>
           </tr>))}</tbody></table>)}</CardBody></Card>
       {canMake && <>
@@ -76,10 +76,10 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
           <Link key={y.id} href={`?year=${y.id}`} className={`rounded-sm border px-2 py-0.5 text-[12px] ${y.id === year ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{y.name}</Link>))}</span> : undefined} /><CardBody className="p-0">{made.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">None yet.</p> : (
           <table className="w-full text-[13px]"><tbody>{made.map((f) => (
             <tr key={f.id} className="border-t border-hair first:border-t-0">
-              <td className="px-4 py-2"><b>{f.title}</b><span className="block text-[12px] text-ink-500">to {f.audience}{f.closes_at ? ` · closes ${when(f.closes_at)}` : ""}{f.anonymous ? " · anonymous" : ""}</span></td>
+              <td className="px-4 py-2"><b>{f.title}</b><span className="block text-[12px] text-ink-500">to {f.audience}{f.closes_at ? ` closes ${when(f.closes_at)}` : ""}{f.anonymous ? " anonymous" : ""}</span></td>
               <td className="px-2 py-2">{f.published ? <span className="text-up">published</span> : <span className="text-ink-500">draft</span>}</td>
               <td className="px-2 py-2 tabular">{f.responses} response{f.responses === 1 ? "" : "s"}</td>
-              <td className="px-4 py-2 text-right"><Link href={`?edit=${f.id}`} className="text-[#2a5ee0] hover:underline">Edit</Link> · <Link href={`?results=${f.id}`} className="text-[#2a5ee0] hover:underline">Results</Link></td>
+              <td className="px-4 py-2 text-right"><Link href={`?edit=${f.id}`} className="text-[#2a5ee0] hover:underline">Edit</Link> <Link href={`?results=${f.id}`} className="text-[#2a5ee0] hover:underline">Results</Link></td>
             </tr>))}</tbody></table>)}</CardBody></Card>
       </>}
     </div>

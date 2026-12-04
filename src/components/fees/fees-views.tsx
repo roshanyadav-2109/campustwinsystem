@@ -132,7 +132,7 @@ export function InvoiceTable({ invoices, action, empty }: { invoices: InvoiceVie
               <td className="py-2.5!">
                 <div className="font-medium">{inv.title}</div>
                 {inv.lines.length > 0 && (
-                  <div className="mt-0.5 max-w-[360px] text-[12px] text-[var(--ct-muted)]">{inv.lines.map((l) => `${l.name} ${fmtMoney(l.amount)}`).join(" · ")}</div>
+                  <div className="mt-0.5 max-w-[360px] text-[12px] text-[var(--ct-muted)]">{inv.lines.map((l) => `${l.name} ${fmtMoney(l.amount)}`).join(" ")}</div>
                 )}
               </td>
               <td className="whitespace-nowrap py-2.5! tabular-nums text-[var(--ct-text-2)]">{fmtDay(inv.dueDate)}</td>
@@ -181,7 +181,7 @@ export function PaymentTable({ payments, showStudent, studentHref, empty, manage
                     {studentHref
                       ? <Link prefetch={false} href={studentHref(p.studentId)} className="font-medium hover:underline">{p.studentName}</Link>
                       : <span className="font-medium">{p.studentName}</span>}
-                    <div className="ct-meta">{p.classLabel}{p.classLabel && p.admissionNo ? " · " : ""}<span className="ct-code">{p.admissionNo}</span></div>
+                    <div className="ct-meta">{p.classLabel}{p.classLabel && p.admissionNo ? " " : ""}<span className="ct-code">{p.admissionNo}</span></div>
                   </td>
                 )}
                 <td className="py-2.5!">

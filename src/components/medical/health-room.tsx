@@ -32,7 +32,7 @@ export function HealthRoomDesk() {
         <ul className="mt-2 divide-y divide-hair rounded-sm border border-hair">
           {found.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[13px]">
-              <span><b>{s.full_name}</b> <span className="text-ink-500">{[s.class_label, s.admission_no].filter(Boolean).join(" · ")}</span></span>
+              <span><b>{s.full_name}</b> <span className="text-ink-500">{[s.class_label, s.admission_no].filter(Boolean).join(" ")}</span></span>
               <span className="flex gap-2">
                 <Link href={`/dashboard/health-room/${s.id}`} className="text-[#2a5ee0] hover:underline">Open record</Link>
                 <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setChosen(s)}>Record a visit</button>

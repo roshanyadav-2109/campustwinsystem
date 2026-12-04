@@ -105,7 +105,7 @@ export function AttendanceShortage({ rows, minimum, waiting }: { rows: AttRow[];
         {short.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody is short.</p> : (
           <table className="w-full text-[13px]"><tbody>{short.map((r) => (
             <tr key={`${r.student_id}-${r.subject_id}`} className="border-t border-hair first:border-t-0">
-              <td className="px-4 py-1.5 font-medium">{r.student_name}</td><td className="px-4 py-1.5">{r.subject}{r.why ? <span className="block text-[12px] text-down">short: {r.why}</span> : r.needs != null && Number(r.needs) !== minimum ? <span className="text-ink-500"> · needs {Number(r.needs)}%</span> : null}</td>
+              <td className="px-4 py-1.5 font-medium">{r.student_name}</td><td className="px-4 py-1.5">{r.subject}{r.why ? <span className="block text-[12px] text-down">short: {r.why}</span> : r.needs != null && Number(r.needs) !== minimum ? <span className="text-ink-500"> needs {Number(r.needs)}%</span> : null}</td>
               <td className="px-4 py-1.5 text-right tabular">{r.attended}/{r.held}</td><td className="px-4 py-1.5 text-right tabular text-down">{Number(r.percent)}%</td>
               <td className="px-4 py-1.5">{r.condoned ? <span className="text-up">Relaxed</span> : waiting.includes(`${r.student_id}-${r.subject_id}`) ? <span className="text-ink-500">Waiting for approval</span> : <AskButton label="Ask to relax" ariaLabel={`Reason for ${r.student_name}`} send={(reason) => askRelaxation({ kind: "attendance", studentId: r.student_id, subjectId: r.subject_id, reason })} />}</td>
             </tr>))}</tbody></table>

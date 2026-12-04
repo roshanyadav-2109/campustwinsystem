@@ -23,8 +23,8 @@ function PaperRow({ r, staff }: { r: PaperProgress; staff: { id: number; name: s
   const { msg, pending, run } = useAct();
   return (
     <tr className="border-t border-hair align-top">
-      <td className="px-4 py-2"><b>{r.subject}</b> <span className="text-ink-500">{r.class_name} · {r.exam_date}</span></td>
-      <td className="px-4 py-2 tabular">{r.scripts} coded · {r.allotted} allotted · {r.marked} marked · {r.decoded} decoded</td>
+      <td className="px-4 py-2"><b>{r.subject}</b> <span className="text-ink-500">{r.class_name} {r.exam_date}</span></td>
+      <td className="px-4 py-2 tabular">{r.scripts} coded {r.allotted} allotted {r.marked} marked {r.decoded} decoded</td>
       <td className="px-4 py-2"><span className="flex flex-wrap items-center gap-1.5">
         <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => generateScripts(r.paper_id))}>Code scripts</Button>
         <Select className="h-8 text-[12px]" aria-label={`Evaluator for ${r.subject}`} value="" onChange={(e) => { const v = Number(e.target.value); if (v && !ev.includes(v)) setEv([...ev, v]); }}>

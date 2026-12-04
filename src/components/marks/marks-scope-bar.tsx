@@ -44,12 +44,12 @@ export function MarksScopeBar({
       <Filter label={t("common.year")} value={String(yearId)} onChange={(v) => update({ year: v }, true, true)}
         options={years.map((y) => ({ value: String(y.id), label: `${y.name}${y.is_current ? " ★" : ""}` }))} />
       <Filter label={t("common.section")} value={String(sectionId)} onChange={(v) => update({ section: v }, true, true)}
-        options={sectionMeta.map((s) => ({ value: String(s.id), label: `${s.label}${s.isClassTeacher ? " · " + t("dashboard.myClass") : ""}` }))} />
+        options={sectionMeta.map((s) => ({ value: String(s.id), label: `${s.label}${s.isClassTeacher ? " " + t("dashboard.myClass") : ""}` }))} />
       <Filter label={t("common.subject")} value={subjectId ? String(subjectId) : ""} onChange={(v) => update({ subject: v }, true)}
         options={[...(subjectId ? [] : [none]), ...subjectOptions.map((s) => ({ value: String(s.id), label: s.name }))]} />
       <Filter label={t("marks.assessment")} value={assessmentId ? String(assessmentId) : ""} onChange={(v) => update({ assessment: v })}
         disabled={!assessments.length}
-        options={[...(assessmentId ? [] : [none]), ...assessments.map((a) => ({ value: String(a.id), label: `${a.name} · ${fmtDate(locale, a.assessed_on, { day: "numeric", month: "short" })}` }))]} />
+        options={[...(assessmentId ? [] : [none]), ...assessments.map((a) => ({ value: String(a.id), label: `${a.name} ${fmtDate(locale, a.assessed_on, { day: "numeric", month: "short" })}` }))]} />
     </FilterBar>
   );
 }

@@ -13,7 +13,7 @@ export async function CarePlansPanel() {
         {rows.map((r) => (
           <li key={r.student_id} className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <b>{r.student_name}</b>{r.blood_group ? <span className="text-ink-500"> · blood {r.blood_group}</span> : null}
+              <b>{r.student_name}</b>{r.blood_group ? <span className="text-ink-500"> blood {r.blood_group}</span> : null}
               {r.allergies && <div className="text-down">Allergies: {r.allergies}</div>}
               {r.plans.map((p, i) => <div key={i}><b>{p.name}</b>{p.instruction ? `: ${p.instruction}` : ""}</div>)}
             </div>

@@ -35,7 +35,7 @@ function Row({ r, classes, dup }: { r: IntakeRow; classes: { id: number; name: s
           </span>
         )}
       </div>
-      <p className="ct-meta mt-0.5">{[r.guardian_name, r.phone, r.email, r.dob, r.category].filter(Boolean).join(" · ")}{r.fee_amount != null ? ` · Fee ₹${Number(r.fee_amount).toLocaleString("en-IN")}${r.pay_ref ? ` (${r.pay_ref})` : ""}` : ""}</p>
+      <p className="ct-meta mt-0.5">{[r.guardian_name, r.phone, r.email, r.dob, r.category].filter(Boolean).join(" ")}{r.fee_amount != null ? ` Fee ₹${Number(r.fee_amount).toLocaleString("en-IN")}${r.pay_ref ? ` (${r.pay_ref})` : ""}` : ""}</p>
       {open && r.problems.length > 0 && <ul className="mt-1.5 flex flex-col gap-0.5">{r.problems.map((p) => <li key={p} className="ct-needs">{p}</li>)}</ul>}
       {open && dup && <p className="ct-needs mt-1.5">Looks like the enquiry for {dup.child_name} ({dup.phone}, {dup.status})</p>}
       {open && (

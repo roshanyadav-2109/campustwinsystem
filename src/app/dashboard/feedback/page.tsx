@@ -51,7 +51,7 @@ export default async function FeedbackPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="text-[14px] font-semibold text-ink-900">{f.subject}</div>
-                        <div className="text-[12px] text-muted">{name} · {fmtDate(locale, f.created_at)}</div>
+                        <div className="text-[12px] text-muted">{name} {fmtDate(locale, f.created_at)}</div>
                       </div>
                       <StatusPill status={st[f.status]}>{t(`feedback.${f.status}`)}</StatusPill>
                     </div>

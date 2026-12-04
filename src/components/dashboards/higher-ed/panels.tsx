@@ -128,7 +128,7 @@ export async function FinancePanel() {
             <div key={l} className="rounded-sm border border-hair bg-white p-2"><div className="text-[12px] text-ink-700">{l}</div><div className="text-[15px] font-semibold tabular">{inr(v)}</div></div>
           ))}
         </div>
-        <p className="mt-3 text-[13px] text-ink-700">{s.concessions} concession{s.concessions === 1 ? "" : "s"} this year · {s.letters_pending} fee letter{s.letters_pending === 1 ? "" : "s"} waiting.</p>
+        <p className="mt-3 text-[13px] text-ink-700">{s.concessions} concession{s.concessions === 1 ? "" : "s"} this year {s.letters_pending} fee letter{s.letters_pending === 1 ? "" : "s"} waiting.</p>
       </CardBody>
     </Card>
   );
@@ -201,7 +201,7 @@ export async function WardenPanel() {
         {rows.map((h) => (
           <div key={h.hostel} className="rounded-sm border border-hair bg-white p-3 text-[13px] text-ink-900">
             <div className="font-semibold">{h.hostel}</div>
-            <div className="mt-1 tabular">Beds {h.occupied} / {h.beds} · out now {h.out_now} · requests waiting {h.pending}</div>
+            <div className="mt-1 tabular">Beds {h.occupied} / {h.beds} out now {h.out_now} requests waiting {h.pending}</div>
             {h.late.length > 0 && <div className="mt-1 text-down">Late back: {h.late.map((x) => x.name).join(", ")}</div>}
           </div>
         ))}
@@ -303,7 +303,7 @@ export async function TodayStrip() {
         {d.lectures.length > 0 && (
           <ul className="mb-3 flex flex-wrap gap-2">{d.lectures.map((l) => (
             <li key={`${l.period}-${l.section}`} className={`rounded-sm border px-2 py-1 text-[13px] ${l.marked ? "border-hair bg-white" : "border-[#f0c36d] bg-[#fff8e8]"}`}>
-              Period {l.period} · {l.subject ?? "—"} · {l.section}{l.room ? ` · ${l.room}` : ""}{l.marked ? "" : " · attendance not marked"}
+              Period {l.period} {l.subject ?? "—"} {l.section}{l.room ? ` ${l.room}` : ""}{l.marked ? "" : " attendance not marked"}
             </li>))}</ul>
         )}
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-900">

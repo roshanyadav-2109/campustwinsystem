@@ -51,14 +51,14 @@ export function MyCorrections({ studentId, absences, sent, parent = false }: { s
         <Note m={msg} />
         {absences.length === 0 ? <p className="text-ink-500">No absences.</p> : <ul className="space-y-1.5">{absences.map((a) => (
           <li key={key(a)} className="flex flex-wrap items-center gap-2">
-            <span className="tabular">{dmy(a.on_date)}{a.period ? ` · P${a.period}` : ""}</span><span>{a.subject ?? "Day"}{a.component && a.component !== "theory" ? ` (${PART[a.component]})` : ""}</span>
+            <span className="tabular">{dmy(a.on_date)}{a.period ? ` P${a.period}` : ""}</span><span>{a.subject ?? "Day"}{a.component && a.component !== "theory" ? ` (${PART[a.component]})` : ""}</span>
             {waiting.has(key(a)) ? <span className="text-ink-500">correction asked</span> : open === key(a) ? <>
               <Input className="h-8 w-72 text-[12px]" aria-label={`Why ${parent ? "your child was" : "you were"} present on ${a.on_date}`} placeholder={parent ? "What happened (your child was present)" : "What happened (you were present)"} value={reason} onChange={(e) => setReason(e.target.value)} />
               <Button size="sm" disabled={pending || reason.trim().length < 3} onClick={() => start(async () => { const r = await requestCorrection({ studentId, date: a.on_date, period: a.period, subjectId: a.subject_id, reason }); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) { setOpen(null); setReason(""); router.refresh(); } })}>Send</Button></>
               : <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => { setOpen(key(a)); setReason(""); }}>{parent ? "Was present" : "I was present"}</button>}
           </li>))}</ul>}
         {sent.length > 0 && <div className="border-t border-hair pt-2"><p className="font-medium text-ink-900">Corrections asked</p>
-          <ul className="mt-1 space-y-0.5">{sent.map((c) => <li key={c.id}>{dmy(c.on_date)}{c.period ? ` · P${c.period}` : ""} {c.subject ?? ""}: <span className={c.status === "accepted" ? "text-up" : c.status === "declined" ? "text-down" : "text-ink-500"}>{c.status === "pending" ? "waiting" : c.status}{c.decision_note ? ` (${c.decision_note})` : ""}</span></li>)}</ul></div>}
+          <ul className="mt-1 space-y-0.5">{sent.map((c) => <li key={c.id}>{dmy(c.on_date)}{c.period ? ` P${c.period}` : ""} {c.subject ?? ""}: <span className={c.status === "accepted" ? "text-up" : c.status === "declined" ? "text-down" : "text-ink-500"}>{c.status === "pending" ? "waiting" : c.status}{c.decision_note ? ` (${c.decision_note})` : ""}</span></li>)}</ul></div>}
       </CardBody>
     </Card>
   );
@@ -78,7 +78,7 @@ export function CorrectionsInbox({ rows }: { rows: Correction[] }) {
         <Note m={msg} />
         {rows.map((c) => (
           <div key={c.id} className="flex flex-wrap items-center gap-2 border-t border-hair pt-2 first:border-0 first:pt-0">
-            <b>{c.student}</b><span className="text-ink-500">{dmy(c.on_date)}{c.period ? ` · P${c.period}` : ""} {c.subject ?? ""}</span><span className="text-ink-700">“{c.reason}”</span>
+            <b>{c.student}</b><span className="text-ink-500">{dmy(c.on_date)}{c.period ? ` P${c.period}` : ""} {c.subject ?? ""}</span><span className="text-ink-700">“{c.reason}”</span>
             <Input className="h-8 w-48 text-[12px]" aria-label={`Note for ${c.student}`} placeholder="Note (needed to decline)" value={note[c.id] ?? ""} onChange={(e) => setNote({ ...note, [c.id]: e.target.value })} />
             <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await decideCorrection(c.id, true, note[c.id] ?? ""); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>Mark present</Button>
             <Button size="sm" variant="ghost" disabled={pending || !(note[c.id] ?? "").trim()} onClick={() => start(async () => { const r = await decideCorrection(c.id, false, note[c.id] ?? ""); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>Decline</Button>
@@ -127,7 +127,7 @@ export function PartsSetup({ sectionId, sectionLabel, subjects, roster, batches,
       {canSubjects && <Card>
         <CardHeader title="Who takes which part" />
         <CardBody className="space-y-2">
-          {allotments.length > 0 && <ul className="space-y-0.5">{allotments.map((a) => <li key={a.id} className="flex items-center gap-2">{a.staff}: {subjects.find((s) => s.id === a.subject_id)?.name} · {PART[a.component]}{a.batch ? ` · batch ${a.batch}` : ""}
+          {allotments.length > 0 && <ul className="space-y-0.5">{allotments.map((a) => <li key={a.id} className="flex items-center gap-2">{a.staff}: {subjects.find((s) => s.id === a.subject_id)?.name} {PART[a.component]}{a.batch ? ` batch ${a.batch}` : ""}
             <button type="button" className="text-[12px] text-ink-500 hover:text-down" onClick={() => start(async () => done(await removePartAllotment(a.id)))}>remove</button></li>)}</ul>}
           <div className="flex flex-wrap items-end gap-2">
             <Select className="h-8 w-44" aria-label="Teacher for the part" value={al.staff} onChange={(e) => setAl({ ...al, staff: Number(e.target.value) })}>{staff.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>

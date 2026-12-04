@@ -58,7 +58,7 @@ export function ProgrammeObe({ programmes, canEdit, weight }: { programmes: Opt[
                 <td className="py-1 pr-2 text-right">{canEdit ? <input aria-label={`Target for ${p.code}`} inputMode="decimal" className="w-12 rounded-sm border border-hair bg-transparent px-1 py-0.5 text-right tabular"
                   value={targets[p.po_id] ?? String(p.target)} onChange={(e) => setTargets({ ...targets, [p.po_id]: e.target.value })}
                   onBlur={() => { const v = targets[p.po_id]; if (v != null && v !== String(p.target)) run(setTarget("po", p.po_id, v.trim() === "" ? null : Number(v)), "Target saved."); }} /> : lv(p.target)}</td>
-                <td className="py-1 pr-2"><Met met={p.met} />{p.open_actions > 0 && <span className="ml-1 text-ink-500">· {p.open_actions} open</span>}</td>
+                <td className="py-1 pr-2"><Met met={p.met} />{p.open_actions > 0 && <span className="ml-1 text-ink-500">{p.open_actions} open</span>}</td>
                 <td className="py-1 text-right">{canEdit && <button type="button" className="text-[12px] text-down hover:underline" disabled={pending} onClick={() => run(deletePo(p.po_id))}>Remove</button>}</td></tr>)}</tbody></table></div>}
           {d.pos.length > 0 && <AttainmentCharts data={d.pos.map((p) => ({ code: p.code, attained: p.final, target: Number(p.target) }))} />}
           {canEdit && <div className="flex flex-wrap items-end gap-2">

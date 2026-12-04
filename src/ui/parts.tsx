@@ -34,8 +34,7 @@ export function Card({ icon, tone, title, count, meta, right, href, more, id, fl
     <section id={id} className={`ct-card t-${t} flex flex-col ${className}`}>
       {(title || right || link) && (
         <div className="ct-card-head flex-wrap">
-          {title && <h2>{title}{count != null && <small>{count}</small>}</h2>}
-          {meta && <span className="ct-meta">{meta}</span>}
+          {(title || meta) && <div className="min-w-0">{title && <h2>{title}</h2>}{meta && <div className="ct-meta mt-0.5">{meta}</div>}</div>}{/* owner, 4 Dec: nothing beside a title (no counts, no notes); a note goes under it */ void count}
           {(right || link) && (
             <div className="ml-auto flex flex-wrap items-center gap-3">
               {right}
@@ -73,14 +72,14 @@ export function Part({ title, right, className = "", children }: { title?: React
 export function PageHead({ title, sub, back, children }: { title: string; sub?: React.ReactNode; back?: { href: string; label: string }; children?: React.ReactNode }) {
   return (
     <header className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+      <div className="flex min-w-0 flex-col">
         {back && (
           <Link prefetch={false} href={back.href} className="ct-more ml-[-6px]! self-center pl-1">
             <Icon name="chevron-left" size={14} />{back.label}
           </Link>
         )}
         <h1 className="ct-h1">{title}</h1>
-        {sub && <span className="text-[14px] text-[var(--ct-muted)]">{sub}</span>}
+        {sub && <div className="mt-1 flex items-center gap-2 text-[13px] text-[var(--ct-muted)]">{sub}</div>}{/* owner, 4 Dec: nothing beside a title; notes go under it */}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>
@@ -413,14 +412,15 @@ export function Filter(props: { label: string; className?: string } & (
   | { options: FilterOption[]; value: string; onChange: (value: string) => void; name?: string; disabled?: boolean }
 )) {
   const { label, className = "" } = props;
+  const clean = (t: string) => t.replace(/\s*★/g, ""); // the star (current year) reads as noise; the current year is the default anyway
   if ("items" in props) {
     const on = props.items.find((i) => i.active);
     return (
       <details className={`ct-filter-menu ${className}`}>
-        <summary className="ct-filter" aria-label={`${label}: ${on?.label ?? label}`}>{on?.label ?? label}<Icon name="chevron-down" size={14} /></summary>
+        <summary className="ct-filter" aria-label={`${label}: ${clean(on?.label ?? label)}`}><span className="ct-filter-k">{label}</span>{clean(on?.label ?? label)}<Icon name="chevron-down" size={14} /></summary>
         <div className="ct-menu" role="menu">
           {props.items.map((i) => (
-            <Link prefetch={false} key={i.href} href={i.href} role="menuitem" aria-current={i.active ? "true" : undefined}>{i.label}</Link>
+            <Link prefetch={false} key={i.href} href={i.href} role="menuitem" aria-current={i.active ? "true" : undefined}>{clean(i.label)}</Link>
           ))}
         </div>
       </details>
@@ -429,8 +429,9 @@ export function Filter(props: { label: string; className?: string } & (
   const { options, value, onChange, name, disabled } = props;
   return (
     <span className={`ct-filter ct-filter-select ${className}`}>
+      <span className="ct-filter-k">{label}</span>
       <select aria-label={label} name={name} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {options.map((o) => <option key={o.value} value={o.value}>{clean(o.label)}</option>)}
       </select>
       <Icon name="chevron-down" size={14} />
     </span>
@@ -512,6 +513,7 @@ export function FilterDate({ label, type = "date", value, onChange, max, classNa
 }) {
   return (
     <span className={`ct-filter ct-filter-date ${className}`}>
+      <span className="ct-filter-k">{label}</span>
       <input type={type} aria-label={label} value={value} max={max} onChange={(e) => e.target.value && onChange(e.target.value)} />
     </span>
   );

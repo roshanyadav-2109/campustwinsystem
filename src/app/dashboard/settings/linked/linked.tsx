@@ -44,7 +44,7 @@ export function Linked({ panel }: { panel: LinkPanel }) {
                 <div className="min-w-0 max-w-xl">
                   <p className="text-[14px] font-medium text-ink-900">{l.name}</p>
                   {l.description && <p className="mt-0.5 text-[13px] text-ink-500">{l.description}</p>}
-                  <p className="mt-1 text-[12px] text-ink-500">With {l.other_name}{l.updated_by ? ` · changed by ${l.updated_by} on ${day(l.updated_at)}` : ""}</p>
+                  <p className="mt-1 text-[12px] text-ink-500">With {l.other_name}{l.updated_by ? ` changed by ${l.updated_by} on ${day(l.updated_at)}` : ""}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={l.on ? "text-[13px] font-medium text-up" : "text-[13px] text-ink-500"}>{l.on ? "On" : l.enabled ? "Waiting" : "Off"}</span>

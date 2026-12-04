@@ -67,7 +67,7 @@ export function QuestionMarks({ tests }: { tests: Test[] }) {
     <div className="space-y-4">
       <label className="block max-w-md text-[13px]">Test
         <Select className="mt-1" value={testId} onChange={(e) => { setMsg(null); setTestId(Number(e.target.value)); }}>
-          {tests.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.section} (out of {t.max_marks})</option>)}
+          {tests.map((t) => <option key={t.id} value={t.id}>{t.name} {t.section} (out of {t.max_marks})</option>)}
         </Select>
       </label>
       <Note msg={msg} />
@@ -102,7 +102,7 @@ export function QuestionMarks({ tests }: { tests: Test[] }) {
                 <Button size="sm" variant="subtle" onClick={applyPaste} disabled={!paste.trim()}>Fill the grid</Button>
               </div></details>}
             <div className="overflow-x-auto"><table className="w-full text-[12.5px]"><thead><tr className="text-ink-500"><th className={th}>Roll</th><th className={th}>Student</th><th className={`${th} text-right`}>Total entered</th>
-              {saved.map((p) => <th key={p.id} className="px-1 py-1 text-center font-medium">{p.label}<br /><span className="font-normal">/{p.max_marks}{p.co_id ? ` · ${sheet.cos.find((c) => c.id === p.co_id)?.code ?? ""}` : ""}</span></th>)}
+              {saved.map((p) => <th key={p.id} className="px-1 py-1 text-center font-medium">{p.label}<br /><span className="font-normal">/{p.max_marks}{p.co_id ? ` ${sheet.cos.find((c) => c.id === p.co_id)?.code ?? ""}` : ""}</span></th>)}
               <th className={`${th} text-right`}>Sum</th></tr></thead>
               <tbody>{sheet.students.map((s) => {
                 const sum = saved.reduce((a, p) => a + (Number(grid[`${s.id}:${p.id}`]) || 0), 0);

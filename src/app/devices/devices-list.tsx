@@ -58,8 +58,8 @@ export function DevicesList({ initial }: { initial: DeviceRow[] }) {
                 </>
               )}
             </div>
-            <p className="text-[12.5px] text-cx-muted">{[d.browser, d.os].filter(Boolean).join(" on ") || "Unknown browser"}{d.ip ? ` · IP ${d.ip}` : ""}{d.city ? ` · ${d.city}${d.region ? `, ${d.region}` : ""}` : ""}</p>
-            <p className="text-[12.5px] text-cx-muted">First seen {when(d.first_seen)} · last seen {when(d.last_seen)}</p>
+            <p className="text-[12.5px] text-cx-muted">{[d.browser, d.os].filter(Boolean).join(" on ") || "Unknown browser"}{d.ip ? ` IP ${d.ip}` : ""}{d.city ? ` ${d.city}${d.region ? `, ${d.region}` : ""}` : ""}</p>
+            <p className="text-[12.5px] text-cx-muted">First seen {when(d.first_seen)} last seen {when(d.last_seen)}</p>
           </li>
         ))}
       </ul>

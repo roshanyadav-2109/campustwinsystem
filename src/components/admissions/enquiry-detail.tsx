@@ -91,7 +91,7 @@ export function EnquiryDetail({
             {callDue
               ? <span className="ct-needs">Call {enquiry.nextFollowUp === today ? "today" : `since ${fmtDate(enquiry.nextFollowUp)}`}</span>
               : enquiry.nextFollowUp ? `Next call ${fmtDate(enquiry.nextFollowUp)}` : "No call planned"}
-            {enquiry.assignedName ? ` · with ${enquiry.assignedName}` : ""}
+            {enquiry.assignedName ? ` with ${enquiry.assignedName}` : ""}
           </div>
         </div>
         <a href={`tel:${enquiry.phone}`} className="ct-btn tabular-nums">Call {enquiry.phone}</a>
@@ -117,8 +117,8 @@ export function EnquiryDetail({
               <li key={f.id} className="relative border-l border-[var(--ct-line-strong)] pb-4 pl-4 last:pb-0">
                 <span className="absolute -left-[4px] top-1.5 h-[7px] w-[7px] rounded-full bg-[var(--ct-text-2)]" aria-hidden />
                 <div className="ct-meta">
-                  {fmtDate(f.createdAt)} · {f.byName}
-                  {f.nextFollowUp && <> · next call {fmtDate(f.nextFollowUp)}</>}
+                  {fmtDate(f.createdAt)} {f.byName}
+                  {f.nextFollowUp && <> next call {fmtDate(f.nextFollowUp)}</>}
                 </div>
                 <p className="mt-0.5 whitespace-pre-wrap break-words text-[14px]">{f.note}</p>
               </li>
@@ -183,7 +183,7 @@ export function EnquiryDetail({
           <Detail label="Class sought">{enquiry.className}</Detail>
           <Detail label="Previous school">{enquiry.previousSchool ?? dash}</Detail>
           <Detail label="Email">{enquiry.email ?? dash}</Detail>
-          <Detail label="Came by">{SOURCE_LABEL[enquiry.source]} · {fmtDate(enquiry.createdAt)}</Detail>
+          <Detail label="Came by">{SOURCE_LABEL[enquiry.source]} {fmtDate(enquiry.createdAt)}</Detail>
           <Detail label="Address" wide>{enquiry.address ?? dash}</Detail>
           {enquiry.message && (
             <Detail label={enquiry.source === "online" ? "Message from the family" : "Note"} wide>
@@ -211,12 +211,12 @@ function OfferPanel({ enquiry, onDone }: { enquiry: Enquiry; onDone: () => void 
         {open ? (
           <span className={`ct-status ${enquiry.status === "accepted" ? "ct-ok" : "text-[var(--ct-text-2)]"}`}>
             Offer <span className="ct-code !text-inherit">{enquiry.offerNo}</span>
-            {enquiry.status === "accepted" ? `, accepted · admit by ${fmtDate(enquiry.offerExpiresOn)}` : ` · open until ${fmtDate(enquiry.offerExpiresOn)}`}
+            {enquiry.status === "accepted" ? `, accepted admit by ${fmtDate(enquiry.offerExpiresOn)}` : ` open until ${fmtDate(enquiry.offerExpiresOn)}`}
           </span>
-        ) : enquiry.status === "waitlisted" ? <span className="ct-status text-[var(--ct-text-2)]">On the waiting list · best score gets the next seat</span>
+        ) : enquiry.status === "waitlisted" ? <span className="ct-status text-[var(--ct-text-2)]">On the waiting list best score gets the next seat</span>
           : enquiry.status === "declined" ? <span className="ct-status text-[var(--ct-faint)]">Offer closed{enquiry.decisionNote ? `: ${enquiry.decisionNote}` : ""}</span>
           : <span className="ct-meta">No seat offered yet</span>}
-        {!enquiry.feePaid && <span className="ct-meta">· Application fee not paid</span>}
+        {!enquiry.feePaid && <span className="ct-meta">Application fee not paid</span>}
       </div>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         {!open && <>

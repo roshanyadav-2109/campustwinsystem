@@ -35,7 +35,7 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
                   <li key={r.ref} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <Link href={`/dashboard/my-requests/${encodeURIComponent(r.ref)}`} className="text-[14px] font-medium text-[#2a5ee0] hover:underline">{r.subject ?? r.type ?? "Request"}</Link>
-                      <p className="mt-0.5 text-[12.5px] text-ink-500">{r.ref}{r.type ? ` · ${r.type}` : ""} · {day(r.created_at)}</p>
+                      <p className="mt-0.5 text-[12.5px] text-ink-500">{r.ref}{r.type ? ` ${r.type}` : ""} {day(r.created_at)}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-[13px] text-ink-700">{MY_STATUS[r.status] ?? r.status}</p>

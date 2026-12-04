@@ -187,7 +187,7 @@ export function DayCloseCard({ mine, closes, canReopen }: { mine: MyDay | null; 
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ct-line)] py-2.5 text-[13px]">
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-medium">{c.staffName}</span>
-              <span className="ct-meta">Counted {fmtMoney(c.counted)} · system {fmtMoney(c.systemCash)}</span>
+              <span className="ct-meta">Counted {fmtMoney(c.counted)} system {fmtMoney(c.systemCash)}</span>
               {c.difference ? <span className="ct-needs">Difference {fmtMoney(c.difference)}</span> : null}
               {c.note && <span className="ct-meta">{c.note}</span>}
               <span className={`ct-status text-[12px]! ${c.status === "closed" ? "ct-ok" : "text-[var(--ct-muted)]"}`}>{c.status === "closed" ? "Closed" : "Reopened"}</span>

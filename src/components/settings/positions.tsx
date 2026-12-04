@@ -73,7 +73,7 @@ function Units({ units, departments, canEdit }: { units: UnitRow[]; departments:
       <CardBody className="space-y-3 text-[13px]">
         <p className="text-[12px] text-ink-500">Group departments under a faculty or school, and groups under larger ones (for example CS and EC under the School of Engineering). A Dean or Director covers everything below.</p>
         <ul className="space-y-1">{units.map((u) => (
-          <li key={u.id} className="flex flex-wrap items-center gap-2"><b>{u.name}</b> <span className="text-ink-500">{u.code} · {KIND_LABEL[u.kind]}</span>
+          <li key={u.id} className="flex flex-wrap items-center gap-2"><b>{u.name}</b> <span className="text-ink-500">{u.code} {KIND_LABEL[u.kind]}</span>
             <Select className="ml-auto h-8 text-[12px]" aria-label={`Above ${u.name}`} disabled={!canEdit || pending} value={u.parent_id ?? ""}
               onChange={(e) => run(() => setUnitParent(u.id, e.target.value ? Number(e.target.value) : null))}>
               <option value="">Directly under the institution</option>{units.filter((x) => x.id !== u.id).map((x) => <option key={x.id} value={x.id}>Under {x.name}</option>)}</Select></li>))}</ul>

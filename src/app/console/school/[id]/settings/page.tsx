@@ -49,8 +49,8 @@ export default async function SettingsZone({ params }: { params: Promise<{ id: s
                 <div>
                   <label className={labelCls} htmlFor="b-color">Brand colour</label>
                   <div className="flex items-center gap-2">
-                    <span className="h-8 w-8 shrink-0 rounded-md border border-cx-line" style={{ background: s.primary_color ?? "#2a5ee0" }} />
-                    <input id="b-color" name="primary_color" defaultValue={s.primary_color ?? "#2a5ee0"} className={inputCls} />
+                    <span className="h-8 w-8 shrink-0 rounded-md border border-cx-line" style={{ background: s.primary_color ?? "#0F6CBD" }} />
+                    <input id="b-color" name="primary_color" defaultValue={s.primary_color ?? "#0F6CBD"} className={inputCls} />
                   </div>
                   <p className={hint}>A hex value, used for the sign-in accent</p>
                 </div>

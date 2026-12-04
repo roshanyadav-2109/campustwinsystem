@@ -33,7 +33,7 @@ function Lesson({ n, date }: { n: Need; date: string }) {
         <>
           <Select className="h-8 w-72 text-[13px]" aria-label={`Substitute for ${n.section_label} ${when}`} value={pick} onChange={(e) => setPick(e.target.value ? Number(e.target.value) : "")}>
             <option value="">Choose a free teacher</option>
-            {list.map((c) => <option key={c.staff_id} value={c.staff_id}>{c.full_name}{c.teaches_subject ? " · teaches the subject" : ""}{c.teaches_section ? " · teaches this class" : ""} · {c.lessons_today} lessons today</option>)}
+            {list.map((c) => <option key={c.staff_id} value={c.staff_id}>{c.full_name}{c.teaches_subject ? " teaches the subject" : ""}{c.teaches_section ? " teaches this class" : ""} {c.lessons_today} lessons today</option>)}
           </Select>
           <Button size="sm" disabled={pending || pick === ""} onClick={() => start(async () => { const r = await assign(date, n.slot_id, pick as number); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) router.refresh(); })}>Assign</Button>
         </>

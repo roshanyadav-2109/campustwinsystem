@@ -88,7 +88,7 @@ function MemberCell({ l }: { l: Loan }) {
       <div className="font-medium">{l.member_name}</div>
       <div className="text-[12px] text-ink-500">
         {l.member_kind === "student"
-          ? [l.class_section, l.admission_no ? `Adm. no ${l.admission_no}` : null].filter(Boolean).join(" · ") || "Student"
+          ? [l.class_section, l.admission_no ? `Adm. no ${l.admission_no}` : null].filter(Boolean).join(" ") || "Student"
           : "Staff"}
       </div>
     </td>
@@ -244,7 +244,7 @@ export function MyBooks({ current, history, limit }: { current: Loan[]; history:
                     <tr key={l.id} className="border-b border-hair last:border-b-0">
                       <td className={tdCls}>
                         <div className="font-medium">{l.title}</div>
-                        <div className="text-[12px] text-ink-500">{[l.author, l.accession_no].filter(Boolean).join(" · ")}</div>
+                        <div className="text-[12px] text-ink-500">{[l.author, l.accession_no].filter(Boolean).join(" ")}</div>
                       </td>
                       <td className={cn(tdCls, "tabular whitespace-nowrap")}>{fmtDay(l.issued_on)}</td>
                       <td className={cn(tdCls, "tabular whitespace-nowrap")}>{fmtDay(l.due_on)}</td>
@@ -283,7 +283,7 @@ export function MyBooks({ current, history, limit }: { current: Loan[]; history:
                   <tr key={l.id} className="border-b border-hair last:border-b-0">
                     <td className={tdCls}>
                       <div className="font-medium">{l.title}</div>
-                      <div className="text-[12px] text-ink-500">{[l.author, l.accession_no].filter(Boolean).join(" · ")}</div>
+                      <div className="text-[12px] text-ink-500">{[l.author, l.accession_no].filter(Boolean).join(" ")}</div>
                     </td>
                     <td className={cn(tdCls, "tabular whitespace-nowrap")}>{fmtDay(l.issued_on)}</td>
                     <td className={cn(tdCls, "tabular whitespace-nowrap")}>{fmtDay(l.returned_on)}</td>

@@ -31,7 +31,7 @@ function PeriodRow({ p, highlight }: { p: Period; highlight?: string }) {
     <li className={cn("flex items-baseline gap-3 rounded-sm px-2 py-1.5 text-[13px]", highlight && "bg-[#f4f5f5]")}>
       <span className="w-24 shrink-0 tabular text-ink-500">{p.start ? `${p.start}–${p.end ?? ""}` : p.label}</span>
       <span className="min-w-0 flex-1 truncate text-ink-900">
-        {p.subject ?? "—"}{p.section ? <span className="text-ink-500"> · {p.section}</span> : null}{p.room ? <span className="text-ink-500"> · {p.room}</span> : null}
+        {p.subject ?? "—"}{p.section ? <span className="text-ink-500"> {p.section}</span> : null}{p.room ? <span className="text-ink-500"> {p.room}</span> : null}
       </span>
       {highlight && <span className="shrink-0 text-[11px] font-semibold text-[#2a5ee0]">{highlight}</span>}
     </li>
@@ -48,7 +48,7 @@ export async function MyDayPanel() {
     <section className={cn(box, "mb-4")} aria-label="My day">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className={h}>My day</h2>
-        {next && <span className="text-[13px] text-ink-700">Next: <b className="font-semibold">{next.subject}</b>{next.section ? ` · ${next.section}` : ""} at {next.start}</span>}
+        {next && <span className="text-[13px] text-ink-700">Next: <b className="font-semibold">{next.subject}</b>{next.section ? ` ${next.section}` : ""} at {next.start}</span>}
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="min-w-0">
@@ -76,7 +76,7 @@ export async function MyDayPanel() {
             {d.marks.map((m) => (
               <li key={m.id}>
                 <Link href={`/dashboard/marks?assessment=${m.id}`} className="flex items-baseline justify-between gap-2 hover:underline">
-                  <span className="min-w-0 truncate">{m.name} · {m.subject} · {m.section}</span>
+                  <span className="min-w-0 truncate">{m.name} {m.subject} {m.section}</span>
                   <span className={cn("shrink-0 text-[12px] font-semibold", m.approval === "returned" ? "text-down" : "text-ink-700")}>
                     {m.approval === "returned" ? "Returned" : `${m.missing} to enter`}
                   </span>
@@ -177,7 +177,7 @@ export async function StudentTodayPanel() {
             <ul className="mt-1.5 space-y-1 text-[13px]">
               {d.homework.map((hw) => (
                 <li key={hw.id}><Link href="/dashboard/homework" className="flex justify-between gap-2 hover:underline">
-                  <span className="min-w-0 truncate">{hw.title} <span className="text-ink-500">· {hw.subject}</span></span>
+                  <span className="min-w-0 truncate">{hw.title} <span className="text-ink-500">{hw.subject}</span></span>
                   <span className="shrink-0 tabular text-ink-700">{DAY(hw.due)}</span>
                 </Link></li>
               ))}

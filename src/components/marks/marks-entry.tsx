@@ -155,9 +155,9 @@ export function MarksEntry({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <UnsavedGuard dirty={dirty} what="marks" />
-      <PageHead title={`Marks · ${assessmentName}`} sub={<span className="inline-flex items-center gap-2 self-center">{state.chip}<span className="tabular-nums">Out of {maxMarks}</span></span>}>
+      <PageHead title={assessmentName} sub={<span className="inline-flex items-center gap-2 self-center">{state.chip}<span className="tabular-nums">Out of {maxMarks}</span></span>}>
         <BtnRow>{tools}{state.action}</BtnRow>
       </PageHead>
       {relErr && <Note ok={false}>{relErr}</Note>}

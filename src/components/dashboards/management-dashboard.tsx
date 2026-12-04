@@ -15,7 +15,7 @@ export async function ManagementDashboard({ session }: { session: Session }) {
   return (
     <div>
       <DashHeader name={session.fullName} />
-      <p className="-mt-3 mb-5 text-[13px] text-ink-500">{owner.title} · read-only view of {session.school.name}</p>
+      <p className="-mt-3 mb-5 text-[13px] text-ink-500">{owner.title} read-only view of {session.school.name}</p>
       <Suspense fallback={<div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-[92px] animate-pulse rounded-md border border-hair bg-surface" />)}</div>}>
         <Overview />
       </Suspense>
@@ -47,7 +47,7 @@ async function Overview() {
         <Card>
           <CardHeader title="Fees this year" />
           <CardBody className="pt-1">
-            <p className="mb-3 text-[13px] text-ink-700">This month: <span className="font-semibold tabular">{inr(ov.fees.collected_month)}</span> · Overdue: <span className="font-semibold tabular">{inr(overdue)}</span></p>
+            <p className="mb-3 text-[13px] text-ink-700">This month: <span className="font-semibold tabular">{inr(ov.fees.collected_month)}</span> Overdue: <span className="font-semibold tabular">{inr(overdue)}</span></p>
             <table className="w-full text-[13px]">
               <thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">Dues</th><th className="py-1 text-right font-medium">Amount</th></tr></thead>
               <tbody className="tabular">

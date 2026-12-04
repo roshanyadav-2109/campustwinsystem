@@ -58,7 +58,7 @@ function ChoiceRow({ w, semesterId, canApprove, on, flip }: { w: PendingRow; sem
   return (
     <li className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-1.5 last:border-b-0">
       {canApprove && <input type="checkbox" aria-label={`Select ${w.student}, ${w.course}`} checked={on} onChange={flip} />}
-      <span className="min-w-0 flex-1"><span className="font-medium text-ink-900">{w.student}</span> <span className="text-ink-500">{w.adm}</span> · {w.course}</span>
+      <span className="min-w-0 flex-1"><span className="font-medium text-ink-900">{w.student}</span> <span className="text-ink-500">{w.adm}</span> {w.course}</span>
       {canApprove && !rejecting && <span className="inline-flex gap-1">
         <Button size="sm" variant="ghost" disabled={pending} aria-label={`Approve ${w.student}, ${w.course}`} onClick={() => run(() => approveAll(semesterId, [w.id]))}>Approve</Button>
         <Button size="sm" variant="ghost" disabled={pending} aria-label={`Reject ${w.student}, ${w.course}`} onClick={() => setRejecting(true)}>Reject</Button></span>}
@@ -125,7 +125,7 @@ export function MyCourses({ semesterId, studentId, courses, locked = false, mode
             return (
               <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
                 <span className="w-20 font-medium">{c.code}</span>
-                <span className="min-w-0 flex-1">{c.name} <span className="tabular text-ink-500">· {Number(c.credits)} cr</span>
+                <span className="min-w-0 flex-1">{c.name} <span className="tabular text-ink-500">{Number(c.credits)} cr</span>
                   {c.needs ? <span className="block text-[12px] text-ink-500">Needs {c.needs}</span> : null}
                   {c.clash ? <span className="block text-[12px] text-[#7A4A00]">Clashes with {c.clash}</span> : null}
                   {c.status && c.pay?.state === "provisional" ? <span className="block text-[12px] text-[#7A4A00]">Pay Rs {Number(c.pay.amount ?? 0)}{c.pay.due ? ` by ${c.pay.due.split("-").reverse().join("/")}` : ""} in Fees to keep this seat</span> : null}
@@ -164,7 +164,7 @@ function RankGroup({ group, courses, saved, semesterId, studentId, closed }: { g
           <li key={id} className={`flex flex-wrap items-center gap-2 border-t border-hair px-4 py-1.5 ${on ? "" : "text-ink-500"}`}>
             <span className="w-6 tabular">{on ? ranked.indexOf(id) + 1 : "-"}</span>
             {!closed && <input type="checkbox" aria-label={`Rank ${c.code}`} checked={on} onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(id); else n.delete(id); return n; })} />}
-            <span className="w-20 font-medium">{c.code}</span><span className="flex-1">{c.name} <span className="tabular text-ink-500">· {Number(c.credits)} cr{c.seats != null ? ` · ${c.seats} seats` : ""}</span>{c.needs ? <span className="block text-[12px] text-ink-500">Needs {c.needs}</span> : null}</span>
+            <span className="w-20 font-medium">{c.code}</span><span className="flex-1">{c.name} <span className="tabular text-ink-500">{Number(c.credits)} cr{c.seats != null ? ` ${c.seats} seats` : ""}</span>{c.needs ? <span className="block text-[12px] text-ink-500">Needs {c.needs}</span> : null}</span>
             {!closed && <span className="inline-flex gap-1">
               <Button size="sm" variant="ghost" aria-label={`Move ${c.code} up`} disabled={i === 0} onClick={() => move(i, -1)}>Up</Button>
               <Button size="sm" variant="ghost" aria-label={`Move ${c.code} down`} disabled={i === order.length - 1} onClick={() => move(i, 1)}>Down</Button></span>}

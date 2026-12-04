@@ -182,7 +182,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
       <StaffReportBar type={type} view={view} month={month} examName={examName} exams={exams}
         students={roster.map((s) => ({ id: s.id, name: s.name }))} studentId={studentId} sort={sort} xlsx={xlsx} pdf={pdf} cards={cards} />
       <Card className="print-area">
-        <CardHeader eyebrow={`${sectionLabel} · ${periodLabel}`} title={yearName} />
+        <CardHeader eyebrow={`${sectionLabel} ${periodLabel}`} title={yearName} />
         <CardBody className="pt-2">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[300px] text-[14px]">
@@ -288,7 +288,7 @@ function SchoolView({
       ) : (
         <div className="print-area space-y-5">
           <Card>
-            <CardHeader eyebrow={higherWords(`Whole school · ${periodLabel}`, edition)} title={yearName} />
+            <CardHeader eyebrow={higherWords(`Whole school ${periodLabel}`, edition)} title={yearName} />
             <CardBody className="pt-1">
               <div className="flex flex-wrap gap-x-8 gap-y-2 text-[14px] text-ink-900">
                 <span><span className="text-muted">Students: </span><span className="tabular">{students}</span></span>
@@ -306,9 +306,9 @@ function SchoolView({
                   <section key={s.sectionId} aria-label={`${s.className}-${s.sectionName}`}>
                     <p className="mb-2 rounded-sm bg-[#F5F9FE] px-3 py-2 text-[13px] text-ink-900">
                       <span className="font-semibold">{colSection} {s.className}-{s.sectionName}</span>
-                      <span className="text-muted"> · </span>{s.rows.length} students
-                      <span className="text-muted"> · </span>section average <span className="tabular">{fmtPercent(locale, s.avg, 1)}</span>
-                      {showAtt && <><span className="text-muted"> · </span>section attendance <span className="tabular">{fmtPercent(locale, s.attPct, 1)}</span></>}
+                      <span className="text-muted"> </span>{s.rows.length} students
+                      <span className="text-muted"> </span>section average <span className="tabular">{fmtPercent(locale, s.avg, 1)}</span>
+                      {showAtt && <><span className="text-muted"> </span>section attendance <span className="tabular">{fmtPercent(locale, s.attPct, 1)}</span></>}
                     </p>
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[520px] text-[14px]">

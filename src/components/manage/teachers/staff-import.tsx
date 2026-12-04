@@ -122,7 +122,7 @@ export function StaffImport() {
                 <li key={r.line} className="flex flex-wrap gap-x-3 px-3 py-1.5 text-[13px]">
                   <span className="w-12 text-ink-500">Row {r.line}</span>
                   <span className="min-w-[160px] flex-1 text-ink-900">{r.row.fullName || "(no name)"}</span>
-                  {r.errors.length ? <span className="text-down">{r.errors.join("; ")}</span> : <span className="text-ink-500">{[r.row.employeeCode, r.row.email].filter(Boolean).join(" · ")}</span>}
+                  {r.errors.length ? <span className="text-down">{r.errors.join("; ")}</span> : <span className="text-ink-500">{[r.row.employeeCode, r.row.email].filter(Boolean).join(" ")}</span>}
                 </li>
               ))}
             </ul>

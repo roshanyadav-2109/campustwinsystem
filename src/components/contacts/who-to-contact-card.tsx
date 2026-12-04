@@ -7,10 +7,10 @@ const tel = (p: string) => `tel:${p.replace(/[^0-9+]/g, "")}`;
 
 // One person: role, what they handle, name, and only the details they chose to show.
 export function ContactLine({ c }: { c: Contact }) {
-  const where = [c.unit, c.campus].filter(Boolean).join(" · ");
+  const where = [c.unit, c.campus].filter(Boolean).join(" ");
   return (
     <div className="min-w-0">
-      <div className="text-[13px] font-semibold text-ink-900">{c.role}{where ? <span className="font-normal text-ink-500"> · {where}</span> : null}</div>
+      <div className="text-[13px] font-semibold text-ink-900">{c.role}{where ? <span className="font-normal text-ink-500"> {where}</span> : null}</div>
       <div className="text-[12.5px] text-ink-500">{c.handles}</div>
       <div className="mt-0.5 text-[13px] text-ink-900">{c.person}</div>
       {(c.work_email || c.work_phone) && (
@@ -41,7 +41,7 @@ export async function WhoToContactCard({ session }: { session: Session }) {
           {office?.phone && (
             <p className={`${top.length ? "mt-4 border-t border-hair pt-3" : ""} text-[12.5px] text-ink-500`}>
               Institution office: <a href={tel(office.phone)} className="text-[#2a5ee0] hover:underline">{office.phone}</a>
-              {office.email ? <> · <a href={`mailto:${office.email}`} className="text-[#2a5ee0] hover:underline">{office.email}</a></> : null}
+              {office.email ? <> <a href={`mailto:${office.email}`} className="text-[#2a5ee0] hover:underline">{office.email}</a></> : null}
             </p>
           )}
         </CardBody>

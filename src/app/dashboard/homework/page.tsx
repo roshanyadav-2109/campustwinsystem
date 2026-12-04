@@ -236,7 +236,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     const checkedCount = entries.filter((e) => e.submission?.checked_at).length;
     const canCheck = mayCheck(hw);
     const isMine = !isAdmin && hw.created_by === session.staffId;
-    const where = `${names.section.get(hw.section_id) ?? sectionLabel.get(hw.section_id) ?? "Class"} · ${names.subject.get(hw.subject_id) ?? "Subject"}`;
+    const where = `${names.section.get(hw.section_id) ?? sectionLabel.get(hw.section_id) ?? "Class"} ${names.subject.get(hw.subject_id) ?? "Subject"}`;
 
     return (
       <div>
@@ -317,7 +317,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
             <li key={h.id} className="px-4 py-3">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div className="min-w-0">
-                  <div className="t-label">{sectionLabel.get(h.section_id) ?? "Class"} · {names.subject.get(h.subject_id) ?? "Subject"}</div>
+                  <div className="t-label">{sectionLabel.get(h.section_id) ?? "Class"} {names.subject.get(h.subject_id) ?? "Subject"}</div>
                   <Link prefetch={false} href={openHref(h.id)} className="mt-0.5 block text-[15px] font-semibold text-[#2a5ee0] hover:underline">{h.title}</Link>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-ink-700">
                     <span className="tabular">Due {fmtDay(h.due_date)}</span>

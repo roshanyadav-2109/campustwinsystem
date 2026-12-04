@@ -54,7 +54,7 @@ export function Surveys({ scope }: { scope: { course: number } | { programme: nu
           {rows.length === 0 ? <p className="text-ink-500">No surveys this year yet.</p> :
             <table className="w-full"><thead><tr className="text-ink-500"><th className={th}>Survey</th><th className={th}>Kind</th><th className={th}>Status</th><th className={`${th} text-right`}>Answers</th><th /></tr></thead>
               <tbody>{rows.map((s) => <tr key={s.id} className={`border-t border-hair ${s.id === sel ? "bg-panel" : ""}`}><td className="py-1 pr-2">{s.title}</td><td className="py-1 pr-2">{KIND[s.kind]}</td>
-                <td className="py-1 pr-2">{s.status}{s.closes_at ? ` · closes ${new Date(s.closes_at).toLocaleDateString("en-IN")}` : ""}</td>
+                <td className="py-1 pr-2">{s.status}{s.closes_at ? ` closes ${new Date(s.closes_at).toLocaleDateString("en-IN")}` : ""}</td>
                 <td className="tabular py-1 pr-2 text-right">{s.responses}{s.asked != null ? ` (${s.answered} of ${s.asked} asked)` : ""}</td>
                 <td className="py-1 text-right"><button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => setSel(s.id === sel ? null : s.id)}>{s.id === sel ? "Close" : "Open"}</button></td></tr>)}</tbody></table>}
           <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-3">
@@ -142,7 +142,7 @@ function SurveyDetail({ s, onChange }: { s: SurveyRow; onChange: () => Promise<v
           <table className="w-full"><thead><tr className="text-ink-500"><th className={th}>Outcome</th><th className={`${th} text-right`}>Answers</th><th className={`${th} text-right`}>Average</th><th className={`${th} text-right`}>Level (0-3)</th><th className={th}>Spread 1 → {s.scale_max}</th></tr></thead>
             <tbody>{results.map((r) => <tr key={r.item_id} className="border-t border-hair align-top"><td className="py-1 pr-2">{r.prompt}</td><td className="tabular py-1 pr-2 text-right">{r.answers}</td>
               <td className="tabular py-1 pr-2 text-right">{lv(r.average)}</td><td className="tabular py-1 pr-2 text-right">{lv(r.level)}</td>
-              <td className="tabular py-1 text-ink-500">{r.answers ? r.spread.join(" · ") : "-"}</td></tr>)}</tbody></table>
+              <td className="tabular py-1 text-ink-500">{r.answers ? r.spread.join(" ") : "-"}</td></tr>)}</tbody></table>
         </div>
         {results.length > 0 && <Button size="sm" variant="subtle" onClick={() => saveCsv(`Survey results - ${s.title}.csv`, ["Outcome", "Answers", "Average", "Level (0-3)", ...Array.from({ length: s.scale_max }, (_, i) => `Rated ${i + 1}`)],
           results.map((r) => [r.prompt, r.answers, r.average ?? "", r.level ?? "", ...r.spread]))}>Download results</Button>}

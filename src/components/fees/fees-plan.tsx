@@ -179,8 +179,8 @@ export function ConcessionTypesManager({ types, heads }: { types: ConcessionType
                 <div className={`text-[14px] ${t.active ? "text-ink-900" : "text-muted line-through"}`}>{t.name}</div>
                 <div className="text-[12px] text-ink-500">
                   {t.kind === "percent" ? `${t.value}% off` : `${fmtMoney(t.value)} off a year`}
-                  {t.head_ids?.length ? ` · on ${t.head_ids.map((id) => headName.get(id) ?? "").filter(Boolean).join(", ")}` : " · on all heads"}
-                  {t.auto_rule === "sibling" ? " · given automatically to the second child onwards" : ""}
+                  {t.head_ids?.length ? ` on ${t.head_ids.map((id) => headName.get(id) ?? "").filter(Boolean).join(", ")}` : " on all heads"}
+                  {t.auto_rule === "sibling" ? " given automatically to the second child onwards" : ""}
                 </div>
               </div>
               <Button size="sm" variant="ghost" onClick={() => setDraft({ id: t.id, name: t.name, kind: t.kind, value: String(t.value), heads: t.head_ids ?? [], sibling: t.auto_rule === "sibling", active: t.active })}>Edit</Button>

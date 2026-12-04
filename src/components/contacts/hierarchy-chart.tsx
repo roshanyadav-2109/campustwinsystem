@@ -24,7 +24,7 @@ function CopyBtn({ value }: { value: string }) {
 }
 
 function NodeCard({ n, office, hit }: { n: ChartNode; office: string | null; hit: boolean }) {
-  const where = [n.section, n.dept, n.campus].filter(Boolean).join(" · ");
+  const where = [n.section, n.dept, n.campus].filter(Boolean).join(" ");
   return (
     <div className={`w-full min-w-0 rounded-sm border bg-surface p-3 text-left sm:w-[260px] ${hit ? "border-[#2a5ee0] ring-2 ring-[#B4D6FA]" : "border-hair"}`}>
       <div className="flex items-start gap-2.5">
@@ -33,7 +33,7 @@ function NodeCard({ n, office, hit }: { n: ChartNode; office: string | null; hit
           : <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f4f5f5] text-[12px] font-semibold text-[#2a5ee0]">{initials(n.person)}</span>}
         <div className="min-w-0">
           <div className="truncate text-[13.5px] font-semibold text-ink-900">{n.person}</div>
-          <div className="text-[12.5px] text-ink-700">{n.role}{where ? <span className="text-ink-500"> · {where}</span> : null}</div>
+          <div className="text-[12.5px] text-ink-700">{n.role}{where ? <span className="text-ink-500"> {where}</span> : null}</div>
         </div>
       </div>
       <div className="mt-2 flex flex-wrap gap-1" aria-label="Contact for">
@@ -42,7 +42,7 @@ function NodeCard({ n, office, hit }: { n: ChartNode; office: string | null; hit
       <div className="mt-2 grid gap-0.5 text-[12.5px]">
         {n.work_phone && <div className="flex items-center gap-2"><a href={tel(n.work_phone)} className="text-[#2a5ee0] hover:underline">{n.work_phone}</a><CopyBtn value={n.work_phone} /></div>}
         {n.work_email && <div className="flex min-w-0 items-center gap-2"><a href={`mailto:${n.work_email}`} className="truncate text-[#2a5ee0] hover:underline">{n.work_email}</a><CopyBtn value={n.work_email} /></div>}
-        {(n.office_room || n.hours) && <div className="text-ink-700">{[n.office_room, n.hours].filter(Boolean).join(" · ")}</div>}
+        {(n.office_room || n.hours) && <div className="text-ink-700">{[n.office_room, n.hours].filter(Boolean).join(" ")}</div>}
         {!n.work_phone && !n.work_email && <div className="text-ink-500">Through the office{office ? <>: <a href={tel(office)} className="text-[#2a5ee0] hover:underline">{office}</a></> : null}</div>}
       </div>
     </div>
@@ -163,7 +163,7 @@ export function HierarchyChart({ nodes, institution, office }: { nodes: ChartNod
             <div className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-ink-500">Departments</div>
             <div className="grid w-full gap-2 md:grid-cols-2">
               {departments.map((d) => (
-                <Group key={d.name} title={d.name} sub={[d.unit, d.list.filter((n) => n.tier === "academic").map((n) => `${n.role}: ${n.person}`).join(" · ")].filter(Boolean).join(" · ")}
+                <Group key={d.name} title={d.name} sub={[d.unit, d.list.filter((n) => n.tier === "academic").map((n) => `${n.role}: ${n.person}`).join(" ")].filter(Boolean).join(" ")}
                   count={new Set(d.list.map((n) => n.staff_id)).size} forced={anyHit(d.list)}>
                   {d.list.map((n, i) => <NodeCard key={`${n.role}-${n.staff_id}-${i}`} n={n} office={office} hit={hits.has(n)} />)}
                 </Group>

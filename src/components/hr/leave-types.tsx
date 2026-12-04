@@ -50,7 +50,7 @@ export function LeaveTypesEditor({ types, canEdit }: { types: LeaveTypeRow[]; ca
                 <div className="min-w-0 flex-1">
                   <div className={`text-[14px] font-medium ${t.active ? "text-ink-900" : "text-ink-500 line-through"}`}>{t.name} <span className="font-normal text-ink-500">({t.code})</span></div>
                   <div className="text-[12px] text-ink-500">
-                    {t.isPaid ? `${t.daysPerYear} days a year, paid` : "Unpaid, no limit"}{t.active ? "" : " · switched off"}
+                    {t.isPaid ? `${t.daysPerYear} days a year, paid` : "Unpaid, no limit"}{t.active ? "" : " switched off"}
                   </div>
                 </div>
                 {canEdit && (

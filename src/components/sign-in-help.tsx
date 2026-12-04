@@ -69,7 +69,7 @@ export function SignInHelp({ kind, id, name, via = "school", compact = false }: 
               <ul className="divide-y divide-hair rounded-sm border border-hair bg-white">
                 {devices.map((d) => (
                   <li key={d.id} className="flex flex-wrap items-center gap-2 px-2 py-1.5 text-[12.5px]">
-                    <span className="min-w-0 flex-1"><b>{d.name ?? "Unnamed device"}</b> · {[d.browser, d.os].filter(Boolean).join(" on ") || "browser"}{d.ip ? ` · IP ${d.ip}` : ""}{d.city ? ` · ${d.city}` : ""} · last seen {new Date(d.last_seen).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+                    <span className="min-w-0 flex-1"><b>{d.name ?? "Unnamed device"}</b> {[d.browser, d.os].filter(Boolean).join(" on ") || "browser"}{d.ip ? ` IP ${d.ip}` : ""}{d.city ? ` ${d.city}` : ""} last seen {new Date(d.last_seen).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
                     <button type="button" className={btn} disabled={busy} onClick={() => signOutDevice(d.id)}>Sign out</button>
                   </li>
                 ))}

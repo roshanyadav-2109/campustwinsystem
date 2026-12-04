@@ -48,7 +48,7 @@ export function RosterGrid({
             aside={rec ? (
               // fixed-width columns so every row lines up: who they are, the parent, how to reach them
               <span className="hidden items-center gap-6 text-[14px] font-normal text-[var(--ct-text)] md:flex">
-                <span className="w-24">{rec.gender === "female" ? "Girl" : rec.gender === "male" ? "Boy" : ""}{rec.dob ? ` · ${yrs(rec.dob)} yrs` : ""}</span>
+                <span className="w-24">{rec.gender === "female" ? "Girl" : rec.gender === "male" ? "Boy" : ""}{rec.dob ? ` ${yrs(rec.dob)} yrs` : ""}</span>
                 <span className="w-44 truncate" title={who}>{g?.fullName ?? ""}</span>
                 <span className="w-32 tabular-nums text-[var(--ct-muted)]">{phone ?? ""}</span>
               </span>

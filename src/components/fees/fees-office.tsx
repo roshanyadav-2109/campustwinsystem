@@ -424,7 +424,7 @@ function PaymentDialog({ invoice, refund, loans, student, onClose }: { invoice: 
   const needsRef = mode !== "cash";
 
   return (
-    <FeeDialog title={refund ? "Refund" : "Collect fee"} subtitle={[student?.name, invoice.title].filter(Boolean).join(" · ")} onClose={onClose}>
+    <FeeDialog title={refund ? "Refund" : "Collect fee"} subtitle={[student?.name, invoice.title].filter(Boolean).join(" ")} onClose={onClose}>
       {receipt !== null ? (
         receipt === ""
           ? <Saved waiting title="Sent for approval" made={null} nextStudent={false} onClose={onClose} />
@@ -555,7 +555,7 @@ function PayBillsDialog({ bills, student, loans, onClose }: { bills: InvoiceView
   const needsRef = mode !== "cash";
 
   return (
-    <FeeDialog title="Collect fee" subtitle={`${student.name} · ${bills.length} bills open`} onClose={onClose} width={620}>
+    <FeeDialog title="Collect fee" subtitle={`${student.name} ${bills.length} bills open`} onClose={onClose} width={620}>
       {done && made ? (
         <Saved title={`${fmtMoney(round2(value))} received`} receiptNo={done.receiptNo} made={made} nextStudent onClose={onClose}
           lines={(
@@ -730,7 +730,7 @@ export function FeeApprovals({ items, myUid, canDecide }: { items: FeeApproval[]
           <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ct-line)] py-3">
             <div className="min-w-0 flex-1">
               <div className="text-[14px]">{a.summary}</div>
-              <div className="ct-meta">{a.reason} · {fmtDay(a.createdAt.slice(0, 10))}</div>
+              <div className="ct-meta">{a.reason} {fmtDay(a.createdAt.slice(0, 10))}</div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {canDecide && a.makerUid !== myUid && (

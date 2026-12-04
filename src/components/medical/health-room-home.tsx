@@ -27,15 +27,15 @@ export async function HealthRoomHome() {
         <section className="rounded-sm border border-hair bg-surface p-4">
           <h2 className="mb-2 text-[15px] font-semibold text-ink-900">Visits today</h2>
           {t.today.length ? <ul className="space-y-1.5 text-[13px]">{t.today.map((v, i) => (
-            <li key={i}><span className="tabular text-ink-500">{hhmm(v.at)}</span> · <Link href={`/dashboard/health-room/${v.student_id}`} className="font-medium text-[#2a5ee0] hover:underline">{v.name}</Link>
-              <span className="text-ink-500"> {v.class}</span> · {v.complaint}{v.action ? ` — ${v.action}` : ""}{v.sent_home ? <span className="ml-1 text-down">(sent home)</span> : null}</li>
+            <li key={i}><span className="tabular text-ink-500">{hhmm(v.at)}</span> <Link href={`/dashboard/health-room/${v.student_id}`} className="font-medium text-[#2a5ee0] hover:underline">{v.name}</Link>
+              <span className="text-ink-500"> {v.class}</span> {v.complaint}{v.action ? ` — ${v.action}` : ""}{v.sent_home ? <span className="ml-1 text-down">(sent home)</span> : null}</li>
           ))}</ul> : <p className="text-[13px] text-ink-500">No visits yet today.</p>}
         </section>
       </div>
       <section className="rounded-sm border border-hair bg-surface p-4">
         <h2 className="mb-2 text-[15px] font-semibold text-ink-900">Children with care plans</h2>
         {t.plans.length ? <ul className="grid gap-1.5 text-[13px] sm:grid-cols-2">{t.plans.map((p) => (
-          <li key={p.student_id}><Link href={`/dashboard/health-room/${p.student_id}`} className="font-medium text-[#2a5ee0] hover:underline">{p.name}</Link> <span className="text-ink-500">{p.class}</span> · {p.conditions}</li>
+          <li key={p.student_id}><Link href={`/dashboard/health-room/${p.student_id}`} className="font-medium text-[#2a5ee0] hover:underline">{p.name}</Link> <span className="text-ink-500">{p.class}</span> {p.conditions}</li>
         ))}</ul> : <p className="text-[13px] text-ink-500">No care plans recorded.</p>}
       </section>
     </div>

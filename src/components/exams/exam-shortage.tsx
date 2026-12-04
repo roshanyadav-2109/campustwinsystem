@@ -48,7 +48,7 @@ export function ExamShortage({ sessionId, rule }: { sessionId: number; rule: Rul
             <thead><tr className="text-left text-[12px] text-ink-500"><th className="py-1 pr-3 font-medium">Student</th><th className="py-1 pr-3 font-medium">Short in</th><th className="py-1 font-medium">{rule === "approve" ? "Allowed" : "Status"}</th></tr></thead>
             <tbody>{rows.map((x) => (
               <tr key={x.student_id} className="border-t border-hair align-top">
-                <td className="py-1.5 pr-3">{x.student_name} <span className="text-ink-500">{x.admission_no} · {x.class_label}</span></td>
+                <td className="py-1.5 pr-3">{x.student_name} <span className="text-ink-500">{x.admission_no} {x.class_label}</span></td>
                 <td className="py-1.5 pr-3 text-down">{x.short_in}</td>
                 <td className="py-1.5">
                   {rule === "allow" ? <span className="text-ink-500">Sits (everyone sits)</span>

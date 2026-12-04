@@ -40,13 +40,13 @@ export function RequestList({ data, view, page }: { data: ReqList; view: string;
               <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                 <div className="min-w-0 max-w-xl">
                   <Link href={`/dashboard/requests/${r.id}`} className="text-[14px] font-medium text-[#2a5ee0] hover:underline">{r.subject}</Link>
-                  <p className="mt-0.5 text-[12.5px] text-ink-500">{r.ref} · {r.requester}{r.requester_kind ? ` (${r.requester_kind})` : ""}{r.type ? ` · ${r.type}` : ""}{r.team ? ` · ${r.team}` : ""}</p>
+                  <p className="mt-0.5 text-[12.5px] text-ink-500">{r.ref} {r.requester}{r.requester_kind ? ` (${r.requester_kind})` : ""}{r.type ? ` ${r.type}` : ""}{r.team ? ` ${r.team}` : ""}</p>
                 </div>
                 <div className="text-right">
                   <p className={`text-[13px] ${r.needs_attention && r.status !== "resolved" && r.status !== "closed" ? "font-medium text-down" : "text-ink-700"}`}>
                     {r.needs_attention && r.status !== "resolved" && r.status !== "closed" ? "Needs a reply" : REQ_STATUS[r.status] ?? r.status}
                   </p>
-                  <p className="mt-0.5 text-[12px] text-ink-500">{when(r.last_at)}{r.due ? ` · due ${when(r.due)}` : ""}</p>
+                  <p className="mt-0.5 text-[12px] text-ink-500">{when(r.last_at)}{r.due ? ` due ${when(r.due)}` : ""}</p>
                 </div>
               </li>
             ))}
@@ -69,10 +69,10 @@ export function Thread({ first, firstName, firstAt, messages }: { first: string 
     <Card>
       <CardHeader title="Conversation" />
       <ul className="divide-y divide-hair">
-        {first && <li className="px-4 py-3"><p className="text-[12.5px] text-ink-500">{firstName} · {when(firstAt)}</p><p className="mt-1 whitespace-pre-wrap text-[14px] text-ink-900">{first}</p></li>}
+        {first && <li className="px-4 py-3"><p className="text-[12.5px] text-ink-500">{firstName} {when(firstAt)}</p><p className="mt-1 whitespace-pre-wrap text-[14px] text-ink-900">{first}</p></li>}
         {messages.map((m) => (
           <li key={m.id} className={`px-4 py-3 ${m.staff ? "bg-panel" : ""}`}>
-            <p className="text-[12.5px] text-ink-500">{m.mine ? "You" : m.name} · {when(m.at)}</p>
+            <p className="text-[12.5px] text-ink-500">{m.mine ? "You" : m.name} {when(m.at)}</p>
             <p className="mt-1 whitespace-pre-wrap text-[14px] text-ink-900">{m.body}</p>
           </li>
         ))}

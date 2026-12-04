@@ -94,7 +94,7 @@ export function AdmissionsBoard({
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
       <AdmHead
         title="Admissions"
-        sub={`Enquiries · ${yearName}`}
+        sub={`Enquiries ${yearName}`}
         actions={<>
           <Link href="/dashboard/admissions/selection" className="ct-btn">Seats and merit list</Link>
           <Link href="/dashboard/admissions/meritto" className="ct-btn">From Meritto</Link>
@@ -224,7 +224,7 @@ export function AdmissionsBoard({
             header={
               <DrawerHeader
                 title={shown.enquiry.childName}
-                subtitle={`${shown.enquiry.className} · ${STATUS_LABEL[shown.enquiry.status]}`}
+                subtitle={`${shown.enquiry.className} ${STATUS_LABEL[shown.enquiry.status]}`}
                 onOpenChange={(o) => { if (!o) push({ id: "" }); }}
               />
             }
@@ -297,7 +297,7 @@ function FollowUpsCard({ due, onOpen, className }: { due: Enquiry[]; onOpen: (id
   const shown = all ? list : list.slice(0, 6);
   return (
     <AdmCard icon="pulse" title="Calls due" className={`flex flex-col ${className}`}
-      right={list.length > 0 && <span className="ct-meta">{num(todayCount)} today{late ? ` · ${num(late)} from earlier` : ""}</span>}>
+      right={list.length > 0 && <span className="ct-meta">{num(todayCount)} today{late ? ` ${num(late)} from earlier` : ""}</span>}>
       {list.length === 0 ? (
         <div className="flex flex-1 items-center gap-3 pt-4">
           <span className="ct-clear is-check"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden><path d="M4.5 10.5L8.25 14.25L15.5 6.5" /></svg></span>
@@ -314,7 +314,7 @@ function FollowUpsCard({ due, onOpen, className }: { due: Enquiry[]; onOpen: (id
                 <button type="button" onClick={() => onOpen(r.id)} className="ct-row-link -mx-2 flex min-w-0 flex-1 items-center gap-3 px-2 py-1 text-left">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-medium">{r.childName}</span>
-                    <span className="ct-meta block truncate">{r.className} · {r.guardianName}{r.assignedName ? ` · with ${r.assignedName}` : ""}</span>
+                    <span className="ct-meta block truncate">{r.className} {r.guardianName}{r.assignedName ? ` with ${r.assignedName}` : ""}</span>
                   </span>
                   <span className="ct-needs shrink-0">{r.nextFollowUp === today ? "Today" : `Since ${shortDay(r.nextFollowUp!)}`}</span>
                 </button>

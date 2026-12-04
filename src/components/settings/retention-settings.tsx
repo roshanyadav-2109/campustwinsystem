@@ -92,7 +92,7 @@ export function RetentionSettings({ retention, holds, due, canEdit }: { retentio
                     <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-[13px]">
                       <a href={`/api/files/homework/${f.id}?download=1`} className="min-w-0 max-w-[16rem] truncate font-medium text-[#2a5ee0] hover:underline">{f.name}</a>
                       <span className="text-ink-500">{size(f.size)}</span>
-                      <span className="min-w-0 flex-1 truncate text-ink-700">{[f.class_section, f.homework, f.student ?? "Teacher's file"].filter(Boolean).join(" · ")}</span>
+                      <span className="min-w-0 flex-1 truncate text-ink-700">{[f.class_section, f.homework, f.student ?? "Teacher's file"].filter(Boolean).join(" ")}</span>
                       {canEdit && (
                         <span className="flex gap-3">
                           <button type="button" className="text-[#2a5ee0] hover:underline disabled:opacity-50" disabled={pending}
@@ -119,7 +119,7 @@ export function RetentionSettings({ retention, holds, due, canEdit }: { retentio
             <ul className="divide-y divide-hair">
               {holds.map((h) => (
                 <li key={h.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-[13px]">
-                  <span className="min-w-0 flex-1 text-ink-900">{h.label}{h.reason ? <span className="text-ink-500"> · {h.reason}</span> : null}</span>
+                  <span className="min-w-0 flex-1 text-ink-900">{h.label}{h.reason ? <span className="text-ink-500"> {h.reason}</span> : null}</span>
                   {canEdit && <button type="button" className="text-down hover:underline disabled:opacity-50" disabled={pending}
                     onClick={() => run(() => releaseHold(h.id), "The rule applies to these files again.")}>Stop keeping</button>}
                 </li>

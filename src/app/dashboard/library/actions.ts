@@ -131,7 +131,7 @@ export async function searchMembers(q: string): Promise<ActionResult<{ members: 
   const members: Member[] = [
     ...(students.data ?? []).map((s) => ({
       kind: "student" as const, id: s.id, name: s.full_name,
-      detail: [`Adm. no ${s.admission_no}`, labels.get(s.id)].filter(Boolean).join(" · "),
+      detail: [`Adm. no ${s.admission_no}`, labels.get(s.id)].filter(Boolean).join(" "),
     })),
     ...(staff.data ?? []).map((s) => ({
       kind: "staff" as const, id: s.id, name: s.full_name, detail: STAFF_ROLE_LABEL[s.role as string] ?? "Staff",

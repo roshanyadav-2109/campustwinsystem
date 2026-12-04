@@ -111,7 +111,7 @@ const bn: PartialMessages = {
     cancel: "বাতিল",
     needsAttention: "মনোযোগ প্রয়োজন",
     myClass: "আমার শ্রেণি",
-    fullAccess: "সম্পূর্ণ প্রবেশ · সব বিষয়",
+    fullAccess: "সম্পূর্ণ প্রবেশ সব বিষয়",
     mySubjects: "আমার বিষয়",
     otherSubjects: "অন্যান্য বিষয় শ্রেণি",
     subjectOnly: "বিষয় প্রবেশ",
@@ -309,7 +309,7 @@ const bn: PartialMessages = {
     tapClassForDetail: "প্রতি-ছাত্র বিবরণ দেখতে শাখায় ট্যাপ করুন।",
     // create-exam
     newExam: "নতুন পরীক্ষা",
-    newExamFor: "নতুন পরীক্ষা · শ্রেণি {cls}",
+    newExamFor: "নতুন পরীক্ষা শ্রেণি {cls}",
     newExamHint: "পরীক্ষা তৈরি করলে তা এই শ্রেণির সব শাখায় যুক্ত হয়, যাতে সব শিক্ষক একই কলামে নম্বর দিতে পারেন।",
     examName: "পরীক্ষার নাম",
     examNamePh: "যেমন ইউনিট টেস্ট — সেপ্টেম্বর",

@@ -176,7 +176,7 @@ export function TransportCard({
             <div className={`mt-1.5 text-[18px] font-semibold leading-tight ${tone}`}>{text}</div>
             <div className="mt-1 truncate text-[12px] text-ink-500">
               {labels.yourStop}: {ride.stopName || "—"}
-              {ride.schedAm && ` · ${labels.scheduled} ${ride.schedAm.slice(0, 5)}`}
+              {ride.schedAm && ` ${labels.scheduled} ${ride.schedAm.slice(0, 5)}`}
             </div>
             {live.isRunning && !lost && !etaIsMine && live.nextStopName && (
               <div className="mt-0.5 truncate text-[12px] text-ink-500">

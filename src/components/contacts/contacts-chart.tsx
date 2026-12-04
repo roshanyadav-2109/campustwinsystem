@@ -8,10 +8,10 @@ const rank = (g: string) => { const i = GROUP_ORDER.indexOf(g); return i < 0 ? 9
 const tel = (p: string) => `tel:${p.replace(/[^0-9+]/g, "")}`;
 
 function Line({ c }: { c: Contact }) {
-  const where = [c.unit, c.campus].filter(Boolean).join(" · ");
+  const where = [c.unit, c.campus].filter(Boolean).join(" ");
   return (
     <li className="rounded-sm border border-hair bg-surface p-3">
-      <div className="text-[13px] font-semibold text-ink-900">{c.role}{where ? <span className="font-normal text-ink-500"> · {where}</span> : null}</div>
+      <div className="text-[13px] font-semibold text-ink-900">{c.role}{where ? <span className="font-normal text-ink-500"> {where}</span> : null}</div>
       <div className="text-[12.5px] text-ink-500">{c.handles}</div>
       <div className="mt-1 text-[13.5px] text-ink-900">{c.person}</div>
       <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[12.5px]">

@@ -123,7 +123,7 @@ export function IssueDesk() {
           {member && (
             <div>
               <p className="text-[15px] font-semibold text-ink-900">{member.name}</p>
-              <p className="text-[13px] text-ink-500">{member.kind === "student" ? "Student" : "Staff"} · {member.detail}</p>
+              <p className="text-[13px] text-ink-500">{member.kind === "student" ? "Student" : "Staff"} {member.detail}</p>
             </div>
           )}
 
@@ -184,7 +184,7 @@ export function IssueDesk() {
                     onClick={() => { setBook(b); setBookProblem(null); setDone(null); }}>
                     <span className="min-w-0">
                       <span className="block text-[14px] font-medium text-ink-900">{b.title}</span>
-                      <span className="block text-[12px] text-ink-500"><span className="tabular">{b.accession_no}</span> · {b.author}</span>
+                      <span className="block text-[12px] text-ink-500"><span className="tabular">{b.accession_no}</span> {b.author}</span>
                     </span>
                     <span className={cn("shrink-0 text-[12px] font-medium", none ? "text-down" : "text-up")}>{availabilityText(b)}</span>
                   </button>

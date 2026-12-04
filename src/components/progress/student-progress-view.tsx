@@ -36,7 +36,7 @@ export function StudentProgressView({ data, standing }: { data: Progress; standi
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardBody>
-            <div className="text-[12px] font-normal text-ink-900">{t("progress.overall")} · {t("progress.average")}</div>
+            <div className="text-[12px] font-normal text-ink-900">{t("progress.overall")} {t("progress.average")}</div>
             <div className="mt-1 text-[34px] font-normal leading-none tabular text-ink-900">{fmtPercent(locale, data.currentAvg, 1)}</div>
             <div className="mt-3 space-y-1">
               {data.yearOnYear.map((y) => (
@@ -125,7 +125,7 @@ export function StudentProgressView({ data, standing }: { data: Progress; standi
                   <span className="mt-0.5 shrink-0 text-ink-900"><NotebookIcon size={15} /></span>
                   <div className="min-w-0">
                     <div className="text-[14px] text-ink-900">{o.body}</div>
-                    <div className="mt-0.5 text-[12px] text-ink-900"><span className="capitalize">{o.category}</span>{o.subject ? ` · ${o.subject}` : ""} · {o.staff} · {fmtDate(locale, o.date)}</div>
+                    <div className="mt-0.5 text-[12px] text-ink-900"><span className="capitalize">{o.category}</span>{o.subject ? ` ${o.subject}` : ""} {o.staff} {fmtDate(locale, o.date)}</div>
                   </div>
                 </li>
               ))}

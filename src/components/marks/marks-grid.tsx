@@ -99,7 +99,7 @@ export function MarksGrid({ cols, roster, initial, tools, side }: {
   return (
     <div className="flex flex-col gap-4">
       <UnsavedGuard dirty={changed.length > 0 && !pending} what="marks" />
-      <PageHead title="Marks · All exams">{tools && <BtnRow>{tools}</BtnRow>}</PageHead>
+      <PageHead title="All exams">{tools && <BtnRow>{tools}</BtnRow>}</PageHead>
 
       <Card>
         <div className="ct-metrics gap-y-4 [&>*]:min-w-[132px] [&>*]:flex-1">

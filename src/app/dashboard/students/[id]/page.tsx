@@ -77,7 +77,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
       <AccessBeacon entity="Student profile" id={s.id} label={s.fullName} />
       <PageHeader
         title={s.fullName}
-        description={[s.classLabel && `Class ${s.classLabel}`, s.rollNo && `Roll ${s.rollNo}`, `Admission no. ${s.admissionNo}`].filter(Boolean).join(" · ")}
+        description={[s.classLabel && `Class ${s.classLabel}`, s.rollNo && `Roll ${s.rollNo}`, `Admission no. ${s.admissionNo}`].filter(Boolean).join(" ")}
         actions={(canEdit || canFees) ? <span className="flex flex-wrap items-center gap-2">
           {canFees && <Link href={`/dashboard/fees?view=collect&student=${s.id}`} prefetch={false}
             className="inline-flex h-9 items-center rounded-sm border border-hair bg-surface px-3 text-[14px] font-medium text-ink-900 hover:bg-panel">Fees</Link>}
@@ -118,7 +118,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
             {s.guardians.length === 0 ? <p className="text-[14px] text-ink-500">No parent linked.</p> : (
               <ul className="space-y-2">{s.guardians.map((g, i) => (
                 <li key={i} className="text-[14px] text-ink-900"><span className="font-medium">{g.name}</span>{g.relation ? ` (${g.relation})` : ""}
-                  <span className="block text-[13px] text-ink-500">{[g.phone, g.email].filter(Boolean).join(" · ") || "No contact recorded"}</span>
+                  <span className="block text-[13px] text-ink-500">{[g.phone, g.email].filter(Boolean).join(" ") || "No contact recorded"}</span>
                   {canHelp && g.email && <span className="mt-1 block"><SignInHelp kind="guardian" id={g.id} name={g.name} compact /></span>}</li>
               ))}</ul>
             )}

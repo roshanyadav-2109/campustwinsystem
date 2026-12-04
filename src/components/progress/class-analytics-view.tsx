@@ -29,7 +29,7 @@ export function ClassAnalyticsView({ data, subjectName }: { data: Analytics; sub
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Section comparison — the headline of a whole-class view */}
         <Card>
-          <CardHeader title={subjectName ? `${t("progress.sectionCompare")} · ${subjectName}` : t("progress.sectionCompare")} />
+          <CardHeader title={subjectName ? `${t("progress.sectionCompare")} ${subjectName}` : t("progress.sectionCompare")} />
           <CardBody className="pt-2">
             {data.sectionComparison.length ? (
               <KVBarChart data={data.sectionComparison} xKey="name" valueKey="avg" horizontal height={260} />
@@ -67,7 +67,7 @@ export function ClassAnalyticsView({ data, subjectName }: { data: Analytics; sub
 
         {/* Distribution across the class */}
         <Card>
-          <CardHeader title={subjectName ? `${t("progress.distribution")} · ${subjectName}` : t("progress.distribution")} />
+          <CardHeader title={subjectName ? `${t("progress.distribution")} ${subjectName}` : t("progress.distribution")} />
           <CardBody className="pt-2">
             <KVBarChart data={data.distribution} xKey="band" valueKey="n" colorByBand showValues
               maxDomain={Math.max(5, ...data.distribution.map((d) => d.n)) + 2} height={260} />

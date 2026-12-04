@@ -46,7 +46,7 @@ export function SeatingDesk({ rooms, sessionId, sessionName, seated, duties, sch
         <CardHeader title={`Rooms (${rooms.filter((r) => r.active).length} in use, ${total} seats)`} />
         <CardBody className="space-y-2 text-[13px]">
           <div className="flex flex-wrap gap-1.5">{rooms.map((r) => (
-            <button key={r.id} onClick={() => run(() => setRoomActive(r.id, !r.active))} className={`rounded-sm border px-2.5 py-1 ${r.active ? "border-hair bg-white" : "border-dashed border-hair text-ink-500"}`} title={r.active ? "Click to take out of use" : "Click to use"}>{r.name} · {r.capacity}{r.special ? " · scribes" : ""}</button>))}</div>
+            <button key={r.id} onClick={() => run(() => setRoomActive(r.id, !r.active))} className={`rounded-sm border px-2.5 py-1 ${r.active ? "border-hair bg-white" : "border-dashed border-hair text-ink-500"}`} title={r.active ? "Click to take out of use" : "Click to use"}>{r.name} {r.capacity}{r.special ? " scribes" : ""}</button>))}</div>
           <div className="flex flex-wrap items-end gap-2">
             <Input className="h-8 w-40 text-[13px]" aria-label="Room name" placeholder="Room, for example Hall A" value={name} onChange={(e) => setName(e.target.value)} />
             <Input className="h-8 w-20 text-[13px]" aria-label="Seats" value={cap} onChange={(e) => setCap(e.target.value)} />

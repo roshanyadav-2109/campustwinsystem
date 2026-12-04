@@ -55,7 +55,7 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-panel text-[15px] font-semibold text-ink-900">{initials}</span>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[16px] font-semibold text-ink-900">{c.name}</div>
-            <div className="text-[13px] text-ink-700">{c.section ? `Class ${c.section}` : "—"}{c.roll != null ? ` · Roll ${c.roll}` : ""}</div>
+            <div className="text-[13px] text-ink-700">{c.section ? `Class ${c.section}` : "—"}{c.roll != null ? ` Roll ${c.roll}` : ""}</div>
             <div className="text-[12px] text-ink-500">{apaarLabel}: {apaar[c.id] ? apaar[c.id]!.replace(/(\d{4})(?=\d)/g, "$1 ") : "ask the office"}</div>
           </div>
           {healthOn && <Link href={`/dashboard/health?child=${c.id}`} className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Health</Link>}
@@ -94,7 +94,7 @@ export function GuardianHome({ kids, today, feesOn, healthOn = false, receipts =
               <ul className="mt-1 space-y-0.5 text-[13px]">
                 {c.homework.slice(0, 4).map((hw) => (
                   <li key={hw.id} className="flex justify-between gap-2">
-                    <span className="min-w-0 truncate">{hw.title} <span className="text-ink-500">· {hw.subject}</span></span>
+                    <span className="min-w-0 truncate">{hw.title} <span className="text-ink-500">{hw.subject}</span></span>
                     <span className={cn("shrink-0 text-[12px]", hw.done ? "text-up" : "text-ink-700")}>{hw.done ? "Handed in" : hw.due === today ? "Today" : "Tomorrow"}</span>
                   </li>
                 ))}

@@ -44,7 +44,7 @@ export async function OfficeHome({ session, lead }: { session: Session; lead?: R
   const year = await getCurrentYear();
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <header className="flex min-h-8 flex-wrap items-center justify-between gap-4">
         <h1 className="ct-h1">Home</h1>
         <div className="flex flex-wrap items-center gap-2">
@@ -58,11 +58,11 @@ export async function OfficeHome({ session, lead }: { session: Session; lead?: R
       <Suspense fallback={<div className="ct-card h-[120px]" />}><SummaryCard yearId={year?.id ?? null} higherEd={higherEd} t={t} /></Suspense>
 
       {/* each card only as wide as its content; the rest of the row holds the next card */}
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid gap-5 lg:grid-cols-12">
         {!higherEd && <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><FeesCard /></Suspense></div>}
         <div className={`flex ${higherEd ? "lg:col-span-12" : "lg:col-span-4"}`}><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><WorkCard session={session} title={t("todo.title")} /></Suspense></div>
       </div>
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid gap-5 lg:grid-cols-12">
         {!higherEd && <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><AttendanceCard /></Suspense></div>}
         <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><FrontOfficeCard /></Suspense></div>
         <div className={`flex ${higherEd ? "lg:col-span-8" : "lg:col-span-4"}`}><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><NewsCard noticesTitle={t("announce.title")} /></Suspense></div>
@@ -182,7 +182,7 @@ async function NewsCard({ noticesTitle }: { noticesTitle: string }) {
         <span className="font-medium">Coming up</span>
         {events.length === 0
           ? <><span className="text-[var(--ct-muted)]">Nothing yet</span><Link href="/dashboard/calendar" className="ml-auto text-[var(--ct-link)] hover:underline">Add event</Link></>
-          : <Link href="/dashboard/calendar" className="ml-auto min-w-0 truncate text-[var(--ct-link)] hover:underline">{events[0].title} · {shortDate(events[0].start_date)}</Link>}
+          : <Link href="/dashboard/calendar" className="ml-auto min-w-0 truncate text-[var(--ct-link)] hover:underline">{events[0].title} {shortDate(events[0].start_date)}</Link>}
       </div>
     </Card>
   );
@@ -241,7 +241,7 @@ async function FeesCard() {
             {days.map((k, i) => (
               <span key={k} className={`ct-col${k === today ? " is-today" : ""}`}>
                 <i style={{ height: `${Math.max(2, (vals[i] / max) * 100)}%`, ["--i" as string]: i } as React.CSSProperties} />
-                <b>{shortDate(k)} · {inr(vals[i])}</b>
+                <b>{shortDate(k)} {inr(vals[i])}</b>
               </span>
             ))}
           </div>

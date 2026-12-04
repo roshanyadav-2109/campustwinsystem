@@ -43,7 +43,7 @@ export default async function UniversityPage() {
       <div className="mb-6">
         <h1 className="t-h1 text-ink-900">{university.name}</h1>
         <p className="mt-1 text-[14px] text-ink-500">
-          {campuses.length} {campuses.length === 1 ? "campus" : "campuses"} · {totalStudents.toLocaleString()} students · {totalStaff.toLocaleString()} staff
+          {campuses.length} {campuses.length === 1 ? "campus" : "campuses"} {totalStudents.toLocaleString()} students {totalStaff.toLocaleString()} staff
         </p>
       </div>
 

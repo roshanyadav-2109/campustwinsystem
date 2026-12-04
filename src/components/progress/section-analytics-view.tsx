@@ -79,7 +79,7 @@ export function SectionAnalyticsView({
 
         {/* Distribution */}
         <Card>
-          <CardHeader title={subjectName ? `${t("progress.distribution")} · ${subjectName}` : t("progress.distribution")} />
+          <CardHeader title={subjectName ? `${t("progress.distribution")} ${subjectName}` : t("progress.distribution")} />
           <CardBody className="pt-2">
             <KVBarChart data={data.distribution} xKey="band" valueKey="n" colorByBand showValues
               maxDomain={Math.max(5, ...data.distribution.map((d) => d.n)) + 2} height={280} />
@@ -88,7 +88,7 @@ export function SectionAnalyticsView({
 
         {/* Section comparison (only when a subject is chosen) */}
         <Card>
-          <CardHeader title={subjectName ? `${t("progress.sectionCompare")} · ${subjectName}` : t("progress.sectionCompare")} />
+          <CardHeader title={subjectName ? `${t("progress.sectionCompare")} ${subjectName}` : t("progress.sectionCompare")} />
           <CardBody className="pt-2">
             {compBars.length ? (
               <KVBarChart data={compBars} xKey="name" valueKey="avg" horizontal height={280} />

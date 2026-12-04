@@ -63,7 +63,12 @@
 .ct .ct-h1 { font-family: var(--ct-title); font-size: 20px; font-weight: 600; letter-spacing: 0; line-height: 24px; }
 .ct .ct-h2 { font-family: var(--ct-title); font-size: 16px; font-weight: 600; line-height: 1.3; }
 .ct .ct-sub { color: var(--ct-muted); font-size: 12px; }
-.ct .ct-code { font-family: var(--ct-code); font-size: 12px; letter-spacing: 0; color: var(--ct-muted); }
+.ct .ct-code { font-family: var(--ct-ui); font-size: 13px; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--ct-muted); } /* owner: no typewriter font for numbers */
+/* icon rail: the open area has no box; a short glowing crimson line at its left edge, like TALK's workspace switch */
+.ct .ct-rail-on::before { content: ""; position: absolute; left: -6px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, rgb(200 16 46 / 0) 0%, #e0314d 30%, #e0314d 70%, rgb(200 16 46 / 0) 100%);
+  box-shadow: 0 0 10px rgb(224 49 77 / 0.65); animation: ct-rail-in 220ms cubic-bezier(.2,.7,.2,1) both; }
+@keyframes ct-rail-in { from { transform: scaleY(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
 .ct .ct-label { font-size: 12px; font-weight: 500; color: var(--ct-muted); }
 
 /* ---------- buttons ---------- */
@@ -155,16 +160,17 @@
 /* ---------- cards: measured from Semrush report cards (3 Dec 2026) ----------
    white, 8px corners, NO border, hairline shadow; head 44px tall, 8px 20px, 16/700 title, faint rule under it;
    body 20px; cards 16px apart. Secondary actions (Export, View details) are small outline buttons, never black. */
-.ct .ct-card { position: relative; background: #fff; border: 1px solid #e2e4e3; border-radius: 8px;
-  box-shadow: 0 1px 2px rgb(0 21 16 / 0.04); }
+.ct .ct-card { position: relative; background: #fff; border: 1px solid #e3e5e4; border-radius: 12px; box-shadow: none; }
+/* owner, 4 Dec (YouTube Studio look): every section sits in one white box with a thin border; the title is inside it,
+   with no divider line under the title */
 .ct a.ct-card, .ct .ct-card-link { transition: box-shadow 120ms ease; }
 .ct a.ct-card:hover, .ct .ct-card-link:hover { box-shadow: 0 0 1px rgb(0 21 16 / 0.1), 0 4px 12px rgb(0 21 16 / 0.08), 0 0 0 1px rgb(0 21 16 / 0.05); }
-.ct .ct-card-head { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 20px; box-shadow: inset 0 -1px 0 var(--ct-line); }
+.ct .ct-card-head { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 20px 24px 4px; }
 .ct .ct-card-head h2 { font-size: 16px; font-weight: 700; line-height: 24px; color: var(--ct-text); }
 .ct .ct-card-head h2 small { margin-left: 6px; font-size: 16px; font-weight: 400; color: var(--ct-muted); }
 .ct .ct-card-head .ct-howto { font-size: 14px; font-weight: 400; color: var(--ct-link); }
 .ct .ct-card-head .ct-howto:hover { color: var(--ct-link-hover); }
-.ct .ct-card-body { display: flex; flex: 1; flex-direction: column; padding: 20px; }
+.ct .ct-card-body { display: flex; flex: 1; flex-direction: column; padding: 16px 24px 24px; }
 .ct .ct-card-foot { margin-top: auto; padding-top: 20px; }
 /* Semrush secondary: 28px, 6px corners, faint fill, grey 14/500 text */
 .ct .ct-btn-xs, .ct .ct-btn-sec { height: 28px; padding: 0 8px; border-radius: 6px; font-size: 14px; font-weight: 500;
@@ -180,12 +186,14 @@
 .ct .ct-seg > *:last-child { border-radius: 0 6px 6px 0; }
 .ct .ct-seg > *:hover { background: var(--ct-sunk); }
 .ct .ct-seg > [aria-current="page"], .ct .ct-seg > [aria-pressed="true"] { position: relative; z-index: 1; background: #f4f5f5; border-color: var(--ct-text); font-weight: 600; }
-/* filter row under the page tools: blue words with a chevron (Worldwide v, Oct 2026 v) */
-.ct .ct-filter { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--ct-link); }
-.ct .ct-filter:hover { color: var(--ct-link-hover); }
+/* filters: proper controls, a white 32px button with a grey name and the value (Year 2025-26 v) */
+.ct .ct-filter { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; font-size: 14px; font-weight: 500; color: var(--ct-text);
+  background: #fff; border: 1px solid var(--ct-line-strong); border-radius: 6px; transition: border-color 120ms ease, background-color 120ms ease; }
+.ct .ct-filter:hover { border-color: #b9bdbb; background: var(--ct-sunk); }
+.ct .ct-filter-k { font-weight: 400; color: var(--ct-muted); }
+.ct .ct-filter > svg { color: var(--ct-muted); }
 /* filter bar: one white bar of filters above the title row, 16px above it */
-.ct .ct-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-height: 44px; padding: 6px 20px; margin-bottom: 16px;
-  background: #fff; border-radius: 8px; border: 1px solid #e2e4e3; box-shadow: 0 1px 2px rgb(0 21 16 / 0.04); }
+.ct .ct-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 20px; }
 .ct .ct-filter { cursor: pointer; height: 32px; white-space: nowrap; }
 .ct .ct-filter-select { position: relative; }
 .ct .ct-filter-select select { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; padding: 0 18px 0 0; margin-right: -18px; height: 32px; cursor: pointer; }
@@ -206,13 +214,13 @@
 .ct .ct-chip.is-neutral { background: #f0f1f1; color: var(--ct-text); }
 .ct .ct-chip.is-link { background: #f4f5f5; color: var(--ct-link); }
 /* row block: one person or item, 12px 20px, 64px with a 40px photo; rows split by faint rules */
-.ct .ct-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 20px; transition: background-color 100ms ease; }
-.ct .ct-row + .ct-row { box-shadow: inset 0 1px 0 var(--ct-line); }
-.ct .ct-row.is-link:hover { background: var(--ct-sunk); }
+.ct .ct-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; margin: 0 -12px; border-radius: 8px; transition: background-color 100ms ease; }
+.ct .ct-row + .ct-row { margin-top: 2px; } /* owner, 4 Dec: no lines between rows; space and a hover tint instead */
+.ct .ct-row:hover { background: var(--ct-sunk); }
 .ct .ct-row-name { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--ct-text); }
 .ct a.ct-row-name:hover { color: var(--ct-link); }
 .ct .ct-row-hit::after { content: ""; position: absolute; inset: 0; } /* whole row opens the link */
-.ct .ct-row-lead { flex-shrink: 0; min-width: 28px; font-family: var(--ct-code); font-size: 12px; color: var(--ct-muted); }
+.ct .ct-row-lead { flex-shrink: 0; min-width: 28px; font-family: var(--ct-ui); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ct-muted); }
 .ct .ct-row-aside { display: flex; flex-shrink: 0; align-items: center; gap: 20px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .ct .ct-row-tools { position: relative; z-index: 1; display: flex; flex-shrink: 0; align-items: center; gap: 4px; }
 .ct .ct-row .ct-chip { position: relative; z-index: 1; }
@@ -356,3 +364,12 @@
 .ct .ct-filter-date input { border: 0; background: transparent; color: inherit; font: inherit; height: 32px; padding: 0; cursor: pointer; }
 .ct .ct-filter-date input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; }
 .ct .ct-filter-date input:focus-visible { outline: 2px solid var(--ct-link); outline-offset: 2px; border-radius: 4px; }
+
+/* side panel: the open page is bold with a short crimson line at its left edge, no grey pill */
+.ct .ct-nav-on { position: relative; font-weight: 600; }
+.ct .ct-nav-on::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 3px 3px 0; background: var(--ct-crimson); }
+/* sections stand apart by space, not boxes */
+
+
+/* rows directly in a flush card body keep the box's 24px side space */
+.ct .ct-card-body.p-0\! > .ct-row, .ct .ct-card-body.p-0\! > div > .ct-row { margin: 0 12px; }

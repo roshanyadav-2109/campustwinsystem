@@ -116,8 +116,8 @@ function ClassGroup({ g }: { g: ClassRecs }) {
         <div className="min-w-0">
           <div className="text-[15px] font-semibold text-ink-900">Class {g.classLabel}</div>
           <div className="mt-0.5 text-[13px] text-ink-700">
-            {counts("promoted")} promote · {counts("retained")} keep back · {counts("transferred")} leaving · {counts("graduated")} passing out
-            {g.rows[0]?.by ? ` · from ${g.rows[0].by}` : ""}
+            {counts("promoted")} promote {counts("retained")} keep back {counts("transferred")} leaving {counts("graduated")} passing out
+            {g.rows[0]?.by ? ` from ${g.rows[0].by}` : ""}
           </div>
         </div>
         {waiting.length > 0 ? (

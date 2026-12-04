@@ -45,7 +45,7 @@ export function BankPicker({ subjectId, onAdd, onClose }: { subjectId: number; o
           <div className="max-h-80 space-y-1 overflow-y-auto">{shown.map((r) => (
             <label key={r.id} className="flex items-start gap-2 rounded-sm px-1 py-1 hover:bg-panel">
               <input type="checkbox" className="mt-1" checked={sel.has(r.id)} onChange={(e) => { const n = new Set(sel); if (e.target.checked) n.add(r.id); else n.delete(r.id); setSel(n); }} />
-              <span><span className="text-ink-900">{r.prompt}</span><span className="block text-[12px] text-ink-500">{BANK_KIND[r.kind] ?? r.kind} · {Number(r.marks)} mark{Number(r.marks) === 1 ? "" : "s"}{r.topic ? ` · ${r.topic}` : ""}{r.difficulty ? ` · ${r.difficulty}` : ""}{r.used ? ` · used in ${r.used} test${r.used === 1 ? "" : "s"}` : ""}</span></span>
+              <span><span className="text-ink-900">{r.prompt}</span><span className="block text-[12px] text-ink-500">{BANK_KIND[r.kind] ?? r.kind} {Number(r.marks)} mark{Number(r.marks) === 1 ? "" : "s"}{r.topic ? ` ${r.topic}` : ""}{r.difficulty ? ` ${r.difficulty}` : ""}{r.used ? ` used in ${r.used} test${r.used === 1 ? "" : "s"}` : ""}</span></span>
             </label>))}</div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => setSel(new Set(shown.map((r) => r.id)))}>Tick all shown ({shown.length})</button>
@@ -105,7 +105,7 @@ export function BankManager({ subjects }: { subjects: { id: number; name: string
           <Filters rows={rows} f={f} setF={setF} />
           <table className="w-full"><tbody>{rows.filter((r) => match(r, f)).map((r) => (
             <tr key={r.id} className="border-t border-hair">
-              <td className="py-1.5 pr-2">{r.prompt}<span className="block text-[12px] text-ink-500">{BANK_KIND[r.kind] ?? r.kind} · {Number(r.marks)} mark{Number(r.marks) === 1 ? "" : "s"}{r.topic ? ` · ${r.topic}` : ""}{r.difficulty ? ` · ${r.difficulty}` : ""}{r.used ? ` · used in ${r.used} test${r.used === 1 ? "" : "s"}` : ""}</span></td>
+              <td className="py-1.5 pr-2">{r.prompt}<span className="block text-[12px] text-ink-500">{BANK_KIND[r.kind] ?? r.kind} {Number(r.marks)} mark{Number(r.marks) === 1 ? "" : "s"}{r.topic ? ` ${r.topic}` : ""}{r.difficulty ? ` ${r.difficulty}` : ""}{r.used ? ` used in ${r.used} test${r.used === 1 ? "" : "s"}` : ""}</span></td>
               <td className="py-1.5 text-right"><button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" disabled={pending} onClick={() => start(async () => { const x = await bankArchive(r.id, !r.archived); setMsg(x.ok ? { ok: true, text: x.message ?? "" } : { ok: false, text: x.error }); load(); })}>{r.archived ? "Bring back" : "Put away"}</button></td>
             </tr>))}</tbody></table></>}
       </CardBody></Card>

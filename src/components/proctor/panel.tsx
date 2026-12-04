@@ -38,13 +38,13 @@ function SecondDevice({ r }: { r: ProctorRow }) {
   if (!w) return null;
   const net = w.same_net === true ? "same network" : w.same_net === false ? `different network${w.isp ? `: ${w.isp}` : ""}` : null;
   const map = mapBoth(r.here, w);
-  return (<span className="block font-medium text-down">Second device · {verdictText(w, r.here, w)}{net ? ` (${net})` : ""}
+  return (<span className="block font-medium text-down">Second device {verdictText(w, r.here, w)}{net ? ` (${net})` : ""}
     {w.mismatch_km != null && <span className="block font-normal">its location doesn&apos;t match its network ({w.mismatch_km} km apart)</span>}
     {map && <a href={map} target="_blank" rel="noreferrer" className="ml-1 font-normal text-[#2a5ee0] underline" onClick={(e) => e.stopPropagation()}>map</a>}</span>);
 }
 const placeLine = (label: string, p?: Place | null) => p && (p.ip || p.lat != null) ? (
-  <p className="text-[12px]">{label}: {p.device_name ?? "device"}{placeName(p) ? ` · ${placeName(p)}` : ""}{p.isp ? ` · ${p.isp}` : ""}{p.ip ? ` · ${p.ip}` : ""}
-    {p.lat != null && <> · GPS ±{Math.round(p.acc ?? 0)} m <a href={mapOne(p)!} target="_blank" rel="noreferrer" className="text-[#2a5ee0] underline">map</a></>}</p>) : null;
+  <p className="text-[12px]">{label}: {p.device_name ?? "device"}{placeName(p) ? ` ${placeName(p)}` : ""}{p.isp ? ` ${p.isp}` : ""}{p.ip ? ` ${p.ip}` : ""}
+    {p.lat != null && <> GPS ±{Math.round(p.acc ?? 0)} m <a href={mapOne(p)!} target="_blank" rel="noreferrer" className="text-[#2a5ee0] underline">map</a></>}</p>) : null;
 
 const levelText = (r: ProctorRow) => r.level === "high" ? <span className="font-semibold text-down">high ({r.suspicion})</span> : r.level === "review" ? <span className="font-medium text-[#7A4A00]">review ({r.suspicion})</span>
   : r.level === "ok" ? <span className="text-ink-700">{r.suspicion}</span> : null;
@@ -85,8 +85,8 @@ export function ProctorPanel({ testId }: { testId: number }) {
   const r0 = v.rules;
   return (
     <div className="space-y-3 text-[13px]">
-      <p className="text-ink-700">{r0.proctor ? `Proctored${r0.fullscreen ? ", full screen" : ""}` : "Not proctored"}{r0.allowed_ips.length ? ` · allowed networks ${r0.allowed_ips.join(", ")}` : ""}{r0.late_minutes != null ? ` · entry closes ${r0.late_minutes} min after the start` : ""}
-        {` · suspicion: review from ${r0.review}, high from ${r0.high}${r0.end ? `, submitted automatically at ${r0.end}` : ""}`}{r0.results_mode === "manual" ? (r0.released_at ? " · results released" : " · results held") : ""}</p>
+      <p className="text-ink-700">{r0.proctor ? `Proctored${r0.fullscreen ? ", full screen" : ""}` : "Not proctored"}{r0.allowed_ips.length ? ` allowed networks ${r0.allowed_ips.join(", ")}` : ""}{r0.late_minutes != null ? ` entry closes ${r0.late_minutes} min after the start` : ""}
+        {` suspicion: review from ${r0.review}, high from ${r0.high}${r0.end ? `, submitted automatically at ${r0.end}` : ""}`}{r0.results_mode === "manual" ? (r0.released_at ? " results released" : " results held") : ""}</p>
       <div className="flex flex-wrap items-center gap-1.5">{groups.map(([k, l, f]) => (
         <button key={k} type="button" onClick={() => setFilter(k)} className={`rounded-sm border px-2.5 py-1 ${filter === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l} ({rows.filter(f).length})</button>))}
         <span className="ml-auto text-[12px] text-ink-500">Live: refreshes every 15 seconds</span></div>
@@ -96,7 +96,7 @@ export function ProctorPanel({ testId }: { testId: number }) {
           <th className="px-2 font-normal">Device</th><th className="px-2 font-normal">Network</th><th className="px-2 font-normal">Answered</th></tr></thead>
           <tbody>{shown.map((r) => (<Fragment key={r.student_id}>
             <tr className={`border-t border-hair ${r.attempt_id ? "cursor-pointer hover:bg-panel" : ""}`} onClick={() => r.attempt_id && toggle(r.attempt_id)}>
-              <td className="px-3 py-1.5"><b>{r.student_name}</b><span className="block text-[11px] text-ink-500">{r.section}{r.roll_no ? ` · roll ${r.roll_no}` : ""}</span></td>
+              <td className="px-3 py-1.5"><b>{r.student_name}</b><span className="block text-[11px] text-ink-500">{r.section}{r.roll_no ? ` roll ${r.roll_no}` : ""}</span></td>
               <td className="px-2">{r.status === "not_started" ? <span className="text-ink-500">not started</span> : r.status === "submitted"
                 ? <span className="text-up">submitted{r.auto_reason === "ended" ? <span className="text-down"> (ended by staff)</span> : r.auto_reason === "flags" ? <span className="text-down"> (suspicion limit)</span> : r.auto_reason === "time" ? <span className="text-[#7A4A00]"> (time up)</span> : null}</span>
                 : <span className={r.online ? "font-medium text-[#2a5ee0]" : "text-[#7A4A00]"}>{r.online ? (r.fullscreen === false ? "out of full screen" : r.on_page ? "writing" : "page in background") : `not seen ${ago(r.last_seen)}`}</span>}
@@ -135,13 +135,13 @@ export function ProctorPanel({ testId }: { testId: number }) {
               <ol className="max-h-72 space-y-0.5 overflow-y-auto text-[12px]">{log.map((e, k) => (
                 <li key={k} className="flex gap-3"><span className="w-20 shrink-0 tabular text-ink-500">{new Date(e.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
                   <span className={e.weight > 0 ? "text-[#7A4A00]" : ""}>{EVENT[e.kind] ?? e.kind}{e.weight > 0 ? ` (+${e.weight})` : ""}
-                    {e.data?.from != null || e.data?.to != null ? `: ${String(e.data.from ?? "?")} → ${String(e.data.to ?? "?")}` : ""}{e.data?.ip != null && e.kind !== "ip_change" ? ` · ${String(e.data.ip)}` : ""}
-                    {e.data?.device != null && e.kind === "admit" ? ` · ${String(e.data.device)}` : ""}{e.data?.text != null ? `: “${String(e.data.text)}”` : ""}{e.data?.reason != null ? `: ${String(e.data.reason)}` : ""}
-                    {e.data?.note != null ? `: ${String(e.data.note)}` : ""}{e.data?.minutes != null ? ` (+${String(e.data.minutes)} min)` : ""}{e.data?.seconds != null ? ` (${String(e.data.seconds)} s)` : ""}{e.data?.q != null ? ` · question ${String(e.data.q)}` : ""}
-                    {e.data?.verdict != null ? ` · ${verdictText(e.data as { verdict?: string; dist_m?: number }, { city: e.data.first_city as string, country: e.data.first_country as string }, { city: e.data.city as string, country: e.data.country as string })}` : e.data?.dist_m != null ? ` · ${dist(Number(e.data.dist_m))} from the start` : ""}
-                    {e.data?.same_net === false ? " · different network" : e.data?.same_net === true ? " · same network" : ""}{e.data?.isp != null ? ` · ${String(e.data.isp)}` : ""}{e.data?.city != null && e.data?.verdict == null ? ` · ${String(e.data.city)}` : ""}
-                    {e.data?.km != null ? ` · GPS ${String(e.data.km)} km from the network's location` : ""}{e.data?.mismatch_km != null ? ` · its GPS is ${String(e.data.mismatch_km)} km from its network` : ""}{e.kind === "loc_rough" && e.data?.acc != null ? ` · ±${String(e.data.acc)} m` : ""}
-                    {e.staff ? ` · by ${e.staff}` : ""}</span></li>))}</ol>
+                    {e.data?.from != null || e.data?.to != null ? `: ${String(e.data.from ?? "?")} → ${String(e.data.to ?? "?")}` : ""}{e.data?.ip != null && e.kind !== "ip_change" ? ` ${String(e.data.ip)}` : ""}
+                    {e.data?.device != null && e.kind === "admit" ? ` ${String(e.data.device)}` : ""}{e.data?.text != null ? `: “${String(e.data.text)}”` : ""}{e.data?.reason != null ? `: ${String(e.data.reason)}` : ""}
+                    {e.data?.note != null ? `: ${String(e.data.note)}` : ""}{e.data?.minutes != null ? ` (+${String(e.data.minutes)} min)` : ""}{e.data?.seconds != null ? ` (${String(e.data.seconds)} s)` : ""}{e.data?.q != null ? ` question ${String(e.data.q)}` : ""}
+                    {e.data?.verdict != null ? ` ${verdictText(e.data as { verdict?: string; dist_m?: number }, { city: e.data.first_city as string, country: e.data.first_country as string }, { city: e.data.city as string, country: e.data.country as string })}` : e.data?.dist_m != null ? ` ${dist(Number(e.data.dist_m))} from the start` : ""}
+                    {e.data?.same_net === false ? " different network" : e.data?.same_net === true ? " same network" : ""}{e.data?.isp != null ? ` ${String(e.data.isp)}` : ""}{e.data?.city != null && e.data?.verdict == null ? ` ${String(e.data.city)}` : ""}
+                    {e.data?.km != null ? ` GPS ${String(e.data.km)} km from the network's location` : ""}{e.data?.mismatch_km != null ? ` its GPS is ${String(e.data.mismatch_km)} km from its network` : ""}{e.kind === "loc_rough" && e.data?.acc != null ? ` ±${String(e.data.acc)} m` : ""}
+                    {e.staff ? ` by ${e.staff}` : ""}</span></li>))}</ol>
             </td></tr>}
           </Fragment>))}</tbody></table>
       </CardBody></Card>

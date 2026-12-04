@@ -40,7 +40,7 @@ function ApplicantRow({ a, slots, canEdit }: { a: Applicant; slots: SlotRow[]; c
     <tr className="align-top">
       <td className="!pt-2.5">
         <span className="block font-medium">{a.child_name}</span>
-        <span className="ct-meta block">{a.guardian_name} · <span className="tabular-nums">{a.phone}</span></span>
+        <span className="ct-meta block">{a.guardian_name} <span className="tabular-nums">{a.phone}</span></span>
       </td>
       <td>
         <input className={`${cell} w-20 tabular-nums`} aria-label={`${a.child_name}: score`} inputMode="decimal" disabled={!canEdit} value={score} onChange={(e) => setScore(e.target.value)} />
@@ -131,12 +131,12 @@ export function SelectionDesk({ canEdit, classId, seats, applicants, slots, meri
         <AdmCard icon="classes" title={`Seats in ${cur?.class_name ?? ""}`} className="flex flex-col lg:col-span-4">
           <div className="mt-4 flex items-baseline gap-2">
             <span className={`ct-fig text-[34px]${taken ? "" : " is-zero"}`}>{num(taken)}</span>
-            <span className="ct-meta">{limit != null ? `of ${num(limit)} admitted` : "admitted · no limit"}</span>
+            <span className="ct-meta">{limit != null ? `of ${num(limit)} admitted` : "admitted no limit"}</span>
           </div>
           {limit != null && (
             <>
               <div className={`ct-track mt-4${taken >= limit ? " is-done" : ""}`}><i style={{ width: `${pct}%` }} /></div>
-              <div className="ct-meta mt-2">{cur?.available ? `${num(cur.available)} left` : "Class is full · Admit stops here"}</div>
+              <div className="ct-meta mt-2">{cur?.available ? `${num(cur.available)} left` : "Class is full Admit stops here"}</div>
             </>
           )}
           <div className="mt-auto flex items-end gap-2 pt-5">
@@ -147,7 +147,7 @@ export function SelectionDesk({ canEdit, classId, seats, applicants, slots, meri
         </AdmCard>
 
         <AdmCard icon="exams" title="Merit list" className="lg:col-span-8"
-          right={merit.length > 0 && <span className="ct-meta">Higher score first · ties: sibling here, then earlier enquiry</span>}>
+          right={merit.length > 0 && <span className="ct-meta">Higher score first ties: sibling here, then earlier enquiry</span>}>
           {merit.length === 0 ? (
             <div className="py-8 text-center">
               <div className="text-[15px] font-semibold">No scores yet</div>

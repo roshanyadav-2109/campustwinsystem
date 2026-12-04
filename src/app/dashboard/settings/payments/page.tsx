@@ -57,7 +57,7 @@ export default async function PaymentSettingsPage() {
             <ul>{attention.map((o) => (
               <li key={o.id} className="border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
                 <span className="font-medium">{o.student?.full_name}</span>, {money(o.amount)}: {o.failure_reason ?? "check this payment"}
-                {Number(o.refund_due) > 0 && <span className="text-down"> · refund due {money(o.refund_due)}</span>}
+                {Number(o.refund_due) > 0 && <span className="text-down"> refund due {money(o.refund_due)}</span>}
                 {isFinance(session) && <ResolvePayment orderId={o.id} />}
               </li>))}
             </ul>

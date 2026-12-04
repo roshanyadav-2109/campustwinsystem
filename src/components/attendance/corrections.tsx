@@ -43,7 +43,7 @@ export function MyCorrections({ studentId, absences, sent, parent = false }: { s
               <li key={key(a)} className="ct-row flex-wrap">
                 <span className="w-16 shrink-0 text-[14px] font-medium tabular-nums">{dmy(a.on_date)}</span>
                 <span className="min-w-0 flex-1 text-[14px]">
-                  {a.period ? `P${a.period} · ` : ""}{a.subject ?? "Whole day"}{a.component && a.component !== "theory" ? ` (${PART[a.component]})` : ""}
+                  {a.period ? `P${a.period} ` : ""}{a.subject ?? "Whole day"}{a.component && a.component !== "theory" ? ` (${PART[a.component]})` : ""}
                 </span>
                 {waiting.has(key(a)) ? (
                   <Chip>Waiting</Chip>
@@ -112,7 +112,7 @@ export function CorrectionsInbox({ rows }: { rows: (Correction & { by_parent?: b
       {rows.map((c) => (
         <RowBlock key={c.id} name={c.student ?? ""} className="flex-wrap"
           chips={c.by_parent ? <Chip>Parent</Chip> : undefined}
-          title={<>{c.student}<span className="ct-meta ml-2 font-normal">{dmy(c.on_date)}{c.period ? ` · P${c.period}` : ""}{c.subject ? ` · ${c.subject}` : ""} · “{c.reason}”</span></>}
+          title={<>{c.student}<span className="ct-meta ml-2 font-normal">{dmy(c.on_date)}{c.period ? ` P${c.period}` : ""}{c.subject ? ` ${c.subject}` : ""} “{c.reason}”</span></>}
           actions={<>
             <Input className="h-7! w-44!" aria-label={`Note for ${c.student}`} placeholder="Note to decline"
               value={note[c.id] ?? ""} onChange={(e) => setNote({ ...note, [c.id]: e.target.value })} />

@@ -87,8 +87,8 @@ export function ReportCardsDesk({ sectionId, term, termLocked, canUnlock, rows, 
           ))}
         </div>
         <span className="text-[13px] text-ink-700">
-          {rows.length} students · {incomplete.length ? <span className="text-down">{incomplete.length} with marks missing</span> : "all marks in"} · {publishedCount} published
-          {stale.length > 0 && <span className="text-down"> · {stale.length} changed since publishing</span>}
+          {rows.length} students {incomplete.length ? <span className="text-down">{incomplete.length} with marks missing</span> : "all marks in"} {publishedCount} published
+          {stale.length > 0 && <span className="text-down"> {stale.length} changed since publishing</span>}
         </span>
         <span className="flex-1" />
         {!isFinal && (termLocked
@@ -211,8 +211,8 @@ export function FamilyCards({ cards }: { cards: { id: number; studentId: number;
               <div className="min-w-0 flex-1">
                 <p className="text-[14px] font-medium text-ink-900">{s.student.name}: {s.term_name}</p>
                 <p className="text-[12px] text-ink-500">{[s.class, s.year].filter(Boolean).join(", ")}
-                  {s.percent != null && s.scheme.show_percent ? ` · ${fmt(s.percent)}%` : ""}{s.grade && s.scheme.show_grades ? ` · Grade ${s.grade}` : ""}
-                  {" · "}published {c.publishedAt}</p>
+                  {s.percent != null && s.scheme.show_percent ? ` ${fmt(s.percent)}%` : ""}{s.grade && s.scheme.show_grades ? ` Grade ${s.grade}` : ""}
+                  {" "}published {c.publishedAt}</p>
               </div>
               <Button size="sm" variant="ghost" onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? "Hide" : "View"}</Button>
               <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const pic = (await studentPhotos([c.studentId]))[c.studentId] ?? null; await downloadPdf(reportCardPdf(s, base + c.token, pic)); })}>Download PDF</Button>

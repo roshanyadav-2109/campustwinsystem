@@ -35,9 +35,9 @@ function Item({ m }: { m: PendingMarks }) {
   };
   return (
     <div className="shadow-[inset_0_-1px_0_var(--ct-line)] last:shadow-none">
-      <RowBlock face={false} name={`${m.name} · ${m.subject}`} className="max-sm:flex-wrap"
+      <RowBlock face={false} name={`${m.name} ${m.subject}`} className="max-sm:flex-wrap"
         chips={<Chip>{m.section}</Chip>}
-        code={`/${m.max}${m.by ? ` · ${m.by}` : ""}${m.at ? ` · ${istShort(m.at)}` : ""}`}
+        code={`/${m.max}${m.by ? ` ${m.by}` : ""}${m.at ? ` ${istShort(m.at)}` : ""}`}
         aside={
           <span className="flex flex-col items-end gap-1">
             <span className="tabular-nums">{m.entered}/{m.size}</span>

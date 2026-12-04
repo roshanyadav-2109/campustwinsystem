@@ -231,7 +231,7 @@ export function FormResults({ formId, title, data, anonymous }: { formId: number
       {data.questions.map((q, i) => (
         <Card key={q.id}><CardBody className="space-y-2">
           <p className="font-medium text-ink-900">{i + 1}. {q.prompt}</p>
-          <p className="text-[12px] text-ink-500">{q.answered} answered{q.average != null ? ` · average ${q.average}` : ""}</p>
+          <p className="text-[12px] text-ink-500">{q.answered} answered{q.average != null ? ` average ${q.average}` : ""}</p>
           {q.counts && ["single", "multi", "dropdown"].includes(q.kind) && <div className="space-y-1">{q.options.map((o, k) => <div key={k} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-2"><span>{o}</span>{bar(Number(q.counts![k] ?? 0), q.answered)}</div>)}</div>}
           {q.counts && q.kind === "scale" && <div className="space-y-1">{(q.counts as number[]).map((n, k) => <div key={k} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-2"><span>{(q.config.min ?? 1) + k}</span>{bar(n, q.answered)}</div>)}</div>}
           {q.counts && q.kind === "grid" && <div className="overflow-x-auto"><table className="text-[12px]"><thead><tr><th />{q.options.map((o, c) => <th key={c} className="px-2 font-normal text-ink-700">{o}</th>)}</tr></thead>
@@ -241,7 +241,7 @@ export function FormResults({ formId, title, data, anonymous }: { formId: number
       {!anonymous && rows.length > 0 && <Card><CardHeader title={`Each response (${total})`} /><CardBody className="overflow-x-auto p-0">
         <table className="w-full text-[12px]"><thead><tr className="text-left text-ink-500"><th className="px-3 py-2 font-normal">Name</th><th className="px-2 font-normal">When</th>{data.questions.map((q, i) => <th key={q.id} className="px-2 font-normal">{i + 1}</th>)}</tr></thead>
           <tbody>{rows.map((r, k) => (
-            <tr key={k} className="border-t border-hair"><td className="px-3 py-1.5"><b>{r.name}</b><span className="block text-ink-500">{r.role === "guardian" ? `parent${r.child ? ` of ${r.child}` : ""}` : r.role}{r.section ? ` · ${r.section}` : ""}</span></td>
+            <tr key={k} className="border-t border-hair"><td className="px-3 py-1.5"><b>{r.name}</b><span className="block text-ink-500">{r.role === "guardian" ? `parent${r.child ? ` of ${r.child}` : ""}` : r.role}{r.section ? ` ${r.section}` : ""}</span></td>
               <td className="px-2 text-ink-500">{when(r.at)}</td>
               {data.questions.map((q) => <td key={q.id} className="px-2">{show(q, r.answers[q.id])}</td>)}</tr>))}</tbody></table>
         {rows.length < total && <div className="p-2"><Button size="sm" variant="ghost" disabled={busy} onClick={() => { setBusy(true); void fetchRows(formId, rows.length, 200).then((more) => { setRows((x) => [...x, ...more]); setBusy(false); }); }}>Show more</Button></div>}

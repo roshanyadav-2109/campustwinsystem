@@ -49,7 +49,7 @@ export function FamilyComplaints({ studentId, rows }: { studentId: number; rows:
             <table className="w-full"><tbody>{rows.map((c) => (
               <tr key={c.id} className="border-t border-hair first:border-t-0 align-top">
                 <td className="px-4 py-1.5">{c.kind === "room_change" ? "Room change: " : ""}{c.title}
-                  <span className="block text-[12px] text-ink-500">{CATS.find(([k]) => k === c.category)?.[1] ?? c.category} · {when(c.created_at)}</span>
+                  <span className="block text-[12px] text-ink-500">{CATS.find(([k]) => k === c.category)?.[1] ?? c.category} {when(c.created_at)}</span>
                   {c.resolution && <span className="block text-[12px] text-ink-700">{c.resolution}</span>}</td>
                 <td className="px-4 py-1.5 text-right">{STATUS[c.status] ?? c.status}{c.resolved_at ? ` ${when(c.resolved_at)}` : ""}</td>
               </tr>))}</tbody></table>

@@ -132,7 +132,7 @@ export function AccessAdmin({ rows, staff, sections }: { rows: AccessRow[]; staf
                 <Field label="Staff member" htmlFor="acc-staff" hint="Only staff without an email are listed.">
                   <Select id="acc-staff" value={staffId ?? ""} onChange={(e) => setStaffId(Number(e.target.value) || null)}>
                     <option value="">Choose…</option>
-                    {staff.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.role}</option>)}
+                    {staff.map((s) => <option key={s.id} value={s.id}>{s.name} {s.role}</option>)}
                   </Select>
                 </Field>
               ) : dashboard === "guardian" && who === "existing" ? (
@@ -256,7 +256,7 @@ function StudentPicker({ multiple, chosen, onChange, label }: {
         <div className="mb-2 flex flex-wrap gap-1.5">
           {chosen.map((c) => (
             <span key={c.id} className="inline-flex items-center gap-1.5 rounded-sm border border-[#2a5ee0] bg-[#f4f5f5] px-2.5 py-1 text-[13px] text-[#2a5ee0]">
-              {c.name}{c.classSection ? ` · ${c.classSection}` : ""}
+              {c.name}{c.classSection ? ` ${c.classSection}` : ""}
               <button type="button" aria-label={`Remove ${c.name}`} onClick={() => onChange(chosen.filter((x) => x.id !== c.id))} className="font-semibold">×</button>
             </span>
           ))}
@@ -271,7 +271,7 @@ function StudentPicker({ multiple, chosen, onChange, label }: {
                 <li key={h.id}>
                   <button type="button" onClick={() => add(h)} className="block w-full px-3 py-2 text-left hover:bg-[#F5F9FE]">
                     <span className="block text-[14px] font-medium text-ink-900">{h.name}</span>
-                    <span className="block text-[12px] text-ink-500">{h.admissionNo}{h.classSection ? ` · ${h.classSection}` : ""}{h.email ? ` · has access (${h.email})` : ""}</span>
+                    <span className="block text-[12px] text-ink-500">{h.admissionNo}{h.classSection ? ` ${h.classSection}` : ""}{h.email ? ` has access (${h.email})` : ""}</span>
                   </button>
                 </li>
               ))}
@@ -302,7 +302,7 @@ function ParentPicker({ studentIds, value, onChange }: { studentIds: number[]; v
         <option value="">Choose…</option>
         {list.map((p) => (
           <option key={p.id} value={p.id} disabled={!!p.email}>
-            {p.name}{p.relation ? ` (${p.relation})` : ""} · {p.children.join(", ")}{p.email ? " · already has access" : ""}
+            {p.name}{p.relation ? ` (${p.relation})` : ""} {p.children.join(", ")}{p.email ? " already has access" : ""}
           </option>
         ))}
       </Select>

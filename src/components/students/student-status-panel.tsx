@@ -36,7 +36,7 @@ export function StudentStatusPanel(p: Props) {
       <CardHeader title="On the rolls" />
       <CardBody className="space-y-3 text-[13px]">
         <p className="text-[14px] text-ink-900">{STATUS_LABEL[p.status] ?? p.status}
-          {p.suspendedFrom && p.suspendedUntil ? <span className="text-ink-500"> · suspension {p.suspendedFrom} to {p.suspendedUntil}{p.suspensionNote ? `: ${p.suspensionNote}` : ""}</span> : null}</p>
+          {p.suspendedFrom && p.suspendedUntil ? <span className="text-ink-500"> suspension {p.suspendedFrom} to {p.suspendedUntil}{p.suspensionNote ? `: ${p.suspensionNote}` : ""}</span> : null}</p>
 
         {onRolls && (p.provisionalUntil ? (
           <div className="flex flex-wrap items-center gap-2">

@@ -64,7 +64,7 @@ function BusesCard({ buses }: { buses: BusRow[] }) {
               <li key={b.id} className="flex flex-wrap items-center gap-3 py-2">
                 <div className="min-w-0 flex-1">
                   <span className={`text-[14px] font-medium ${b.active ? "text-ink-900" : "text-ink-500 line-through"}`}>Bus {b.code}</span>
-                  <span className="ml-2 text-[13px] text-ink-500">{[b.registrationNo, b.capacity ? `${b.capacity} seats` : null, b.active ? null : "not in use"].filter(Boolean).join(" · ")}</span>
+                  <span className="ml-2 text-[13px] text-ink-500">{[b.registrationNo, b.capacity ? `${b.capacity} seats` : null, b.active ? null : "not in use"].filter(Boolean).join(" ")}</span>
                 </div>
                 <Button size="sm" variant="subtle" onClick={() => { setMsg(null); setF({ id: b.id, code: b.code, reg: b.registrationNo ?? "", cap: b.capacity ? String(b.capacity) : "", active: b.active }); }}>Edit</Button>
               </li>
@@ -120,7 +120,7 @@ function RoutesCard({ routes }: { routes: RouteRow[] }) {
                   <button type="button" onClick={() => { setOpen(r.id); setMsg(null); }} aria-pressed={open === r.id}
                     className={`w-full rounded-sm border px-3 py-2 text-left text-[14px] ${open === r.id ? "border-[#2a5ee0] bg-[#f4f5f5]" : "border-hair hover:bg-panel"}`}>
                     <span className={`font-medium ${r.active ? "text-ink-900" : "text-ink-500 line-through"}`}>{r.code} {r.name}</span>
-                    <span className="block text-[12px] text-ink-500">{r.stops.length} stop{r.stops.length === 1 ? "" : "s"}{r.annualFee ? ` · ₹${r.annualFee.toLocaleString("en-IN")} a year` : ""}{r.active ? "" : " · not in use"}</span>
+                    <span className="block text-[12px] text-ink-500">{r.stops.length} stop{r.stops.length === 1 ? "" : "s"}{r.annualFee ? ` ₹${r.annualFee.toLocaleString("en-IN")} a year` : ""}{r.active ? "" : " not in use"}</span>
                   </button>
                 </li>
               ))}
@@ -260,7 +260,7 @@ function RunsCard({ runs, buses, routes, staff }: { runs: RunRow[]; buses: BusRo
               <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
                 <div className="min-w-0 flex-1 text-[14px]">
                   <span className={`font-medium ${r.active ? "text-ink-900" : "text-ink-500 line-through"}`}>{busName(r.busId)} on {routeName(r.routeId)}</span>
-                  <span className="ml-2 text-[13px] text-ink-500">{[r.driverId ? `Driver ${staffName(r.driverId)}` : "No driver", r.conductorId ? `Conductor ${staffName(r.conductorId)}` : "No conductor"].join(" · ")}</span>
+                  <span className="ml-2 text-[13px] text-ink-500">{[r.driverId ? `Driver ${staffName(r.driverId)}` : "No driver", r.conductorId ? `Conductor ${staffName(r.conductorId)}` : "No conductor"].join(" ")}</span>
                 </div>
                 <Button size="sm" variant="subtle" onClick={() => { setMsg(null); setF({ id: r.id, bus: String(r.busId), route: String(r.routeId), driver: r.driverId ? String(r.driverId) : "", conductor: r.conductorId ? String(r.conductorId) : "", active: r.active }); }}>Edit</Button>
               </li>

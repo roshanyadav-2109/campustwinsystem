@@ -36,10 +36,10 @@ export function SupportAccess({ info }: { info: SupportInfo }) {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-[14px] font-semibold text-ink-900">{o.name}</p>
-                  <p className="text-[13px] text-ink-700">{o.email}{o.phone ? ` · ${o.phone}` : ""}</p>
+                  <p className="text-[13px] text-ink-700">{o.email}{o.phone ? ` ${o.phone}` : ""}</p>
                 </div>
                 {o.grant
-                  ? <span className="rounded-sm bg-[#f4f5f5] px-2 py-1 text-[12.5px] font-medium text-[#2a5ee0]">Allowed until {istShort(o.grant.expires_at)} · {o.grant.can_write ? "can make changes" : "read-only"}</span>
+                  ? <span className="rounded-sm bg-[#f4f5f5] px-2 py-1 text-[12.5px] font-medium text-[#2a5ee0]">Allowed until {istShort(o.grant.expires_at)} {o.grant.can_write ? "can make changes" : "read-only"}</span>
                   : <span className="rounded-sm bg-panel px-2 py-1 text-[12.5px] text-ink-700">No access</span>}
               </div>
               {o.request && !o.grant && (
@@ -78,7 +78,7 @@ export function SupportAccess({ info }: { info: SupportInfo }) {
             <ul className="divide-y divide-hair text-[13px]">
               {info.history.map((h, i) => (
                 <li key={i} className="flex flex-wrap justify-between gap-2 py-2">
-                  <span className="text-ink-900">{h.officer} · {h.can_write ? "can make changes" : "read-only"}{h.granted_by ? ` · allowed by ${h.granted_by}` : ""}</span>
+                  <span className="text-ink-900">{h.officer} {h.can_write ? "can make changes" : "read-only"}{h.granted_by ? ` allowed by ${h.granted_by}` : ""}</span>
                   <span className="tabular text-ink-500">{istShort(h.at)} → {h.revoked_at ? `ended ${istShort(h.revoked_at)}${h.revoked_by ? ` by ${h.revoked_by}` : ""}` : istShort(h.expires_at)}</span>
                 </li>
               ))}

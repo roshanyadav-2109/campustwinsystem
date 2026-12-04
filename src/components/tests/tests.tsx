@@ -152,7 +152,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
             {isSurvey && <label className="flex items-center gap-1"><input type="checkbox" checked={f.anonymous} disabled={initial?.locked} onChange={(e) => setF({ ...f, anonymous: e.target.checked })} />Anonymous: staff see who responded, never who answered what</label>}</div>
           <Input className="h-11 border-0 border-b border-hair px-0 text-[22px] font-semibold shadow-none focus:ring-0" aria-label="Test title" placeholder={isSurvey ? "Untitled survey" : "Untitled test"} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
           <Textarea className="border-0 border-b border-hair px-0 shadow-none focus:ring-0" rows={2} aria-label="Instructions" placeholder="Instructions for students (optional)" value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} />
-          <p className="text-[12px] text-ink-500">{qs.length} question{qs.length === 1 ? "" : "s"}{isSurvey ? "" : ` · ${total} marks`}{f.pick_count ? ` · each student gets ${f.pick_count} at random` : ""}</p>
+          <p className="text-[12px] text-ink-500">{qs.length} question{qs.length === 1 ? "" : "s"}{isSurvey ? "" : ` ${total} marks`}{f.pick_count ? ` each student gets ${f.pick_count} at random` : ""}</p>
         </CardBody>
       </Card>
 
@@ -552,7 +552,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       <div className="sticky top-0 z-10 space-y-2 rounded-sm border border-hair bg-white px-3 py-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <b>{t.title}</b>
-          <span className="flex items-center gap-3 text-[13px]"><span className="text-ink-500">{answered} of {count} answered (saved){saving ? ` · saving ${saving}…` : ""}</span>
+          <span className="flex items-center gap-3 text-[13px]"><span className="text-ink-500">{answered} of {count} answered (saved){saving ? ` saving ${saving}…` : ""}</span>
             <span className={`tabular font-semibold ${left < 60 ? "text-down" : "text-ink-900"}`} aria-live="off">Time left {Math.floor(left / 3600) ? `${Math.floor(left / 3600)}:` : ""}{String(Math.floor((left % 3600) / 60)).padStart(Math.floor(left / 3600) ? 2 : 1, "0")}:{String(left % 60).padStart(2, "0")}</span></span>
         </div>
         <div className="flex flex-wrap gap-1" role="navigation" aria-label="Question palette">{Array.from({ length: count }, (_, i) => {
@@ -561,7 +561,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
             <button key={i} type="button" disabled={pending || !q || t.no_back} onClick={() => go(i)} aria-label={`Question ${i + 1}${on ? ", answered" : ""}${rv ? ", marked for review" : ""}`}
               className={`h-7 w-7 rounded-sm border text-[12px] tabular ${t.one_per_page && i === cur ? "ring-2 ring-ink-900" : ""} ${t.no_back && i < floor ? "opacity-50" : ""} ${rv ? "border-[#B86E00] bg-[#FFF4CE] text-[#7A4A00]" : on ? "border-[#2a5ee0] bg-[#c8102e] text-white" : "border-hair bg-white text-ink-700"}`}>{i + 1}</button>);
         })}</div>
-        <p className="text-[11px] text-ink-500"><span className="mr-2 inline-block h-2 w-2 bg-[#c8102e]" />answered <span className="mx-2 inline-block h-2 w-2 border border-[#B86E00] bg-[#FFF4CE]" />marked for review{t.no_back ? " · earlier questions cannot be reopened" : ""}</p>
+        <p className="text-[11px] text-ink-500"><span className="mr-2 inline-block h-2 w-2 bg-[#c8102e]" />answered <span className="mx-2 inline-block h-2 w-2 border border-[#B86E00] bg-[#FFF4CE]" />marked for review{t.no_back ? " earlier questions cannot be reopened" : ""}</p>
       </div>
       {where && where.inside === false && <p role="alert" className="rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[13px] text-down">You seem to be outside the exam area{where.zone ? ` (${where.zone})` : ""}{where.dist ? `, about ${where.dist} m away` : ""}. Your teacher can see this.</p>}
       {leaves > 0 && <p role="alert" className="rounded-sm border border-[#B86E00] bg-[#FFF4CE] px-3 py-2 text-[13px] text-[#7A4A00]">You left the test page {leaves} time{leaves === 1 ? "" : "s"}{t.max_leaves ? `; after ${t.max_leaves} the test is submitted` : ""}. Your teacher can see this.</p>}
@@ -642,9 +642,9 @@ export function Review({ attemptId, canMark }: { attemptId: number; canMark: boo
   const passed = r.pass_marks != null && r.score != null && !r.to_mark ? Number(r.score) >= Number(r.pass_marks) : null;
   return (
     <div className="space-y-2 text-[13px]">
-      <p className="text-[14px]">Score: <b>{r.score != null ? Number(r.score) : "-"}</b>{r.total != null ? ` of ${Number(r.total)}` : ""}{r.to_mark ? ` · ${r.to_mark} written answer${r.to_mark === 1 ? "" : "s"} to mark` : ""}
+      <p className="text-[14px]">Score: <b>{r.score != null ? Number(r.score) : "-"}</b>{r.total != null ? ` of ${Number(r.total)}` : ""}{r.to_mark ? ` ${r.to_mark} written answer${r.to_mark === 1 ? "" : "s"} to mark` : ""}
         {passed != null && <span className={`ml-2 font-semibold ${passed ? "text-up" : "text-down"}`}>{passed ? "Passed" : "Not passed"} (pass mark {Number(r.pass_marks)})</span>}
-        {canMark && r.leaves > 0 && <span className="ml-2 text-[#7A4A00]">· left the test page {r.leaves} time{r.leaves === 1 ? "" : "s"}</span>}</p>
+        {canMark && r.leaves > 0 && <span className="ml-2 text-[#7A4A00]">left the test page {r.leaves} time{r.leaves === 1 ? "" : "s"}</span>}</p>
       <Note m={msg} />
       {!r.answers_shown && <p className="text-ink-500">Correct answers are not shown.</p>}
       {r.questions?.map((q, i) => (
@@ -693,7 +693,7 @@ export function TestSummary({ testId, survey = false }: { testId: number; survey
         return (
           <Card key={q.id}><CardBody className="space-y-2">
             <p className="font-medium text-ink-900">{i + 1}. {q.prompt}</p>
-            <p className="text-[12px] text-ink-500">{q.answered} of {q.seen} answered{survey || Number(q.marks) === 0 ? "" : q.kind === "short" ? ` · average ${q.average ?? "-"} of ${Number(q.marks)}` : ` · ${q.full} got full marks (${q.seen ? Math.round((100 * q.full) / q.seen) : 0}%)`}</p>
+            <p className="text-[12px] text-ink-500">{q.answered} of {q.seen} answered{survey || Number(q.marks) === 0 ? "" : q.kind === "short" ? ` average ${q.average ?? "-"} of ${Number(q.marks)}` : ` ${q.full} got full marks (${q.seen ? Math.round((100 * q.full) / q.seen) : 0}%)`}</p>
             {q.choices && CHOICE(q.kind as Kind) && <div className="space-y-1">{q.options.map((o, k) => (
               <div key={k} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-2"><span className={correct(k) ? "font-medium text-up" : ""}>{o}{correct(k) ? " ✓" : ""}</span>{bar(Number(q.choices![k] ?? 0), q.seen, correct(k))}</div>))}</div>}
             {q.choices && q.kind === "scale" && <div className="space-y-1">{(q.choices as number[]).map((n, k) => { const v = (q.config?.min ?? 1) + k; return (
@@ -779,7 +779,7 @@ export function TestMonitor({ testId, title, live, locationMode, survey = false 
           <th className="px-2 font-normal">Time taken</th><th className="px-2 font-normal">Left the page</th>{loc && <th className="px-2 font-normal">Location</th>}<th className="px-2 font-normal">Device</th>{!survey && <th className="px-2 font-normal">Score</th>}</tr></thead>
           <tbody>{shown.map((r) => (<Fragment key={r.student_id}>
             <tr key={r.student_id} className={`border-t border-hair ${r.attempt_id ? "cursor-pointer hover:bg-panel" : ""}`} onClick={() => r.attempt_id && setOpen(open === r.attempt_id ? null : r.attempt_id)}>
-              <td className="px-3 py-1.5"><b>{r.student_name}</b><span className="block text-[11px] text-ink-500">{r.section}{r.roll_no ? ` · roll ${r.roll_no}` : ""}{r.attempts > 1 ? ` · attempt ${r.attempt_no}` : ""}</span></td>
+              <td className="px-3 py-1.5"><b>{r.student_name}</b><span className="block text-[11px] text-ink-500">{r.section}{r.roll_no ? ` roll ${r.roll_no}` : ""}{r.attempts > 1 ? ` attempt ${r.attempt_no}` : ""}</span></td>
               <td className="px-2">{r.status === "not_started" ? <span className="text-ink-500">not started</span> : r.status === "submitted"
                 ? <span className="text-up">submitted{r.auto_reason ? <span className="text-[#7A4A00]"> ({r.auto_reason === "time" ? "time up" : "left too often"})</span> : null}</span>
                 : <span className={r.online ? "font-medium text-[#2a5ee0]" : "text-[#7A4A00]"}>{r.online ? (r.on_page ? "writing" : "page in background") : `not seen ${ago(r.last_seen)}`}</span>}</td>
@@ -789,13 +789,13 @@ export function TestMonitor({ testId, title, live, locationMode, survey = false 
               <td className={`px-2 tabular ${(r.leaves ?? 0) > 0 ? "font-medium text-[#7A4A00]" : ""}`}>{r.attempt_id ? `${r.leaves ?? 0}×` : ""}</td>
               {loc && <td className="px-2">{!r.attempt_id ? "" : (r as MonitorRow & { loc_off?: boolean }).loc_off && r.status === "in_progress" ? <span className="text-[#7A4A00]">location not shared since {ago((r as MonitorRow & { loc_at?: string | null }).loc_at ?? r.started_at)}</span>
                 : r.inside == null && r.start_inside == null ? <span className="text-ink-500">not shared</span>
-                : <span className={r.inside === false || (r.outside_count ?? 0) > 0 ? "text-down" : "text-up"}>{r.inside === false ? `outside (${r.dist ?? "?"} m)` : "inside"}{(r.outside_count ?? 0) > 0 ? ` · went out ${r.outside_count}×` : ""}</span>}
+                : <span className={r.inside === false || (r.outside_count ?? 0) > 0 ? "text-down" : "text-up"}>{r.inside === false ? `outside (${r.dist ?? "?"} m)` : "inside"}{(r.outside_count ?? 0) > 0 ? ` went out ${r.outside_count}×` : ""}</span>}
                 {r.lat != null && r.lng != null && <a href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=17/${r.lat}/${r.lng}`} target="_blank" rel="noopener noreferrer" className="ml-1 text-[11px] text-[#2a5ee0] hover:underline" onClick={(e) => e.stopPropagation()}>map</a>}</td>}
               <td className="px-2 text-[12px] text-ink-700">{device(r.device)}</td>
               {!survey && <td className="px-2 tabular">{r.status === "submitted" && r.score != null ? `${Number(r.score)} / ${Number(r.total)}` : ""}</td>}
             </tr>
             {open === r.attempt_id && <tr key={`${r.student_id}-t`} className="bg-panel"><td colSpan={9} className="px-3 py-2">
-              <p className="mb-1 text-[12px] text-ink-500">Started {r.started_at ? new Date(r.started_at).toLocaleString("en-IN") : ""}{r.ip ? ` · network address ${r.ip}` : ""}{r.accuracy != null ? ` · location accurate to about ${r.accuracy} m` : ""}</p>
+              <p className="mb-1 text-[12px] text-ink-500">Started {r.started_at ? new Date(r.started_at).toLocaleString("en-IN") : ""}{r.ip ? ` network address ${r.ip}` : ""}{r.accuracy != null ? ` location accurate to about ${r.accuracy} m` : ""}</p>
               <ol className="space-y-0.5">{events.map((e, k) => <li key={k} className="flex gap-3"><span className="w-20 shrink-0 tabular text-ink-500">{new Date(e.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
                 <span>{EVENT[e.kind] ?? e.kind}{e.data?.dist != null && e.kind === "outside" ? ` (${String(e.data.dist)} m outside${e.data.zone ? ` ${String(e.data.zone)}` : ""})` : ""}{e.data?.count != null ? ` (${String(e.data.count)}×)` : ""}{e.kind === "start" && e.data?.inside === false ? " outside the area" : ""}</span></li>)}</ol>
             </td></tr>}

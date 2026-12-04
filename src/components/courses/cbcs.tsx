@@ -67,7 +67,7 @@ export function MyExternalCredits({ studentId, rows, summary }: { studentId: num
         {summary && <p className="text-ink-700">Credits: <b className="tabular">{Number(summary.earned)}</b> here + <b className="tabular">{Number(summary.external)}</b> outside = <b className="tabular">{Number(summary.total)}</b></p>}
         {rows.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[32rem]"><thead className="text-left text-ink-500"><tr><th className={TH}>Course</th><th className={TH}>Platform</th><th className={`${TH} text-right`}>Credits</th><th className={TH}>Completed</th><th className={TH}>Status</th><th /></tr></thead>
           <tbody>{rows.map((r) => (
-            <tr key={r.id} className="border-t border-hair"><td className={TD}>{r.course_name}{r.provider ? <span className="text-ink-500"> · {r.provider}</span> : null}</td><td className={TD}>{r.platform}</td>
+            <tr key={r.id} className="border-t border-hair"><td className={TD}>{r.course_name}{r.provider ? <span className="text-ink-500"> {r.provider}</span> : null}</td><td className={TD}>{r.platform}</td>
               <td className={`${TD} text-right tabular`}>{Number(r.credits)}</td><td className={TD}>{dmy(r.completed_on)}</td>
               <td className={`${TD} ${r.status === "approved" ? "text-up" : r.status === "rejected" ? "text-down" : ""}`}>{r.status === "pending" ? "With the office" : r.status === "approved" ? "Approved" : `Not approved${r.note ? `: ${r.note}` : ""}`}</td>
               <td className={`${TD} text-right`}>
@@ -155,7 +155,7 @@ export function WaitlistDesk({ semesterId, rows, provisional }: { semesterId: nu
           const list = rows.filter((r) => r.programme_course_id === g); const h = list[0];
           return (
             <div key={g} className="border-b border-hair last:border-b-0">
-              <p className="flex flex-wrap justify-between gap-x-3 px-4 pb-1 pt-2.5 text-[13px]"><span className="font-medium text-ink-900">{h.code} {h.name} <span className="font-normal text-ink-500">· {h.programme}</span></span>
+              <p className="flex flex-wrap justify-between gap-x-3 px-4 pb-1 pt-2.5 text-[13px]"><span className="font-medium text-ink-900">{h.code} {h.name} <span className="font-normal text-ink-500">{h.programme}</span></span>
                 <span className="tabular text-ink-500">{h.used}{h.seat_limit != null ? ` / ${h.seat_limit}` : ""} seats{h.shared_limit != null ? `, shared ${h.shared_limit}` : ""}</span></p>
               <ul>{list.map((r) => <WaitRow key={r.id} r={r} onDone={changed} />)}</ul>
             </div>);
@@ -173,7 +173,7 @@ export function WaitlistDesk({ semesterId, rows, provisional }: { semesterId: nu
           <div className="overflow-x-auto"><table className="w-full min-w-[40rem] text-[13px]"><thead className="text-left text-ink-500"><tr><th className={TH}>When</th><th className={TH}>Student</th><th className={TH}>Course</th><th className={TH}>What</th><th className={TH}>Reason</th><th className={TH}>By</th></tr></thead>
             <tbody>{log.map((l) => (
               <tr key={l.id} className="border-t border-hair"><td className={TD}>{dmy(l.created_at)}</td><td className={TD}>{l.student_name ?? ""} <span className="text-ink-500">{l.admission_no ?? ""}</span></td><td className={TD}>{l.course ?? ""}</td>
-                <td className={TD}>{KIND[l.kind] ?? l.kind}{l.label ? <span className="text-ink-500"> · {l.label}</span> : null}</td><td className={TD}>{l.reason}</td><td className={TD}>{l.by_name ?? ""}</td></tr>))}</tbody></table></div>)}
+                <td className={TD}>{KIND[l.kind] ?? l.kind}{l.label ? <span className="text-ink-500"> {l.label}</span> : null}</td><td className={TD}>{l.reason}</td><td className={TD}>{l.by_name ?? ""}</td></tr>))}</tbody></table></div>)}
       </details>
     </div>
   );
@@ -188,7 +188,7 @@ function WaitRow({ r, onDone }: { r: BoardWait; onDone: () => void }) {
   const doneOk = () => { close(); onDone(); };
   return (
     <li className="flex flex-wrap items-center gap-2 border-t border-hair px-4 py-1.5 text-[13px]">
-      <span className="w-6 tabular text-ink-500">{r.place}</span><span className="min-w-40 flex-1"><span className="text-ink-900">{r.student_name}</span> <span className="text-ink-500">{r.admission_no} · since {dmy(r.joined_at)}</span></span>
+      <span className="w-6 tabular text-ink-500">{r.place}</span><span className="min-w-40 flex-1"><span className="text-ink-900">{r.student_name}</span> <span className="text-ink-500">{r.admission_no} since {dmy(r.joined_at)}</span></span>
       {mode ? <span className="inline-flex flex-wrap items-center gap-1">
         {mode === "move" && <Input className="h-8 w-14 text-[12px]" aria-label={`New place for ${r.student_name}`} inputMode="numeric" value={place} onChange={(e) => setPlace(e.target.value)} />}
         <Input autoFocus className="h-8 w-48 text-[12px]" aria-label={`Reason for ${r.student_name}`} placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -380,8 +380,8 @@ function ExternalLine({ r, on, error, flip }: { r: DeskExternal; on: boolean; er
   return (
     <li className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
       <input type="checkbox" aria-label={`Select ${r.student_name}, ${r.course_name}`} checked={on} onChange={flip} />
-      <span className="min-w-56 flex-1"><span className="font-medium text-ink-900">{r.student_name}</span> <span className="text-ink-500">{r.admission_no}</span> · {r.course_name}
-        <span className="block text-[12px] text-ink-500">{r.platform}{r.provider ? `, ${r.provider}` : ""}{r.course_code ? `, ${r.course_code}` : ""} · <span className="tabular">{Number(r.credits)}</span> cr{r.grade ? `, grade ${r.grade}` : ""} · {dmy(r.completed_on)}</span>
+      <span className="min-w-56 flex-1"><span className="font-medium text-ink-900">{r.student_name}</span> <span className="text-ink-500">{r.admission_no}</span> {r.course_name}
+        <span className="block text-[12px] text-ink-500">{r.platform}{r.provider ? `, ${r.provider}` : ""}{r.course_code ? `, ${r.course_code}` : ""} <span className="tabular">{Number(r.credits)}</span> cr{r.grade ? `, grade ${r.grade}` : ""} {dmy(r.completed_on)}</span>
         {error && <span role="alert" className="block text-[12px] font-medium text-down">{error}</span>}</span>
       {r.has_file && <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const x = await creditCertificateLink(r.id); if (x.ok) window.open(x.url, "_blank", "noopener"); else setMsg({ ok: false, text: x.error }); })}>Certificate</Button>}
       {rejecting ? <span className="inline-flex items-center gap-1">

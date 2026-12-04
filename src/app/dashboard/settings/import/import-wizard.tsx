@@ -203,9 +203,9 @@ export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: Sec
           <div className="mt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-[14px] text-ink-900">
-                <span className="font-semibold tabular">{counts.new}</span> new · <span className="font-semibold tabular">{counts.update}</span> to update
-                {counts.same > 0 && <> · <span className="tabular">{counts.same}</span> already there</>}
-                {counts.error > 0 && <> · <span className="font-semibold tabular text-down">{counts.error}</span> <span className="text-down">with problems, will be skipped</span></>}
+                <span className="font-semibold tabular">{counts.new}</span> new <span className="font-semibold tabular">{counts.update}</span> to update
+                {counts.same > 0 && <> <span className="tabular">{counts.same}</span> already there</>}
+                {counts.error > 0 && <> <span className="font-semibold tabular text-down">{counts.error}</span> <span className="text-down">with problems, will be skipped</span></>}
               </p>
               <Button disabled={!toWrite || pending} onClick={run}>{pending ? "Importing…" : `Import ${toWrite} ${toWrite === 1 ? "row" : "rows"}`}</Button>
             </div>

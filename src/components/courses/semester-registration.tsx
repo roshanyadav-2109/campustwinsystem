@@ -160,7 +160,7 @@ function BoardLine({ r, semesterId, runs, override, can, on, busy, flip, act }: 
   return (
     <tr className="border-t border-hair align-top">
       <td className="px-4 py-1.5">{can && <input type="checkbox" aria-label={`Select ${r.student_name}`} checked={on} onChange={flip} />}</td>
-      <td className="px-2 py-1.5"><span className="font-medium text-ink-900">{r.student_name}</span><span className="block text-[11px] text-ink-500">{r.admission_no}{r.roll_no ? ` · roll ${r.roll_no}` : ""}</span></td>
+      <td className="px-2 py-1.5"><span className="font-medium text-ink-900">{r.student_name}</span><span className="block text-[11px] text-ink-500">{r.admission_no}{r.roll_no ? ` roll ${r.roll_no}` : ""}</span></td>
       <td className={`px-2 py-1.5 ${STATUS[r.status]?.[1] ?? ""}`}>{STATUS[r.status]?.[0] ?? r.status}{r.late ? <span className="text-ink-500">, late{r.late_fine ? ` Rs ${Number(r.late_fine)}` : ""}</span> : null}</td>
       <td className={`px-2 py-1.5 text-right tabular ${short ? "text-down" : ""}`}>{Number(r.credits)}{short ? ` / ${Number(r.min_credits)}` : ""}</td>
       <td className="px-2 py-1.5 text-[12px] text-ink-700">

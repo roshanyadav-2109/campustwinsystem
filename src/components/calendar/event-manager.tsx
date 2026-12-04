@@ -83,7 +83,7 @@ export function EventManager({ events, classes }: { events: ManagedEvent[]; clas
       <div className="min-w-0 flex-1">
         <div className="truncate text-[14px] font-medium text-ink-900">{e.title}{e.fromHr ? <span className="ml-1.5 rounded-sm border border-hair px-1.5 py-0.5 text-[11px] font-normal text-ink-500" title="Change it in Eternity HR">from HR</span> : null}</div>
         <div className="text-[12px] text-ink-500">
-          {KIND_LABEL[e.kind]} · {e.from === e.to ? fmt(e.from) : `${fmt(e.from)} to ${fmt(e.to)}`} · {targetLabel(e)}
+          {KIND_LABEL[e.kind]} {e.from === e.to ? fmt(e.from) : `${fmt(e.from)} to ${fmt(e.to)}`} {targetLabel(e)}
         </div>
       </div>
       {!e.fromHr && <Button size="sm" variant="subtle" onClick={() => edit(e)} disabled={pending}>Edit</Button>}

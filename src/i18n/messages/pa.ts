@@ -254,7 +254,7 @@ const pa: PartialMessages = {
     cancel: "ਰੱਦ ਕਰੋ",
     needsAttention: "ਧਿਆਨ ਦੀ ਲੋੜ",
     myClass: "ਮੇਰੀ ਜਮਾਤ",
-    fullAccess: "ਪੂਰੀ ਪਹੁੰਚ · ਸਾਰੇ ਵਿਸ਼ੇ",
+    fullAccess: "ਪੂਰੀ ਪਹੁੰਚ ਸਾਰੇ ਵਿਸ਼ੇ",
     mySubjects: "ਮੇਰੇ ਵਿਸ਼ੇ",
     otherSubjects: "ਹੋਰ ਵਿਸ਼ਿਆਂ ਦੀਆਂ ਜਮਾਤਾਂ",
     subjectOnly: "ਵਿਸ਼ੇ ਦੀ ਪਹੁੰਚ",
@@ -478,7 +478,7 @@ const pa: PartialMessages = {
     tapClassForDetail: "ਹਰ ਵਿਦਿਆਰਥੀ ਵੇਖਣ ਲਈ ਸੈਕਸ਼ਨ 'ਤੇ ਦਬਾਓ।",
     // create-exam
     newExam: "ਨਵੀਂ ਪ੍ਰੀਖਿਆ",
-    newExamFor: "ਨਵੀਂ ਪ੍ਰੀਖਿਆ · ਜਮਾਤ {cls}",
+    newExamFor: "ਨਵੀਂ ਪ੍ਰੀਖਿਆ ਜਮਾਤ {cls}",
     newExamHint: "ਇਹ ਪ੍ਰੀਖਿਆ ਇਸ ਜਮਾਤ ਦੇ ਹਰ ਸੈਕਸ਼ਨ ਲਈ ਜੋੜੀ ਜਾਂਦੀ ਹੈ, ਤਾਂ ਜੋ ਸਾਰੇ ਅਧਿਆਪਕ ਇੱਕੋ ਪ੍ਰੀਖਿਆ ਦੇ ਅੰਕ ਭਰਨ।",
     examName: "ਪ੍ਰੀਖਿਆ ਦਾ ਨਾਮ",
     examNamePh: "ਜਿਵੇਂ ਯੂਨਿਟ ਟੈਸਟ — ਸਤੰਬਰ",

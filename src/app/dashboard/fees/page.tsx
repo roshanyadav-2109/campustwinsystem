@@ -117,7 +117,7 @@ async function ownerScreen(session: Session, sp: SP) {
 
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
-      <Title sub={[student.name, student.classLabel].filter(Boolean).join(" · ")} />
+      <Title sub={[student.name, student.classLabel].filter(Boolean).join(" ")} />
       {session.role === "guardian" && children.length > 1 && (
         <Choice label="Choose a child" items={children.map((c) => ({ href: `${BASE}?child=${c.id}`, label: c.full_name, active: c.id === student.id }))} />
       )}
@@ -177,7 +177,7 @@ async function adminScreen(session: Session, sp: SP) {
   const waitingLetters = isOffice && session.school.higherEd ? (await getFeeLetters({ limit: 200 })).filter((l) => l.status === "pending").length : 0;
   const frame = (body: React.ReactNode, action?: React.ReactNode) => (
     <div className="mx-auto max-w-[1240px]">
-      <Title sub={[year?.name, isOffice ? null : "View only"].filter(Boolean).join(" · ") || undefined}
+      <Title sub={[year?.name, isOffice ? null : "View only"].filter(Boolean).join(" ") || undefined}
         action={action ?? (isOffice && view !== "collect" ? <Link href={`${BASE}?view=collect`} className="ct-btn ct-btn-primary">Collect fee</Link> : undefined)} />
       <Tabs label="Fees sections" items={views.map((v) => ({ href: `${BASE}?view=${v.key}`, label: v.label, active: v.key === view, needs: v.key === "letters" ? waitingLetters : 0 }))} />
       {body}
@@ -270,7 +270,7 @@ async function adminScreen(session: Session, sp: SP) {
                       <Face name={m.name} size={32} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[14px] font-medium">{m.name}</span>
-                        <span className="ct-meta block">{m.classLabel}{m.classLabel && m.admissionNo ? " · " : ""}<span className="ct-code">{m.admissionNo}</span></span>
+                        <span className="ct-meta block">{m.classLabel}{m.classLabel && m.admissionNo ? " " : ""}<span className="ct-code">{m.admissionNo}</span></span>
                       </span>
                       <span className="ct-btn h-7! px-2.5! text-[12.5px]!">Open</span>
                     </Link>
@@ -307,7 +307,7 @@ async function adminScreen(session: Session, sp: SP) {
               <Face name={student.name} size={44} />
               <div className="min-w-0">
                 <div className="ct-h2 truncate">{student.name}</div>
-                <div className="ct-meta mt-0.5">{student.classLabel}{student.classLabel ? " · " : ""}<span className="ct-code">{student.admissionNo}</span></div>
+                <div className="ct-meta mt-0.5">{student.classLabel}{student.classLabel ? " " : ""}<span className="ct-code">{student.admissionNo}</span></div>
               </div>
             </div>
             <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -492,7 +492,7 @@ async function adminScreen(session: Session, sp: SP) {
               <div className="ct-mlabel">{isToday ? "Taken today" : `Taken on ${fmtDay(day)}`}</div>
               <div className="mt-2 flex items-center gap-3">
                 <Fig value={totalIn - totalOut} text={fmtMoney(totalIn - totalOut)} size={32} kind="in" money="in" />
-                <span className="ct-meta">{rows.length} {rows.length === 1 ? "receipt" : "receipts"}{totalOut ? ` · ${fmtMoney(totalOut)} refunded` : ""}</span>
+                <span className="ct-meta">{rows.length} {rows.length === 1 ? "receipt" : "receipts"}{totalOut ? ` ${fmtMoney(totalOut)} refunded` : ""}</span>
               </div>
             </div>
             <form className="flex items-end gap-2">

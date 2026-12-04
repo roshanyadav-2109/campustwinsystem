@@ -41,7 +41,7 @@ export function BookRoom({ facilities, facilityId, day, busy }: { facilities: Fa
         <div className="flex flex-wrap items-end gap-2">
           <label>Room or hall<Select className="mt-1 h-8" aria-label="Room or hall" value={facilityId || ""} onChange={(e) => go(Number(e.target.value), day)}>
             <option value="">Choose</option>
-            {facilities.map((x) => <option key={x.id} value={x.id}>{x.name}{x.capacity ? ` (${x.capacity})` : ""} · {KIND[x.kind] ?? x.kind}</option>)}
+            {facilities.map((x) => <option key={x.id} value={x.id}>{x.name}{x.capacity ? ` (${x.capacity})` : ""} {KIND[x.kind] ?? x.kind}</option>)}
           </Select></label>
           <label>Day<Input type="date" className="mt-1 h-8" aria-label="Day" value={day} onChange={(e) => e.target.value && go(facilityId, e.target.value)} /></label>
         </div>
@@ -90,7 +90,7 @@ export function MyBookings({ rows }: { rows: MyBooking[] }) {
           const live = ["requested", "approved"].includes(b.status) && notOver(b.ends_at);
           return (
             <tr key={b.id} className="border-t border-hair first:border-t-0">
-              <td className="px-4 py-1.5"><b>{b.facility?.name}</b> · {b.purpose}<span className="block text-[12px] text-ink-500">{when(b.starts_at)} to {time(b.ends_at)}</span></td>
+              <td className="px-4 py-1.5"><b>{b.facility?.name}</b> {b.purpose}<span className="block text-[12px] text-ink-500">{when(b.starts_at)} to {time(b.ends_at)}</span></td>
               <td className="px-2 py-1.5">{BSTATUS[b.status] ?? b.status}{b.decision_note ? ` (${b.decision_note})` : ""}</td>
               <td className="whitespace-nowrap px-4 py-1.5 text-right">{live && <>
                 <button type="button" disabled={pending} className="text-[12px] text-ink-500 hover:text-down" onClick={() => cancel(b.id, false)}>cancel</button>
@@ -167,7 +167,7 @@ export function MyReports({ rows }: { rows: MyRequest[] }) {
       {rows.length === 0 ? <p className="text-ink-500">Nothing reported yet.</p> : rows.map((q) => (
         <div key={q.id} className="border-t border-hair pt-2 first:border-0 first:pt-0">
           <div className="flex flex-wrap items-center gap-2">
-            <b>{q.title}</b><span className="text-ink-500">{q.location ?? ""} · {when(q.created_at)}</span>
+            <b>{q.title}</b><span className="text-ink-500">{q.location ?? ""} {when(q.created_at)}</span>
             <span className={q.status === "done" ? "font-medium text-up" : "text-ink-700"}>{RSTATUS[q.status] ?? q.status}</span>
             <button type="button" className="text-[12px] text-ink-500 underline-offset-2 hover:underline" onClick={() => setOpen(open === q.id ? null : q.id)}>{open === q.id ? "hide" : "history"}</button>
           </div>

@@ -151,7 +151,7 @@ export function BulkUpload({ sections, onImported }: { sections: SectionRef[]; o
               <p className="text-[14px] text-ink-900">
                 <span className="font-semibold tabular">{good.length}</span> ready
                 {updates > 0 && <> (<span className="tabular">{updates}</span> already enrolled, will be updated)</>}
-                {bad > 0 && <> · <span className="font-semibold tabular text-down">{bad}</span> <span className="text-down">with problems, will be skipped</span></>}
+                {bad > 0 && <> <span className="font-semibold tabular text-down">{bad}</span> <span className="text-down">with problems, will be skipped</span></>}
               </p>
               <span className="flex flex-wrap items-center gap-2">
               {bad > 0 && <Button variant="subtle" onClick={downloadProblems}><ExcelIcon size={15} />Download the {bad} to fix</Button>}

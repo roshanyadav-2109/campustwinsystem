@@ -72,12 +72,12 @@ export function MedicalRecordView({ record, canEdit, canUpload }: { record: Rec;
         <Documents sid={sid} rows={record.documents} canUpload={canUpload} />
         <Section title="Health room visits">
           {record.visits.length ? <ul className="space-y-1.5 text-[13px]">{record.visits.map((v, i) => (
-            <li key={i}><span className="tabular text-ink-500">{day(v.visited_at)}</span> · <b>{v.complaint}</b>{v.action_taken ? ` — ${v.action_taken}` : ""}{v.sent_home ? <span className="ml-1 text-down">(sent home)</span> : null}</li>
+            <li key={i}><span className="tabular text-ink-500">{day(v.visited_at)}</span> <b>{v.complaint}</b>{v.action_taken ? ` — ${v.action_taken}` : ""}{v.sent_home ? <span className="ml-1 text-down">(sent home)</span> : null}</li>
           ))}</ul> : <p className="text-[13px] text-ink-500">No visits.</p>}
         </Section>
         <Section title="Medicines at school">
           {record.medicines.length ? <ul className="space-y-1.5 text-[13px]">{record.medicines.map((m) => (
-            <li key={m.id}><b>{m.medicine}</b> {m.dose} at {m.times.map((t) => t.slice(0, 5)).join(", ")} · {day(m.from)} to {day(m.to)}{m.status !== "active" ? " (stopped)" : ""}</li>
+            <li key={m.id}><b>{m.medicine}</b> {m.dose} at {m.times.map((t) => t.slice(0, 5)).join(", ")} {day(m.from)} to {day(m.to)}{m.status !== "active" ? " (stopped)" : ""}</li>
           ))}</ul> : <p className="text-[13px] text-ink-500">None.</p>}
         </Section>
       </div>
@@ -121,7 +121,7 @@ function Fitness({ sid, fitness, canEdit }: { sid: number; fitness: Rec["fitness
   return (
     <Section title="Fit for sports">
       <p className="text-[14px]">{fitness ? (fitness.fit ? <span className="font-semibold text-up">Fit</span> : <span className="font-semibold text-down">Not fit</span>) : "Not recorded"}
-        {fitness?.valid_until ? <span className="text-ink-500"> · until {day(fitness.valid_until)}</span> : null}{fitness?.note ? <span className="text-ink-500"> · {fitness.note}</span> : null}</p>
+        {fitness?.valid_until ? <span className="text-ink-500"> until {day(fitness.valid_until)}</span> : null}{fitness?.note ? <span className="text-ink-500"> {fitness.note}</span> : null}</p>
       {canEdit && (
         <div className="mt-3 grid gap-2 border-t border-hair pt-3 sm:grid-cols-2">
           <Input type="date" aria-label="Valid until" value={until} onChange={(e) => setUntil(e.target.value)} />
@@ -144,7 +144,7 @@ function Vaccinations({ sid, rows, canEdit }: { sid: number; rows: Rec["vaccinat
   return (
     <Section title="Vaccinations">
       {rows.length ? <ul className="space-y-1.5 text-[13px]">{rows.map((v) => (
-        <li key={v.id}><b>{v.vaccine}</b>{v.dose ? ` (${v.dose})` : ""} · given {day(v.given_on)}{v.next_due ? <span className="text-ink-500"> · next due {day(v.next_due)}</span> : null}{v.notes ? <span className="text-ink-500"> · {v.notes}</span> : null}</li>
+        <li key={v.id}><b>{v.vaccine}</b>{v.dose ? ` (${v.dose})` : ""} given {day(v.given_on)}{v.next_due ? <span className="text-ink-500"> next due {day(v.next_due)}</span> : null}{v.notes ? <span className="text-ink-500"> {v.notes}</span> : null}</li>
       ))}</ul> : <p className="text-[13px] text-ink-500">None recorded.</p>}
       {canEdit && (
         <div className="mt-3 grid gap-2 border-t border-hair pt-3 sm:grid-cols-2">
@@ -170,7 +170,7 @@ function Checkups({ sid, rows, canEdit }: { sid: number; rows: Rec["checkups"]; 
         <div className="overflow-x-auto"><table className="w-full text-[13px]">
           <thead><tr className="text-left text-ink-500"><th className="py-1 pr-2 font-semibold">Date</th><th className="pr-2 font-semibold">Height</th><th className="pr-2 font-semibold">Weight</th><th className="pr-2 font-semibold">BMI</th><th className="pr-2 font-semibold">Vision L/R</th><th className="font-semibold">Notes</th></tr></thead>
           <tbody>{rows.map((c) => (
-            <tr key={c.id} className="border-t border-hair"><td className="py-1 pr-2 tabular">{day(c.checked_on)}</td><td className="pr-2 tabular">{c.height_cm ?? "—"}{c.height_cm ? " cm" : ""}</td><td className="pr-2 tabular">{c.weight_kg ?? "—"}{c.weight_kg ? " kg" : ""}</td><td className="pr-2 tabular">{c.bmi ?? "—"}</td><td className="pr-2">{c.vision_left || "—"} / {c.vision_right || "—"}</td><td>{[c.dental && `Dental: ${c.dental}`, c.hearing && `Hearing: ${c.hearing}`, c.notes, c.doctor && `Dr: ${c.doctor}`].filter(Boolean).join(" · ")}</td></tr>
+            <tr key={c.id} className="border-t border-hair"><td className="py-1 pr-2 tabular">{day(c.checked_on)}</td><td className="pr-2 tabular">{c.height_cm ?? "—"}{c.height_cm ? " cm" : ""}</td><td className="pr-2 tabular">{c.weight_kg ?? "—"}{c.weight_kg ? " kg" : ""}</td><td className="pr-2 tabular">{c.bmi ?? "—"}</td><td className="pr-2">{c.vision_left || "—"} / {c.vision_right || "—"}</td><td>{[c.dental && `Dental: ${c.dental}`, c.hearing && `Hearing: ${c.hearing}`, c.notes, c.doctor && `Dr: ${c.doctor}`].filter(Boolean).join(" ")}</td></tr>
           ))}</tbody>
         </table></div>
       ) : <p className="text-[13px] text-ink-500">No checkups yet.</p>}
@@ -199,7 +199,7 @@ function Notes({ sid, rows, canEdit }: { sid: number; rows: Rec["notes"]; canEdi
   return (
     <Section title="Doctor's notes and prescriptions">
       {rows.length ? <ul className="space-y-2 text-[13px]">{rows.map((n) => (
-        <li key={n.id}><span className="tabular text-ink-500">{day(n.noted_on)}</span> · <b>{n.kind === "prescription" ? "Prescription" : "Note"}</b>{n.doctor ? ` (Dr ${n.doctor})` : ""}<div className="whitespace-pre-wrap">{n.body}</div></li>
+        <li key={n.id}><span className="tabular text-ink-500">{day(n.noted_on)}</span> <b>{n.kind === "prescription" ? "Prescription" : "Note"}</b>{n.doctor ? ` (Dr ${n.doctor})` : ""}<div className="whitespace-pre-wrap">{n.body}</div></li>
       ))}</ul> : <p className="text-[13px] text-ink-500">None.</p>}
       {canEdit && (
         <div className="mt-3 grid gap-2 border-t border-hair pt-3">
@@ -232,7 +232,7 @@ function Documents({ sid, rows, canUpload }: { sid: number; rows: Rec["documents
   return (
     <Section title="Documents">
       {rows.length ? <ul className="space-y-1.5 text-[13px]">{rows.map((d) => (
-        <li key={d.id}><button type="button" className="font-medium text-[#2a5ee0] hover:underline" onClick={() => open(d.id)}>{d.title}</button> <span className="text-ink-500">· {day(d.uploaded_at)}</span></li>
+        <li key={d.id}><button type="button" className="font-medium text-[#2a5ee0] hover:underline" onClick={() => open(d.id)}>{d.title}</button> <span className="text-ink-500">{day(d.uploaded_at)}</span></li>
       ))}</ul> : <p className="text-[13px] text-ink-500">No documents.</p>}
       {canUpload && (
         <div className="mt-3 grid gap-2 border-t border-hair pt-3">

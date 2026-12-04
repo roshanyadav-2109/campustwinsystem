@@ -73,7 +73,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
         <FilterBar label="Students filters" right={<Search q={q} />}>
           <Filter label="Section" items={[{ href: BASE, label: "All sections", active: false }]} />
         </FilterBar>
-        <PageHead title={t("nav.students")} sub={`“${q}” · ${fmtNum(results.length)}`}>{actions}</PageHead>
+        <PageHead title={t("nav.students")} sub={`“${q}” ${fmtNum(results.length)}`}>{actions}</PageHead>
         <Card title="Results" count={results.length ? fmtNum(results.length) : undefined} flush>
           {results.length ? (
             <div>
@@ -112,8 +112,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
     <div className="mx-auto max-w-[1240px]">
       <Crumb items={[secName]} />
       <Scope years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
-      <PageHead title={t("nav.students")} sub={fmtNum(roster.length)}>{actions}</PageHead>
-      <div className="flex flex-col gap-4">
+      <PageHead title={t("nav.students")}>{actions}</PageHead>
+      <div className="flex flex-col gap-5">
         {roster.length > 0 && <SectionSummary roster={roster} records={records} addHref={canEditRecords ? "/dashboard/students/manage" : undefined} />}
         <Card icon="students" title={`Class ${secName}`} count={roster.length ? fmtNum(roster.length) : undefined} flush>
           {roster.length === 0 ? (
@@ -147,7 +147,7 @@ function SectionSummary({ roster, records, addHref }: {
     <Card>
       <div className="ct-metrics is-even items-center gap-y-4">
         <div className="min-w-[240px]">
-          <Metric label="Students" value={fmtNum(n)} size={32} />
+          <Metric label="Total students" value={fmtNum(n)} size={32} />
           {girls + boys > 0 && (
             <div className="mt-3">
               <Split label="Girls and boys" parts={[

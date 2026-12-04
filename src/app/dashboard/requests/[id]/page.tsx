@@ -25,12 +25,12 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const t = data as unknown as Ticket;
   return (
     <div className="max-w-4xl space-y-4">
-      <PageHeader title={t.subject} description={`${t.ref} · from ${t.requester}${t.requester_kind ? ` (${t.requester_kind})` : ""} · ${when(t.created_at)}`} />
+      <PageHeader title={t.subject} description={`${t.ref} from ${t.requester}${t.requester_kind ? ` (${t.requester_kind})` : ""} ${when(t.created_at)}`} />
       <p className="text-[13px]"><Link href="/dashboard/requests" className="text-[#2a5ee0] hover:underline">Back to requests</Link></p>
       <Card>
         <CardHeader title={REQ_STATUS[t.status] ?? t.status} />
         <CardBody className="space-y-3">
-          <p className="text-[12.5px] text-ink-500">{[t.type, t.team, t.priority !== "normal" ? `${t.priority} priority` : null, t.due ? `due ${when(t.due)}` : null].filter(Boolean).join(" · ")}</p>
+          <p className="text-[12.5px] text-ink-500">{[t.type, t.team, t.priority !== "normal" ? `${t.priority} priority` : null, t.due ? `due ${when(t.due)}` : null].filter(Boolean).join(" ")}</p>
           <Answers answers={t.answers} />
           {t.files > 0 && <p className="text-[12.5px] text-ink-500">{t.files} attached file{t.files === 1 ? "" : "s"}: open them in Eternity Desk.</p>}
         </CardBody>

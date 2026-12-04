@@ -21,7 +21,7 @@ export function StudentSurveys({ surveys }: { surveys: MySurvey[] }) {
         <CardHeader title="Surveys for you" />
         <CardBody className="text-[13px]">
           <ul className="divide-y divide-hair">{surveys.map((s) => <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <div><p className="font-medium">{s.title}</p><p className="text-ink-500">{s.target} · {s.questions} questions{s.closes_at ? ` · closes ${new Date(s.closes_at).toLocaleDateString("en-IN")}` : ""}</p></div>
+            <div><p className="font-medium">{s.title}</p><p className="text-ink-500">{s.target} {s.questions} questions{s.closes_at ? ` closes ${new Date(s.closes_at).toLocaleDateString("en-IN")}` : ""}</p></div>
             {s.done ? <span className="text-ink-500">Answered, thank you</span> :
               <Button size="sm" disabled={pending} onClick={() => start(async () => { setMsg(null); const r = await openSurvey(s.id); if (r.ok) setOpen(r.data); else setMsg({ ok: false, text: r.error }); })}>Answer</Button>}
           </li>)}</ul>

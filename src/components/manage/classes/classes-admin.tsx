@@ -126,7 +126,7 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-baseline gap-x-3">
                         <h3 className="text-[15px] font-semibold text-ink-900">Class {c.name}</h3>
-                        <span className="text-[13px] text-ink-500">Level <span className="tabular text-ink-900">{c.level}</span> · {STAGE_LABEL[c.stage]} stage</span>
+                        <span className="text-[13px] text-ink-500">Level <span className="tabular text-ink-900">{c.level}</span> {STAGE_LABEL[c.stage]} stage</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <label className="flex items-center gap-1.5 text-[13px] text-ink-700" title="Students of a final class pass out (alumni) at Promotion. The highest class is always final.">
@@ -148,7 +148,7 @@ export function ClassesAdmin({ classes, yearName }: { classes: ClassRow[]; yearN
                           onClick={() => choose(on ? null : { kind: "section", id: s.id })}
                           className={cn("rounded-sm border px-2.5 py-1 text-[13px] transition-colors",
                             on ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA]")}>
-                          {s.name} <span className="tabular text-ink-900">· {s.pupils}</span>
+                          {s.name} <span className="tabular text-ink-900">{s.pupils}</span>
                         </button>
                       );
                     })}

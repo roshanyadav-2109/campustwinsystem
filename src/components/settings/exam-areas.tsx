@@ -34,9 +34,9 @@ export function ExamAreas({ zones, canEdit }: { zones: Zone[]; canEdit: boolean 
           <table className="w-full"><tbody>{zones.map((z) => (
             <tr key={z.id} className="border-t border-hair first:border-t-0">
               <td className="px-4 py-2 font-medium">{z.name}</td>
-              <td className="px-2 py-2 tabular text-ink-700">{z.lat.toFixed(5)}, {z.lng.toFixed(5)} · {z.radius_m >= 1000 ? `${z.radius_m / 1000} km` : `${z.radius_m} m`} around</td>
+              <td className="px-2 py-2 tabular text-ink-700">{z.lat.toFixed(5)}, {z.lng.toFixed(5)} {z.radius_m >= 1000 ? `${z.radius_m / 1000} km` : `${z.radius_m} m`} around</td>
               <td className="px-4 py-2 text-right"><a href={map(z)} target="_blank" rel="noopener noreferrer" className="text-[#2a5ee0] hover:underline">map</a>
-                {canEdit && <> · <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setF({ id: z.id, name: z.name, at: `${z.lat}, ${z.lng}`, radius: String(z.radius_m) })}>change</button> · <button type="button" className="text-ink-500 hover:text-down"
+                {canEdit && <> <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setF({ id: z.id, name: z.name, at: `${z.lat}, ${z.lng}`, radius: String(z.radius_m) })}>change</button> <button type="button" className="text-ink-500 hover:text-down"
                   onClick={() => start(async () => { const r = await removeZone(z.id); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>remove</button></>}</td>
             </tr>))}</tbody></table>)}
         </CardBody>

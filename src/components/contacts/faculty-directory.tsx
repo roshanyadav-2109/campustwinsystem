@@ -56,7 +56,7 @@ export function FacultyDirectory({ rows, enabled, canSwitch, student }: { rows: 
                           <p className="font-semibold text-ink-900">{r.full_name}</p>
                           <p className="text-ink-700">{r.designation}, {r.dept}</p>
                           {r.courses.length > 0 && <p className="mt-1 text-ink-700">Teaches this semester: {r.courses.map((c) => `${c.code} ${c.name}`).join("; ")}</p>}
-                          {(r.office_room || r.hours) && <p className="mt-1 text-ink-500">{[r.office_room && `Cabin: ${r.office_room}`, r.hours && `Office hours: ${r.hours}`].filter(Boolean).join(" · ")}</p>}
+                          {(r.office_room || r.hours) && <p className="mt-1 text-ink-500">{[r.office_room && `Cabin: ${r.office_room}`, r.hours && `Office hours: ${r.hours}`].filter(Boolean).join(" ")}</p>}
                         </div>
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-2">

@@ -79,7 +79,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
     const absentDays = att.recent.filter((r) => r.status === "absent").length;
     return (
       <div className="mx-auto max-w-[1240px]">
-        <PageHead title={t("attendance.title")} sub={`${childName ? `${childName} · ` : ""}${year.name}`} />
+        <PageHead title={t("attendance.title")} sub={`${childName ? `${childName} ` : ""}${year.name}`} />
         {session.role === "guardian" && children.length > 1 && (
           <nav className="ct-tabs mb-4" aria-label="Children">
             {children.map((c) => (

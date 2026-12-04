@@ -155,7 +155,7 @@ async function Activity({ who, what }: { who?: string; what?: string }) {
             {rows.map((r, i) => (
               <li key={i} className="py-2">
                 <div className="text-[14px] text-ink-900"><span className="font-medium">{r.actor_name}</span> {r.action} {r.entity.toLowerCase()}{r.label ? <> <span className="font-medium">{r.label}</span></> : null}</div>
-                <div className="text-[12px] text-ink-500">{when(r.at)}{r.fields.length ? ` · ${r.fields.slice(0, 6).map(words).join(", ")}${r.fields.length > 6 ? ` and ${r.fields.length - 6} more` : ""}` : ""}</div>
+                <div className="text-[12px] text-ink-500">{when(r.at)}{r.fields.length ? ` ${r.fields.slice(0, 6).map(words).join(", ")}${r.fields.length > 6 ? ` and ${r.fields.length - 6} more` : ""}` : ""}</div>
               </li>
             ))}
           </ul>
@@ -233,7 +233,7 @@ async function Health({ slug }: { slug: string }) {
       )}
       {d && d.devices.length > 0 && (
         <Card><CardHeader title="How people open the portal" /><CardBody className="pt-1 text-[14px] text-ink-900">
-          {d.devices.map((x) => `${x.key === "desktop" ? "Computer" : x.key === "mobile" ? "Phone" : x.key === "tablet" ? "Tablet" : "Other"} ${Math.round((x.count / Math.max(1, d.requests)) * 100)}%`).join(" · ")}
+          {d.devices.map((x) => `${x.key === "desktop" ? "Computer" : x.key === "mobile" ? "Phone" : x.key === "tablet" ? "Tablet" : "Other"} ${Math.round((x.count / Math.max(1, d.requests)) * 100)}%`).join(" ")}
         </CardBody></Card>
       )}
       {!d && <p className="text-[13px] text-ink-500">No traffic figures yet.</p>}

@@ -206,7 +206,7 @@ export function AppShell({
         target={isTalk ? "_blank" : undefined} rel={isTalk ? "noopener" : undefined}
         onClick={onDone} aria-current={on ? "page" : undefined}
         className={cn("flex min-h-7 items-center gap-2 rounded-[6px] px-3 py-1 text-[14px] leading-5 text-[var(--ct-text)] transition-colors duration-100",
-          on ? "bg-[var(--ct-paper-on)]" : "hover:bg-[var(--ct-paper-hover)]")}>
+          on ? "ct-nav-on" : "hover:bg-[var(--ct-paper-hover)]")}>
         <span className="min-w-0 flex-1 truncate">{itemName(item)}</span>
         {item.labelKey === "nav.talk" && talkName && <TalkUnreadBadge />}
       </Link>
@@ -220,7 +220,7 @@ export function AppShell({
     <Link href="/dashboard/university" aria-current={universityActive ? "page" : undefined}
       className={cn("mb-2 block rounded-[var(--ct-r)] border border-[var(--ct-line)] px-3 py-2", universityActive ? "bg-[var(--ct-paper-on)]" : "bg-[var(--ct-page)] hover:bg-[var(--ct-paper-hover)]")}>
       <span className="block text-[13px] font-semibold">{university.name}</span>
-      {university.activeCampusName && <span className="block text-[12px] text-[var(--ct-muted)]">In {university.activeCampusName} · switch</span>}
+      {university.activeCampusName && <span className="block text-[12px] text-[var(--ct-muted)]">In {university.activeCampusName} switch</span>}
     </Link>
   ) : null;
 
@@ -265,7 +265,7 @@ export function AppShell({
               <li key={`${i.slug}-${i.role}`}>
                 <a href={`https://${i.slug}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/dashboard`} aria-current={i.current ? "true" : undefined}
                   className={cn("block px-3 py-1.5 text-[13px] hover:bg-[var(--ct-paper-hover)]", i.current && "font-semibold")}>
-                  {i.name}<span className="block text-[12px] font-normal text-[var(--ct-muted)]">{i.role === "staff" ? "Staff" : i.role === "guardian" ? "Parent" : "Student"}{i.current ? " · here now" : ""}</span>
+                  {i.name}<span className="block text-[12px] font-normal text-[var(--ct-muted)]">{i.role === "staff" ? "Staff" : i.role === "guardian" ? "Parent" : "Student"}{i.current ? " here now" : ""}</span>
                 </a>
               </li>
             ))}
@@ -315,7 +315,7 @@ export function AppShell({
             {groups.map((g) => {
               const on = g === shown;
               const cls = cn("relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-[6px] px-0.5 py-2.5 text-[12px] font-medium leading-4 transition-colors",
-                on ? "bg-[var(--ct-strip-on)] text-white" : "hover:bg-[var(--ct-strip-hover)] hover:text-white");
+                on ? "ct-rail-on font-semibold text-white" : "text-[#9d9da6] hover:text-white"); // TALK-style: no box, a glowing line marks the area
               const inner = (
                 <>
                   <SetIcon name={AREA[g].icon} size={20} />

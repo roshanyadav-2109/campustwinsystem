@@ -291,7 +291,7 @@ const en = {
     cancel: "Cancel",
     needsAttention: "Needs attention",
     myClass: "My class",
-    fullAccess: "Full access · all subjects",
+    fullAccess: "Full access all subjects",
     mySubjects: "My subjects",
     otherSubjects: "Other Subject Classes",
     subjectOnly: "Subject access",
@@ -515,7 +515,7 @@ const en = {
     tapClassForDetail: "Press a section to see each student.",
     // create-exam
     newExam: "New exam",
-    newExamFor: "New exam · Class {cls}",
+    newExamFor: "New exam Class {cls}",
     newExamHint: "The exam is added for every section of this class, so all its teachers enter marks for the same exam.",
     examName: "Exam name",
     examNamePh: "e.g. Unit Test — September",

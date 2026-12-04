@@ -46,7 +46,7 @@ export function DigitalIdCard({ c, verifyBase }: { c: FamilyCard; verifyBase: st
           <p className="truncate text-[14px] font-semibold leading-tight">{c.school.name}</p>
           {c.school.place && <p className="truncate text-[11px] opacity-90">{c.school.place}</p>}
         </div>
-        <span className="ml-auto text-[11px] font-medium opacity-90">Student ID · {c.id_card.year}</span>
+        <span className="ml-auto text-[11px] font-medium opacity-90">Student ID {c.id_card.year}</span>
       </div>
       <div className="flex gap-3 p-4">
         <div className="h-28 w-[88px] shrink-0 overflow-hidden rounded-md border border-hair bg-panel">

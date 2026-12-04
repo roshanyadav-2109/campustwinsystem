@@ -49,7 +49,7 @@ export default async function SelectionPage({ searchParams }: { searchParams: SP
     .map((s) => ({ ...s, used: usedBy.get(s.id) ?? 0 }));
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
-      <AdmHead title="Selection" sub={`Seats, tests and merit list · ${year.name}`} back={{ href: "/dashboard/admissions", label: "Enquiries" }} />
+      <AdmHead title="Selection" sub={`Seats, tests and merit list ${year.name}`} back={{ href: "/dashboard/admissions", label: "Enquiries" }} />
       <SelectionDesk key={classId} canEdit={session.staffRole === "office"} classId={classId} seats={seats} applicants={applicants} slots={slotRows} merit={(merit.data ?? []) as unknown as MeritRow[]} />
       <AdmissionRules years={await getAdmissionYearChoices()} yearId={year.id} fee={ru?.application_fee ?? null} offerDays={ru?.offer_days ?? 7} auto={ru?.auto_waitlist ?? true} canEdit={session.staffRole === "office"} />
     </div>

@@ -52,8 +52,8 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
             const canStart = (open && (t.open_attempt || t.used < t.attempts)) || retake || (!!t.open_attempt && retakeAttempts.has(t.open_attempt));
             return (
               <tr key={t.id} className="border-t border-hair first:border-t-0">
-                <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey</span>}<span className="block text-[12px] text-ink-500">{t.subject} · {t.questions} question{t.questions === 1 ? "" : "s"} · {t.minutes} min · {when(t.opens_at)} to {when(t.closes_at)}{t.has_code ? " · access code needed" : ""}{t.location_mode === "inside" ? " · inside the exam area only" : t.location_mode === "record" || t.kind !== "survey" ? " · needs your location" : ""}{t.kind !== "survey" ? " · one device" : ""}{rules[String(t.id)]?.proctor ? ` · proctored${rules[String(t.id)].fullscreen ? " in full screen" : ""} (no camera)` : ""}{rules[String(t.id)]?.ip_rules ? " · allowed network only" : ""}{rules[String(t.id)]?.late_minutes != null ? ` · entry closes ${rules[String(t.id)].late_minutes} min after opening` : ""}</span></td>
-                <td className="px-2 py-2 tabular">{t.best == null && t.used > 0 && !t.open_attempt && rules[String(t.id)]?.held ? <span className="text-ink-500">results not released yet</span> : t.best != null ? `${Number(t.best)} / ${Number(t.total)}${t.to_mark ? " (marking)" : t.pass_marks != null ? (Number(t.best) >= Number(t.pass_marks) ? " · passed" : " · not passed") : ""}` : ""}</td>
+                <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey</span>}<span className="block text-[12px] text-ink-500">{t.subject} {t.questions} question{t.questions === 1 ? "" : "s"} {t.minutes} min {when(t.opens_at)} to {when(t.closes_at)}{t.has_code ? " access code needed" : ""}{t.location_mode === "inside" ? " inside the exam area only" : t.location_mode === "record" || t.kind !== "survey" ? " needs your location" : ""}{t.kind !== "survey" ? " one device" : ""}{rules[String(t.id)]?.proctor ? ` proctored${rules[String(t.id)].fullscreen ? " in full screen" : ""} (no camera)` : ""}{rules[String(t.id)]?.ip_rules ? " allowed network only" : ""}{rules[String(t.id)]?.late_minutes != null ? ` entry closes ${rules[String(t.id)].late_minutes} min after opening` : ""}</span></td>
+                <td className="px-2 py-2 tabular">{t.best == null && t.used > 0 && !t.open_attempt && rules[String(t.id)]?.held ? <span className="text-ink-500">results not released yet</span> : t.best != null ? `${Number(t.best)} / ${Number(t.total)}${t.to_mark ? " (marking)" : t.pass_marks != null ? (Number(t.best) >= Number(t.pass_marks) ? " passed" : " not passed") : ""}` : ""}</td>
                 <td className="px-4 py-2 text-right">{canStart ? <Link href={`?take=${t.id}`} className="font-medium text-[#2a5ee0] hover:underline">{t.open_attempt ? "Continue" : retake ? "Retake" : "Start"}</Link>
                   : now < new Date(t.opens_at).getTime() ? <span className="text-ink-500">opens {when(t.opens_at)}</span>
                   : lastOf.get(t.id) ? <Link href={`?review=${lastOf.get(t.id)}`} className="text-[#2a5ee0] hover:underline">{t.can_review ? "See answers" : "See score"}</Link> : <span className="text-ink-500">closed</span>}</td>
@@ -85,7 +85,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const t = tests.find((x) => x.id === id);
     if (!t || !uniIds.has(id)) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">Only the university can send this test to campuses.</p></div>);
     const [{ data: cs }, { data: sm }] = await Promise.all([supabase.rpc("test_campuses" as never, { p_test: id } as never), supabase.rpc("university_test_summary" as never, { p_test: id } as never)]);
-    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} · ${when(t.opens_at)} to ${when(t.closes_at)}`} />{back}
+    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} ${when(t.opens_at)} to ${when(t.closes_at)}`} />{back}
       <div className="flex gap-1.5">{[["send", "Send to campuses"], ["uni", "All campuses"]].map(([k, l]) => (
         <Link key={k} href={`?${k}=${id}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${(k === "send" ? send : uni) ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}</div>
       {send ? <SendToCampuses testId={id} campuses={(cs ?? []) as unknown as CampusRow[]} /> : <UniversitySummary title={t.title} rows={(sm ?? []) as unknown as UniSummaryRow[]} />}</div>);
@@ -94,7 +94,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const t = tests.find((x) => x.id === campusCopy), o = origins.get(campusCopy);
     if (!t || !o || !runsCampus) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">The campus&apos;s examinations department sets this test.</p></div>);
     const { data: z } = await supabase.rpc("list_geo_zones" as never);
-    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} · ${t.sections}`} />{back}
+    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} ${t.sections}`} />{back}
       <CampusCopySettings testId={t.id} from={o.university ?? o.from_campus} opens={o.my_opens} closes={o.my_closes} uniOpens={o.opens_at} uniCloses={o.closes_at} location={o.my_location} uniLocation={o.location_mode}
         zoneIds={o.my_zones ?? []} zones={((z ?? []) as unknown as { id: number; name: string; radius_m: number; active?: boolean }[]).filter((x) => x.active !== false)} published={o.published} /></div>);
   }
@@ -102,7 +102,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     const t = tests.find((x) => x.id === invigilate);
     if (!t || !(runsCampus || t.my_role === "setter")) return (<div className="space-y-3"><PageHeader title="Test" />{back}<p className="text-[13px] text-ink-700">Only the examinations department or the test&apos;s teacher can pick invigilators.</p></div>);
     const [{ data: ids }, { data: st }] = await Promise.all([supabase.rpc("test_invigilator_ids" as never, { p_test: t.id } as never), supabase.from("staff").select("id, full_name").order("full_name").limit(1000)]);
-    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} · ${t.sections} · ${when(t.opens_at)} to ${when(t.closes_at)}`} />{back}
+    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} ${t.sections} ${when(t.opens_at)} to ${when(t.closes_at)}`} />{back}
       <InvigilatorPicker testId={t.id} initial={((ids ?? []) as unknown as number[]).map(Number)} staff={((st ?? []) as { id: number; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }))} /></div>);
   }
   if (one(sp.bank)) {
@@ -118,7 +118,7 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
     // every test (not surveys) has the live view: one device per attempt, second devices and where they are (0820)
     const proctored = !!flags[String(t.id)]?.proctor || !!flags[String(t.id)]?.exam || t.kind !== "survey";
     const view = one(sp.view) === "students" || !proctored ? "students" : "proctor";
-    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} · ${t.sections} · ${when(t.opens_at)} to ${when(t.closes_at)}`} />
+    return (<div className="space-y-3"><PageHeader title={t.title} description={`${t.subject} ${t.sections} ${when(t.opens_at)} to ${when(t.closes_at)}`} />
       <Link href="/dashboard/tests" className="text-[13px] text-[#2a5ee0] hover:underline">Back to tests</Link>
       {proctored && <div className="flex gap-1.5">{[["proctor", "Proctoring"], ["students", "Students and location"]].map(([k, l]) => (
         <Link key={k} href={`?monitor=${t.id}&view=${k}`} className={`rounded-sm border px-2.5 py-1 text-[13px] ${view === k ? "border-ink-900 bg-ink-900 text-white" : "border-hair bg-white text-ink-700"}`}>{l}</Link>))}</div>}
@@ -159,8 +159,8 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
         <Card><CardBody className="p-0">{rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody has taken it yet.</p> : (
           <table className="w-full text-[13px]"><tbody>{rows.map((r) => (
             <tr key={r.attempt_id} className="border-t border-hair first:border-t-0">
-              <td className="px-4 py-1.5 font-medium">{r.student_name}</td><td className="px-2 py-1.5 text-ink-500">{r.section}{r.attempt_no > 1 ? ` · attempt ${r.attempt_no}` : ""}</td>
-              <td className="px-2 py-1.5 tabular">{r.submitted_at ? `${Number(r.score ?? 0)} / ${Number(r.total)}` : "in progress"}{r.submitted_at && !r.to_mark && r.pass_marks != null ? <span className={Number(r.score) >= Number(r.pass_marks) ? " text-up" : " text-down"}> · {Number(r.score) >= Number(r.pass_marks) ? "pass" : "not passed"}</span> : null}</td>
+              <td className="px-4 py-1.5 font-medium">{r.student_name}</td><td className="px-2 py-1.5 text-ink-500">{r.section}{r.attempt_no > 1 ? ` attempt ${r.attempt_no}` : ""}</td>
+              <td className="px-2 py-1.5 tabular">{r.submitted_at ? `${Number(r.score ?? 0)} / ${Number(r.total)}` : "in progress"}{r.submitted_at && !r.to_mark && r.pass_marks != null ? <span className={Number(r.score) >= Number(r.pass_marks) ? " text-up" : " text-down"}> {Number(r.score) >= Number(r.pass_marks) ? "pass" : "not passed"}</span> : null}</td>
               <td className="px-2 py-1.5 text-[12px] text-[#7A4A00]">{r.leaves ? `left the page ${r.leaves}×` : ""}</td>
               <td className="px-4 py-1.5 text-right">{r.student_name.startsWith("Response ") && !r.section ? null : r.to_mark ? <Link href={`?results=${results}&attempt=${r.attempt_id}`} className="font-medium text-[#2a5ee0] hover:underline">Mark {r.to_mark} written</Link>
                 : r.submitted_at ? <Link href={`?results=${results}&attempt=${r.attempt_id}`} className="text-[#2a5ee0] hover:underline">Answers</Link> : null}</td>
@@ -177,13 +177,13 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
       <Card><CardHeader title="Your tests" /><CardBody className="p-0">{tests.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No tests yet.</p> : (
         <table className="w-full text-[13px]"><tbody>{tests.map((t) => (
           <tr key={t.id} className="border-t border-hair first:border-t-0">
-            <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey{t.anonymous ? ", anonymous" : ""}</span>}{t.my_role === "invigilator" && <span className="ml-1.5 text-[12px] text-[#2a5ee0]">you invigilate</span>}{origins.get(t.id) && <span className="ml-1.5 text-[12px] text-[#2a5ee0]">from {origins.get(t.id)!.university ?? origins.get(t.id)!.from_campus}</span>}{uniIds.has(t.id) && <span className="ml-1.5 text-[12px] text-ink-500">university test</span>}{flags[String(t.id)]?.exam && <span className="ml-1.5 text-[12px] text-ink-500">online exam</span>}{flags[String(t.id)]?.proctor && <span className="ml-1.5 text-[12px] text-ink-500">proctored</span>}{flags[String(t.id)]?.results_mode === "manual" && !flags[String(t.id)]?.released && <span className="ml-1.5 text-[12px] text-ink-500">results held</span>}<span className="block text-[12px] text-ink-500">{t.subject} · {t.sections} · {when(t.opens_at)} to {when(t.closes_at)}</span></td>
+            <td className="px-4 py-2"><b>{t.title}</b>{t.kind === "survey" && <span className="ml-1.5 text-[12px] text-ink-500">survey{t.anonymous ? ", anonymous" : ""}</span>}{t.my_role === "invigilator" && <span className="ml-1.5 text-[12px] text-[#2a5ee0]">you invigilate</span>}{origins.get(t.id) && <span className="ml-1.5 text-[12px] text-[#2a5ee0]">from {origins.get(t.id)!.university ?? origins.get(t.id)!.from_campus}</span>}{uniIds.has(t.id) && <span className="ml-1.5 text-[12px] text-ink-500">university test</span>}{flags[String(t.id)]?.exam && <span className="ml-1.5 text-[12px] text-ink-500">online exam</span>}{flags[String(t.id)]?.proctor && <span className="ml-1.5 text-[12px] text-ink-500">proctored</span>}{flags[String(t.id)]?.results_mode === "manual" && !flags[String(t.id)]?.released && <span className="ml-1.5 text-[12px] text-ink-500">results held</span>}<span className="block text-[12px] text-ink-500">{t.subject} {t.sections} {when(t.opens_at)} to {when(t.closes_at)}</span></td>
             <td className="px-2 py-2">{t.published ? <span className="text-up">published</span> : <span className="text-ink-500">draft</span>}</td>
             <td className="px-2 py-2 tabular">{t.attempts} submitted{t.to_mark ? `, ${t.to_mark} to mark` : ""}</td>
-            <td className="px-4 py-2 text-right">{t.my_role === "setter" && <>{!origins.has(t.id) && <><Link href={`?edit=${t.id}`} className="text-[#2a5ee0] hover:underline">Edit</Link> · </>}<Link href={`?results=${t.id}`} className="text-[#2a5ee0] hover:underline">Results</Link> · </>}
-              {uniIds.has(t.id) && <><Link href={`?send=${t.id}`} className="text-[#2a5ee0] hover:underline">Send to campuses</Link> · <Link href={`?uni=${t.id}`} className="text-[#2a5ee0] hover:underline">All campuses</Link> · </>}
-              {origins.has(t.id) && runsCampus && <><Link href={`?campus=${t.id}`} className="text-[#2a5ee0] hover:underline">Set for this campus</Link> · </>}
-              {(runsCampus || t.my_role === "setter") && <><Link href={`?invigilate=${t.id}`} className="text-[#2a5ee0] hover:underline">Invigilators</Link> · </>}
+            <td className="px-4 py-2 text-right">{t.my_role === "setter" && <>{!origins.has(t.id) && <><Link href={`?edit=${t.id}`} className="text-[#2a5ee0] hover:underline">Edit</Link> </>}<Link href={`?results=${t.id}`} className="text-[#2a5ee0] hover:underline">Results</Link> </>}
+              {uniIds.has(t.id) && <><Link href={`?send=${t.id}`} className="text-[#2a5ee0] hover:underline">Send to campuses</Link> <Link href={`?uni=${t.id}`} className="text-[#2a5ee0] hover:underline">All campuses</Link> </>}
+              {origins.has(t.id) && runsCampus && <><Link href={`?campus=${t.id}`} className="text-[#2a5ee0] hover:underline">Set for this campus</Link> </>}
+              {(runsCampus || t.my_role === "setter") && <><Link href={`?invigilate=${t.id}`} className="text-[#2a5ee0] hover:underline">Invigilators</Link> </>}
               <Link href={`?monitor=${t.id}`} className="text-[#2a5ee0] hover:underline">{t.my_role === "exams" ? "Summary" : "Watch"}</Link></td>
           </tr>))}</tbody></table>)}</CardBody></Card>
     </div>

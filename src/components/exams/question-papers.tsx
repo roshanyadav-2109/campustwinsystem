@@ -44,7 +44,7 @@ export function MyQuestionPapers({ rows }: { rows: MyPaper[] }) {
         <Note m={msg} />
         {rows.map((r) => (
           <div key={`${r.role}-${r.qp_id}`} className="flex flex-wrap items-center gap-2 border-t border-hair pt-2 first:border-0 first:pt-0">
-            <b>{r.subject}</b><span className="text-ink-500">{r.class_name ?? ""} · {r.exam} · {r.institution} · {dmy(r.exam_date)}</span>
+            <b>{r.subject}</b><span className="text-ink-500">{r.class_name ?? ""} {r.exam} {r.institution} {dmy(r.exam_date)}</span>
             <span className={r.status === "approved" ? "text-up" : r.status === "returned" ? "text-down" : "text-ink-700"}>{STATUS[r.status] ?? r.status}</span>
             {r.note && <span className="text-[12px] text-down">Moderator: {r.note}</span>}
             {r.has_file && <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(() => open(r.qp_id, null, setMsg))}>Open</Button>}
@@ -80,7 +80,7 @@ export function SessionQuestionPapers({ rows, staff }: { rows: SessionPaper[]; s
           const e = edit[r.paper_id] ?? { setter: String(r.setter_id ?? ""), moderator: String(r.moderator_id ?? ""), release: String(r.release_minutes ?? 60) };
           return (
             <tr key={r.paper_id} className="border-t border-hair align-top">
-              <td className="px-4 py-2"><b>{r.subject}</b> <span className="text-ink-500">{r.class_name ?? ""}</span><span className="block text-[12px] text-ink-500">{dmy(r.exam_date)} {r.starts_at.slice(0, 5)}{r.central ? " · set centrally" : ""}</span></td>
+              <td className="px-4 py-2"><b>{r.subject}</b> <span className="text-ink-500">{r.class_name ?? ""}</span><span className="block text-[12px] text-ink-500">{dmy(r.exam_date)} {r.starts_at.slice(0, 5)}{r.central ? " set centrally" : ""}</span></td>
               <td className="px-2 py-2">{r.status ? <span className={r.status === "approved" ? "text-up" : r.status === "returned" ? "text-down" : ""}>{STATUS[r.status]}</span> : <span className="text-ink-500">No setter yet</span>}
                 {r.setter && <span className="block text-[12px] text-ink-500">Setter {r.setter}{r.moderator ? `, moderator ${r.moderator}` : ""}</span>}</td>
               <td className="px-2 py-2">{r.can_manage && staff.length > 0 && <span className="flex flex-wrap items-center gap-1">
@@ -95,7 +95,7 @@ export function SessionQuestionPapers({ rows, staff }: { rows: SessionPaper[]; s
                 <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(() => open(r.qp_id!, r.paper_id, setMsg))}>Open paper</Button>
                 {r.can_manage && <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => setLog({ qp: r.qp_id!, rows: await paperLog(r.qp_id!) }))}>Who opened it</Button>}</span>}</td>
             </tr>); })}</tbody></table>
-        {log && <div className="border-t border-hair px-4 py-2 text-[12px]">{log.rows.length ? log.rows.map((x, i) => <p key={i}>{new Date(x.at).toLocaleString("en-IN")} · {x.who}{x.campus ? ` · ${x.campus}` : ""}</p>) : <p className="text-ink-500">Not opened yet.</p>}</div>}
+        {log && <div className="border-t border-hair px-4 py-2 text-[12px]">{log.rows.length ? log.rows.map((x, i) => <p key={i}>{new Date(x.at).toLocaleString("en-IN")} {x.who}{x.campus ? ` ${x.campus}` : ""}</p>) : <p className="text-ink-500">Not opened yet.</p>}</div>}
         <p className="px-4 pb-3 pt-1 text-[12px] text-ink-500">The exam cell can open an approved paper only shortly before it starts. Each opening is recorded.</p>
       </CardBody>
     </Card>

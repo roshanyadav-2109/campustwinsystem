@@ -21,17 +21,17 @@ export function LeavingReports({ yearName, leavers, absentees, days, provisional
     <>
       {provisional.length > 0 && (
         <Card>
-          <CardHeader title={`Provisional admissions · ${provisional.filter((p) => p.overdue).length} overdue`} />
+          <CardHeader title={`Provisional admissions ${provisional.filter((p) => p.overdue).length} overdue`} />
           <CardBody className="text-[13px]">
             <ul className="space-y-1">{provisional.slice(0, 50).map((p) => (
               <li key={p.student_id}><Link href={`/dashboard/students/${p.student_id}`} className="text-[#2a5ee0] hover:underline">{p.full_name}</Link>
-                <span className={p.overdue ? "text-down" : "text-ink-500"}> · by {p.provisional_until}{p.provisional_note ? ` · ${p.provisional_note}` : ""}</span></li>
+                <span className={p.overdue ? "text-down" : "text-ink-500"}> by {p.provisional_until}{p.provisional_note ? ` ${p.provisional_note}` : ""}</span></li>
             ))}</ul>
           </CardBody>
         </Card>
       )}
       <Card>
-        <CardHeader title={`Who left, and why · ${yearName}`} />
+        <CardHeader title={`Who left, and why ${yearName}`} />
         <CardBody className="text-[13px]">
           {byReason.size === 0 ? <p className="text-ink-500">No one has left this year.</p> : (
             <table className="w-full"><tbody>
@@ -48,7 +48,7 @@ export function LeavingReports({ yearName, leavers, absentees, days, provisional
           {absentees.length === 0 ? <p className="text-ink-500">No one.</p> : (
             <ul className="space-y-1">{absentees.slice(0, 50).map((a) => (
               <li key={a.student_id}><Link href={`/dashboard/students/${a.student_id}`} className="text-[#2a5ee0] hover:underline">{a.full_name}</Link>
-                <span className="text-ink-500"> · {a.class_section ?? a.admission_no} · {a.absent_days} days since {a.absent_since}</span></li>
+                <span className="text-ink-500"> {a.class_section ?? a.admission_no} {a.absent_days} days since {a.absent_since}</span></li>
             ))}</ul>
           )}
           <p className="mt-2 text-ink-500">Talk to the family first. If the student has stopped coming, use Left the {edition}, Long absence.</p>

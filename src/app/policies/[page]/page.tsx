@@ -36,7 +36,7 @@ export default async function PolicyPage({ params }: { params: Promise<{ page: s
   if (!d) notFound();
   const who = d.legal_name !== d.name ? `${d.name} (run by ${d.legal_name})` : d.name;
   const learners = d.higher_ed ? "students" : "students and their parents or guardians";
-  const contact = [d.address, d.phone && `Phone ${d.phone}`, d.email && `Email ${d.email}`].filter(Boolean).join(" · ");
+  const contact = [d.address, d.phone && `Phone ${d.phone}`, d.email && `Email ${d.email}`].filter(Boolean).join(" ");
   const updated = new Date(d.updated_at).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   const body: Record<Page, React.ReactNode> = {
     about: <>
@@ -107,7 +107,7 @@ export default async function PolicyPage({ params }: { params: Promise<{ page: s
         {(Object.keys(PAGES) as Page[]).map((k) => <Link key={k} href={`/policies/${k}`} className={k === page ? "font-medium text-ink-900" : "text-[#2a5ee0] hover:underline"}>{PAGES[k]}</Link>)}
       </nav>
       <article className="mt-4">{body[page as Page]}</article>
-      <footer className="mt-10 border-t border-hair pt-3 text-[12px] text-ink-500">{who}{contact ? ` · ${contact}` : ""} · Last updated {updated}</footer>
+      <footer className="mt-10 border-t border-hair pt-3 text-[12px] text-ink-500">{who}{contact ? ` ${contact}` : ""} Last updated {updated}</footer>
     </main>
   );
 }

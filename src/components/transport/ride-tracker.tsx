@@ -147,7 +147,7 @@ export function RideTracker({
         <Card>
           <CardBody className="space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <div className="t-label truncate">{ride.busCode} · {ride.routeCode} {ride.routeName}</div>
+              <div className="t-label truncate">{ride.busCode} {ride.routeCode} {ride.routeName}</div>
               <div className={`flex shrink-0 items-center gap-1.5 text-[12px] tabular ${freshness.tone}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${freshness.dot}`} />
                 {freshness.text}
@@ -175,7 +175,7 @@ export function RideTracker({
               <div className="t-label text-ink-500">{labels.yourStop}</div>
               <div className="mt-0.5 text-[16px] font-semibold text-ink-900">{myStop?.name ?? "—"}</div>
               {schedule.length > 0 && (
-                <div className="mt-0.5 text-[13px] tabular text-ink-500">{labels.scheduled} {schedule.join(" · ")}</div>
+                <div className="mt-0.5 text-[13px] tabular text-ink-500">{labels.scheduled} {schedule.join(" ")}</div>
               )}
             </div>
             {(ride.conductor || ride.driver) && (

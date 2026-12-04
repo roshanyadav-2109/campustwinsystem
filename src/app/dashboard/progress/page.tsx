@@ -140,7 +140,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
     return (
       <div>
         <PageHeader title={t("progress.title")}
-          description={data.student ? `${data.student.full_name} · ${data.student.admission_no}` : undefined} />
+          description={data.student ? `${data.student.full_name} ${data.student.admission_no}` : undefined} />
         {filters}
         <Link prefetch={false} href={`/dashboard/progress?${backQs.toString()}`} className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-[#2a5ee0] hover:underline">
           <ArrowRightIcon size={14} className="rotate-180" /> {backLabel}

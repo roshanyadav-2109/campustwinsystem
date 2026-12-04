@@ -108,7 +108,7 @@ function Summary({ c }: { c: FeeLetterContent }) {
             {c.instalments.map((i) => <tr key={i.name}><td>{i.name}</td><td className="tabular-nums text-[var(--ct-text-2)]">{fmtDay(i.dueDate)}</td><td className="text-right tabular-nums">{fmtMoney(i.amount)}</td></tr>)}
           </tbody></table>
         ) : <p className="ct-meta">No instalments set for the year</p>}
-        <p className="mt-3">Paid {fmtMoney(c.paid)} · still to pay {fmtMoney(c.balance)}</p>
+        <p className="mt-3">Paid {fmtMoney(c.paid)} still to pay {fmtMoney(c.balance)}</p>
         {c.parents.length > 0 && <p className="ct-meta mt-1">Parents: {c.parents.join(", ")}</p>}
       </div>
     </div>
@@ -128,7 +128,7 @@ function PendingLetter({ letter }: { letter: FeeLetterRequest }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-[14px]"><span className="font-medium">{letter.studentName}</span> <span className="ct-meta">{letter.classLabel}</span></div>
-          <div className="ct-meta">{PURPOSE_LABEL[letter.purpose]}{letter.addressedTo ? `, ${letter.addressedTo}` : ""} · asked by {letter.requestedName ?? "the family"} on {day(letter.createdAt)}</div>
+          <div className="ct-meta">{PURPOSE_LABEL[letter.purpose]}{letter.addressedTo ? `, ${letter.addressedTo}` : ""} asked by {letter.requestedName ?? "the family"} on {day(letter.createdAt)}</div>
           {letter.note && <div className="mt-0.5 text-[13px] text-[var(--ct-text-2)]">“{letter.note}”</div>}
         </div>
         {!content && <button type="button" className={BTN_SM} disabled={pending} onClick={look}>{pending ? "Loading" : "Check the letter"}</button>}
@@ -171,7 +171,7 @@ export function OfficeFeeLetters({ letters }: { letters: FeeLetterRequest[] }) {
               <div>
                 <div className="text-[14px]"><span className="font-medium">{l.studentName}</span> <span className="ct-meta">{l.classLabel}</span></div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2">
-                  <span className="ct-meta">{PURPOSE_LABEL[l.purpose]}{l.addressedTo ? `, ${l.addressedTo}` : ""} · {day(l.decidedAt ?? l.createdAt)}</span>
+                  <span className="ct-meta">{PURPOSE_LABEL[l.purpose]}{l.addressedTo ? `, ${l.addressedTo}` : ""} {day(l.decidedAt ?? l.createdAt)}</span>
                   <LetterStatus l={l} />{l.status !== "issued" && l.officeNote && <span className="ct-meta">{l.officeNote}</span>}
                 </div>
               </div>

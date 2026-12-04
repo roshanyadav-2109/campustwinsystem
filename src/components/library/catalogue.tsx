@@ -51,7 +51,7 @@ export function CatalogueTable({ rows, canEdit, categories }: { rows: BookStock[
                 <td className={tdCls}>
                   <div className="font-medium">{b.title}</div>
                   <div className="text-[12px] text-ink-500">
-                    {[b.author, b.publisher, b.language, b.isbn ? `ISBN ${b.isbn}` : null].filter(Boolean).join(" · ")}
+                    {[b.author, b.publisher, b.language, b.isbn ? `ISBN ${b.isbn}` : null].filter(Boolean).join(" ")}
                   </div>
                 </td>
                 <td className={tdCls}>{b.category}</td>

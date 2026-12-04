@@ -127,8 +127,8 @@ function ThreadList({ board, onOpen }: { board: Board; onOpen: (id: number) => v
                   {t.flags > 0 && <span className="text-[12px] font-medium text-down">Reported ({t.flags})</span>}
                 </span>
                 <span className="mt-0.5 block text-[12px] text-ink-500">{t.snippet}</span>
-                <span className="mt-0.5 block text-[12px] text-ink-500">{t.author}{t.section_only ? " · my section only" : ""} · {t.reply_count} repl{t.reply_count === 1 ? "y" : "ies"} · {t.upvotes} upvote{t.upvotes === 1 ? "" : "s"} · {when(t.last_activity_at)}
-                  {t.tags.length ? ` · ${t.tags.map((x) => `#${x}`).join(" ")}` : ""}</span>
+                <span className="mt-0.5 block text-[12px] text-ink-500">{t.author}{t.section_only ? " my section only" : ""} {t.reply_count} repl{t.reply_count === 1 ? "y" : "ies"} {t.upvotes} upvote{t.upvotes === 1 ? "" : "s"} {when(t.last_activity_at)}
+                  {t.tags.length ? ` ${t.tags.map((x) => `#${x}`).join(" ")}` : ""}</span>
               </button>
             </li>))}</ul>
           {more && <div className="border-t border-hair px-4 py-2"><Button size="sm" variant="subtle" disabled={loading} onClick={() => load(rows.length)}>Show more</Button></div>}
@@ -220,8 +220,8 @@ function ThreadPage({ id, onBack }: { id: number; onBack: () => void }) {
       <Card>
         <CardHeader title={t.title} />
         <CardBody className="space-y-2 text-[13px]">
-          <p className="text-[12px] text-ink-500">{t.course} · {KIND[t.kind] ?? t.kind}{t.week ? `, week ${t.week}` : ""} · {t.author}{t.section_only ? " · section only" : ""} · {when(t.created_at)}
-            {t.tags.length ? ` · ${t.tags.map((x) => `#${x}`).join(" ")}` : ""}</p>
+          <p className="text-[12px] text-ink-500">{t.course} {KIND[t.kind] ?? t.kind}{t.week ? `, week ${t.week}` : ""} {t.author}{t.section_only ? " section only" : ""} {when(t.created_at)}
+            {t.tags.length ? ` ${t.tags.map((x) => `#${x}`).join(" ")}` : ""}</p>
           {t.hidden && <p className="text-down">Hidden by the teacher{t.hidden_reason ? `: ${t.hidden_reason}` : ""}.</p>}
           {t.closed && <p className="text-ink-500">This thread is closed.</p>}
           {t.locked && <p className="text-ink-700">A graded question: replies open on {istLong(t.locked_until!)}.{t.replies_held ? ` ${t.replies_held} repl${t.replies_held === 1 ? "y is" : "ies are"} held until then.` : ""}</p>}
@@ -255,7 +255,7 @@ function ThreadPage({ id, onBack }: { id: number; onBack: () => void }) {
         <CardBody className="space-y-0 p-0">
           {t.replies.map((r) => (
             <div key={r.id} className={`border-t border-hair px-4 py-2.5 text-[13px] first:border-t-0 ${r.accepted ? "bg-[#F1FAF1]" : ""}`}>
-              <p className="text-[12px] text-ink-500">{r.accepted && <b className="mr-1 text-up">Accepted answer</b>}{r.author} · {when(r.created_at)}{r.hidden ? ` · hidden${r.hidden_reason ? `: ${r.hidden_reason}` : ""}` : ""}</p>
+              <p className="text-[12px] text-ink-500">{r.accepted && <b className="mr-1 text-up">Accepted answer</b>}{r.author} {when(r.created_at)}{r.hidden ? ` hidden${r.hidden_reason ? `: ${r.hidden_reason}` : ""}` : ""}</p>
               <p className="mt-0.5 whitespace-pre-wrap break-words text-ink-900">{r.body}</p>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 {!r.mine && <Button size="sm" variant="ghost" disabled={busy} onClick={() => act(() => vote(null, r.id), r.voted ? "Upvote taken back." : "Upvoted.")}>{r.voted ? "Upvoted" : "Upvote"} ({r.upvotes})</Button>}

@@ -138,7 +138,7 @@ export function StudentAdmin({
 
       <Card>
         <CardHeader
-          title={showLeft ? `Students who left · ${yearName}` : `Students · ${yearName}`}
+          title={showLeft ? `Students who left ${yearName}` : `Students ${yearName}`}
           action={<span className="text-[13px] text-ink-900 tabular">{total} {total === 1 ? "student" : "students"}</span>}
         />
         <CardBody className="overflow-x-auto">

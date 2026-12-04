@@ -12,7 +12,7 @@ export function ExamAnalyticsView({ data, examName, subjectName }: { data: Data;
   if (!data.count) {
     return <EmptyState art="no-marks" title={t("progress.noMarks")} hint={examName} />;
   }
-  const title = subjectName ? `${examName} · ${subjectName}` : examName;
+  const title = subjectName ? `${examName} ${subjectName}` : examName;
   return (
     <div className="space-y-5">
       <div className="grid gap-5 sm:grid-cols-3">
@@ -35,7 +35,7 @@ export function ExamAnalyticsView({ data, examName, subjectName }: { data: Data;
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
-          <CardHeader title={subjectName ? `${t("progress.distribution")} · ${subjectName}` : t("progress.distribution")} />
+          <CardHeader title={subjectName ? `${t("progress.distribution")} ${subjectName}` : t("progress.distribution")} />
           <CardBody className="pt-2">
             <KVBarChart data={data.distribution} xKey="band" valueKey="n" colorByBand showValues
               maxDomain={Math.max(5, ...data.distribution.map((d) => d.n)) + 2} height={280} />
@@ -61,7 +61,7 @@ export function ExamAnalyticsView({ data, examName, subjectName }: { data: Data;
 
       {data.sectionComparison.length > 1 && (
         <Card>
-          <CardHeader title={subjectName ? `${t("progress.sectionCompare")} · ${subjectName}` : t("progress.sectionCompare")} />
+          <CardHeader title={subjectName ? `${t("progress.sectionCompare")} ${subjectName}` : t("progress.sectionCompare")} />
           <CardBody className="pt-2">
             <KVBarChart data={data.sectionComparison} xKey="name" valueKey="avg" horizontal height={260} />
           </CardBody>

@@ -29,8 +29,8 @@ export function CentralValuation({ campusId, exams }: { campusId: number; exams:
       {rows.length === 0 ? <p className="mt-2 text-ink-500">No papers in this exam.</p> : (
         <table className="mt-2 w-full"><tbody>{rows.map((r) => (
           <tr key={r.paper_id} className="border-t border-hair align-top">
-            <td className="py-2 pr-2"><b>{r.subject}</b> <span className="text-ink-500">{r.class_name ?? ""} · {dmy(r.exam_date)}</span>
-              <span className="block text-[12px] text-ink-500">{r.scripts} scripts from {r.campuses} campus{r.campuses === 1 ? "" : "es"} · {r.unassigned} not given out · {r.marked} marked · {r.decoded} decoded · {r.evaluators} evaluators</span></td>
+            <td className="py-2 pr-2"><b>{r.subject}</b> <span className="text-ink-500">{r.class_name ?? ""} {dmy(r.exam_date)}</span>
+              <span className="block text-[12px] text-ink-500">{r.scripts} scripts from {r.campuses} campus{r.campuses === 1 ? "" : "es"} {r.unassigned} not given out {r.marked} marked {r.decoded} decoded {r.evaluators} evaluators</span></td>
             <td className="py-2 text-right">{r.unassigned > 0 && <span className="flex flex-wrap justify-end gap-1">
               <Select multiple className="h-20 w-64 text-[12px]" aria-label={`Evaluators for ${r.subject}`} value={(pick[r.paper_id] ?? []).map(String)}
                 onChange={(e) => setPick({ ...pick, [r.paper_id]: [...e.target.selectedOptions].map((o) => Number(o.value)) })}>

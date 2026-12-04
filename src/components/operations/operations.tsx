@@ -63,7 +63,7 @@ export function HostelDesk({ hostels, canEdit }: { hostels: HostelView[]; canEdi
     <div className="space-y-4">
       {hostels.map((x) => (
         <Card key={x.id}>
-          <CardHeader title={`${x.name} (${x.kind})`} action={<span className="text-[12px] text-ink-500">{x.warden ? `Warden: ${x.warden} · ` : ""}{x.rooms.reduce((n, r) => n + r.beds_taken.length, 0)} of {x.rooms.reduce((n, r) => n + r.beds, 0)} beds taken</span>} />
+          <CardHeader title={`${x.name} (${x.kind})`} action={<span className="text-[12px] text-ink-500">{x.warden ? `Warden: ${x.warden} ` : ""}{x.rooms.reduce((n, r) => n + r.beds_taken.length, 0)} of {x.rooms.reduce((n, r) => n + r.beds, 0)} beds taken</span>} />
           <CardBody className="space-y-3">
             {x.rooms.map((r) => (
               <div key={r.id}>

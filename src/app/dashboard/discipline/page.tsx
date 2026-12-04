@@ -44,7 +44,7 @@ export default async function DisciplinePage() {
   ]);
   const incidents = (rows ?? []) as unknown as Incident[];
   const students = ((enr ?? []) as unknown as Enrolment[])
-    .map((e) => ({ id: e.student_id, label: `${e.student?.full_name ?? "Student"} · ${e.section?.class?.name ?? ""}${e.section ? "-" + e.section.name : ""}` }))
+    .map((e) => ({ id: e.student_id, label: `${e.student?.full_name ?? "Student"} ${e.section?.class?.name ?? ""}${e.section ? "-" + e.section.name : ""}` }))
     .sort((a, b) => a.label.localeCompare(b.label));
   const open = incidents.filter((i) => i.status === "open").length;
 
@@ -59,7 +59,7 @@ export default async function DisciplinePage() {
               <div key={i.id} className="rounded-md border border-hair bg-surface p-3">
                 <div className="flex flex-wrap items-center gap-2 text-[13px]">
                   <span className="font-semibold text-ink-900">{i.student?.full_name ?? "Student"}</span>
-                  <span className="text-ink-500">{CATEGORY_LABEL[i.category] ?? i.category} · {i.occurred_on}</span>
+                  <span className="text-ink-500">{CATEGORY_LABEL[i.category] ?? i.category} {i.occurred_on}</span>
                   <StatusPill status={i.status === "open" ? "watch" : "flat"}>{i.status === "open" ? "Open" : "Closed"}</StatusPill>
                 </div>
                 <p className="mt-1.5 whitespace-pre-wrap text-[14px] text-ink-900">{i.description}</p>

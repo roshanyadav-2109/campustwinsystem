@@ -106,7 +106,7 @@ export function Developer({ site, demo, keys, hooks, deliveries }: { site: strin
                       <tr key={x.id} className="border-t border-hair align-top">
                         <td className="py-1.5 text-ink-900">{x.name}</td>
                         <td className="py-1.5 font-mono text-ink-700">{x.key_hint}</td>
-                        <td className="py-1.5 text-ink-700">{x.scopes.map((s) => s.replace(":read", "")).join(", ")}{x.ip_allow?.length ? ` · from ${x.ip_allow.join(", ")}` : ""}</td>
+                        <td className="py-1.5 text-ink-700">{x.scopes.map((s) => s.replace(":read", "")).join(", ")}{x.ip_allow?.length ? ` from ${x.ip_allow.join(", ")}` : ""}</td>
                         <td className="py-1.5 text-ink-700">{when(x.last_used_at)}{x.total ? ` (${x.total} calls)` : ""}</td>
                         <td className="py-1.5">{x.revoked_at ? <span className="text-ink-500">Revoked</span> : off ? <span className="text-ink-500">Expired</span> : <span className="text-up">Active{x.expires_at ? ` until ${new Date(x.expires_at).toLocaleDateString("en-IN")}` : ""}</span>}</td>
                         <td className="py-1.5 text-right">{!off && <button type="button" disabled={pending || demo} className="font-medium text-down" onClick={() => act(() => revokeKey(x.id))}>Revoke</button>}</td>
@@ -144,7 +144,7 @@ export function Developer({ site, demo, keys, hooks, deliveries }: { site: strin
                     <span className="break-all font-medium text-ink-900">{h.url}</span>
                     <span className={h.active ? "text-up" : "text-ink-500"}>{h.active ? "On" : "Off"}{h.disabled_reason ? `: ${h.disabled_reason}` : ""}</span>
                   </div>
-                  <p className="text-ink-700">{h.events.map((e) => EVENTS.find((x) => x.id === e)?.label ?? e).join(" · ")}{h.description ? ` · ${h.description}` : ""} · secret ends …{h.secret_hint}</p>
+                  <p className="text-ink-700">{h.events.map((e) => EVENTS.find((x) => x.id === e)?.label ?? e).join(" ")}{h.description ? ` ${h.description}` : ""} secret ends …{h.secret_hint}</p>
                   <div className="mt-1 flex flex-wrap gap-4">
                     <button type="button" disabled={pending || demo} className="font-medium text-gold-700" onClick={() => act(() => testWebhook(h.id))}>Send a test</button>
                     <button type="button" disabled={pending || demo} className="font-medium text-gold-700" onClick={() => act(() => setWebhook(h.id, !h.active))}>{h.active ? "Switch off" : "Switch on"}</button>
@@ -165,7 +165,7 @@ export function Developer({ site, demo, keys, hooks, deliveries }: { site: strin
                     <tr key={d.id} className="border-t border-hair">
                       <td className="py-1.5 text-ink-700">{when(d.created_at)}</td>
                       <td className="py-1.5 text-ink-900">{d.event}</td>
-                      <td className={`py-1.5 ${d.status === "delivered" ? "text-up" : d.status === "dead" ? "text-down" : "text-ink-700"}`}>{d.status}{d.http_status ? ` (${d.http_status})` : ""}{d.last_error && d.status !== "delivered" ? ` · ${d.last_error}` : ""}</td>
+                      <td className={`py-1.5 ${d.status === "delivered" ? "text-up" : d.status === "dead" ? "text-down" : "text-ink-700"}`}>{d.status}{d.http_status ? ` (${d.http_status})` : ""}{d.last_error && d.status !== "delivered" ? ` ${d.last_error}` : ""}</td>
                       <td className="py-1.5 tabular">{d.attempts}</td>
                       <td className="py-1.5 text-right">{d.status === "dead" && <button type="button" disabled={pending || demo} className="font-medium text-gold-700" onClick={() => act(() => redeliver(d.id))}>Send again</button>}</td>
                     </tr>

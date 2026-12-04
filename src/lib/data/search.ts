@@ -89,7 +89,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
     const href = isStaff
       ? (e && year ? `/dashboard/progress?studentId=${s.id}&section=${e.section_id}&year=${year.id}` : `/dashboard/progress?studentId=${s.id}`)
       : `/dashboard/progress?child=${s.id}`;
-    return { href, title: s.full_name, detail: bits.join(" · ") };
+    return { href, title: s.full_name, detail: bits.join(" ") };
   });
 
   // Staff, with what they teach this year (an admin sees everyone's; a teacher
@@ -113,7 +113,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
   const staff: SearchHit[] = staffRows.map((s) => {
     const list = teaches.get(s.id) ?? [];
     const role = t(`roles.${s.role}`);
-    const detail = list.length ? `${role} · ${list.slice(0, 3).join(", ")}${list.length > 3 ? ` +${list.length - 3}` : ""}` : role;
+    const detail = list.length ? `${role} ${list.slice(0, 3).join(", ")}${list.length > 3 ? ` +${list.length - 3}` : ""}` : role;
     return { href: session.seesAll ? `/dashboard/allotments?teacher=${encodeURIComponent(s.full_name)}` : null, title: s.full_name, detail };
   });
 

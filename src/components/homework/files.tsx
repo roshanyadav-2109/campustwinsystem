@@ -111,12 +111,12 @@ function PlaceTag({ place, viewer }: { place: ShownPlace; viewer: "own" | "staff
       : (viewer === "own" ? `Your ${d} is disconnected` : `Student's ${d} disconnected`);
     return (
       <span className={`shrink-0 text-[12px] font-medium ${place.schoolCopy ? "text-ink-500" : "text-down"}`}>
-        {what}{place.schoolCopy ? ` · opens the ${inst}'s copy` : ""}
+        {what}{place.schoolCopy ? ` opens the ${inst}'s copy` : ""}
       </span>
     );
   }
   const text = place.personal ? (viewer === "own" ? `in your ${d}` : `in student's ${d}`) : `in ${inst} storage`;
-  return <span className="shrink-0 rounded-sm bg-[#f3f3f3] px-1.5 py-px text-[11px] text-ink-500">{text}{place.personal && place.schoolCopy ? ` · ${inst} copy kept` : ""}</span>;
+  return <span className="shrink-0 rounded-sm bg-[#f3f3f3] px-1.5 py-px text-[11px] text-ink-500">{text}{place.personal && place.schoolCopy ? ` ${inst} copy kept` : ""}</span>;
 }
 
 /** The files, each with Preview / Download (and Remove where allowed). `tags` shows where hand-in files are kept. */

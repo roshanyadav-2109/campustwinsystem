@@ -53,7 +53,7 @@ export default async function NotificationsPage() {
                             // Operations notices ("/ops/...", "/hostel/...") open on ops.campustwin.org; CampusTwin's own stay in-app
                             const to = notificationHref(r.link, slug);
                             if (!to) return null;
-                            return <> · {to.external
+                            return <> {to.external
                               ? <a className="text-[#2a5ee0] hover:underline" href={to.href}>Open</a>
                               : <Link className="text-[#2a5ee0] hover:underline" href={to.href}>Open</Link>}</>;
                           })()}

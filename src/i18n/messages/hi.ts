@@ -111,7 +111,7 @@ const hi: PartialMessages = {
     cancel: "रद्द करें",
     needsAttention: "ध्यान देने योग्य",
     myClass: "मेरी कक्षा",
-    fullAccess: "पूर्ण पहुँच · सभी विषय",
+    fullAccess: "पूर्ण पहुँच सभी विषय",
     mySubjects: "मेरे विषय",
     otherSubjects: "अन्य विषय कक्षाएँ",
     subjectOnly: "विषय पहुँच",
@@ -309,7 +309,7 @@ const hi: PartialMessages = {
     tapClassForDetail: "प्रति-छात्र विवरण हेतु अनुभाग पर टैप करें।",
     // create-exam
     newExam: "नई परीक्षा",
-    newExamFor: "नई परीक्षा · कक्षा {cls}",
+    newExamFor: "नई परीक्षा कक्षा {cls}",
     newExamHint: "परीक्षा बनाने पर यह इस कक्षा के सभी अनुभागों में जुड़ जाती है, ताकि सभी शिक्षक एक ही स्तंभ में अंक भर सकें।",
     examName: "परीक्षा का नाम",
     examNamePh: "जैसे यूनिट टेस्ट — सितंबर",

@@ -135,7 +135,7 @@ export function AttendanceBoard({
         )}
       </PageHead>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
       {/* the day at a glance: one hero figure, one split bar, the absent count */}
       {roster.length > 0 && (
         <Card title="Summary">
@@ -163,7 +163,7 @@ export function AttendanceBoard({
 
       {extra}
 
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid gap-5 lg:grid-cols-12">
         <Card flush className="lg:col-span-8" count={roster.length || undefined}
           title={<span className="inline-flex items-center gap-1.5">{t("common.students")}{marking && <Info text="Everyone starts present. Tap who is absent, then save." />}</span>}>
           {roster.length === 0 ? (

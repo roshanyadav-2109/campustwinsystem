@@ -33,7 +33,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
       {office?.phone && (
         <p className="mb-4 text-[13px] text-ink-700">
           Institution office: <a href={tel(office.phone)} className="text-[#2a5ee0] hover:underline">{office.phone}</a>
-          {office.email ? <> · <a href={`mailto:${office.email}`} className="text-[#2a5ee0] hover:underline">{office.email}</a></> : null}
+          {office.email ? <> <a href={`mailto:${office.email}`} className="text-[#2a5ee0] hover:underline">{office.email}</a></> : null}
         </p>
       )}
       <nav className="mb-5 flex flex-wrap gap-1.5 border-b border-hair pb-3" aria-label="Who to contact">

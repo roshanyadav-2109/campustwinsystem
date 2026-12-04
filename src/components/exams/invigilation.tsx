@@ -31,7 +31,7 @@ export function InvigilationDesk({ duties }: { duties: Duty[] }) {
       {msg && <p role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
       {duties.map((d) => { const key = `${d.session_id}|${d.exam_date}|${d.starts_at}|${d.room_id}`; return (
         <Card key={key}>
-          <CardHeader title={`${d.exam_date} ${d.starts_at.slice(0, 5)} · ${d.room.name}`} action={<Button size="sm" variant="subtle" disabled={pending} onClick={() => openDuty(d, key)}>{open === key ? "Reload" : "Open roster"}</Button>} />
+          <CardHeader title={`${d.exam_date} ${d.starts_at.slice(0, 5)} ${d.room.name}`} action={<Button size="sm" variant="subtle" disabled={pending} onClick={() => openDuty(d, key)}>{open === key ? "Reload" : "Open roster"}</Button>} />
           {open === key && <CardBody className="space-y-2 p-0">
             <p className="px-4 pt-2 text-[12px] text-ink-500">{d.session.name}. Tap a student to mark absent.</p>
             <div className="grid grid-cols-2 gap-1.5 px-4 sm:grid-cols-4">{seats.map((x) => (

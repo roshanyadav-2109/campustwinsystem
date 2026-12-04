@@ -175,8 +175,8 @@ export function HealthDesk({ visits }: { visits: HealthRow[] }) {
           <Button disabled={pending || !student} onClick={() => run(() => addHealthVisit({ studentId: student!.id, ...f }), () => setF({ complaint: "", action: "", sentHome: false, tellParent: true }))}>Save</Button>
           {student && (
             <p className="col-span-full rounded-sm border border-hair bg-[#fafafa] px-3 py-2 text-[13px]">
-              {health ? <>Blood group: <b>{health.blood_group ?? "not recorded"}</b> · Allergies: <b className={health.allergies ? "text-down" : ""}>{health.allergies ?? "none recorded"}</b>
-                {health.medical_notes ? <> · Notes: {health.medical_notes}</> : null} · Emergency contact: {health.emergency ?? "not recorded"}</> : "No health details are recorded for this student."}
+              {health ? <>Blood group: <b>{health.blood_group ?? "not recorded"}</b> Allergies: <b className={health.allergies ? "text-down" : ""}>{health.allergies ?? "none recorded"}</b>
+                {health.medical_notes ? <> Notes: {health.medical_notes}</> : null} Emergency contact: {health.emergency ?? "not recorded"}</> : "No health details are recorded for this student."}
               {f.sentHome && <span className="block text-[12px] text-ink-500">Also raises an approved gate pass for the parent.</span>}
             </p>
           )}

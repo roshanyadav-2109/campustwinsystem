@@ -43,7 +43,7 @@ async function ManageAccessPageBody() {
     })),
     ...(studentRes.data ?? []).map((s) => ({
       kind: "student" as const, id: s.id, name: s.full_name, email: s.email!, phone: s.phone,
-      dashboard: `Student · ${s.admission_no}`, signedIn: has("student_id", s.id),
+      dashboard: `Student ${s.admission_no}`, signedIn: has("student_id", s.id),
     })),
   ].sort((a, b) => a.name.localeCompare(b.name));
 
