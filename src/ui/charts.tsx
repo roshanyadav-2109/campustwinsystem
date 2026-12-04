@@ -126,7 +126,7 @@ export function Columns({ items, label, series, highlight, values = false, forma
                 <span key={c.key} className="ct-bar" style={{ ["--i" as string]: i } as React.CSSProperties}>
                   <span className="ct-bar-stack" style={{ height: `${Math.max(c.value > 0 ? 1.5 : 0, h)}%` }}>
                     {parts.map((p, k) => p > 0 && (
-                      <i key={k} style={(() => { const deep = series ? series[k]?.color ?? C[k % C.length] : color ?? C[i % C.length]; return { flexGrow: p / sum, background: `color-mix(in srgb, ${deep} ${solid ? 42 : 22}%, white)`, boxShadow: `inset 0 2px 0 ${deep}` }; })()} />
+                      <i key={k} style={(() => { const deep = series ? series[k]?.color ?? C[k % C.length] : color ?? C[i % C.length]; return { flexGrow: p / sum, background: solid ? deep : `color-mix(in srgb, ${deep} 35%, white)`, borderRadius: 3 }; })()} />
                     ))}
                     {values && <em>{format(c.value)}</em>}
                   </span>
