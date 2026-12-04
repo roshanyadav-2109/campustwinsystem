@@ -516,3 +516,17 @@
 @keyframes ct-zoom-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
 @keyframes ct-zoom-out { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ct .ct-zoom-in, .ct .ct-zoom-out { animation: none; } }
+
+/* Who to contact: one tile per person, portrait + name + role, call / email as round buttons */
+.ct .ct-person { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--ct-line); border-radius: 10px; background: #fff; transition: border-color 120ms ease; }
+.ct .ct-person:hover { border-color: var(--ct-line-strong); }
+.ct .ct-icon-btn-solid { width: 32px; height: 32px; border-radius: 50%; background: var(--ct-paper); color: var(--ct-text); }
+.ct .ct-icon-btn-solid:hover { background: var(--ct-crimson); color: #fff; }
+
+/* Summary minis: one small visual under a figure */
+.ct .ct-mini-split { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; max-width: 160px; }
+.ct .ct-mini-split > i { display: block; height: 100%; }
+.ct .ct-mini-track { height: 8px; max-width: 160px; border-radius: 4px; background: #eef0f1; overflow: hidden; }
+.ct .ct-mini-track > i { display: block; height: 100%; border-radius: 4px; }
+.ct .ct-mini-pix { display: flex; flex-wrap: wrap; gap: 3px; }
+.ct .ct-mini-pix > i { width: 12px; height: 12px; border-radius: 3px; background: #eef0f1; }
