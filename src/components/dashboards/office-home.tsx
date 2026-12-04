@@ -11,7 +11,7 @@ import { getTodo } from "@/lib/data/todo";
 import { getAnnouncements } from "@/lib/data/announcements";
 import { getFleetSummary } from "@/lib/data/transport";
 import { transportOn } from "@/lib/transport-on";
-import { Card, Metric, Gauge, Clear, CAT, AreaTrend, BarList, Columns, Donut, fmtPct, type Tone } from "@/ui/parts";
+import { Card, Metric, Clear, CAT, AreaTrend, BarList, Columns, Donut, PixelBars, PixelGrid, fmtPct, shade, type Tone } from "@/ui/parts";
 import { getAttendanceOverview } from "@/lib/data/attendance";
 import { getAttendanceDaily, getClassGender, getFeeYear, dayLabel } from "@/lib/data/charts";
 import { todayIST } from "@/components/fees/shared";
@@ -133,10 +133,9 @@ async function AttendanceCard() {
   const att = await sectionsMarked();
   return (
     <Card title="Marked today" href="/dashboard/attendance" className="w-full">
-      <div className="flex items-center gap-5">
-        <Gauge pct={att.pct} size={120} label={`${att.pct}% of sections marked`} />
-        <span className={`ct-fig text-[32px] ${att.pct >= 100 ? "v-in" : !att.pct ? "is-zero" : ""}`}>{att.sunday ? "Sunday" : `${att.pct}%`}</span>
-      </div>
+      {/* one square per section: dark when its register is marked today */}
+      <span className={`ct-fig mb-4 block text-[32px] ${att.pct >= 100 ? "v-in" : !att.pct ? "is-zero" : ""}`}>{att.sunday ? "Sunday" : `${att.done}/${att.total}`}</span>
+      <PixelGrid done={att.done} total={att.total} label="Sections marked today" color="var(--ct-c3)" />
     </Card>
   );
 }
@@ -150,9 +149,9 @@ async function FrontOfficeCard() {
       {open > 0 && <div className="mb-4"><Donut size={104} stroke={14} label="Open enquiries by stage" center={{ value: num(open), label: "open" }}
         parts={STAGES.map((s) => ({ key: s.key, label: s.label, value: Number(enq[s.key] ?? 0), color: s.color }))} /></div>}
       <BarList label="Front office today" empty="Quiet today" items={[
-        { key: "v", label: "Visitors", value: d?.visitors_today ?? 0, href: "/dashboard/front-desk", color: CAT[2] },
+        { key: "v", label: "Visitors", value: d?.visitors_today ?? 0, href: "/dashboard/front-desk", color: CAT[3] },
         { key: "id", label: "ID cards", value: d?.id_cards_to_print ?? 0, href: "/dashboard/id-card", color: CAT[3] },
-        { key: "c", label: "Certificates", value: d?.certificates_month ?? 0, href: "/dashboard/students", color: CAT[0] },
+        { key: "c", label: "Certificates", value: d?.certificates_month ?? 0, href: "/dashboard/students", color: CAT[3] },
       ]} />
     </Card>
   );
@@ -259,8 +258,8 @@ async function ClassAttendanceCard({ yearId }: { yearId: number }) {
   const classes = (ov?.classes ?? []).filter((c) => c.pct != null);
   return (
     <Card icon="attendance" title="By class" href="/dashboard/attendance?period=month" className="w-full">
-      <BarList label="Attendance by class, average of the last 30 days marked" max={100} empty="No attendance yet"
-        items={classes.map((c) => ({ key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0), color: (c.pct ?? 0) < 75 ? "var(--ct-bad)" : undefined, note: `${c.name}: ${num(c.present)}/${num(c.total)}` }))} />
+      <PixelBars label="Attendance by class, average of the last 30 days marked" max={100} empty="No attendance yet"
+        items={classes.map((c) => ({ key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0), color: (c.pct ?? 0) < 75 ? "var(--ct-bad)" : CAT[1], note: `${c.name}: ${num(c.present)}/${num(c.total)}` }))} />
     </Card>
   );
 }
@@ -269,7 +268,7 @@ async function ClassAttendanceCard({ yearId }: { yearId: number }) {
 async function StudentsByClassCard({ yearId }: { yearId: number }) {
   const rows = await getClassGender(yearId);
   const other = rows.reduce((a, r) => a + r.other, 0);
-  const series = [{ label: "Girls", color: CAT[1] }, { label: "Boys", color: CAT[0] }, ...(other ? [{ label: "Not given", color: CAT[4] }] : [])];
+  const series = [{ label: "Girls", color: CAT[2] }, { label: "Boys", color: shade(CAT[2], 2) }, ...(other ? [{ label: "Not given", color: shade(CAT[2], 3) }] : [])]; // one hue: mint
   return (
     <Card icon="students" title="Students by class" href="/dashboard/students" className="w-full">
       <Columns label="Students by class" height={150} series={series} empty="No students yet"
@@ -287,8 +286,8 @@ async function FeesYearCard({ yearId }: { yearId: number }) {
       <Donut label="Fees this year" format={inr} center={{ value: `${pct}%`, label: "collected" }} empty="No fees yet"
         parts={[
           { key: "in", label: "Collected", value: f.collected, color: CAT[1] },
-          { key: "due", label: "To come", value: f.due, color: CAT[0] },
-          { key: "late", label: "Overdue", value: f.overdue, color: CAT[3] },
+          { key: "due", label: "To come", value: f.due, color: shade(CAT[1], 2) },
+          { key: "late", label: "Overdue", value: f.overdue, color: shade(CAT[1], 1) },
         ]} />
     </Card>
   );
@@ -296,10 +295,10 @@ async function FeesYearCard({ yearId }: { yearId: number }) {
 
 // ---------------------------------------------------------------- front office today
 const STAGES: { key: string; label: string; color: string }[] = [
-  { key: "new", label: "New", color: CAT[0] },
-  { key: "contacted", label: "Called", color: CAT[1] },
-  { key: "visit_scheduled", label: "Visit", color: CAT[2] },
-  { key: "applied", label: "Applied", color: CAT[3] },
+  { key: "new", label: "New", color: CAT[4] },
+  { key: "contacted", label: "Called", color: shade(CAT[4], 1) },
+  { key: "visit_scheduled", label: "Visit", color: shade(CAT[4], 2) },
+  { key: "applied", label: "Applied", color: shade(CAT[4], 3) },
 ];
 
 

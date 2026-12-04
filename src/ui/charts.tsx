@@ -5,7 +5,9 @@
 // one-line state shown when there is nothing to draw. Re-exported from src/ui/parts.tsx.
 import Link from "@/components/ui/hover-link";
 
-// owner, 4 Dec: many colours, not five; charts cycle through ten
+// owner, 4 Dec: ONE hue per section; parts of a whole are shades of that hue (deep, then lighter)
+/** k-th shade of one hue: 100%, 62%, 38%, 22% of the colour on white. */
+export const shade = (color: string, k: number) => [color, `color-mix(in srgb, ${color} 62%, white)`, `color-mix(in srgb, ${color} 38%, white)`, `color-mix(in srgb, ${color} 22%, white)`][Math.min(k, 3)];
 const C = ["var(--ct-c1)", "var(--ct-c2)", "var(--ct-c3)", "var(--ct-c4)", "var(--ct-c5)", "var(--ct-c6)", "var(--ct-c7)", "var(--ct-c8)", "var(--ct-c9)", "var(--ct-c10)"] as const;
 const n0 = (n: number) => Number(n).toLocaleString("en-IN");
 const pctText = (n: number) => `${Math.round(n)}%`;
@@ -126,7 +128,7 @@ export function Columns({ items, label, series, highlight, values = false, forma
                 <span key={c.key} className="ct-bar" style={{ ["--i" as string]: i } as React.CSSProperties}>
                   <span className="ct-bar-stack" style={{ height: `${Math.max(c.value > 0 ? 1.5 : 0, h)}%` }}>
                     {parts.map((p, k) => p > 0 && (
-                      <i key={k} style={(() => { const deep = series ? series[k]?.color ?? C[k % C.length] : color ?? C[i % C.length]; return { flexGrow: p / sum, background: solid ? deep : `color-mix(in srgb, ${deep} 35%, white)`, borderRadius: 3 }; })()} />
+                      <i key={k} style={(() => { const deep = series ? series[k]?.color ?? shade(C[0], k) : color ?? C[0]; return { flexGrow: p / sum, background: solid ? deep : `color-mix(in srgb, ${deep} 35%, white)`, borderRadius: 3 }; })()} />
                     ))}
                     {values && <em>{format(c.value)}</em>}
                   </span>
@@ -164,7 +166,7 @@ export function BarList({ items, label, max, format = n0, color, empty = "No dat
         const inner = (
           <>
             <span className="ct-bl-label" title={b.note ?? b.label}>{b.label}</span>
-            <span className="ct-bl-track" aria-hidden><i style={{ width: `${Math.max(b.value > 0 ? 1 : 0, Math.min(100, (b.value / top) * 100))}%`, background: b.color ?? color ?? C[i % C.length], ["--i" as string]: i } as React.CSSProperties} /></span>
+            <span className="ct-bl-track" aria-hidden><i style={{ width: `${Math.max(b.value > 0 ? 1 : 0, Math.min(100, (b.value / top) * 100))}%`, background: b.color ?? color ?? C[0], ["--i" as string]: i } as React.CSSProperties} /></span>
             <span className="ct-bl-value">{b.text ?? format(b.value)}</span>
           </>
         );
@@ -186,7 +188,7 @@ export function Donut({ parts, label, center, size = 136, stroke = 18, format = 
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, gap = parts.filter((p) => p.value > 0).length > 1 ? 2 : 0;
   const lens = parts.map((p) => (Math.max(0, p.value) / total) * c);
   const arcs = parts.map((p, i) => ({
-    key: p.key, color: p.color ?? C[i % C.length], dash: `${Math.max(0, lens[i] - gap)} ${c}`, len: lens[i],
+    key: p.key, color: p.color ?? shade(C[0], i), dash: `${Math.max(0, lens[i] - gap)} ${c}`, len: lens[i],
     offset: -lens.slice(0, i).reduce((a, b) => a + b, 0),
   }));
   const aria = `${label}: ${parts.map((p) => `${p.label} ${p.text ?? format(p.value)} (${pctText((p.value / total) * 100)})`).join("; ")}`;
@@ -206,7 +208,7 @@ export function Donut({ parts, label, center, size = 136, stroke = 18, format = 
           </span>
         )}
       </span>
-      <Legend rows items={parts.map((p, i) => ({ label: p.label, color: p.color ?? C[i % C.length], text: p.text ?? format(p.value), pct: pctText((p.value / total) * 100) }))} />
+      <Legend rows items={parts.map((p, i) => ({ label: p.label, color: p.color ?? shade(C[0], i), text: p.text ?? format(p.value), pct: pctText((p.value / total) * 100) }))} />
     </figure>
   );
 }
@@ -223,10 +225,10 @@ export function StackBar({ parts, label, format = n0, height = 12, empty = "No d
     <figure className="ct-chart" role="img" aria-label={aria}>
       <div className="ct-stackbar" style={{ height }} aria-hidden>
         {parts.map((p, i) => p.value > 0 && (
-          <i key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: p.color ?? C[i % C.length] }} title={`${p.label} ${p.text ?? format(p.value)}`} />
+          <i key={p.key} style={{ width: `${(p.value / total) * 100}%`, background: p.color ?? shade(C[0], i) }} title={`${p.label} ${p.text ?? format(p.value)}`} />
         ))}
       </div>
-      <Legend items={parts.map((p, i) => ({ label: p.label, color: p.color ?? C[i % C.length], text: p.text ?? format(p.value), pct: pctText((p.value / total) * 100) }))} />
+      <Legend items={parts.map((p, i) => ({ label: p.label, color: p.color ?? shade(C[0], i), text: p.text ?? format(p.value), pct: pctText((p.value / total) * 100) }))} />
     </figure>
   );
 }
@@ -244,5 +246,48 @@ function Legend({ items, rows }: { items: { label: string; color: string; text: 
         </span>
       ))}
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ pixel visuals (owner, 4 Dec)
+// Pixel bars: each row is a strip of small squares filled up to its value, shading from light to dark in ONE
+// colour, so the strongest rows read darkest. Empty squares stay a pale grey. Same rows API as BarList.
+export function PixelBars({ items, label, max, cells = 16, format = n0, color = C[0], empty = "No data yet" }: {
+  items: BarItem[]; label: string; max?: number; cells?: number; format?: (n: number) => string; color?: string; empty?: string;
+}) {
+  const top = max ?? Math.max(...items.map((b) => b.value), 0);
+  if (!items.length || top <= 0) return <ChartEmpty text={empty} kind="bars" height={items.length ? items.length * 26 : 140} />;
+  const aria = `${label}: ${items.map((b) => `${b.label} ${b.text ?? format(b.value)}`).join("; ")}`;
+  return (
+    <figure className="ct-chart ct-pixbars" role="img" aria-label={aria}>
+      {items.map((b) => {
+        const on = Math.round((Math.max(0, Math.min(top, b.value)) / top) * cells);
+        const hue = b.color ?? color;
+        const row = (
+          <>
+            <span className="ct-pix-label">{b.label}</span>
+            <span className="ct-pix-cells" aria-hidden>
+              {Array.from({ length: cells }, (_, i) => (
+                <i key={i} style={i < on ? { background: `color-mix(in srgb, ${hue} ${Math.round(28 + (72 * (i + 1)) / Math.max(1, on))}%, white)` } : undefined} />
+              ))}
+            </span>
+            <span className="ct-pix-value">{b.text ?? format(b.value)}</span>
+          </>
+        );
+        return b.href
+          ? <Link prefetch={false} key={b.key} href={b.href} className="ct-pix-row is-link" title={b.note}>{row}</Link>
+          : <div key={b.key} className="ct-pix-row" title={b.note}>{row}</div>;
+      })}
+    </figure>
+  );
+}
+
+// Pixel grid: one square per thing (sections marked, students present...). `done` squares dark, the rest pale.
+export function PixelGrid({ done, total, label, color = C[0], cols = 12 }: { done: number; total: number; label: string; color?: string; cols?: number }) {
+  const n = Math.max(0, Math.min(total, 200));
+  return (
+    <figure className="ct-chart ct-pixgrid" role="img" aria-label={`${label}: ${done} of ${total}`} style={{ gridTemplateColumns: `repeat(${cols}, 14px)` }}>
+      {Array.from({ length: n }, (_, i) => <i key={i} style={i < done ? { background: color } : undefined} />)}
+    </figure>
   );
 }

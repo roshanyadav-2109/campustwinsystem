@@ -449,3 +449,13 @@
   .ct .ct-donut circle { transition: none; }
 }
 }
+
+/* pixel visuals (owner, 4 Dec): squares shading light to dark in one colour */
+.ct .ct-pixbars { display: flex; flex-direction: column; gap: 8px; }
+.ct .ct-pix-row { display: grid; grid-template-columns: 40px 1fr 52px; align-items: center; gap: 12px; font-size: 14px; color: var(--ct-text); border-radius: 6px; }
+.ct .ct-pix-row.is-link:hover { background: var(--ct-sunk); }
+.ct .ct-pix-cells { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
+.ct .ct-pix-cells > i { display: block; height: 16px; border-radius: 3px; background: #eef0f1; }
+.ct .ct-pix-value { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ct .ct-pixgrid { display: grid; gap: 4px; }
+.ct .ct-pixgrid > i { display: block; width: 14px; height: 14px; border-radius: 3px; background: #eef0f1; }
