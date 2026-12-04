@@ -264,7 +264,7 @@ export function Face({ name, photo, size = 32 }: { name: string; photo?: string 
 // picked from the name so the same student always gets the same one. A real uploaded photo replaces it.
 const SKIN = ["#f1c7a5", "#e0ac84", "#c98e66", "#a86f4c", "#8a5638", "#f5d6bf"];
 const HAIR = ["#1f1a17", "#2e221b", "#4a3326", "#6b4a32", "#131313", "#3a2a20"];
-const BACK = ["#e8e6fb", "#dff5ee", "#f1e6fd", "#fde9dc", "#eceeed", "#e4ecea"];
+const BACK = ["#e4ecea", "#dff5ee", "#eceeed", "#fde9dc", "#e6eef7", "#eef0f1"]; // no lavender
 function Portrait({ name, size }: { name: string; size: number }) {
   let h = 2166136261; for (const ch of name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   const pick = <T,>(a: T[], k: number) => a[(h >>> k) % a.length];

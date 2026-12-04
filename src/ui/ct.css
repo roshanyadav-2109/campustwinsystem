@@ -148,8 +148,8 @@
 /* Five cool hues for parts of a whole and per-area accents. Never for status; crimson stays the brand marker only. */
 .ct {
   --ct-link: #2a5ee0; --ct-link-hover: #1b47b8;           /* clickable figures and names */
-  --ct-c1: #2bb3ff; --ct-c2: #6467e9; --ct-c3: #59ddaa; --ct-c4: #ab6cfe; --ct-c5: #ff8c43;
-  --ct-c6: #8649e1; --ct-c7: #ff4953; --ct-c8: #00a98f; --ct-c9: #3f86ff; --ct-c10: #8a96a8;
+  --ct-c1: #2bb3ff; --ct-c2: #0f8f7a; --ct-c3: #59ddaa; --ct-c4: #3f86ff; --ct-c5: #ff8c43;
+  --ct-c6: #00a98f; --ct-c7: #ff4953; --ct-c8: #1d6fb8; --ct-c9: #2a5ee0; --ct-c10: #8a96a8; /* owner, 4 Dec: no violet or indigo (reads as AI) */
   /* owner, 4 Dec: Semrush's own chart colours, measured on their live pages (blue, indigo, mint, violet,
      deep violet) plus their orange and red; vivid, equal strength, ten, cycled */
 }
