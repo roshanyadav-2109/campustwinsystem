@@ -903,3 +903,5 @@
 .ct .ct-day-subj { font-size: 14px; font-weight: 600; color: #17213a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct .ct-day-time { font-size: 12px; color: #4a5a78; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct .ct-day-now { position: absolute; top: -6px; bottom: -4px; z-index: 2; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ct-crimson); }
+.ct .ct-frame-switch a { padding: 4px 10px; border-radius: 999px; color: inherit; opacity: 0.75; }
+.ct .ct-frame-switch a[aria-pressed="true"] { background: #fff; color: #1f1f1f; opacity: 1; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }

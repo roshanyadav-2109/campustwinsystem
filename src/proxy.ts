@@ -41,6 +41,8 @@ function cookieSession(request: NextRequest): { token: string; expiresAt: number
 }
 
 export async function proxy(request: NextRequest) {
+  // Design pages (local development only): sample data, no sign-in and no database, so the owner can design fast
+  if (process.env.NODE_ENV !== "production" && request.nextUrl.pathname.startsWith("/design")) return NextResponse.next();
   // Fast path (most requests): a session that is not about to expire, whose token this Worker copy has
   // already verified, needs no refresh and no Supabase client.
   const quick = cookieSession(request);
