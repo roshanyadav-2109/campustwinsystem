@@ -86,7 +86,7 @@ function Gauge({ pct, mark, label, tone = "#5c5cc3" }: { pct: number; mark?: num
 const HUE = CAT[2]; // attendance: mint (owner: no purple overload)
 const DAY_STYLE: Record<DayStatus, { bg: string; fg: string; label: string }> = {
   present: { bg: "var(--ct-present)", fg: "#fff", label: "Present" },
-  late: { bg: "color-mix(in srgb, var(--ct-present) 55%, white)", fg: "#fff", label: "Late" },
+  late: { bg: "var(--ct-present)", fg: "#fff", label: "Present" }, // owner, 5 Dec: late counts as present here, no separate Late
   leave: { bg: shade(HUE, 3), fg: "var(--ct-text)", label: "Leave" },
   absent: { bg: "var(--ct-absent)", fg: "#fff", label: "Absent" },
   holiday: { bg: "#eef0f1", fg: "var(--ct-muted)", label: "Holiday" },
@@ -103,18 +103,14 @@ const ORDER: DayStatus[] = ["present", "late", "leave", "absent", "holiday"];
 
 /** The last 30 days as a calendar (owner, 5 Dec redesign): weekday rows, week columns, month names above, each day a
  *  square with its date, coloured by status; empty outlines for days with no mark. Right: present and absent, a thin
- *  split bar, the longest run of days present. Legend chips show or hide a kind of day. */
+ *  split bar. Legend chips show or hide a kind of day. Late days count as present (owner, 5 Dec). */
 const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export function DaysCard({ days, href }: { days: DayMark[]; href: string }) {
   const counted = days.filter((d) => d.status !== "holiday");
   const present = counted.filter((d) => d.status === "present" || d.status === "late").length;
-  const late = counted.filter((d) => d.status === "late").length;
   const absent = counted.filter((d) => d.status === "absent").length;
-  const kinds = ORDER.filter((k) => k === "present" || k === "absent" || k === "holiday" || days.some((d) => d.status === k));
-  const aria = `Last ${days.length} days: ${ORDER.map((k) => `${DAY_STYLE[k].label} ${days.filter((d) => d.status === k).length}`).join(", ")}`;
-  // longest run of days present (holidays don't break it)
-  let best = 0, run = 0;
-  for (const d of days) { if (d.status === "holiday") continue; if (d.status === "present" || d.status === "late") { run++; best = Math.max(best, run); } else run = 0; }
+  const kinds = ORDER.filter((k) => k !== "late" && (k === "present" || k === "absent" || k === "holiday" || days.some((d) => d.status === k)));
+  const aria = `Last ${days.length} days: ${ORDER.filter((k) => k !== "late").map((k) => `${DAY_STYLE[k].label} ${days.filter((d) => d.status === k).length}`).join(", ")}`;
   // calendar: Monday-first weeks from the first marked day to the last
   const byDate = new Map(days.map((d) => [d.date.slice(0, 10), d]));
   const dayMs = 86400000, at = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
@@ -141,7 +137,7 @@ export function DaysCard({ days, href }: { days: DayMark[]; href: string }) {
                     const iso = col[r], d = byDate.get(iso);
                     if (!d) return <span key={`${w}-${r}`} className="ct-cal-day is-empty" title={shortDay(iso)} />;
                     const s = DAY_STYLE[d.status] ?? DAY_STYLE.holiday;
-                    return <span key={`${w}-${r}`} data-d={d.status} className="ct-cal-day" title={`${shortDay(iso)} ${s.label}`} style={{ background: s.bg }} />;
+                    return <span key={`${w}-${r}`} data-d={d.status === "late" ? "present" : d.status} className="ct-cal-day" title={`${shortDay(iso)} ${s.label}`} style={{ background: s.bg }} />;
                   })}
                 </div>
               ))}
@@ -161,12 +157,10 @@ export function DaysCard({ days, href }: { days: DayMark[]; href: string }) {
               <div className="min-w-0"><div className="ct-mlabel">Absent</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 28, color: absent ? "var(--ct-absent)" : undefined }}>{absent}</span></div></div>
             </div>
             {/* the split of school days: present, late, absent */}
-            <div className="ct-split" role="img" aria-label={`${present - late} present, ${late} late, ${absent} absent`}>
-              <i style={{ width: pct(present - late), background: "var(--ct-present)" }} />
-              {late > 0 && <i style={{ width: pct(late), background: DAY_STYLE.late.bg }} />}
+            <div className="ct-split" role="img" aria-label={`${present} present, ${absent} absent`}>
+              <i style={{ width: pct(present), background: "var(--ct-present)" }} />
               {absent > 0 && <i style={{ width: pct(absent), background: "var(--ct-absent)" }} />}
             </div>
-            <div className="min-w-0"><div className="ct-mlabel">Longest run present</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 22 }}>{best}</span> <span className="text-[14px] text-[var(--ct-muted)]">days</span></div></div>
           </div>
         </div>
       )}
