@@ -1103,3 +1103,12 @@
 .ct .ct-agenda:hover { background: #f6f7f9; }
 .ct .ct-agenda-ic { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; flex: none; }
 .ct .ct-capsule.is-soon { background: #fdecee; color: var(--ct-crimson); }
+/* Coming up: plain aligned table (owner, 5 Dec) */
+.ct .ct-due { width: 100%; border-collapse: collapse; }
+.ct .ct-due td { padding: 9px 0; font-size: 14px; vertical-align: baseline; }
+.ct .ct-due tr + tr td { border-top: 1px solid #f0f1f3; }
+.ct .ct-due-date { width: 110px; color: var(--ct-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ct .ct-due-title a { font-weight: 600; color: var(--ct-text); } .ct .ct-due-title a:hover { text-decoration: underline; }
+.ct .ct-due-kind { padding-left: 16px !important; color: var(--ct-muted); white-space: nowrap; }
+.ct .ct-due-when { width: 90px; text-align: right; color: #4b5565; white-space: nowrap; }
+.ct .ct-due-when.is-soon { color: var(--ct-crimson); font-weight: 600; }

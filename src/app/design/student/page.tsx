@@ -46,7 +46,7 @@ function sample(he: boolean) {
     ? [{ title: "Linked list assignment", subject: "Data Structures", due: daysFrom(2) }, { title: "Problem set 4", subject: "Discrete Maths", due: daysFrom(4) }]
     : [{ title: "Chapter 5 exercises", subject: "Mathematics", due: daysFrom(1) }, { title: "Essay on monsoon", subject: "English", due: daysFrom(3) }];
   const coming = [
-    ...homework.map((h, k) => ({ key: `h${k}`, date: h.due, title: h.title, kind: `${he ? "Assignment" : "Homework"}, ${h.subject}`, href: "/dashboard/homework" })),
+    ...homework.map((h, k) => ({ key: `h${k}`, date: h.due, title: h.title, kind: `${h.subject} ${he ? "assignment" : "homework"}`, href: "/dashboard/homework" })),
     { key: "t1", date: daysFrom(5), title: he ? "Quiz 3: Graphs" : "Science unit test", kind: "Online test", href: "/dashboard/tests" },
     { key: "e1", date: daysFrom(8), title: he ? "Tech fest" : "Annual Sports Day", kind: "Event", href: "/dashboard/calendar" },
   ].sort((a, b) => a.date.localeCompare(b.date));

@@ -106,7 +106,7 @@ async function DayRuler() {
 async function ComingUp() {
   const [d, events] = await Promise.all([readToday(), getFamilyEvents()]);
   const items = [
-    ...(d?.homework ?? []).map((h) => ({ key: `h${h.id}`, date: h.due, title: h.title, kind: `Homework, ${h.subject}`, href: "/dashboard/homework" })),
+    ...(d?.homework ?? []).map((h) => ({ key: `h${h.id}`, date: h.due, title: h.title, kind: `${h.subject} homework`, href: "/dashboard/homework" })),
     ...(d?.tests ?? []).map((x) => ({ key: `t${x.id}`, date: x.opens.slice(0, 10), title: x.title, kind: "Online test", href: "/dashboard/tests" })),
     ...events.map((e) => ({ key: `e${e.id}`, date: e.date, title: e.title, kind: e.type ? e.type[0].toUpperCase() + e.type.slice(1) : "Event", href: "/dashboard/calendar" })),
   ].filter((x) => x.date.slice(0, 10) >= todayIST()).sort((x, y) => x.date.localeCompare(y.date)).slice(0, 6); // only what is ahead
