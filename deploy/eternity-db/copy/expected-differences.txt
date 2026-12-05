@@ -1,0 +1,27 @@
+# Fingerprint lines (fingerprint.sql) allowed to differ between Eternity's cloud and our copy, as diff prints them: "<" the cloud's
+# line, ">" ours. verify.sh matches them whole, so any other change still stops the move. Each one with why.
+
+# The same rule, bracketed differently. The cloud keeps these four as (A AND B) AND C / (A OR B) OR C, as they were first built;
+# a copy re-reads the text and PostgreSQL stores it flat (A AND B AND C). Same logic, same result for every row. Checked by eye
+# on 2026-12-06 (both definitions printed side by side).
+< constraint alum.post.post_len_ck a23b1f43530aa72ec64fcb27066e9983
+> constraint alum.post.post_len_ck 3c4e22b75a61c094798af60accb08f7c
+< constraint public.staff_contact_card.staff_contact_card_work_phone_check 6c7c8038e2adb33472fee12183659bc6
+> constraint public.staff_contact_card.staff_contact_card_work_phone_check 27632af7991e3847e9d0db890586c6ba
+< constraint public.subject.subject_components_check d36babc9921f1566ec24fd6049f46bb0
+> constraint public.subject.subject_components_check ae9fe57f694e1709b111ffeb465d1b9b
+< policy alum.mentor_pair.mentor_pair_read r 211f20d7e1d6ab0a29a911b6e5c0cef0
+> policy alum.mentor_pair.mentor_pair_read r 7d09eacf6c8980e6e212ba6b949306e9
+
+# The vault extension: the cloud's build has 0.3.2, this image 0.3.1. The secrets are re-created here (vault-copy.py) and each
+# value is checked equal to the cloud's.
+< extension supabase_vault 0.3.2 in vault
+> extension supabase_vault 0.3.1 in vault
+
+# Realtime's own publication for database broadcasts (realtime.messages): made by the cloud's Realtime; no app sends database
+# broadcasts (no realtime.send / broadcast_changes in the code or migrations).
+< live-updates supabase_realtime_messages_publication realtime.messages
+
+# A policy on storage.objects (public read of a "brand" bucket). The storage API is not run here (0 files on the cloud; no app
+# calls Supabase storage: files are in R2 and Cloudinary), so its tables do not exist.
+< policy storage.objects.brand_public_read r ca734d299c857b43bb14a8c04084c343
