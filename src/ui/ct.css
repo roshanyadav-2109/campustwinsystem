@@ -759,7 +759,7 @@
   .ct .ct-frame-side::after { content: ""; position: absolute; left: 0; top: 64px; width: 20px; height: 20px; pointer-events: none; z-index: 2;
     background: radial-gradient(circle at 100% 100%, transparent 19.5px, var(--ct-strip) 20px); }
   .ct .ct-frame-brand { margin-bottom: 8px; }
-  .ct .ct-frame-brand .ct-frame-name { color: #fff; font-size: 15px; }
+  .ct .ct-frame-brand .ct-frame-name { color: #fff; font-size: 14px; }
   .ct .ct-frame-brand .ct-frame-place { color: #a3a6a9; }
 }
 @media (min-width: 1024px) {

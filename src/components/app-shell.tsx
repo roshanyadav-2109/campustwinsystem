@@ -235,7 +235,7 @@ export function AppShell({
       <div className="ct-frame-brand mb-2 flex h-16 shrink-0 items-center gap-3 px-3">
         <span className="lg:hidden"><Mark logo={bLogo} mono={bMono} name={bName} size={32} /></span>
         <span className="min-w-0 leading-tight">
-          <span className="ct-frame-name block truncate text-[14px] font-semibold text-[var(--ct-text)]">{bName}</span>
+          <span className="ct-frame-name line-clamp-2 block text-[14px] font-semibold leading-[18px] text-[var(--ct-text)]" title={bName}>{bName}</span>
           {university?.activeCampusName && <span className="ct-frame-place block truncate text-[12px] text-[var(--ct-muted)]">{university.activeCampusName}</span>}
         </span>
       </div>
