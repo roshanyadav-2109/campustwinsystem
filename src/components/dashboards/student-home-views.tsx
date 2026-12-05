@@ -4,6 +4,7 @@
 import Link from "@/components/ui/hover-link";
 import { Card, Face, Kv, Metric } from "@/ui/parts";
 import { Icon } from "@/components/console/icons";
+import { TwinOrb } from "@/ui/twin-orb";
 import { Qr } from "@/components/students/digital-id-card";
 import type { TwinItem } from "@/components/attendance/twin-insight";
 import type { FamilyExtras } from "@/components/dashboards/family-data";
@@ -158,12 +159,20 @@ export function ComingUpView({ items, today }: { items: ComingItem[]; today?: st
 // ---------------------------------------------------------------- what's new
 // A banner about the latest CampusTwin update (owner, 5 Dec: in place of Next exam and Library; small corners)
 function WhatsNew() {
+  // premium promo (owner, 5 Dec: like CRED / District / Netflix): deep crimson-to-ember layers, the Twin cell as the
+  // artwork with orbital rings, bold type, a white pill button
   return (
-    <section className="ct-news" aria-label="What's new in CampusTwin">
-      <span className="ct-news-tag">What&apos;s new</span>
-      <h2 className="mt-3 text-[18px] font-semibold leading-6 text-white">Twin insight is now on your home</h2>
-      <p className="mt-1.5 text-[14px] leading-5 text-[#c9cbd1]">A short note on what needs your attention, worked out from your attendance, homework and results.</p>
-      <a href="https://campustwin.org/" target="_blank" rel="noopener" className="ct-news-cta">See what&apos;s new</a>
+    <section className="ct-promo" aria-label="What's new in CampusTwin">
+      <div className="ct-promo-art" aria-hidden>
+        <i className="ct-promo-ring r1" /><i className="ct-promo-ring r2" /><i className="ct-promo-ring r3" />
+        <span className="ct-promo-orb"><TwinOrb size={92} /></span>
+      </div>
+      <div className="relative z-[1] max-w-[62%]">
+        <span className="ct-promo-tag">New</span>
+        <h2 className="ct-promo-h">Twin insight on your home</h2>
+        <p className="ct-promo-p">A short daily note on the attendance, deadlines and marks that need your attention.</p>
+        <a href="https://campustwin.org/" target="_blank" rel="noopener" className="ct-promo-cta">Learn more</a>
+      </div>
     </section>
   );
 }
