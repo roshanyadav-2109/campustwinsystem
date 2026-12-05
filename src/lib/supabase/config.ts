@@ -8,9 +8,12 @@
 //
 // The service-role key is a different matter entirely: server-only, never here.
 
+// Since 2026-12-06 the database is Eternity's own Supabase (Hostinger, deploy/eternity-db), reached at this address. The cloud
+// project it moved from (uiakimzaixtfcklqlwqz.supabase.co) is read-only and will be deleted: never fall back to it. The
+// address's first label stays "uiakimzaixtfcklqlwqz" on purpose: the sign-in cookie's name comes from it.
 export const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://uiakimzaixtfcklqlwqz.supabase.co";
+  "https://uiakimzaixtfcklqlwqz.campustwin.org";
 
 export const SUPABASE_ANON_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
