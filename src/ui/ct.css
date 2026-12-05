@@ -1000,3 +1000,9 @@
 .ct .ct-stack-more { margin-left: 4px; font-size: 12px; font-weight: 600; color: #4b5565; }
 .ct .ct-twin-text > .ct-twin-w { opacity: 1; animation: ct-twin-word 160ms ease-out both; }
 .ct .ct-twin-text > .ct-twin-caret { opacity: 1; animation: ct-twin-blink 0.8s steps(1) infinite; }
+/* attachment icons back in small white circle frames, overlapping (owner, 5 Dec) */
+.ct .ct-stack { padding-left: 5px; }
+.ct .ct-stack-item { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: -5px; border-radius: 999px;
+  background: #fff; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #e3e5e4; overflow: hidden; filter: none; }
+.ct .ct-stack-pic { width: 24px; height: 24px; margin-left: -5px; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #e3e5e4; }
+.ct .ct-stack-more { margin-left: 6px; }

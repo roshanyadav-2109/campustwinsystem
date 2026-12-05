@@ -74,7 +74,7 @@ function Attached({ a }: { a: NoticeItem }) {
     <span className="ct-stack" aria-label={`${all.length} attachments`}>
       {shown.map((x, i) => "pic" in x
         ? <img key={i} src={x.pic!} alt="" className="ct-stack-pic" />
-        : <span key={i} className="ct-stack-item"><FileIcon kind={x.f.kind} size={15} /></span>)}
+        : <span key={i} className="ct-stack-item"><FileIcon kind={x.f.kind} size={14} /></span>)}
       {more > 0 && <span className="ct-stack-more">+{more}</span>}
     </span>
   );
