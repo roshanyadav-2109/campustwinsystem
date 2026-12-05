@@ -96,7 +96,7 @@ async function MeCard({ name, studentId, he }: { name: string; studentId: number
       {mine?.profile?.address && <div className="mt-3 text-[14px] leading-5"><span className="text-[var(--ct-muted)]">Address: </span><span className="text-[var(--ct-text)]">{mine.profile.address}</span></div>}
       {verify && (
         <Link prefetch={false} href="/dashboard/id-card" className="ct-me-qr" aria-label="Open my ID card" title="Scan to check this ID card">
-          <Qr data={verify} size={56} bare ink="#0b2a4a" />
+          <Qr data={verify} size={56} bare ink="#000000" />
         </Link>
       )}
     </div>
