@@ -86,7 +86,8 @@ export function PageHead({ title, sub, back, children }: { title: string; sub?: 
           </Link>
         )}
         <h1 className="ct-h1">{title}</h1>
-        {sub && <div className="mt-1 flex items-center gap-2 text-[13px] text-[var(--ct-muted)]">{sub}</div>}{/* owner, 4 Dec: nothing beside a title; notes go under it */}
+        {/* owner, 5 Dec: no explanation text under titles; only status chips (View only, Holiday) may show here */}
+        {sub && typeof sub !== "string" && <div className="mt-1 flex items-center gap-2 text-[13px] text-[var(--ct-muted)]">{sub}</div>}{/* owner, 4 Dec: nothing beside a title; notes go under it */}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>

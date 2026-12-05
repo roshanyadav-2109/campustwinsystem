@@ -115,7 +115,20 @@ export type SchoolBrand = {
 const realLogo = (u: string | null | undefined): string | null => (u && u.trim() && u.trim() !== "none" ? u.trim() : null);
 const PROFILE_JOINS = "school:school_id(slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name, talk_host), staff:staff_id(role, email, transport_head, medical_officer, erp_coordinator, left_on, teacher_allotment(academic_year_id, is_class_teacher), staff_position(school_id, starts_on, ends_on, title:title_id(access_type, scope_level), school:school_id(university_id))), guardian:guardian_id(email), student:student_id(email)";
 
-export const getSession = cache(async (): Promise<Session | null> => {
+export const getSession = cache(async (): Promise<Session | null> => designKind(await readSession()));
+
+// Design-time only (owner, 5 Dec): the School / College switcher in the top bar lets a demo STUDENT see the whole app
+// (menu, pages, home) as it would be at the other kind of institution. Never in production; nothing is saved.
+async function designKind(s: Session | null): Promise<Session | null> {
+  if (!s || process.env.NODE_ENV === "production" || s.navRole !== "student") return s;
+  const { cookies } = await import("next/headers");
+  const k = (await cookies()).get("ct-design-kind")?.value;
+  if (k !== "college" && k !== "school") return s;
+  const edition: Edition = k;
+  return { ...s, school: { ...s.school, edition, higherEd: isHigherEd(edition) } };
+}
+
+const readSession = async (): Promise<Session | null> => {
   const supabase = await createClient();
   const claims = await getVerifiedClaims();
   const userId = claims?.sub;
@@ -340,7 +353,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
       : data.role === "staff" && heldHere("guardian") ? "guardian"
       : data.role === "guardian" && heldHere("staff") ? "staff" : null,
   };
-});
+};
 
 // Eternity Operations access (0430): null = none here. Kept a minute per person and campus in this Worker copy
 // (unit assignments change rarely); a failed read counts as "none" and is not kept.

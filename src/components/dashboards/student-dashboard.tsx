@@ -1,5 +1,5 @@
 import { Suspense, cache } from "react";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { getCurrentYear, getStudentCard, type Session } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
 import { getStudentStanding } from "@/lib/data/analytics";
@@ -28,9 +28,7 @@ const nowHM = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata",
 
 export async function StudentDashboard({ session }: { session: Session }) {
   const studentId = session.studentId!;
-  // design-time only: the School / College switcher in the top bar previews the other kind of institution (owner, 5 Dec)
-  const preview = process.env.NODE_ENV !== "production" ? (await cookies()).get("ct-design-kind")?.value : undefined;
-  const he = preview === "college" ? true : preview === "school" ? false : !!session.school.higherEd;
+  const he = !!session.school.higherEd; // the dev-only School / College switcher sets this through the session
   const m = session.school.modules ?? {};
   // a school shows fees to students only when it chooses to (parents pay); colleges always do
   const feesOn = !!m.fees && (he || !!m.student_fees);

@@ -6,7 +6,7 @@ import { TalkUnreadBadge } from "@/components/talk/unread-badge";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { setPdfSchool } from "@/lib/pdf";
 import Link from "@/components/ui/hover-link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { SearchBox } from "@/components/search-box";
 import { NavProgress } from "@/components/nav-progress";
 import { cn } from "@/lib/utils";
@@ -156,11 +156,10 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   // design-time frame colour (owner, 5 Dec), remembered on this browser; black is the default
-  const router = useRouter();
   const frame = useSyncExternalStore(frameSub, frameNow, () => "black" as const);
   // design-time School / College preview for the student home: a cookie the server reads, then a refresh
   const kind = useSyncExternalStore(frameSub, () => (typeof document !== "undefined" && document.cookie.includes("ct-design-kind=college") ? "college" : "school"), () => "school" as const);
-  const pickKind = (k: "school" | "college") => { setKindCookie(k); router.refresh(); };
+  const pickKind = (k: "school" | "college") => { setKindCookie(k); window.location.reload(); };
   const pickFrame = (f: "black" | "grey") => { try { localStorage.setItem("ct-frame", f); } catch { /* storage off */ } window.dispatchEvent(new Event("ct-frame")); };
   const bName = brand?.name || SCHOOL.name;
   const bPlace = brand?.place ?? SCHOOL.place;
@@ -253,7 +252,7 @@ export function AppShell({
           {university?.activeCampusName && <span className="ct-frame-place block truncate text-[12px] text-[var(--ct-muted)]">{university.activeCampusName}</span>}
         </span>
       </div>
-      {(() => { const list = items.filter((i) => i.group === shown); const parts = bySub(list);
+      {(() => { const list = items.filter((i) => i.group === shown && !(i.labelKey === "nav.talk" && talkHref)); /* TALK sits on the black bar instead */ const parts = bySub(list);
         return parts.length < 2 ? list.map((i) => itemLink(i)) : parts.map((p) => (
           p.sub ? (
             // a group folds up or down from its heading; the group holding the open page starts open
@@ -361,6 +360,14 @@ export function AppShell({
                 ? <Link key={g} href={hrefFor("/dashboard")} aria-current={isDashboard ? "page" : undefined} className={cls}>{inner}</Link>
                 : <button key={g} type="button" aria-pressed={on} onClick={() => { setPicked(g); setFolded(false); }} className={cls}>{inner}</button>;
             })}
+            {/* TALK last on the black bar (owner, 5 Dec), only where this person has TALK */}
+            {talkHref && items.some((i) => i.labelKey === "nav.talk") && (
+              <Link href={talkHref} className="relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-[6px] px-0.5 py-2.5 text-[12px] font-medium leading-4 text-[#9d9da6] transition-colors hover:text-white">
+                <SetIcon name="talk" size={20} />
+                <span>TALK</span>
+                <TalkUnreadBadge />
+              </Link>
+            )}
           </nav>
           {/* my profile on the black bar (owner, 4 Dec): the picture opens a small profile card; sign out is its own icon below */}
           <details className="ct-me relative mx-auto mb-3">
