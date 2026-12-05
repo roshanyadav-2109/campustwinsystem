@@ -1052,3 +1052,28 @@
 .ct .ct-quick-ic { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #eef3fd; color: #2a5ee0; }
 .ct .ct-quick-go { font-size: 18px; color: #9aa0a6; transition: transform 120ms, color 120ms; }
 .ct .ct-quick:hover .ct-quick-go { transform: translateX(2px); color: #2a5ee0; }
+
+/* Twin in its own premium card (owner, 5 Dec, "like Meta's AI"): a soft warm-to-lilac wash, a fine gradient edge */
+.ct .ct-twin-panel { position: relative; padding: 18px 24px 22px; border-radius: 14px; isolation: isolate;
+  background: radial-gradient(120% 140% at 0% 0%, #fff1e6 0%, rgb(255 241 230 / 0) 55%), radial-gradient(120% 140% at 100% 100%, #f3eaff 0%, rgb(243 234 255 / 0) 60%), #fff; }
+.ct .ct-twin-panel::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; z-index: -1;
+  background: linear-gradient(120deg, #ffc9a8, #f0d6ff 55%, #c9d8ff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.ct .ct-twin-panel-body { margin-top: 12px; }
+.ct .ct-twin-panel .ct-twin-text { font-size: 17px; line-height: 1.5; color: #1f2430; }
+.ct .ct-twin-panel .ct-twin-think { min-height: 52px; font-size: 16px; }
+/* coming up tiles */
+.ct .ct-next { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 12px 14px; border: 1px solid #e3e5e4; border-radius: 10px; background: #fff; transition: border-color 120ms, background 120ms; }
+.ct .ct-next:hover { border-color: #c9d6f5; background: #fafcff; }
+/* Twin sub-card inside Summary: a little tighter */
+.ct .ct-card .ct-twin-panel { padding: 14px 18px 16px; margin-top: -6px; }
+.ct .ct-card .ct-twin-panel .ct-twin-text { font-size: 15px; }
+/* insight dots (owner, 5 Dec: instead of "1/7") */
+.ct .ct-dots { display: inline-flex; align-items: center; gap: 5px; padding: 0 4px; }
+.ct .ct-dots button { width: 6px; height: 6px; padding: 0; border-radius: 999px; background: #d9dce1; transition: width 200ms ease, background 200ms ease; }
+.ct .ct-dots button:hover { background: #b9bec6; }
+.ct .ct-dots button.is-on { width: 18px; background: #f2661c; }
+.ct .ct-segs { display: flex; gap: 4px; margin-top: 14px; }
+.ct .ct-segs button { flex: 1; height: 3px; padding: 0; border-radius: 999px; background: rgb(23 33 58 / 0.1); transition: background 250ms ease; }
+.ct .ct-segs button.is-on { background: #f2661c; }
+.ct .ct-segs button:hover { background: rgb(242 102 28 / 0.5); }

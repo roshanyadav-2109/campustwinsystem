@@ -145,7 +145,7 @@ export function TwinHead({ count, at, onStep }: { count: number; at: number; onS
       {count > 1 && (
         <span className="ml-auto flex items-center gap-1">
           <button type="button" className="ct-twin-step" aria-label="Previous insight" disabled={at === 0} onClick={() => onStep(at - 1)}>‹</button>
-          <span className="text-[12px] tabular-nums text-[var(--ct-muted)]">{at + 1}/{count}</span>
+          <Dots count={count} at={at} onStep={onStep} />
           <button type="button" className="ct-twin-step" aria-label="Next insight" disabled={at === count - 1} onClick={() => onStep(at + 1)}>›</button>
         </span>
       )}
@@ -226,8 +226,9 @@ export function TwinCard({ title, items, children }: { title: string; items: Ins
   const on = items.length > 0;
   return (
     <Card title={title} tab className="w-full" right={on ? <div className="hidden w-[320px] lg:block"><TwinHead count={items.length} at={at} onStep={setStep} /></div> : undefined}>
+      {/* the figures keep their room; when the card is narrow, Twin's text moves under them */}
       <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
-        <div className="min-w-0 flex-1">{children}</div>
+        <div className="min-w-[440px] flex-1 max-sm:min-w-0">{children}</div>
         {on && (
           <div className="min-w-[260px] flex-1 lg:w-[320px] lg:flex-none">
             <div className="mb-2 lg:hidden"><TwinHead count={items.length} at={at} onStep={setStep} /></div>
@@ -236,5 +237,34 @@ export function TwinCard({ title, items, children }: { title: string; items: Ins
         )}
       </div>
     </Card>
+  );
+}
+
+/** Twin in its own premium card (owner, 5 Dec: "a section block, premium, like Meta's AI"): the mark and label on
+ *  top with the steps, then the insight in larger type. */
+export function TwinPanel({ items }: { items: Insight[] }) {
+  if (!items.length) return null;
+  // one paragraph (owner, 5 Dec: no steps, no arrows): the two most important insights read as one note
+  const top = items.slice(0, 2);
+  const one: Insight = { key: top.map((x) => x.key).join("+"), text: top.map((x) => x.text).join(" "), people: top.find((x) => x.people?.length)?.people, spark: top.find((x) => x.spark)?.spark };
+  return (
+    <section className="ct-twin-panel" aria-label="Twin insight">
+      <div className="flex items-center gap-2.5">
+        <TwinOrb size={30} />
+        <span className="ct-twin-name text-[15px]">Twin insight</span>
+      </div>
+      <div className="ct-twin-panel-body"><TwinBody item={one} /></div>
+    </section>
+  );
+}
+
+// which insight is showing: one dot each, the current one a longer orange pill; a dot jumps to its insight
+function Dots({ count, at, onStep }: { count: number; at: number; onStep: (i: number) => void }) {
+  return (
+    <span className="ct-dots" role="tablist" aria-label="Insights">
+      {Array.from({ length: count }, (_, i) => (
+        <button key={i} type="button" role="tab" aria-selected={i === at} aria-label={`Insight ${i + 1} of ${count}`} onClick={() => onStep(i)} className={i === at ? "is-on" : ""} />
+      ))}
+    </span>
   );
 }

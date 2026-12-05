@@ -3,7 +3,7 @@
 // numbers readable without hover, no lines between rows.
 import Link from "@/components/ui/hover-link";
 import { Card, Metric, Chip, Clear, RowBlock, Btn, CAT, inr, shade } from "@/ui/parts";
-import { TwinCard, type TwinItem } from "@/components/attendance/twin-insight";
+import { TwinPanel, type TwinItem } from "@/components/attendance/twin-insight";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import type { ReceiptData } from "@/components/fees/shared";
 import type { DayMark, DayStatus, EventItem, SubjectMark } from "@/components/dashboards/family-data";
@@ -63,7 +63,15 @@ export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fe
 }
 function Wrap({ insights, detailHref, children }: { insights?: TwinItem[]; detailHref?: string; children: React.ReactNode }) {
   const body = <>{children}{detailHref && <Link prefetch={false} href={detailHref} className="ct-detail-link">View details<span aria-hidden> ›</span></Link>}</>;
-  return insights ? <TwinCard title="Summary" items={insights}>{body}</TwinCard> : <Card title="Summary" tab className="w-full">{body}</Card>;
+  // Twin as a premium sub-card inside Summary, on the right (owner, 5 Dec)
+  return (
+    <Card title="Summary" tab className="w-full">
+      <div className="flex flex-wrap items-start gap-x-8 gap-y-5">
+        <div className="min-w-[300px] flex-1">{body}</div>
+        {insights && insights.length > 0 && <div className="w-full"><TwinPanel items={insights} /></div>}
+      </div>
+    </Card>
+  );
 }
 
 // A small semicircle gauge beside a figure (owner, 5 Dec, as Semrush's "AI Visibility"): light track, the value in

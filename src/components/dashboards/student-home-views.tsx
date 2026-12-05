@@ -4,7 +4,6 @@
 import Link from "@/components/ui/hover-link";
 import { Card, Face, Kv, Metric } from "@/ui/parts";
 import { Icon } from "@/components/console/icons";
-import { DateTile } from "@/components/dashboards/family-parts";
 import { Qr } from "@/components/students/digital-id-card";
 import type { TwinItem } from "@/components/attendance/twin-insight";
 import type { FamilyExtras } from "@/components/dashboards/family-data";
@@ -31,8 +30,8 @@ export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, 
         <div className="flex min-w-0 lg:col-span-8">{day}</div>
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-9">{summary}<QuickLinks he={he} />{days}{marks}</div>
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-3">{notices}{comingUp}{bus}</div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">{summary}<QuickLinks he={he} />{comingUp}{days}{marks}</div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">{notices}{bus}</div>
       </div>
     </div>
   );
@@ -129,17 +128,16 @@ export function DayView({ periods: all, t, dayName }: { periods: Period[]; t: st
 // ---------------------------------------------------------------- coming up
 export function ComingUpView({ items }: { items: ComingItem[] }) {
   if (!items.length) return null; // nothing ahead: no empty box
+  // a row of what is next (owner, 5 Dec: placed in the main column): date capsule, title, what it is
   return (
     <Card title="Coming up" href="/dashboard/calendar" className="w-full">
-      <ul className="-my-1 flex flex-col gap-1">
-        {items.map((it) => (
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {items.slice(0, 4).map((it) => (
           <li key={it.key}>
-            <Link prefetch={false} href={it.href} className="ct-row-link -mx-2 flex items-center gap-3 px-2 py-1.5">
-              <DateTile iso={it.date} hue="var(--ct-crimson)" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-medium text-[var(--ct-text)]">{it.title}</span>
-                <span className="block truncate text-[12px] text-[var(--ct-muted)]">{it.kind}</span>
-              </span>
+            <Link prefetch={false} href={it.href} className="ct-next">
+              <span className="ct-capsule self-start">{new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${it.date.slice(0, 10)}T00:00:00Z`))}</span>
+              <span className="line-clamp-2 text-[14px] font-semibold leading-5 text-[var(--ct-text)]">{it.title}</span>
+              <span className="truncate text-[12px] text-[var(--ct-muted)]">{it.kind}</span>
             </Link>
           </li>
         ))}
