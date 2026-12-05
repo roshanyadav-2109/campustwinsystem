@@ -1038,3 +1038,11 @@
 .ct .ct-rank { position: relative; display: block; width: 110px; height: 4px; margin-top: 8px; border-radius: 999px; background: #e4e4f6; }
 .ct .ct-rank i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: #5c5cc3; }
 .ct .ct-rank b { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 2.5px #5c5cc3; }
+/* Mistral-style block bars (owner, 5 Dec): 20 blocks, light to deep in one colour, fill in once on load */
+.ct .ct-blocks { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; }
+.ct .ct-blocks i { display: block; height: 14px; border-radius: 3px; background: #eceef3; }
+.ct .ct-blocks i.on { background: #2a5ee0; animation: ct-block-in 260ms ease-out both; animation-delay: calc(var(--k) * 22ms); }
+.ct .ct-blocks.is-low i.on { background: var(--ct-absent); }
+@keyframes ct-block-in { from { transform: scaleY(0.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ct .ct-blocks i.on { animation: none; } }
+.ct .ct-res { gap: 12px; }

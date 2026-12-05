@@ -241,7 +241,13 @@ export function MarksCard({ marks, exam, href, top }: { marks: SubjectMark[]; ex
           {marks.map((m) => (
             <li key={m.key} className="ct-res-row" title={`${m.subject} ${m.pct}%`}>
               <span className="ct-res-subj">{m.subject}</span>
-              <span className="ct-res-bar"><i style={{ width: `${Math.max(2, Math.min(100, m.pct))}%`, background: m.pct < PASS ? "var(--ct-absent)" : "#2a5ee0" }} /></span>
+              {/* 20 blocks of 5% (Mistral-style pixel bar): filled blocks deepen along the bar, empty ones stay pale */}
+              <span className={`ct-blocks${m.pct < PASS ? " is-low" : ""}`} aria-hidden>
+                {Array.from({ length: 20 }, (_, k) => {
+                  const on = k < Math.round(m.pct / 5);
+                  return <i key={k} className={on ? "on" : ""} style={on ? { ["--k" as string]: k, opacity: 0.35 + (0.65 * (k + 1)) / 20 } as React.CSSProperties : undefined} />;
+                })}
+              </span>
               <span className={`ct-res-val${m.pct < PASS ? " is-low" : ""}`}>{m.pct}%</span>
             </li>
           ))}
