@@ -1011,3 +1011,12 @@
 .ct .ct-scroll::-webkit-scrollbar { width: 6px; } .ct .ct-scroll::-webkit-scrollbar-thumb { background: #d3d6dc; border-radius: 999px; }
 /* a small mark beside a card title (owner asked for Notices & Announcements): crimson megaphone on a soft tint */
 .ct .ct-title-mark { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: #fdecee; color: var(--ct-crimson); }
+
+/* Last 30 days calendar (owner, 5 Dec) */
+.ct .ct-cal { display: grid; grid-auto-rows: 30px; gap: 5px; align-items: center; }
+.ct .ct-cal-month { align-self: end; font-size: 12px; font-weight: 600; color: #4b5565; white-space: nowrap; }
+.ct .ct-cal-wd { font-size: 11px; color: var(--ct-muted); }
+.ct .ct-cal-day { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 7px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; transition: opacity 150ms; }
+.ct .ct-cal-day.is-empty { box-shadow: inset 0 0 0 1px #e8eaed; background: #fff; }
+.ct .ct-split { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; background: #eef0f2; }
+.ct .ct-split i { display: block; height: 100%; }
