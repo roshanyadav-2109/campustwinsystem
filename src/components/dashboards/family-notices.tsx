@@ -32,14 +32,14 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
                     <span className="font-medium text-[#2a5ee0]">More</span>
                   </span>
                 )}
-                {/* who sent it: the position, or the name when there is no position */}
-                {a.by && <span className="text-[12px] text-[var(--ct-muted)]">By <span className="font-medium text-[#4b5565]">{a.by.position || a.by.name}</span></span>}
                 {/* a picture shows itself, as a small rounded preview (owner, 5 Dec) */}
                 {picOf(a) && <img src={picOf(a)!} alt="" loading="lazy" className="mt-1.5 aspect-[16/7] w-full rounded-[8px] border border-[#e3e5e4] object-cover" />}
                 <span className="mt-1 flex items-center gap-2">
                   <span className="ct-capsule">{shortDay(a.date)}</span>
                   <Attached a={a} />
                 </span>
+                {/* who sent it, below the date: "By name, position" (owner, 5 Dec) */}
+                {a.by && <span className="text-[12px] text-[var(--ct-muted)]">By <span className="font-medium text-[#4b5565]">{a.by.name}</span>{a.by.position ? `, ${a.by.position}` : ""}</span>}
               </button>
             </li>
           ))}
