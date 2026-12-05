@@ -131,17 +131,17 @@ export function DaysCard({ days, href }: { days: DayMark[]; href: string }) {
       {days.length === 0 ? <div className="ct-meta">Not marked yet</div> : (
         <div className={`flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-10 ${kinds.map((k) => FADE[k]).join(" ")}`}>
           <div className="min-w-0">
-            <div role="img" aria-label={aria} className="ct-cal" style={{ gridTemplateColumns: `28px repeat(${weeks}, 30px)` }}>
+            <div role="img" aria-label={aria} className="ct-cal" style={{ gridTemplateColumns: `30px repeat(${weeks}, 18px)` }}>
               <span />
               {cols.map((_, w) => <span key={`m${w}`} className="ct-cal-month">{monthOf(w)}</span>)}
               {Array.from({ length: rows }, (_, r) => (
                 <div key={r} className="contents">
-                  <span className="ct-cal-wd">{WD[r]}</span>
+                  <span className="ct-cal-wd">{r % 2 === 0 && r < 6 ? WD[r] : ""}</span>
                   {cols.map((col, w) => {
                     const iso = col[r], d = byDate.get(iso);
                     if (!d) return <span key={`${w}-${r}`} className="ct-cal-day is-empty" title={shortDay(iso)} />;
                     const s = DAY_STYLE[d.status] ?? DAY_STYLE.holiday;
-                    return <span key={`${w}-${r}`} data-d={d.status} className="ct-cal-day" title={`${shortDay(iso)} ${s.label}`} style={{ background: s.bg, color: s.fg }}>{Number(iso.slice(8, 10))}</span>;
+                    return <span key={`${w}-${r}`} data-d={d.status} className="ct-cal-day" title={`${shortDay(iso)} ${s.label}`} style={{ background: s.bg }} />;
                   })}
                 </div>
               ))}
