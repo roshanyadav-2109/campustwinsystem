@@ -87,7 +87,10 @@ export async function getFamilyEvents(): Promise<EventItem[]> {
 /** The latest notices this person can see. */
 export async function getFamilyNotices(): Promise<NoticeItem[]> {
   const rows = await getAnnouncements(4);
-  return rows.map((a) => ({ id: a.id, title: a.title, body: a.body, date: a.published_at, imageUrl: a.image_url }));
+  // who sent it: their name and position (owner, 5 Dec: "By name, position")
+  const POSITION: Record<string, string> = { principal: "Principal", office: "Office", class_teacher: "Class teacher", subject_teacher: "Teacher", management: "Management", transport: "Transport", support: "Support" };
+  return rows.map((a) => ({ id: a.id, title: a.title, body: a.body, date: a.published_at, imageUrl: a.image_url,
+    by: a.staff ? { name: a.staff.full_name, position: POSITION[a.staff.role] ?? null } : null }));
 }
 
 /** The bus card's words. */
