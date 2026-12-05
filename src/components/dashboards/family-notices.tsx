@@ -31,6 +31,8 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
                     <span className="font-medium text-[#2a5ee0]">More</span>
                   </span>
                 )}
+                {/* a picture shows itself, as a small rounded preview (owner, 5 Dec) */}
+                {picOf(a) && <img src={picOf(a)!} alt="" loading="lazy" className="mt-1.5 aspect-[16/7] w-full rounded-[8px] border border-[#e3e5e4] object-cover" />}
                 <span className="mt-1 flex items-center gap-2">
                   <span className="ct-capsule">{shortDay(a.date)}</span>
                   <Attached a={a} />
@@ -64,17 +66,15 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
 }
 
 // what a notice carries, as a small overlapping row: the picture (a small circle), then up to 3 file icons, then "+2"
+const picOf = (a: NoticeItem) => a.imageUrl ?? a.files?.find((f) => f.kind === "image")?.url ?? null;
 function Attached({ a }: { a: NoticeItem }) {
-  const pic = a.imageUrl ?? a.files?.find((f) => f.kind === "image")?.url ?? null;
-  const rest = (a.files ?? []).filter((f) => f.kind !== "image" || f.url !== pic);
-  const all = [...(pic ? [{ pic }] : []), ...rest.map((f) => ({ f }))];
+  const pic = picOf(a); // shown above as a preview, so not repeated in the stack
+  const all = (a.files ?? []).filter((f) => !(f.kind === "image" && f.url === pic)).map((f) => ({ f }));
   if (!all.length) return null;
   const shown = all.slice(0, 3), more = all.length - shown.length;
   return (
     <span className="ct-stack" aria-label={`${all.length} attachments`}>
-      {shown.map((x, i) => "pic" in x
-        ? <img key={i} src={x.pic!} alt="" className="ct-stack-pic" />
-        : <span key={i} className="ct-stack-item"><FileIcon kind={x.f.kind} size={14} /></span>)}
+      {shown.map((x, i) => <span key={i} className="ct-stack-item"><FileIcon kind={x.f.kind} size={14} /></span>)}
       {more > 0 && <span className="ct-stack-more">+{more}</span>}
     </span>
   );

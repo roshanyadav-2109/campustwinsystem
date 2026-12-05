@@ -58,7 +58,7 @@ function sample(he: boolean) {
         { kind: "pdf", name: he ? "Registration rules, even semester.pdf" : "Revised timetable, December.pdf", url: "#", size: "312 KB" },
         { kind: "gslide", name: he ? "Electives overview (Google Slides)" : "Trip plan (Google Slides)", url: "#" },
         { kind: "word", name: he ? "Elective list.docx" : "Science trip consent form.docx", url: "#", size: "48 KB" },
-        { kind: "image", name: "Campus", url: "/demo/student-photo.webp" },
+        { kind: "image", name: "Notice picture", url: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSwtl-P0Z4XgPoAY_7an0KJFSlYDZt_A_P4JNPLExCdXU-mEs7bIgr6Cx0&s=10" }, // owner-supplied sample picture
         { kind: "link", name: he ? "Elective preferences form" : "Transport routes and timings", url: "https://forms.example.org/routes", site: "forms.example.org" },
       ] },
     { id: 2, title: he ? "Hall tickets for mid-semester exams are out" : "Annual Sports Day on 20 December", body: he ? "Download your hall ticket from Exam timetable. Carry it with your college ID to every paper; you will not be let in without both." : "Sports Day is on 20 December from 8 am. Houses report by 7:30 am in sports uniform. Parents are welcome from 10 am for the finals and prize giving.", date: daysFrom(-6), imageUrl: null,
