@@ -1,0 +1,5 @@
+# Live mode (after the switch): the database may call out (scheduled jobs and pg_net: notifications, placement webhook relay).
+# docker compose -f docker-compose.yml -f compose.live.yml up -d   (or COMPOSE_FILE in .env)
+services:
+  db:
+    networks: [inside, outside]
