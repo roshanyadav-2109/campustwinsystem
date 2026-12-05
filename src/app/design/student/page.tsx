@@ -104,7 +104,7 @@ export default async function DesignStudent({ searchParams }: { searchParams: Pr
             homeworkDue={homework.length} homeworkHref="/dashboard/homework" result={{ avg: x.avg, band: x.band, exam: x.exam, href: "/dashboard/progress" }}
             insights={insights} minimum={75} detailHref="/dashboard/progress" />}
           days={<DaysCard days={x.days} href="/dashboard/attendance" />}
-          marks={<MarksCard marks={x.marks} exam={x.exam} href={he ? "/dashboard/results" : "/dashboard/progress"} top={<MarksTop he={he} standing={standing} />} />}
+          marks={<MarksCard marks={x.marks} exam={x.exam} href={he ? "/dashboard/results" : "/dashboard/progress"} top={<MarksTop he={he} standing={standing} grade={x.band} />} />}
           comingUp={<ComingUpView items={coming} />}
           bus={<TransportCard serverNow={new Date().toISOString()} ride={ride} labels={busLabels(t)} />}
           notices={<NoticesCard items={notices} />} />

@@ -136,14 +136,27 @@ export function ComingUpView({ items }: { items: ComingItem[] }) {
 }
 
 // ---------------------------------------------------------------- marks: the figures above the chart
-export function MarksTop({ he, standing }: { he: boolean; standing: Standing }) {
+export function MarksTop({ he, standing, grade }: { he: boolean; standing: Standing; grade?: string | null }) {
   const pct = (n: number | null) => (n == null ? null : `${Math.round(n * 10) / 10}%`);
   return (
-    <div className="ct-metrics mb-5">
+    <div className="ct-metrics mb-6">
       <Metric label="Average" value={pct(standing.studentAvg)} kind="neutral" />
-      <Metric label="Section rank" value={standing.sectionRank ? `${standing.sectionRank}/${standing.sectionSize}` : null} kind="neutral" />
-      <Metric label={he ? "Year rank" : "Class rank"} value={standing.classRank ? `${standing.classRank}/${standing.classSize}` : null} kind="neutral" />
+      <Metric label="Section rank" value={standing.sectionRank ? `${standing.sectionRank}/${standing.sectionSize}` : null} kind="neutral"
+        note={standing.sectionRank && standing.sectionSize ? <RankTrack rank={standing.sectionRank} size={standing.sectionSize} /> : undefined} />
+      <Metric label={he ? "Year rank" : "Class rank"} value={standing.classRank ? `${standing.classRank}/${standing.classSize}` : null} kind="neutral"
+        note={standing.classRank && standing.classSize ? <RankTrack rank={standing.classRank} size={standing.classSize} /> : undefined} />
+      {grade && <Metric label="Grade" value={grade} kind="neutral" />}
     </div>
+  );
+}
+
+// where I stand: a track from 1st (left) to last, a marker at my place (owner, 5 Dec: "my position ranking")
+function RankTrack({ rank, size }: { rank: number; size: number }) {
+  const at = size > 1 ? ((rank - 1) / (size - 1)) * 100 : 0;
+  return (
+    <span className="ct-rank" role="img" aria-label={`Position ${rank} of ${size}, 1st on the left`} title={`${rank} of ${size}`}>
+      <i style={{ width: `${at}%` }} /><b style={{ left: `${at}%` }} />
+    </span>
   );
 }
 

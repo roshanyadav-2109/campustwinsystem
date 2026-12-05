@@ -2,7 +2,7 @@
 // Owner rules: one hue per section, big areas light and small marks full colour, nothing beside titles,
 // numbers readable without hover, no lines between rows.
 import Link from "@/components/ui/hover-link";
-import { Card, Metric, Chip, Columns, Clear, RowBlock, Btn, CAT, inr, shade } from "@/ui/parts";
+import { Card, Metric, Chip, Clear, RowBlock, Btn, CAT, inr, shade } from "@/ui/parts";
 import { TwinCard, type TwinItem } from "@/components/attendance/twin-insight";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import type { ReceiptData } from "@/components/fees/shared";
@@ -228,13 +228,25 @@ export function HomeworkCard({ items, today, href }: { items: HomeworkItem[]; to
   );
 }
 
-// ---------------------------------------------------------------- marks
+// ---------------------------------------------------------------- results
+// Results (owner, 5 Dec: "not latest marks, results"): the figures on top, then one row per subject with its full name,
+// a slim bar and the percent; a subject under the pass mark goes red.
 export function MarksCard({ marks, exam, href, top }: { marks: SubjectMark[]; exam: string | null; href: string; top?: React.ReactNode }) {
+  const PASS = 40;
   return (
-    <Card title="Latest marks" href={href} className="w-full">
+    <Card title="Results" tab href={href} className="w-full">
       {top}
-      <Columns label={`Marks by subject${exam ? `, ${exam}` : ""}`} values height={140} color={CAT[7]} format={(n) => `${Math.round(n)}%`} empty="No marks yet"
-        items={marks.map((m) => ({ key: m.key, label: m.code, value: m.pct, tip: `${m.subject} ${m.pct}%` }))} />
+      {marks.length === 0 ? <div className="ct-meta">No results yet</div> : (
+        <ul className="ct-res" aria-label={`Results by subject${exam ? `, ${exam}` : ""}`}>
+          {marks.map((m) => (
+            <li key={m.key} className="ct-res-row" title={`${m.subject} ${m.pct}%`}>
+              <span className="ct-res-subj">{m.subject}</span>
+              <span className="ct-res-bar"><i style={{ width: `${Math.max(2, Math.min(100, m.pct))}%`, background: m.pct < PASS ? "var(--ct-absent)" : "#2a5ee0" }} /></span>
+              <span className={`ct-res-val${m.pct < PASS ? " is-low" : ""}`}>{m.pct}%</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }
