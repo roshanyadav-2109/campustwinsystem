@@ -766,3 +766,10 @@
   /* search fits the black bar: 40px tall, same width (owner, 5 Dec) */
   .ct .ct-frame-top [class*="rounded-full"][class*="h-12"] { height: 40px; padding-left: 16px; padding-right: 16px; font-size: 14px; }
 }
+@media (min-width: 1024px) {
+  /* the same at the bottom (owner, 5 Dec): a thin black strip along the bottom edge, the white area's bottom-left
+     corner rounded; nothing on the right */
+  .ct::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 12px; background: var(--ct-strip); z-index: 35; pointer-events: none; }
+  .ct .ct-frame-side::before { content: ""; position: absolute; left: 0; bottom: 12px; width: 20px; height: 20px; pointer-events: none; z-index: 2;
+    background: radial-gradient(circle at 100% 0%, transparent 19.5px, var(--ct-strip) 20px); }
+}
