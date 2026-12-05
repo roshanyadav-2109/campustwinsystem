@@ -905,3 +905,82 @@
 .ct .ct-day-now { position: absolute; top: -6px; bottom: -4px; z-index: 2; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ct-crimson); }
 .ct .ct-frame-switch a { padding: 4px 10px; border-radius: 999px; color: inherit; opacity: 0.75; }
 .ct .ct-frame-switch a[aria-pressed="true"] { background: #fff; color: #1f1f1f; opacity: 1; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+
+/* Today as a journey line (owner, 5 Dec) */
+.ct .ct-trip { position: relative; margin: 6px 0 2px; padding: 0; list-style: none; }
+.ct .ct-trip-line, .ct .ct-trip-fill { position: absolute; top: 37px; height: 4px; border-radius: 999px; }
+.ct .ct-trip-line { background: #e6ebf2; }
+.ct .ct-trip-fill { background: linear-gradient(90deg, #8fb0f5, #2a5ee0); }
+.ct .ct-trip-stop { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 6px; min-width: 0; }
+.ct .ct-trip-time { height: 22px; font-size: 13px; color: var(--ct-muted); font-variant-numeric: tabular-nums; }
+.ct .ct-trip-time b { display: inline-block; padding: 1px 9px; border-radius: 999px; background: #2a5ee0; color: #fff; font-size: 12px; font-weight: 600; }
+.ct .ct-trip-dot { position: relative; z-index: 1; width: 14px; height: 14px; margin: 9px 0 12px; border-radius: 999px; background: #fff; border: 3px solid #b9cbf2; }
+.ct .ct-trip-stop.is-done .ct-trip-dot { background: #2a5ee0; border-color: #2a5ee0; }
+.ct .ct-trip-stop.is-now .ct-trip-dot { width: 20px; height: 20px; margin: 6px 0 9px; background: #2a5ee0; border: 4px solid #fff; box-shadow: 0 0 0 4px rgb(42 94 224 / 0.22), 0 2px 8px rgb(42 94 224 / 0.45); }
+.ct .ct-trip-subj { max-width: 100%; font-size: 14px; font-weight: 600; line-height: 18px; color: #17213a; overflow-wrap: anywhere; }
+.ct .ct-trip-stop.is-done .ct-trip-subj { color: #6b7686; font-weight: 500; }
+.ct .ct-trip-room { margin-top: 2px; font-size: 12px; color: var(--ct-muted); font-variant-numeric: tabular-nums; }
+.ct .ct-trip-stop.is-now .ct-trip-room { color: #2a5ee0; font-weight: 600; }
+.ct .ct-trip-break { position: absolute; top: 30px; z-index: 2; transform: translateX(-50%); padding: 1px 8px; border-radius: 999px; background: #fff;
+  border: 1px solid #e3e8f0; font-size: 11px; font-weight: 500; color: #6b7686; white-space: nowrap; }
+
+/* Today as tickets (owner, 5 Dec) */
+.ct .ct-tix { gap: 8px; align-items: stretch; margin: 4px 0 2px; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.ct .ct-tix-card { position: relative; flex: 1 1 0; min-width: 92px; display: flex; flex-direction: column; border-radius: 14px; background: #f3f5f8; color: #17213a; }
+.ct .ct-tix-card.is-done { flex: 0.7 1 0; min-width: 72px; background: #f6f7f9; color: #8a93a1; }
+.ct .ct-tix-card.is-now { flex: 1.7 1 0; min-width: 170px; background: linear-gradient(150deg, #3b6cf0 0%, #1f4fd1 100%); color: #fff; box-shadow: 0 10px 24px -12px rgb(31 79 209 / 0.7); }
+.ct .ct-tix-card.is-next { background: #eaf0fd; box-shadow: inset 0 0 0 1.5px #b9cbf2; }
+.ct .ct-tix-stub { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 12px 12px 10px; }
+.ct .ct-tix-time { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+.ct .ct-tix-card.is-done .ct-tix-time { font-size: 15px; font-weight: 600; }
+.ct .ct-tix-tag { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; background: #2a5ee0; color: #fff; }
+.ct .ct-tix-card.is-now .ct-tix-tag { background: rgb(255 255 255 / 0.22); color: #fff; }
+.ct .ct-tix-tick { color: #2a5ee0; }
+/* the tear line: dashes between two notches cut from the card edges */
+.ct .ct-tix-body { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 11px 12px 12px; border-top: 1.5px dashed rgb(23 33 58 / 0.14); }
+.ct .ct-tix-card.is-now .ct-tix-body { border-top-color: rgb(255 255 255 / 0.35); }
+.ct .ct-tix-body::before, .ct .ct-tix-body::after { content: ""; position: absolute; top: -7px; width: 12px; height: 12px; border-radius: 999px; background: #fff; }
+.ct .ct-tix-body::before { left: -6px; } .ct .ct-tix-body::after { right: -6px; }
+.ct .ct-tix-subj { font-size: 14px; font-weight: 600; line-height: 18px; overflow-wrap: anywhere; }
+.ct .ct-tix-card.is-done .ct-tix-subj { font-size: 13px; font-weight: 500; }
+.ct .ct-tix-room { font-size: 12px; color: #6b7686; font-variant-numeric: tabular-nums; }
+.ct .ct-tix-card.is-now .ct-tix-room { color: rgb(255 255 255 / 0.8); }
+.ct .ct-tix-live { position: relative; display: block; margin-top: 8px; height: 6px; border-radius: 999px; background: rgb(255 255 255 / 0.25); }
+.ct .ct-tix-live i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: #fff; }
+.ct .ct-tix-live em { position: absolute; right: 0; top: 10px; font-style: normal; font-size: 11px; font-weight: 600; color: rgb(255 255 255 / 0.9); }
+.ct .ct-tix-card.is-now .ct-tix-body { padding-bottom: 26px; }
+/* a break is a thin slot between tickets */
+.ct .ct-tix-break { flex: 0 0 18px; display: flex; align-items: center; justify-content: center; border-radius: 999px;
+  background: repeating-linear-gradient(180deg, #e6eaf0 0 4px, transparent 4px 8px); }
+.ct .ct-tix-break span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; font-weight: 600; color: #8a93a1; background: #fff; padding: 4px 0; }
+
+/* Today, Semrush-style strip (owner, 5 Dec) */
+.ct .ct-strip { margin: 4px 0 0; padding: 0; list-style: none; border: 1px solid #e3e5e4; border-radius: 8px; overflow: hidden; background: #fafbfc; }
+.ct .ct-strip-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 14px 14px; border-left: 1px solid #e3e5e4; border-top: 3px solid transparent; background: #fff; }
+.ct .ct-strip-cell:first-child { border-left: 0; }
+.ct .ct-strip-cell.is-done { background: #fafbfc; border-top-color: #e3e5e4; }
+.ct .ct-strip-cell.is-now { border-top-color: #2a5ee0; background: #f5f8ff; }
+.ct .ct-strip-time { font-size: 12px; color: #6c6e79; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ct .ct-strip-subj { font-size: 15px; font-weight: 600; line-height: 20px; color: #171a22; overflow-wrap: anywhere; }
+.ct .ct-strip-cell.is-done .ct-strip-subj { color: #8a8e99; font-weight: 500; }
+.ct .ct-strip-note { font-size: 12px; color: #6c6e79; }
+.ct .ct-strip-cell.is-now .ct-strip-note, .ct .ct-strip-cell.is-later.is-next .ct-strip-note { color: #2a5ee0; font-weight: 600; }
+/* notices without their box (owner, 5 Dec) */
+.ct .ct-unboxed > .ct-card { border: 0; background: none; box-shadow: none; }
+.ct .ct-unboxed > .ct-card > .ct-card-head { padding-left: 0; padding-right: 0; padding-top: 4px; }
+.ct .ct-unboxed > .ct-card > :not(.ct-card-head) { padding-left: 0; padding-right: 0; }
+/* timetable: a soft fade on the class now (light blue at the top into white), done classes fade grey */
+.ct .ct-strip { background: #fff; }
+.ct .ct-strip-cell { padding: 12px 12px 14px; }
+.ct .ct-strip-cell.is-now { background: linear-gradient(180deg, #e3ecff 0%, #f3f7ff 45%, #ffffff 100%); }
+.ct .ct-strip-cell.is-done { background: linear-gradient(180deg, #f3f4f6 0%, #fafbfc 55%, #ffffff 100%); }
+.ct .ct-strip-subj { font-size: 14px; overflow-wrap: break-word; hyphens: auto; }
+.ct .ct-strip-cell { padding: 12px 10px 14px; }
+.ct .ct-strip-subj { font-size: 13px; overflow-wrap: normal; hyphens: none; }
+/* page background: a slight grey like Semrush (#f4f5f5, measured), cards stay white (owner, 5 Dec) */
+@media (min-width: 1024px) {
+  .ct .ct-frame-col, .ct .ct-frame-main { background: #f4f5f5; }
+  .ct .ct-frame-side { background: linear-gradient(var(--ct-strip) 0 64px, #f4f5f5 64px); }
+}
+@media (max-width: 1023px) { .ct main { background: #f4f5f5; } }
+.ct .ct-card { background-color: #fff; }

@@ -51,8 +51,18 @@ function sample(he: boolean) {
     { key: "e1", date: daysFrom(8), title: he ? "Tech fest" : "Annual Sports Day", kind: "Event", href: "/dashboard/calendar" },
   ].sort((a, b) => a.date.localeCompare(b.date));
   const notices = [
-    { id: 1, title: he ? "Course registration for next semester opens Monday" : "School reopens on Monday at 8 am", body: "", date: daysFrom(-2), imageUrl: null },
-    { id: 2, title: he ? "Hall tickets for mid-semester exams are out" : "Annual Sports Day on 20 December", body: "", date: daysFrom(-6), imageUrl: null },
+    { id: 1, title: he ? "Course registration for next semester opens Monday" : "School reopens on Monday at 8 am", date: daysFrom(-2), imageUrl: null,
+      body: he ? "Registration for the even semester opens on Monday at 10 am and closes on Friday at 5 pm. Pick your electives in Courses, check the timetable clash report, and get your mentor's approval before you submit. The full rules and the elective list are attached."
+        : "School reopens on Monday. The first bell is at 8 am; buses run on the usual routes from 6:35 am. Please bring the signed consent form for the science trip. The revised timetable and the form are attached,.",
+      files: [
+        { kind: "pdf", name: he ? "Registration rules, even semester.pdf" : "Revised timetable, December.pdf", url: "#", size: "312 KB" },
+        { kind: "gslide", name: he ? "Electives overview (Google Slides)" : "Trip plan (Google Slides)", url: "#" },
+        { kind: "word", name: he ? "Elective list.docx" : "Science trip consent form.docx", url: "#", size: "48 KB" },
+        { kind: "image", name: "Campus", url: "/demo/student-photo.webp" },
+        { kind: "link", name: he ? "Elective preferences form" : "Transport routes and timings", url: "https://forms.example.org/routes", site: "forms.example.org" },
+      ] },
+    { id: 2, title: he ? "Hall tickets for mid-semester exams are out" : "Annual Sports Day on 20 December", body: "Details inside.", date: daysFrom(-6), imageUrl: null,
+      files: [{ kind: "excel", name: "Events and houses.xlsx", url: "#", size: "22 KB" }, { kind: "gsheet", name: "House points (Google Sheets)", url: "#" }] },
     { id: 3, title: he ? "Library open till 10 pm during exams" : "Half-Yearly Examination Schedule", body: "", date: daysFrom(-40), imageUrl: null },
     { id: 4, title: he ? "Placement talk by alumni on Friday" : "Periodic Test 1 Schedule", body: "", date: daysFrom(-60), imageUrl: null },
   ];

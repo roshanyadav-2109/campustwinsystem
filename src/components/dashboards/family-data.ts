@@ -17,7 +17,10 @@ export type FamilyExtras = {
   prevExam: string | null; prevAvg: number | null; // the exam before the latest (Twin insight)
 };
 export type EventItem = { id: number; title: string; type: string | null; date: string };
-export type NoticeItem = { id: number; title: string; body: string; date: string; imageUrl: string | null };
+// A notice can carry files and links (owner, 5 Dec): documents, more pictures, web links and videos. `files` is optional
+// until the announcements backend stores them; the design page shows it with sample data.
+export type NoticeFile = { kind: "pdf" | "word" | "excel" | "powerpoint" | "gdoc" | "gsheet" | "gslide" | "image" | "link" | "video"; name: string; url: string; size?: string; site?: string };
+export type NoticeItem = { id: number; title: string; body: string; date: string; imageUrl: string | null; files?: NoticeFile[] };
 
 // CBSE-style band for an average percent (the bands the marks views use).
 function bandFor(pct: number): string {

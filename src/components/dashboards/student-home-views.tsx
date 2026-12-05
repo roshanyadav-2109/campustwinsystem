@@ -30,17 +30,15 @@ export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, 
         </div>
       </header>
 
-      {/* who I am (ID card) beside today's classes; then the summary, full width, with Twin */}
+      {/* who I am beside today's classes, full width; then a main column and a right column with Notices first
+          (owner, 5 Dec: notices at priority) */}
       <div className="grid items-stretch gap-5 lg:grid-cols-12">
         <section className="ct-card ct-me-wash relative flex lg:col-span-4">{me}</section>
         <div className="flex min-w-0 lg:col-span-8">{day}</div>
       </div>
-      {summary}
-
-      {/* attendance and marks on the left; what is ahead, the bus and notices on the right (no half-empty boxes) */}
       <div className="grid items-start gap-5 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">{days}{marks}</div>
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">{comingUp}{bus}{notices}</div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-9">{summary}{days}{marks}</div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-3">{notices}{comingUp}{bus}</div>
       </div>
     </div>
   );
@@ -56,8 +54,14 @@ export function MeView({ name, he, photo, classSection, roll, admissionNo, phone
       <div className="flex items-start gap-4">
         <Face name={name} photo={photo} size={72} />
         <div className="min-w-0 flex-1">
-          <div className="pr-16 text-[18px] font-bold leading-6 text-[var(--ct-text)]">{name}</div>
-          <div className="mt-1.5 flex flex-col gap-0.5 pr-14 text-[14px] [&_span]:whitespace-normal">
+          {/* the QR floats at the top right so the lines flow around it instead of breaking early */}
+          {verify && (
+            <Link prefetch={false} href="/dashboard/id-card" className="float-right mb-1 ml-3 block leading-[0]" aria-label="Open my ID card" title="Scan to check this ID card">
+              <Qr data={verify} size={56} bare ink="#000000" />
+            </Link>
+          )}
+          <div className="text-[18px] font-bold leading-6 text-[var(--ct-text)]">{name}</div>
+          <div className="mt-1.5 flex flex-col gap-0.5 text-[14px]">
             {classSection && <Kv k={he ? "Batch" : "Class"} v={classSection} />}
             {roll != null && <Kv k="Roll" v={roll} />}
             {admissionNo && <Kv k={he ? "Enrolment no" : "Adm no"} v={admissionNo} />}
@@ -67,61 +71,40 @@ export function MeView({ name, he, photo, classSection, roll, admissionNo, phone
       </div>
       {/* the address gets the card's full width under the photo row */}
       {address && <div className="mt-3 text-[14px] leading-5"><span className="text-[var(--ct-muted)]">Address: </span><span className="text-[var(--ct-text)]">{address}</span></div>}
-      {verify && (
-        <Link prefetch={false} href="/dashboard/id-card" className="ct-me-qr" aria-label="Open my ID card" title="Scan to check this ID card">
-          <Qr data={verify} size={56} bare ink="#000000" />
-        </Link>
-      )}
     </div>
   );
 }
 
 // ---------------------------------------------------------------- today
-// The day on a time axis: hour marks, classes in one blue by state (done, now, later), breaks labelled, a crimson
-// line at the current time. On phones a short list.
+// Semrush-style strip (owner, 5 Dec: Semrush designs don't look AI-made): equal cells split by thin lines; time,
+// subject in bold, room. The class on now has a blue bar on top and the minutes left in blue; done classes go grey;
+// the next one says Next. Flat: no shapes, gradients or shadows. Phones get a short list.
 export function DayView({ periods: all, t, dayName }: { periods: Period[]; t: string; dayName: string }) {
   const periods = all.filter((p) => p.start && p.end);
   const now = periods.find((p) => p.start! <= t && t < p.end!) ?? null;
   if (!periods.length) {
     return <Card title={`Today, ${dayName}`} href="/dashboard/schedule" className="w-full"><div className="text-[14px] text-[var(--ct-muted)]">No classes today</div></Card>;
   }
-  const a = toMin(periods[0].start!), b = toMin(periods[periods.length - 1].end!), span = Math.max(1, b - a);
-  const pos = (hm: string) => ((toMin(hm) - a) / span) * 100;
-  const tm = toMin(t), live = tm >= a && tm <= b;
-  const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-  const hours: string[] = []; for (let m = Math.ceil(a / 60) * 60; m <= b; m += 60) hours.push(hm(m));
-  const gaps = periods.slice(1).map((p, k) => ({ from: periods[k].end!, to: p.start! })).filter((g) => toMin(g.to) - toMin(g.from) >= 5);
+  const tm = toMin(t);
+  const next = periods.find((p) => p.start! > t) ?? null;
   return (
     <Card title={`Today, ${dayName}`} href="/dashboard/schedule" className="w-full">
-      <div className="ct-day hidden sm:block">
-        <div className="ct-day-axis" aria-hidden>
-          {hours.map((h) => <span key={h} style={{ left: `${pos(h)}%` }}>{h}</span>)}
-          {live && <b className="ct-day-nowtag" style={{ left: `${((tm - a) / span) * 100}%` }}>{t}</b>}
-        </div>
-        <div className="ct-day-track" role="list" aria-label="Today's classes">
-          {hours.map((h) => <i key={h} className="ct-day-grid" style={{ left: `${pos(h)}%` }} aria-hidden />)}
-          {gaps.map((g) => (
-            <div key={g.from} className="ct-day-gap" style={{ left: `${pos(g.from)}%`, width: `${pos(g.to) - pos(g.from)}%` }} aria-hidden>
-              {toMin(g.to) - toMin(g.from) >= 15 && <span>Break</span>}
-            </div>
-          ))}
-          {periods.map((p) => {
-            const state = p === now ? "now" : p.end! <= t ? "done" : "later";
-            return (
-              <div key={p.period} role="listitem" className={`ct-day-class is-${state}`} style={{ left: `${pos(p.start!)}%`, width: `calc(${pos(p.end!) - pos(p.start!)}% - 6px)` }}
-                title={`${p.start}–${p.end} ${p.subject ?? "Free"}${p.room ? ` ${p.room}` : ""}`}>
-                <span className="ct-day-subj">{p.subject ?? "Free"}</span>
-                <span className="ct-day-time">{p.start}–{p.end}</span>
-              </div>
-            );
-          })}
-          {live && <i className="ct-day-now" style={{ left: `${((tm - a) / span) * 100}%` }} aria-hidden />}
-        </div>
-      </div>
+      <ol className="ct-strip hidden sm:grid" style={{ gridTemplateColumns: `repeat(${periods.length}, minmax(0, 1fr))` }} aria-label="Today's classes">
+        {periods.map((p) => {
+          const state = p === now ? "now" : p.end! <= t ? "done" : "later";
+          return (
+            <li key={p.period} className={`ct-strip-cell is-${state}`} title={`${p.start}–${p.end} ${p.subject ?? "Free"}${p.room ? `, ${p.room}` : ""}`}>
+              <span className="ct-strip-time">{p.start}–{p.end}</span>
+              <span className="ct-strip-subj">{p.subject ?? "Free"}</span>
+              <span className="ct-strip-note">{state === "now" ? `Now, ${toMin(p.end!) - tm} min left` : p === next ? "Next" : p.room ?? ""}</span>
+            </li>
+          );
+        })}
+      </ol>
       <ul className="flex flex-col gap-1 sm:hidden">
         {periods.map((p) => (
-          <li key={p.period} className={`flex items-center gap-3 rounded-[8px] px-3 py-2 ${p === now ? "bg-[var(--ct-crimson)] text-white" : ""}`}>
-            <span className={`w-12 shrink-0 text-[13px] tabular-nums ${p === now ? "" : "text-[var(--ct-muted)]"}`}>{p.start}</span>
+          <li key={p.period} className={`flex items-center gap-3 rounded-[8px] px-3 py-2 ${p === now ? "bg-[#eef3fd]" : ""}`}>
+            <span className="w-12 shrink-0 text-[13px] tabular-nums text-[var(--ct-muted)]">{p.start}</span>
             <span className={`min-w-0 flex-1 truncate text-[14px] font-medium ${p !== now && p.end! <= t ? "text-[var(--ct-muted)]" : ""}`}>{p.subject ?? "Free"}</span>
           </li>
         ))}

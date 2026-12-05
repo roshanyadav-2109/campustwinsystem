@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Card } from "@/ui/parts";
 import { cldImage } from "@/lib/cloudinary-url";
 import { DateTile, shortDay } from "@/components/dashboards/family-parts";
-import type { NoticeItem } from "@/components/dashboards/family-data";
+import type { NoticeItem, NoticeFile } from "@/components/dashboards/family-data";
 
 // The latest notices; a row opens the whole notice (text and picture) over the page. Escape or the X closes it.
 export function NoticesCard({ items }: { items: NoticeItem[] }) {
@@ -16,14 +16,23 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [sel]);
   return (
-    <Card title="Notices" href="/dashboard/announcements" className="w-full">
+    <Card title="Notices & Announcements" href="/dashboard/announcements" className="w-full">
       {items.length === 0 ? <div className="ct-meta">No notices yet</div> : (
         <ul className="-my-1 flex flex-col gap-1">
           {items.map((a) => (
             <li key={a.id}>
               <button type="button" onClick={() => setSel(a)} className="ct-row-link -mx-2 flex w-[calc(100%+16px)] items-center gap-3 px-2 py-1.5 text-left">
                 <DateTile iso={a.date} hue="var(--ct-crimson)" />
-                <span className="line-clamp-2 min-w-0 flex-1 text-[14px] font-medium text-[var(--ct-text)]" title={a.title}>{a.title}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 text-[14px] font-medium text-[var(--ct-text)]" title={a.title}>{a.title}</span>
+                  {/* what is attached, shown right here: the picture itself, then the files' own icons */}
+                  {(a.imageUrl || a.files?.length) ? (
+                    <span className="mt-1.5 flex items-center gap-1.5" aria-label={`${(a.files?.length ?? 0) + (a.imageUrl ? 1 : 0)} attachments`}>
+                      {(() => { const pic = a.imageUrl ?? a.files?.find((f) => f.kind === "image")?.url; return pic ? <img src={pic} alt="" className="h-7 w-10 rounded-[4px] border border-[#e3e5e4] object-cover" /> : null; })()}
+                      {(a.files ?? []).filter((f) => f.kind !== "image").slice(0, 4).map((f, i) => <FileIcon key={i} kind={f.kind} size={18} />)}
+                    </span>
+                  ) : null}
+                </span>
               </button>
             </li>
           ))}
@@ -37,16 +46,81 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
               <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden><path d="M5 5L15 15M15 5L5 15" /></svg>
             </button>
             <div className="pr-10">
-              <div className="ct-meta">{shortDay(sel.date)}</div>
+              <span className="inline-flex rounded-full bg-[#eef0f2] px-2.5 py-0.5 text-[12px] font-medium text-[#4b5565]">{shortDay(sel.date)}</span>
               <h2 className="mt-1 text-[16px] font-bold text-[var(--ct-text)]">{sel.title}</h2>
             </div>
             <div className="mt-4 flex-1 overflow-y-auto">
               {sel.imageUrl && <img src={cldImage(sel.imageUrl, "c_limit,w_1400,q_auto,f_auto")} alt="" className="mb-4 max-h-[50vh] w-full rounded-[8px] border border-[#e3e5e4] object-contain" />}
               <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--ct-text)]">{sel.body}</p>
+              <NoticeFiles files={sel.files ?? []} />
             </div>
           </div>
         </div>
       )}
     </Card>
+  );
+}
+
+// ---------------------------------------------------------------- attachments
+// Files show the makers' own icons (owner, 5 Dec: official Google / Microsoft / Adobe icons; CampusTwin is their
+// partner). Pictures show themselves; links and videos get a plain line icon.
+const OFFICIAL: Partial<Record<NoticeFile["kind"], string>> = {
+  pdf: "/brand/files/pdf.svg", word: "/brand/files/word.svg", excel: "/brand/files/excel.svg", powerpoint: "/brand/files/powerpoint.svg",
+  gdoc: "/brand/files/gdocs.svg", gsheet: "/brand/files/gsheets.svg", gslide: "/brand/files/gslides.svg",
+};
+function FileIcon({ kind, size = 20 }: { kind: NoticeFile["kind"]; size?: number }) {
+  const src = OFFICIAL[kind];
+  if (src) return <img src={src} alt="" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} />;
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="#4b5565" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+      {kind === "video" ? <><rect x="2.5" y="4.5" width="15" height="11" rx="2.5" /><path d="M8.5 7.75V12.25L12.5 10L8.5 7.75Z" fill="#4b5565" /></>
+        : kind === "link" ? <><path d="M8.5 11.5L11.5 8.5" /><path d="M9.25 6.25L10.5 5A3 3 0 0 1 15 9.5L13.75 10.75" /><path d="M10.75 13.75L9.5 15A3 3 0 0 1 5 10.5L6.25 9.25" /></>
+        : <><rect x="3" y="3.5" width="14" height="13" rx="2" /><circle cx="7.5" cy="8" r="1.5" /><path d="M3.5 14L8 10.5L11 13L13.5 11L16.5 13.5" /></>}
+    </svg>
+  );
+}
+const ytId = (url: string) => url.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/)?.[1] ?? null;
+
+// Inside an opened notice: pictures in a grid, a video playing in place, documents as rows with a download, links as
+// small preview cards.
+function NoticeFiles({ files }: { files: NoticeFile[] }) {
+  if (!files.length) return null;
+  const pics = files.filter((f) => f.kind === "image"), vids = files.filter((f) => f.kind === "video"), docs = files.filter((f) => !!OFFICIAL[f.kind]), links = files.filter((f) => f.kind === "link");
+  return (
+    <div className="mt-5 flex flex-col gap-4">
+      {pics.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {pics.map((f) => <a key={f.url} href={f.url} target="_blank" rel="noopener" className="block overflow-hidden rounded-[8px] border border-[#e3e5e4]"><img src={f.url} alt={f.name} className="aspect-[4/3] w-full object-cover" /></a>)}
+        </div>
+      )}
+      {vids.map((f) => { const id = ytId(f.url); return id ? (
+        <div key={f.url} className="aspect-video overflow-hidden rounded-[8px] border border-[#e3e5e4]">
+          <iframe src={`https://www.youtube-nocookie.com/embed/${id}`} title={f.name} className="h-full w-full" allow="encrypted-media; picture-in-picture" allowFullScreen loading="lazy" />
+        </div>
+      ) : <a key={f.url} href={f.url} target="_blank" rel="noopener" className="text-[14px] text-[#2a5ee0] underline">{f.name}</a>; })}
+      {docs.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {docs.map((f) => (
+            <li key={f.url}>
+              <a href={f.url} download className="ct-row-link -mx-2 flex items-center gap-3 px-2 py-2">
+                <FileIcon kind={f.kind} size={24} />
+                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[var(--ct-text)]" title={f.name}>{f.name}</span>
+                {f.size && <span className="text-[12px] tabular-nums text-[var(--ct-muted)]">{f.size}</span>}
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-[var(--ct-muted)]"><path d="M10 3.5V12.5M6 9L10 13L14 9M4 16.5H16" /></svg>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {links.map((f) => (
+        <a key={f.url} href={f.url} target="_blank" rel="noopener" className="flex items-center gap-3 rounded-[8px] border border-[#e3e5e4] px-3 py-2.5 hover:bg-[#f6f8fa]">
+          <FileIcon kind="link" size={22} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[14px] font-medium text-[var(--ct-text)]">{f.name}</span>
+            <span className="block truncate text-[12px] text-[var(--ct-muted)]">{f.site ?? f.url.replace(/^https?:\/\//, "").split("/")[0]}</span>
+          </span>
+        </a>
+      ))}
+    </div>
   );
 }
