@@ -21,8 +21,9 @@ export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, 
 }) {
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <h1 className="ct-h1">Home</h1>
+      {/* no "Home" title (owner, 5 Dec): the rail already says Home; the quick buttons sit on the right */}
+      <header className="flex min-h-8 flex-wrap items-center justify-end gap-x-4 gap-y-3">
+        <h1 className="sr-only">Home</h1>
         <div className="flex flex-wrap items-center gap-2">
           {/* say where the admit card / hall ticket is, so nobody has to guess before exams */}
           {he ? <><Btn href="/dashboard/courses">My courses</Btn><Btn href="/dashboard/results">My results</Btn><Btn href="/dashboard/exam-timetable">Hall ticket</Btn></>
