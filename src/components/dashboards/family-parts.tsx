@@ -123,7 +123,9 @@ export function DaysCard({ days, href }: { days: DayMark[]; href: string }) {
   const byDate = new Map(days.map((d) => [d.date.slice(0, 10), d]));
   const dayMs = 86400000, at = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
   const wd = (t: number) => (new Date(t).getUTCDay() + 6) % 7;
-  const first = days.length ? at(days[0].date.slice(0, 10)) : 0, last = days.length ? at(days[days.length - 1].date.slice(0, 10)) : 0;
+  // at most the last 6 weeks, so the grid always fits beside the figures (live data can spread over months)
+  const last = days.length ? at(days[days.length - 1].date.slice(0, 10)) : 0;
+  const first = days.length ? Math.max(at(days[0].date.slice(0, 10)), last - 41 * dayMs) : 0;
   const start = first - wd(first) * dayMs, weeks = Math.max(1, Math.ceil((last - start + dayMs) / (7 * dayMs)));
   const rows = days.some((d) => wd(at(d.date.slice(0, 10))) === 6) ? 7 : 6;
   const cols = Array.from({ length: weeks }, (_, w) => Array.from({ length: rows }, (_, r) => new Date(start + (w * 7 + r) * dayMs).toISOString().slice(0, 10)));
@@ -134,7 +136,7 @@ export function DaysCard({ days, href }: { days: DayMark[]; href: string }) {
     <Card title="Last 30 days" tab href={href} className="w-full">
       {days.length === 0 ? <div className="ct-meta">Not marked yet</div> : (
         <div className={`flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-10 ${kinds.map((k) => FADE[k]).join(" ")}`}>
-          <div className="min-w-0">
+          <div className="min-w-0 shrink-0">
             <div role="img" aria-label={aria} className="ct-cal" style={{ gridTemplateColumns: `30px repeat(${weeks}, 18px)` }}>
               <span />
               {cols.map((_, w) => <span key={`m${w}`} className="ct-cal-month">{monthOf(w)}</span>)}

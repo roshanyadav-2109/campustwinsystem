@@ -4,7 +4,6 @@
 import Link from "@/components/ui/hover-link";
 import { Card, Face, Kv, Metric } from "@/ui/parts";
 import { Icon } from "@/components/console/icons";
-import { TwinOrb } from "@/ui/twin-orb";
 import { Qr } from "@/components/students/digital-id-card";
 import type { TwinItem } from "@/components/attendance/twin-insight";
 import type { FamilyExtras } from "@/components/dashboards/family-data";
@@ -16,9 +15,9 @@ export type Standing = { studentAvg: number | null; sectionRank: number | null; 
 const toMin = (hm: string) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
 
 // ---------------------------------------------------------------- the page layout
-export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, bus, notices }: {
+export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, bus, notices, promo }: {
   he: boolean; me: React.ReactNode; day: React.ReactNode; summary: React.ReactNode; days: React.ReactNode; marks: React.ReactNode;
-  comingUp?: React.ReactNode; bus?: React.ReactNode; notices: React.ReactNode;
+  comingUp?: React.ReactNode; bus?: React.ReactNode; notices: React.ReactNode; promo?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-5">
@@ -32,7 +31,7 @@ export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, 
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">{summary}<QuickLinks he={he} />{comingUp}{days}{marks}</div>
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">{notices}<WhatsNew />{bus && <div className="lg:hidden">{bus}</div>}{/* bus: phones only (owner, 5 Dec) */}</div>
+        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-[84px] lg:col-span-4">{/* sticks while scrolling (owner, 5 Dec: no blank area under the banner) */}{notices}{promo}{bus && <div className="lg:hidden">{bus}</div>}{/* bus: phones only (owner, 5 Dec) */}</div>
       </div>
     </div>
   );
@@ -158,24 +157,32 @@ export function ComingUpView({ items, today }: { items: ComingItem[]; today?: st
 
 // ---------------------------------------------------------------- what's new
 // A banner about the latest CampusTwin update (owner, 5 Dec: in place of Next exam and Library; small corners)
-function WhatsNew() {
-  // premium promo (owner, 5 Dec: like CRED / District / Netflix): deep crimson-to-ember layers, the Twin cell as the
-  // artwork with orbital rings, bold type, a white pill button
+// A personal monthly recap (owner, 5 Dec: users are students of institutions that bought CampusTwin, so speak to
+// them like CRED / District do, never a sales pitch): the month, the big figure, a few wins, a link to their progress.
+export type Recap = { month: string; attendance: number | null; rank?: { at: number; of: number; group: string } | null; avg?: number | null; up?: boolean | null; prevMonth?: string; days?: ("present" | "absent" | "late" | "leave" | "holiday")[]; href: string };
+// Wrapped-style card (owner, 5 Dec: the gradient, orb and pills looked AI): one flat crimson, big type, plain stat lines,
+// and the month's attendance drawn as a row of squares (white = present, faint = absent or off).
+export function RecapBanner({ r }: { r: Recap }) {
   return (
-    <section className="ct-promo" aria-label="What's new in CampusTwin">
-      <div className="ct-promo-art" aria-hidden>
-        <i className="ct-promo-ring r1" /><i className="ct-promo-ring r2" /><i className="ct-promo-ring r3" />
-        <span className="ct-promo-orb"><TwinOrb size={92} /></span>
-      </div>
-      <div className="relative z-[1] max-w-[62%]">
-        <span className="ct-promo-tag">New</span>
-        <h2 className="ct-promo-h">Twin insight on your home</h2>
-        <p className="ct-promo-p">A short daily note on the attendance, deadlines and marks that need your attention.</p>
-        <a href="https://campustwin.org/" target="_blank" rel="noopener" className="ct-promo-cta">Learn more</a>
-      </div>
+    <section className="ct-recap" aria-label={`Your ${r.month}`}>
+      <div className="ct-recap-month">Your {r.month}</div>
+      {r.attendance != null && <div className="ct-recap-big">{Math.round(r.attendance)}%</div>}
+      <div className="ct-recap-sub">attendance</div>
+      {r.days && r.days.length > 0 && (
+        <div className="ct-recap-days" role="img" aria-label={`${r.days.filter((d) => d === "present" || d === "late").length} days present`}>
+          {r.days.map((d, k) => <i key={k} className={d === "present" || d === "late" ? "on" : d === "absent" ? "off" : "rest"} />)}
+        </div>
+      )}
+      <ul className="ct-recap-stats">
+        {r.rank && <li><b>{ordinalOf(r.rank.at)}</b> in {r.rank.group}</li>}
+        {r.avg != null && <li><b>{r.avg}%</b> results average</li>}
+        {r.up != null && <li><b>{r.up ? "Up" : "Down"}</b> from {r.prevMonth ?? "last month"}</li>}
+      </ul>
+      <Link prefetch={false} href={r.href} className="ct-recap-cta">See your recap</Link>
     </section>
   );
 }
+const ordinalOf = (n: number) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 
 // ---------------------------------------------------------------- next exam
 // A countdown to the next exam and its first papers (owner, 5 Dec: use the space under the notices)

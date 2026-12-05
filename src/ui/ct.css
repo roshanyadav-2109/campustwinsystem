@@ -1140,3 +1140,28 @@
 .ct .ct-promo-p { margin-top: 8px; font-size: 14px; line-height: 1.45; color: rgb(255 255 255 / 0.82); }
 .ct .ct-promo-cta { display: inline-flex; align-items: center; height: 36px; margin-top: 18px; padding: 0 16px; border-radius: 999px; background: #fff; color: #2a0510; font-size: 14px; font-weight: 700; transition: transform 150ms ease; }
 .ct .ct-promo-cta:hover { transform: translateY(-1px); }
+.ct .ct-promo-feats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.ct .ct-promo-feats span { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.25); background: rgb(255 255 255 / 0.08); font-size: 12px; font-weight: 600; }
+.ct .ct-promo-feats em { font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: #fff; color: #7a0f25; }
+.ct .ct-promo-h { font-size: 24px; }
+.ct .ct-promo { min-height: 330px; padding: 26px 24px 28px; }
+.ct .ct-promo-art { right: -70px; }
+.ct .ct-promo-cta { height: 40px; padding: 0 18px; margin-top: 20px; }
+.ct .ct-promo-big { margin-top: 14px; font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; color: #fff; font-variant-numeric: tabular-nums; }
+.ct .ct-promo-big span { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: rgb(255 255 255 / 0.75); }
+.ct .ct-promo-cta { white-space: nowrap; }
+
+/* Recap card, Wrapped-style: flat crimson, big type, data pattern (owner, 5 Dec) */
+.ct .ct-recap { padding: 24px 24px 26px; border-radius: 8px; background: #b8102b; color: #fff; }
+.ct .ct-recap-month { font-size: 14px; font-weight: 600; color: rgb(255 255 255 / 0.85); }
+.ct .ct-recap-big { margin-top: 10px; font-size: 64px; font-weight: 800; line-height: 0.95; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.ct .ct-recap-sub { margin-top: 4px; font-size: 15px; font-weight: 600; color: rgb(255 255 255 / 0.85); }
+.ct .ct-recap-days { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; margin-top: 18px; }
+.ct .ct-recap-days i { aspect-ratio: 1; border-radius: 2px; background: rgb(255 255 255 / 0.18); }
+.ct .ct-recap-days i.on { background: #fff; }
+.ct .ct-recap-days i.off { background: rgb(0 0 0 / 0.28); }
+.ct .ct-recap-stats { margin: 18px 0 0; padding: 0; list-style: none; }
+.ct .ct-recap-stats li { padding: 9px 0; border-top: 1px solid rgb(255 255 255 / 0.22); font-size: 14px; color: rgb(255 255 255 / 0.9); }
+.ct .ct-recap-stats b { font-weight: 700; color: #fff; }
+.ct .ct-recap-cta { display: inline-flex; align-items: center; height: 40px; margin-top: 14px; padding: 0 18px; border-radius: 6px; background: #fff; color: #8a0c20; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.ct .ct-recap-cta:hover { background: #fff3f4; }
