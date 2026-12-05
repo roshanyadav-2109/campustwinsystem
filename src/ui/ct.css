@@ -790,3 +790,25 @@
   .ct .ct-frame-top input::placeholder { color: #b4b7ba; }
   .ct .ct-frame-top [class*="rounded-full"][class*="h-12"] svg { color: #c9cbcd; }
 }
+
+/* Frame switcher while designing (owner, 5 Dec): data-frame="grey" on .ct swaps the black frame for a light grey
+   (Gmail-like) one, a step darker than the white page; dark text and icons on it. Black stays the default. */
+.ct[data-frame="grey"] { --ct-strip: #eceff3; --ct-strip-text: #3c4043; }
+@media (min-width: 1024px) {
+  .ct[data-frame="grey"] aside[class*="bg-[var(--ct-strip)]"] :is(a, button, summary) { color: #444746 !important; }
+  .ct[data-frame="grey"] aside[class*="bg-[var(--ct-strip)]"] :is(.ct-rail-on, .text-white) { color: #1f1f1f !important; }
+  .ct[data-frame="grey"] aside[class*="bg-[var(--ct-strip)]"] :is(a, button, summary):hover { color: #1f1f1f !important; }
+  .ct[data-frame="grey"] .ct-frame-top { color: #1f1f1f; }
+  .ct[data-frame="grey"] .ct-frame-top [class*="rounded-full"][class*="h-12"] { background: #dfe4ea; color: #444746; }
+  .ct[data-frame="grey"] .ct-frame-top input::placeholder { color: #5f6368; }
+  .ct[data-frame="grey"] .ct-frame-top [class*="rounded-full"][class*="h-12"] svg { color: #444746; }
+  .ct[data-frame="grey"] .ct-frame-top :is(.ml-auto > a, .ml-auto > button, summary) { color: #444746; }
+  .ct[data-frame="grey"] .ct-frame-top :is(a, button, summary):hover { background: rgb(68 71 70 / 0.08); color: #1f1f1f; }
+  .ct[data-frame="grey"] .ct-frame-brand .ct-frame-name { color: #1f1f1f; }
+  .ct[data-frame="grey"] .ct-frame-brand .ct-frame-place { color: #5f6368; }
+}
+/* the switcher pill (dev only) */
+.ct .ct-frame-switch { display: inline-flex; border-radius: 999px; padding: 2px; background: rgb(127 127 127 / 0.22); font-size: 12px; font-weight: 600; }
+.ct .ct-frame-switch button { padding: 4px 10px; border-radius: 999px; color: inherit; opacity: 0.75; }
+.ct .ct-frame-switch button[aria-pressed="true"] { background: #fff; color: #1f1f1f !important; opacity: 1; }
+

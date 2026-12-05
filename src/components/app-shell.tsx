@@ -3,7 +3,7 @@
 // shell styles. Desktop: charcoal icon strip + warm paper panel for office, principal and
 // management; one paper menu for everyone else. Phones: drawer + bottom bar (own design later).
 import { TalkUnreadBadge } from "@/components/talk/unread-badge";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { setPdfSchool } from "@/lib/pdf";
 import Link from "@/components/ui/hover-link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -64,6 +64,10 @@ function ChildFromUrl() {
   }, [asked]);
   return null;
 }
+
+// design-time frame colour, kept in this browser's storage
+const frameSub = (cb: () => void) => { window.addEventListener("ct-frame", cb); window.addEventListener("storage", cb); return () => { window.removeEventListener("ct-frame", cb); window.removeEventListener("storage", cb); }; };
+const frameNow = (): "black" | "grey" => { try { return localStorage.getItem("ct-frame") === "grey" ? "grey" : "black"; } catch { return "black"; } };
 
 // The institution's mark: its logo, or its monogram.
 function Mark({ logo, mono, name, size, onInk, bare }: { logo?: string; mono?: string; name: string; size: number; onInk?: boolean; bare?: boolean }) {
@@ -150,6 +154,9 @@ export function AppShell({
   opsHref?: string | null;
   children: React.ReactNode;
 }) {
+  // design-time frame colour (owner, 5 Dec), remembered on this browser; black is the default
+  const frame = useSyncExternalStore(frameSub, frameNow, () => "black" as const);
+  const pickFrame = (f: "black" | "grey") => { try { localStorage.setItem("ct-frame", f); } catch { /* storage off */ } window.dispatchEvent(new Event("ct-frame")); };
   const bName = brand?.name || SCHOOL.name;
   const bPlace = brand?.place ?? SCHOOL.place;
   // Every PDF download uses this institution's name on its letterhead.
@@ -327,7 +334,7 @@ export function AppShell({
     <NavProgress>
     <CrumbProvider>
     <Theme theme={themes[defaultThemeSlug]}>
-    <div className={cn("ct min-h-dvh bg-[var(--ct-page)] lg:grid", cols)}>
+    <div className={cn("ct min-h-dvh bg-[var(--ct-page)] lg:grid", cols)} data-frame={frame}>
       {strip && (
         <aside className="sticky top-0 z-40 hidden h-dvh flex-col bg-[var(--ct-strip)] text-[var(--ct-strip-text)] lg:flex">
           {/* the institution's logo in the top-left corner, level with the black top bar (owner, 5 Dec); the areas start below it */}
@@ -410,6 +417,14 @@ export function AppShell({
           )}
           {role !== "transport" && <SearchBox placeholder={t(isStaffRole ? "x.searchEverything" : "x.searchFamily")} />}
           <div className="ml-auto flex items-center gap-1">
+            {/* design-time only: flip the frame between black and grey (not on the live site) */}
+            {process.env.NODE_ENV !== "production" && (
+              <span className="ct-frame-switch mr-2 hidden lg:inline-flex" role="group" aria-label="Frame colour (design preview)">
+                {(["black", "grey"] as const).map((f) => (
+                  <button key={f} type="button" aria-pressed={frame === f} onClick={() => pickFrame(f)}>{f === "black" ? "Black" : "Grey"}</button>
+                ))}
+              </span>
+            )}
             {role === "guardian" && isDashboard && <LocaleSwitcher />}
             {role !== "student" && role !== "guardian" && role !== "transport" && <ProductSwitcher />}
             <Link href="/dashboard/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} title="Notifications"
