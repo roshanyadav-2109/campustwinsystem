@@ -864,3 +864,7 @@
 .ct .ct-twin-dots i { background: #f2661c; } .ct .ct-twin-caret { background: #f2661c; }
 /* the thinking line fades in after a beat, so a visit that already thought never flashes it */
 .ct .ct-twin-think { animation: ct-twin-word 220ms ease-out 120ms both; }
+/* the student's own card: a soft premium wash, lilac from the top-left and light blue from the bottom-right (owner, 5 Dec) */
+.ct .ct-me-wash { border-color: #ebe3fb; background:
+  radial-gradient(120% 100% at 0% 0%, #f1e4ff 0%, rgb(241 228 255 / 0.55) 35%, rgb(241 228 255 / 0) 70%),
+  radial-gradient(110% 100% at 100% 100%, #e2ebff 0%, rgb(226 235 255 / 0.5) 35%, rgb(226 235 255 / 0) 70%), #fff; }

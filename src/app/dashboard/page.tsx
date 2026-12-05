@@ -12,7 +12,6 @@ import { HealthRoomHome } from "@/components/medical/health-room-home";
 import { SetupHealthPanel, ErpLinks } from "@/components/dashboards/setup-health-panel";
 import { PageHeader } from "@/components/ui/page-header";
 import Link from "@/components/ui/hover-link";
-import { WhoToContactCard } from "@/components/contacts/who-to-contact-card";
 
 // Thin router: each role has its OWN dashboard file, not one file with hiding.
 async function DashboardBody() {
@@ -95,9 +94,7 @@ function ErpHome({ name }: { name: string | null }) {
   );
 }
 
-// Every role's dashboard ends with "Who to contact" (0266): who handles what, and how to reach them.
+// "Who to contact" lives on its own page (Campus > Who to contact), not on the home (owner, 5 Dec).
 export default async function DashboardPage() {
-  const body = await DashboardBody();
-  const session = (await getSession())!;
-  return (<>{body}<WhoToContactCard session={session} /></>);
+  return DashboardBody();
 }

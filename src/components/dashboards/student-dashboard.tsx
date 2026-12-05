@@ -43,7 +43,7 @@ export async function StudentDashboard({ session }: { session: Session }) {
 
       {/* who I am beside today's classes (the ruler: a crimson "now" line); then the summary, full width, with Twin */}
       <div className="grid items-stretch gap-5 lg:grid-cols-12">
-        <section className="ct-card flex lg:col-span-4"><MeCard name={session.fullName} studentId={studentId} he={he} /></section>
+        <section className="ct-card ct-me-wash flex lg:col-span-4"><MeCard name={session.fullName} studentId={studentId} he={he} /></section>
         <div className="flex min-w-0 lg:col-span-8"><Suspense fallback={<div className="ct-card h-[150px] w-full" />}><DayRuler /></Suspense></div>
       </div>
       <Suspense fallback={<div className="ct-card h-[150px] w-full" />}><Summary studentId={studentId} feesOn={feesOn} /></Suspense>
