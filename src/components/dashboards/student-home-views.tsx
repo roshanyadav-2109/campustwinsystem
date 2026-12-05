@@ -2,7 +2,8 @@
 // (student-dashboard.tsx) feeds them real reads; the design page (/design/student) feeds them sample data, so the
 // owner can design both school and college homes without the live backend (owner, 5 Dec).
 import Link from "@/components/ui/hover-link";
-import { Btn, Card, Face, Kv, Metric } from "@/ui/parts";
+import { Card, Face, Kv, Metric } from "@/ui/parts";
+import { Icon } from "@/components/console/icons";
 import { DateTile } from "@/components/dashboards/family-parts";
 import { Qr } from "@/components/students/digital-id-card";
 import type { TwinItem } from "@/components/attendance/twin-insight";
@@ -21,15 +22,7 @@ export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, 
 }) {
   return (
     <div className="flex flex-col gap-5">
-      {/* no "Home" title (owner, 5 Dec): the rail already says Home; the quick buttons sit on the right */}
-      <header className="flex min-h-8 flex-wrap items-center justify-end gap-x-4 gap-y-3">
-        <h1 className="sr-only">Home</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* say where the admit card / hall ticket is, so nobody has to guess before exams */}
-          {he ? <><Btn href="/dashboard/courses">My courses</Btn><Btn href="/dashboard/results">My results</Btn><Btn href="/dashboard/exam-timetable">Hall ticket</Btn></>
-            : <><Btn href="/dashboard/progress">My progress</Btn><Btn href="/dashboard/report-cards">Report card</Btn><Btn href="/dashboard/exam-timetable">Admit card</Btn></>}
-        </div>
-      </header>
+      <h1 className="sr-only">Home</h1>
 
       {/* who I am beside today's classes, full width; then a main column and a right column with Notices first
           (owner, 5 Dec: notices at priority) */}
@@ -38,10 +31,29 @@ export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, 
         <div className="flex min-w-0 lg:col-span-8">{day}</div>
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-9">{summary}{days}{marks}</div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-9">{summary}<QuickLinks he={he} />{days}{marks}</div>
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-3">{notices}{comingUp}{bus}</div>
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- quick links
+// Under the summary (owner, 5 Dec: moved from the top): where the progress, report card and admit card / hall ticket live.
+function QuickLinks({ he }: { he: boolean }) {
+  const links: { href: string; label: string; icon: "pulse" | "exams" | "idcard" | "classes" }[] = he
+    ? [{ href: "/dashboard/courses", label: "My courses", icon: "classes" }, { href: "/dashboard/results", label: "My results", icon: "pulse" }, { href: "/dashboard/exam-timetable", label: "Hall ticket", icon: "idcard" }]
+    : [{ href: "/dashboard/progress", label: "My progress", icon: "pulse" }, { href: "/dashboard/report-cards", label: "Report card", icon: "exams" }, { href: "/dashboard/exam-timetable", label: "Admit card", icon: "idcard" }];
+  return (
+    <nav aria-label="Quick links" className="grid gap-3 sm:grid-cols-3">
+      {links.map((l) => (
+        <Link key={l.href} prefetch={false} href={l.href} className="ct-quick">
+          <span className="ct-quick-ic" aria-hidden><Icon name={l.icon} size={18} /></span>
+          <span className="flex-1 text-[14px] font-semibold text-[var(--ct-text)]">{l.label}</span>
+          <span className="ct-quick-go" aria-hidden>›</span>
+        </Link>
+      ))}
+    </nav>
   );
 }
 

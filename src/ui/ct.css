@@ -1046,3 +1046,9 @@
 @keyframes ct-block-in { from { transform: scaleY(0.2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ct .ct-blocks i.on { animation: none; } }
 .ct .ct-res { gap: 12px; }
+/* quick links under the summary */
+.ct .ct-quick { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid #e3e5e4; border-radius: 12px; background: #fff; transition: border-color 120ms, background 120ms; }
+.ct .ct-quick:hover { border-color: #c9d6f5; background: #fafcff; }
+.ct .ct-quick-ic { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #eef3fd; color: #2a5ee0; }
+.ct .ct-quick-go { font-size: 18px; color: #9aa0a6; transition: transform 120ms, color 120ms; }
+.ct .ct-quick:hover .ct-quick-go { transform: translateX(2px); color: #2a5ee0; }
