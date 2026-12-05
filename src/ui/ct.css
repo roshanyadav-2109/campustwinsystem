@@ -814,3 +814,16 @@
 
 /* n/a: a figure that is not available, grey and lighter (as Semrush) */
 .ct .ct-na { color: #9aa0a6; font-weight: 500; letter-spacing: 0.01em; line-height: 1.2; }
+
+/* Semrush-style summary (owner, 5 Dec, measured from their screenshot): the title is a tab on the card's top-left
+   corner (lavender #e7e5ff, text #5c53d9); figures in Semrush's slate-indigo #5c5cc3, semibold; n/a grey #a9abaa */
+.ct .ct-card.has-tab { position: relative; }
+.ct .ct-card-tab { position: absolute; top: -1px; left: -1px; margin: 0; padding: 5px 22px 6px; border-radius: 12px 0 12px 0;
+  background: #e7e5ff; color: #5c53d9; font-size: 15px; font-weight: 500; line-height: 22px; }
+.ct .ct-card.has-tab > .ct-card-head { padding-top: 10px; min-height: 34px; }
+.ct .ct-card.has-tab:not(:has(> .ct-card-head)) > :nth-child(2) { margin-top: 44px; }
+.ct .ct-card.has-tab > .ct-card-head + * { margin-top: 4px; }
+.ct .ct-fig { color: #5c5cc3; font-weight: 600; }
+.ct .ct-fig.ct-fig-link:hover { color: #4646b0; }
+.ct .ct-mlabel { font-size: 15px; color: #1f1f1f; }
+.ct .ct-na { color: #a9abaa; font-weight: 600; }

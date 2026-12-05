@@ -151,7 +151,7 @@ export function AttendanceBoard({
       <div className="flex flex-col gap-5">
       {/* the day at a glance: one hero figure, one split bar, the absent count */}
       {roster.length > 0 && (
-        <Card title="Summary" right={twinOn ? <div className="hidden w-[400px] lg:block"><TwinHead count={twin.length} at={twinAt} onStep={setTwinAt} /></div> : undefined}>
+        <Card title="Summary" tab right={twinOn ? <div className="hidden w-[400px] lg:block"><TwinHead count={twin.length} at={twinAt} onStep={setTwinAt} /></div> : undefined}>
           {/* the meter on the left, the two figures beside it, all centred on one line */}
           <div className="flex flex-wrap items-center gap-x-12 gap-y-4" aria-live="polite">
             {!dayOff && !nothingSaved && counted > 0 && (

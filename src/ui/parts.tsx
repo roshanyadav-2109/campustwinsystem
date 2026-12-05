@@ -29,17 +29,19 @@ export const inr = (n: number) => `₹${Math.round(Number(n)).toLocaleString("en
 // right side, ONLY when `more` is passed with `href` (no default "View details", no button at the foot).
 // With `href` and no `more`, the title itself is the link (owner, 4 Dec: no "View ›" words).
 // No icon tiles in the head (Semrush has none); `icon` only picks the area tone for charts.
-export function Card({ icon, tone, title, count, meta, right, href, more, id, flush, className = "", children }: {
+export function Card({ icon, tone, title, count, meta, right, href, more, id, flush, tab, className = "", children }: {
   icon?: IconName; tone?: Tone; title?: React.ReactNode; count?: React.ReactNode; meta?: React.ReactNode;
   right?: React.ReactNode; href?: string; more?: string; id?: string; flush?: boolean; className?: string; children?: React.ReactNode;
+  tab?: boolean; // the title as a tab on the card's top-left corner (owner, 5 Dec, as Semrush's "SEO")
 }) {
   const t = toneOf(icon, tone);
   const link = href && more ? href : null;
   return (
-    <section id={id} className={`ct-card t-${t} flex flex-col ${className}`}>
-      {(title || right || link) && (
+    <section id={id} className={`ct-card t-${t} flex flex-col${tab ? " has-tab" : ""} ${className}`}>
+      {tab && title && <h2 className="ct-card-tab">{title}</h2>}
+      {((title && !tab) || meta || right || link) && (
         <div className="ct-card-head flex-wrap">
-          {(title || meta) && <div className="min-w-0">{title && <h2>{href && !more ? <Link prefetch={false} href={href} className="ct-title-link">{title}</Link> : title}</h2>}{meta && <div className="ct-meta mt-0.5">{meta}</div>}</div>}{/* owner, 4 Dec: nothing beside a title (no counts, no notes); a note goes under it */ void count}
+          {((title && !tab) || meta) && <div className="min-w-0">{title && !tab && <h2>{href && !more ? <Link prefetch={false} href={href} className="ct-title-link">{title}</Link> : title}</h2>}{meta && <div className="ct-meta mt-0.5">{meta}</div>}</div>}{/* owner, 4 Dec: nothing beside a title (no counts, no notes); a note goes under it */ void count}
           {(right || link) && (
             <div className="ml-auto flex flex-wrap items-center gap-3">
               {right}

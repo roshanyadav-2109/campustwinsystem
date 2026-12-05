@@ -62,7 +62,7 @@ export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fe
   );
 }
 function Wrap({ insights, children }: { insights?: TwinItem[]; children: React.ReactNode }) {
-  return insights ? <TwinCard title="Summary" items={insights}>{children}</TwinCard> : <Card title="Summary" className="w-full">{children}</Card>;
+  return insights ? <TwinCard title="Summary" items={insights}>{children}</TwinCard> : <Card title="Summary" tab className="w-full">{children}</Card>;
 }
 
 // ---------------------------------------------------------------- last 30 days

@@ -194,7 +194,7 @@ export function TwinCard({ title, items, children }: { title: string; items: Ins
   const at = Math.min(step, Math.max(0, items.length - 1));
   const on = items.length > 0;
   return (
-    <Card title={title} className="w-full" right={on ? <div className="hidden w-[380px] lg:block"><TwinHead count={items.length} at={at} onStep={setStep} /></div> : undefined}>
+    <Card title={title} tab className="w-full" right={on ? <div className="hidden w-[380px] lg:block"><TwinHead count={items.length} at={at} onStep={setStep} /></div> : undefined}>
       <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
         <div className="min-w-0 flex-1">{children}</div>
         {on && (
