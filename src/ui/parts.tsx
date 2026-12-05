@@ -265,6 +265,11 @@ function ChannelArt({ channel, size = 22 }: { channel: string | null | undefined
 // ------------------------------------------------------------------ people
 // Photo or initials in a softly rounded square; initials get a calm tint picked from the name.
 export function Face({ name, photo, size = 32 }: { name: string; photo?: string | null; size?: number }) {
+  // small faces (in lists, threads, tags, stacks) are circles; bigger profile and ID photos stay square (owner, 5 Dec)
+  if (size <= 32) return <span className="ct-face-sm">{faceOf(name, photo, size)}</span>;
+  return faceOf(name, photo, size);
+}
+function faceOf(name: string, photo: string | null | undefined, size: number) {
   if (photo) return <FaceZoom src={photo} name={name} size={size} />; // click for a big view
   // FOR NOW (owner, 4 Dec): every student or person without a photo shows the owner's sample photo.
   // Set DEMO_PHOTO to null to go back to the drawn portraits (and remove before go-live).

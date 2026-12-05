@@ -163,17 +163,23 @@ export function TwinBody({ item }: { item?: Insight }) {
 // the answer streams in word by word with a caret, then the faces or trend line settle in. Reduced motion: shown at once.
 function TwinWrite({ item }: { item: Insight }) {
   const [phase, setPhase] = useState<"think" | "write" | "done">("think");
+  const words = item.text.split(" ");
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (phase !== "write") return;
+    const id = setInterval(() => setShown((n) => { if (n + 1 >= words.length) { clearInterval(id); setPhase("done"); } return n + 1; }), 45);
+    return () => clearInterval(id);
+  }, [phase, words.length]);
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // think only once per visit (owner, 5 Dec: thinking again and again feels fake); later insights just write
     let thought = false;
     try { thought = sessionStorage.getItem("ct-twin-thought") === "1"; } catch { /* storage off */ }
     const wait = still || thought ? 0 : 1100;
-    const words = item.text.split(" ").length;
     // remembered only once the thinking has really been shown
     const a = setTimeout(() => { try { sessionStorage.setItem("ct-twin-thought", "1"); } catch { /* storage off */ } setPhase("write"); }, wait);
-    const b = setTimeout(() => setPhase("done"), still ? 0 : wait + words * 45 + 250);
-    return () => { clearTimeout(a); clearTimeout(b); };
+    const b = still ? setTimeout(() => setPhase("done"), 0) : undefined;
+    return () => { clearTimeout(a); if (b) clearTimeout(b); };
   }, [item.text]);
   return (
     <aside className="ct-twin" aria-live="polite" aria-busy={phase === "think"} aria-label="Twin insight">
@@ -181,7 +187,8 @@ function TwinWrite({ item }: { item: Insight }) {
         <div className="ct-twin-think"><span className="ct-twin-shimmer">Thinking</span><span className="ct-twin-dots" aria-hidden><i /><i /><i /></span></div>
       ) : (
         <p className="ct-twin-text mt-0!">
-          {item.text.split(" ").map((w, k) => <span key={k} style={{ animationDelay: `${k * 45}ms` }}>{w} </span>)}
+          {/* the words appear one by one and the caret follows the last one (no jumping to the end) */}
+          {(phase === "write" ? words.slice(0, shown) : words).map((w, k) => <span key={k} className="ct-twin-w">{w} </span>)}
           {phase === "write" && <span className="ct-twin-caret" aria-hidden />}
         </p>
       )}

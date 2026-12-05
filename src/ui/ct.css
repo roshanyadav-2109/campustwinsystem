@@ -984,3 +984,19 @@
 }
 @media (max-width: 1023px) { .ct main { background: #f4f5f5; } }
 .ct .ct-card { background-color: #fff; }
+/* small faces are circles (owner, 5 Dec) */
+.ct .ct-face-sm { display: contents; }
+.ct .ct-face-sm img, .ct .ct-face-sm .ct-face-zoom, .ct .ct-face-sm > svg { border-radius: 999px !important; }
+/* overlapping stack: each item a small white circle, a little over the one before */
+.ct .ct-stack { display: flex; align-items: center; padding-left: 6px; }
+.ct .ct-stack-item { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: -6px; border-radius: 999px;
+  background: #fff; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #e3e5e4; overflow: hidden; }
+.ct .ct-twin-face { border-radius: 999px; }
+/* notices: published date capsule, attachments stack without frames (owner, 5 Dec) */
+.ct .ct-capsule { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: #eef0f2; color: #4b5565; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.ct .ct-stack { display: inline-flex; align-items: center; padding-left: 4px; }
+.ct .ct-stack-item { width: auto; height: auto; margin-left: -4px; background: none; box-shadow: none; border-radius: 0; overflow: visible; filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff); }
+.ct .ct-stack-pic { width: 18px; height: 18px; margin-left: -4px; border-radius: 999px; object-fit: cover; box-shadow: 0 0 0 1.5px #fff; }
+.ct .ct-stack-more { margin-left: 4px; font-size: 12px; font-weight: 600; color: #4b5565; }
+.ct .ct-twin-text > .ct-twin-w { opacity: 1; animation: ct-twin-word 160ms ease-out both; }
+.ct .ct-twin-text > .ct-twin-caret { opacity: 1; animation: ct-twin-blink 0.8s steps(1) infinite; }

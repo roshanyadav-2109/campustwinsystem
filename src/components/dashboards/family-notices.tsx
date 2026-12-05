@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Card } from "@/ui/parts";
 import { cldImage } from "@/lib/cloudinary-url";
-import { DateTile, shortDay } from "@/components/dashboards/family-parts";
+import { shortDay } from "@/components/dashboards/family-parts";
 import type { NoticeItem, NoticeFile } from "@/components/dashboards/family-data";
 
 // The latest notices; a row opens the whole notice (text and picture) over the page. Escape or the X closes it.
@@ -21,17 +21,19 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
         <ul className="-my-1 flex flex-col gap-1">
           {items.map((a) => (
             <li key={a.id}>
-              <button type="button" onClick={() => setSel(a)} className="ct-row-link -mx-2 flex w-[calc(100%+16px)] items-center gap-3 px-2 py-1.5 text-left">
-                <DateTile iso={a.date} hue="var(--ct-crimson)" />
-                <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-[14px] font-medium text-[var(--ct-text)]" title={a.title}>{a.title}</span>
-                  {/* what is attached, shown right here: the picture itself, then the files' own icons */}
-                  {(a.imageUrl || a.files?.length) ? (
-                    <span className="mt-1.5 flex items-center gap-1.5" aria-label={`${(a.files?.length ?? 0) + (a.imageUrl ? 1 : 0)} attachments`}>
-                      {(() => { const pic = a.imageUrl ?? a.files?.find((f) => f.kind === "image")?.url; return pic ? <img src={pic} alt="" className="h-7 w-10 rounded-[4px] border border-[#e3e5e4] object-cover" /> : null; })()}
-                      {(a.files ?? []).filter((f) => f.kind !== "image").slice(0, 4).map((f, i) => <FileIcon key={i} kind={f.kind} size={18} />)}
-                    </span>
-                  ) : null}
+              {/* title, two lines of the notice itself, then a row with the published date (capsule) and what is
+                  attached (owner, 5 Dec) */}
+              <button type="button" onClick={() => setSel(a)} className="ct-row-link -mx-2 flex w-[calc(100%+16px)] flex-col items-stretch gap-1 px-2 py-2 text-left">
+                <span className="line-clamp-2 text-[14px] font-semibold leading-5 text-[var(--ct-text)]" title={a.title}>{a.title}</span>
+                {a.body && (
+                  <span className="text-[13px] leading-[19px] text-[#4b5565]">
+                    <span className="line-clamp-2">{a.body}</span>
+                    <span className="font-medium text-[#2a5ee0]">More</span>
+                  </span>
+                )}
+                <span className="mt-1 flex items-center gap-2">
+                  <span className="ct-capsule">{shortDay(a.date)}</span>
+                  <Attached a={a} />
                 </span>
               </button>
             </li>
@@ -58,6 +60,23 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
         </div>
       )}
     </Card>
+  );
+}
+
+// what a notice carries, as a small overlapping row: the picture (a small circle), then up to 3 file icons, then "+2"
+function Attached({ a }: { a: NoticeItem }) {
+  const pic = a.imageUrl ?? a.files?.find((f) => f.kind === "image")?.url ?? null;
+  const rest = (a.files ?? []).filter((f) => f.kind !== "image" || f.url !== pic);
+  const all = [...(pic ? [{ pic }] : []), ...rest.map((f) => ({ f }))];
+  if (!all.length) return null;
+  const shown = all.slice(0, 3), more = all.length - shown.length;
+  return (
+    <span className="ct-stack" aria-label={`${all.length} attachments`}>
+      {shown.map((x, i) => "pic" in x
+        ? <img key={i} src={x.pic!} alt="" className="ct-stack-pic" />
+        : <span key={i} className="ct-stack-item"><FileIcon kind={x.f.kind} size={15} /></span>)}
+      {more > 0 && <span className="ct-stack-more">+{more}</span>}
+    </span>
   );
 }
 
