@@ -171,7 +171,10 @@ export function AppShell({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const items = navFor(role, modules, edition, types, trim);
+  // a student or parent's updates (notices, calendar, forms, contacts) live under Home, so each area holds its own
+  // pages and nothing is listed twice (owner, 6 Dec: proper split, don't mix)
+  const HOME_PAGES = new Set(["/dashboard/announcements", "/dashboard/calendar", "/dashboard/forms", "/dashboard/contacts"]);
+  const items = navFor(role, modules, edition, types, trim).map((i) => (role === "student" || role === "guardian") && HOME_PAGES.has(i.href) ? { ...i, group: "home" as typeof i.group } : i);
   // a parent's chosen child follows them: links to pages that read ?child= carry it
   const chosen = useChosenChild();
   const child = role === "guardian" ? chosen : null;
@@ -266,20 +269,6 @@ export function AppShell({
           ) : <div key="top">{p.items.map((i) => itemLink(i))}</div>
         )); })()}
       {shown === "campus" && opsLink}
-      {/* Home for a student or parent lists every page they have, by area (owner, 6 Dec: the panel must look full) */}
-      {shown === "home" && own && groups.filter((g) => g !== "home").map((g) => {
-        const list = items.filter((i) => i.group === g && !(i.labelKey === "nav.talk" && talkHref));
-        if (!list.length) return null;
-        return (
-          <details key={g} className="ct-navgrp" open>
-            <summary className="ct-navgrp-head">
-              <span>{areaName(g)}</span>
-              <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden className="ct-navgrp-chev"><path d="M5.5 12L10 7.5L14.5 12" /></svg>
-            </summary>
-            {list.map((i) => itemLink(i))}
-          </details>
-        );
-      })}
     </nav>
   );
   const fullMenu = (onDone?: () => void) => (
