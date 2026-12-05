@@ -1091,3 +1091,15 @@
 /* quick links / coming-up tiles hover: neutral, no blue (owner, 5 Dec) */
 .ct .ct-quick:hover, .ct .ct-next:hover { border-color: #c4c8ce; background: #fff; box-shadow: 0 1px 3px rgb(23 26 34 / 0.06); }
 .ct .ct-capsule.is-late { background: #fdecea; color: var(--ct-absent); }
+
+/* Coming up agenda (owner, 5 Dec) */
+.ct .ct-week { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; }
+.ct .ct-week-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 5px; border-radius: 10px; }
+.ct .ct-week-day small { font-size: 11px; color: var(--ct-muted); }
+.ct .ct-week-day b { font-size: 14px; font-weight: 600; color: var(--ct-text); font-variant-numeric: tabular-nums; }
+.ct .ct-week-day.is-today { background: #1f1f1f; } .ct .ct-week-day.is-today small, .ct .ct-week-day.is-today b { color: #fff; }
+.ct .ct-week-dots { display: flex; gap: 2px; height: 5px; } .ct .ct-week-dots i { width: 5px; height: 5px; border-radius: 999px; }
+.ct .ct-agenda { display: flex; align-items: center; gap: 12px; margin: 0 -8px; padding: 9px 8px; border-radius: 10px; }
+.ct .ct-agenda:hover { background: #f6f7f9; }
+.ct .ct-agenda-ic { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; flex: none; }
+.ct .ct-capsule.is-soon { background: #fdecee; color: var(--ct-crimson); }

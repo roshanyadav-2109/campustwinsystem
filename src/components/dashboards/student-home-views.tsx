@@ -9,7 +9,7 @@ import type { TwinItem } from "@/components/attendance/twin-insight";
 import type { FamilyExtras } from "@/components/dashboards/family-data";
 
 export type Period = { period: number; label: string; start: string | null; end: string | null; subject: string | null; room?: string | null };
-export type ComingItem = { key: string; date: string; title: string; kind: string; href: string };
+export type ComingItem = { key: string; date: string; title: string; kind: string; href: string; type?: "homework" | "test" | "event" };
 export type Standing = { studentAvg: number | null; sectionRank: number | null; sectionSize: number | null; classRank: number | null; classSize: number | null };
 
 const toMin = (hm: string) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
@@ -126,21 +126,48 @@ export function DayView({ periods: all, t, dayName }: { periods: Period[]; t: st
 }
 
 // ---------------------------------------------------------------- coming up
-export function ComingUpView({ items }: { items: ComingItem[] }) {
+// Coming up as an agenda (owner, 5 Dec: like top companies' calendars): a strip of the next 14 days with dots where
+// something is due, today marked; then the items with a type icon, title, subject, and when (crimson if within a day).
+const TYPE_ICON = { homework: "classes", test: "exams", event: "calendar" } as const;
+const TYPE_DOT = { homework: "#2a5ee0", test: "#c8102e", event: "#1f9d55" } as const;
+export function ComingUpView({ items, today }: { items: ComingItem[]; today?: string }) {
   if (!items.length) return null; // nothing ahead: no empty box
-  // a row of what is next (owner, 5 Dec: placed in the main column): date capsule, title, what it is
+  const t0 = today ?? new Date().toISOString().slice(0, 10);
+  const dayMs = 86400000, base = Date.parse(`${t0}T00:00:00Z`);
+  const typeOf = (it: ComingItem) => it.type ?? (/test/i.test(it.kind) ? "test" : /homework|assignment/i.test(it.kind) ? "homework" : "event");
+  const when = (iso: string) => { const n = Math.round((Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) - base) / dayMs); return n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`; };
+  const strip = Array.from({ length: 14 }, (_, k) => new Date(base + k * dayMs).toISOString().slice(0, 10));
   return (
     <Card title="Coming up" href="/dashboard/calendar" className="w-full">
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {items.slice(0, 4).map((it) => (
-          <li key={it.key}>
-            <Link prefetch={false} href={it.href} className="ct-next">
-              <span className="ct-capsule self-start">{new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${it.date.slice(0, 10)}T00:00:00Z`))}</span>
-              <span className="line-clamp-2 text-[14px] font-semibold leading-5 text-[var(--ct-text)]">{it.title}</span>
-              <span className="truncate text-[12px] text-[var(--ct-muted)]">{it.kind}</span>
-            </Link>
-          </li>
-        ))}
+      <div className="ct-week" aria-hidden>
+        {strip.map((d, k) => {
+          const on = items.filter((it) => it.date.slice(0, 10) === d);
+          const dt = new Date(`${d}T00:00:00Z`);
+          return (
+            <span key={d} className={`ct-week-day${k === 0 ? " is-today" : ""}`}>
+              <small>{"SMTWTFS"[dt.getUTCDay()]}</small>
+              <b>{dt.getUTCDate()}</b>
+              <span className="ct-week-dots">{on.slice(0, 3).map((it) => <i key={it.key} style={{ background: TYPE_DOT[typeOf(it)] }} />)}</span>
+            </span>
+          );
+        })}
+      </div>
+      <ul className="mt-4 flex flex-col">
+        {items.slice(0, 5).map((it) => {
+          const ty = typeOf(it), w = when(it.date), soon = w === "Today" || w === "Tomorrow";
+          return (
+            <li key={it.key}>
+              <Link prefetch={false} href={it.href} className="ct-agenda">
+                <span className="ct-agenda-ic" style={{ color: TYPE_DOT[ty], background: `color-mix(in srgb, ${TYPE_DOT[ty]} 10%, white)` }} aria-hidden><Icon name={TYPE_ICON[ty]} size={16} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-semibold text-[var(--ct-text)]">{it.title}</span>
+                  <span className="block truncate text-[12px] text-[var(--ct-muted)]">{it.kind}</span>
+                </span>
+                <span className={`ct-capsule${soon ? " is-soon" : ""}`}>{w}</span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </Card>
   );
