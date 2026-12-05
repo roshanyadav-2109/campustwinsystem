@@ -1,4 +1,5 @@
 import { Suspense, cache } from "react";
+import { headers } from "next/headers";
 import { getCurrentYear, getStudentCard, type Session } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
 import { getStudentStanding } from "@/lib/data/analytics";
@@ -9,6 +10,7 @@ import { untyped } from "@/lib/comms-db";
 import { transportOn } from "@/lib/transport-on";
 import { Btn, Card, Face, Kv, Metric } from "@/ui/parts";
 import type { TwinItem } from "@/components/attendance/twin-insight";
+import { Qr, type FamilyCard } from "@/components/students/digital-id-card";
 import { TransportCard } from "@/components/transport/transport-card";
 import { FamilySummary, DaysCard, MarksCard, DateTile } from "@/components/dashboards/family-parts";
 import Link from "@/components/ui/hover-link";
@@ -43,7 +45,7 @@ export async function StudentDashboard({ session }: { session: Session }) {
 
       {/* who I am beside today's classes (the ruler: a crimson "now" line); then the summary, full width, with Twin */}
       <div className="grid items-stretch gap-5 lg:grid-cols-12">
-        <section className="ct-card ct-me-wash flex lg:col-span-4"><MeCard name={session.fullName} studentId={studentId} he={he} /></section>
+        <section className="ct-card ct-me-wash relative flex lg:col-span-4"><MeCard name={session.fullName} studentId={studentId} he={he} /></section>
         <div className="flex min-w-0 lg:col-span-8"><Suspense fallback={<div className="ct-card h-[150px] w-full" />}><DayRuler /></Suspense></div>
       </div>
       <Suspense fallback={<div className="ct-card h-[150px] w-full" />}><Summary studentId={studentId} feesOn={feesOn} /></Suspense>
@@ -67,20 +69,36 @@ export async function StudentDashboard({ session }: { session: Session }) {
 
 // ---------------------------------------------------------------- me
 async function MeCard({ name, studentId, he }: { name: string; studentId: number; he: boolean }) {
-  const card = await getStudentCard(studentId);
+  // ID-card style (owner, 5 Dec): who I am on a light-blue card, with the same QR as the digital ID card to scan
+  const supabase = await createClient();
+  const [card, { data: fam }] = await Promise.all([getStudentCard(studentId), supabase.rpc("my_family_cards" as never)]);
+  const mine = ((fam ?? []) as unknown as { student_id: number; card: FamilyCard }[]).find((x) => x.student_id === studentId)?.card ?? null;
+  // the issued card's verification code; until a card is issued, the QR opens the student's own ID card page
+  const host = (await headers()).get("host") ?? "";
+  const verify = mine?.id_card ? `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/${mine.id_card.token}`
+    : host ? `${host.startsWith("localhost") || host.includes(".localhost") ? "http" : "https"}://${host}/dashboard/id-card` : null;
+  const phone = mine?.guardians.find((g) => g.phone)?.phone ?? mine?.profile?.emergency_phone ?? null;
   return (
-    <div className="h-full w-full p-6">
+    <div className="h-full w-full px-6 py-5">
       <div className="flex items-start gap-4">
         <Face name={name} size={72} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[18px] font-bold text-[var(--ct-text)]">{name}</div>
-          <div className="mt-2 flex flex-col gap-1 text-[14px]">
-            {card?.classSection && <Kv k="Class" v={card.classSection} />}
+          <div className="pr-16 text-[18px] font-bold leading-6 text-[var(--ct-text)]">{name}</div>
+          <div className="mt-1.5 flex flex-col gap-0.5 pr-14 text-[14px]">
+            {card?.classSection && <Kv k={he ? "Batch" : "Class"} v={card.classSection} />}
             {card?.roll != null && <Kv k="Roll" v={card.roll} />}
-            {card?.classTeacher && <Kv k={he ? "In-charge" : "Class teacher"} v={card.classTeacher} />}
+            {mine?.admission_no && <Kv k={he ? "Enrolment no" : "Adm no"} v={mine.admission_no} />}
+            {phone && <Kv k="Phone" v={phone} />}
           </div>
         </div>
       </div>
+      {/* the address gets the card's full width under the photo row */}
+      {mine?.profile?.address && <div className="mt-3 text-[14px] leading-5"><span className="text-[var(--ct-muted)]">Address: </span><span className="text-[var(--ct-text)]">{mine.profile.address}</span></div>}
+      {verify && (
+        <Link prefetch={false} href="/dashboard/id-card" className="ct-me-qr" aria-label="Open my ID card" title="Scan to check this ID card">
+          <Qr data={verify} size={56} bare ink="#0b2a4a" />
+        </Link>
+      )}
     </div>
   );
 }

@@ -868,3 +868,16 @@
 .ct .ct-me-wash { border-color: #ebe3fb; background:
   radial-gradient(120% 100% at 0% 0%, #f1e4ff 0%, rgb(241 228 255 / 0.55) 35%, rgb(241 228 255 / 0) 70%),
   radial-gradient(110% 100% at 100% 100%, #e2ebff 0%, rgb(226 235 255 / 0.5) 35%, rgb(226 235 255 / 0) 70%), #fff; }
+/* ID-card style profile: light blue wash (owner, 5 Dec: not pink); the QR on a white rounded tile */
+.ct .ct-me-wash { border-color: #dbe6fb; background:
+  radial-gradient(120% 100% at 0% 0%, #dfeaff 0%, rgb(223 234 255 / 0.6) 35%, rgb(223 234 255 / 0) 72%),
+  radial-gradient(110% 100% at 100% 100%, #e6f0ff 0%, rgb(230 240 255 / 0.55) 35%, rgb(230 240 255 / 0) 72%), #fff; }
+.ct .ct-me-qr { display: block; padding: 6px; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgb(23 33 58 / 0.08); }
+/* ID card: a real sky blue (owner, 5 Dec: "sky blue, properly felt", not a faint wash) */
+.ct .ct-me-wash { border-color: #a9d6fb; background: linear-gradient(135deg, #b6dfff 0%, #d3ecff 45%, #eaf6ff 100%); }
+.ct .ct-me-wash .text-\[var\(--ct-muted\)\] { color: #3f5a73; }
+/* small QR printed on the blue, bottom-right, no white tile (owner, 5 Dec) */
+.ct .ct-me-qr { position: absolute; right: 18px; bottom: 18px; padding: 0; background: none; box-shadow: none; border-radius: 0; line-height: 0; }
+
+/* QR top-right on the ID card (owner, 5 Dec) */
+.ct .ct-me-qr { top: 18px; bottom: auto; }

@@ -13,7 +13,7 @@ export type FamilyCard = {
   guardians: { name: string; relation: string | null; phone: string | null; email: string | null }[];
 };
 
-function Qr({ data, size = 112 }: { data: string; size?: number }) {
+export function Qr({ data, size = 112, bare = false, ink = "#111827" }: { data: string; size?: number; bare?: boolean; ink?: string }) {
   const path = useMemo(() => {
     const q = qrcode(0, "M"); q.addData(data); q.make();
     const n = q.getModuleCount(); let d = "";
@@ -22,7 +22,7 @@ function Qr({ data, size = 112 }: { data: string; size?: number }) {
   }, [data]);
   return (
     <svg width={size} height={size} viewBox={`-2 -2 ${path.n + 4} ${path.n + 4}`} role="img" aria-label="QR code to check this card" shapeRendering="crispEdges">
-      <rect x={-2} y={-2} width={path.n + 4} height={path.n + 4} fill="#fff" /><path d={path.d} fill="#111827" />
+      {!bare && <rect x={-2} y={-2} width={path.n + 4} height={path.n + 4} fill="#fff" />}<path d={path.d} fill={ink} />
     </svg>
   );
 }
