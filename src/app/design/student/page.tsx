@@ -76,9 +76,11 @@ function sample(he: boolean) {
   return { x, standing, periods, homework, coming, notices, ride };
 }
 
-export default async function DesignStudent({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
+export default async function DesignStudent({ searchParams }: { searchParams: Promise<{ kind?: string; state?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const he = (await searchParams).kind === "college";
+  const sp = await searchParams;
+  const he = sp.kind === "college";
+  const empty = sp.state === "empty"; // design the empty states
   const edition = he ? "college" : "school";
   const { x, standing, periods, homework, coming, notices, ride } = sample(he);
   const { t } = await getT(edition);
@@ -91,8 +93,9 @@ export default async function DesignStudent({ searchParams }: { searchParams: Pr
         <div className="mb-4 flex items-center gap-2 text-[13px]">
           <span className="text-[var(--ct-muted)]">Design preview, sample data:</span>
           <span className="ct-frame-switch">
-            <Link href="/design/student?kind=school" aria-pressed={!he}>School</Link>
-            <Link href="/design/student?kind=college" aria-pressed={he}>College</Link>
+            <Link href="/design/student?kind=school" aria-pressed={!he && !empty}>School</Link>
+            <Link href="/design/student?kind=college" aria-pressed={he && !empty}>College</Link>
+            <Link href={`/design/student?kind=${he ? "college" : "school"}&state=empty`} aria-pressed={empty}>Empty</Link>
           </span>
         </div>
         <StudentHomeFrame he={he}
@@ -104,9 +107,9 @@ export default async function DesignStudent({ searchParams }: { searchParams: Pr
             fee={he ? { due: 42500, next: daysFrom(-3), href: "/dashboard/fees", online: true, receipt: null } : null}
             homeworkDue={homework.length} homeworkHref="/dashboard/homework" result={{ avg: x.avg, band: x.band, exam: x.exam, href: "/dashboard/progress" }}
             insights={insights} minimum={75} detailHref="/dashboard/progress" />}
-          days={<DaysCard days={x.days} href="/dashboard/attendance" />}
+          days={<DaysCard days={empty ? [] : x.days} href="/dashboard/attendance" />}
           marks={<MarksCard marks={x.marks} exam={x.exam} href={he ? "/dashboard/results" : "/dashboard/progress"} top={<MarksTop he={he} standing={standing} grade={x.band} prevAvg={x.prevAvg} />} />}
-          comingUp={<ComingUpView items={coming} />}
+          comingUp={<ComingUpView items={empty ? [] : coming} />}
           bus={<TransportCard serverNow={new Date().toISOString()} ride={ride} labels={busLabels(t)} />}
           notices={<NoticesCard items={notices} />}
  />

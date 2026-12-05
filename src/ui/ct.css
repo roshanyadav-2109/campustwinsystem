@@ -1180,3 +1180,6 @@
 .ct .ct-delta { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ct .ct-delta.good { color: #1f9d55; } .ct .ct-delta.bad { color: #d93025; } .ct .ct-delta.flat { color: var(--ct-muted); }
 .ct .ct-delta { gap: 3px; font-size: 12px; }
+/* empty state with an illustration */
+.ct .ct-empty-art { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 0 12px; }
+.ct .ct-empty-art img { width: 240px; height: auto; }

@@ -2,7 +2,7 @@
 // (student-dashboard.tsx) feeds them real reads; the design page (/design/student) feeds them sample data, so the
 // owner can design both school and college homes without the live backend (owner, 5 Dec).
 import Link from "@/components/ui/hover-link";
-import { Card, Face, Kv, Metric } from "@/ui/parts";
+import { Card, EmptyArt, Face, Kv, Metric } from "@/ui/parts";
 import { Icon } from "@/components/console/icons";
 import { Qr } from "@/components/students/digital-id-card";
 import type { TwinItem } from "@/components/attendance/twin-insight";
@@ -129,7 +129,9 @@ export function DayView({ periods: all, t, dayName }: { periods: Period[]; t: st
 // Coming up as a plain aligned table (owner, 5 Dec: icons, pills and the day strip looked generic AI): one line per
 // item: date, title in bold, what it is in grey, and when it is due in plain text (crimson when it is tomorrow or today).
 export function ComingUpView({ items, today }: { items: ComingItem[]; today?: string }) {
-  if (!items.length) return null; // nothing ahead: no empty box
+  if (!items.length) {
+    return <Card title="Coming up" tab href="/dashboard/calendar" className="ct-tab-red w-full"><EmptyArt art="all-caught-up" title="You're all caught up" note="No homework, tests or events in the next few days." /></Card>;
+  }
   const t0 = today ?? new Date().toISOString().slice(0, 10);
   const base = Date.parse(`${t0}T00:00:00Z`);
   const when = (iso: string) => { const n = Math.round((Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) - base) / 86400000); return n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`; };

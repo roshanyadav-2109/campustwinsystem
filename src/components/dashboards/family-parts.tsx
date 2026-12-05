@@ -2,7 +2,7 @@
 // Owner rules: one hue per section, big areas light and small marks full colour, nothing beside titles,
 // numbers readable without hover, no lines between rows.
 import Link from "@/components/ui/hover-link";
-import { Card, Metric, Chip, Clear, Delta, RowBlock, Btn, CAT, inr, shade } from "@/ui/parts";
+import { Card, Metric, Chip, Clear, Delta, EmptyArt, RowBlock, Btn, CAT, inr, shade } from "@/ui/parts";
 import { TwinPanel, type TwinItem } from "@/components/attendance/twin-insight";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import type { ReceiptData } from "@/components/fees/shared";
@@ -134,7 +134,7 @@ export function DaysCard({ days, href }: { days: DayMark[]; href: string }) {
   const pct = (n: number) => `${counted.length ? (n / counted.length) * 100 : 0}%`;
   return (
     <Card title="Last 30 days" tab href={href} className="w-full">
-      {days.length === 0 ? <div className="ct-meta">Not marked yet</div> : (
+      {days.length === 0 ? <EmptyArt art="attendance-not-started" title="Attendance not started yet" note="Your days show here once your class teacher marks them." /> : (
         <div className={`flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-10 ${kinds.map((k) => FADE[k]).join(" ")}`}>
           <div className="min-w-0 shrink-0">
             <div role="img" aria-label={aria} className="ct-cal" style={{ gridTemplateColumns: `30px repeat(${weeks}, 18px)` }}>

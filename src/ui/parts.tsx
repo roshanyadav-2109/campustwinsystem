@@ -142,6 +142,18 @@ export function Metric({ label, info, value, zero, href, kind, delta, upIsGood, 
   );
 }
 
+// An empty state with an illustration (public/illustrations): the picture, one line, an optional note.
+export function EmptyArt({ art, title, note }: { art: string; title: string; note?: string }) {
+  return (
+    <div className="ct-empty-art">
+      {/* eslint-disable-next-line @next/next/no-img-element -- static SVG illustration */}
+      <img src={`/illustrations/${art}.svg`} alt="" width={240} height={180} />
+      <div className="mt-1 text-[15px] font-semibold text-[var(--ct-text)]">{title}</div>
+      {note && <div className="mt-1 text-[13px] text-[var(--ct-muted)]">{note}</div>}
+    </div>
+  );
+}
+
 // Not available (owner, 5 Dec, as Semrush): a grey "n/a" instead of 0, "—" or "None yet" when there is no figure.
 const NA_TEXT = new Set(["", "—", "–", "-", "None yet", "n/a", "N/A"]);
 export const isNA = (v: React.ReactNode) => v == null || v === false || (typeof v === "string" && NA_TEXT.has(v.trim()));
