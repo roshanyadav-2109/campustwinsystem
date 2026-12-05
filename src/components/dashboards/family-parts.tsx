@@ -164,7 +164,7 @@ export function DaysCard({ days, href }: { days: DayMark[]; href: string }) {
           <div className="flex min-w-[220px] flex-1 flex-col gap-5">
             <div className="ct-metrics">
               <div className="min-w-0"><div className="ct-mlabel">Present</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 28, color: "#171a22" }}>{present}/{counted.length}</span></div></div>
-              <div className="min-w-0"><div className="ct-mlabel">Absent</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 28, color: absent ? "var(--ct-absent)" : undefined }}>{absent}</span></div></div>
+              <div className="min-w-0"><div className="ct-mlabel">Absent</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 28, color: "#171a22" }}>{absent}</span></div></div>
             </div>
             {/* the split of school days: present, late, absent */}
             <div className="ct-split" role="img" aria-label={`${present} present, ${absent} absent`}>
