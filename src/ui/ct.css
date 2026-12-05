@@ -812,3 +812,5 @@
 .ct .ct-frame-switch button { padding: 4px 10px; border-radius: 999px; color: inherit; opacity: 0.75; }
 .ct .ct-frame-switch button[aria-pressed="true"] { background: #fff; color: #1f1f1f !important; opacity: 1; }
 
+/* n/a: a figure that is not available, grey and lighter (as Semrush) */
+.ct .ct-na { color: #9aa0a6; font-weight: 500; letter-spacing: 0.01em; line-height: 1.2; }

@@ -129,13 +129,20 @@ export function Metric({ label, info, value, zero, href, kind, delta, upIsGood, 
       <div className="ct-mlabel">{label}{info && <Info text={info} />}</div>
       <div className="mt-2 flex items-center gap-2">
         {mark}
-        {href ? <Link prefetch={false} href={href} className={cls} style={{ fontSize: size }}>{value}</Link>
+        {isNA(value) ? <NA size={size} /> : href ? <Link prefetch={false} href={href} className={cls} style={{ fontSize: size }}>{value}</Link>
           : <span className={cls} style={{ fontSize: size }}>{value}</span>}
         {delta != null && <Delta pct={delta} upIsGood={upIsGood} />}
       </div>
       {note && <div className="ct-meta mt-1.5">{note}</div>}
     </div>
   );
+}
+
+// Not available (owner, 5 Dec, as Semrush): a grey "n/a" instead of 0, "—" or "None yet" when there is no figure.
+const NA_TEXT = new Set(["", "—", "–", "-", "None yet", "n/a", "N/A"]);
+export const isNA = (v: React.ReactNode) => v == null || v === false || (typeof v === "string" && NA_TEXT.has(v.trim()));
+export function NA({ size = 24 }: { size?: number }) {
+  return <span className="ct-na" style={{ fontSize: Math.max(14, Math.round(size * 0.75)) }} title="Not available yet">n/a</span>;
 }
 
 // A figure, faint when it is zero.

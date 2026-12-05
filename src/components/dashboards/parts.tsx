@@ -1,3 +1,4 @@
+import { isNA, NA } from "@/ui/parts";
 import { getSession } from "@/lib/session";
 import { CalendarIcon, type IconComponent } from "@/components/icons";
 import Link from "@/components/ui/hover-link";
@@ -35,8 +36,7 @@ export function StatCard({ label, value, sub, tone = "ink", href }: { label: str
     <>
       <div className="text-[13px] font-semibold text-ink-700">{label}</div>
       <div className="mt-2 flex items-center gap-1.5 text-[30px] font-semibold leading-none tabular text-ink-900">
-        {value}
-        {arrow && <TrendArrow tone={arrow} size={20} />}
+        {isNA(value) ? <NA size={30} /> : <>{value}{arrow && <TrendArrow tone={arrow} size={20} />}</>}
       </div>
       {sub && <div className="mt-1.5 text-[13px] text-ink-500">{sub}</div>}
     </>

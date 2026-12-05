@@ -49,7 +49,7 @@ export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fe
             )}
           </div>
         )}
-        <Metric label="Homework due" value={String(homeworkDue)} href={homeworkHref} kind="neutral" />
+        <Metric label="Homework due" value={homeworkDue ? String(homeworkDue) : null} href={homeworkHref} kind="neutral" />
         <Metric label="Last result" href={result.href} kind="neutral" value={result.avg != null ? `${result.avg}%` : "None yet"}
           note={result.avg != null ? (
             <span className="block">
