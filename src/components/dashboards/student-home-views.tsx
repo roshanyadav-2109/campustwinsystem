@@ -15,9 +15,9 @@ export type Standing = { studentAvg: number | null; sectionRank: number | null; 
 const toMin = (hm: string) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
 
 // ---------------------------------------------------------------- the page layout
-export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, bus, notices }: {
+export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, bus, notices, nextExam, library }: {
   he: boolean; me: React.ReactNode; day: React.ReactNode; summary: React.ReactNode; days: React.ReactNode; marks: React.ReactNode;
-  comingUp?: React.ReactNode; bus?: React.ReactNode; notices: React.ReactNode;
+  comingUp?: React.ReactNode; bus?: React.ReactNode; notices: React.ReactNode; nextExam?: React.ReactNode; library?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-5">
@@ -31,7 +31,7 @@ export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, 
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">{summary}<QuickLinks he={he} />{comingUp}{days}{marks}</div>
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">{notices}{bus && <div className="lg:hidden">{bus}</div>}{/* bus: phones only (owner, 5 Dec) */}</div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">{notices}{nextExam}{library}{bus && <div className="lg:hidden">{bus}</div>}{/* bus: phones only (owner, 5 Dec) */}</div>
       </div>
     </div>
   );
@@ -141,6 +141,54 @@ export function ComingUpView({ items }: { items: ComingItem[] }) {
             </Link>
           </li>
         ))}
+      </ul>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- next exam
+// A countdown to the next exam and its first papers (owner, 5 Dec: use the space under the notices)
+export type ExamPaper = { date: string; subject: string; time?: string };
+const capsDay = (iso: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+export function NextExamView({ name, today, papers, he }: { name: string; today: string; papers: ExamPaper[]; he: boolean }) {
+  if (!papers.length) return null;
+  const days = Math.max(0, Math.round((Date.parse(papers[0].date) - Date.parse(today)) / 86400000));
+  return (
+    <Card title="Next exam" href="/dashboard/exam-timetable" className="w-full">
+      <div className="flex items-baseline gap-2">
+        <span className="ct-fig" style={{ fontSize: 34 }}>{days}</span>
+        <span className="text-[14px] text-[var(--ct-text)]">{days === 1 ? "day" : "days"} to <b className="font-semibold">{name}</b></span>
+      </div>
+      <ul className="mt-4 flex flex-col gap-2.5">
+        {papers.slice(0, 3).map((p) => (
+          <li key={p.date + p.subject} className="flex items-center gap-3">
+            <span className="ct-capsule w-[64px] justify-center">{capsDay(p.date)}</span>
+            <span className="min-w-0 flex-1 truncate text-[14px] text-[var(--ct-text)]">{p.subject}</span>
+            {p.time && <span className="text-[12px] tabular-nums text-[var(--ct-muted)]">{p.time}</span>}
+          </li>
+        ))}
+      </ul>
+      <Link prefetch={false} href="/dashboard/exam-timetable" className="ct-detail-link">{he ? "Hall ticket" : "Admit card"}<span aria-hidden> ›</span></Link>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- library
+export type LibraryBook = { title: string; due: string };
+export function LibraryView({ books, today }: { books: LibraryBook[]; today: string }) {
+  if (!books.length) return null;
+  return (
+    <Card title="Library" href="/dashboard/library" className="w-full">
+      <ul className="flex flex-col gap-3">
+        {books.map((b) => {
+          const late = b.due < today;
+          return (
+            <li key={b.title} className="flex items-center gap-3">
+              <span className="min-w-0 flex-1 truncate text-[14px] text-[var(--ct-text)]" title={b.title}>{b.title}</span>
+              <span className={`ct-capsule ${late ? "is-late" : ""}`}>{late ? "Overdue" : `Due ${capsDay(b.due)}`}</span>
+            </li>
+          );
+        })}
       </ul>
     </Card>
   );
