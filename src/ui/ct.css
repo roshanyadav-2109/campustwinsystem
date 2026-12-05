@@ -827,3 +827,5 @@
 .ct .ct-fig.ct-fig-link:hover { color: #4646b0; }
 .ct .ct-mlabel { font-size: 15px; color: #1f1f1f; }
 .ct .ct-na { color: #a9abaa; font-weight: 600; }
+/* summary tab in Semrush's "AI Search" colours (owner, 5 Dec; measured): fill #f2d8ff, text #8029ec */
+.ct .ct-card-tab { background: #f2d8ff; color: #8029ec; }

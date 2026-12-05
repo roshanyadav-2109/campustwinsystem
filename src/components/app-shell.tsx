@@ -193,7 +193,9 @@ export function AppShell({
   const shown: NavGroup = picked ?? activeGroup ?? groups[0] ?? "home";
 
   const label = (labelKey: string) => (labelKey === "nav.talk" && talkName ? talkName : t(labelKey));
-  const areaName = (g: NavGroup) => (g === "duties" ? t("navGroup.duties") : AREA[g].label);
+  // a student or parent's "students" area is their own record: call it Profile (owner, 5 Dec: "Students" read as staff)
+  const own = role === "student" || role === "guardian";
+  const areaName = (g: NavGroup) => (g === "duties" ? t("navGroup.duties") : g === "students" && own ? "Profile" : AREA[g].label);
   // No name twice in the panel: an item called like its area (or Home's "Dashboard") says what it is.
   const itemName = (item: (typeof items)[number]) => {
     const l = label(item.labelKey);
@@ -236,7 +238,7 @@ export function AppShell({
 
   // One area's pages (strip roles), or the whole menu in groups (everyone else, and the phone drawer).
   const panelArea = (
-    <nav aria-label={AREA[shown].label} className="flex flex-col px-2 pb-3 pt-0">
+    <nav aria-label={areaName(shown)} className="flex flex-col px-2 pb-3 pt-0">
       {universityLink}
       {/* the institution's logo and name at the top of the panel, plain (no box); a campus name under it when there is one */}
       <div className="ct-frame-brand mb-2 flex h-16 shrink-0 items-center gap-3 px-3">
@@ -347,7 +349,7 @@ export function AppShell({
               const inner = (
                 <>
                   <SetIcon name={AREA[g].icon} size={20} />
-                  <span>{AREA[g].label}</span>
+                  <span>{areaName(g)}</span>
                 </>
               );
               return g === "home"
