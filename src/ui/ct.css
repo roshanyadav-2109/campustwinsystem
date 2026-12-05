@@ -1006,3 +1006,8 @@
   background: #fff; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #e3e5e4; overflow: hidden; filter: none; }
 .ct .ct-stack-pic { width: 24px; height: 24px; margin-left: -5px; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #e3e5e4; }
 .ct .ct-stack-more { margin-left: 6px; }
+/* a list that scrolls inside its card: thin, quiet scrollbar */
+.ct .ct-scroll { scrollbar-width: thin; scrollbar-color: #d3d6dc transparent; overscroll-behavior: contain; }
+.ct .ct-scroll::-webkit-scrollbar { width: 6px; } .ct .ct-scroll::-webkit-scrollbar-thumb { background: #d3d6dc; border-radius: 999px; }
+/* a small mark beside a card title (owner asked for Notices & Announcements): crimson megaphone on a soft tint */
+.ct .ct-title-mark { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: #fdecee; color: var(--ct-crimson); }

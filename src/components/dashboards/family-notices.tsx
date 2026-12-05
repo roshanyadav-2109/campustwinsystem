@@ -2,6 +2,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Card } from "@/ui/parts";
+import { Icon } from "@/components/console/icons";
 import { cldImage } from "@/lib/cloudinary-url";
 import { shortDay } from "@/components/dashboards/family-parts";
 import type { NoticeItem, NoticeFile } from "@/components/dashboards/family-data";
@@ -16,9 +17,9 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [sel]);
   return (
-    <Card title="Notices & Announcements" href="/dashboard/announcements" className="w-full">
+    <Card title={<span className="inline-flex items-center gap-2"><span className="ct-title-mark" aria-hidden><Icon name="announcements" size={16} /></span>Notices &amp; Announcements</span>} href="/dashboard/announcements" className="w-full">
       {items.length === 0 ? <div className="ct-meta">No notices yet</div> : (
-        <ul className="-my-1 flex flex-col gap-1">
+        <ul className="ct-scroll -my-1 -mr-3 flex max-h-[560px] flex-col gap-1 overflow-y-auto pr-3">
           {items.map((a) => (
             <li key={a.id}>
               {/* title, two lines of the notice itself, then a row with the published date (capsule) and what is
@@ -31,6 +32,8 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
                     <span className="font-medium text-[#2a5ee0]">More</span>
                   </span>
                 )}
+                {/* who sent it: the position, or the name when there is no position */}
+                {a.by && <span className="text-[12px] text-[var(--ct-muted)]">By <span className="font-medium text-[#4b5565]">{a.by.position || a.by.name}</span></span>}
                 {/* a picture shows itself, as a small rounded preview (owner, 5 Dec) */}
                 {picOf(a) && <img src={picOf(a)!} alt="" loading="lazy" className="mt-1.5 aspect-[16/7] w-full rounded-[8px] border border-[#e3e5e4] object-cover" />}
                 <span className="mt-1 flex items-center gap-2">
@@ -52,6 +55,7 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
             <div className="pr-10">
               <span className="inline-flex rounded-full bg-[#eef0f2] px-2.5 py-0.5 text-[12px] font-medium text-[#4b5565]">{shortDay(sel.date)}</span>
               <h2 className="mt-1 text-[16px] font-bold text-[var(--ct-text)]">{sel.title}</h2>
+              {sel.by && <div className="mt-1 text-[13px] text-[var(--ct-muted)]">By <span className="font-medium text-[var(--ct-text)]">{sel.by.name}</span>{sel.by.position ? `, ${sel.by.position}` : ""}</div>}
             </div>
             <div className="mt-4 flex-1 overflow-y-auto">
               {sel.imageUrl && <img src={cldImage(sel.imageUrl, "c_limit,w_1400,q_auto,f_auto")} alt="" className="mb-4 max-h-[50vh] w-full rounded-[8px] border border-[#e3e5e4] object-contain" />}

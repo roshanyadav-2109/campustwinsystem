@@ -20,7 +20,7 @@ export type EventItem = { id: number; title: string; type: string | null; date: 
 // A notice can carry files and links (owner, 5 Dec): documents, more pictures, web links and videos. `files` is optional
 // until the announcements backend stores them; the design page shows it with sample data.
 export type NoticeFile = { kind: "pdf" | "word" | "excel" | "powerpoint" | "gdoc" | "gsheet" | "gslide" | "image" | "link" | "video"; name: string; url: string; size?: string; site?: string };
-export type NoticeItem = { id: number; title: string; body: string; date: string; imageUrl: string | null; files?: NoticeFile[] };
+export type NoticeItem = { id: number; title: string; body: string; date: string; imageUrl: string | null; files?: NoticeFile[]; by?: { name: string; position?: string | null } | null };
 
 // CBSE-style band for an average percent (the bands the marks views use).
 function bandFor(pct: number): string {
