@@ -6,7 +6,7 @@ import Link from "@/components/ui/hover-link";
 import { I18nProvider } from "@/i18n/provider";
 import { getT } from "@/i18n/server";
 import { AppShell } from "@/components/app-shell";
-import { StudentHomeFrame, MeView, DayView, ComingUpView, MarksTop, NextExamView, LibraryView, studentInsights, type Period, type Standing } from "@/components/dashboards/student-home-views";
+import { StudentHomeFrame, MeView, DayView, ComingUpView, MarksTop, studentInsights, type Period, type Standing } from "@/components/dashboards/student-home-views";
 import { FamilySummary, DaysCard, MarksCard } from "@/components/dashboards/family-parts";
 import { NoticesCard } from "@/components/dashboards/family-notices";
 import { TransportCard } from "@/components/transport/transport-card";
@@ -108,11 +108,7 @@ export default async function DesignStudent({ searchParams }: { searchParams: Pr
           comingUp={<ComingUpView items={coming} />}
           bus={<TransportCard serverNow={new Date().toISOString()} ride={ride} labels={busLabels(t)} />}
           notices={<NoticesCard items={notices} />}
-          nextExam={<NextExamView he={he} today={iso(new Date())} name={he ? "End-semester exams" : "Half-Yearly Exams"}
-            papers={he ? [{ date: daysFrom(12), subject: "Data Structures", time: "10:00" }, { date: daysFrom(14), subject: "Discrete Maths", time: "10:00" }, { date: daysFrom(16), subject: "Digital Logic", time: "14:00" }]
-              : [{ date: daysFrom(12), subject: "English", time: "09:00" }, { date: daysFrom(13), subject: "Mathematics", time: "09:00" }, { date: daysFrom(15), subject: "Science", time: "09:00" }]} />}
-          library={<LibraryView today={iso(new Date())} books={he ? [{ title: "Introduction to Algorithms", due: daysFrom(6) }, { title: "Computer Organization and Design", due: daysFrom(-2) }]
-            : [{ title: "Wings of Fire", due: daysFrom(4) }, { title: "NCERT Science Exemplar, Class IX", due: daysFrom(-1) }]} />} />
+ />
       </AppShell>
     </I18nProvider>
   );

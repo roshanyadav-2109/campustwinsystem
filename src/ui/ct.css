@@ -1114,3 +1114,9 @@
 .ct .ct-due-when.is-soon { color: var(--ct-crimson); font-weight: 600; }
 /* a reddish corner tab (owner, 5 Dec: Coming up like Summary, red touch) */
 .ct .ct-tab-red .ct-card-tab { color: #c8102e; background: linear-gradient(90deg, #ffdde1 0%, #ffdde1 30%, rgb(255 221 225 / 0.75) 50%, rgb(255 221 225 / 0.45) 68%, rgb(255 221 225 / 0.18) 85%, rgb(255 221 225 / 0) 100%); }
+/* What's new banner: black, a crimson line on top, small corners (owner, 5 Dec) */
+.ct .ct-news { position: relative; overflow: hidden; padding: 20px 22px 22px; border-radius: 6px; background: #111214; }
+.ct .ct-news::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--ct-crimson); }
+.ct .ct-news-tag { display: inline-flex; height: 22px; align-items: center; padding: 0 9px; border-radius: 4px; background: rgb(255 255 255 / 0.1); color: #fff; font-size: 12px; font-weight: 600; }
+.ct .ct-news-cta { display: inline-flex; align-items: center; height: 34px; margin-top: 16px; padding: 0 14px; border-radius: 4px; background: #fff; color: #111214; font-size: 14px; font-weight: 600; }
+.ct .ct-news-cta:hover { background: #eef0f2; }

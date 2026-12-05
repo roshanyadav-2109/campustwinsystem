@@ -15,9 +15,9 @@ export type Standing = { studentAvg: number | null; sectionRank: number | null; 
 const toMin = (hm: string) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
 
 // ---------------------------------------------------------------- the page layout
-export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, bus, notices, nextExam, library }: {
+export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, bus, notices }: {
   he: boolean; me: React.ReactNode; day: React.ReactNode; summary: React.ReactNode; days: React.ReactNode; marks: React.ReactNode;
-  comingUp?: React.ReactNode; bus?: React.ReactNode; notices: React.ReactNode; nextExam?: React.ReactNode; library?: React.ReactNode;
+  comingUp?: React.ReactNode; bus?: React.ReactNode; notices: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-5">
@@ -31,7 +31,7 @@ export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, 
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">{summary}<QuickLinks he={he} />{comingUp}{days}{marks}</div>
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">{notices}{nextExam}{library}{bus && <div className="lg:hidden">{bus}</div>}{/* bus: phones only (owner, 5 Dec) */}</div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">{notices}<WhatsNew />{bus && <div className="lg:hidden">{bus}</div>}{/* bus: phones only (owner, 5 Dec) */}</div>
       </div>
     </div>
   );
@@ -152,6 +152,19 @@ export function ComingUpView({ items, today }: { items: ComingItem[]; today?: st
         </tbody>
       </table>
     </Card>
+  );
+}
+
+// ---------------------------------------------------------------- what's new
+// A banner about the latest CampusTwin update (owner, 5 Dec: in place of Next exam and Library; small corners)
+function WhatsNew() {
+  return (
+    <section className="ct-news" aria-label="What's new in CampusTwin">
+      <span className="ct-news-tag">What&apos;s new</span>
+      <h2 className="mt-3 text-[18px] font-semibold leading-6 text-white">Twin insight is now on your home</h2>
+      <p className="mt-1.5 text-[14px] leading-5 text-[#c9cbd1]">A short note on what needs your attention, worked out from your attendance, homework and results.</p>
+      <a href="https://campustwin.org/" target="_blank" rel="noopener" className="ct-news-cta">See what&apos;s new</a>
+    </section>
   );
 }
 
