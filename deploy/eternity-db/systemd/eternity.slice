@@ -1,0 +1,11 @@
+[Unit]
+Description=Eternity Suite (CampusTwin, HRMS, Finance...): its own Supabase in /srv/eternity. Hard caps so it can never slow Quiz Space, SSP or Jitsi
+[Slice]
+CPUQuota=300%
+CPUWeight=50
+MemoryHigh=6G
+MemoryMax=7G
+MemorySwapMax=0
+IOWeight=50
+IOReadBandwidthMax=/dev/sda 100M
+IOWriteBandwidthMax=/dev/sda 60M
