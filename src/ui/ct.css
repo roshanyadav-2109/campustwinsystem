@@ -773,3 +773,8 @@
   .ct .ct-frame-side::before { content: ""; position: absolute; left: 0; bottom: 12px; width: 20px; height: 20px; pointer-events: none; z-index: 2;
     background: radial-gradient(circle at 100% 0%, transparent 19.5px, var(--ct-strip) 20px); }
 }
+@media (min-width: 1024px) {
+  /* bottom strip thinner, just a hairline band (owner, 5 Dec) */
+  .ct::after { height: 8px; }
+  .ct .ct-frame-side::before { bottom: 8px; width: 16px; height: 16px; background: radial-gradient(circle at 100% 0%, transparent 15.5px, var(--ct-strip) 16px); }
+}
