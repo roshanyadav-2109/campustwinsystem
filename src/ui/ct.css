@@ -759,7 +759,7 @@
   .ct .ct-frame-side::after { content: ""; position: absolute; left: 0; top: 64px; width: 20px; height: 20px; pointer-events: none; z-index: 2;
     background: radial-gradient(circle at 100% 100%, transparent 19.5px, var(--ct-strip) 20px); }
   .ct .ct-frame-brand { margin-bottom: 8px; }
-  .ct .ct-frame-brand .ct-frame-name { color: #fff; }
+  .ct .ct-frame-brand .ct-frame-name { color: #fff; font-size: 15px; }
   .ct .ct-frame-brand .ct-frame-place { color: #a3a6a9; }
 }
 @media (min-width: 1024px) {
@@ -777,4 +777,16 @@
   /* bottom strip thinner, just a hairline band (owner, 5 Dec) */
   .ct::after { height: 8px; }
   .ct .ct-frame-side::before { bottom: 8px; width: 16px; height: 16px; background: radial-gradient(circle at 100% 0%, transparent 15.5px, var(--ct-strip) 16px); }
+}
+@media (min-width: 1024px) {
+  /* top bar icons readable on black (owner, 5 Dec): every icon light, same 36px round hit area, white on hover;
+     their dropdowns keep dark text on white */
+  .ct .ct-frame-top summary { color: #e6e7e8; width: 36px; height: 36px; justify-content: center; border-radius: 999px; }
+  .ct .ct-frame-top summary:hover, .ct .ct-frame-top details[open] > summary { background: rgb(255 255 255 / 0.12); color: #fff; }
+  .ct .ct-frame-top .ml-auto > a, .ct .ct-frame-top .ml-auto > button { color: #e6e7e8; border-radius: 999px; }
+  .ct .ct-frame-top details > :not(summary) { color: var(--ct-text); }
+  .ct .ct-frame-top details > :not(summary) a, .ct .ct-frame-top details > :not(summary) button { color: var(--ct-text); }
+  .ct .ct-frame-top details > :not(summary) a:hover, .ct .ct-frame-top details > :not(summary) button:hover { background: #f1f3f4; color: var(--ct-text); }
+  .ct .ct-frame-top input::placeholder { color: #b4b7ba; }
+  .ct .ct-frame-top [class*="rounded-full"][class*="h-12"] svg { color: #c9cbcd; }
 }

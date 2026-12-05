@@ -228,7 +228,7 @@ export function AppShell({
       {universityLink}
       {/* the institution's logo and name at the top of the panel, plain (no box); a campus name under it when there is one */}
       <div className="ct-frame-brand mb-2 flex h-16 shrink-0 items-center gap-3 px-3">
-        <Mark logo={bLogo} mono={bMono} name={bName} size={32} />
+        <span className="lg:hidden"><Mark logo={bLogo} mono={bMono} name={bName} size={32} /></span>
         <span className="min-w-0 leading-tight">
           <span className="ct-frame-name block truncate text-[14px] font-semibold text-[var(--ct-text)]">{bName}</span>
           {university?.activeCampusName && <span className="ct-frame-place block truncate text-[12px] text-[var(--ct-muted)]">{university.activeCampusName}</span>}
@@ -325,8 +325,9 @@ export function AppShell({
     <div className={cn("ct min-h-dvh bg-[var(--ct-page)] lg:grid", cols)}>
       {strip && (
         <aside className="sticky top-0 z-40 hidden h-dvh flex-col bg-[var(--ct-strip)] text-[var(--ct-strip-text)] lg:flex">
-          <div className="h-3 shrink-0" aria-hidden />
-          <nav aria-label="Areas" className="flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 py-2">
+          {/* the institution's logo in the top-left corner, level with the black top bar (owner, 5 Dec); the areas start below it */}
+          <div className="flex h-16 shrink-0 items-center justify-center"><Mark logo={bLogo} mono={bMono} name={bName} size={36} /></div>
+          <nav aria-label="Areas" className="flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 pb-2 pt-4">
             {groups.map((g) => {
               const on = g === shown;
               const cls = cn("relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-[6px] px-0.5 py-2.5 text-[12px] font-medium leading-4 transition-colors",
