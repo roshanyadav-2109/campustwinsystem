@@ -15,7 +15,7 @@ export type ChildHome = {
   homework: { id: number; title: string; subject: string; due: string; done: boolean }[];
 };
 
-const EMPTY: FamilyExtras = { attPct: null, attPresent: 0, attTotal: 0, days: [], exam: null, marks: [], avg: null, band: null };
+const EMPTY: FamilyExtras = { attPct: null, attPresent: 0, attTotal: 0, days: [], exam: null, marks: [], avg: null, band: null, prevExam: null, prevAvg: null };
 const TODAY: Record<string, { tone: "ok" | "bad" | "neutral"; label: string }> = {
   present: { tone: "ok", label: "Present" }, absent: { tone: "bad", label: "Absent" }, late: { tone: "neutral", label: "Late" },
 };

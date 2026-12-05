@@ -739,3 +739,7 @@
 /* Twin insight without its own box (owner, 4 Dec: no section inside a section) */
 .ct .ct-twin { padding: 0; border-radius: 0; background: none; }
 .ct .ct-twin::before { content: none; }
+
+/* person tiles without their own box (owner: never a box inside a box); a soft tint on hover */
+.ct .ct-person { border: 0; padding: 10px 12px; border-radius: 10px; }
+.ct .ct-person:hover { background: #f6f8fa; }

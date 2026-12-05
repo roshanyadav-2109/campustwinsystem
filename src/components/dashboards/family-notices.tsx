@@ -23,7 +23,7 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
             <li key={a.id}>
               <button type="button" onClick={() => setSel(a)} className="ct-row-link -mx-2 flex w-[calc(100%+16px)] items-center gap-3 px-2 py-1.5 text-left">
                 <DateTile iso={a.date} hue="var(--ct-crimson)" />
-                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[var(--ct-text)]">{a.title}</span>
+                <span className="line-clamp-2 min-w-0 flex-1 text-[14px] font-medium text-[var(--ct-text)]" title={a.title}>{a.title}</span>
               </button>
             </li>
           ))}

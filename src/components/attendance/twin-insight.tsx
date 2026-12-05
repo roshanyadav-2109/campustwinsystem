@@ -6,8 +6,8 @@
 //   3. today against this section's usual
 //   4. the weekday that runs lowest
 // The text writes itself in word by word when it changes; arrows step through the rest.
-import { useMemo } from "react";
-import { Face } from "@/ui/parts";
+import { useMemo, useState } from "react";
+import { Card, Face } from "@/ui/parts";
 import { TwinOrb } from "@/ui/twin-orb";
 
 type Row = { id: number; name: string; photo?: string | null };
@@ -185,5 +185,25 @@ function Spark({ values }: { values: number[] }) {
       <path d={d} fill="none" stroke="#f2661c" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={x(last)} cy={y(values[last])} r="4" fill="#f2661c" stroke="#fff" strokeWidth="2" />
     </svg>
+  );
+}
+
+/** A summary card with Twin: the head (mark, label, steps) in the card's title row, the insight beside the figures. */
+export function TwinCard({ title, items, children }: { title: string; items: Insight[]; children: React.ReactNode }) {
+  const [step, setStep] = useState(0);
+  const at = Math.min(step, Math.max(0, items.length - 1));
+  const on = items.length > 0;
+  return (
+    <Card title={title} className="w-full" right={on ? <div className="hidden w-[380px] lg:block"><TwinHead count={items.length} at={at} onStep={setStep} /></div> : undefined}>
+      <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
+        <div className="min-w-0 flex-1">{children}</div>
+        {on && (
+          <div className="min-w-[260px] flex-1 lg:w-[380px] lg:flex-none">
+            <div className="mb-2 lg:hidden"><TwinHead count={items.length} at={at} onStep={setStep} /></div>
+            <TwinBody item={items[at]} />
+          </div>
+        )}
+      </div>
+    </Card>
   );
 }

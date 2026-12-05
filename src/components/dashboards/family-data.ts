@@ -14,6 +14,7 @@ export type FamilyExtras = {
   attPct: number | null; attPresent: number; attTotal: number;
   days: DayMark[];
   exam: string | null; marks: SubjectMark[]; avg: number | null; band: string | null;
+  prevExam: string | null; prevAvg: number | null; // the exam before the latest (Twin insight)
 };
 export type EventItem = { id: number; title: string; type: string | null; date: string };
 export type NoticeItem = { id: number; title: string; body: string; date: string; imageUrl: string | null };
@@ -47,7 +48,13 @@ export async function getFamilyExtras(studentId: number, yearId: number | null):
     .sort((a, b) => a.subject.localeCompare(b.subject));
   const avg = marks.length ? Math.round(marks.reduce((a, m) => a + m.pct, 0) / marks.length) : null;
   const banded = latest.some((r) => r.band);
+  // the exam before the latest one, for "up / down since …" (Twin insight)
+  const prevRow = rows.find((r) => r.assessment_name !== first?.assessment_name);
+  const prevRows = prevRow ? rows.filter((r) => r.assessment_name === prevRow.assessment_name && r.academic_year_id === prevRow.academic_year_id) : [];
+  const prevAvg = prevRows.length ? Math.round(prevRows.reduce((a, r) => a + Number(r.percent), 0) / prevRows.length) : null;
   return {
+    prevExam: prevRow?.assessment_name ?? null,
+    prevAvg,
     attPct: att && att.total ? att.pct : null,
     attPresent: att?.present ?? 0,
     attTotal: att?.total ?? 0,

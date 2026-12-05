@@ -2,7 +2,8 @@
 // Owner rules: one hue per section, big areas light and small marks full colour, nothing beside titles,
 // numbers readable without hover, no lines between rows.
 import Link from "@/components/ui/hover-link";
-import { Card, Metric, Chip, Columns, Clear, RowBlock, Btn, CAT, inr, shade } from "@/ui/parts";
+import { Card, Metric, Chip, Columns, Clear, RowBlock, Btn, Kv, CAT, inr, shade } from "@/ui/parts";
+import { TwinCard, type TwinItem } from "@/components/attendance/twin-insight";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import type { ReceiptData } from "@/components/fees/shared";
 import type { DayMark, DayStatus, EventItem, SubjectMark } from "@/components/dashboards/family-data";
@@ -15,16 +16,16 @@ const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to.s
 export type FeeFacts = { due: number; next: string | null; href: string; online: boolean; receipt?: ReceiptData | null };
 export type ResultFacts = { avg: number | null; band: string | null; exam: string | null; href: string };
 
-const bandTone = (b: string | null) => (!b ? "neutral" : b.startsWith("A") ? "ok" : b === "D" || b === "E" ? "bad" : "neutral");
 
 /** One row of figures: attendance gauge, fees due (with Pay), homework due, last result band. */
-export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fee, homeworkDue, homeworkHref, result }: {
+export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fee, homeworkDue, homeworkHref, result, insights }: {
   today: string; attPct: number | null; attPresent: number; attTotal: number; attHref: string;
   fee: FeeFacts | null; homeworkDue: number; homeworkHref: string; result: ResultFacts;
+  insights?: TwinItem[]; // Twin insight beside the figures, head in the title row
 }) {
   const late = !!(fee && fee.due > 0 && fee.next && fee.next < today);
   return (
-    <Card title="Summary" className="w-full">
+    <Wrap insights={insights}>
       <div className="ct-metrics is-even gap-y-6">
         <Metric label="Attendance" href={attHref} kind="neutral" value={attPct != null ? `${Math.round(attPct)}%` : "None yet"}
           note={attTotal ? `${attPresent}/${attTotal} days` : undefined} />
@@ -51,14 +52,17 @@ export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fe
         <Metric label="Homework due" value={String(homeworkDue)} href={homeworkHref} kind="neutral" />
         <Metric label="Last result" href={result.href} kind="neutral" value={result.avg != null ? `${result.avg}%` : "None yet"}
           note={result.avg != null ? (
-            <span className="inline-flex flex-wrap items-center gap-2">
-              {result.band && <Chip tone={bandTone(result.band)}>{result.band}</Chip>}
-              {result.exam && <span>{result.exam}</span>}
+            <span className="block">
+              {result.band && <Kv k="Grade" v={result.band} />}
+              {result.exam && <span className="block">{result.exam}</span>}
             </span>
           ) : undefined} />
       </div>
-    </Card>
+    </Wrap>
   );
+}
+function Wrap({ insights, children }: { insights?: TwinItem[]; children: React.ReactNode }) {
+  return insights ? <TwinCard title="Summary" items={insights}>{children}</TwinCard> : <Card title="Summary" className="w-full">{children}</Card>;
 }
 
 // ---------------------------------------------------------------- last 30 days

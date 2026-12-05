@@ -7,8 +7,8 @@ import { getLatestReceipts } from "@/lib/data/fees";
 import { createClient } from "@/lib/supabase/server";
 import { untyped } from "@/lib/comms-db";
 import { transportOn } from "@/lib/transport-on";
-import { Btn, Card, Chip, Face, Metric } from "@/ui/parts";
-import { ProfileMenu } from "@/components/dashboards/profile-menu";
+import { Btn, Card, Face, Kv, Metric } from "@/ui/parts";
+import type { TwinItem } from "@/components/attendance/twin-insight";
 import { TransportCard } from "@/components/transport/transport-card";
 import { FamilySummary, DaysCard, MarksCard, DateTile } from "@/components/dashboards/family-parts";
 import Link from "@/components/ui/hover-link";
@@ -41,26 +41,26 @@ export async function StudentDashboard({ session }: { session: Session }) {
         </div>
       </header>
 
-      {/* the one bold element: today's classes on a ruler with a crimson "now" line */}
-      <Suspense fallback={<div className="ct-card h-[150px] w-full" />}><DayRuler /></Suspense>
-
-      {/* who I am and my numbers, one wide card */}
-      <section className="ct-card flex flex-col lg:flex-row">
-        <div className="lg:w-[34%] lg:shrink-0 lg:border-r lg:border-[var(--ct-line)]"><MeCard name={session.fullName} studentId={studentId} he={he} /></div>
-        <div className="min-w-0 flex-1"><Suspense fallback={<div className="h-[150px]" />}><Summary studentId={studentId} feesOn={feesOn} /></Suspense></div>
-      </section>
-
-      <div className="grid gap-5 lg:grid-cols-12">
-        <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><Days studentId={studentId} /></Suspense></div>
-        <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><ComingUp /></Suspense></div>
+      {/* who I am beside today's classes (the ruler: a crimson "now" line); then the summary, full width, with Twin */}
+      <div className="grid items-stretch gap-5 lg:grid-cols-12">
+        <section className="ct-card flex lg:col-span-4"><MeCard name={session.fullName} studentId={studentId} he={he} /></section>
+        <div className="flex min-w-0 lg:col-span-8"><Suspense fallback={<div className="ct-card h-[150px] w-full" />}><DayRuler /></Suspense></div>
       </div>
+      <Suspense fallback={<div className="ct-card h-[150px] w-full" />}><Summary studentId={studentId} feesOn={feesOn} /></Suspense>
 
-      <div className="grid gap-5 lg:grid-cols-12">
-        <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[280px] w-full" />}><Marks studentId={studentId} he={he} /></Suspense></div>
-        <div className="flex lg:col-span-4"><Suspense fallback={<div className="ct-card h-[200px] w-full" />}><Notices /></Suspense></div>
+      {/* two columns: attendance and marks on the left; what is ahead, the bus and notices on the right (owner: no
+          half-empty boxes, no lone card on a row) */}
+      <div className="grid items-start gap-5 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">
+          <Suspense fallback={<div className="ct-card h-[200px] w-full" />}><Days studentId={studentId} /></Suspense>
+          <Suspense fallback={<div className="ct-card h-[280px] w-full" />}><Marks studentId={studentId} he={he} /></Suspense>
+        </div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">
+          <Suspense fallback={null}><ComingUp /></Suspense>
+          <Suspense fallback={null}><BusCards studentId={studentId} /></Suspense>
+          <Suspense fallback={<div className="ct-card h-[200px] w-full" />}><Notices /></Suspense>
+        </div>
       </div>
-
-      <Suspense fallback={null}><BusCards studentId={studentId} /></Suspense>
     </div>
   );
 }
@@ -69,19 +69,17 @@ export async function StudentDashboard({ session }: { session: Session }) {
 async function MeCard({ name, studentId, he }: { name: string; studentId: number; he: boolean }) {
   const card = await getStudentCard(studentId);
   return (
-    <div className="h-full p-6">
+    <div className="h-full w-full p-6">
       <div className="flex items-start gap-4">
-        <Face name={name} size={64} />
+        <Face name={name} size={72} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[18px] font-bold text-[var(--ct-text)]">{name}</div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {card?.classSection && <Chip>{card.classSection}</Chip>}
-            {card?.roll && <Chip>Roll {card.roll}</Chip>}
+          <div className="mt-2 flex flex-col gap-1 text-[14px]">
+            {card?.classSection && <Kv k="Class" v={card.classSection} />}
+            {card?.roll != null && <Kv k="Roll" v={card.roll} />}
+            {card?.classTeacher && <Kv k={he ? "In-charge" : "Class teacher"} v={card.classTeacher} />}
           </div>
-          {card?.classTeacher && <div className="mt-3 text-[13px] text-[var(--ct-muted)]">{he ? "In-charge" : "Class teacher"}</div>}
-          {card?.classTeacher && <div className="text-[14px] font-medium text-[var(--ct-text)]">{card.classTeacher}</div>}
         </div>
-        <ProfileMenu promptLabel="Sign out of CampusTwin?" confirmLabel="Sign out" cancelLabel="Cancel" />
       </div>
     </div>
   );
@@ -108,12 +106,68 @@ async function Summary({ studentId, feesOn }: { studentId: number; feesOn: boole
   const due = open.reduce((n, i) => n + Number(i.amount) - Number(i.paid_amount), 0);
   const next = open.map((i) => i.due_date).filter((d): d is string => !!d).sort()[0] ?? null;
   const receipt = (receipts as Record<number, ReceiptData>)[studentId] ?? null;
+  const year = await getCurrentYear();
+  const [standing, { data: minRow }] = await Promise.all([
+    year ? getStudentStanding(studentId, year.id).catch(() => null) : Promise.resolve(null),
+    supabase.from("school").select("attendance_minimum" as "id").maybeSingle(),
+  ]);
+  const minimum = Number((minRow as unknown as { attendance_minimum?: number } | null)?.attendance_minimum ?? 75) || 75;
+  const insights = studentInsights({ x, minimum, standing, homework: t?.homework ?? [] });
   return (
-    <FamilySummary today={todayIST()} attPct={x.attPct} attPresent={x.attPresent} attTotal={x.attTotal} attHref="/dashboard/attendance"
+    <FamilySummary insights={insights} today={todayIST()} attPct={x.attPct} attPresent={x.attPresent} attTotal={x.attTotal} attHref="/dashboard/attendance"
       fee={feesOn ? { due, next, href: "/dashboard/fees", online: !!((gw ?? []) as unknown[])[0], receipt } : null}
       homeworkDue={t?.homework.length ?? 0} homeworkHref="/dashboard/homework"
       result={{ avg: x.avg, band: x.band, exam: x.exam, href: "/dashboard/progress" }} />
   );
+}
+
+// Twin insight for the student (worked out from their own record, shown as Twin), most useful first.
+const ordinal = (n: number) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+function studentInsights({ x, minimum, standing, homework }: {
+  x: Awaited<ReturnType<typeof getFamilyExtras>>; minimum: number;
+  standing: { studentAvg: number | null; sectionRank: number | null; sectionSize: number | null; classRank: number | null; classSize: number | null } | null;
+  homework: { title: string; subject: string; due: string }[];
+}): TwinItem[] {
+  const out: TwinItem[] = [];
+  const P = x.attPresent, T = x.attTotal;
+  if (T >= 5) {
+    const pct = (P / T) * 100;
+    if (pct < minimum) {
+      const need = Math.max(1, Math.ceil((minimum * T - 100 * P) / (100 - minimum)));
+      out.push({ key: "att-low", text: `Your attendance is ${Math.round(pct)}%, below the ${minimum}% you need. Come in for the next ${need} school ${need === 1 ? "day" : "days"} without a break to get back above it.` });
+    } else {
+      const spare = Math.floor((100 * P) / minimum - T);
+      out.push({ key: "att-ok", text: spare > 0
+        ? `You are at ${Math.round(pct)}% attendance, ${P} of ${T} days. You can miss ${spare} more ${spare === 1 ? "day" : "days"} and still stay above the ${minimum}% minimum, but every day in class counts.`
+        : `You are at ${Math.round(pct)}%, right at the ${minimum}% minimum. One absence takes you below it, so try not to miss a day.` });
+    }
+  }
+  // present days in a row, newest last
+  let run = 0;
+  for (let i = x.days.length - 1; i >= 0; i--) { const s = x.days[i].status; if (s === "holiday") continue; if (s === "present" || s === "late") run++; else break; }
+  if (run >= 5) out.push({ key: "streak", text: `You have been in class ${run} school days in a row. Keep the run going.` });
+  const ms = [...x.marks].sort((a, b) => a.pct - b.pct);
+  if (ms.length >= 3 && x.avg != null) {
+    const lo = ms[0], hi = ms[ms.length - 1];
+    if (x.avg - lo.pct >= 3) out.push({ key: "weak", text: `${lo.subject} is your lowest at ${lo.pct}%, ${x.avg - lo.pct} points under your average of ${x.avg}%. A little extra time there lifts your overall result the most.` });
+    out.push({ key: "strong", text: `${hi.subject} is your strongest subject at ${hi.pct}% in ${x.exam ?? "the last exam"}. Well done.` });
+  }
+  if (x.avg != null && x.prevAvg != null && x.prevExam) {
+    const d = x.avg - x.prevAvg;
+    if (d !== 0) out.push({ key: "trend", text: d > 0
+      ? `Your average went up ${d} points, from ${x.prevAvg}% in ${x.prevExam} to ${x.avg}% in ${x.exam}. Your effort is showing.`
+      : `Your average dipped ${-d} points, from ${x.prevAvg}% in ${x.prevExam} to ${x.avg}% in ${x.exam}. Look at the subjects that dropped and ask your teacher for help.` });
+  }
+  if (standing?.sectionRank && standing.sectionSize) {
+    out.push({ key: "rank", text: `You are ${ordinal(standing.sectionRank)} of ${standing.sectionSize} in your section${standing.classRank && standing.classSize ? ` and ${ordinal(standing.classRank)} of ${standing.classSize} in your class` : ""}.` });
+  }
+  if (homework.length) {
+    const h = [...homework].sort((a, b) => a.due.localeCompare(b.due))[0];
+    out.push({ key: "hw", text: `You have ${homework.length} homework due. The first is ${h.subject}, "${h.title}", due ${h.due.slice(0, 10)}.` });
+  }
+  // the most pressing first: below the minimum, a dip, homework; then the rest
+  const rankOf = (k: string) => ["att-low", "trend", "hw", "weak", "att-ok", "streak", "rank", "strong"].indexOf(k);
+  return out.sort((a, b) => rankOf(a.key) - rankOf(b.key));
 }
 
 // The school day as a ruler: each class a block sized by its length, done ones quiet, the running one crimson,
@@ -169,9 +223,10 @@ async function ComingUp() {
     ...(d?.tests ?? []).map((x) => ({ key: `t${x.id}`, date: x.opens.slice(0, 10), title: x.title, kind: "Online test", href: "/dashboard/tests" })),
     ...events.map((e) => ({ key: `e${e.id}`, date: e.date, title: e.title, kind: e.type ? e.type[0].toUpperCase() + e.type.slice(1) : "Event", href: "/dashboard/calendar" })),
   ].filter((x) => x.date.slice(0, 10) >= todayIST()).sort((x, y) => x.date.localeCompare(y.date)).slice(0, 6); // only what is ahead
+  if (!items.length) return null; // nothing ahead: no empty box
   return (
     <Card title="Coming up" href="/dashboard/calendar" className="w-full">
-      {items.length === 0 ? <div className="text-[14px] text-[var(--ct-muted)]">Nothing coming up</div> : (
+      {(
         <ul className="-my-1 flex flex-col gap-1">
           {items.map((it) => (
             <li key={it.key}>
@@ -222,9 +277,9 @@ async function BusCards({ studentId }: { studentId: number }) {
   const { t } = await getDashT();
   const labels = busLabels(t);
   return (
-    <div className="grid gap-5 lg:grid-cols-12">
+    <div className="flex flex-col gap-5">
       {rides.map((ride) => (
-        <div key={ride.studentId} className="min-w-0 lg:col-span-6">
+        <div key={ride.studentId} className="min-w-0">
           <TransportCard serverNow={new Date().toISOString()} ride={ride} labels={labels} />
         </div>
       ))}
