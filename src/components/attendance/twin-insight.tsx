@@ -6,7 +6,7 @@
 //   3. today against this section's usual
 //   4. the weekday that runs lowest
 // The text writes itself in word by word when it changes; arrows step through the rest.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card, Face } from "@/ui/parts";
 import { TwinOrb } from "@/ui/twin-orb";
 
@@ -156,19 +156,43 @@ export function TwinHead({ count, at, onStep }: { count: number; at: number; onS
 /** The body: the insight text (writes itself in word by word), the people, a trend line. */
 export function TwinBody({ item }: { item?: Insight }) {
   if (!item) return null;
+  return <TwinWrite key={item.key + item.text} item={item} />; // a new insight starts over: think, then write
+}
+
+// Twin "works" first (owner, 5 Dec: feel like the AI did the work): a shimmering "Thinking" line for a moment, then
+// the answer streams in word by word with a caret, then the faces or trend line settle in. Reduced motion: shown at once.
+function TwinWrite({ item }: { item: Insight }) {
+  const [phase, setPhase] = useState<"think" | "write" | "done">("think");
+  useEffect(() => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // think only once per visit (owner, 5 Dec: thinking again and again feels fake); later insights just write
+    let thought = false;
+    try { thought = sessionStorage.getItem("ct-twin-thought") === "1"; } catch { /* storage off */ }
+    const wait = still || thought ? 0 : 1100;
+    const words = item.text.split(" ").length;
+    // remembered only once the thinking has really been shown
+    const a = setTimeout(() => { try { sessionStorage.setItem("ct-twin-thought", "1"); } catch { /* storage off */ } setPhase("write"); }, wait);
+    const b = setTimeout(() => setPhase("done"), still ? 0 : wait + words * 45 + 250);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [item.text]);
   return (
-    <aside className="ct-twin" aria-live="polite" aria-label="Twin insight">
-      <p key={item.key + item.text} className="ct-twin-text mt-0!">
-        {item.text.split(" ").map((w, k) => <span key={k} style={{ animationDelay: `${k * 35}ms` }}>{w} </span>)}
-      </p>
-      {item.people && item.people.length > 0 && (
-        <div className="mt-3 flex items-center">
+    <aside className="ct-twin" aria-live="polite" aria-busy={phase === "think"} aria-label="Twin insight">
+      {phase === "think" ? (
+        <div className="ct-twin-think"><span className="ct-twin-shimmer">Thinking</span><span className="ct-twin-dots" aria-hidden><i /><i /><i /></span></div>
+      ) : (
+        <p className="ct-twin-text mt-0!">
+          {item.text.split(" ").map((w, k) => <span key={k} style={{ animationDelay: `${k * 45}ms` }}>{w} </span>)}
+          {phase === "write" && <span className="ct-twin-caret" aria-hidden />}
+        </p>
+      )}
+      {phase === "done" && item.people && item.people.length > 0 && (
+        <div className="ct-twin-after mt-3 flex items-center">
           {item.people.map((p, k) => (
             <span key={p.id} className="ct-twin-face" style={{ zIndex: 10 - k }} title={p.name}><Face name={p.name} photo={p.photo} size={28} /></span>
           ))}
         </div>
       )}
-      {item.spark && <Spark values={item.spark} />}
+      {phase === "done" && item.spark && <div className="ct-twin-after"><Spark values={item.spark} /></div>}
     </aside>
   );
 }

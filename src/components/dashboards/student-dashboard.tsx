@@ -114,7 +114,7 @@ async function Summary({ studentId, feesOn }: { studentId: number; feesOn: boole
   const minimum = Number((minRow as unknown as { attendance_minimum?: number } | null)?.attendance_minimum ?? 75) || 75;
   const insights = studentInsights({ x, minimum, standing, homework: t?.homework ?? [] });
   return (
-    <FamilySummary insights={insights} today={todayIST()} attPct={x.attPct} attPresent={x.attPresent} attTotal={x.attTotal} attHref="/dashboard/attendance"
+    <FamilySummary insights={insights} minimum={minimum} detailHref="/dashboard/progress" today={todayIST()} attPct={x.attPct} attPresent={x.attPresent} attTotal={x.attTotal} attHref="/dashboard/attendance"
       fee={feesOn ? { due, next, href: "/dashboard/fees", online: !!((gw ?? []) as unknown[])[0], receipt } : null}
       homeworkDue={t?.homework.length ?? 0} homeworkHref="/dashboard/homework"
       result={{ avg: x.avg, band: x.band, exam: x.exam, href: "/dashboard/progress" }} />
@@ -178,7 +178,6 @@ async function DayRuler() {
   const periods = (d?.periods ?? []).filter((p) => p.start && p.end);
   const t = nowHM();
   const now = periods.find((p) => p.start! <= t && t < p.end!) ?? null;
-  const next = periods.find((p) => p.start! > t) ?? null;
   const dayName = new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" }).format(new Date());
   if (!periods.length) {
     return <Card title={`Today, ${dayName}`} href="/dashboard/schedule" className="w-full"><div className="text-[14px] text-[var(--ct-muted)]">No classes today</div></Card>;
@@ -188,7 +187,7 @@ async function DayRuler() {
   const tm = toMin(t), live = tm >= a && tm <= b;
   return (
     <Card title={`Today, ${dayName}`} href="/dashboard/schedule" className="w-full"
-      meta={now ? `Now ${now.subject ?? "Free"}${now.end ? ` until ${now.end}` : ""}` : next ? `Next ${next.subject ?? "Free"} at ${next.start}` : "Classes are over"}>
+    >
       <div className="ct-ruler hidden sm:block" role="list" aria-label="Today's classes">
         {periods.map((p) => {
           const state = p === now ? "now" : p.end! <= t ? "done" : "later";

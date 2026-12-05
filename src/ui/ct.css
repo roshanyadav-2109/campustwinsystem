@@ -829,3 +829,38 @@
 .ct .ct-na { color: #a9abaa; font-weight: 600; }
 /* summary tab in Semrush's "AI Search" colours (owner, 5 Dec; measured): fill #f2d8ff, text #8029ec */
 .ct .ct-card-tab { background: #f2d8ff; color: #8029ec; }
+/* summary tab: the pink fades out to the right (owner, 5 Dec: faded, premium) */
+.ct .ct-card-tab { background: linear-gradient(90deg, #f2d8ff 0%, rgb(242 216 255 / 0.6) 55%, rgb(242 216 255 / 0) 100%); padding-right: 56px; border-radius: 12px 0 0 0; }
+/* mini bar under a summary figure: light track, slate-indigo fill, a dark tick at the minimum */
+.ct .ct-minibar { position: relative; display: block; width: 140px; height: 6px; margin-top: 4px; border-radius: 999px; background: #e8e8f7; }
+.ct .ct-minibar > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: #5c5cc3; }
+.ct .ct-minibar > b { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: #1f1f1f; }
+/* View details at a card's foot */
+.ct .ct-detail-link { display: inline-flex; align-items: center; margin-top: 18px; font-size: 14px; font-weight: 500; color: #2a5ee0; }
+.ct .ct-detail-link:hover { text-decoration: underline; }
+/* summary tab fade: long and gentle so the colour eases out instead of cutting off (owner, 5 Dec) */
+.ct .ct-card-tab { padding-right: 96px; background: linear-gradient(90deg, #f2d8ff 0%, #f2d8ff 30%, rgb(242 216 255 / 0.75) 50%, rgb(242 216 255 / 0.45) 68%, rgb(242 216 255 / 0.18) 85%, rgb(242 216 255 / 0) 100%); }
+.ct .ct-gauge { flex: none; margin-top: 4px; }
+
+/* Twin at work (owner, 5 Dec): Semrush's AI purple for the Twin label; a "Thinking" line with a moving shimmer and
+   three soft dots, then the answer writes in with a caret; faces and trend fade in after. */
+.ct .ct-twin-name { background: linear-gradient(90deg, #8029ec, #b14ff0); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 600; }
+.ct .ct-twin-think { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 500; }
+.ct .ct-twin-shimmer { background: linear-gradient(90deg, #8b8f94 0%, #8b8f94 35%, #8029ec 50%, #8b8f94 65%, #8b8f94 100%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: ct-twin-shim 1.4s linear infinite; }
+@keyframes ct-twin-shim { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+.ct .ct-twin-dots { display: inline-flex; gap: 3px; }
+.ct .ct-twin-dots i { width: 4px; height: 4px; border-radius: 999px; background: #b14ff0; animation: ct-twin-dot 1s ease-in-out infinite; }
+.ct .ct-twin-dots i:nth-child(2) { animation-delay: 150ms; } .ct .ct-twin-dots i:nth-child(3) { animation-delay: 300ms; }
+@keyframes ct-twin-dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+.ct .ct-twin-caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -2px; background: #8029ec; animation: ct-twin-blink 0.8s steps(1) infinite; }
+@keyframes ct-twin-blink { 50% { opacity: 0; } }
+.ct .ct-twin-after { animation: ct-twin-word 400ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .ct .ct-twin-shimmer, .ct .ct-twin-dots i, .ct .ct-twin-caret { animation: none; } .ct .ct-twin-shimmer { color: #8b8f94; } }
+.ct .ct-att-ok .ct-fig { color: #1f9d55; } .ct .ct-att-low .ct-fig { color: #d93025; }
+/* Twin back to its orange (owner, 5 Dec: the earlier colour was good); thinking cues in the same orange */
+.ct .ct-twin-name { background: linear-gradient(90deg, #e0560f, #f5a300); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ct .ct-twin-shimmer { background-image: linear-gradient(90deg, #8b8f94 0%, #8b8f94 35%, #f2661c 50%, #8b8f94 65%, #8b8f94 100%); }
+.ct .ct-twin-dots i { background: #f2661c; } .ct .ct-twin-caret { background: #f2661c; }
+/* the thinking line fades in after a beat, so a visit that already thought never flashes it */
+.ct .ct-twin-think { animation: ct-twin-word 220ms ease-out 120ms both; }

@@ -2,7 +2,7 @@
 // Owner rules: one hue per section, big areas light and small marks full colour, nothing beside titles,
 // numbers readable without hover, no lines between rows.
 import Link from "@/components/ui/hover-link";
-import { Card, Metric, Chip, Columns, Clear, RowBlock, Btn, Kv, CAT, inr, shade } from "@/ui/parts";
+import { Card, Metric, Chip, Columns, Clear, RowBlock, Btn, CAT, inr, shade } from "@/ui/parts";
 import { TwinCard, type TwinItem } from "@/components/attendance/twin-insight";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import type { ReceiptData } from "@/components/fees/shared";
@@ -18,17 +18,22 @@ export type ResultFacts = { avg: number | null; band: string | null; exam: strin
 
 
 /** One row of figures: attendance gauge, fees due (with Pay), homework due, last result band. */
-export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fee, homeworkDue, homeworkHref, result, insights }: {
+export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fee, homeworkDue, homeworkHref, result, insights, minimum = 75, detailHref }: {
   today: string; attPct: number | null; attPresent: number; attTotal: number; attHref: string;
   fee: FeeFacts | null; homeworkDue: number; homeworkHref: string; result: ResultFacts;
   insights?: TwinItem[]; // Twin insight beside the figures, head in the title row
+  minimum?: number;       // the institution's attendance minimum (tick on the attendance bar)
+  detailHref?: string;    // "View details" at the foot
 }) {
   const late = !!(fee && fee.due > 0 && fee.next && fee.next < today);
   return (
-    <Wrap insights={insights}>
+    <Wrap insights={insights} detailHref={detailHref}>
       <div className="ct-metrics is-even gap-y-6">
-        <Metric label="Attendance" href={attHref} kind="neutral" value={attPct != null ? `${Math.round(attPct)}%` : "None yet"}
-          note={attTotal ? `${attPresent}/${attTotal} days` : undefined} />
+        {/* green at or above the institution's minimum, red below it (owner, 5 Dec) */}
+        <div className={attPct == null ? "" : attPct < minimum ? "ct-att-low" : "ct-att-ok"}>
+          <Metric label="Attendance" href={attHref} kind="neutral" value={attPct != null ? `${Math.round(attPct)}%` : "None yet"}
+            mark={attPct != null ? <Gauge pct={attPct} mark={minimum} tone={attPct < minimum ? "#d93025" : "#1f9d55"} label={`${attPresent} of ${attTotal} days, minimum ${minimum}%`} /> : undefined} />
+        </div>
         {fee && (
           <div className="min-w-0">
             <div className="ct-mlabel">Fees due</div>
@@ -51,18 +56,30 @@ export function FamilySummary({ today, attPct, attPresent, attTotal, attHref, fe
         )}
         <Metric label="Homework due" value={homeworkDue ? String(homeworkDue) : null} href={homeworkHref} kind="neutral" />
         <Metric label="Last result" href={result.href} kind="neutral" value={result.avg != null ? `${result.avg}%` : "None yet"}
-          note={result.avg != null ? (
-            <span className="block">
-              {result.band && <Kv k="Grade" v={result.band} />}
-              {result.exam && <span className="block">{result.exam}</span>}
-            </span>
-          ) : undefined} />
+          mark={result.avg != null ? <Gauge pct={result.avg} label={`${result.avg}% average${result.band ? `, grade ${result.band}` : ""}${result.exam ? ` in ${result.exam}` : ""}`} /> : undefined} />
       </div>
     </Wrap>
   );
 }
-function Wrap({ insights, children }: { insights?: TwinItem[]; children: React.ReactNode }) {
-  return insights ? <TwinCard title="Summary" items={insights}>{children}</TwinCard> : <Card title="Summary" tab className="w-full">{children}</Card>;
+function Wrap({ insights, detailHref, children }: { insights?: TwinItem[]; detailHref?: string; children: React.ReactNode }) {
+  const body = <>{children}{detailHref && <Link prefetch={false} href={detailHref} className="ct-detail-link">View details<span aria-hidden> ›</span></Link>}</>;
+  return insights ? <TwinCard title="Summary" items={insights}>{body}</TwinCard> : <Card title="Summary" tab className="w-full">{body}</Card>;
+}
+
+// A small semicircle gauge beside a figure (owner, 5 Dec, as Semrush's "AI Visibility"): light track, the value in
+// slate-indigo, a dark tick at the minimum when there is one. Replaces the line of text under the figure.
+function Gauge({ pct, mark, label, tone = "#5c5cc3" }: { pct: number; mark?: number; label: string; tone?: string }) {
+  const p = Math.max(0, Math.min(100, pct)), r = 14, c = Math.PI * r;
+  const at = (v: number, rr: number) => { const a = Math.PI * (1 - v / 100); return [18 + rr * Math.cos(a), 18 - rr * Math.sin(a)]; };
+  const [t1x, t1y] = mark != null ? at(mark, r - 4.5) : [0, 0], [t2x, t2y] = mark != null ? at(mark, r + 4.5) : [0, 0];
+  return (
+    <svg className="ct-gauge" width="36" height="21" viewBox="0 0 36 21" role="img" aria-label={label}>
+      <title>{label}</title>
+      <path d="M4 18 A14 14 0 0 1 32 18" fill="none" stroke="#e4e4f6" strokeWidth="5" strokeLinecap="round" />
+      <path d="M4 18 A14 14 0 0 1 32 18" fill="none" stroke={tone} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(p / 100) * c} ${c}`} />
+      {mark != null && <line x1={t1x} y1={t1y} x2={t2x} y2={t2y} stroke="#1f1f1f" strokeWidth="1.6" strokeLinecap="round" />}
+    </svg>
+  );
 }
 
 // ---------------------------------------------------------------- last 30 days
@@ -188,7 +205,7 @@ export function HomeworkCard({ items, today, href }: { items: HomeworkItem[]; to
 // ---------------------------------------------------------------- marks
 export function MarksCard({ marks, exam, href, top }: { marks: SubjectMark[]; exam: string | null; href: string; top?: React.ReactNode }) {
   return (
-    <Card title="Latest marks" meta={exam ?? undefined} href={href} className="w-full">
+    <Card title="Latest marks" href={href} className="w-full">
       {top}
       <Columns label={`Marks by subject${exam ? `, ${exam}` : ""}`} values height={140} color={CAT[7]} format={(n) => `${Math.round(n)}%`} empty="No marks yet"
         items={marks.map((m) => ({ key: m.key, label: m.code, value: m.pct, tip: `${m.subject} ${m.pct}%` }))} />
