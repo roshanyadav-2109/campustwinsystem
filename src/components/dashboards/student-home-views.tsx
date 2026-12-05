@@ -31,7 +31,7 @@ export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, 
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">{summary}<QuickLinks he={he} />{comingUp}{days}{marks}</div>
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">{notices}{bus}</div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">{notices}{bus && <div className="lg:hidden">{bus}</div>}{/* bus: phones only (owner, 5 Dec) */}</div>
       </div>
     </div>
   );
