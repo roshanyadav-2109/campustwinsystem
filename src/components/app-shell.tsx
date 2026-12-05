@@ -66,8 +66,13 @@ function ChildFromUrl() {
 }
 
 // The institution's mark: its logo, or its monogram.
-function Mark({ logo, mono, name, size, onInk }: { logo?: string; mono?: string; name: string; size: number; onInk?: boolean }) {
+function Mark({ logo, mono, name, size, onInk, bare }: { logo?: string; mono?: string; name: string; size: number; onInk?: boolean; bare?: boolean }) {
   const letters = mono || name.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  // bare: straight on the black rail, no tile (owner, 5 Dec); the monogram is plain white letters
+  if (bare) return logo
+    // eslint-disable-next-line @next/next/no-img-element -- institution logo, fixed size
+    ? <img src={logo} alt="" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} />
+    : <span aria-hidden className="flex shrink-0 items-center justify-center font-bold text-white" style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}>{letters}</span>;
   return logo
     // eslint-disable-next-line @next/next/no-img-element -- institution logo, fixed size
     ? <img src={logo} alt="" width={size} height={size} className="shrink-0 rounded-[8px] border border-[var(--ct-line)] bg-white object-contain p-0.5" style={{ width: size, height: size }} />
@@ -326,7 +331,7 @@ export function AppShell({
       {strip && (
         <aside className="sticky top-0 z-40 hidden h-dvh flex-col bg-[var(--ct-strip)] text-[var(--ct-strip-text)] lg:flex">
           {/* the institution's logo in the top-left corner, level with the black top bar (owner, 5 Dec); the areas start below it */}
-          <div className="flex h-16 shrink-0 items-center justify-center"><Mark logo={bLogo} mono={bMono} name={bName} size={36} /></div>
+          <div className="flex h-16 shrink-0 items-center justify-center"><Mark logo={bLogo} mono={bMono} name={bName} size={36} bare /></div>
           <nav aria-label="Areas" className="flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 pb-2 pt-4">
             {groups.map((g) => {
               const on = g === shown;
