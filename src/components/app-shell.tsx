@@ -266,6 +266,20 @@ export function AppShell({
           ) : <div key="top">{p.items.map((i) => itemLink(i))}</div>
         )); })()}
       {shown === "campus" && opsLink}
+      {/* Home for a student or parent lists every page they have, by area (owner, 6 Dec: the panel must look full) */}
+      {shown === "home" && own && groups.filter((g) => g !== "home").map((g) => {
+        const list = items.filter((i) => i.group === g && !(i.labelKey === "nav.talk" && talkHref));
+        if (!list.length) return null;
+        return (
+          <details key={g} className="ct-navgrp" open>
+            <summary className="ct-navgrp-head">
+              <span>{areaName(g)}</span>
+              <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" aria-hidden className="ct-navgrp-chev"><path d="M5.5 12L10 7.5L14.5 12" /></svg>
+            </summary>
+            {list.map((i) => itemLink(i))}
+          </details>
+        );
+      })}
     </nav>
   );
   const fullMenu = (onDone?: () => void) => (
