@@ -1,0 +1,64 @@
+# Eternity Suite's own Supabase (Hostinger, /srv/eternity)
+
+> **LIVE since 2026-12-06 04:13 IST** (`laptop/switch.py --yes`). The cloud was read-only from 04:10:43; copied in one snapshot,
+> loaded, checked line by line (32,011 lines equal but the 12 explained), the cloud proved unchanged after the copy, vault re-created
+> (9 of 9 values equal), the 7 apps deployed with the new address at 04:13:54. The cloud project stays read-only as the undo for
+> 7 days (`laptop/undo.py --yes`: apps back to their previous versions, cloud writable; anything written here since is not carried
+> back by it). After that week: delete the cloud project, and drop the `eternity_copy` login made there for the copy.
+
+Eternity Suite (CampusTwin, HRMS, Finance, Alumni, Desk, Ops, Placement) moved off the Supabase cloud project
+`uiakimzaixtfcklqlwqz` to its own Supabase on the Hostinger KVM 8 (62.72.29.5), at the owner's request (2026-12-06). It is built
+from SSP's proven setup (`/srv/ssp-supabase`) and shares nothing with Quiz Space (`/srv/supabase`), SSP or tid.
+
+## Walled off
+| | Eternity |
+|---|---|
+| Folder | `/srv/eternity` (owner user `eternity`; secrets root-only, mode 600) |
+| Data | `/srv/eternity/data`: its own 60 GB disk file (`.disk/eternity.img`, mount unit `srv-eternity-data.mount`): it can never fill the shared disk |
+| CPU / memory / disk speed | `eternity.slice`: at most 3 CPUs (weight 50: Quiz Space's database has 400), 6 GB soft / 7 GB hard, no swap, disk 100 MB/s read, 60 MB/s write |
+| Docker | project `eternity`, containers `eternity-*` and `realtime-dev.eternity-realtime`, networks `eternity_inside` (no internet) and `eternity_outside` |
+| Ports | none open to the internet; `127.0.0.1:8200` gateway, `127.0.0.1:3012` dashboard (Studio) |
+| Public address | `https://uiakimzaixtfcklqlwqz.campustwin.org` through its own Cloudflare tunnel `eternity-hostinger` (account Eternitysaas), container `eternity-tunnel`. The name keeps the apps' sign-in cookie name, so the move signed nobody out. A Worker route with no Worker keeps the apps' `*.campustwin.org` route off it. |
+| Backups | hourly, encrypted, to R2 `eternity-db-backups` (Eternitysaas): `backup.sh`, `eternity-backup.timer`; 48 hourly + 30 daily |
+
+```
+apps (Cloudflare Workers) / browsers ──► uiakimzaixtfcklqlwqz.campustwin.org ──tunnel──► eternity-kong (gateway)
+   ├─► eternity-auth    GoTrue v2.199.0 (sign-in)      ─┐
+   ├─► eternity-rest    PostgREST 14.18 (data, 24 conn) ├─► eternity-db  PostgreSQL 17 (Supabase 17.6.1.178)
+   ├─► realtime         Realtime v2.143.3 (bus tracker) │     76 scheduled jobs (pg_cron), pg_net calls out (live mode)
+   └─► eternity-functions  transport-alert             ─┘
+```
+
+## The same as the cloud, on purpose
+- **Versions**: sign-in v2.199.0 (85 set-up steps, as the cloud), data API 14.18, PostgreSQL 17 (the cloud runs 17.12; a logical
+  copy across minor versions).
+- **Keys**: the cloud's own anon / service_role / publishable / secret keys and its legacy HS256 secret (`secrets/`). The cloud
+  signs sessions with an ES256 key whose private half Supabase never hands out, so this server signs with its own ES256 key
+  (`secrets/own-signing-key.json`) and still accepts the cloud's ES256 and HS256 tokens: sessions from before the move stay valid,
+  and their refresh tokens (copied rows) renew here.
+- **Settings**: sign-in as the cloud's (`secrets/cloud-auth-config.json`: Google and Microsoft by ID token, sign-up off, TOTP),
+  data API schemas and 1,000-row limit, the planner settings and per-role timeouts.
+- **Foundation**: `parity.sql`; `copy/skeleton.sql` on both gives the same 56 lines.
+- **Proof**: `copy/fingerprint.sql` (32,011 lines: every table's rows, every function, policy, trigger, grant, job) equal on both,
+  except the lines `copy/expected-differences.txt` explains one by one. Same-user permission test (16 users x 47 tables): equal.
+
+## Files
+| | |
+|---|---|
+| `docker-compose.yml`, `compose.live.yml` | the services; live mode lets the database call out |
+| `make-env.py` | writes `.env` from `secrets/` (never prints a value) |
+| `parity.sql`, `reset.sh` | a fresh database like the cloud's (refuses once live) |
+| `copy/` | `dump.sh` (one snapshot; `SOURCE=local` copies ours), `load.sh` (one transaction), `fingerprint.sql` + `verify.sh`, `cloud-fingerprint.sh`, `expected-differences.txt`, `skeleton.sql` |
+| `backup.sh` | the hourly backup |
+| laptop | `switch.py` (the move), `undo.py`, `vault-copy.py` (vault values are encrypted with each server's own key, so they are re-created, not copied) |
+
+## Restore a backup
+Download from R2 (`hourly/` or `daily/`), then
+`openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:secrets/backup-passphrase -in <file> | zstd -d | tar -x`,
+`./reset.sh --yes` (not while live: stop and think), `./copy/load.sh <folder>`, its `cron-active.sql` as postgres,
+`./copy/verify.sh <folder>` must say "the same", then vault (`vault-copy.py` against the source, or re-create by hand).
+**Keep `secrets/backup-passphrase` somewhere off this machine**: without it no backup opens.
+
+## When Eternity needs its own server
+Any one of: the slice above 1.8 CPUs for 15 minutes at peak on three days; CPU or disk pressure above 10 %; an out-of-memory
+kill; the database over 5 GB; any Quiz Space slowdown traced to Eternity; or before the first paying customer's exam or result day.
