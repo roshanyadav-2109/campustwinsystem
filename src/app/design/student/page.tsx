@@ -6,7 +6,7 @@ import Link from "@/components/ui/hover-link";
 import { I18nProvider } from "@/i18n/provider";
 import { getT } from "@/i18n/server";
 import { AppShell } from "@/components/app-shell";
-import { StudentHomeFrame, MeView, DayView, ComingUpView, MarksTop, RecapBanner, studentInsights, type Period, type Standing } from "@/components/dashboards/student-home-views";
+import { StudentHomeFrame, MeView, DayView, ComingUpView, MarksTop, studentInsights, type Period, type Standing } from "@/components/dashboards/student-home-views";
 import { FamilySummary, DaysCard, MarksCard } from "@/components/dashboards/family-parts";
 import { NoticesCard } from "@/components/dashboards/family-notices";
 import { TransportCard } from "@/components/transport/transport-card";
@@ -108,7 +108,6 @@ export default async function DesignStudent({ searchParams }: { searchParams: Pr
           comingUp={<ComingUpView items={coming} />}
           bus={<TransportCard serverNow={new Date().toISOString()} ride={ride} labels={busLabels(t)} />}
           notices={<NoticesCard items={notices} />}
-          promo={<RecapBanner r={{ month: "November", attendance: 93, rank: { at: standing.sectionRank ?? 6, of: standing.sectionSize ?? 35, group: he ? "your section" : "IX-C" }, avg: x.avg, up: true, prevMonth: "October", days: x.days.map((d) => d.status), href: "/dashboard/progress" }} />}
  />
       </AppShell>
     </I18nProvider>

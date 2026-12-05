@@ -31,7 +31,7 @@ export function StudentHomeFrame({ he, me, day, summary, days, marks, comingUp, 
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">{summary}<QuickLinks he={he} />{comingUp}{days}{marks}</div>
-        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-[84px] lg:col-span-4">{/* sticks while scrolling (owner, 5 Dec: no blank area under the banner) */}{notices}{promo}{bus && <div className="lg:hidden">{bus}</div>}{/* bus: phones only (owner, 5 Dec) */}</div>
+        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-[84px] lg:col-span-4">{/* sticks while scrolling (owner, 5 Dec: no blank area under the banner) */}{notices}{promo ?? <PromoFrame />}{bus && <div className="lg:hidden">{bus}</div>}{/* bus: phones only (owner, 5 Dec) */}</div>
       </div>
     </div>
   );
@@ -157,6 +157,22 @@ export function ComingUpView({ items, today }: { items: ComingItem[]; today?: st
 
 // ---------------------------------------------------------------- what's new
 // A banner about the latest CampusTwin update (owner, 5 Dec: in place of Next exam and Library; small corners)
+// A promo frame (owner, 6 Dec: the recap is parked): an image slot the owner will fill, a title and a button.
+// `image` and `href` come later; until then the slot is a plain panel and the button goes nowhere.
+export function PromoFrame({ image, title = "New updates", cta = "See what's new", href }: { image?: string; title?: string; cta?: string; href?: string }) {
+  return (
+    <section className="ct-promoframe" aria-label={title}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- owner-supplied promo picture */}
+      {image ? <img src={image} alt="" className="ct-promoframe-img" /> : <div className="ct-promoframe-img" aria-hidden />}
+      <div className="flex items-center justify-between gap-3 px-5 py-4">
+        <h2 className="text-[16px] font-semibold text-[var(--ct-text)]">{title}</h2>
+        {href ? <Link prefetch={false} href={href} className="ct-promoframe-cta">{cta}</Link>
+          : <button type="button" className="ct-promoframe-cta">{cta}</button>}
+      </div>
+    </section>
+  );
+}
+
 // A personal monthly recap (owner, 5 Dec: users are students of institutions that bought CampusTwin, so speak to
 // them like CRED / District do, never a sales pitch): the month, the big figure, a few wins, a link to their progress.
 export type Recap = { month: string; attendance: number | null; rank?: { at: number; of: number; group: string } | null; avg?: number | null; up?: boolean | null; prevMonth?: string; days?: ("present" | "absent" | "late" | "leave" | "holiday")[]; href: string };

@@ -1165,3 +1165,8 @@
 .ct .ct-recap-stats b { font-weight: 700; color: #fff; }
 .ct .ct-recap-cta { display: inline-flex; align-items: center; height: 40px; margin-top: 14px; padding: 0 18px; border-radius: 6px; background: #fff; color: #8a0c20; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .ct .ct-recap-cta:hover { background: #fff3f4; }
+/* promo frame: image slot on top, title and a crimson button (owner, 6 Dec) */
+.ct .ct-promoframe { overflow: hidden; border: 1px solid #e3e5e4; border-radius: 8px; background: #fff; }
+.ct .ct-promoframe-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #eef0f2; }
+.ct .ct-promoframe-cta { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 6px; background: var(--ct-crimson); color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.ct .ct-promoframe-cta:hover { filter: brightness(1.08); }
