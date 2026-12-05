@@ -1,0 +1,9 @@
+[Unit]
+Description=Eternity Suite: hourly encrypted database copy to R2 (/srv/eternity/backup.sh)
+After=docker.service
+[Service]
+Type=oneshot
+Slice=eternity.slice
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/srv/eternity/backup.sh
