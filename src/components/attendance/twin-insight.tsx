@@ -11,7 +11,7 @@ import { Card, Face } from "@/ui/parts";
 import { TwinOrb } from "@/ui/twin-orb";
 
 type Row = { id: number; name: string; photo?: string | null };
-type Insight = { key: string; text: string; people?: Row[]; spark?: number[] };
+type Insight = { key: string; text: string; label?: string; people?: Row[]; spark?: number[] };
 
 const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 const first = (n: string) => n.split(" ")[0];
@@ -244,17 +244,33 @@ export function TwinCard({ title, items, children }: { title: string; items: Ins
  *  top with the steps, then the insight in larger type. */
 export function TwinPanel({ items }: { items: Insight[] }) {
   if (!items.length) return null;
-  // one paragraph (owner, 5 Dec: no steps, no arrows): the two most important insights read as one note
-  const top = items.slice(0, 2);
-  const one: Insight = { key: top.map((x) => x.key).join("+"), text: top.map((x) => x.text).join(" "), people: top.find((x) => x.people?.length)?.people, spark: top.find((x) => x.spark)?.spark };
+  // one well-written paragraph with the key facts in bold, like an assistant would say it (owner, 5 Dec)
   return (
     <section className="ct-twin-panel" aria-label="Twin insight">
       <div className="flex items-center gap-2.5">
         <TwinOrb size={30} />
         <span className="ct-twin-name text-[15px]">Twin insight</span>
       </div>
-      <div className="ct-twin-panel-body"><TwinBody item={one} /></div>
+      <TwinPara text={items.slice(0, 3).map((x) => x.text).join(" ")} />
     </section>
+  );
+}
+
+// Twin thinks once per visit, then the paragraph settles in; **…** marks a key fact in bold
+function TwinPara({ text }: { text: string }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let thought = false;
+    try { thought = sessionStorage.getItem("ct-twin-thought") === "1"; } catch { /* storage off */ }
+    const t = setTimeout(() => { try { sessionStorage.setItem("ct-twin-thought", "1"); } catch { /* storage off */ } setReady(true); }, still || thought ? 0 : 1100);
+    return () => clearTimeout(t);
+  }, [text]);
+  if (!ready) return <div className="ct-twin-think mt-3"><span className="ct-twin-shimmer">Thinking</span><span className="ct-twin-dots" aria-hidden><i /><i /><i /></span></div>;
+  return (
+    <p className="ct-twin-para" aria-live="polite">
+      {text.split(/(\*\*[^*]+\*\*)/).map((part, k) => part.startsWith("**") ? <b key={k}>{part.slice(2, -2)}</b> : <span key={k}>{part}</span>)}
+    </p>
   );
 }
 

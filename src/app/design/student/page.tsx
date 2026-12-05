@@ -81,7 +81,7 @@ export default async function DesignStudent({ searchParams }: { searchParams: Pr
   const edition = he ? "college" : "school";
   const { x, standing, periods, homework, coming, notices, ride } = sample(he);
   const { t } = await getT(edition);
-  const insights = studentInsights({ x, minimum: 75, standing, homework });
+  const insights = studentInsights({ x, minimum: 75, standing, homework, tests: [{ title: he ? "Quiz 3: Graphs" : "Science unit test", date: daysFrom(5) }] });
   return (
     <I18nProvider locale="en" edition={edition}>
       <AppShell name="Adrija Sarkar" role="student" roleLabel="Student" edition={edition}

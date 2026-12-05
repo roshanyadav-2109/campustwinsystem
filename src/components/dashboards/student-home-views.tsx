@@ -173,46 +173,53 @@ function RankTrack({ rank, size }: { rank: number; size: number }) {
 
 // ---------------------------------------------------------------- Twin insight for the student
 // Worked out from their own record, shown as Twin, most useful first.
-const ordinal = (n: number) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
-export function studentInsights({ x, minimum, standing, homework }: {
-  x: FamilyExtras; minimum: number; standing: Standing | null; homework: { title: string; subject: string; due: string }[];
+// Only what the page does not already show (owner, 5 Dec: "it just turns the summary into sentences"): each insight
+// combines facts: the attendance buffer, a weekday pattern in absences, deadlines that clash, the subject that most
+// pulls the average down, and the change since the previous exam (which is not on the page).
+const WEEKDAY = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
+const dShort = (iso: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+export function studentInsights({ x, minimum, homework, tests = [] }: {
+  x: FamilyExtras; minimum: number; standing?: Standing | null; homework: { title: string; subject: string; due: string }[];
+  tests?: { title: string; date: string }[];
 }): TwinItem[] {
   const out: TwinItem[] = [];
+  // 1. attendance buffer, or what it takes to recover
   const P = x.attPresent, T = x.attTotal;
   if (T >= 5) {
     const pct = (P / T) * 100;
     if (pct < minimum) {
       const need = Math.max(1, Math.ceil((minimum * T - 100 * P) / (100 - minimum)));
-      out.push({ key: "att-low", text: `Your attendance is ${Math.round(pct)}%, below the ${minimum}% you need. Come in for the next ${need} school ${need === 1 ? "day" : "days"} without a break to get back above it.` });
+      out.push({ key: "att-low", label: "Attendance", text: `You need **${need} school ${need === 1 ? "day" : "days"} in a row** without an absence to get back above the ${minimum}% minimum.` });
     } else {
       const spare = Math.floor((100 * P) / minimum - T);
-      out.push({ key: "att-ok", text: spare > 0
-        ? `You are at ${Math.round(pct)}% attendance, ${P} of ${T} days. You can miss ${spare} more ${spare === 1 ? "day" : "days"} and still stay above the ${minimum}% minimum, but every day in class counts.`
-        : `You are at ${Math.round(pct)}%, right at the ${minimum}% minimum. One absence takes you below it, so try not to miss a day.` });
+      out.push({ key: "att-ok", label: "Attendance", text: spare > 0 ? `You can still miss **${spare} ${spare === 1 ? "day" : "days"}** and stay above the ${minimum}% minimum.` : `**One more absence** takes you below the ${minimum}% minimum.` });
     }
   }
-  let run = 0; // present days in a row, newest last
-  for (let i = x.days.length - 1; i >= 0; i--) { const s = x.days[i].status; if (s === "holiday") continue; if (s === "present" || s === "late") run++; else break; }
-  if (run >= 5) out.push({ key: "streak", text: `You have been in class ${run} school days in a row. Keep the run going.` });
+  // 2. a weekday pattern in the absences
+  const abs = x.days.filter((d) => d.status === "absent");
+  if (abs.length >= 2) {
+    const by = new Map<number, number>();
+    for (const d of abs) { const w = new Date(`${d.date.slice(0, 10)}T00:00:00Z`).getUTCDay(); by.set(w, (by.get(w) ?? 0) + 1); }
+    const [w, n] = [...by.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (n >= 2) out.push({ key: "weekday", label: "Pattern", text: `${n === abs.length ? `All ${n}` : `${n} of ${abs.length}`} of your recent absences were on **${WEEKDAY[w]}**.` });
+  }
+  // 3. deadlines that clash (two within a day of each other)
+  const due = [...homework.map((h) => ({ what: `${h.subject} ${h.title.toLowerCase().startsWith("chapter") ? "homework" : `"${h.title}"`}`, date: h.due })), ...tests.map((t) => ({ what: t.title, date: t.date }))]
+    .sort((a, b) => a.date.localeCompare(b.date));
+  for (let k = 1; k < due.length; k++) {
+    const gap = (Date.parse(due[k].date) - Date.parse(due[k - 1].date)) / 86400000;
+    if (gap <= 1) { out.push({ key: "clash", label: "Deadlines", text: `**${due[k - 1].what}** and **${due[k].what}** fall together around ${dShort(due[k - 1].date)}, so start the first one now.` }); break; }
+  }
+  // 4. the subject that pulls the average down most
   const ms = [...x.marks].sort((a, b) => a.pct - b.pct);
-  if (ms.length >= 3 && x.avg != null) {
-    const lo = ms[0], hi = ms[ms.length - 1];
-    if (x.avg - lo.pct >= 3) out.push({ key: "weak", text: `${lo.subject} is your lowest at ${lo.pct}%, ${x.avg - lo.pct} points under your average of ${x.avg}%. A little extra time there lifts your overall result the most.` });
-    out.push({ key: "strong", text: `${hi.subject} is your strongest subject at ${hi.pct}% in ${x.exam ?? "the last exam"}. Well done.` });
+  if (ms.length >= 3 && x.avg != null && x.avg - ms[0].pct >= 5) {
+    out.push({ key: "weak", label: "Results", text: `**${ms[0].subject}** is ${x.avg - ms[0].pct} points under your average, so a few more marks there lift your result the most.` });
   }
-  if (x.avg != null && x.prevAvg != null && x.prevExam) {
+  // 5. the change since the previous exam (not shown elsewhere)
+  if (x.avg != null && x.prevAvg != null && x.prevExam && x.avg !== x.prevAvg) {
     const d = x.avg - x.prevAvg;
-    if (d !== 0) out.push({ key: "trend", text: d > 0
-      ? `Your average went up ${d} points, from ${x.prevAvg}% in ${x.prevExam} to ${x.avg}% in ${x.exam}. Your effort is showing.`
-      : `Your average dipped ${-d} points, from ${x.prevAvg}% in ${x.prevExam} to ${x.avg}% in ${x.exam}. Look at the subjects that dropped and ask your teacher for help.` });
+    out.push({ key: "trend", label: "Since last exam", text: d > 0 ? `You are **up ${d} points** since ${x.prevExam}.` : `You are **down ${-d} points** since ${x.prevExam}.` });
   }
-  if (standing?.sectionRank && standing.sectionSize) {
-    out.push({ key: "rank", text: `You are ${ordinal(standing.sectionRank)} of ${standing.sectionSize} in your section${standing.classRank && standing.classSize ? ` and ${ordinal(standing.classRank)} of ${standing.classSize} in your class` : ""}.` });
-  }
-  if (homework.length) {
-    const h = [...homework].sort((a, b) => a.due.localeCompare(b.due))[0];
-    out.push({ key: "hw", text: `You have ${homework.length} homework due. The first is ${h.subject}, "${h.title}", due ${h.due.slice(0, 10)}.` });
-  }
-  const rankOf = (k: string) => ["att-low", "trend", "hw", "weak", "att-ok", "streak", "rank", "strong"].indexOf(k);
+  const rankOf = (k: string) => ["att-low", "clash", "weekday", "weak", "trend", "att-ok"].indexOf(k);
   return out.sort((a, b) => rankOf(a.key) - rankOf(b.key));
 }

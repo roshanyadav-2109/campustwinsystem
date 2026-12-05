@@ -1077,3 +1077,14 @@
 .ct .ct-segs button { flex: 1; height: 3px; padding: 0; border-radius: 999px; background: rgb(23 33 58 / 0.1); transition: background 250ms ease; }
 .ct .ct-segs button.is-on { background: #f2661c; }
 .ct .ct-segs button:hover { background: rgb(242 102 28 / 0.5); }
+/* Twin lines: label then the sentence, one per row */
+.ct .ct-twin-lines { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.ct .ct-twin-lines li { display: grid; grid-template-columns: 120px 1fr; gap: 12px; font-size: 14px; line-height: 20px; color: #1f2430; animation: ct-twin-word 320ms ease-out both; }
+.ct .ct-twin-lines b { font-weight: 600; color: #b2470c; }
+@media (max-width: 640px) { .ct .ct-twin-lines li { grid-template-columns: 1fr; gap: 2px; } }
+/* Twin paragraph: easy reading, key facts in bold */
+.ct .ct-twin-para { margin: 12px 0 0; font-size: 15.5px; line-height: 1.6; color: #2a2f3a; animation: ct-twin-word 420ms ease-out both; max-width: 72ch; }
+.ct .ct-twin-para b { font-weight: 600; color: #14171f; }
+/* quick link arrow in black (owner, 5 Dec) */
+.ct .ct-quick-go { color: #1f1f1f; }
+.ct .ct-quick:hover .ct-quick-go { color: #1f1f1f; }

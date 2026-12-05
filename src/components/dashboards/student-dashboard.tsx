@@ -84,7 +84,7 @@ async function Summary({ studentId, feesOn }: { studentId: number; feesOn: boole
     supabase.from("school").select("attendance_minimum" as "id").maybeSingle(),
   ]);
   const minimum = Number((minRow as unknown as { attendance_minimum?: number } | null)?.attendance_minimum ?? 75) || 75;
-  const insights = studentInsights({ x, minimum, standing, homework: t?.homework ?? [] });
+  const insights = studentInsights({ x, minimum, standing, homework: t?.homework ?? [], tests: (t?.tests ?? []).map((q) => ({ title: q.title, date: q.opens.slice(0, 10) })) });
   return (
     <FamilySummary insights={insights} minimum={minimum} detailHref="/dashboard/progress" today={todayIST()} attPct={x.attPct} attPresent={x.attPresent} attTotal={x.attTotal} attHref="/dashboard/attendance"
       fee={feesOn ? { due, next, href: "/dashboard/fees", online: !!((gw ?? []) as unknown[])[0], receipt } : null}
