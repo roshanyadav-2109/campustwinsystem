@@ -1088,3 +1088,5 @@
 /* quick link arrow in black (owner, 5 Dec) */
 .ct .ct-quick-go { color: #1f1f1f; }
 .ct .ct-quick:hover .ct-quick-go { color: #1f1f1f; }
+/* quick links / coming-up tiles hover: neutral, no blue (owner, 5 Dec) */
+.ct .ct-quick:hover, .ct .ct-next:hover { border-color: #c4c8ce; background: #fff; box-shadow: 0 1px 3px rgb(23 26 34 / 0.06); }
