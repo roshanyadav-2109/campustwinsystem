@@ -135,7 +135,7 @@ export function ComingUpView({ items, today }: { items: ComingItem[]; today?: st
   const when = (iso: string) => { const n = Math.round((Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) - base) / 86400000); return n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`; };
   const day = (iso: string) => { const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`); return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()]} ${d.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]}`; }; // no commas
   return (
-    <Card title="Coming up" href="/dashboard/calendar" className="w-full">
+    <Card title="Coming up" tab href="/dashboard/calendar" className="ct-tab-red w-full">
       <table className="ct-due">
         <tbody>
           {items.slice(0, 5).map((it) => {

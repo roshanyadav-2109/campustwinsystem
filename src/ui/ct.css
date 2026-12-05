@@ -1112,3 +1112,5 @@
 .ct .ct-due-kind { padding-left: 16px !important; color: var(--ct-muted); white-space: nowrap; }
 .ct .ct-due-when { width: 90px; text-align: right; color: #4b5565; white-space: nowrap; }
 .ct .ct-due-when.is-soon { color: var(--ct-crimson); font-weight: 600; }
+/* a reddish corner tab (owner, 5 Dec: Coming up like Summary, red touch) */
+.ct .ct-tab-red .ct-card-tab { color: #c8102e; background: linear-gradient(90deg, #ffdde1 0%, #ffdde1 30%, rgb(255 221 225 / 0.75) 50%, rgb(255 221 225 / 0.45) 68%, rgb(255 221 225 / 0.18) 85%, rgb(255 221 225 / 0) 100%); }
