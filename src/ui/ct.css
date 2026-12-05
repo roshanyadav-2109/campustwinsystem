@@ -743,3 +743,26 @@
 /* person tiles without their own box (owner: never a box inside a box); a soft tint on hover */
 .ct .ct-person { border: 0; padding: 10px 12px; border-radius: 10px; }
 .ct .ct-person:hover { background: #f6f8fa; }
+
+/* Desktop frame (owner, 5 Dec): the top bar is part of the black rail, with the institution's logo (on a white tile)
+   and name up in it; below, the side panel and the page are ONE white area with a rounded top-left corner. */
+@media (min-width: 1024px) {
+  .ct { background: var(--ct-strip); }
+  .ct .ct-frame-col { background: #fff; }
+  .ct .ct-frame-top { background: var(--ct-strip); color: #e6e7e8; }
+  .ct .ct-frame-top [class*="rounded-full"][class*="h-12"] { background: #1c1d1f; color: #a3a6a9; }
+  .ct .ct-frame-top [class*="rounded-full"][class*="h-12"]:focus-within { background: #fff; color: var(--ct-muted); }
+  .ct .ct-frame-top input { color: inherit; }
+  .ct .ct-frame-top a, .ct .ct-frame-top button { color: #d6d8da; }
+  .ct .ct-frame-top a:hover, .ct .ct-frame-top button:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
+  .ct .ct-frame-side { position: sticky; background: linear-gradient(var(--ct-strip) 0 64px, #fff 64px); }
+  .ct .ct-frame-side::after { content: ""; position: absolute; left: 0; top: 64px; width: 20px; height: 20px; pointer-events: none; z-index: 2;
+    background: radial-gradient(circle at 100% 100%, transparent 19.5px, var(--ct-strip) 20px); }
+  .ct .ct-frame-brand { margin-bottom: 8px; }
+  .ct .ct-frame-brand .ct-frame-name { color: #fff; }
+  .ct .ct-frame-brand .ct-frame-place { color: #a3a6a9; }
+}
+@media (min-width: 1024px) {
+  /* search fits the black bar: 40px tall, same width (owner, 5 Dec) */
+  .ct .ct-frame-top [class*="rounded-full"][class*="h-12"] { height: 40px; padding-left: 16px; padding-right: 16px; font-size: 14px; }
+}

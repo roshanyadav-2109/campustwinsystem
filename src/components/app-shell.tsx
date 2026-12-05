@@ -70,8 +70,8 @@ function Mark({ logo, mono, name, size, onInk }: { logo?: string; mono?: string;
   const letters = mono || name.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return logo
     // eslint-disable-next-line @next/next/no-img-element -- institution logo, fixed size
-    ? <img src={logo} alt="" width={size} height={size} className="shrink-0 rounded-[8px] object-contain" style={{ width: size, height: size }} />
-    : <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-[8px] font-bold", onInk ? "bg-white text-[var(--ct-ink)]" : "bg-[var(--ct-ink)] text-white")}
+    ? <img src={logo} alt="" width={size} height={size} className="shrink-0 rounded-[8px] border border-[var(--ct-line)] bg-white object-contain p-0.5" style={{ width: size, height: size }} />
+    : <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-[8px] font-bold", onInk ? "bg-white text-[var(--ct-ink)]" : "border border-[var(--ct-line)] bg-white text-[var(--ct-ink)]")}
         style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}>{letters}</span>;
 }
 
@@ -227,11 +227,11 @@ export function AppShell({
     <nav aria-label={AREA[shown].label} className="flex flex-col px-2 pb-3 pt-0">
       {universityLink}
       {/* the institution's logo and name at the top of the panel, plain (no box); a campus name under it when there is one */}
-      <div className="mb-2 flex h-16 items-center gap-3 px-3">
+      <div className="ct-frame-brand mb-2 flex h-16 shrink-0 items-center gap-3 px-3">
         <Mark logo={bLogo} mono={bMono} name={bName} size={32} />
         <span className="min-w-0 leading-tight">
-          <span className="block truncate text-[14px] font-semibold text-[var(--ct-text)]">{bName}</span>
-          {university?.activeCampusName && <span className="block truncate text-[12px] text-[var(--ct-muted)]">{university.activeCampusName}</span>}
+          <span className="ct-frame-name block truncate text-[14px] font-semibold text-[var(--ct-text)]">{bName}</span>
+          {university?.activeCampusName && <span className="ct-frame-place block truncate text-[12px] text-[var(--ct-muted)]">{university.activeCampusName}</span>}
         </span>
       </div>
       {(() => { const list = items.filter((i) => i.group === shown); const parts = bySub(list);
@@ -363,7 +363,7 @@ export function AppShell({
             className="flex h-11 shrink-0 items-center justify-center text-[16px] hover:text-white">{folded ? "»" : "«"}</button>
         </aside>
       )}
-      <aside className={cn("sticky top-0 hidden h-dvh flex-col bg-white", !(strip ? panelOff : folded) && "lg:flex")}>
+      <aside className={cn("ct-frame-side sticky top-0 hidden h-dvh flex-col bg-white", !(strip ? panelOff : folded) && "lg:flex")}>
         {!strip && head}
         <div className="flex-1 overflow-y-auto">{strip ? panelArea : fullMenu()}</div>
         {person}
@@ -395,8 +395,8 @@ export function AppShell({
       <SignOutModal open={menuOpen} onClose={() => setMenuOpen(false)}
         promptLabel={t("dashboard.logoutPrompt")} confirmLabel={t("dashboard.confirmSignOut")} cancelLabel={t("dashboard.cancel")} />
 
-      <div className="flex min-w-0 flex-col bg-[var(--ct-canvas)]">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-[var(--ct-canvas)] px-3 sm:px-6 lg:h-16 lg:px-8">
+      <div className="ct-frame-col flex min-w-0 flex-col bg-[var(--ct-canvas)]">
+        <header className="ct-frame-top sticky top-0 z-30 flex h-14 items-center gap-3 bg-[var(--ct-canvas)] px-3 sm:px-6 lg:h-16 lg:px-8">
           <button aria-label="Menu" onClick={() => setOpen(true)} className="flex h-11 w-11 shrink-0 items-center justify-center lg:hidden"><Glyph d={MENU} /></button>
           {!strip && (
             <button aria-label={folded ? "Show menu" : "Hide menu"} title={folded ? "Show menu" : "Hide menu"} onClick={() => setFolded((f) => !f)}
@@ -415,7 +415,7 @@ export function AppShell({
         </header>
 
         <main data-phonebar={barItems.length > 0 ? "" : undefined}
-          className={cn("w-full flex-1 px-4 py-4 lg:px-8 lg:pb-8 lg:pt-5", barItems.length > 0 && "pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-6")}>
+          className={cn("ct-frame-main w-full flex-1 px-4 py-4 lg:px-8 lg:pb-8 lg:pt-5", barItems.length > 0 && "pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-6")}>
           {role === "guardian" && <Suspense fallback={null}><ChildFromUrl /></Suspense>}
           <div className={cn(isDashboard ? "" : "mx-auto max-w-[1240px]")}><Breadcrumbs trail={trail} /></div>
           {children}
