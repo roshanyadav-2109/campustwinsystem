@@ -9,7 +9,7 @@ import type { TFunction } from "@/i18n/translate";
 
 export type DayStatus = "present" | "absent" | "late" | "leave" | "holiday";
 export type DayMark = { date: string; status: DayStatus };
-export type SubjectMark = { key: string; subject: string; code: string; pct: number };
+export type SubjectMark = { key: string; subject: string; code: string; pct: number; prev?: number | null }; // prev: same subject in the exam before
 export type FamilyExtras = {
   attPct: number | null; attPresent: number; attTotal: number;
   days: DayMark[];
@@ -55,6 +55,8 @@ export async function getFamilyExtras(studentId: number, yearId: number | null):
   const prevRow = rows.find((r) => r.assessment_name !== first?.assessment_name);
   const prevRows = prevRow ? rows.filter((r) => r.assessment_name === prevRow.assessment_name && r.academic_year_id === prevRow.academic_year_id) : [];
   const prevAvg = prevRows.length ? Math.round(prevRows.reduce((a, r) => a + Number(r.percent), 0) / prevRows.length) : null;
+  const prevBy = new Map(prevRows.map((r) => [String(r.subject_id), Math.round(Number(r.percent))]));
+  for (const m of marks) (m as SubjectMark).prev = prevBy.get(m.key) ?? null;
   return {
     prevExam: prevRow?.assessment_name ?? null,
     prevAvg,

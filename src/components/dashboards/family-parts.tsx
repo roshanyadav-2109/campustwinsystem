@@ -2,7 +2,7 @@
 // Owner rules: one hue per section, big areas light and small marks full colour, nothing beside titles,
 // numbers readable without hover, no lines between rows.
 import Link from "@/components/ui/hover-link";
-import { Card, Metric, Chip, Clear, RowBlock, Btn, CAT, inr, shade } from "@/ui/parts";
+import { Card, Metric, Chip, Clear, Delta, RowBlock, Btn, CAT, inr, shade } from "@/ui/parts";
 import { TwinPanel, type TwinItem } from "@/components/attendance/twin-insight";
 import { ReceiptButton } from "@/components/fees/fees-downloads";
 import type { ReceiptData } from "@/components/fees/shared";
@@ -259,6 +259,7 @@ export function MarksCard({ marks, exam, href, top }: { marks: SubjectMark[]; ex
                 })}
               </span>
               <span className={`ct-res-val${m.pct < PASS ? " is-low" : ""}`}>{m.pct}%</span>
+              <span className="ct-res-delta">{m.prev ? <Delta pct={Math.round(((m.pct - m.prev) / m.prev) * 1000) / 10} /> : null}</span>
             </li>
           ))}
         </ul>

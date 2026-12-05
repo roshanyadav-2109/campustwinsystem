@@ -1172,3 +1172,11 @@
 .ct .ct-promoframe-cta:hover { filter: brightness(1.08); }
 /* figures in plain black, not green (owner, 6 Dec); red stays for below-minimum and absences */
 .ct .ct-att-ok .ct-fig { color: #171a22; }
+/* Results in plain black with green up / red down changes since the last exam (owner, 6 Dec) */
+.ct .ct-fig { color: #171a22; }
+.ct .ct-res-row { grid-template-columns: minmax(120px, 200px) 1fr 52px 72px; }
+.ct .ct-res-val { color: #171a22; }
+.ct .ct-res-delta { display: flex; justify-content: flex-end; }
+.ct .ct-delta { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ct .ct-delta.good { color: #1f9d55; } .ct .ct-delta.bad { color: #d93025; } .ct .ct-delta.flat { color: var(--ct-muted); }
+.ct .ct-delta { gap: 3px; font-size: 12px; }

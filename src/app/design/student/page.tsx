@@ -21,7 +21,8 @@ function sample(he: boolean) {
   const subjects = he
     ? [["Data Structures", "CS201", 84], ["Discrete Maths", "MA202", 71], ["Digital Logic", "EC203", 88], ["Operating Systems", "CS204", 79], ["Economics", "HS205", 92]]
     : [["English", "ENG", 92], ["Hindi", "HIN", 96], ["IT", "IT", 89], ["Mathematics", "MATH", 79], ["Science", "SCI", 94], ["Social Science", "SST", 77]];
-  const marks = subjects.map(([subject, code, pct]) => ({ key: String(code), subject: String(subject), code: String(code), pct: Number(pct) }));
+  const prevBy: Record<string, number> = { ENG: 88, HIN: 97, IT: 80, MATH: 86, SCI: 91, SST: 81, CS201: 79, MA202: 76, EC203: 85, CS204: 82, HS205: 90 };
+  const marks = subjects.map(([subject, code, pct]) => ({ key: String(code), subject: String(subject), code: String(code), pct: Number(pct), prev: prevBy[String(code)] ?? null }));
   const avg = Math.round(marks.reduce((a, m) => a + m.pct, 0) / marks.length);
   // 30 school days: mostly present, two absences, a late, two holidays
   const days = Array.from({ length: 30 }, (_, k) => {
@@ -104,7 +105,7 @@ export default async function DesignStudent({ searchParams }: { searchParams: Pr
             homeworkDue={homework.length} homeworkHref="/dashboard/homework" result={{ avg: x.avg, band: x.band, exam: x.exam, href: "/dashboard/progress" }}
             insights={insights} minimum={75} detailHref="/dashboard/progress" />}
           days={<DaysCard days={x.days} href="/dashboard/attendance" />}
-          marks={<MarksCard marks={x.marks} exam={x.exam} href={he ? "/dashboard/results" : "/dashboard/progress"} top={<MarksTop he={he} standing={standing} grade={x.band} />} />}
+          marks={<MarksCard marks={x.marks} exam={x.exam} href={he ? "/dashboard/results" : "/dashboard/progress"} top={<MarksTop he={he} standing={standing} grade={x.band} prevAvg={x.prevAvg} />} />}
           comingUp={<ComingUpView items={coming} />}
           bus={<TransportCard serverNow={new Date().toISOString()} ride={ride} labels={busLabels(t)} />}
           notices={<NoticesCard items={notices} />}

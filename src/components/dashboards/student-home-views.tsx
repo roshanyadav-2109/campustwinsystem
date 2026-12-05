@@ -249,11 +249,13 @@ export function LibraryView({ books, today }: { books: LibraryBook[]; today: str
 }
 
 // ---------------------------------------------------------------- marks: the figures above the chart
-export function MarksTop({ he, standing, grade }: { he: boolean; standing: Standing; grade?: string | null }) {
+export function MarksTop({ he, standing, grade, prevAvg }: { he: boolean; standing: Standing; grade?: string | null; prevAvg?: number | null }) {
   const pct = (n: number | null) => (n == null ? null : `${Math.round(n * 10) / 10}%`);
   return (
     <div className="ct-metrics mb-6">
-      <Metric label="Average" value={pct(standing.studentAvg)} kind="neutral" />
+      {/* green up / red down: the percent change of the average since the last exam (owner, 6 Dec) */}
+      <Metric label="Average" value={pct(standing.studentAvg)} kind="neutral"
+        delta={standing.studentAvg != null && prevAvg ? Math.round(((standing.studentAvg - prevAvg) / prevAvg) * 1000) / 10 : null} />
       <Metric label="Section rank" value={standing.sectionRank ? `${standing.sectionRank}/${standing.sectionSize}` : null} kind="neutral"
         note={standing.sectionRank && standing.sectionSize ? <RankTrack rank={standing.sectionRank} size={standing.sectionSize} /> : undefined} />
       <Metric label={he ? "Year rank" : "Class rank"} value={standing.classRank ? `${standing.classRank}/${standing.classSize}` : null} kind="neutral"

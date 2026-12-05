@@ -124,7 +124,7 @@ async function Days({ studentId }: { studentId: number }) {
 async function Marks({ studentId, he }: { studentId: number; he: boolean }) {
   const year = await getCurrentYear();
   const [x, standing] = await Promise.all([extras(studentId), year ? getStudentStanding(studentId, year.id) : Promise.resolve(null)]);
-  return <MarksCard marks={x.marks} exam={x.exam} href={he ? "/dashboard/results" : "/dashboard/progress"} top={standing ? <MarksTop he={he} standing={standing} grade={x.band} /> : undefined} />;
+  return <MarksCard marks={x.marks} exam={x.exam} href={he ? "/dashboard/results" : "/dashboard/progress"} top={standing ? <MarksTop he={he} standing={standing} grade={x.band} prevAvg={x.prevAvg} /> : undefined} />;
 }
 
 // The pupil's bus, live. A pupil who does not ride a bus sees nothing here.

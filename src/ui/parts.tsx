@@ -112,7 +112,8 @@ export function Delta({ pct, upIsGood = true }: { pct: number | null; upIsGood?:
   const good = pct === 0 ? "flat" : (pct > 0) === upIsGood ? "good" : "bad";
   return (
     <span className={`ct-delta ${good}`}>
-      {pct !== 0 && <Icon name={pct > 0 ? "arrow-up" : "arrow-down"} size={12} />}{pct > 0 ? "+" : pct < 0 ? "−" : ""}{Math.abs(pct)}%
+      {/* a small solid triangle, not an arrow (owner, 6 Dec) */}
+      {pct !== 0 && <svg width="8" height="8" viewBox="0 0 10 10" aria-hidden><path d={pct > 0 ? "M5 1.5L9.5 8.5H0.5Z" : "M5 8.5L0.5 1.5H9.5Z"} fill="currentColor" /></svg>}{Math.abs(pct)}%
     </span>
   );
 }
