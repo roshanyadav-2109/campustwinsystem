@@ -1,5 +1,5 @@
 import { Suspense, cache } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getCurrentYear, getStudentCard, type Session } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
 import { getStudentStanding } from "@/lib/data/analytics";
@@ -28,7 +28,9 @@ const nowHM = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata",
 
 export async function StudentDashboard({ session }: { session: Session }) {
   const studentId = session.studentId!;
-  const he = !!session.school.higherEd;
+  // design-time only: the School / College switcher in the top bar previews the other kind of institution (owner, 5 Dec)
+  const preview = process.env.NODE_ENV !== "production" ? (await cookies()).get("ct-design-kind")?.value : undefined;
+  const he = preview === "college" ? true : preview === "school" ? false : !!session.school.higherEd;
   const m = session.school.modules ?? {};
   // a school shows fees to students only when it chooses to (parents pay); colleges always do
   const feesOn = !!m.fees && (he || !!m.student_fees);
@@ -203,23 +205,39 @@ async function DayRuler() {
   const a = toMin(periods[0].start!), b = toMin(periods[periods.length - 1].end!), span = Math.max(1, b - a);
   const pos = (hm: string) => ((toMin(hm) - a) / span) * 100;
   const tm = toMin(t), live = tm >= a && tm <= b;
+  const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const hours: string[] = []; for (let m = Math.ceil(a / 60) * 60; m <= b; m += 60) hours.push(hm(m));
+  const gaps = periods.slice(1).map((p, k) => ({ from: periods[k].end!, to: p.start! })).filter((g) => toMin(g.to) - toMin(g.from) >= 5);
   return (
     <Card title={`Today, ${dayName}`} href="/dashboard/schedule" className="w-full"
     >
-      <div className="ct-ruler hidden sm:block" role="list" aria-label="Today's classes">
-        {periods.map((p) => {
-          const state = p === now ? "now" : p.end! <= t ? "done" : "later";
-          return (
-            <div key={p.period} role="listitem" className={`ct-ruler-block is-${state}`} style={{ left: `${pos(p.start!)}%`, width: `calc(${pos(p.end!) - pos(p.start!)}% - 4px)` }}
-              title={`${p.start}–${p.end} ${p.subject ?? "Free"}${p.room ? ` ${p.room}` : ""}`}>
-              <span className="ct-ruler-subj">{p.subject ?? "Free"}</span>
-              <span className="ct-ruler-time">{p.start}</span>
+      {/* the day on a time axis: hour marks, classes in one blue by state (done, now, later), breaks labelled,
+          a crimson line at the current time (owner, 5 Dec: redesign; one hue, no grey boxes) */}
+      <div className="ct-day hidden sm:block">
+        <div className="ct-day-axis" aria-hidden>
+          {hours.map((h) => <span key={h} style={{ left: `${pos(h)}%` }}>{h}</span>)}
+          {live && <b className="ct-day-nowtag" style={{ left: `${((tm - a) / span) * 100}%` }}>{t}</b>}
+        </div>
+        <div className="ct-day-track" role="list" aria-label="Today's classes">
+          {hours.map((h) => <i key={h} className="ct-day-grid" style={{ left: `${pos(h)}%` }} aria-hidden />)}
+          {gaps.map((g) => (
+            <div key={g.from} className="ct-day-gap" style={{ left: `${pos(g.from)}%`, width: `${pos(g.to) - pos(g.from)}%` }} aria-hidden>
+              {toMin(g.to) - toMin(g.from) >= 15 && <span>Break</span>}
             </div>
-          );
-        })}
-        {live && <i className="ct-ruler-now" style={{ left: `${((tm - a) / span) * 100}%` }} aria-hidden />}
+          ))}
+          {periods.map((p) => {
+            const state = p === now ? "now" : p.end! <= t ? "done" : "later";
+            return (
+              <div key={p.period} role="listitem" className={`ct-day-class is-${state}`} style={{ left: `${pos(p.start!)}%`, width: `calc(${pos(p.end!) - pos(p.start!)}% - 6px)` }}
+                title={`${p.start}–${p.end} ${p.subject ?? "Free"}${p.room ? ` ${p.room}` : ""}`}>
+                <span className="ct-day-subj">{p.subject ?? "Free"}</span>
+                <span className="ct-day-time">{p.start}–{p.end}</span>
+              </div>
+            );
+          })}
+          {live && <i className="ct-day-now" style={{ left: `${((tm - a) / span) * 100}%` }} aria-hidden />}
+        </div>
       </div>
-      <div className="mt-1 flex justify-between text-[12px] tabular-nums text-[var(--ct-muted)] max-sm:hidden"><span>{periods[0].start}</span><span>{periods[periods.length - 1].end}</span></div>
       <ul className="flex flex-col gap-1 sm:hidden">
         {periods.map((p) => (
           <li key={p.period} className={`flex items-center gap-3 rounded-[8px] px-3 py-2 ${p === now ? "bg-[var(--ct-crimson)] text-white" : ""}`}>

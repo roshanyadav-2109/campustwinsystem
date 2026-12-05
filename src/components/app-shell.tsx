@@ -6,7 +6,7 @@ import { TalkUnreadBadge } from "@/components/talk/unread-badge";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { setPdfSchool } from "@/lib/pdf";
 import Link from "@/components/ui/hover-link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SearchBox } from "@/components/search-box";
 import { NavProgress } from "@/components/nav-progress";
 import { cn } from "@/lib/utils";
@@ -67,6 +67,7 @@ function ChildFromUrl() {
 
 // design-time frame colour, kept in this browser's storage
 const frameSub = (cb: () => void) => { window.addEventListener("ct-frame", cb); window.addEventListener("storage", cb); return () => { window.removeEventListener("ct-frame", cb); window.removeEventListener("storage", cb); }; };
+const setKindCookie = (k: "school" | "college") => { document.cookie = `ct-design-kind=${k}; path=/; max-age=31536000; samesite=lax`; window.dispatchEvent(new Event("ct-frame")); };
 const frameNow = (): "black" | "grey" => { try { return localStorage.getItem("ct-frame") === "grey" ? "grey" : "black"; } catch { return "black"; } };
 
 // The institution's mark: its logo, or its monogram.
@@ -155,7 +156,11 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   // design-time frame colour (owner, 5 Dec), remembered on this browser; black is the default
+  const router = useRouter();
   const frame = useSyncExternalStore(frameSub, frameNow, () => "black" as const);
+  // design-time School / College preview for the student home: a cookie the server reads, then a refresh
+  const kind = useSyncExternalStore(frameSub, () => (typeof document !== "undefined" && document.cookie.includes("ct-design-kind=college") ? "college" : "school"), () => "school" as const);
+  const pickKind = (k: "school" | "college") => { setKindCookie(k); router.refresh(); };
   const pickFrame = (f: "black" | "grey") => { try { localStorage.setItem("ct-frame", f); } catch { /* storage off */ } window.dispatchEvent(new Event("ct-frame")); };
   const bName = brand?.name || SCHOOL.name;
   const bPlace = brand?.place ?? SCHOOL.place;
@@ -420,6 +425,13 @@ export function AppShell({
           {role !== "transport" && <SearchBox placeholder={t(isStaffRole ? "x.searchEverything" : "x.searchFamily")} />}
           <div className="ml-auto flex items-center gap-1">
             {/* design-time only: flip the frame between black and grey (not on the live site) */}
+            {process.env.NODE_ENV !== "production" && role === "student" && isDashboard && (
+              <span className="ct-frame-switch mr-2 hidden lg:inline-flex" role="group" aria-label="Institution kind (design preview)">
+                {(["school", "college"] as const).map((k) => (
+                  <button key={k} type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}>{k === "school" ? "School" : "College"}</button>
+                ))}
+              </span>
+            )}
             {process.env.NODE_ENV !== "production" && (
               <span className="ct-frame-switch mr-2 hidden lg:inline-flex" role="group" aria-label="Frame colour (design preview)">
                 {(["black", "grey"] as const).map((f) => (
