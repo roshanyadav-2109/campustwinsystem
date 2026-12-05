@@ -1,0 +1,9 @@
+[Unit]
+Description=Eternity Suite data disk (60 GB file /srv/eternity/.disk/eternity.img): its database cannot fill the shared disk
+[Mount]
+What=/srv/eternity/.disk/eternity.img
+Where=/srv/eternity/data
+Type=ext4
+Options=loop,noatime
+[Install]
+WantedBy=multi-user.target
