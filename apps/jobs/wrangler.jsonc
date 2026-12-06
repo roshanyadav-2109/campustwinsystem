@@ -13,7 +13,9 @@
   "workers_dev": false,
   "routes": [{ "pattern": "live.campustwin.org/*", "zone_name": "campustwin.org" }],
   "preview_urls": false,
-  "observability": { "enabled": true },
+  // Our own log lines are kept; the per-request records are not: a live connection carries the sign-in token in its
+  // Sec-WebSocket-Protocol header, which must not sit in any log.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   // The notification sender (src/core/notifications/providers.ts, shared with CampusTwin) imports aws4fetch: this package's own.
   "alias": { "aws4fetch": "./node_modules/aws4fetch/dist/aws4fetch.esm.js" },
   "triggers": { "crons": ["* * * * *"] },
