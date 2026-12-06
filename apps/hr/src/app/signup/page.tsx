@@ -5,6 +5,7 @@ import { ORG_KINDS } from "@/lib/states";
 import { StateSelect } from "@/components/setup-forms";
 import { inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { Turnstile } from "@/components/turnstile";
 import { startSignup, createWhenSignedIn } from "./actions";
 
 export const metadata = { title: "Start your free trial" };
@@ -63,6 +64,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
                 <Submit className={`${btnPrimary} w-full`} pending="Creating">Create organisation</Submit>
               ) : (
                 <div className="space-y-3">
+                  <Turnstile />
                   {GOOGLE_ON() && <button name="method" value="google" className={`${btnGhost} w-full`}>Continue with Google (recommended)</button>}
                   {process.env.HR_MICROSOFT_SIGNIN === "1" && <button name="method" value="microsoft" className={`${btnGhost} w-full`}>Continue with Microsoft (recommended)</button>}
                   <details className="rounded-md border border-cx-line p-3">
