@@ -44,7 +44,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
     const selectedYearId = lifetime ? null : (num(sessionParam) ?? curYear?.id ?? null);
     const standingYearId = selectedYearId ?? curYear?.id ?? null;
     const [data, standing] = await Promise.all([
-      getStudentProgress(studentId, selectedYearId),
+      getStudentProgress(studentId, selectedYearId, { schoolId: session.schoolId }),
       standingYearId ? getStudentStanding(studentId, standingYearId) : Promise.resolve(null),
     ]);
     return (
