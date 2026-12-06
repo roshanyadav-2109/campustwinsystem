@@ -1,6 +1,7 @@
 -- Self-test for 0835 (live signals). A notification signals its recipient's login; a TALK reply signals the thread and its
 -- followers; a thread change signals its space; an HRMS chat message, a read receipt, a conversation change and a member
--- leaving signal the conversation's members (the leaver too); a receipt that did not move signals nothing.
+-- leaving signal the conversation's members (the leaver too); a receipt that did not move signals nothing; in a conversation of
+-- more than 10 a receipt reaches only the reader.
 -- live_take hands them out once, oldest first, and only the service role may call it. Rolled back.
 begin;
 do $$
@@ -61,6 +62,18 @@ begin
     j := public.live_take(100);
     if not exists (select 1 from jsonb_array_elements(j) x where x->>'t' = 'chat:' || v_conv and x->'u' @> to_jsonb(v_members)) then
       raise exception 'FAIL a member leaving signals everyone, the leaver too: %', j; end if;
+    -- a conversation of more than 10: a read receipt reaches only the reader's own tabs
+    insert into hr.chat_member (conv_id, org_id, user_id)
+    select v_conv, v_org, u.id from auth.users u
+     where not exists (select 1 from hr.chat_member m where m.conv_id = v_conv and m.user_id = u.id) order by u.id limit 11;
+    if (select count(*) from hr.chat_member where conv_id = v_conv) <= 10 then raise exception 'FAIL setup: could not make a big conversation'; end if;
+    j := public.live_take(100);
+    if not exists (select 1 from jsonb_array_elements(j) x where x->>'t' = 'chat:' || v_conv) then raise exception 'FAIL members joining signal'; end if;
+    select user_id into v_uid from hr.chat_member where conv_id = v_conv order by user_id limit 1;
+    update hr.chat_member set last_read_id = last_read_id + 1 where conv_id = v_conv and user_id = v_uid;
+    j := public.live_take(100);
+    if j <> jsonb_build_array(jsonb_build_object('t', 'chat:' || v_conv, 'u', jsonb_build_array(v_uid))) then
+      raise exception 'FAIL read receipt in a big conversation (reader only): %', j; end if;
   end if;
   raise notice 'test-0835 OK: notifications, TALK and chat signal the right people and topics, once';
 end $$;
