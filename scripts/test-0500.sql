@@ -3,7 +3,7 @@
 -- functions); "permission denied" checks run as role authenticated (pg_temp.fails). Checks:
 --  * the timer and auto-submit are the server's; no answer key reaches the student; pools pick N per student
 --  * admission: no start without the server's admission of this session; allowed networks; consent before starting
---  * a second device takes the attempt over, is flagged, and the first session is refused
+--  * a second device is refused and logged; the invigilator's Allow switch moves the attempt, and the first session is refused (0820)
 --  * events only add: the student cannot clear flags (no lowering event, no direct insert/update/delete); weights are the server's
 --  * invigilator actions need the invigilator role; warn/add time/end/review are logged with the member of staff
 --  * results held until released; long and file answers marked by hand; marks into assessments
@@ -126,11 +126,20 @@ begin
   perform pg_temp.su();
   perform public.test_admit(v_stu_user, s1, v_test, '10.20.30.41', null);
   perform public.test_admit(v_stu_user, s2, v_test, '10.20.30.99', 'Mozilla/5.0 (Linux; Android 14) Chrome/120');
+  -- since 0820 a second device is REFUSED and logged; only the invigilator's "Allow switch" moves the attempt to it
   perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s2);
   j := public.start_test(v_test, null, '{}');
-  if (j ->> 'attempt')::bigint is distinct from v_att then raise exception 'FAIL second device did not resume: %', j; end if;
+  if not coalesce((j ->> 'other_device')::boolean, false) then raise exception 'FAIL a second device was not refused: %', j; end if;
   select * into a from exam.test_attempt where id = v_att;
-  if a.session_id <> s2 or a.takeovers <> 1 or not exists (select 1 from exam.test_event where attempt_id = v_att and kind = 'second_device') then raise exception 'FAIL takeover not recorded'; end if;
+  if a.session_id <> s1 or a.switch_req ->> 'session' <> s2::text or not exists (select 1 from exam.test_event where attempt_id = v_att and kind like 'second_device%') then
+    raise exception 'FAIL the refused second device was not logged: % %', a.session_id, a.switch_req; end if;
+  perform pg_temp.act('professor@westbridge.kv.demo', 'westbridge-north');
+  perform public.proctor_action(v_att, 'allow_switch', null, null);
+  perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s2);
+  j := public.start_test(v_test, null, '{}');
+  if (j ->> 'attempt')::bigint is distinct from v_att then raise exception 'FAIL the allowed second device did not resume: %', j; end if;
+  select * into a from exam.test_attempt where id = v_att;
+  if a.session_id <> s2 or a.takeovers <> 1 or not exists (select 1 from exam.test_event where attempt_id = v_att and kind = 'switch_allowed') then raise exception 'FAIL takeover not recorded'; end if;
   perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s1);
   perform pg_temp.fails(format('select public.save_test_answer(%s, %s, %L)', v_att, v_single, '3'), '%another device%');
   perform pg_temp.fails(format('select public.submit_test(%s)', v_att), '%another device%');
@@ -140,7 +149,8 @@ begin
   -- ---------------------------------------------------------------- events only add; weights are the server's
   perform pg_temp.act('student@westbridge.kv.demo', 'westbridge-north', s2);
   v_susp := (select suspicion from exam.test_attempt where id = v_att);
-  if v_susp < 10 + 10 + 2 then raise exception 'FAIL suspicion % after ip_outside + second device', v_susp; end if;
+  -- ip_outside 10 + ip_change 2 + a second device on the same network 5 (0820 weights)
+  if v_susp < 10 + 2 + 5 then raise exception 'FAIL suspicion % after ip_outside + second device', v_susp; end if;
   perform public.proctor_event(v_att, 'fullscreen_exit', 2);
   perform public.proctor_event(v_att, 'paste');
   perform public.proctor_event(v_att, 'paste');   -- the same kind within 3 seconds counts once
