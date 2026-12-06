@@ -39,6 +39,7 @@
   "exclude": ["cf-worker.ts", 
     "node_modules",
     "supabase/functions",
+    "deploy",
     "scripts",
     "apps"
   ]
