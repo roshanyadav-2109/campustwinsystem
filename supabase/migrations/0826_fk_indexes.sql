@@ -1,4 +1,4 @@
--- 0812 Indexes for the foreign keys that had none, on every table over 2,000 rows (25 keys, listed from the live catalogue
+-- 0826 Indexes for the foreign keys that had none, on every table over 2,000 rows (25 keys, listed from the live catalogue
 -- 2026-12-06). Without them, deleting or re-keying a referenced row reads the whole referencing table: a staff delete read all
 -- of acad.attendance_record (397,308 rows) and exam.mark (138,532) and took 2.6 s on average (the cloud's statistics,
 -- 801 calls). The same holds for deleting a voucher (fin.voucher_item and fin.gl_entry are keyed to it by (org_id, voucher_id),
