@@ -47,9 +47,10 @@ export async function publishTest(id: number, publish: boolean): Promise<R> {
 export type TakeQ = { id: number; kind: Kind; prompt: string; options: string[]; order: number[] | null; marks: number; negative: number; hint: string | null; required: boolean; section_title: string | null; section_note: string | null; image_url: string | null; config?: QConfig };
 export type Started = { attempt: number; deadline: string; now?: string; title: string; instructions: string | null; answers: Record<string, unknown>; one_per_page: boolean; no_back: boolean;
   max_leaves: number | null; leaves: number; pos: number; count?: number; done_message: string | null; total: number; location_mode?: "off" | "record" | "inside"; questions: TakeQ[];
-  proctor?: import("@/components/proctor/live").ProctorInfo };
+  proctor?: import("@/components/proctor/live").ProctorInfo;
+  room?: boolean };   // 0845: the exam room is on (saves and check-ins go through it; src/lib/exam-room.ts)
 export type Where = { lat: number; lng: number; acc: number } | null;
-export async function startTest(id: number, code?: string, where?: Where, extra?: { ack?: boolean }): Promise<R<Started> | { ok: false; error: string; needLocation: true } | { ok: false; error: string; needAdmit: true } | { ok: false; error: string; otherDevice: true }> {
+export async function startTest(id: number, code?: string, where?: Where, extra?: { ack?: boolean }): Promise<R<Started> | { ok: false; error: string; needLocation: true } | { ok: false; error: string; needAdmit: true } | { ok: false; error: string; otherDevice: true } | { ok: false; error: string; busy: true }> {
   const h = await headers();
   const device = (h.get("user-agent") ?? "").slice(0, 200) || null;
   // 0820: every test is admitted by this server first: the sign-in, its device and where its network is (Cloudflare data,
@@ -60,14 +61,32 @@ export async function startTest(id: number, code?: string, where?: Where, extra?
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const adm = await createAdminClient().rpc("test_admit" as never, { p_user: p.id, p_session: p.sessionId, p_test: id, p_ip: net.ip, p_ua: h.get("user-agent"), p_loc: net.loc } as never);
   if (adm.error) return { ok: false, error: clean(adm.error, "Could not check your device.") };
-  const ad = adm.data as { error?: string } | null;
+  const ad = adm.data as { error?: string; room?: boolean } | null;
   if (ad?.error) return { ok: false, error: ad.error };
+  // 0845: an exam with the room on is started a few at a time (src/lib/exam-gate.ts); the page asks again by itself when busy
+  const { startPlace, givePlaceBack } = await import("@/lib/exam-gate");
+  const place = ad?.room ? await startPlace() : null;
+  if (place === "busy") return { ok: false, error: "Many students are starting this exam right now. You are in the queue: it starts by itself in a few seconds.", busy: true };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("start_test" as never, { p_test: id, p_code: code ?? null, p_where: { ...(where ?? {}), ip: net.ip, device, ack: !!extra?.ack } } as never);
+  let res: Awaited<ReturnType<typeof supabase.rpc>>;
+  try {
+    res = await supabase.rpc("start_test" as never, { p_test: id, p_code: code ?? null, p_where: { ...(where ?? {}), ip: net.ip, device, ack: !!extra?.ack } } as never);
+  } finally {
+    if (place) await givePlaceBack(place);
+  }
+  const { data, error } = res;
   if (error) return { ok: false, error: clean(error, "Could not start the test.") };
   const e = data as { error?: string; need_location?: boolean; need_admit?: boolean; other_device?: boolean } | null;
   if (e?.error) return e.other_device ? { ok: false, error: e.error, otherDevice: true } : e.need_location ? { ok: false, error: e.error, needLocation: true } : e.need_admit ? { ok: false, error: e.error, needAdmit: true } : { ok: false, error: e.error };
-  return { ok: true, data: data as never };
+  return { ok: true, data: { ...(data as object), room: !!ad?.room } as never };
+}
+// 0845: the exam room for a large exam (saves and check-ins batched through Cloudflare; starts let in a few at a time)
+export async function setTestRoom(id: number, on: boolean): Promise<R> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_test_room" as never, { p_id: id, p_on: on } as never);
+  if (error) return { ok: false, error: clean(error, "Could not change it.") };
+  revalidatePath(PATH);
+  return { ok: true, message: on ? "Exam room on: this exam's saves and check-ins go through the exam room." : "Exam room off." };
 }
 export async function saveAnswer(attempt: number, question: number, value: unknown): Promise<R> {
   const supabase = await createClient();
