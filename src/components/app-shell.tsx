@@ -3,6 +3,8 @@
 // shell styles. Desktop: charcoal icon strip + warm paper panel for office, principal and
 // management; one paper menu for everyone else. Phones: drawer + bottom bar (own design later).
 import { TalkUnreadBadge } from "@/components/talk/unread-badge";
+import { useLive } from "@/lib/live";
+import { createClient } from "@/lib/supabase/client";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { setPdfSchool } from "@/lib/pdf";
 import Link from "@/components/ui/hover-link";
@@ -169,6 +171,15 @@ export function AppShell({
   const bMono = brand?.monogram ?? undefined;
   const t = useT();
   const pathname = usePathname();
+  // The bell: the count the page came with; when a notification arrives (or is read on another tab) the live one, until the
+  // next page brings a fresh count.
+  const [liveUnread, setLiveUnread] = useState<{ base: number; n: number } | null>(null);
+  useLive(["notif"], () => {
+    void createClient().rpc("my_unread_notifications" as never).then(({ data }) => {
+      if (typeof data === "number") setLiveUnread({ base: unread, n: data });
+    });
+  });
+  const unreadNow = liveUnread && liveUnread.base === unread ? liveUnread.n : unread;
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   // a student or parent's updates (notices, calendar, forms, contacts) live under Home, so each area holds its own
@@ -451,10 +462,10 @@ export function AppShell({
             )}
             {role === "guardian" && isDashboard && <LocaleSwitcher />}
             {role !== "student" && role !== "guardian" && role !== "transport" && <ProductSwitcher />}
-            <Link href="/dashboard/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} title="Notifications"
+            <Link href="/dashboard/notifications" aria-label={unreadNow ? `Notifications, ${unreadNow} unread` : "Notifications"} title="Notifications"
               className="relative flex h-9 w-9 items-center justify-center rounded-[var(--ct-r)] text-[var(--ct-text-2)] hover:bg-[var(--ct-paper)] hover:text-[var(--ct-text)]">
               <Glyph d={BELL} />
-              {unread > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--ct-crimson)] ring-2 ring-white" aria-hidden />}
+              {unreadNow > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--ct-crimson)] ring-2 ring-white" aria-hidden />}
             </Link>
           </div>
         </header>
