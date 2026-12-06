@@ -37,6 +37,7 @@ through `deploy/eternity-db/migrate.sh` (whole self-test suite on the sandbox), 
 | 15 | Rate limits inside the Workers (sign-in, OTP, signup, public forms, `/api/v1`, `/api/gps`, `/iclock`) | live 6 Dec, all 7 products | `src/core/edge-limits.ts` in each Worker entry (`cf-worker.ts`); sign-in 1,200/min per address, signed-out forms and job applications 120/min, API 600/min per key, devices 240/min per tracker or machine. Proven live: 122 sign-in posts passed then 429, page loads unaffected; `scripts/test-edge-limits.mjs`. A fake session cookie skips the forms limit (sign-in, sign-up and applications are counted regardless) |
 | 16 | Turnstile on public forms | live 6 Dec | widget "Eternity public forms" (campustwin.org, invisible unless needed); sign-up in HRMS, Finance, Alumni, Desk, Placement and careers applications. Proven live in a real browser on all five: no answer refused, a real answer passes; a reused answer is refused by Cloudflare. Secret `TURNSTILE_SECRET` on the five Workers |
 | 17 | OpenNext R2 page cache | skipped, with reason | no page in any product is static or revalidated, and OpenNext runs its default no-op cache (`unstable_cache` caches nothing today), so a page cache would hold nothing. Worth it only when public pages are made cacheable |
+| 19 | Desk inbound mail (`eternity-desk-mail`, Email Routing) | live 6 Dec | bucket `eternity-desk-private`; Email Routing on `mail.campustwin.org` only (the apex has no MX, on purpose), catch-all to the Worker; shared `DESK_MAIL_HMAC` on desk-mail and Desk: a signed call is answered, an unsigned one gets 401. Outgoing Desk mail only for organisations with their own sender (the 49 old `not_sent` rows are never taken) |
 | 18 | Load tests (section 10), after tonight's chain | | from one address they meet the new edge limits: sign in before the run, and keep posts under the limits |
 
 Status: `eternity-watch` checks eternity-jobs every minute through a service binding (relay taking work, its work finishing,
@@ -49,3 +50,4 @@ live signals read); an internal check, never on the public page. It reads "down"
 - Who gets Cloudflare Access to Studio and the admin tools.
 - The address for alerts.
 - Items 12, 13, 14: build or not (reasons above).
+- An R2 access key for Desk (`DESK_R2_ACCESS_KEY_ID` / `DESK_R2_SECRET_ACCESS_KEY`) so agents can open mail attachments; making keys is the owner's step.
