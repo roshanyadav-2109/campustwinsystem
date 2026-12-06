@@ -12,9 +12,12 @@ const db = () => (client ??= createClient());
 const say = (e: { message: string; code?: string } | null, f: string) => (e && (e.code === "P0001" || (e.message.length < 160 && !/violates|function|relation|column/.test(e.message))) ? e.message : f);
 const rpc = (name: string, args: Record<string, unknown>) => db().rpc(name as never, args as never) as unknown as Promise<{ data: unknown; error: { message: string; code?: string } | null }>;
 
-export async function liveSave(attempt: number, question: number, value: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { error } = (await viaRoom({ op: "save", a: attempt, q: question, v: value ?? null }))
-    ?? await rpc("save_test_answer", { p_attempt: attempt, p_question: question, p_value: value ?? null });
+// latest: whether this value is still the newest for its question. When the room sends a save back to the direct way, an older
+// value is not re-sent behind a newer one already on its way (it could otherwise land last).
+export async function liveSave(attempt: number, question: number, value: unknown, latest?: () => boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  const room = await viaRoom({ op: "save", a: attempt, q: question, v: value ?? null });
+  if (!room && latest && !latest()) return { ok: false, error: "A newer answer is on its way." };
+  const { error } = room ?? await rpc("save_test_answer", { p_attempt: attempt, p_question: question, p_value: value ?? null });
   return error ? { ok: false, error: say(error, "The answer was not saved.") } : { ok: true };
 }
 export async function livePing(attempt: number, pos: number, visible: boolean, where: Where) {
