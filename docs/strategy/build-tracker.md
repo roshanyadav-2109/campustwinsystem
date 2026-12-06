@@ -48,6 +48,33 @@ live 0 s.
 Status: `eternity-watch` checks eternity-jobs every minute through a service binding (relay taking work, its work finishing,
 live signals read); an internal check, never on the public page.
 
+## The rest of the design, in build order (owner, 6 Dec: build all of it without asking; own tests per change, full tests at the end)
+
+| # | Item | Class | Done means |
+|---|---|---|---|
+| 20 | Result files in R2 (school marks first, then semester grade cards): one small file per student, read through an R2 binding; holds and approvals checked live; PDF drawn in the browser | build now | file equals what the student's own sign-in reads (sandbox test incl. unapproved and held), page reads the file, missing file falls back |
+| 21 | KV registry for attendance machines (serial -> organisation) and `getrequest` answered from KV; pending device commands still delivered | build now | a machine poll makes no database call; a queued command reaches the machine |
+| 22 | Punches queue: `/iclock/cdata` and `/api/punch` enqueue; consumer bulk-inserts per organisation, idempotent on (device, user, time) | build now | machine gets OK only after the enqueue; duplicates ignored |
+| 23 | GPS tracker registry in KV (secret -> trip) | build now | tracker lookup without a database call |
+| 24 | Reports role and PostgREST pool (2-3 at a time) + reports queue writing CSV/XLSX/JSON to R2 | build now | a heavy report runs off the web pool and lands as a file with a link |
+| 25 | Web / jobs connection budgets on the database (statement timeouts per role) | build now | roles and limits set, proven on the sandbox |
+| 26 | Sign-in token claims (GoTrue hook): school, organisation, role facts; lookup kept as fallback for older tokens; immediate checks stay live | build now, whole suite before live | the suite passes on the sandbox with the hook; no cross-school read |
+| 27 | Settings, subscriptions and feature switches cached in KV per organisation (versioned keys bumped on save) | build now | pages read them without a database call |
+| 28 | Imports queue (bank statements, punch files, student and staff imports) from R2 with progress | build now | an import runs outside the request |
+| 29 | Documents queue (report cards, ID cards, certificates, transcripts) into R2 | build now | built in the background, person notified |
+| 30 | Payroll queue (one job per organisation per run; payslips and bank files to R2) | build now | payroll runs outside the request |
+| 31 | Exam sitting + exam room Durable Objects (server timer, answers stored before acknowledging, batch writes) | build now, proven on the rig | answers never lost; invigilator view live |
+| 32 | Bus trip Durable Object (positions in memory, parents and fleet board pushed, one write a minute) | build now, proven on the rig | GPS posts make no per-post database write |
+| 33 | Gradual deployments for every Worker (versions to a share of traffic, instant rollback) | build now | deploy script releases by percentage |
+| 34 | Plan limits and usage metering | build now | limits enforced, usage counted |
+| 35 | Shared code packages (Supabase clients, auth gate, second step, R2, notify, PDF, XLSX) | build now | one copy used by every product |
+| 36 | One call per page on the busiest pages; known slow functions fixed with before/after | build now | measured |
+| 37 | Payouts and payments-in queues | blocked: no gateway keys | cannot be proven without Razorpay/Cashfree keys |
+| 38 | Demo organisations moved to the sandbox | owner's decision | removes data demo.campustwin.org signs into |
+| 39 | Drop the 705 unused indexes | not due | the design says after a month of measurement |
+| 40 | Time partitions and archive to R2; global ID ranges; standby; cells | not due | buys nothing at today's row counts / before a second server |
+| 41 | Final: whole suite + load tests (section 10) | at the end | after 23:00 IST on class days |
+
 ## Waiting on the owner
 
 - Email / SMS / WhatsApp provider keys (notifications beyond push and in-app).
