@@ -92,17 +92,18 @@ export function ChatApp({ initial, openId }: { initial: Inbox; openId: number | 
     } catch { /* try again */ }
   }, []);
 
-  // At once by live signal ("chat:<id>": a message, an edit or a read receipt in one of this person's conversations): the
-  // list, and the open conversation when it is the one. A slow safety check besides; when live is not working, polling as
-  // before: the open conversation every 10 s (while the tab is in view), the list every 20 s.
+  // At once by live signal ("chat:<id>": a message, an edit, a member, the status or a read receipt of one of this person's
+  // conversations): the list, and the open conversation when it is the one. The list is still asked every 20 s (new Desk
+  // conversations reach HR people who are not yet among their members, so no signal reaches them); the open conversation every
+  // 30 s while live works (an HR person reading a Desk conversation they are not a member of), else every 10 s as before.
   const liveOn = useLive(["chat:*"], (topic) => {
     if (!visible()) return;
     void refreshInbox();
     if (convRef.current && topic === `chat:${convRef.current.id}`) void pollOpen();
   });
   useEffect(() => {
-    const t = setInterval(pollOpen, liveOn ? 120000 : 10000);
-    const t2 = setInterval(() => { if (visible()) refreshInbox(); }, liveOn ? 120000 : 20000);
+    const t = setInterval(pollOpen, liveOn ? 30000 : 10000);
+    const t2 = setInterval(() => { if (visible()) refreshInbox(); }, 20000);
     return () => { clearInterval(t); clearInterval(t2); };
   }, [refreshInbox, pollOpen, liveOn]);
 
