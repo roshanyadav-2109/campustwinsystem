@@ -5,6 +5,8 @@ export interface Env {
   WEBHOOKS: Queue;
   NOTIFY: Queue;
   ALERTS: Queue;
+  FILES: Queue;          // eternity-files: marks files to build and write (src/files.ts)
+  RESULTS: R2Bucket;      // eternity-results: the marks files (src/files.ts)
   REST_URL: string;       // the data API: https://<db host>/rest/v1 (the test rig: http://127.0.0.1:8301)
   TICK_MS: string;        // how often the relay looks for due work
   LIVE_MS: string;        // how often it looks for live signals
