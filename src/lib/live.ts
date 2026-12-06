@@ -3,7 +3,9 @@
 // notification, a TALK reply, a chat message) and the screen re-reads with its own sign-in, instead of asking every few
 // seconds. One connection per tab, shared by every screen that listens; the sign-in token goes as a subprotocol, never in the
 // address. A screen keeps its ordinary polling until the live service's heartbeat arrives, and again whenever it has been
-// silent for 90 s (useLive returns false then), so nothing goes stale if live is down.
+// silent for 90 s (useLive returns false then), so nothing goes stale if live is down. A screen is called at most once every
+// 2 s, after a random wait of up to 1 s (5 s for notifications: one to a whole school reaches every open tab at once), so a
+// busy group chat or a school-wide notice does not make every open tab re-read at the same moment.
 // The same file is in apps/hr/src/lib/live.ts (only the sign-in client differs): change both.
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -14,7 +16,10 @@ async function token(): Promise<string | null> {
 
 type Fn = (topic: string) => void;
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
-const listeners = new Map<number, { topics: string[]; fn: Fn }>();
+type Listener = { topics: string[]; fn: Fn; pending: Set<string>; timer: ReturnType<typeof setTimeout> | null; last: number };
+const listeners = new Map<number, Listener>();
+const GAP_MS = 2000;
+const jitterMs = (topic: string) => (topic === "notif" ? 5000 : 1000);
 const readyWatchers = new Set<(r: boolean) => void>();
 let seq = 0;
 let ws: WebSocket | null = null;
@@ -40,6 +45,19 @@ const wanted = () => [...new Set([...listeners.values()].flatMap((l) => opened(l
 const matches = (p: string, t: string) => (p.endsWith("*") ? t.startsWith(p.slice(0, -1)) : p === t);
 const send = (m: object) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
 
+// a signal for a screen: gathered, then handed over once per topic (see the top)
+function signal(l: Listener, topic: string) {
+  l.pending.add(topic);
+  if (l.timer) return;
+  l.timer = setTimeout(() => {
+    l.timer = null;
+    l.last = Date.now();
+    const ts = [...l.pending];
+    l.pending.clear();
+    for (const t of ts) { try { l.fn(t); } catch { /* the screen's own error */ } }
+  }, Math.max(0, l.last + GAP_MS - Date.now()) + Math.random() * jitterMs(topic));
+}
+
 function later() {
   if (retryTimer || !listeners.size) return;
   const waits = [1000, 2000, 5000, 10000, 30000, 60000];
@@ -61,7 +79,7 @@ async function connect() {
     if (m.hb) { lastBeat = Date.now(); setReady(true); }
     for (const topic of Array.isArray(m.t) ? m.t : []) {
       if (typeof topic !== "string") continue;
-      for (const l of listeners.values()) if (l.topics.some((p) => matches(p, topic))) { try { l.fn(topic); } catch { /* the screen's own error */ } }
+      for (const l of listeners.values()) if (l.topics.some((p) => matches(p, topic))) signal(l, topic);
     }
   };
   sock.onclose = () => { if (ws === sock) ws = null; setReady(false); later(); };
@@ -82,12 +100,14 @@ export function useLive(topics: string[], onSignal: Fn): boolean {
   useEffect(() => {
     const id = ++seq;
     const ts = key ? key.split("|") : [];
-    listeners.set(id, { topics: ts, fn: (t) => fn.current(t) });
+    const l: Listener = { topics: ts, fn: (t) => fn.current(t), pending: new Set(), timer: null, last: 0 };
+    listeners.set(id, l);
     readyWatchers.add(setIsReady);
     queueMicrotask(() => setIsReady(ready));
     if (ws) { if (opened(ts).length) send({ sub: opened(ts) }); } else if (!retryTimer) void connect();
     return () => {
       listeners.delete(id);
+      if (l.timer) clearTimeout(l.timer);
       readyWatchers.delete(setIsReady);
       const still = new Set(wanted());
       const drop = opened(ts).filter((t) => !still.has(t));
