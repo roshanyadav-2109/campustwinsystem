@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty";
 import { talkHome, viewThread, postReply, acceptReply, vote, moderate, flag, follow, editPost, deletePost, postHistory, markRead, talkPath,
   type Home, type ThreadView, type Version } from "@/lib/talk-live";
 import { MentionBox, fromTokens, toTokens, type Picked } from "@/components/talk/mention-box";
+import { useLive } from "@/lib/live";
 import { Banner, Body, Note, tagChip, when, type Msg } from "@/components/talk/talk";
 
 // One TALK thread: the post, replies (accepted answer first), upvotes, follow, report; moderators pin, lock, hide, move, retag.
@@ -36,11 +37,13 @@ export function TalkThread({ id }: { id: number }) {
     })();
     return () => { live = false; };
   }, [reload]);
-  // new replies while the thread is open
+  // new replies while the thread is open: at once by live signal ("talk:<id>"), with a slow safety check; every 30 s when
+  // live is not working
+  const liveOn = useLive([`talk:${id}`], () => { if (document.visibilityState === "visible") void reload(); });
   useEffect(() => {
-    const tick = setInterval(() => { if (document.visibilityState === "visible") void reload(); }, 30000);
+    const tick = setInterval(() => { if (document.visibilityState === "visible") void reload(); }, liveOn ? 300000 : 30000);
     return () => clearInterval(tick);
-  }, [reload]);
+  }, [reload, liveOn]);
   const act = async (fn: () => Promise<{ ok: boolean; error?: string }>, done: string) => {
     setBusy(true); setMsg(null);
     const r = await fn();
