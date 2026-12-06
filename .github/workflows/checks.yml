@@ -89,14 +89,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Names and numbers
-        # New files only (from 0812, the first applied through deploy/eternity-db/migrate.sh): NNNN_words.sql, numbers unique,
+        # New files only (from 0826, the first numbered after both branches and applied through deploy/eternity-db/migrate.sh): NNNN_words.sql, numbers unique,
         # each with its self-test scripts/test-NNNN.sql.
         run: |
           set -e
           bad=0
           for f in supabase/migrations/*.sql; do
             b=$(basename "$f"); n=${b%%_*}
-            [ "$n" \< 0812 ] && continue
+            [ "$n" \< 0826 ] && continue
             [[ "$b" =~ ^[0-9]{4}[a-z]?_[a-z0-9_]+\.sql$ ]] || { echo "::error file=$f::name must be NNNN_words.sql"; bad=1; }
             [ "$(ls supabase/migrations/${n}_*.sql | wc -l)" = 1 ] || { echo "::error file=$f::number $n used twice"; bad=1; }
             [ -f "scripts/test-$n.sql" ] || { echo "::error file=$f::no self-test scripts/test-$n.sql"; bad=1; }
