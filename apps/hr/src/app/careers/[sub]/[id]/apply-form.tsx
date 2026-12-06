@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { btnPrimary, inputCls, labelCls } from "@/components/ui";
 import { ANSWER_FILE_MAX, type Mode, type PublicForm } from "@/lib/apply-form";
+import { Turnstile } from "@/components/turnstile";
 
 export function ApplyForm({ sub, opening, consent, form, src, preview }: { sub: string; opening: number; consent: string; form?: PublicForm | null; src?: string | null; preview?: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -96,6 +97,7 @@ export function ApplyForm({ sub, opening, consent, form, src, preview }: { sub: 
         <input type="checkbox" name="consent" required className="mt-0.5 h-4 w-4 shrink-0 rounded border-cx-line-strong" />
         <span>{consent}</span>
       </label>
+      {!preview && <Turnstile />}
       {error && <p role="alert" className="text-[13px] text-cx-bad">{error}</p>}
       <button type="submit" disabled={busy} className={btnPrimary}>{preview ? "Send application (preview only)" : busy ? "Sending" : "Send application"}</button>
     </form>
