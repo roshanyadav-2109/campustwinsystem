@@ -1,7 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // Eternity jobs: the relay (Durable Object) and the queue consumers that took over the database's every-minute dispatchers
-  // (migration 0834; apps/jobs/README.md). Cloudflare account Eternitysaas. No public address.
+  // (migration 0834), and the live signals to open browsers (0835, Durable Object Live). apps/jobs/README.md. Cloudflare account
+  // Eternitysaas. Its only public address is wss://live.campustwin.org/ws.
   "name": "eternity-jobs",
   "account_id": "dae828deb36c7235d47873fe2a952d65",
   "main": "src/index.ts",
@@ -10,13 +11,16 @@
   // included), never by a shortcut inside Cloudflare.
   "compatibility_flags": ["global_fetch_strictly_public"],
   "workers_dev": false,
+  "routes": [{ "pattern": "live.campustwin.org/*", "zone_name": "campustwin.org" }],
   "preview_urls": false,
   "observability": { "enabled": true },
   // The notification sender (src/core/notifications/providers.ts, shared with CampusTwin) imports aws4fetch: this package's own.
   "alias": { "aws4fetch": "./node_modules/aws4fetch/dist/aws4fetch.esm.js" },
   "triggers": { "crons": ["* * * * *"] },
-  "durable_objects": { "bindings": [{ "name": "RELAY", "class_name": "Relay" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }],
+  "durable_objects": {
+    "bindings": [{ "name": "RELAY", "class_name": "Relay" }, { "name": "LIVE", "class_name": "Live" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }, { "tag": "v2", "new_sqlite_classes": ["Live"] }],
   "queues": {
     "producers": [
       { "binding": "WEBHOOKS", "queue": "eternity-webhooks" },
@@ -32,7 +36,13 @@
   },
   "vars": {
     "REST_URL": "https://uiakimzaixtfcklqlwqz.campustwin.org/rest/v1",
-    "TICK_MS": "5000"
+    "AUTH_URL": "https://uiakimzaixtfcklqlwqz.campustwin.org/auth/v1",
+    // The anonymous (public) key every visitor's browser already has: not a secret.
+    "ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpYWtpbXphaXh0ZmNrbHFsd3F6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MzgwOTksImV4cCI6MjExMTAxNDA5OX0.Kl_0PomRuVoe-Wr31kQPNMATqdGF82kbZtEtAlUwumg",
+    "BASE_DOMAIN": "campustwin.org",
+    "TICK_MS": "5000",
+    "LIVE_MS": "1000",
+    "LIVE_SHARDS": "8"
   }
   // Secrets (wrangler secret put): SERVICE_KEY (the service role key, from /srv/eternity/secrets/api-keys.json).
   // Optional: RESEND_API_KEY and MAIL_FROM for transport alert emails (until set, the alerts wait in the database, as before).
