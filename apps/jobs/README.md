@@ -1,11 +1,14 @@
 # eternity-jobs
 
-The Worker that took over the database's every-minute dispatchers (migration `0834_jobs_relay.sql`), on the Cloudflare
-account Eternitysaas. It has no public address.
+The Worker that took over the database's every-minute dispatchers (migration `0834_jobs_relay.sql`) and sends live
+"something changed" signals to open browsers (migration `0835_live_signals.sql`), on the Cloudflare account Eternitysaas. Its
+only public address is `wss://live.campustwin.org/ws`; `/status` is reached only through the service binding of
+`eternity-watch`.
 
 ## How it works
 
-- **Relay** (`src/relay.ts`, Durable Object `Relay`, one object named `main`): its alarm ticks every 5 seconds (`TICK_MS`).
+- **Relay** (`src/relay.ts`, Durable Object `Relay`, one object named `main`): its alarm ticks every second (`LIVE_MS`) for
+  live signals and claims work every 5 seconds (`TICK_MS`).
   - `relay_claim()` takes due webhook deliveries (all six products) and notification deliveries in the database. A row is
     marked taken there before anything is sent. Only ids and try numbers come back, and they go onto the Queues.
   - `relay_work()` runs the in-database steps: notification fan-out, log deliveries, cross-product links. It can take up to
@@ -25,7 +28,24 @@ account Eternitysaas. It has no public address.
   - A report for a try that is no longer current is ignored, so a message delivered twice cannot settle twice.
   - Webhooks are at-least-once: receivers de-duplicate on `X-Eternity-Delivery`.
 - **Watchdog:** pg_cron `relay-watchdog` runs the old dispatchers every minute whenever the relay has not ticked for 3 minutes
-  (`app.relay_state.last_tick`).
+  (`app.relay_state.last_tick`). When the relay ticks but `relay_work` has not finished for 3 minutes (`last_work`), it runs
+  that function's three jobs itself. Both clocks start at install, so the Worker gets 3 minutes before anything steps in.
+
+## Live signals
+
+- **The database** (0835): statement-level triggers on notifications, TALK replies and threads, and HRMS chat (messages,
+  members, conversations) write `(topic, people)` rows into the unlogged `app.live_event`; no content, purged after 5 minutes.
+  `live_take()` hands them out once.
+- **The relay** reads them every second and pushes each to the Live shard of the people concerned (`live-<n>`, `LIVE_SHARDS`
+  = 8, by a hash of the person's id); every 30 s it sends a heartbeat to every shard.
+- **Live** (`src/live.ts`): hibernating WebSockets tagged with the person's id. The browser connects with
+  `new WebSocket("wss://live.campustwin.org/ws", ["eternity-live", <sign-in token>])`; the page must be on an https
+  `*.campustwin.org` host, and the token is checked here (ES256 against the sign-in service's public keys; older tokens are
+  asked of the sign-in service). A socket may open up to 64 extra topics (`{"sub": [...]}`), e.g. one TALK thread.
+- **The browser** (`src/lib/live.ts` in CampusTwin and HRMS) gets `{"t": [topics]}` and re-reads with its own sign-in, so
+  the database rules stay the only authority. It re-reads at most every 2 s, after a random wait of up to 1 s (5 s for
+  notifications). Until a heartbeat arrives, and after 90 s without one, the screens poll exactly as before.
+- Per-request log records are off for this Worker: the sign-in token travels in the `Sec-WebSocket-Protocol` header.
 
 ## What changed for webhook addresses
 
@@ -60,7 +80,9 @@ ssh root@62.72.29.5 'python3 -c "import json; print(json.load(open(\"/srv/eterni
    - `REST_URL=http://127.0.0.1:8301`
    - `TICK_MS=2000`
    - `SERVICE_KEY=<the output of sandbox.sh rig-token>`
-4. Start the Worker with `npx wrangler dev --test-scheduled`.
+   - for live: `LIVE_MS=1000`, `LIVE_SHARDS=8`, `BASE_DOMAIN=campustwin.org`, and `AUTH_URL` pointing at a local JWKS of a
+     throwaway key (never mint tokens with the live signing key)
+4. Start the Worker with `npx wrangler dev --test-scheduled` (for live, connect with the header `host: live.campustwin.org`).
 5. Kick the relay by opening `/__scheduled`, then read `/status`.
 
 ## Undo
@@ -69,4 +91,6 @@ ssh root@62.72.29.5 'python3 -c "import json; print(json.load(open(\"/srv/eterni
   - puts the ten dispatchers back exactly as they were;
   - removes the watchdog;
   - drops `relay_claim` and `relay_work`, so the relay can no longer take anything.
+- **Live:** `data/migrations/revert/0835_revert.sql` drops the triggers, `live_take` and the purge job; browsers go back to
+  polling within 90 s.
 - **Worker:** it can then stay deployed. It finds the functions gone and only looks once a minute.
