@@ -49,7 +49,11 @@ apps (Cloudflare Workers) / browsers ──► uiakimzaixtfcklqlwqz.campustwin.o
 | `make-env.py` | writes `.env` from `secrets/` (never prints a value) |
 | `parity.sql`, `reset.sh` | a fresh database like the cloud's (refuses once live) |
 | `copy/` | `dump.sh` (one snapshot; `SOURCE=local` copies ours), `load.sh` (one transaction), `fingerprint.sql` + `verify.sh`, `cloud-fingerprint.sh`, `expected-differences.txt`, `skeleton.sql` |
-| `backup.sh` | the hourly backup |
+| `backup.sh` | the hourly backup (database, vault values, server keys) |
+| `copy/vault-restore.sh` | vault from a backup, re-encrypted with this server's key |
+| `migrate.sh` | the one way a change reaches live: sandbox, self-tests, live, ledger |
+| `heartbeat.sh` + `systemd/eternity-heartbeat.*` | every minute, the server's health to the watch (apps/watch, status.campustwin.org) |
+| `sandbox/` | the throwaway copy: `sandbox.sh` (rebuild from a backup = restore drill), `run-tests.py` (SQL self-tests) |
 | laptop | `switch.py` (the move), `undo.py`, `vault-copy.py` (vault values are encrypted with each server's own key, so they are re-created, not copied) |
 
 ## Restore a backup
@@ -64,6 +68,28 @@ loads it into a fresh database, checks it line by line against its fingerprint a
 `./reset.sh --yes` (refuses in live mode: remove COMPOSE_FILE from `.env` first, knowingly), `./copy/load.sh <folder>`, the
 folder's `cron-active.sql` as postgres, `./copy/verify.sh <folder> --jobs-off` must say "the same", `./copy/vault-restore.sh
 <folder>`, live mode back on. On a new machine, put `server-secrets/*` in `secrets/` and run `make-env.py` first.
+
+## Changing the database (migrations)
+Since 2026-12-06 a database change reaches live only through `migrate.sh` on the server, never by hand and never through the
+old cloud project (`scripts/apply-sql.mjs`, `dry-run.py` and `deploy-function.mjs` point at Supabase's cloud and must not be used):
+
+    scp supabase/migrations/0815_example.sql root@62.72.29.5:/srv/eternity/data/migrations/
+    scp scripts/test-0815.sql root@62.72.29.5:/srv/eternity/data/tests/scripts/
+    ssh root@62.72.29.5 'cd /srv/eternity && MIGRATE_BY=<who> ./migrate.sh data/migrations/0815_example.sql --tests test-0815.sql'
+
+It applies the file to the sandbox, runs every SQL self-test there (about 21 minutes, so not 15:30-23:00 IST) and compares
+with the last full run: a test that passed and now fails is run once more on its own; failing again it stops the change (live
+untouched), passing it is named as flaky. The tests named with `--tests` (the change's own, new test) must pass too. Then it
+applies the file to live with a 5 s lock wait limit, refuses to record it if any index is left invalid (an interrupted
+`create index concurrently`, which `if not exists` would skip on a re-run), and writes it in the ledger
+(`app.migration_ledger`: name, content hash, when, who, how long; `./migrate.sh --list`). A name already applied is skipped;
+a changed file under an applied name is refused. Migrations run as `postgres`, as they did on the cloud, so new objects have
+the usual owner and the apps' event triggers (audit trail, write guards) act on new tables; Supabase skips those triggers for
+superusers. The 609 migrations applied before the ledger are recorded as `baseline`.
+
+Self-test baseline (2026-12-06, on the sandbox, as postgres): 391 tests, 351 pass, 40 fail. The 40 failed before any change of
+ours (outdated expectations, dates such as GST rates, timing reports raised as errors, a few to look at): listed in
+`data/tests/baseline-as-postgres.tsv` on the server; they are triaged one by one, and a test fixed joins the gate.
 
 ## The sandbox (`sandbox/`)
 A throwaway copy of live, rebuilt from a backup: Docker project `eternity-sandbox`, container `eternity-sbx-db` (1.2 GB, inside
