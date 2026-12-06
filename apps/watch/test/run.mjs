@@ -8,12 +8,17 @@ let n = 0; const ok = (name, fn) => { fn(); n++; console.log("ok", name); };
 
 ok("jobs: relay, work and live all fresh", () => {
   const now = t(10), ago = (sec) => new Date(now.getTime() - sec * 1000).toISOString();
-  const good = { lastTick: ago(5), lastWork: ago(6), lastError: null, lastErrorAt: null, live: { lastTake: ago(1), sockets: 3 } };
+  const good = { lastTick: ago(5), lastWork: ago(6), lastError: null, lastErrorAt: null, live: { lastTake: ago(1), sockets: 3 },
+    files: { lastRun: ago(4), lastBeat: ago(30), written: 12, pending: 0 } };
   assert.equal(jobsResult(good, now).ok, true);
   assert.equal(jobsResult(null, now).ok, false);
   assert.equal(jobsResult({ ...good, lastTick: null }, now).ok, false, "relay never took work");
   assert.equal(jobsResult({ ...good, lastWork: ago(400) }, now).ok, false, "work not finishing");
   assert.equal(jobsResult({ ...good, live: { lastTake: ago(300), sockets: 0 } }, now).ok, false, "live not read");
+  assert.equal(jobsResult({ ...good, files: { ...good.files, lastRun: ago(400) } }, now).ok, false, "marks files not running");
+  assert.equal(jobsResult({ ...good, files: { ...good.files, lastBeat: null } }, now).ok, false, "marks beat never written");
+  assert.equal(jobsResult({ ...good, files: undefined }, now).ok, false, "an old jobs Worker without files");
+  assert.match(jobsResult(good, now).detail, /12 marks files written/);
   assert.match(jobsResult({ ...good, lastTick: null, lastError: "claim: HTTP 404", lastErrorAt: ago(2) }, now).detail, /HTTP 404/);
 });
 
