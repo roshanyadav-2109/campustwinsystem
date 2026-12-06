@@ -77,7 +77,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
       <AccessBeacon entity="Student profile" id={s.id} label={s.fullName} />
       <PageHeader
         title={s.fullName}
-        description={[s.classLabel && `Class ${s.classLabel}`, s.rollNo && `Roll ${s.rollNo}`, `Admission no. ${s.admissionNo}`].filter(Boolean).join(" · ")}
+        description={[s.classLabel && `Class ${s.classLabel}`, s.rollNo && `Roll ${s.rollNo}`, `Admission no. ${s.admissionNo}`].filter(Boolean).join(" ")}
         actions={(canEdit || canFees) ? <span className="flex flex-wrap items-center gap-2">
           {canFees && <Link href={`/dashboard/fees?view=collect&student=${s.id}`} prefetch={false}
             className="inline-flex h-9 items-center rounded-sm border border-hair bg-surface px-3 text-[14px] font-medium text-ink-900 hover:bg-panel">Fees</Link>}
@@ -115,18 +115,18 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         <Card>
           <CardHeader title="Family" />
           <CardBody className="space-y-4 pt-1">
-            {s.guardians.length === 0 ? <p className="text-[14px] text-ink-500">No parent or guardian linked yet.</p> : (
+            {s.guardians.length === 0 ? <p className="text-[14px] text-ink-500">No parent linked.</p> : (
               <ul className="space-y-2">{s.guardians.map((g, i) => (
                 <li key={i} className="text-[14px] text-ink-900"><span className="font-medium">{g.name}</span>{g.relation ? ` (${g.relation})` : ""}
-                  <span className="block text-[13px] text-ink-500">{[g.phone, g.email].filter(Boolean).join(" · ") || "No contact recorded"}</span>
+                  <span className="block text-[13px] text-ink-500">{[g.phone, g.email].filter(Boolean).join(" ") || "No contact recorded"}</span>
                   {canHelp && g.email && <span className="mt-1 block"><SignInHelp kind="guardian" id={g.id} name={g.name} compact /></span>}</li>
               ))}</ul>
             )}
             {s.siblings.length > 0 && (
               <div>
-                <div className="mb-1 text-[12px] text-ink-500">Brothers and sisters here</div>
+                <div className="mb-1 text-[12px] text-ink-500">Siblings here</div>
                 <ul className="flex flex-wrap gap-2">{s.siblings.map((b) => (
-                  <li key={b.id}><Link href={`/dashboard/students/${b.id}`} className="rounded-sm border border-hair px-2 py-1 text-[13px] text-[#0F6CBD] hover:bg-panel">{b.name}{b.classLabel ? `, ${b.classLabel}` : ""}</Link></li>
+                  <li key={b.id}><Link href={`/dashboard/students/${b.id}`} className="rounded-sm border border-hair px-2 py-1 text-[13px] text-[#2a5ee0] hover:bg-panel">{b.name}{b.classLabel ? `, ${b.classLabel}` : ""}</Link></li>
                 ))}</ul>
               </div>
             )}
@@ -165,7 +165,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
                   ["Religion", idn.religion], ["Below poverty line", idn.bpl ? "Yes" : "No"],
                   ["Special needs", idn.special_needs ? (idn.special_needs_note || "Yes") : "No"],
                 ]} />
-                <p className="mt-3 text-[12px] text-ink-500">Seen only by the office and the principal.</p>
+                <p className="mt-3 text-[12px] text-ink-500">Office and principal only.</p>
               </CardBody>
             </Card>
           );

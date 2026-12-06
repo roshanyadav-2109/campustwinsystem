@@ -39,7 +39,7 @@ export function CourseOutcomes({ courses, canDeleteActions = false }: { courses:
     setMsg(r.ok ? (r.message ? { ok: true, text: r.message } : null) : { ok: false, text: r.error ?? "Failed." });
     if (r.ok) { const d = await loadCourse(course); if (d.ok) setData(d); }
   });
-  if (!courses.length) return <p className="text-[13px] text-ink-500">No courses yet. Courses you teach this year appear here once the office allots them.</p>;
+  if (!courses.length) return <p className="text-[13px] text-ink-500">No courses yet. They appear once the office allots them.</p>;
   const label = courses.find((c) => c.id === course)?.label ?? "Course";
   const level = (coId: number, poId: number) => data?.map.find((m) => m.co_id === coId && m.po_id === poId)?.level ?? 0;
   return (
@@ -75,7 +75,7 @@ export function CourseOutcomes({ courses, canDeleteActions = false }: { courses:
                   <td className="py-1 text-right"><input aria-label={`Target for ${c.code}`} inputMode="decimal" className="w-12 rounded-sm border border-hair bg-transparent px-1 py-0.5 text-right tabular"
                     value={targets[c.co_id] ?? String(c.target)} onChange={(e) => setTargets({ ...targets, [c.co_id]: e.target.value })}
                     onBlur={() => { const v = targets[c.co_id]; if (v != null && v !== String(c.target)) run(setTarget("co", c.co_id, v.trim() === "" ? null : Number(v))); }} /></td>
-                  <td className="py-1 pl-2"><Met met={c.met} />{c.open_actions > 0 && <span className="ml-1 text-ink-500">· {c.open_actions} open action{c.open_actions > 1 ? "s" : ""}</span>}</td>
+                  <td className="py-1 pl-2"><Met met={c.met} />{c.open_actions > 0 && <span className="ml-1 text-ink-500">{c.open_actions} open action{c.open_actions > 1 ? "s" : ""}</span>}</td>
                   <td className="py-1 text-right"><button type="button" className="text-[12px] text-down hover:underline" disabled={pending} onClick={() => run(deleteCo(c.co_id))}>Remove</button></td>
                 </tr>)}</tbody></table></div>}
             {data.cos.length > 0 && <AttainmentCharts data={data.cos.map((c) => ({ code: c.code, attained: c.final, target: Number(c.target) }))} />}

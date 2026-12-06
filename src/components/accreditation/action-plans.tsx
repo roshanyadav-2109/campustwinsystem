@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { listActions, saveAction, deleteAction, staffList, type ActionRow } from "@/app/dashboard/accreditation/obe-actions";
 import { saveCsv } from "@/components/accreditation/csv";
-import { Note, useRun, lv, th } from "@/components/accreditation/obe-ui";
+import { type Msg, Note, useRun, lv, th } from "@/components/accreditation/obe-ui";
 
 export type Gap = { id: number; code: string; final: number | null; target: number; met: boolean | null };
 
 // Targets and gaps (0490): for every CO / PO below its target, an action plan - what, who, by when, and the
 // outcome when it is closed - the record NBA asks for under continuous improvement.
 export function ActionPlans({ kind, outcomes, canPlan, canDelete, title }: { kind: "co" | "po"; outcomes: Gap[]; canPlan: boolean; canDelete: boolean; title: string }) {
+  const [msg, setMsg] = useState<Msg>(null);
   const [rows, setRows] = useState<ActionRow[]>([]);
   const [staff, setStaff] = useState<{ id: number; name: string }[]>([]);
   const [form, setForm] = useState<{ outcome: string; action: string; owner: string; due: string }>({ outcome: "", action: "", owner: "", due: "" });
@@ -21,7 +22,7 @@ export function ActionPlans({ kind, outcomes, canPlan, canDelete, title }: { kin
     const r = await listActions(kind === "co" ? { co: ids } : { po: ids });
     if (r.ok) setRows(r.data); else setMsg({ ok: false, text: r.error });
   };
-  const { msg, setMsg, pending, start, run } = useRun(refresh);
+  const { pending, start, run } = useRun(refresh, setMsg);
   const idKey = ids.join(",");
   useEffect(() => { start(async () => { await refresh(); if (!staff.length) { const s = await staffList(); if (s.ok) setStaff(s.data); } }); }, [idKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const gaps = outcomes.filter((o) => o.met === false);

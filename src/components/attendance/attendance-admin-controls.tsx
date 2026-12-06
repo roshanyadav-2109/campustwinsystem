@@ -1,9 +1,11 @@
 "use client";
+// Office / principal overview filter bar: Day or Month, then the date or month; Today when another day is open.
 import { useSearchParams, usePathname } from "next/navigation";
-import { Input } from "@/components/ui/field";
 import { useT } from "@/i18n/provider";
-import { cn } from "@/lib/utils";
 import { useNavigate } from "@/components/nav-progress";
+import { Btn, Filter, FilterBar, FilterDate } from "@/ui/parts";
+
+const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
 export function AttendanceAdminControls({ period, date, month }: { period: "day" | "month"; date: string; month: string }) {
   const t = useT();
@@ -18,37 +20,15 @@ export function AttendanceAdminControls({ period, date, month }: { period: "day"
     navigate(`${pathname}?${next.toString()}`);
   }
 
-  const Toggle = ({ p, label }: { p: "day" | "month"; label: string }) => (
-    <button
-      onClick={() => push({ period: p }, ["section", p === "day" ? "month" : "date"])}
-      aria-pressed={period === p}
-      className={cn("h-10 rounded-sm border px-3.5 text-[13px] font-medium transition-colors",
-        period === p ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]")}
-    >
-      {label}
-    </button>
-  );
-
   return (
-    <div className="mb-5 flex flex-wrap items-end gap-3 rounded-md border border-hair bg-surface p-3">
-      <div className="w-full sm:w-auto">
-        <label className="t-label mb-1 block">{t("common.filter")}</label>
-        <div className="seg flex gap-1.5">
-          <Toggle p="day" label={t("x.periodDay")} />
-          <Toggle p="month" label={t("x.periodMonth")} />
-        </div>
-      </div>
-      {period === "day" ? (
-        <div className="w-full sm:w-auto sm:min-w-[170px]">
-          <label className="t-label mb-1 block">{t("attendance.date")}</label>
-          <Input type="date" value={date} onChange={(e) => push({ date: e.target.value }, ["section"])} />
-        </div>
-      ) : (
-        <div className="w-full sm:w-auto sm:min-w-[170px]">
-          <label className="t-label mb-1 block">{t("report.month")}</label>
-          <Input type="month" value={month} onChange={(e) => push({ month: e.target.value }, ["section"])} />
-        </div>
-      )}
-    </div>
+    <FilterBar label={t("common.filter")}
+      right={period === "day" && date !== todayIST() ? <Btn size={28} kind="quiet" onClick={() => push({ date: todayIST() }, ["section"])}>Today</Btn> : undefined}>
+      <Filter label={t("common.filter")} value={period}
+        options={[{ value: "day", label: t("x.periodDay") }, { value: "month", label: t("x.periodMonth") }]}
+        onChange={(v) => { const p = v === "month" ? "month" : "day"; push({ period: p }, ["section", p === "day" ? "month" : "date"]); }} />
+      {period === "day"
+        ? <FilterDate label={t("attendance.date")} value={date} onChange={(v) => push({ date: v }, ["section"])} />
+        : <FilterDate type="month" label={t("report.month")} value={month} onChange={(v) => push({ month: v }, ["section"])} />}
+    </FilterBar>
   );
 }

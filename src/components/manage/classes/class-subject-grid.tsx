@@ -80,7 +80,7 @@ export function ClassSubjectGrid({
                     {classes.map((c) => (
                       <th key={c.id} className="px-1 py-1 text-center text-[12px] font-semibold">
                         <button type="button" onClick={() => toggleColumn(c.id)}
-                          className="rounded-sm px-1.5 py-1 text-ink-900 hover:bg-[#EBF3FC] hover:text-[#0F6CBD]"
+                          className="rounded-sm px-1.5 py-1 text-ink-900 hover:bg-[#f4f5f5] hover:text-[#2a5ee0]"
                           title={`Tick or clear all subjects for Class ${c.name}`}>
                           {c.name}
                         </button>
@@ -96,10 +96,10 @@ export function ClassSubjectGrid({
                         const k = keyOf(c.id, s.id);
                         const changed = ticks.has(k) !== saved.has(k);
                         return (
-                          <td key={c.id} className={`py-1.5 text-center ${changed ? "bg-[#EBF3FC]" : ""}`}>
+                          <td key={c.id} className={`py-1.5 text-center ${changed ? "bg-[#f4f5f5]" : ""}`}>
                             <input type="checkbox" checked={ticks.has(k)} onChange={() => toggle(k)}
                               aria-label={`Class ${c.name} studies ${s.name}`}
-                              className="h-4 w-4 cursor-pointer accent-[#0F6CBD]" />
+                              className="h-4 w-4 cursor-pointer accent-[#2a5ee0]" />
                           </td>
                         );
                       })}

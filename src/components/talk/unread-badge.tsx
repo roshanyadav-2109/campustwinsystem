@@ -11,5 +11,5 @@ export function TalkUnreadBadge() {
     return () => { live = false; };
   }, []);
   if (!n) return null;
-  return <span className="ml-auto rounded-full bg-[#0F6CBD] px-1.5 text-[11px] font-semibold leading-5 text-white" aria-label={`${n} unread`}>{n > 99 ? "99+" : n}</span>;
+  return <span className="ml-auto rounded-full bg-[#c8102e] px-1.5 text-[11px] font-semibold leading-5 text-white" aria-label={`${n} unread`}>{n > 99 ? "99+" : n}</span>;
 }

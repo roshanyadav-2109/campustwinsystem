@@ -8,12 +8,12 @@ export default async function TwinPage() {
   const ideas = ["Which students need extra help this week?", "Summarise today's attendance", "Draft a notice for the parents of Class VIII", "Show fee dues by class"];
   return (
     <div className="space-y-4">
-      <PageHeader title="Twin" description="Your AI assistant for the institution. Ask about students, attendance, marks, fees and more." />
+      <PageHeader title="Twin" description="Ask about students, attendance, marks and fees." />
       <div className="flex min-h-[420px] flex-col rounded-md border border-hair bg-white">
         <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
           <span aria-hidden className="h-12 w-12 rounded-xl bg-gradient-to-br from-[#F5B82E] to-[#E8772E]" />
-          <p className="text-[15px] font-medium text-ink-900">Ask Twin anything about your institution</p>
-          <div className="flex max-w-xl flex-wrap justify-center gap-2">
+          <p className="text-[15px] font-medium text-ink-900">Ask Twin</p>
+          <div className="hidden max-w-xl flex-wrap justify-center gap-2 sm:flex">
             {ideas.map((t) => <span key={t} className="rounded-sm border border-hair px-3 py-1.5 text-[13px] text-ink-700">{t}</span>)}
           </div>
         </div>

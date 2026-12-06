@@ -20,7 +20,7 @@ export async function ReportCard({ report, periodLabel }: { report: StudentRepor
           <SchoolEmblem size={44} />
           <div className="flex-1">
             <div className="t-h3 text-ink-900">{SCHOOL.fullName}</div>
-            <div className="text-[13px] text-ink-900">{t("report.title")} · {periodLabel}</div>
+            <div className="text-[13px] text-ink-900">{t("report.title")} {periodLabel}</div>
           </div>
           <div className="text-right">
             <div className="text-[14px] font-semibold text-ink-900">{r.student?.full_name}</div>

@@ -27,7 +27,7 @@ export function SettingsNav({ title, items }: { title: string; items: { href: st
             <li key={i.href} className="shrink-0">
               <Link href={i.href} aria-current={on ? "page" : undefined}
                 className={cn("block rounded-sm px-3 py-2 text-[14px] transition-colors",
-                  on ? "bg-[#EBF3FC] font-semibold text-[#0F6CBD]" : "text-ink-700 hover:bg-panel hover:text-ink-900")}>
+                  on ? "bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "text-ink-700 hover:bg-panel hover:text-ink-900")}>
                 {i.label}
               </Link>
             </li>

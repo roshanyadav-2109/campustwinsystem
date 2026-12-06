@@ -17,13 +17,13 @@ export default async function AccessLogPage() {
     return (
       <div>
         <PageHeader title="Access log" />
-        <EmptyState art="no-access" title="The access log is for management and the principal" hint="The principal can let the office see it in these settings." />
+        <EmptyState art="no-access" title="The access log is for management and the principal" hint="The principal can let the office see it." />
       </div>
     );
   }
   return (
     <div className="space-y-5">
-      <PageHeader title="Access log" description="Every sign-in, change, download and look at sensitive records, person by person. Entries can never be edited." />
+      <PageHeader title="Access log" description="Sign-ins, changes, downloads and views of sensitive records. Cannot be edited." />
       <AccessLog me={me} />
     </div>
   );

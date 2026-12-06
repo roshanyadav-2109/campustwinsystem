@@ -1,20 +1,42 @@
-import Link from "@/components/ui/hover-link";
 import { RosterGrid } from "@/components/students/roster-grid";
 import { getSession } from "@/lib/session";
 import { getStudentRecords } from "@/app/dashboard/students/manage/data";
 import { getDashT } from "@/i18n/server";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty";
-import { Card, CardBody } from "@/components/ui/card";
-import { ScopeBar } from "@/components/scope-bar";
-import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
+import { getStaffScope, getSectionStudents, type YearOpt, type SectionOpt } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
+import {
+  Card, PageHead, Metric, Donut, Ring, Empty, Btn, BtnRow, FilterBar, Filter, RowBlock, Input, CAT, fmtNum, shade, Kv } from "@/ui/parts";
+import { Crumb } from "@/ui/breadcrumbs";
 
 import { numParam, strParam } from "@/lib/utils";
 import { guardTab } from "@/lib/access";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const num = numParam;
+const BASE = "/dashboard/students";
+
+// Search box in the filter bar: a plain GET form, so it works before any script loads.
+function Search({ q }: { q?: string }) {
+  return (
+    <form action={BASE} role="search" className="w-[240px] max-w-full">
+      <Input type="search" name="q" defaultValue={q} placeholder="Name or admission no" aria-label="Search students" />
+    </form>
+  );
+}
+
+// Year and section as blue words with a menu (links, no script needed).
+function Scope({ years, sections, yearId, sectionId }: { years: YearOpt[]; sections: SectionOpt[]; yearId: number; sectionId: number }) {
+  return (
+    <FilterBar label="Students filters" right={<Search />}>
+      <Filter label="Year" items={years.map((y) => ({
+        href: `${BASE}?year=${y.id}&section=${sectionId}`, label: `${y.name}${y.is_current ? " ★" : ""}`, active: y.id === yearId,
+      }))} />
+      <Filter label="Section" items={sections.map((s) => ({
+        href: `${BASE}?year=${yearId}&section=${s.id}`, label: `${s.class_name}-${s.name}`, active: s.id === sectionId,
+      }))} />
+    </FilterBar>
+  );
+}
 
 export default async function StudentsPage({ searchParams }: { searchParams: SP }) {
   const denied = await guardTab("/dashboard/students");
@@ -23,52 +45,47 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
   const { t } = await getDashT();
   const scope = await getStaffScope();
   if (!scope.sections.length || !scope.currentYearId) {
-    return (<div><PageHeader title={t("nav.students")} /><EmptyState title={t("common.noData")} /></div>);
+    return (
+      <div className="mx-auto max-w-[1240px]">
+        <PageHead title={t("nav.students")} />
+        <Card><Empty icon="students" title={t("common.noData")} /></Card>
+      </div>
+    );
   }
   const yearId = num(sp.year) ?? scope.currentYearId;
   const canEditRecords = (await getSession())?.staffRole === "office";
+  const actions = canEditRecords ? (
+    <BtnRow>
+      <Btn href="/dashboard/students/manage">Import</Btn>
+      <Btn kind="primary" icon="new" href="/dashboard/students/manage">Add</Btn>
+    </BtnRow>
+  ) : null;
 
   // Search from the top bar: name or admission number, across every section
   // this person may see (the database limits it to their own scope).
   const q = (strParam(sp.q) ?? "").trim();
   if (q) {
     const results = await searchStudents(q, scope.currentYearId);
+    const yr = scope.currentYearId;
     return (
-      <div>
-        <PageHeader title={t("nav.students")} description={t("x.searchResults", { q })} />
-        {results.length ? (
-          <Card>
-            <CardBody className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-[14px]">
-                <thead>
-                  <tr className="text-left text-[13px] text-ink-700">
-                    <th className="py-2 font-semibold">{t("common.student")}</th>
-                    <th className="py-2 font-semibold">{t("transport.admissionNo")}</th>
-                    <th className="py-2 font-semibold">{t("common.class")}</th>
-                    <th className="py-2 font-semibold">{t("dashboard.rollNo")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {results.map((r) => (
-                    <tr key={r.id} className="hover:bg-panel">
-                      <td className="py-2">
-                        <Link prefetch={false} className="font-medium text-[#0F6CBD] hover:underline"
-                          href={r.sectionId ? `/dashboard/progress?studentId=${r.id}&section=${r.sectionId}&year=${scope.currentYearId}` : `/dashboard/progress?studentId=${r.id}`}>
-                          {r.name}
-                        </Link>
-                      </td>
-                      <td className="py-2 tabular text-ink-900">{r.admissionNo}</td>
-                      <td className="py-2 text-ink-900">{r.classSection ?? "—"}</td>
-                      <td className="py-2 tabular text-ink-900">{r.roll ?? "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </CardBody>
-          </Card>
-        ) : (
-          <EmptyState art="no-results" title={t("transport.noResults")} hint={t("x.searchNone", { q })} />
-        )}
+      <div className="mx-auto max-w-[1240px]">
+        <FilterBar label="Students filters" right={<Search q={q} />}>
+          <Filter label="Section" items={[{ href: BASE, label: "All sections", active: false }]} />
+        </FilterBar>
+        <PageHead title={t("nav.students")} sub={`“${q}” ${fmtNum(results.length)}`}>{actions}</PageHead>
+        <Card title="Results" count={results.length ? fmtNum(results.length) : undefined} flush>
+          {results.length ? (
+            <div>
+              {results.map((r) => (
+                <RowBlock key={r.id} name={r.name} lead={r.roll ?? "–"} code={<Kv k="Adm no" v={r.admissionNo} />}
+                  href={r.sectionId ? `/dashboard/progress?studentId=${r.id}&section=${r.sectionId}&year=${yr}` : `/dashboard/progress?studentId=${r.id}`}
+                  aside={<span className="text-[14px] font-normal text-[var(--ct-muted)]">{r.classSection ?? "—"}</span>} />
+              ))}
+            </div>
+          ) : (
+            <div className="p-5"><Empty icon="students" title={t("transport.noResults")} line="Try the admission number" /></div>
+          )}
+        </Card>
       </div>
     );
   }
@@ -89,16 +106,63 @@ export default async function StudentsPage({ searchParams }: { searchParams: SP 
     id: s.id, label: `${s.class_name}-${s.name}`, className: s.class_name, sectionName: s.name, classLevel: s.class_level,
   }));
 
+  const secName = `${section.class_name}-${section.name}`;
   return (
-    <div>
-      <PageHeader title={t("nav.students")} actions={canEditRecords ? <Link href="/dashboard/students/manage" className="inline-flex h-9 items-center rounded-sm border border-hair bg-surface px-3 text-[14px] font-medium text-ink-900 hover:bg-panel">{t("nav.studentRecords")}</Link> : undefined} />
-      <ScopeBar years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
-      <Card>
-        <CardBody>
-          <RosterGrid roster={roster} records={records} sectionId={section.id} yearId={yearId} mode={mode} sections={sectionRefs} />
-        </CardBody>
-      </Card>
+    <div className="mx-auto max-w-[1240px]">
+      <Crumb items={[secName]} />
+      <PageHead title={t("nav.students")}>{actions}</PageHead>
+      <Scope years={scope.years} sections={scope.sections} yearId={yearId} sectionId={section.id} />
+      <div className="flex flex-col gap-5">
+        {roster.length > 0 && <SectionSummary roster={roster} records={records} addHref={canEditRecords ? "/dashboard/students/manage" : undefined} />}
+        <Card icon="students" title={`Class ${secName}`} count={roster.length ? fmtNum(roster.length) : undefined} flush>
+          {roster.length === 0 ? (
+            <div className="p-5">
+              <Empty icon="students" title="No students yet"
+                action={canEditRecords ? <Btn href="/dashboard/students/manage">Add students</Btn> : undefined} />
+            </div>
+          ) : (
+            <RosterGrid roster={roster} records={records} sectionId={section.id} yearId={yearId} mode={mode} sections={sectionRefs} />
+          )}
+        </Card>
+      </div>
     </div>
+  );
+}
+
+// The section at a glance, one row of figures split by rules: how many, girls and boys as a donut (with shares),
+// photos on file as a ring, and how many have no parent phone (only when the records are loaded).
+function SectionSummary({ roster, records, addHref }: {
+  roster: { photo?: string | null }[];
+  records: { gender: string | null; phone: string | null; guardian: { phone: string | null } | null }[];
+  addHref?: string;
+}) {
+  const n = roster.length;
+  const girls = records.filter((r) => r.gender === "female").length;
+  const boys = records.filter((r) => r.gender === "male").length;
+  const photos = roster.filter((r) => r.photo).length;
+  const noPhone = records.filter((r) => !(r.guardian?.phone || r.phone)).length;
+  const pct = Math.round((photos / n) * 100);
+  return (
+    <Card>
+      <div className="ct-metrics is-even items-center gap-y-4">
+        <Metric label="Total students" value={fmtNum(n)} size={32} />
+        {girls + boys > 0 && (
+          <div className="min-w-[260px]">
+            <Donut size={84} stroke={12} label="Girls and boys" parts={[
+              { key: "g", label: "Girls", value: girls, color: CAT[0] },
+              { key: "b", label: "Boys", value: boys, color: shade(CAT[0], 2) },
+            ]} />
+          </div>
+        )}
+        <Metric label="Photos" info="Students with a photo on file. ID cards need one." value={`${pct}%`}
+          kind={photos === n ? "in" : photos === 0 ? "due" : "neutral"}
+          mark={<Ring pct={pct} size={40} stroke={6} label={`Photos: ${photos}/${n}`} />} />
+        {records.length > 0 && (
+          <Metric label="No phone" info="Students without a parent's phone number, so messages do not reach home."
+            value={fmtNum(noPhone)} zero={!noPhone} kind={noPhone ? "due" : "neutral"} href={noPhone ? addHref : undefined} />
+        )}
+      </div>
+    </Card>
   );
 }
 

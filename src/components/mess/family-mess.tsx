@@ -80,7 +80,7 @@ export function FamilyMess({ studentId, today, from, week, mess, menu, sick, chi
                         <span className={sk ? "text-ink-500 line-through" : "text-ink-700"}>{m ? m.items.join(", ") : <span className="text-ink-500">Not set</span>}</span>
                         {m && !m.veg && <span className="ml-1 text-[11px] text-ink-500">(non-veg)</span>}
                         {on && d >= today && (
-                          <button type="button" disabled={pending} className="block text-[12px] text-[#0F6CBD] hover:underline disabled:opacity-50"
+                          <button type="button" disabled={pending} className="block text-[12px] text-[#2a5ee0] hover:underline disabled:opacity-50"
                             onClick={() => start(async () => done(await skipMeal(studentId, d, k, !sk)))}>
                             {sk ? "Undo skip" : "Skip"}
                           </button>
@@ -132,7 +132,7 @@ export function FamilyMess({ studentId, today, from, week, mess, menu, sick, chi
           {mess.bills.length === 0 ? <p className="text-ink-500">No mess bills yet. A posted bill also appears in Fees.</p> : (
             <table className="w-full"><tbody>{mess.bills.map((b) => (
               <tr key={`${b.month}-${b.mess}`} className="border-t border-hair">
-                <td className="py-1.5 pr-2">{monthName(b.month)}<span className="block text-[12px] text-ink-500">{b.mess} · {b.meals} meals</span></td>
+                <td className="py-1.5 pr-2">{monthName(b.month)}<span className="block text-[12px] text-ink-500">{b.mess} {b.meals} meals</span></td>
                 <td className="py-1.5 text-right">₹{Number(b.amount).toLocaleString("en-IN")}</td>
               </tr>))}</tbody></table>
           )}

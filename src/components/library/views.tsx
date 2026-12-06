@@ -48,7 +48,7 @@ export function SearchBar({ view, q, placeholder, categories, category, extra }:
         </Select>
       )}
       <Button type="submit" variant="subtle">Search</Button>
-      {filtered && <Link prefetch={false} href={hrefFor({ view, ...(extra ?? {}) })} className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Clear</Link>}
+      {filtered && <Link prefetch={false} href={hrefFor({ view, ...(extra ?? {}) })} className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Clear</Link>}
     </form>
   );
 }
@@ -58,7 +58,7 @@ export function Pager({ page, pageSize, total, params }: { page: number; pageSiz
   const last = Math.max(0, Math.ceil(total / pageSize) - 1);
   const from = total ? page * pageSize + 1 : 0;
   const to = Math.min(total, (page + 1) * pageSize);
-  const link = "text-[13px] font-medium text-[#0F6CBD] hover:underline";
+  const link = "text-[13px] font-medium text-[#2a5ee0] hover:underline";
   return (
     <div className="flex items-center justify-between gap-3 border-t border-hair px-4 py-2.5">
       <span className="text-[13px] tabular text-ink-500">{from} to {to} of {total}</span>
@@ -88,7 +88,7 @@ function MemberCell({ l }: { l: Loan }) {
       <div className="font-medium">{l.member_name}</div>
       <div className="text-[12px] text-ink-500">
         {l.member_kind === "student"
-          ? [l.class_section, l.admission_no ? `Adm. no ${l.admission_no}` : null].filter(Boolean).join(" · ") || "Student"
+          ? [l.class_section, l.admission_no ? `Adm. no ${l.admission_no}` : null].filter(Boolean).join(" ") || "Student"
           : "Staff"}
       </div>
     </td>
@@ -225,7 +225,7 @@ export function MyBooks({ current, history, limit }: { current: Loan[]; history:
           <>
             {overdue > 0 && (
               <p role="alert" className="border-b border-hair px-4 py-2.5 text-[13px] font-medium text-down">
-                {plural(overdue, "book is", "books are")} overdue. Please return {overdue === 1 ? "it" : "them"} to the library. The fine grows each day.
+                {plural(overdue, "book is", "books are")} overdue. Return {overdue === 1 ? "it" : "them"} to the library. The fine grows each day.
               </p>
             )}
             <div className="overflow-x-auto">
@@ -244,7 +244,7 @@ export function MyBooks({ current, history, limit }: { current: Loan[]; history:
                     <tr key={l.id} className="border-b border-hair last:border-b-0">
                       <td className={tdCls}>
                         <div className="font-medium">{l.title}</div>
-                        <div className="text-[12px] text-ink-500">{[l.author, l.accession_no].filter(Boolean).join(" · ")}</div>
+                        <div className="text-[12px] text-ink-500">{[l.author, l.accession_no].filter(Boolean).join(" ")}</div>
                       </td>
                       <td className={cn(tdCls, "tabular whitespace-nowrap")}>{fmtDay(l.issued_on)}</td>
                       <td className={cn(tdCls, "tabular whitespace-nowrap")}>{fmtDay(l.due_on)}</td>
@@ -283,7 +283,7 @@ export function MyBooks({ current, history, limit }: { current: Loan[]; history:
                   <tr key={l.id} className="border-b border-hair last:border-b-0">
                     <td className={tdCls}>
                       <div className="font-medium">{l.title}</div>
-                      <div className="text-[12px] text-ink-500">{[l.author, l.accession_no].filter(Boolean).join(" · ")}</div>
+                      <div className="text-[12px] text-ink-500">{[l.author, l.accession_no].filter(Boolean).join(" ")}</div>
                     </td>
                     <td className={cn(tdCls, "tabular whitespace-nowrap")}>{fmtDay(l.issued_on)}</td>
                     <td className={cn(tdCls, "tabular whitespace-nowrap")}>{fmtDay(l.returned_on)}</td>

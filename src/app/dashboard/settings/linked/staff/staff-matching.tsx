@@ -81,7 +81,7 @@ export function StaffMatching({ panel }: { panel: StaffPanel }) {
               <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
                 <span className="min-w-0">
                   <span className="block text-[14px] text-ink-900">{l.name} <span className="ml-1 rounded-sm border border-hair px-1.5 py-0.5 text-[11.5px] text-ink-500">from HR</span>{l.exited ? <span className="ml-2 text-[12.5px] text-down">left</span> : null}</span>
-                  <span className="block text-[12.5px] text-ink-500">{[l.code, l.designation, l.department].filter(Boolean).join(" · ")} · {BY[l.by] ?? l.by}</span>
+                  <span className="block text-[12.5px] text-ink-500">{[l.code, l.designation, l.department].filter(Boolean).join(" ")} {BY[l.by] ?? l.by}</span>
                 </span>
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(staffAct("unpair", { link: l.id }))}>Unlink</Button>
               </li>

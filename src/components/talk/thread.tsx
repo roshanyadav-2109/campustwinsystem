@@ -49,7 +49,7 @@ export function TalkThread({ id }: { id: number }) {
     if (r.ok) await reload();
     return r.ok;
   };
-  const back = <Link href={talkPath.home()} className="text-[13px] text-[#0F6CBD] hover:underline">Back to {home?.space.name ?? "TALK"}</Link>;
+  const back = <Link href={talkPath.home()} className="text-[13px] text-[#2a5ee0] hover:underline">Back to {home?.space.name ?? "TALK"}</Link>;
   if (err) return <div className="space-y-2">{back}<EmptyState art="nothing-yet" title="This thread cannot be opened" hint={err} /></div>;
   if (!t) return <p className="text-[13px] text-ink-500">Loading...</p>;
   const askReason = () => { if (reason.trim().length < 3) { setMsg({ ok: false, text: "Write the reason in the box first (the writer sees it)." }); return null; } return reason.trim(); };
@@ -183,7 +183,7 @@ function History({ thread, reply }: { thread: number; reply: number | null }) {
   }
   return (
     <div className="w-full space-y-1 rounded-sm border border-hair bg-panel p-2 text-[12px]">
-      <div className="flex items-center justify-between"><b className="text-ink-700">Earlier versions (moderators only)</b><button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setList(null)}>Close</button></div>
+      <div className="flex items-center justify-between"><b className="text-ink-700">Earlier versions (moderators only)</b><button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setList(null)}>Close</button></div>
       {list.length === 0 && <p className="text-ink-500">None.</p>}
       {list.map((v, i) => (
         <div key={i} className="border-t border-hair pt-1 first:border-t-0">

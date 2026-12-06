@@ -35,7 +35,7 @@ export function FacultyDirectory({ rows, enabled, canSwitch, student }: { rows: 
       )}
       {err && <p role="alert" className="text-[13px] font-medium text-down">{err}</p>}
       {student && !enabled ? (
-        <p className="text-[13px] text-ink-500">The faculty directory is not available. Please contact the institution office.</p>
+        <p className="text-[13px] text-ink-500">The faculty directory is off. Contact the institution office.</p>
       ) : (
         <>
           <Input aria-label="Search faculty by name, department or course" placeholder="Search by name, department or course" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-md" />
@@ -51,18 +51,18 @@ export function FacultyDirectory({ rows, enabled, canSwitch, student }: { rows: 
                       <div className="flex items-start gap-3">
                         {r.photo
                           ? <img src={r.photo} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" /> // eslint-disable-line @next/next/no-img-element
-                          : <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#EBF3FC] text-[13px] font-semibold text-[#0F6CBD]">{initials(r.full_name)}</span>}
+                          : <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#f4f5f5] text-[13px] font-semibold text-[#2a5ee0]">{initials(r.full_name)}</span>}
                         <div className="min-w-0 flex-1">
                           <p className="font-semibold text-ink-900">{r.full_name}</p>
                           <p className="text-ink-700">{r.designation}, {r.dept}</p>
                           {r.courses.length > 0 && <p className="mt-1 text-ink-700">Teaches this semester: {r.courses.map((c) => `${c.code} ${c.name}`).join("; ")}</p>}
-                          {(r.office_room || r.hours) && <p className="mt-1 text-ink-500">{[r.office_room && `Cabin: ${r.office_room}`, r.hours && `Office hours: ${r.hours}`].filter(Boolean).join(" · ")}</p>}
+                          {(r.office_room || r.hours) && <p className="mt-1 text-ink-500">{[r.office_room && `Cabin: ${r.office_room}`, r.hours && `Office hours: ${r.hours}`].filter(Boolean).join(" ")}</p>}
                         </div>
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
-                        {r.work_email && <a href={`mailto:${r.work_email}`} className="rounded-sm border border-[#0F6CBD] px-3 py-1.5 font-medium text-[#0F6CBD] hover:bg-[#EBF3FC]">Contact</a>}
+                        {r.work_email && <a href={`mailto:${r.work_email}`} className="rounded-sm border border-[#2a5ee0] px-3 py-1.5 font-medium text-[#2a5ee0] hover:bg-[#f4f5f5]">Contact</a>}
                         {r.work_phone && <a href={tel(r.work_phone)} className="rounded-sm border border-hair px-3 py-1.5 font-medium text-ink-900 hover:bg-panel">Call {r.work_phone}</a>}
-                        <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : r.staff_id)} className="rounded-sm px-2 py-1.5 font-medium text-[#0F6CBD] hover:underline">{on ? "Hide profile" : "View profile"}</button>
+                        <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : r.staff_id)} className="rounded-sm px-2 py-1.5 font-medium text-[#2a5ee0] hover:underline">{on ? "Hide profile" : "View profile"}</button>
                       </div>
                       {on && (
                         <dl className="mt-2 space-y-1 border-t border-hair pt-2">

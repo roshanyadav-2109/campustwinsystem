@@ -11,9 +11,9 @@ const styles: Record<Status, string> = {
 };
 
 // Numbers stay black everywhere; status is carried only by a small coloured
-// triangle beside them — green ▲ good, yellow ▼ keep an eye on it, red ▼ needs attention.
+// triangle beside them — green ▲ good, light orange ▼ keep an eye on it, red ▼ needs attention.
 export type Tone = "up" | "watch" | "down";
-const TRIANGLE_COLOUR: Record<Tone, string> = { up: "#16A34A", watch: "#EAB308", down: "#DC2626" };
+const TRIANGLE_COLOUR: Record<Tone, string> = { up: "#08916a", watch: "#f0a37a", down: "#c2410c" } // no yellow;
 
 export function TrendArrow({ tone, size = 14, className }: { tone: Tone; size?: number; className?: string }) {
   return (

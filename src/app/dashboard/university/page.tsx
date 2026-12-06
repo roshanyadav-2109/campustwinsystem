@@ -43,7 +43,7 @@ export default async function UniversityPage() {
       <div className="mb-6">
         <h1 className="t-h1 text-ink-900">{university.name}</h1>
         <p className="mt-1 text-[14px] text-ink-500">
-          {campuses.length} {campuses.length === 1 ? "campus" : "campuses"} · {totalStudents.toLocaleString()} students · {totalStaff.toLocaleString()} staff
+          {campuses.length} {campuses.length === 1 ? "campus" : "campuses"} {totalStudents.toLocaleString()} students {totalStaff.toLocaleString()} staff
         </p>
       </div>
 
@@ -59,7 +59,7 @@ export default async function UniversityPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-[15px] font-semibold text-ink-900">{c.name}</div>
                   {active && (
-                    <span className="rounded-full bg-[#0F6CBD]/10 px-2 py-0.5 text-[11px] font-medium text-[#0F6CBD]">
+                    <span className="rounded-full bg-[#c8102e]/10 px-2 py-0.5 text-[11px] font-medium text-[#2a5ee0]">
                       Current
                     </span>
                   )}
@@ -69,7 +69,6 @@ export default async function UniversityPage() {
                     </span>
                   )}
                 </div>
-                <div className="mt-0.5 text-[12px] text-muted">{c.slug}.campustwin.org</div>
                 <div className="mt-3 flex gap-5 text-[13px] text-ink-700">
                   <span><span className="font-semibold text-ink-900">{c.students.toLocaleString()}</span> students</span>
                   <span><span className="font-semibold text-ink-900">{c.staff.toLocaleString()}</span> staff</span>
@@ -82,7 +81,7 @@ export default async function UniversityPage() {
                   disabled={active}
                   className="w-full rounded-md border border-hair px-3 py-2 text-[13px] font-medium text-ink-900 hover:bg-panel disabled:cursor-default disabled:opacity-50"
                 >
-                  {active ? "Working in this campus" : "Open this campus"}
+                  {active ? "Current campus" : "Open this campus"}
                 </button>
               </form>
             </div>

@@ -1,3 +1,4 @@
+import { isNA, NA } from "@/ui/parts";
 import { getSession } from "@/lib/session";
 import { CalendarIcon, type IconComponent } from "@/components/icons";
 import Link from "@/components/ui/hover-link";
@@ -17,28 +18,13 @@ import { TrendArrow } from "@/components/ui/status";
 import { transportOn } from "@/lib/transport-on";
 import { ChildLink } from "@/components/ui/child-link";
 
-// A distinct, premium colour per destination — icons only, no block behind.
-export const NAV_COLOR: Record<string, string> = {
-  "/dashboard/progress": "text-[rgb(79,70,229)]",
-  "/dashboard/attendance": "text-[rgb(22,163,74)]",
-  "/dashboard/marks": "text-[rgb(219,39,119)]",
-  "/dashboard/students": "text-[#0F6CBD]",
-  "/dashboard/announcements": "text-[rgb(234,88,12)]",
-  "/dashboard/calendar": "text-[rgb(219,39,119)]",
-  "/dashboard/reports": "text-[rgb(124,58,237)]",
-  "/dashboard/leave": "text-[rgb(13,148,136)]",
-  "/dashboard/allotments": "text-[rgb(2,132,199)]",
-  "/dashboard/feedback": "text-[rgb(217,70,239)]",
-  "/dashboard/promotion": "text-[rgb(5,150,105)]",
-};
-
-export async function DashHeader({ name, subtitleKey = "dashboard.overview", emoji }: { name: string; subtitleKey?: string; emoji?: string }) {
+export async function DashHeader({ name, subtitleKey }: { name: string; subtitleKey?: string }) {
   const { t } = await getDashT();
   const firstName = name.split(" ").slice(-1)[0];
   return (
-    <div className="mb-6">
-      <h1 className="t-h1 text-ink-900">{t("dashboard.hello", { name: firstName })}{emoji ? ` ${emoji}` : ""}</h1>
-      <p className="mt-1 text-[14px] text-ink-900">{t(subtitleKey)}</p>
+    <div className="mb-4 sm:mb-6">
+      <h1 className="t-h1 text-ink-900">{t("dashboard.hello", { name: firstName })}</h1>
+      {subtitleKey && <p className="mt-1 text-[14px] text-ink-900">{t(subtitleKey)}</p>}
     </div>
   );
 }
@@ -50,14 +36,13 @@ export function StatCard({ label, value, sub, tone = "ink", href }: { label: str
     <>
       <div className="text-[13px] font-semibold text-ink-700">{label}</div>
       <div className="mt-2 flex items-center gap-1.5 text-[30px] font-semibold leading-none tabular text-ink-900">
-        {value}
-        {arrow && <TrendArrow tone={arrow} size={20} />}
+        {isNA(value) ? <NA size={30} /> : <>{value}{arrow && <TrendArrow tone={arrow} size={20} />}</>}
       </div>
       {sub && <div className="mt-1.5 text-[13px] text-ink-500">{sub}</div>}
     </>
   );
   const base = "block rounded-md border border-hair bg-surface p-4";
-  if (href) return <Link href={href} className={cn(base, "transition-colors hover:border-[#0F6CBD]")}>{inner}</Link>;
+  if (href) return <Link href={href} className={cn(base, "transition-colors hover:border-[#2a5ee0]")}>{inner}</Link>;
   return <div className={base}>{inner}</div>;
 }
 
@@ -125,7 +110,7 @@ export async function EventsPanel() {
                 <CalendarIcon size={26} className="shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="text-[14px] font-semibold text-ink-900">{e.title}</div>
-                  <div className="text-[12px] capitalize text-ink-900">{e.event_type}</div>
+                  <div className="hidden text-[12px] capitalize text-ink-900 sm:block">{e.event_type}</div>
                 </div>
                 <div className="shrink-0 text-[13px] font-normal text-ink-900 tabular">{fmtDate(locale, e.start_date)}</div>
               </li>
@@ -165,7 +150,7 @@ export async function QuickLinks({ role }: { role: NavRole }) {
               key={l.href + l.labelKey}
               href={l.href}
               follow={role === "guardian"}
-              className="group flex items-center gap-3 rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#0F6CBD]/40 hover:bg-[#0F6CBD]/[0.05]"
+              className="group flex items-center gap-3 rounded-md border border-hair bg-surface p-3.5 transition-colors hover:border-[#2a5ee0]/40 hover:bg-[#c8102e]/[0.05]"
             >
               <Icon size={32} />
               <span className="text-[15px] font-medium text-ink-900">{t(l.labelKey)}</span>

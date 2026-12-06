@@ -64,7 +64,7 @@ export function PaymentGateways({ gateways, webhookBase }: { gateways: GatewayRo
     <Card>
       <CardHeader title="Your gateways" action={<span className="text-[12px] text-ink-500">One is used for parents at a time</span>} />
       <CardBody className="space-y-3">
-        {gateways.length === 0 && <p className="text-[13px] text-ink-700">No gateway yet. Start with the test gateway to try online payment end to end without real money.</p>}
+        {gateways.length === 0 && <p className="text-[13px] text-ink-700">No gateway yet. Try the test gateway first, with no real money.</p>}
         {gateways.map((g) => <GatewayCard key={g.id} g={g} webhookBase={webhookBase} />)}
         <div className="grid gap-3 border-t border-hair pt-3 sm:grid-cols-4">
           <Field label="Add a gateway" htmlFor={`${uid}-p`}>
@@ -133,7 +133,7 @@ function RazorpayKeys({ g, webhookBase, onMsg }: { g: GatewayRow; webhookBase: s
         <p className="mt-1">Webhook URL: <code className="select-all break-all">{hook}</code></p>
         <p>Secret: the webhook secret CampusTwin shows when you save the keys.</p>
         <p>Active events: <code>payment.authorized</code>, <code>payment.captured</code>, <code>order.paid</code>, <code>refund.processed</code></p>
-        <p className="mt-1">Keys: Account &amp; Settings, API keys, Generate key. The Key Secret is shown only once in Razorpay; paste it here straight away.</p>
+        <p className="mt-1">Keys: Account &amp; Settings, API keys, Generate key. Razorpay shows the Key Secret once; paste it here at once.</p>
       </div>
     </div>
   );

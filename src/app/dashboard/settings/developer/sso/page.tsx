@@ -16,11 +16,11 @@ export default async function SsoPage() {
   const project = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
   return (
     <div className="space-y-5">
-      <PageHeader title="Single sign-on (SAML)" description="Let staff and students sign in with the university's own login (Microsoft Entra, Okta, Google Workspace or Shibboleth). Not available yet." />
+      <PageHeader title="Single sign-on (SAML)" description="Sign in with the university login (Microsoft Entra, Okta, Google Workspace or Shibboleth). Not available yet." />
       <Card>
         <CardHeader title="Your university's identity provider" />
         <CardBody>
-          <p className="text-[13px] text-down">Not switched on. SAML needs a paid database plan; ask CampusTwin to enable it for your university.</p>
+          <p className="text-[13px] text-down">Off. Ask CampusTwin to enable it for your university.</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field label="Identity provider metadata URL" htmlFor="sso-meta"><Input id="sso-meta" disabled placeholder="https://login.example.edu/saml/metadata" /></Field>
             <Field label="Email domains" htmlFor="sso-dom" hint="Who is sent to your login page, like example.edu"><Input id="sso-dom" disabled placeholder="example.edu" /></Field>

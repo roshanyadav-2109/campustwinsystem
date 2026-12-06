@@ -41,7 +41,6 @@ export function MyCardEditor({ card, higherEd }: { card: Card; higherEd: boolean
             <Field label="Specialisation or research areas (optional)" htmlFor="card-spec"><Input id="card-spec" maxLength={300} placeholder="For example: Databases, machine learning" value={f.specialisation} onChange={set("specialisation")} /></Field>
           </div>
           <Field label="Short bio (optional)" htmlFor="card-bio"><Textarea id="card-bio" rows={3} maxLength={600} value={f.bio} onChange={set("bio")} /></Field>
-          <p className="text-[12px] text-ink-500">The courses you teach this semester are added automatically from the teaching allocation.</p>
           <label className="flex items-center gap-2 text-[13px] text-ink-900">
             <input type="checkbox" checked={f.listed} onChange={(e) => setF({ ...f, listed: e.target.checked })} />
             List me in the faculty directory

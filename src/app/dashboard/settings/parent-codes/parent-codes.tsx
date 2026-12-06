@@ -68,7 +68,7 @@ export function ParentCodes({ site, school, sections, codes }: { site: string; s
         <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
           <Button onClick={() => window.print()}>Print {made.length} {made.length === 1 ? "slip" : "slips"}</Button>
           <button type="button" className="text-[13px] font-medium text-gold-700" onClick={() => setMade(null)}>Done</button>
-          <p className="w-full text-[13px] text-down">Print now: the codes are shown only this once. A lost slip can be revoked and a new one made.</p>
+          <p className="w-full text-[13px] text-down">Print now. Codes show only once. A lost slip can be revoked and replaced.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-2">
           {made.map((c) => {
@@ -77,7 +77,7 @@ export function ParentCodes({ site, school, sections, codes }: { site: string; s
               <div key={c.code} className="break-inside-avoid rounded-sm border border-hair bg-surface p-4">
                 <p className="text-[12px] text-ink-500">{school}</p>
                 <p className="mt-0.5 text-[15px] font-semibold text-ink-900">Parent sign-up for {c.full_name}</p>
-                <p className="text-[12px] text-ink-700">{c.class_label ? `Class ${c.class_label} · ` : ""}Admission no {c.admission_no}</p>
+                <p className="text-[12px] text-ink-700">{c.class_label ? `Class ${c.class_label} ` : ""}Admission no {c.admission_no}</p>
                 <div className="mt-3 flex items-start gap-4">
                   <Qr text={link} />
                   <div className="min-w-0 text-[12.5px] leading-5 text-ink-900">

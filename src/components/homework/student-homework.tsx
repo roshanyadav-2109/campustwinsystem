@@ -119,7 +119,7 @@ export function StudentHomeworkCard({ item, studentId, policy, storage }: { item
               <FileUploader homeworkId={item.id} studentId={studentId} policy={policy} count={item.myFiles.filter((f) => !f.removed).length} storage={storage} />
             </div>
           )}
-          {!sub && item.overdue && <p className="text-[13px] text-ink-500">The due date has passed, so this will be recorded as late.</p>}
+          {!sub && item.overdue && <p className="text-[13px] text-ink-500">Past the due date: counts as late.</p>}
           {err && <p className="text-[13px] font-medium text-down" role="alert">{err}</p>}
           <div className="flex items-center gap-2">
             <Button onClick={submit} disabled={pending}>{pending ? "Saving" : sub ? "Save changes" : "Mark as done"}</Button>

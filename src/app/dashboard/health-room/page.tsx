@@ -18,7 +18,7 @@ export default async function HealthRoomPage() {
   ]);
   return (
     <div>
-      <PageHeader title="Health room" description="Visits, care plans, checkups and medicines. Only you, as the school nurse, see full medical records." />
+      <PageHeader title="Health room" description="Full medical records are visible only to you." />
       <HealthRoomHome />
       <section id="medicines" className="mt-6">
         <h2 className="mb-2 text-[15px] font-semibold text-ink-900">Medicines today</h2>

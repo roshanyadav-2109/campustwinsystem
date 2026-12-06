@@ -3,6 +3,7 @@ import { feeCtx } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { fmtDate, todayIST } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputBase, btnGhost, linkCls } from "@/components/ui";
+import { isoFromNow } from "@/lib/clock";
 
 export const metadata = { title: "Concession approvals" };
 type Row = { asked_on: string; payer_id: number; admission_no: string; payer: string; class_key: string | null; rule: string; rule_kind: string; pct: number | null; flat: number | null;
@@ -15,7 +16,7 @@ export default async function ConcessionApprovals({ searchParams }: { searchPara
   const sp = await searchParams;
   const today = todayIST();
   const day = (s: string | undefined, d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(s ?? "") ? s! : d);
-  const back = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+  const back = isoFromNow(-90 * 86400000).slice(0, 10);
   const from = day(sp.from, back), to = day(sp.to, today);
   const { data } = await loose(db).rpc("fee_concession_approvals", { p_org: org.id, p_from: from, p_to: to });
   const rows = (data ?? []) as Row[];

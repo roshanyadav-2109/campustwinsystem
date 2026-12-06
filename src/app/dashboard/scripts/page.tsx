@@ -32,7 +32,7 @@ export default async function ScriptsPage({ searchParams }: { searchParams: SP }
   }
   return (
     <div className="space-y-4">
-      <PageHeader title="Answer scripts (coded)" description="Answer scripts carry a code instead of a name. Evaluators mark by code; the confidential section decodes the marks into the students' records." />
+      <PageHeader title="Answer scripts (coded)" description="Scripts carry a code, not a name. Evaluators mark by code." />
       {((mine ?? []) as unknown[]).length > 0 && <MyScripts rows={(mine ?? []) as unknown as MyScript[]} />}
       {confidential && <>
         <div className="flex flex-wrap gap-1.5">{sessions.map((s) => (

@@ -122,7 +122,7 @@ export function LoginView({ brand, owner = false, demos = [], methods = ["google
 
   return (
     <div className="flex min-h-dvh flex-col bg-cx-bg" style={owner ? undefined : { borderTop: `4px solid ${brand.primaryColor || "#18181b"}` }}>
-      <header className="px-6 py-6 sm:px-10">
+      <header className="px-6 py-4 sm:px-10 sm:py-6">
         {owner ? (
           <span className="inline-flex items-center gap-2.5">
             <img src="/brand/campustwin-wordmark.webp" alt="CampusTwin" className="h-6 w-auto" />
@@ -141,7 +141,7 @@ export function LoginView({ brand, owner = false, demos = [], methods = ["google
         )}
       </header>
 
-      <main className="flex flex-1 justify-center px-6 pb-16 pt-[10vh]">
+      <main className="flex flex-1 justify-center px-6 pb-16 pt-[4vh] sm:pt-[10vh]">
         <div className="w-full max-w-[400px]">
           <h1 className="text-[32px] font-semibold leading-10 text-cx-text">Sign in</h1>
 
@@ -197,7 +197,7 @@ export function LoginView({ brand, owner = false, demos = [], methods = ["google
 
           <div className="my-6 flex items-center gap-4 text-[13px] text-cx-muted">
             <span className="h-px flex-1 bg-cx-line" />
-            or use your email and password
+            or use email
             <span className="h-px flex-1 bg-cx-line" />
           </div>
           <form onSubmit={submitPassword} className="space-y-2">
@@ -211,7 +211,7 @@ export function LoginView({ brand, owner = false, demos = [], methods = ["google
               Sign in
               {busy === "password" && <span className="absolute right-3"><Spinner /></span>}
             </button>
-            <p className="text-[12.5px] leading-5 text-cx-muted">After your password you confirm with your fingerprint or an authenticator app. New here? Your {owner ? "CampusTwin contact" : office} gives you a link to set your password.</p>
+            <p className="text-[12.5px] leading-5 text-cx-muted">New here? Ask your {owner ? "CampusTwin contact" : office} for a link to set your password.</p>
           </form>
 
           {!owner && demos.length > 0 && (
@@ -248,7 +248,7 @@ export function LoginView({ brand, owner = false, demos = [], methods = ["google
           <p className="mt-6 text-[13px] leading-5 text-cx-muted">
             {owner
               ? `Use the ${account} your access was granted to.`
-              : `Use the ${account} your ${office === "school office" ? "school" : "institution"} has on record for you.`}
+              : `Use the ${account} your ${office === "school office" ? "school" : "institution"} has for you.`}
           </p>
         </div>
       </main>

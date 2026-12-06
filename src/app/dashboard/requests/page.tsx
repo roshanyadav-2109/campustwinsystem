@@ -14,7 +14,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   const { data } = await (await createClient()).rpc("desk_req_list" as never, { p_product: "campustwin", p_org: null, p_view: view, p_limit: 50, p_offset: page * 50 } as never);
   return (
     <div className="space-y-5">
-      <PageHeader title="Requests" description="Questions and requests from students, parents and staff, sent to your office through Eternity Desk. Your reply goes back to the person." />
+      <PageHeader title="Requests" description="From students, parents and staff. Your reply goes back to them." />
       <RequestList data={(data ?? { can: false }) as unknown as ReqList} view={view} page={page} />
     </div>
   );

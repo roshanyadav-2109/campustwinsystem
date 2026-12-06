@@ -76,9 +76,9 @@ function General({ s, onSaved }: { s: Settings; onSaved: () => Promise<void> }) 
         </label>
         <label className="block"><span className="text-[13px] font-medium text-ink-700">Banner colour (optional)</span>
           <span className="mt-1 flex items-center gap-2">
-            <input type="color" aria-label="Pick a colour" value={/^#[0-9A-Fa-f]{6}$/.test(color) ? color : "#0F6CBD"} onChange={(e) => setColor(e.target.value)} />
-            <Input className="h-9 w-32" value={color} placeholder="#0F6CBD" onChange={(e) => setColor(e.target.value)} />
-            {color && <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => setColor("")}>Use the brand colour</button>}
+            <input type="color" aria-label="Pick a colour" value={/^#[0-9A-Fa-f]{6}$/.test(color) ? color : "#2a5ee0"} onChange={(e) => setColor(e.target.value)} />
+            <Input className="h-9 w-32" value={color} placeholder="#2a5ee0" onChange={(e) => setColor(e.target.value)} />
+            {color && <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => setColor("")}>Use the brand colour</button>}
           </span>
         </label>
         <div className="space-y-1">

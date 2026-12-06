@@ -46,7 +46,7 @@ export default async function PaymentSettingsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Online payment" description={`${session?.school.higherEd ? "Students" : "Parents"} pay fees online into your own merchant account. Add your gateway and its keys; the receipt, the bill and Finance update by themselves.`} />
+      <PageHeader title="Online payment" description={`${session?.school.higherEd ? "Students" : "Parents"} pay fees online into your merchant account. Add your gateway and its keys.`} />
       {owner.payments && <PaymentGateways gateways={gateways} webhookBase={site} />}
       {!owner.payments && <p className="text-[13px] text-ink-500">{owner.finance_here ? `Your finance head${owner.finance_names ? `, ${owner.finance_names},` : ""} handles payment settings. See Who to contact.` : "The office handles payment settings."}</p>}
       {owner.payments && <GatewayApplication profile={(prof ?? null) as unknown as PaymentProfile | null} site={site} school={{ name: session?.school.name ?? "", higherEd: !!session?.school.higherEd }} />}
@@ -57,7 +57,7 @@ export default async function PaymentSettingsPage() {
             <ul>{attention.map((o) => (
               <li key={o.id} className="border-b border-hair px-4 py-2 text-[13px] last:border-b-0">
                 <span className="font-medium">{o.student?.full_name}</span>, {money(o.amount)}: {o.failure_reason ?? "check this payment"}
-                {Number(o.refund_due) > 0 && <span className="text-down"> · refund due {money(o.refund_due)}</span>}
+                {Number(o.refund_due) > 0 && <span className="text-down"> refund due {money(o.refund_due)}</span>}
                 {isFinance(session) && <ResolvePayment orderId={o.id} />}
               </li>))}
             </ul>

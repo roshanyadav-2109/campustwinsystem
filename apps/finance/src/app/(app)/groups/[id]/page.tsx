@@ -39,10 +39,10 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   const members = (mem ?? []) as M[];
   const can = isHead || isOwner;
 
-  let err: string | null = null;
+  const errs: string[] = [];
   async function load<T>(fn: string, args: Record<string, unknown>): Promise<T[]> {
     const { data, error } = await l.rpc(fn, args);
-    if (error) { err = error.message; return []; }
+    if (error) { errs.push(error.message); return []; }
     return (data ?? []) as T[];
   }
   const tb = view === "tb" ? await load<Tb>("rpt_group_tb", { p_group: gid, p_from: from, p_to: to, p_eliminate: elim }) : [];
@@ -59,6 +59,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
     ]);
     roles = (r.data ?? []) as Role[]; accts = (a.data ?? []) as Acc[]; tags = (t.data ?? []) as Tag[];
   }
+  const err = errs.length ? errs[errs.length - 1] : null;
   const mname = new Map(members.map((m) => [m.member_org_id, m.name]));
   const aname = new Map(accts.map((a) => [a.id, `${a.code} ${a.name}`]));
   const q = (o: Record<string, string>) => `/groups/${gid}?${new URLSearchParams({ view, from, to, ...(elim ? {} : { raw: "1" }), ...o })}`;

@@ -4,7 +4,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { loadSheet, saveParts, savePartMarks, type Sheet } from "@/app/dashboard/accreditation/obe-actions";
-import { Note, useRun, parseCsv, th } from "@/components/accreditation/obe-ui";
+import { type Msg, Note, useRun, parseCsv, th } from "@/components/accreditation/obe-ui";
 
 type Test = { id: number; name: string; max_marks: number; section: string };
 type PartDraft = { id?: number; label: string; max_marks: string; co_id: string };
@@ -13,6 +13,7 @@ type PartDraft = { id?: number; label: string; max_marks: string; co_id: string 
 // student's marks per question. Where a student has question marks they decide the CO attainment for that
 // test; otherwise the test-level CO tag counts. The test total in Marks is not changed here.
 export function QuestionMarks({ tests }: { tests: Test[] }) {
+  const [msg, setMsg] = useState<Msg>(null);
   const [testId, setTestId] = useState<number>(tests[0]?.id ?? 0);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [parts, setParts] = useState<PartDraft[]>([]);
@@ -28,7 +29,7 @@ export function QuestionMarks({ tests }: { tests: Test[] }) {
     for (const s of r.data.students) for (const [pid, m] of Object.entries(s.parts)) g[`${s.id}:${pid}`] = String(m);
     setGrid(g);
   };
-  const { msg, setMsg, pending, start, run } = useRun(() => load());
+  const { pending, start, run } = useRun(() => load(), setMsg);
   useEffect(() => { start(() => load(testId)); }, [testId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!tests.length) return <p className="text-[13px] text-ink-500">No tests for this course this year yet.</p>;
@@ -66,7 +67,7 @@ export function QuestionMarks({ tests }: { tests: Test[] }) {
     <div className="space-y-4">
       <label className="block max-w-md text-[13px]">Test
         <Select className="mt-1" value={testId} onChange={(e) => { setMsg(null); setTestId(Number(e.target.value)); }}>
-          {tests.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.section} (out of {t.max_marks})</option>)}
+          {tests.map((t) => <option key={t.id} value={t.id}>{t.name} {t.section} (out of {t.max_marks})</option>)}
         </Select>
       </label>
       <Note msg={msg} />
@@ -94,14 +95,14 @@ export function QuestionMarks({ tests }: { tests: Test[] }) {
         {saved.length > 0 && <Card>
           <CardHeader title="Marks per question" action={sheet.can_edit && <Button size="sm" disabled={pending} onClick={saveMarks}>Save marks</Button>} />
           <CardBody className="space-y-3 text-[13px]">
-            {sheet.can_edit && <details><summary className="cursor-pointer text-[#0F6CBD]">Paste from a spreadsheet</summary>
+            {sheet.can_edit && <details><summary className="cursor-pointer text-[#2a5ee0]">Paste from a spreadsheet</summary>
               <div className="mt-2 space-y-2">
                 <p className="text-ink-500">Copy the rows from Excel or Sheets: admission number (or roll number) first, then one column per question in the order above ({saved.map((p) => p.label).join(", ")}).</p>
                 <Textarea rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={"ADM001\t5\t3\t4"} />
                 <Button size="sm" variant="subtle" onClick={applyPaste} disabled={!paste.trim()}>Fill the grid</Button>
               </div></details>}
             <div className="overflow-x-auto"><table className="w-full text-[12.5px]"><thead><tr className="text-ink-500"><th className={th}>Roll</th><th className={th}>Student</th><th className={`${th} text-right`}>Total entered</th>
-              {saved.map((p) => <th key={p.id} className="px-1 py-1 text-center font-medium">{p.label}<br /><span className="font-normal">/{p.max_marks}{p.co_id ? ` · ${sheet.cos.find((c) => c.id === p.co_id)?.code ?? ""}` : ""}</span></th>)}
+              {saved.map((p) => <th key={p.id} className="px-1 py-1 text-center font-medium">{p.label}<br /><span className="font-normal">/{p.max_marks}{p.co_id ? ` ${sheet.cos.find((c) => c.id === p.co_id)?.code ?? ""}` : ""}</span></th>)}
               <th className={`${th} text-right`}>Sum</th></tr></thead>
               <tbody>{sheet.students.map((s) => {
                 const sum = saved.reduce((a, p) => a + (Number(grid[`${s.id}:${p.id}`]) || 0), 0);

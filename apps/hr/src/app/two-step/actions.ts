@@ -23,7 +23,7 @@ export async function issueBackupCodes(): Promise<Result<{ codes: string[] }>> {
 }
 
 /** Lost phone: a good backup code removes the person's second step, so they set up a new one straight away. */
-export async function useBackupCode(code: string): Promise<Result> {
+export async function redeemBackupCode(code: string): Promise<Result> {
   const w = await who();
   if (!w) return { ok: false, error: "Please sign in again." };
   const { data, error } = await w.db.schema("public" as never).rpc("mfa_backup_use" as never, { p_code: code.slice(0, 40) } as never);

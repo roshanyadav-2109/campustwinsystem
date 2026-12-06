@@ -9,7 +9,7 @@ import { saveCsv } from "@/components/accreditation/csv";
 import { AttainmentCharts } from "@/components/accreditation/obe-charts";
 import { Surveys } from "@/components/accreditation/surveys";
 import { ActionPlans } from "@/components/accreditation/action-plans";
-import { Met, Note, useRun, lv, th } from "@/components/accreditation/obe-ui";
+import { type Msg, Met, Note, useRun, lv, th } from "@/components/accreditation/obe-ui";
 
 type Opt = { id: number; label: string };
 const SUB = [["po", "PO attainment"], ["sar", "NBA SAR data"], ["surveys", "Exit, alumni, employer surveys"], ["actions", "Action plans"]] as const;
@@ -18,13 +18,14 @@ type Sub = (typeof SUB)[number][0];
 // NBA tab (0270 + 0490/0491): POs and PSOs with direct, indirect and final attainment against targets, the
 // course-PO matrix and every course's CO attainment (the SAR tables), programme surveys and action plans.
 export function ProgrammeObe({ programmes, canEdit, weight }: { programmes: Opt[]; canEdit: boolean; weight: number }) {
+  const [msg, setMsg] = useState<Msg>(null);
   const [prog, setProg] = useState(programmes[0]?.id ?? 0);
   const [sub, setSub] = useState<Sub>("po");
   const [d, setD] = useState<{ pos: PoRow[]; cos: ProgCo[]; matrix: MatrixCell[] } | null>(null);
   const [kind, setKind] = useState<"po" | "pso">("po"); const [code, setCode] = useState(""); const [stmt, setStmt] = useState("");
   const [targets, setTargets] = useState<Record<number, string>>({});
   const load = async (id = prog) => { const r = await programmeObe(id); if (r.ok) setD(r.data); else { setD(null); setMsg({ ok: false, text: r.error }); } };
-  const { msg, setMsg, pending, start, run } = useRun(() => load());
+  const { pending, start, run } = useRun(() => load(), setMsg);
   useEffect(() => { if (prog) start(() => load(prog)); }, [prog]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!programmes.length) return <p className="text-[13px] text-ink-500">No programmes yet. Add them in Settings → Programmes.</p>;
   const label = programmes.find((p) => p.id === prog)?.label ?? "Programme";
@@ -57,7 +58,7 @@ export function ProgrammeObe({ programmes, canEdit, weight }: { programmes: Opt[
                 <td className="py-1 pr-2 text-right">{canEdit ? <input aria-label={`Target for ${p.code}`} inputMode="decimal" className="w-12 rounded-sm border border-hair bg-transparent px-1 py-0.5 text-right tabular"
                   value={targets[p.po_id] ?? String(p.target)} onChange={(e) => setTargets({ ...targets, [p.po_id]: e.target.value })}
                   onBlur={() => { const v = targets[p.po_id]; if (v != null && v !== String(p.target)) run(setTarget("po", p.po_id, v.trim() === "" ? null : Number(v)), "Target saved."); }} /> : lv(p.target)}</td>
-                <td className="py-1 pr-2"><Met met={p.met} />{p.open_actions > 0 && <span className="ml-1 text-ink-500">· {p.open_actions} open</span>}</td>
+                <td className="py-1 pr-2"><Met met={p.met} />{p.open_actions > 0 && <span className="ml-1 text-ink-500">{p.open_actions} open</span>}</td>
                 <td className="py-1 text-right">{canEdit && <button type="button" className="text-[12px] text-down hover:underline" disabled={pending} onClick={() => run(deletePo(p.po_id))}>Remove</button>}</td></tr>)}</tbody></table></div>}
           {d.pos.length > 0 && <AttainmentCharts data={d.pos.map((p) => ({ code: p.code, attained: p.final, target: Number(p.target) }))} />}
           {canEdit && <div className="flex flex-wrap items-end gap-2">
@@ -94,7 +95,6 @@ export function ProgrammeObe({ programmes, canEdit, weight }: { programmes: Opt[
                   <td className="tabular py-1 pr-2 text-right">{lv(c.target)}</td><td className="py-1"><Met met={c.met} /></td></tr>)}</tbody></table></div>}
           </CardBody>
         </Card>
-        <p className="text-[12.5px] text-ink-500">PO/PSO attainment (PO attainment tab) and the actions taken on gaps (Action plans tab) complete the data-driven SAR sections. Narrative sections are written by the department.</p>
       </>}
 
       {sub === "surveys" && <Surveys scope={{ programme: prog }} />}

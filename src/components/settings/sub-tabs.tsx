@@ -13,7 +13,7 @@ export function SubTabs({ label, items }: { label: string; items: { href: string
         return (
           <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined}
             className={cn("rounded-sm border px-3.5 py-2 text-[14px] font-medium transition-colors",
-              on ? "border-[#0F6CBD] bg-[#EBF3FC] font-semibold text-[#0F6CBD]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]")}>
+              on ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]")}>
             {i.label}
           </Link>
         );

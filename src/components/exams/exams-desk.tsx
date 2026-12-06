@@ -47,8 +47,8 @@ function SessionForm({ s, types, onSaved }: { s: SessionView | null; types: Opt[
         <Field label="Exam type" htmlFor={`${uid}-y`}><Select id={`${uid}-y`} value={typeId} onChange={(e) => setTypeId(Number(e.target.value))}>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>
       </div>
       <Field label="Instructions on the admit card (optional)" htmlFor={`${uid}-i`}><Textarea id={`${uid}-i`} rows={3} value={instructions} onChange={(e) => setInstructions(e.target.value)} /></Field>
-      <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={withhold} onChange={(e) => setWithhold(e.target.checked)} className="h-4 w-4 accent-[#0F6CBD]" />
-        Hold back admit cards of students with fees overdue before the first paper</label>
+      <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={withhold} onChange={(e) => setWithhold(e.target.checked)} className="h-4 w-4 accent-[#2a5ee0]" />
+        Hold back admit cards of students with overdue fees before the first paper</label>
       <div className="flex items-center gap-3">
         <Button disabled={pending} onClick={() => start(async () => { const r = await saveSession({ id: s?.id, name, term, typeId, instructions, withhold }); setMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error }); if (r.ok) onSaved(r.id); })}>{s ? "Save exam" : "Create exam"}</Button>
         <Msg m={msg} />
@@ -95,7 +95,7 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
     const seatOf = (sid: number, d: string, t: string) => { const x = seats.find((y) => y.student_id === sid && y.exam_date === d && y.starts_at.slice(0, 5) === t.slice(0, 5)); return x ? `${x.room}, seat ${x.seat_label || x.seat_no}` : null; };
     // a barred paper is marked only "Debarred" on the card; the reason is not printed
     const papersFor = (ids: number[] | null, sid?: number, barred?: number[]) => classPapers.filter((p) => !ids || ids.includes(p.subject_id))
-      .map((p) => ({ date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: barred?.includes(p.subject_id) ? "Debarred" : [p.note, sid ? seatOf(sid, p.exam_date, p.starts_at) : null].filter(Boolean).join(" · ") || null }));
+      .map((p) => ({ date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: barred?.includes(p.subject_id) ? "Debarred" : [p.note, sid ? seatOf(sid, p.exam_date, p.starts_at) : null].filter(Boolean).join(" ") || null }));
     const ok = r.rows.filter((x) => !x.withheld);
     const withheld = r.rows.filter((x) => x.withheld).map((x) => ({ name: `${x.student_name} (${sec.label})`, reason: x.reason ?? "" }));
     const debarred = ok.filter((x) => x.barred?.length).map((x) => ({ name: `${x.student_name} (${sec.label})`, reason: x.barred!.map((b) => b.reason).join("; ") }));
@@ -144,7 +144,7 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
     const seatsAll = await sessionSeats(s.id);
     await downloadPdfBook(ok.map((x) => admitCardPdf({ exam: s.name, school, student: x.student_name, admissionNo: x.admission_no, roll: x.roll_no, classLabel: x.class_label, instructions: s.instructions,
       papers: course.filter((p) => (x.subject_ids ?? []).includes(p.subject_id)).map((p) => { const st = seatsAll.find((y) => y.student_id === x.student_id && y.exam_date === p.exam_date && y.starts_at.slice(0, 5) === p.starts_at.slice(0, 5));
-        return { date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: [p.note, st ? `${st.room}, seat ${st.seat_label || st.seat_no}` : null].filter(Boolean).join(" · ") || null }; }),
+        return { date: p.exam_date, start: p.starts_at, end: p.ends_at, subject: p.subject?.name ?? "", note: [p.note, st ? `${st.room}, seat ${st.seat_label || st.seat_no}` : null].filter(Boolean).join(" ") || null }; }),
       photo: pics[x.student_id] ?? null, higherEd: HE, verifyUrl: verifyBase + x.verify_token })), `Hall tickets ${s.name}`);
     setMsg({ ok: true, text: `${ok.length} hall tickets downloaded.` });
   });
@@ -175,12 +175,12 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Class">
               {byCourse && (
                 <button role="tab" aria-selected={classId === 0} onClick={() => { setClassId(0); setPaper(blankPaper); }}
-                  className={`rounded-sm border px-2.5 py-1 text-[13px] ${classId === 0 ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-white text-ink-700"}`}>
+                  className={`rounded-sm border px-2.5 py-1 text-[13px] ${classId === 0 ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700"}`}>
                   By course<span className="ml-1 text-[11px] text-ink-500">{papers.filter((p) => p.class_id == null).length || ""}</span></button>
               )}
               {classes.map((c) => (
                 <button key={c.id} role="tab" aria-selected={c.id === classId} onClick={() => { setClassId(c.id); setPaper(blankPaper); }}
-                  className={`rounded-sm border px-2.5 py-1 text-[13px] ${c.id === classId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD]" : "border-hair bg-white text-ink-700"}`}>
+                  className={`rounded-sm border px-2.5 py-1 text-[13px] ${c.id === classId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0]" : "border-hair bg-white text-ink-700"}`}>
                   {c.name}<span className="ml-1 text-[11px] text-ink-500">{papers.filter((p) => p.class_id === c.id).length || ""}</span></button>
               ))}
             </div>
@@ -324,9 +324,9 @@ function FamilyCard({ s, k, mine, school, verifyBase, higherEd, setMsg }: {
         {info?.held && <p role="alert" className="border-b border-hair px-4 py-2 text-[13px] font-medium text-down">Hall ticket held back: {info.held}. Please contact the office.</p>}
         {info && info.barred.length > 0 && (
           <div role="alert" className="border-b border-hair px-4 py-2 text-[13px]">
-            <p className="font-medium text-down">Debarred from {info.barred.length === 1 ? "one paper" : `${info.barred.length} papers`}. The hall ticket prints with {info.barred.length === 1 ? "it" : "them"} marked Debarred; you may sit the other papers.</p>
+            <p className="font-medium text-down">Debarred from {info.barred.length === 1 ? "one paper" : `${info.barred.length} papers`}. Your hall ticket shows {info.barred.length === 1 ? "it" : "them"} as Debarred. You may sit the other papers.</p>
             <ul className="mt-0.5 text-ink-900">{info.barred.map((b) => <li key={b.subject_id}>{b.reason}</li>)}</ul>
-            <p className="mt-0.5 text-ink-500">Speak to your department or the exam department if you think this is wrong.</p>
+            <p className="mt-0.5 text-ink-500">Think this is wrong? Ask your department or the exam department.</p>
           </div>
         )}
         <table className="w-full text-[13px]">
@@ -342,13 +342,13 @@ function FamilyCard({ s, k, mine, school, verifyBase, higherEd, setMsg }: {
   );
 }
 
-export function FamilyExams({ sessions, papers, children, school, verifyBase, higherEd }: {
-  sessions: SessionView[]; papers: PaperView[]; children: FamilyChild[]; school: string; verifyBase: string; higherEd?: boolean;
+export function FamilyExams({ sessions, papers, kids, school, verifyBase, higherEd }: {
+  sessions: SessionView[]; papers: PaperView[]; kids: FamilyChild[]; school: string; verifyBase: string; higherEd?: boolean;
 }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   return (
     <div className="space-y-4">
-      {children.map((k) => sessions.map((s) => {
+      {kids.map((k) => sessions.map((s) => {
         const mine = papers.filter((p) => p.session_id === s.id && (p.for_student == null ? p.class_id === k.classId || p.class_id == null : p.for_student === k.id));
         if (!mine.length) return null;
         return <FamilyCard key={`${k.id}-${s.id}`} s={s} k={k} mine={mine} school={school} verifyBase={verifyBase} higherEd={!!higherEd} setMsg={setMsg} />;

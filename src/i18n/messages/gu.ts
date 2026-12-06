@@ -254,7 +254,7 @@ const gu: PartialMessages = {
     cancel: "રદ કરો",
     needsAttention: "ધ્યાન આપવાની જરૂર",
     myClass: "મારો વર્ગ",
-    fullAccess: "પૂરો ઍક્સેસ · બધા વિષયો",
+    fullAccess: "પૂરો ઍક્સેસ બધા વિષયો",
     mySubjects: "મારા વિષયો",
     otherSubjects: "બીજા વિષયના વર્ગો",
     subjectOnly: "વિષય પૂરતો ઍક્સેસ",
@@ -478,7 +478,7 @@ const gu: PartialMessages = {
     tapClassForDetail: "દરેક વિદ્યાર્થી જોવા માટે વિભાગ પર દબાવો.",
     // create-exam
     newExam: "નવી પરીક્ષા",
-    newExamFor: "નવી પરીક્ષા · ધોરણ {cls}",
+    newExamFor: "નવી પરીક્ષા ધોરણ {cls}",
     newExamHint: "આ પરીક્ષા આ ધોરણના દરેક વિભાગમાં ઉમેરાશે, જેથી બધા શિક્ષકો એક જ પરીક્ષાના માર્ક્સ નાખે.",
     examName: "પરીક્ષાનું નામ",
     examNamePh: "દા.ત. યુનિટ ટેસ્ટ — સપ્ટેમ્બર",

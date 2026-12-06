@@ -30,7 +30,7 @@ export default async function ProgrammesPage() {
   const current = ((sem.data ?? []) as unknown as { kind: string; starts_on: string; ends_on: string; is_current: boolean }[]).find((s) => s.is_current);
   return (
     <div className="space-y-4">
-      <PageHeader title="Programmes and courses" description={`Departments, programmes and the courses of each semester with credits (L-T-P).${current ? ` Current semester: ${current.kind}, ${current.starts_on.split("-").reverse().join("/")} to ${current.ends_on.split("-").reverse().join("/")}.` : ""}`} />
+      <PageHeader title="Programmes and courses" description={`Departments, programmes and courses with credits (L-T-P).${current ? ` Current semester: ${current.kind}, ${current.starts_on.split("-").reverse().join("/")} to ${current.ends_on.split("-").reverse().join("/")}.` : ""}`} />
       <Semesters semesters={(sem.data ?? []) as unknown as SemesterView[]} canEdit={session?.staffRole === "office"} />
       <ProgrammesAdmin departments={(d.data ?? []) as unknown as DeptView[]} programmes={programmes} canEdit={session?.staffRole === "office"} />
       <CourseRules courses={courseOpts} prereqs={(pq.data ?? []) as unknown as Prereq[]} canEdit={session?.staffRole === "office"} />

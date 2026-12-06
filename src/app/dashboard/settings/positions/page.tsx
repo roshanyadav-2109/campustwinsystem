@@ -30,7 +30,7 @@ export default async function PositionsPage() {
   const chart = (oc.data ?? { units: [], departments: [], programmes: [], positions: [] }) as unknown as Chart;
   return (
     <div className="space-y-4">
-      <PageHeader title="Roles and positions" description="Name your own titles (Vice Chancellor, Dean, Director, Head of Department...), say what kind of role each is and where it applies, and who holds which. One person can hold several positions." />
+      <PageHeader title="Roles and positions" description="Name your titles (Vice Chancellor, Dean, Director, Head of Department), their access and scope, and who holds them. One person can hold several." />
       {roles.erp_here && !roles.is_erp && <p className="rounded-sm border border-hair bg-panel px-3 py-2 text-[13px] text-ink-700">{erpHandles(roles, `giving and ending positions${roles.head_titles ? " (you still give the Head and Founder/Management positions)" : ""}, titles and faculties`)}</p>}
       <OrgChart chart={chart} staff={(s.data ?? []).map((x) => ({ id: x.id, name: x.full_name }))} canEdit={roles.others} />
       <PositionHistory staff={(s.data ?? []).map((x) => ({ id: x.id, name: x.full_name }))} />

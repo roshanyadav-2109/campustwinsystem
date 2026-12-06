@@ -1,14 +1,13 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Input, Select, Field } from "@/components/ui/field";
-import { PlusIcon } from "@/components/icons";
+import { Btn, BtnRow, Fld, Info, Input, Note, Select } from "@/ui/parts";
 import { useT } from "@/i18n/provider";
 import { createClassExam } from "@/app/dashboard/marks/actions";
 
 // Teacher/office creates a new exam column for the class+subject. It fans out to
 // every section of the class (create_class_exam), so it appears in all sections.
+// A button in the title row; the form opens as a small panel under it.
 export function NewExamButton({ classId, subjectId, yearId, className }: {
   classId: number; subjectId: number; yearId: number; className: string;
 }) {
@@ -33,45 +32,42 @@ export function NewExamButton({ classId, subjectId, yearId, className }: {
     });
   }
 
-  if (!open) {
-    return (
-      <div className="mb-5 flex justify-end">
-        <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-          <PlusIcon size={16} />{t("x.newExam")}
-        </Button>
-      </div>
-    );
-  }
-
   return (
-    <div className="mb-5 rounded-md border border-hair bg-surface p-4">
-      <h3 className="t-h3 mb-3 text-ink-900">{t("x.newExamFor", { cls: className })}</h3>
-      <p className="mb-3 text-[12px] text-muted">{t("x.newExamHint")}</p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="lg:col-span-2">
-          <Field label={t("x.examName")}>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("x.examNamePh")} maxLength={60} />
-          </Field>
+    <div className="relative">
+      <Btn icon="new" aria-expanded={open} aria-controls="new-exam-panel" onClick={() => setOpen((v) => !v)}>{t("x.newExam")}</Btn>
+      {open && (
+        <div id="new-exam-panel" role="dialog" aria-label={t("x.newExamFor", { cls: className })}
+          onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+          className="ct-card absolute right-0 top-[calc(100%+8px)] z-30 w-[min(360px,calc(100vw-32px))] text-left shadow-[var(--ct-shadow-pop)]">
+          <div className="ct-card-head">
+            <h2>{t("x.newExamFor", { cls: className })}</h2>
+            <span className="ml-auto"><Info text={t("x.newExamHint")} /></span>
+          </div>
+          <div className="grid grid-cols-2 gap-4 p-5">
+            <Fld label={t("x.examName")} htmlFor="new-exam-name" className="col-span-2">
+              <Input id="new-exam-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("x.examNamePh")} maxLength={60}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }} />
+            </Fld>
+            <Fld label={t("common.term")} htmlFor="new-exam-term">
+              <Select id="new-exam-term" value={term} onChange={(e) => setTerm(e.target.value)}>
+                <option value="1">{t("x.term1")}</option>
+                <option value="2">{t("x.term2")}</option>
+              </Select>
+            </Fld>
+            <Fld label={t("x.maxMarks")} htmlFor="new-exam-max">
+              <Input id="new-exam-max" type="number" min={1} max={100} value={max} onChange={(e) => setMax(e.target.value)} />
+            </Fld>
+            <Fld label={t("attendance.date")} htmlFor="new-exam-date" className="col-span-2">
+              <Input id="new-exam-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </Fld>
+            {(msg || err) && <div className="col-span-2"><Note ok={!!msg}>{msg ?? err}</Note></div>}
+            <BtnRow className="col-span-2">
+              <Btn kind="quiet" onClick={() => setOpen(false)} disabled={pending}>{t("common.cancel")}</Btn>
+              <Btn kind="primary" onClick={submit} disabled={pending}>{pending ? t("common.saving") : t("x.createExam")}</Btn>
+            </BtnRow>
+          </div>
         </div>
-        <Field label={t("common.term")}>
-          <Select value={term} onChange={(e) => setTerm(e.target.value)}>
-            <option value="1">{t("x.term1")}</option>
-            <option value="2">{t("x.term2")}</option>
-          </Select>
-        </Field>
-        <Field label={t("x.maxMarks")}>
-          <Input type="number" min={1} max={100} value={max} onChange={(e) => setMax(e.target.value)} />
-        </Field>
-        <Field label={t("attendance.date")}>
-          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </Field>
-      </div>
-      <div className="mt-4 flex items-center gap-3">
-        <Button onClick={submit} disabled={pending}>{pending ? t("common.saving") : t("x.createExam")}</Button>
-        <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>{t("common.cancel")}</Button>
-        {msg && <span className="text-[13px] font-medium text-up">{msg}</span>}
-        {err && <span className="text-[13px] font-medium text-down">{err}</span>}
-      </div>
+      )}
     </div>
   );
 }

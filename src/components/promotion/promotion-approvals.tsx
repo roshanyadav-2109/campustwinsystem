@@ -45,7 +45,7 @@ export function RecommendForm({ fromYear, toYear, toYearName, classLabel, rows, 
   return (
     <section className="rounded-md border border-hair bg-surface p-4">
       <h2 className="text-[16px] font-semibold text-ink-900">Recommend for {toYearName}: Class {classLabel}</h2>
-      <p className="mt-1 text-[13px] text-ink-700">Choose each student&apos;s outcome and send it to the principal. Once approved, the office moves the class to the new session.</p>
+      <p className="mt-1 text-[13px] text-ink-700">Choose each student&apos;s outcome and send it to the principal. Once approved, the office moves the class.</p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[560px] text-[13px]">
           <thead><tr className="border-b border-hair text-left text-ink-700">
@@ -116,8 +116,8 @@ function ClassGroup({ g }: { g: ClassRecs }) {
         <div className="min-w-0">
           <div className="text-[15px] font-semibold text-ink-900">Class {g.classLabel}</div>
           <div className="mt-0.5 text-[13px] text-ink-700">
-            {counts("promoted")} promote · {counts("retained")} keep back · {counts("transferred")} leaving · {counts("graduated")} passing out
-            {g.rows[0]?.by ? ` · from ${g.rows[0].by}` : ""}
+            {counts("promoted")} promote {counts("retained")} keep back {counts("transferred")} leaving {counts("graduated")} passing out
+            {g.rows[0]?.by ? ` from ${g.rows[0].by}` : ""}
           </div>
         </div>
         {waiting.length > 0 ? (

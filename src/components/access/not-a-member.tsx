@@ -28,7 +28,7 @@ export async function NotAMember({ hostSlug }: { hostSlug: string }) {
           </ul>
         </div>
       )}
-      <p className="mt-6 text-[13px]"><a href="/auth/signout" className="font-medium text-[#0F6CBD] hover:underline">Sign out</a></p>
+      <p className="mt-6 text-[13px]"><a href="/auth/signout" className="font-medium text-[#2a5ee0] hover:underline">Sign out</a></p>
     </main>
   );
 }

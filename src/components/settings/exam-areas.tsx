@@ -34,9 +34,9 @@ export function ExamAreas({ zones, canEdit }: { zones: Zone[]; canEdit: boolean 
           <table className="w-full"><tbody>{zones.map((z) => (
             <tr key={z.id} className="border-t border-hair first:border-t-0">
               <td className="px-4 py-2 font-medium">{z.name}</td>
-              <td className="px-2 py-2 tabular text-ink-700">{z.lat.toFixed(5)}, {z.lng.toFixed(5)} · {z.radius_m >= 1000 ? `${z.radius_m / 1000} km` : `${z.radius_m} m`} around</td>
-              <td className="px-4 py-2 text-right"><a href={map(z)} target="_blank" rel="noopener noreferrer" className="text-[#0F6CBD] hover:underline">map</a>
-                {canEdit && <> · <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setF({ id: z.id, name: z.name, at: `${z.lat}, ${z.lng}`, radius: String(z.radius_m) })}>change</button> · <button type="button" className="text-ink-500 hover:text-down"
+              <td className="px-2 py-2 tabular text-ink-700">{z.lat.toFixed(5)}, {z.lng.toFixed(5)} {z.radius_m >= 1000 ? `${z.radius_m / 1000} km` : `${z.radius_m} m`} around</td>
+              <td className="px-4 py-2 text-right"><a href={map(z)} target="_blank" rel="noopener noreferrer" className="text-[#2a5ee0] hover:underline">map</a>
+                {canEdit && <> <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setF({ id: z.id, name: z.name, at: `${z.lat}, ${z.lng}`, radius: String(z.radius_m) })}>change</button> <button type="button" className="text-ink-500 hover:text-down"
                   onClick={() => start(async () => { const r = await removeZone(z.id); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh(); })}>remove</button></>}</td>
             </tr>))}</tbody></table>)}
         </CardBody>
@@ -51,7 +51,7 @@ export function ExamAreas({ zones, canEdit }: { zones: Zone[]; canEdit: boolean 
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="ghost" disabled={locating} onClick={here}>{locating ? "Finding where you are…" : "Use my location here"}</Button>
-            {at && <a href={map(at)} target="_blank" rel="noopener noreferrer" className="text-[#0F6CBD] hover:underline">check on the map</a>}
+            {at && <a href={map(at)} target="_blank" rel="noopener noreferrer" className="text-[#2a5ee0] hover:underline">check on the map</a>}
             <Button size="sm" disabled={pending || !f.name.trim() || !at} onClick={() => start(async () => {
               const r = await saveZone(f.id, f.name, at!.lat, at!.lng, Number(f.radius));
               setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error });
@@ -60,7 +60,7 @@ export function ExamAreas({ zones, canEdit }: { zones: Zone[]; canEdit: boolean 
             {f.id && <button type="button" className="text-ink-500 hover:underline" onClick={() => setF({ id: null, name: "", at: "", radius: "300" })}>cancel</button>}
           </div>
           {msg && <p role={msg.ok ? "status" : "alert"} className={`font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}
-          <p className="text-[12px] text-ink-500">Stand in the middle of the area and press &quot;Use my location here&quot;, or right-click the spot in Google Maps and copy the two numbers. Make the radius cover the whole campus or block with some room to spare: phone locations indoors can be off by 20 to 50 m. A university&apos;s campuses each add their own areas.</p>
+          <p className="text-[12px] text-ink-500">Stand in the middle and press &quot;Use my location here&quot;, or right-click the spot in Google Maps and copy the two numbers. Leave room in the radius: indoor phone locations can be off by 20 to 50 m.</p>
         </CardBody>
       </Card>}
     </div>

@@ -101,7 +101,7 @@ export function RiderAdmin({ data }: { data: RiderAdminData }) {
             onChange={(e) => push({ route: e.target.value, q })}>
             <option value="">{t("common.all")}</option>
             {data.routes.map((r) => (
-              <option key={r.id} value={r.id}>{r.code} · {r.name}</option>
+              <option key={r.id} value={r.id}>{r.code} {r.name}</option>
             ))}
           </Select>
         </div>
@@ -139,7 +139,7 @@ export function RiderAdmin({ data }: { data: RiderAdminData }) {
                           </div>
                           <div className="mt-0.5 truncate text-[12px] text-ink-500">
                             {t("transport.pickupStop")}: {r.pickupStopName}
-                            {r.dropStopId !== r.pickupStopId && ` · ${t("transport.dropStop")}: ${r.dropStopName}`}
+                            {r.dropStopId !== r.pickupStopId && ` ${t("transport.dropStop")}: ${r.dropStopName}`}
                           </div>
                         </div>
                         <div className="flex shrink-0 gap-1.5">
@@ -223,7 +223,7 @@ export function RiderAdmin({ data }: { data: RiderAdminData }) {
                         <div className="min-w-0">
                           <div className="truncate text-[14px] text-ink-900">{p.studentName}</div>
                           <div className="text-[12px] tabular text-ink-500">
-                            {p.classSection ?? "—"} · {t("transport.admissionNo")} {p.admissionNo}
+                            {p.classSection ?? "—"} {t("transport.admissionNo")} {p.admissionNo}
                           </div>
                         </div>
                         <Button size="sm" variant={open ? "ghost" : "gold"}
@@ -308,7 +308,7 @@ function StopForm({
           <Select id={`${formId}-route`} value={routeId || ""} onChange={(e) => chooseRoute(Number(e.target.value))}>
             <option value="">{t("transport.selectRoute")}</option>
             {routes.map((r) => (
-              <option key={r.id} value={r.id}>{r.code} · {r.name}</option>
+              <option key={r.id} value={r.id}>{r.code} {r.name}</option>
             ))}
           </Select>
         </div>

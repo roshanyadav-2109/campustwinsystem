@@ -42,7 +42,7 @@ export function SubmissionStatus({ state }: { state: SubmissionState }) {
 export function OutLink({ href, children }: { href: string | null | undefined; children: React.ReactNode }) {
   if (!href || !href.startsWith("https://")) return null;
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-[13px] font-medium text-[#2a5ee0] hover:underline">
       {children}
     </a>
   );

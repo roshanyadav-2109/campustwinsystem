@@ -44,22 +44,22 @@ export default async function DisciplinePage() {
   ]);
   const incidents = (rows ?? []) as unknown as Incident[];
   const students = ((enr ?? []) as unknown as Enrolment[])
-    .map((e) => ({ id: e.student_id, label: `${e.student?.full_name ?? "Student"} · ${e.section?.class?.name ?? ""}${e.section ? "-" + e.section.name : ""}` }))
+    .map((e) => ({ id: e.student_id, label: `${e.student?.full_name ?? "Student"} ${e.section?.class?.name ?? ""}${e.section ? "-" + e.section.name : ""}` }))
     .sort((a, b) => a.label.localeCompare(b.label));
   const open = incidents.filter((i) => i.status === "open").length;
 
   return (
     <div>
-      <PageHeader title="Discipline" description={isPrincipal || session.staffRole === "management" ? `Incidents across the school. ${open} open.` : "Incidents for students of your class."} />
+      <PageHeader title="Discipline" description={isPrincipal || session.staffRole === "management" ? `${open} open` : "Your class."} />
       <div className={canRecord ? "grid gap-5 lg:grid-cols-[1fr_380px]" : ""}>
         <Card>
           <CardHeader title="Incidents" />
           <CardBody className="space-y-3 pt-1">
-            {incidents.length === 0 ? <EmptyState title="No incidents recorded" hint="Incidents recorded by the principal or class teachers appear here." /> : incidents.map((i) => (
+            {incidents.length === 0 ? <EmptyState title="No incidents recorded" hint="Recorded by the principal or class teachers." /> : incidents.map((i) => (
               <div key={i.id} className="rounded-md border border-hair bg-surface p-3">
                 <div className="flex flex-wrap items-center gap-2 text-[13px]">
                   <span className="font-semibold text-ink-900">{i.student?.full_name ?? "Student"}</span>
-                  <span className="text-ink-500">{CATEGORY_LABEL[i.category] ?? i.category} · {i.occurred_on}</span>
+                  <span className="text-ink-500">{CATEGORY_LABEL[i.category] ?? i.category} {i.occurred_on}</span>
                   <StatusPill status={i.status === "open" ? "watch" : "flat"}>{i.status === "open" ? "Open" : "Closed"}</StatusPill>
                 </div>
                 <p className="mt-1.5 whitespace-pre-wrap text-[14px] text-ink-900">{i.description}</p>
@@ -73,7 +73,7 @@ export default async function DisciplinePage() {
         {canRecord && (
           <Card>
             <CardHeader title="Record an incident" />
-            <CardBody className="pt-1">{students.length ? <IncidentForm students={students} today={istToday()} /> : <p className="text-[13px] text-ink-500">No students to choose from this year.</p>}</CardBody>
+            <CardBody className="pt-1">{students.length ? <IncidentForm students={students} today={istToday()} /> : <p className="text-[13px] text-ink-500">No students this year.</p>}</CardBody>
           </Card>
         )}
       </div>

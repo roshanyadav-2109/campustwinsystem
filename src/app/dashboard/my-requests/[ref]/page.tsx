@@ -23,8 +23,8 @@ export default async function MyRequestPage({ params }: { params: Promise<{ ref:
   const t = data as unknown as MyTicket;
   return (
     <div className="max-w-3xl space-y-4">
-      <PageHeader title={t.subject} description={`${t.ref}${t.type ? ` · ${t.type}` : ""} · raised ${day(t.created_at)}`} />
-      <p className="text-[13px]"><Link href="/dashboard/my-requests" className="text-[#0F6CBD] hover:underline">Back to my requests</Link></p>
+      <PageHeader title={t.subject} description={`${t.ref}${t.type ? ` ${t.type}` : ""} raised ${day(t.created_at)}`} />
+      <p className="text-[13px]"><Link href="/dashboard/my-requests" className="text-[#2a5ee0] hover:underline">Back to my requests</Link></p>
       <Card>
         <CardHeader title={MY_STATUS[t.status] ?? t.status} />
         <CardBody className="space-y-2">

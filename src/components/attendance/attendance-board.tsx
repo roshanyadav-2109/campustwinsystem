@@ -1,27 +1,20 @@
 "use client";
-import { TrendArrow } from "@/components/ui/status";
-import { useState, useTransition } from "react";
+// The class teacher's register for one day: title row with the day's actions, a summary strip, the class as
+// tiles (everyone starts present, one tap flips a student to absent), Undo, a sticky save bar with the status,
+// and the students below 75% on the right. Read-only (subject teachers) shows the saved day on the same tiles.
+import { useEffect, useRef, useState, useTransition } from "react";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
-import Link from "@/components/ui/hover-link";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { StatusPill, type Status } from "@/components/ui/status";
-import { CheckIcon } from "@/components/icons";
 import { useI18n } from "@/i18n/provider";
 import { fmtDate } from "@/i18n/format";
-import { cn } from "@/lib/utils";
 import { saveDailyAttendance, type AttStatus } from "@/app/dashboard/attendance/actions";
+import { useTwinInsights, TwinHead, TwinBody } from "./twin-insight";
+import { Btn, BtnRow, Card, Chip, Clear, Empty, Face, Info, Input, Metric, PageHead, Ring, RowBlock, Kv, Speedometer, fmtPct } from "@/ui/parts";
 
-type Row = { id: number; name: string; roll: number | null };
-const STATUSES: { key: AttStatus; short: string; cls: string }[] = [
-  { key: "present", short: "P", cls: "bg-up text-white" },
-  { key: "absent", short: "A", cls: "bg-down text-white" },
-];
-
-const statusStyle: Record<AttStatus, Status> = { present: "up", absent: "down", late: "watch", leave: "flat", holiday: "flat" };
+type Row = { id: number; name: string; roll: number | string | null; photo?: string | null };
+type Snap = { marks: Record<number, AttStatus>; holiday: boolean };
 
 export function AttendanceBoard({
-  sectionId, yearId, date, roster, initial, summary, onLeave = [], holidayName = null, readOnly = false,
+  sectionId, yearId, date, roster, initial, summary, onLeave = [], holidayName = null, readOnly = false, extra, filters, minimum = 75, insight,
 }: {
   sectionId: number;
   yearId: number;
@@ -32,6 +25,10 @@ export function AttendanceBoard({
   onLeave?: number[];          // students whose approved leave covers this date
   holidayName?: string | null; // a calendar holiday on this date, if any
   readOnly?: boolean;
+  insight?: { daily: { on_date: string; present: number; total: number }[]; streak: Record<number, number> }; // Twin insight inputs
+  extra?: React.ReactNode;     // shown under the summary (the corrections inbox)
+  filters?: React.ReactNode;   // the filter bar, drawn under the title (Semrush order: breadcrumb, title, filters)
+  minimum?: number;            // the institution's minimum attendance % (Settings > Attendance rules)
 }) {
   const { t, locale } = useI18n();
   const leave = new Set(onLeave);
@@ -47,24 +44,52 @@ export function AttendanceBoard({
   const [err, setErr] = useState<string | null>(null);
   const [askReason, setAskReason] = useState(false);
   const [reason, setReason] = useState("");
-  // Whole-day holiday toggle: when on, per-student P/A can't be set and the
+  // Whole-day holiday toggle: when on, per-student marks can't be set and the
   // whole section is saved as "holiday" (excluded from attendance %).
   // Already saved as a holiday, or not marked yet and the calendar says holiday.
   const [holiday, setHoliday] = useState(() => roster.length > 0 &&
     (roster.every((r) => initial[r.id] === "holiday") || (!!holidayName && roster.every((r) => !initial[r.id]))));
+  // Undo: every change keeps the state before it.
+  const [history, setHistory] = useState<Snap[]>([]);
+  // One dark Save per view: the save bar shows its own Save only while the title row's Save is out of sight.
+  const headSave = useRef<HTMLDivElement>(null);
+  const [headSeen, setHeadSeen] = useState(true);
+  useEffect(() => {
+    const el = headSave.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setHeadSeen(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
+  const change = (next: Snap) => {
+    setHistory((h) => [...h.slice(-49), { marks, holiday }]);
+    setMarks(next.marks); setHoliday(next.holiday); setDirty(true); setSaved(false); setErr(null);
+  };
+  const undo = () => {
+    const prev = history[history.length - 1];
+    if (!prev) return;
+    setHistory((h) => h.slice(0, -1));
+    setMarks(prev.marks); setHoliday(prev.holiday); setDirty(true); setSaved(false); setErr(null);
+  };
   // "Mark all" never overrides a student who is on approved leave.
-  const setAll = (status: AttStatus) => { setMarks(Object.fromEntries(roster.map((r) => [r.id, leave.has(r.id) ? "leave" : status]))); setDirty(true); };
-  const setOne = (id: number, status: AttStatus) => { setMarks((m) => ({ ...m, [id]: status })); setDirty(true); };
-  // nothing saved for this day yet: everyone shows present, so say plainly that it isn't saved
+  const setAll = (status: AttStatus) => change({ marks: Object.fromEntries(roster.map((r) => [r.id, leave.has(r.id) ? "leave" : status])), holiday });
+  // One tap: present <-> absent. A student on approved leave goes leave -> present (came after all) -> absent -> leave.
+  const setTo = (id: number, status: AttStatus) => { if (marks[id] !== status) change({ marks: { ...marks, [id]: status }, holiday }); };
+
+  // nothing saved for this day yet: everyone shows present, so the save bar says plainly that it isn't saved
   const unmarked = roster.length > 0 && roster.every((r) => !initial[r.id]);
-  const [today] = useState(() => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10));
   const sunday = new Date(date + "T00:00:00Z").getUTCDay() === 0;
+  const shown = readOnly ? (initial as Record<number, AttStatus | undefined>) : marks;
   const counts = { present: 0, absent: 0, leave: 0 };
-  for (const r of roster) { const m = marks[r.id]; if (m === "absent") counts.absent++; else if (m === "leave") counts.leave++; else counts.present++; }
+  for (const r of roster) { const m = shown[r.id]; if (!m || m === "holiday") continue; if (m === "absent") counts.absent++; else if (m === "leave") counts.leave++; else counts.present++; }
+  const counted = counts.present + counts.absent + counts.leave;
   const below = roster
     .map((r) => ({ r, s: summary[r.id] }))
-    .filter((x) => x.s && x.s.total > 0 && x.s.pct < 75);
+    .filter((x) => x.s && x.s.total > 0 && x.s.pct < minimum)
+    .sort((a, b) => a.s!.pct - b.s!.pct);
+  const anySummary = Object.values(summary).some((s) => s.total > 0);
+  const dayLabel = fmtDate(locale, date, { day: "numeric", month: "short" });
 
   function save() {
     setSaved(false);
@@ -75,113 +100,188 @@ export function AttendanceBoard({
         entries: roster.map((r) => ({ studentId: r.id, status: holiday ? "holiday" : marks[r.id] })),
         reason: askReason ? reason : undefined,
       });
-      if (res.ok) { setSaved(true); setDirty(false); setAskReason(false); setReason(""); setTimeout(() => setSaved(false), 2500); }
+      if (res.ok) { setSaved(true); setDirty(false); setAskReason(false); setReason(""); }
       else { setErr(res.error ?? "Not saved"); if ("needReason" in res && res.needReason) setAskReason(true); }
     });
   }
 
+  const savedDayHoliday = readOnly && roster.length > 0 && roster.every((r) => initial[r.id] === "holiday");
+  const nothingSaved = readOnly && roster.every((r) => !initial[r.id]);
+  const dayOff = holiday || savedDayHoliday;
+  const marking = !readOnly && roster.length > 0;
+  const tappable = marking && !holiday;
+  // long roll numbers (colleges: 25SCS1003001150) go under the name; short school rolls stay in the left column
+  const longRoll = roster.some((x) => String(x.roll ?? "").length > 4);
+  // Twin insight: worked out from the register; its head sits in the Summary title row, the text below it
+  const twin = useTwinInsights({ roster, marks: shown, summary, minimum, date,
+    todayPct: !nothingSaved && counted > 0 ? (counts.present / counted) * 100 : null, daily: insight?.daily ?? [], streak: insight?.streak ?? {} });
+  const [twinStep, setTwinAt] = useState(0);
+  const twinAt = Math.min(twinStep, Math.max(0, twin.length - 1));
+  const twinOn = !dayOff && !!insight && twin.length > 0;
+  const saveBtn = (
+    <Btn kind="primary" icon="check" onClick={save} disabled={pending || (askReason && reason.trim().length < 3)}>
+      {pending ? t("common.saving") : t("attendance.saveAttendance")}
+    </Btn>
+  );
+
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+    <div>
       <UnsavedGuard dirty={dirty && !readOnly} what="attendance marks" />
-      <Card>
-        <CardHeader eyebrow={fmtDate(locale, date, { weekday: "long", day: "numeric", month: "long" })} title={readOnly ? t("attendance.title") : t("attendance.markToday")}
-          action={readOnly ? undefined : (
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="subtle" disabled={holiday} onClick={() => setAll("present")}>{t("attendance.markAllPresent")}</Button>
-              <Button size="sm" variant="subtle" disabled={holiday} onClick={() => setAll("absent")}>{t("attendance.markAllAbsent")}</Button>
-              <button type="button" onClick={() => { setHoliday((v) => !v); setDirty(true); }} aria-pressed={holiday}
-                className={cn("h-8 rounded-sm border px-3 text-[13px] font-medium transition-colors",
-                  holiday ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]")}>
-                {t("attendance.holiday")}
-              </button>
-            </div>
-          )} />
-        <CardBody className="pt-2">
-          {!readOnly && date !== today && (
-            <p className="mb-2 text-[13px] text-ink-700">This is {fmtDate(locale, date)}, not today. <Link href={`/dashboard/attendance?year=${yearId}&section=${sectionId}`} className="font-medium text-[#0F6CBD] hover:underline">Go to today</Link></p>
-          )}
-          {!readOnly && unmarked && !holiday && (
-            <p className="mb-2 rounded-sm border border-hair bg-panel px-3 py-2 text-[13px] text-ink-700">
-              {sunday ? "This day is a Sunday and is not marked. Mark it as a holiday, or choose another date. " : "Not marked yet. Everyone starts as present: tap the students who are absent, then save. "}
-            </p>
-          )}
-          {holidayName && (
-            <p className="mb-2 rounded-sm border border-hair bg-panel px-3 py-2 text-[13px] text-ink-700">
-              {t("attendance.calendarHoliday", { name: holidayName })}
-            </p>
-          )}
-          <ul className="divide-y divide-hair">
-            {roster.map((r) => (
-              <li key={r.id} className={cn("flex items-center gap-3 py-2", !readOnly && !holiday && marks[r.id] === "absent" && "bg-down/[0.06]")}>
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-panel text-[11px] font-semibold text-ink-900 tabular">{r.roll ?? "–"}</span>
-                {/* tapping the name switches present and absent (a bigger target than the P / A buttons) */}
-                <span className={cn("min-w-0 flex-1 truncate text-[14px] text-ink-900", !readOnly && !holiday && "cursor-pointer select-none py-2")}
-                  onClick={readOnly || holiday ? undefined : () => setOne(r.id, marks[r.id] === "absent" ? (leave.has(r.id) ? "leave" : "present") : "absent")}>
-                  {r.name}
-                  {leave.has(r.id) && <span className="ml-2 text-[12px] text-ink-500">{t("attendance.onApprovedLeave")}</span>}
-                </span>
-                {readOnly ? (
-                  initial[r.id] ? (
-                    <StatusPill status={statusStyle[initial[r.id]]}>{t(`attendance.${initial[r.id]}`)}</StatusPill>
-                  ) : (
-                    <span className="text-[13px] text-ink-900">—</span>
-                  )
-                ) : (
-                  <div className="flex gap-1">
-                    {STATUSES.map((s) => (
-                      <button key={s.key} disabled={holiday} onClick={() => setOne(r.id, s.key)}
-                        aria-pressed={!holiday && marks[r.id] === s.key} aria-label={`${r.name}: ${s.key}`}
-                        className={cn("h-10 w-11 rounded-sm sm:h-8 sm:w-9 text-[12px] font-bold transition-colors",
-                          holiday ? "cursor-not-allowed bg-panel text-ink-900 opacity-40"
-                            : marks[r.id] === s.key ? s.cls : "bg-panel text-ink-900 hover:bg-[#0F6CBD]/[0.05]")}>
-                        {s.short}
-                      </button>
+      <PageHead title={t("attendance.title")}
+        sub={(readOnly || holidayName || (sunday && !dayOff)) ? <span className="inline-flex flex-wrap items-center gap-2">
+          {/* the date is in the Date filter; only notes that matter show here */}
+          {readOnly && <Chip>View only</Chip>}
+          {holidayName && <Chip tone="link">{holidayName}</Chip>}
+          {sunday && !dayOff && !holidayName && <Chip>Sunday</Chip>}
+        </span> : undefined}>
+        {marking && (
+          <div ref={headSave}>
+            <BtnRow>
+              <Btn kind="secondary" disabled={holiday} onClick={() => setAll("absent")}>All absent</Btn>
+              <Btn disabled={holiday} onClick={() => setAll("present")}>All present</Btn>
+              <Btn aria-pressed={holiday} onClick={() => change({ marks, holiday: !holiday })}
+                className={holiday ? "border-[var(--ct-link)] bg-[var(--ct-paper-on)] text-[var(--ct-link)]" : ""}>{t("attendance.holiday")}</Btn>
+              {saveBtn}
+            </BtnRow>
+          </div>
+        )}
+      </PageHead>
+      {filters}
+
+      <div className="flex flex-col gap-5">
+      {/* the day at a glance: one hero figure, one split bar, the absent count */}
+      {roster.length > 0 && (
+        <Card title="Summary" tab right={twinOn ? <div className="hidden w-[400px] lg:block"><TwinHead count={twin.length} at={twinAt} onStep={setTwinAt} /></div> : undefined}>
+          {/* the meter on the left, the two figures beside it, all centred on one line */}
+          <div className="flex flex-wrap items-center gap-x-12 gap-y-4" aria-live="polite">
+            {!dayOff && !nothingSaved && counted > 0 && (
+              <Speedometer pct={(counts.present / counted) * 100} minimum={minimum} label={`Present ${dayLabel}`} size={180} />
+            )}
+            <div className="ct-metrics items-center">
+              {/* no "Attendance" label above Holiday / Not marked: the page already says Attendance */}
+              {dayOff ? (
+                // a playful holiday: a calendar page with the sun coming up over it and a little confetti
+                <div className="ct-holiday flex min-w-0 items-center gap-5">
+                  <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden className="ct-holiday-art">
+                    <circle className="ct-holiday-sun" cx="60" cy="22" r="13" fill="#ff8c43" />
+                    {[0, 45, 90, 135, 180, 225, 270, 315].map((d) => (
+                      <line key={d} x1="60" y1="2" x2="60" y2="6" stroke="#ff8c43" strokeWidth="3" strokeLinecap="round" transform={`rotate(${d} 60 22)`} />
                     ))}
+                    <rect x="10" y="22" width="52" height="52" rx="10" fill="#fff" stroke="#1b1d1c" strokeWidth="2.5" />
+                    <path d="M10 32C10 26.5 14.5 22 20 22H52C57.5 22 62 26.5 62 32V36H10Z" fill="var(--ct-crimson)" />
+                    <line x1="22" y1="17" x2="22" y2="27" stroke="#1b1d1c" strokeWidth="2.5" strokeLinecap="round" />
+                    <line x1="50" y1="17" x2="50" y2="27" stroke="#1b1d1c" strokeWidth="2.5" strokeLinecap="round" />
+                    <path d="M26 54L33 61L47 47" fill="none" stroke="var(--ct-present)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                    <circle cx="8" cy="12" r="2.5" fill="#2bb3ff" /><circle cx="74" cy="56" r="2.5" fill="var(--ct-present)" />
+                    <rect x="70" y="44" width="5" height="5" rx="1" fill="var(--ct-crimson)" transform="rotate(20 72 46)" /><circle cx="4" cy="44" r="2" fill="#ff8c43" />
+                  </svg>
+                  <div className="min-w-0">
+                    <span className="ct-fig block text-[32px]">{t("attendance.holiday")}</span>
+                    {holidayName && <div className="mt-1 text-[14px] text-[var(--ct-muted)]">{holidayName}</div>}
                   </div>
+                </div>
+              )
+                : nothingSaved ? <span className="ct-fig text-[32px] text-[var(--ct-muted)]">Not marked</span>
+                : <Metric label={t("attendance.present")} value={`${counts.present}/${roster.length}`} zero={!counts.present} size={32} />}
+              {!dayOff && !nothingSaved && (
+                <div className="min-w-0"><div className="ct-mlabel">{t("attendance.absent")}</div><div className="mt-2"><span className="ct-fig" style={{ fontSize: 32, color: counts.absent ? "var(--ct-absent)" : undefined }}>{counts.absent}</span></div></div>
+              )}
+            </div>
+            {twinOn && (
+              <div className="min-w-[280px] flex-1 lg:ml-auto lg:w-[400px] lg:flex-none">
+                <div className="mb-2 lg:hidden"><TwinHead count={twin.length} at={twinAt} onStep={setTwinAt} /></div>
+                <TwinBody item={twin[twinAt]} />
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {extra}
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <Card flush className="ct-card-bare lg:col-span-7" count={roster.length || undefined}
+          title={<span className="inline-flex items-center gap-1.5">{t("common.students")}{marking && <Info text="Everyone starts present. Tap who is absent, then save." />}</span>}>
+          {roster.length === 0 ? (
+            <Empty icon="students" title="No students yet" line="The office adds them on Students." className="py-10" />
+          ) : (
+            // one full-width row per student (owner, 4 Dec: no small blocks): roll, photo, name, then Present | Absent
+            <div>
+              {roster.map((r) => {
+                const m = shown[r.id];
+                const absent = !dayOff && m === "absent";
+                const word = dayOff ? t("attendance.holiday") : m ? t(`attendance.${m}`) : "Not marked";
+                return (
+                  <div key={r.id} className={`ct-row ${absent ? "is-absent" : ""}`} title={`${r.name}: ${word}`}>
+                    {!longRoll && <div className="ct-row-lead">{r.roll ?? "–"}</div>}
+                    <Face name={r.name} photo={r.photo} size={40} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="ct-row-name truncate">{r.name}</span>
+                        {!dayOff && m === "leave" && <Chip>Leave</Chip>}
+                        {!dayOff && m === "late" && <Chip>{t("attendance.late")}</Chip>}
+                      </div>
+                      {longRoll && <div className="mt-0.5 text-[13px]"><Kv k="Roll" v={r.roll ?? "–"} /></div>}
+                    </div>
+                    {tappable ? (
+                      <div className="ct-seg ct-att shrink-0" role="group" aria-label={`${r.name}, ${r.roll ?? ""}`}>
+                        <button type="button" aria-pressed={!absent && m !== "leave"} onClick={() => setTo(r.id, "present")}
+                          className={!absent && m !== "leave" ? "font-semibold" : ""}>{t("attendance.present")}</button>
+                        <button type="button" aria-pressed={absent} onClick={() => setTo(r.id, "absent")}
+                          className={absent ? "font-semibold" : ""}>{t("attendance.absent")}</button>
+                      </div>
+                    ) : (
+                      <span className={`shrink-0 text-[14px] ${absent ? "font-semibold text-[var(--ct-bad)]" : "text-[var(--ct-muted)]"}`}>{word}</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {marking && (
+            <div className="ct-floatbar" role="region" aria-label="Save attendance">{/* floating save bar (owner, 4 Dec) */}{void headSeen}
+              <span className="min-w-0 flex-1" aria-live="polite">
+                {saved ? (
+                  <span role="status" className="ct-status ct-ok">{t("attendance.savedFor", { date: fmtDate(locale, date) })}</span>
+                ) : err ? (
+                  <span role="alert" className="text-[12px] font-medium text-[var(--ct-bad)]">{err}</span>
+                ) : dirty || (unmarked && !holiday) ? (
+                  <span className="text-[14px]">{/* owner, 4 Dec: no "Not saved yet" + dot; the live counts instead */}
+                    <Kv k={t("attendance.present")} v={<b className="font-semibold text-[var(--ct-present)]">{counts.present}</b>} />
+                    <Kv k={t("attendance.absent")} v={<b className="font-semibold text-[var(--ct-absent)]">{counts.absent}</b>} />
+                  </span>
+                ) : (
+                  <span className="ct-meta">Saved for {dayLabel}</span>
                 )}
-              </li>
-            ))}
-          </ul>
-          {!readOnly && (
-            <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center gap-3 border-t border-hair bg-surface px-4 py-3 sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:px-0 sm:py-0">
-              <span className="text-[13px] tabular text-ink-700" aria-live="polite">
-                {holiday ? "Holiday for everyone" : `${counts.present} present · ${counts.absent} absent${counts.leave ? ` · ${counts.leave} on leave` : ""}`}
-                {dirty && <span className="ml-2 font-medium text-watch">Not saved yet</span>}
               </span>
               {askReason && (
-                <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300}
-                  placeholder="Reason for changing a saved day"
-                  className="h-9 min-w-[240px] flex-1 rounded-sm border border-hair bg-surface px-3 text-[13px] text-ink-900" />
+                <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} autoFocus
+                  aria-label="Reason for changing a saved day" placeholder="Reason for the change" className="min-w-[200px] flex-1" />
               )}
-              <Button onClick={save} disabled={pending || (askReason && reason.trim().length < 3)}>
-                <CheckIcon size={16} />
-                {pending ? t("common.saving") : t("attendance.saveAttendance")}
-              </Button>
-              {saved && <span role="status" className="text-[13px] font-medium text-up">{t("attendance.savedFor", { date: fmtDate(locale, date) })}</span>}
-              {err && <span className="text-[13px] font-medium text-down">{err}</span>}
+              <BtnRow>
+                <button type="button" className="ct-undo" onClick={undo} disabled={!history.length || pending}>Undo</button>
+                {saveBtn}
+              </BtnRow>
             </div>
           )}
-        </CardBody>
-      </Card>
+        </Card>
 
-      {/* Below-threshold flags */}
-      <Card className={below.length ? "border-down/30" : undefined}>
-        <CardHeader eyebrow={t("attendance.percent")} title={t("attendance.belowThreshold")} />
-        <CardBody className="pt-2">
+        {/* students under the institution's minimum this year, shown in red */}
+        <Card title={`Below ${fmtPct(minimum)}`} count={below.length || undefined} flush className="ct-card-bare self-start lg:col-span-5">
           {below.length ? (
-            <ul className="space-y-1.5">
-              {below.map(({ r, s }) => (
-                <li key={r.id} className="flex items-center justify-between rounded-sm bg-panel px-2.5 py-1.5">
-                  <span className="truncate text-[13px] text-ink-900">{r.name}</span>
-                  <span className="inline-flex items-center gap-1 text-[13px] font-semibold tabular text-ink-900"><TrendArrow tone="down" size={12} />{s!.pct}%</span>
-                </li>
-              ))}
-            </ul>
+            below.map(({ r, s }) => (
+              <RowBlock key={r.id} name={r.name} photo={r.photo} code={<Kv k="Roll" v={r.roll ?? "–"} />} className="gap-3"
+                aside={<span className="t-absent inline-flex items-center gap-2 whitespace-nowrap" style={{ ["--tone" as string]: "var(--ct-absent)" } as React.CSSProperties}><Ring pct={s!.pct} label={`${fmtPct(s!.pct)} attended, below ${fmtPct(minimum)}`} /><span className="text-[var(--ct-absent)]">{fmtPct(s!.pct)}</span></span>} />
+            ))
           ) : (
-            <p className="py-2 text-[13px] text-ink-900">{t("common.noData")}</p>
+            <div className="p-5">
+              {anySummary ? <Clear title={`All at ${fmtPct(minimum)} or more`} /> : <span className="ct-meta">Shows after the first save</span>}
+            </div>
           )}
-        </CardBody>
-      </Card>
+        </Card>
+      </div>
+      </div>
     </div>
   );
 }

@@ -42,7 +42,7 @@ export function ExamRegistrationSettings({ sessionId, on, fee, closes }: { sessi
       <CardHeader title="Exam registration" action={<Msg m={msg} />} />
       <CardBody className="space-y-3 text-[13px]">
         <label className="flex items-center gap-2"><input type="checkbox" checked={needs} onChange={(e) => setNeeds(e.target.checked)} />
-          Students must register for this exam (only registered students get hall tickets and seats)</label>
+          Students must register (only they get hall tickets and seats)</label>
         {needs && (
           <div className="flex flex-wrap items-end gap-2">
             <label className="text-[12px] text-ink-700">Exam fee per student, Rs (optional)<Input className="mt-0.5 h-9 w-28 text-[13px]" value={f} onChange={(e) => setF(e.target.value)} /></label>
@@ -61,7 +61,7 @@ export function ExamRegistrationSettings({ sessionId, on, fee, closes }: { sessi
               {total && rows.length > 1 && <tr className="border-t border-hair font-medium"><td className="py-1 pr-3">All</td><td className="py-1 pr-3 text-right tabular">{total.e}</td><td className="py-1 pr-3 text-right tabular">{total.g}</td><td className="py-1 text-right tabular">{total.u}</td></tr>}
             </tbody>
           </table>
-        ) : <p className="text-ink-500">Add papers for the classes first; their students can then register.</p>)}
+        ) : <p className="text-ink-500">Add papers first, then students can register.</p>)}
       </CardBody>
     </Card>
   );
@@ -111,10 +111,10 @@ export function MyExamPeriod({ studentId, name, offers }: { studentId: number; n
                     </tr>))}
                   </tbody>
                 </table>
-              ) : <p className="text-ink-500">None of your courses has a paper in this exam.</p>}
+              ) : <p className="text-ink-500">None of your courses has a paper here.</p>}
               {others.length > 0 && (
                 <div>
-                  <button type="button" className="text-[12px] text-[#0F6CBD] underline" onClick={() => setShowAll((x) => ({ ...x, [s.session_id]: !x[s.session_id] }))}>
+                  <button type="button" className="text-[12px] text-[#2a5ee0] underline" onClick={() => setShowAll((x) => ({ ...x, [s.session_id]: !x[s.session_id] }))}>
                     {showAll[s.session_id] ? "Hide" : "Show"} the other {others.length} papers of this exam</button>
                   {showAll[s.session_id] && (
                     <ul className="mt-1 text-[12px] text-ink-700">{others.map((o) => <li key={`${o.course_id}-${o.exam_date}-${o.starts_at}`}>{dmy(o.exam_date)} {hm(o.starts_at)}: {o.course_code} {o.course_name}</li>)}</ul>

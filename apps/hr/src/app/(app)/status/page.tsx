@@ -5,6 +5,7 @@ import { razorpayOn } from "@/lib/razorpay";
 import { INDEXABLE_EXACT, INDEXABLE_PREFIXES } from "@/lib/indexing";
 import { fmtDate } from "@/lib/format";
 import { PageHeader, Section, Table, td, Status } from "@/components/ui";
+import { nowMs } from "@/lib/clock";
 
 export const metadata = { title: "System status" };
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function SystemStatus() {
   const ctx = await requireOperator();
   const { data, error } = await loose(ctx.db).rpc("console_status");
   const h = (data ?? null) as Health | null;
-  const now = h ? new Date(h.now).getTime() : Date.now();
+  const now = h ? new Date(h.now).getTime() : nowMs();
   const env: [string, boolean, string][] = [
     ["Private file storage", storageReady(), "Needed for documents, resumes and receipts"],
     ["Service key for the server", !!process.env.SUPABASE_SERVICE_ROLE_KEY, "Needed for sign-up, careers pages and the product page"],

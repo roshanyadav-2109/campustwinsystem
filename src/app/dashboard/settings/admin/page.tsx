@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty";
 import { UpgradeRequest } from "@/components/admin/upgrade-request";
 import { getOwnerSettings } from "@/lib/data/management";
 import { analyticsConfigured, hostDetail } from "@/lib/console/health";
+import { nowMs } from "@/lib/clock";
 
 // School admin: the office's and principal's view of their own school on
 // CampusTwin: plan and modules, everything that changed and who signed in, and
@@ -25,7 +26,7 @@ const MODULES: { key: string; label: string }[] = [
   { key: "admissions", label: "Admissions" }, { key: "hr", label: "Staff leave" }, { key: "transport", label: "Transport" },
 ];
 const tabCls = (on: boolean) => cn("rounded-sm border px-3.5 py-2 text-[14px] font-medium transition-colors",
-  on ? "border-[#0F6CBD] bg-[#EBF3FC] font-semibold text-[#0F6CBD]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]");
+  on ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]");
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "Never");
 const ROLE: Record<string, string> = { staff: "Staff", guardian: "Parent", student: "Student" };
 const th = "py-2 pr-3 text-left text-[12px] font-semibold text-ink-700";
@@ -43,9 +44,9 @@ export default async function SchoolAdminPage({ searchParams }: { searchParams: 
   ];
   const view = (views.find((v) => v.view === strParam(sp.view))?.view ?? "overview") as View;
   const desc: Record<View, string> = {
-    overview: await hw("Your plan, what it includes and how much the school uses CampusTwin."),
-    activity: await hw("Every change made to the school's records, newest first."),
-    access: "Who can sign in, and every sign-in.",
+    overview: await hw("Your plan and how much the school uses it."),
+    activity: await hw("Changes to the school's records, newest first."),
+    access: "Who can sign in, and sign-ins.",
     health: "How your portal is running.",
   };
   return (
@@ -81,7 +82,7 @@ async function Overview({ schoolId }: { schoolId: number }) {
   const current = plans.find((p) => p.code === me?.plan);
   const pending = ((requests ?? []) as { requested_plan: string; status: string }[]).find((r) => r.status === "pending");
   const loginRows = (logins ?? []) as { role: string; last_sign_in_at: string | null }[];
-  const active30 = loginRows.filter((l) => l.last_sign_in_at && Date.now() - Date.parse(l.last_sign_in_at) < 30 * 86_400_000).length;
+  const active30 = loginRows.filter((l) => l.last_sign_in_at && nowMs() - Date.parse(l.last_sign_in_at) < 30 * 86_400_000).length;
   const stat = (label: string, value: number | string, sub?: string) => (
     <Card><CardBody><div className="text-[13px] text-ink-700">{label}</div><div className="mt-1 tabular text-[26px] font-semibold leading-none text-ink-900">{value}</div>{sub && <div className="mt-1.5 text-[12px] text-ink-500">{sub}</div>}</CardBody></Card>
   );
@@ -98,7 +99,7 @@ async function Overview({ schoolId }: { schoolId: number }) {
           <CardHeader title="What each plan includes" />
           <CardBody className="overflow-x-auto pt-1">
             <table className="w-full min-w-[520px]">
-              <thead><tr className="border-b border-hair"><th className={th}>Module</th>{plans.map((p) => <th key={p.code} className={cn(th, p.code === me?.plan && "text-[#0F6CBD]")}>{p.name}{p.code === me?.plan ? " (yours)" : ""}</th>)}<th className={th}>{await hw("Your school")}</th></tr></thead>
+              <thead><tr className="border-b border-hair"><th className={th}>Module</th>{plans.map((p) => <th key={p.code} className={cn(th, p.code === me?.plan && "text-[#2a5ee0]")}>{p.name}{p.code === me?.plan ? " (yours)" : ""}</th>)}<th className={th}>{await hw("Your school")}</th></tr></thead>
               <tbody>
                 {MODULES.map((m) => (
                   <tr key={m.key} className="border-b border-hair last:border-0">
@@ -110,7 +111,7 @@ async function Overview({ schoolId }: { schoolId: number }) {
                 <tr><td className={td}>Price</td>{plans.map((p) => <td key={p.code} className={td}>{p.price_paise ? `${rupees(p.price_paise)}/student/year` : "Ask us"}</td>)}<td className={td} /></tr>
               </tbody>
             </table>
-            <p className="mt-3 text-[12px] text-ink-500">Attendance, marks, timetable, report cards, calendar and announcements are part of every plan.</p>
+            <p className="mt-3 text-[12px] text-ink-500">Attendance, marks, timetable, report cards, calendar and announcements are in every plan.</p>
           </CardBody>
         </Card>
         <Card>
@@ -145,21 +146,21 @@ async function Activity({ who, what }: { who?: string; what?: string }) {
           <select name="who" defaultValue={who ?? ""} aria-label="Who" className="h-8 rounded-sm border border-hair bg-surface px-2 text-[13px]"><option value="">Everyone</option>{people.map((p) => <option key={p}>{p}</option>)}</select>
           <select name="what" defaultValue={what ?? ""} aria-label="What" className="h-8 rounded-sm border border-hair bg-surface px-2 text-[13px]"><option value="">Everything</option>{kinds.map((k) => <option key={k}>{k}</option>)}</select>
           <button className="h-8 rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium">Show</button>
-          <Link prefetch={false} href="/dashboard/settings/access-log" className="inline-flex h-8 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-[#0F6CBD]">Full access log</Link>
+          <Link prefetch={false} href="/dashboard/settings/access-log" className="inline-flex h-8 items-center rounded-sm border border-hair bg-surface px-3 text-[13px] font-medium text-[#2a5ee0]">Full access log</Link>
         </form>
       } />
       <CardBody className="pt-1">
-        {rows.length === 0 ? <EmptyState title="Nothing yet" hint="Changes made from now on appear here." /> : (
+        {rows.length === 0 ? <EmptyState title="Nothing yet" hint="New changes appear here." /> : (
           <ul className="divide-y divide-hair">
             {rows.map((r, i) => (
               <li key={i} className="py-2">
                 <div className="text-[14px] text-ink-900"><span className="font-medium">{r.actor_name}</span> {r.action} {r.entity.toLowerCase()}{r.label ? <> <span className="font-medium">{r.label}</span></> : null}</div>
-                <div className="text-[12px] text-ink-500">{when(r.at)}{r.fields.length ? ` · ${r.fields.slice(0, 6).map(words).join(", ")}${r.fields.length > 6 ? ` and ${r.fields.length - 6} more` : ""}` : ""}</div>
+                <div className="text-[12px] text-ink-500">{when(r.at)}{r.fields.length ? ` ${r.fields.slice(0, 6).map(words).join(", ")}${r.fields.length > 6 ? ` and ${r.fields.length - 6} more` : ""}` : ""}</div>
               </li>
             ))}
           </ul>
         )}
-        {rows.length === 300 && <p className="mt-2 text-[12px] text-ink-500">Showing the latest 300. Use the filters to find older changes.</p>}
+        {rows.length === 300 && <p className="mt-2 text-[12px] text-ink-500">Latest 300 shown. Use the filters for older ones.</p>}
       </CardBody>
     </Card>
   );
@@ -176,7 +177,7 @@ async function Access() {
   return (
     <div className="grid items-start gap-5 xl:grid-cols-2">
       <Card>
-        <CardHeader title={`Logins (${people.length})`} action={<Link href="/dashboard/settings/access" className="text-[13px] font-medium text-[#0F6CBD] hover:underline">Give or remove access</Link>} />
+        <CardHeader title={`Logins (${people.length})`} action={<Link href="/dashboard/settings/access" className="text-[13px] font-medium text-[#2a5ee0] hover:underline">Give or remove access</Link>} />
         <CardBody className="overflow-x-auto pt-1">
           <table className="w-full min-w-[480px]">
             <thead><tr className="border-b border-hair"><th className={th}>Person</th><th className={th}>Signs in as</th><th className={th}>Last signed in</th></tr></thead>
@@ -189,7 +190,7 @@ async function Access() {
       <Card>
         <CardHeader title="Sign-ins" />
         <CardBody className="pt-1">
-          {events.length === 0 ? <EmptyState title="No sign-ins recorded yet" hint="Every sign-in from now on is listed here." /> : (
+          {events.length === 0 ? <EmptyState title="No sign-ins recorded yet" hint="New sign-ins appear here." /> : (
             <ul className="divide-y divide-hair">{events.map((e, i) => (
               <li key={i} className="flex justify-between gap-3 py-2 text-[14px]"><span><span className="font-medium text-ink-900">{e.full_name}</span> <span className="text-ink-500">({ROLE[e.role] ?? e.role})</span></span><span className="shrink-0 text-ink-700">{when(e.at)}</span></li>
             ))}</ul>
@@ -202,9 +203,9 @@ async function Access() {
 
 async function Health({ slug }: { slug: string }) {
   const supabase = await createClient();
-  const t0 = Date.now();
+  const t0 = nowMs();
   const { error } = await supabase.from("class").select("id", { count: "exact", head: true });
-  const dbMs = Date.now() - t0;
+  const dbMs = nowMs() - t0;
   const host = `${slug}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
   const d = analyticsConfigured() ? await hostDetail(host, "24h").catch(() => null) : null;
   const errPct = d && d.requests ? (d.errors / d.requests) * 100 : 0;
@@ -232,10 +233,10 @@ async function Health({ slug }: { slug: string }) {
       )}
       {d && d.devices.length > 0 && (
         <Card><CardHeader title="How people open the portal" /><CardBody className="pt-1 text-[14px] text-ink-900">
-          {d.devices.map((x) => `${x.key === "desktop" ? "Computer" : x.key === "mobile" ? "Phone" : x.key === "tablet" ? "Tablet" : "Other"} ${Math.round((x.count / Math.max(1, d.requests)) * 100)}%`).join(" · ")}
+          {d.devices.map((x) => `${x.key === "desktop" ? "Computer" : x.key === "mobile" ? "Phone" : x.key === "tablet" ? "Tablet" : "Other"} ${Math.round((x.count / Math.max(1, d.requests)) * 100)}%`).join(" ")}
         </CardBody></Card>
       )}
-      {!d && <p className="text-[13px] text-ink-500">Traffic figures appear here once portal analytics are connected for your {(await hw("school"))}.</p>}
+      {!d && <p className="text-[13px] text-ink-500">No traffic figures yet.</p>}
     </div>
   );
 }

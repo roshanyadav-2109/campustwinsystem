@@ -16,7 +16,7 @@ export default async function InstitutionPage() {
   const v = (k: string) => r[k] ?? "";
   return (
     <div>
-      <PageHeader title="Institution profile" description="Printed on certificates, letters and receipts." />
+      <PageHeader title="Institution profile" description="Printed on certificates and receipts." />
       <InstitutionForm name={v("name")} higherEd={session.school.higherEd} initial={{
         address: v("address"), phone: v("phone"), email: v("email"), website: v("website"),
         affiliation_board: v("affiliation_board"), affiliation_no: v("affiliation_no"), board_school_code: v("board_school_code"),

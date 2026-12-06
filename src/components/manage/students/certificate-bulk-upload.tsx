@@ -51,7 +51,7 @@ export function CertificateBulkUpload() {
     <Card>
       <CardHeader title="Upload many certificates" />
       <CardBody className="space-y-3">
-        <p className="text-[13px] text-ink-700">Name each PDF by the student&apos;s admission number, for example GFP260001.pdf. Choose the type and date for the whole batch.</p>
+        <p className="text-[13px] text-ink-700">Name each PDF by admission number, like GFP260001.pdf. One type and date for the batch.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Certificate" htmlFor={`${uid}-k`}>
             <Select id={`${uid}-k`} value={kind} onChange={(e) => setKind(e.target.value as CertificateKind)}>

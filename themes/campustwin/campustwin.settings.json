@@ -1,0 +1,85 @@
+{
+  "name": "campustwin",
+  "like": "neutral",
+  "mode": "both",
+  "settings": [
+    {
+      "thing": "--focus-outline-color",
+      "value": "#c8102e",
+      "source": "token"
+    },
+    {
+      "thing": "box-shadow",
+      "value": "inset 0 0 0 2px #c8102e",
+      "source": "property",
+      "on": "inputs",
+      "state": "focus-within"
+    },
+    {
+      "thing": "background-color",
+      "value": "#ffffff",
+      "source": "property",
+      "on": "card",
+      "when": "variant:default",
+      "mode": "light"
+    },
+    {
+      "thing": "font",
+      "value": "geist",
+      "source": "dial"
+    },
+    {
+      "thing": "font",
+      "value": "Reddit Sans",
+      "source": "dial",
+      "on": "heading"
+    },
+    {
+      "thing": "font",
+      "value": "ibm-plex-mono",
+      "source": "dial",
+      "on": "code"
+    },
+    {
+      "thing": "--color-accent",
+      "value": "#17171a",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#c8102e",
+      "source": "property",
+      "on": "tab-indicator",
+      "state": "selected",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-background-body",
+      "value": "#f3f4f7",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#f3f4f7",
+      "source": "property",
+      "on": "app-shell",
+      "mode": "light"
+    },
+    {
+      "thing": "background-color",
+      "value": "#f3f4f7",
+      "source": "property",
+      "on": "layout-content",
+      "mode": "light"
+    },
+    {
+      "thing": "--color-border",
+      "value": "#e5e7eb",
+      "source": "token",
+      "mode": "light"
+    }
+  ],
+  "lifted": []
+}

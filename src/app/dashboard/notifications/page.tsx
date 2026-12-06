@@ -30,10 +30,10 @@ export default async function NotificationsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Notifications" description="Messages from your institution." />
+      <PageHeader title="Notifications" />
       <NotificationPrefs prefs={prefs} />
       {rows.length === 0 ? (
-        <EmptyState art="all-done" title="No notifications yet" hint={higherWords("When the school sends you something, it appears here.", session?.school.edition)} />
+        <EmptyState art="all-done" title="No notifications yet" />
       ) : (
         <>
           {unread.length > 0 && <MarkAllRead ids={unread} />}
@@ -43,7 +43,7 @@ export default async function NotificationsPage() {
                 {rows.map((r) => (
                   <li key={r.id} className="border-b border-hair px-4 py-3 last:border-b-0">
                     <div className="flex items-start gap-3">
-                      <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${r.read_at ? "bg-transparent" : "bg-[#0F6CBD]"}`} />
+                      <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${r.read_at ? "bg-transparent" : "bg-[#c8102e]"}`} />
                       <div className="min-w-0 flex-1">
                         <p className={`text-[14px] ${r.read_at ? "text-ink-700" : "font-semibold text-ink-900"}`}>{r.title}</p>
                         <p className="mt-0.5 whitespace-pre-line text-[13px] text-ink-700">{r.body}</p>
@@ -53,9 +53,9 @@ export default async function NotificationsPage() {
                             // Operations notices ("/ops/...", "/hostel/...") open on ops.campustwin.org; CampusTwin's own stay in-app
                             const to = notificationHref(r.link, slug);
                             if (!to) return null;
-                            return <> · {to.external
-                              ? <a className="text-[#0F6CBD] hover:underline" href={to.href}>Open</a>
-                              : <Link className="text-[#0F6CBD] hover:underline" href={to.href}>Open</Link>}</>;
+                            return <> {to.external
+                              ? <a className="text-[#2a5ee0] hover:underline" href={to.href}>Open</a>
+                              : <Link className="text-[#2a5ee0] hover:underline" href={to.href}>Open</Link>}</>;
                           })()}
                         </p>
                       </div>

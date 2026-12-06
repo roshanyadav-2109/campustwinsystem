@@ -18,7 +18,7 @@ export default async function TalkSettingsPage() {
   if (to) redirect(to);
   return (
     <div className="space-y-5">
-      <PageHeader title={session.school.talkName ?? "TALK"} description="The community forum of your college or university: its name, who takes part, categories and moderators." />
+      <PageHeader title={session.school.talkName ?? "TALK"} description="Name, members, categories and moderators." />
       <TalkSettingsCard />
     </div>
   );

@@ -25,7 +25,7 @@ export function SignInSettingsCard({ settings }: { settings: SignInSettings }) {
     if (!methods.length) { setMsg({ ok: false, text: "Keep at least one way to sign in." }); return; }
     start(async () => {
       const r = await saveSignInSettings(methods, follows);
-      setMsg(r.ok ? { ok: true, text: "Saved. The sign-in page now shows the ways you chose." } : { ok: false, text: r.error });
+      setMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error });
       if (r.ok) router.refresh();
     });
   };
@@ -59,7 +59,7 @@ export function SignInSettingsCard({ settings }: { settings: SignInSettings }) {
             </span>
           </label>
           {follows && !settings.own_drive && (
-            <p className="text-[12.5px] text-ink-700">Hand-ins are set to go to the institution&apos;s storage in Files and storage, so the files stay there until that is changed.</p>
+            <p className="text-[12.5px] text-ink-700">Hand-ins go to the institution&apos;s storage (Files and storage) until you change it.</p>
           )}
           {msg && <p className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`} role="status">{msg.text}</p>}
           {settings.can_edit && <Button onClick={save} disabled={pending}>{pending ? "Saving" : "Save"}</Button>}

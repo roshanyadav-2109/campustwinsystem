@@ -69,7 +69,7 @@ export default async function ManageClassesPage() {
   if (denied) return denied;
   return (
     <div>
-      <PageHeader title="Classes and subjects" description="Classes, their sections and the subjects each class takes." />
+      <PageHeader title="Classes and subjects" description="Sections and subjects for each class." />
       {await ManageClassesPageBody()}
     </div>
   );

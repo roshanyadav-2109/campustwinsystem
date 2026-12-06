@@ -27,7 +27,7 @@ export function AnnouncementsList({ items, emptyLabel }: { items: AnnItem[]; emp
               </span>
               <div className="min-w-0">
                 <div className="text-[14px] font-semibold text-ink-900">{a.title}</div>
-                <div className="line-clamp-1 text-[13px] text-ink-900">{a.body}</div>
+                <div className="line-clamp-1 hidden text-[13px] text-ink-900 sm:block">{a.body}</div>
                 <div className="mt-0.5 text-[12px] text-ink-900">{a.date}</div>
               </div>
             </button>

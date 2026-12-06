@@ -30,7 +30,7 @@ export function StartYearButton({ fromYear, toYear, toName, warnings }: { fromYe
       {!confirming ? (
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => setConfirming(true)}>{label}</Button>
-          {warnings > 0 && <span className="text-[13px] text-ink-700">{warnings} {warnings === 1 ? "item needs" : "items need"} a look; none of them stops the start.</span>}
+          {warnings > 0 && <span className="text-[13px] text-ink-700">{warnings} {warnings === 1 ? "item needs" : "items need"} a look; none stops the start.</span>}
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2 rounded-sm border border-hair bg-panel px-3 py-2">

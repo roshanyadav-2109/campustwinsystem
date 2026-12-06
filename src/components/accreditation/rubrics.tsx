@@ -24,7 +24,10 @@ export function Rubrics({ courseId, cos }: { courseId: number; cos: { co_id: num
     if (open) await show(open.id);
   };
   const { msg, setMsg, pending, start, run } = useRun(refresh);
-  useEffect(() => { setOpen(null); setEdit(null); start(refresh); }, [courseId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a different course starts with nothing open (state reset while rendering, not in an effect)
+  const [shownCourse, setShownCourse] = useState(courseId);
+  if (shownCourse !== courseId) { setShownCourse(courseId); setOpen(null); setEdit(null); }
+  useEffect(() => { start(refresh); }, [courseId]); // eslint-disable-line react-hooks/exhaustive-deps
   async function show(id: number) {
     const r = await rubricSheet(id);
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
@@ -70,7 +73,7 @@ export function Rubrics({ courseId, cos }: { courseId: number; cos: { co_id: num
             <table className="w-full"><thead><tr className="text-ink-500"><th className={th}>Title</th><th className={th}>Kind</th><th className={th}>Section</th><th /></tr></thead>
               <tbody>{list.map((r) => <tr key={r.id} className="border-t border-hair"><td className="py-1 pr-2">{r.title}</td><td className="py-1 pr-2">{r.kind}</td>
                 <td className="py-1 pr-2">{pairLabel(r.section_id, r.subject_id)}</td>
-                <td className="py-1 text-right"><button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => start(() => show(r.id))}>Open</button></td></tr>)}</tbody></table>}
+                <td className="py-1 text-right"><button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => start(() => show(r.id))}>Open</button></td></tr>)}</tbody></table>}
         </CardBody>
       </Card>
 
@@ -98,14 +101,14 @@ export function Rubrics({ courseId, cos }: { courseId: number; cos: { co_id: num
       </Card>}
 
       {open && !edit && <Card>
-        <CardHeader title={`${open.title} · ${open.section}`} action={<div className="flex gap-2">
+        <CardHeader title={`${open.title} ${open.section}`} action={<div className="flex gap-2">
           {open.can_edit && <Button size="sm" variant="ghost" onClick={() => setEdit({ id: open.id, pair: `${open.section_id}:${open.subject_id}`, title: open.title, kind: open.kind, levels: open.levels.join(", "),
             crit: open.criteria.map((c) => ({ id: c.id, label: c.label, description: c.description ?? "", max_marks: String(c.max_marks), co_id: c.co_id ? String(c.co_id) : "" })) })}>Edit</Button>}
           {open.can_edit && <Button size="sm" variant="ghost" disabled={pending} onClick={() => { if (confirm("Remove this rubric and its scores?")) run((async () => { const r = await deleteRubric(open.id); if (r.ok) setOpen(null); return r; })(), "Rubric removed."); }}>Remove</Button>}
           {open.can_edit && <Button size="sm" disabled={pending} onClick={saveScores}>Save scores</Button>}</div>} />
         <CardBody className="text-[13px]">
           <div className="overflow-x-auto"><table className="w-full text-[12.5px]"><thead><tr className="text-ink-500"><th className={th}>Roll</th><th className={th}>Student</th>
-            {open.criteria.map((c) => <th key={c.id} className="px-1 py-1 text-left font-medium" title={c.description ?? undefined}>{c.label}<br /><span className="font-normal">{c.max_marks} marks{c.co_id ? ` · ${open.cos.find((o) => o.id === c.co_id)?.code ?? ""}` : ""}</span></th>)}</tr></thead>
+            {open.criteria.map((c) => <th key={c.id} className="px-1 py-1 text-left font-medium" title={c.description ?? undefined}>{c.label}<br /><span className="font-normal">{c.max_marks} marks{c.co_id ? ` ${open.cos.find((o) => o.id === c.co_id)?.code ?? ""}` : ""}</span></th>)}</tr></thead>
             <tbody>{open.students.map((s) => <tr key={s.id} className="border-t border-hair"><td className="py-1 pr-2 tabular">{s.roll ?? ""}</td><td className="py-1 pr-2">{s.name}</td>
               {open.criteria.map((c) => <td key={c.id} className="px-1 py-0.5"><select aria-label={`${s.name} ${c.label}`} disabled={!open.can_edit} className="rounded-sm border border-hair bg-transparent px-1 py-0.5"
                 value={scores[`${s.id}:${c.id}`] ?? ""} onChange={(e) => setScores({ ...scores, [`${s.id}:${c.id}`]: e.target.value ? Number(e.target.value) : null })}>

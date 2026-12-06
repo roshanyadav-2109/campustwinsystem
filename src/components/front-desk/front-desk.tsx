@@ -170,14 +170,14 @@ export function HealthDesk({ visits }: { visits: HealthRow[] }) {
           <Field label="Student" htmlFor={`${uid}-s`}><StudentPicker label="Student for the health visit" onPick={setStudent} /></Field>
           <Field label="Problem" htmlFor={`${uid}-c`}><Input id={`${uid}-c`} value={f.complaint} onChange={(e) => setF({ ...f, complaint: e.target.value })} /></Field>
           <Field label="What was done" htmlFor={`${uid}-a`}><Input id={`${uid}-a`} value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })} /></Field>
-          <label className="flex items-center gap-1.5 pb-2 text-[13px]"><input type="checkbox" checked={f.sentHome} onChange={(e) => setF({ ...f, sentHome: e.target.checked })} className="h-4 w-4 accent-[#0F6CBD]" />Send home</label>
-          <label className="flex items-center gap-1.5 pb-2 text-[13px]"><input type="checkbox" checked={f.tellParent} onChange={(e) => setF({ ...f, tellParent: e.target.checked })} className="h-4 w-4 accent-[#0F6CBD]" />Tell the parents</label>
+          <label className="flex items-center gap-1.5 pb-2 text-[13px]"><input type="checkbox" checked={f.sentHome} onChange={(e) => setF({ ...f, sentHome: e.target.checked })} className="h-4 w-4 accent-[#2a5ee0]" />Send home</label>
+          <label className="flex items-center gap-1.5 pb-2 text-[13px]"><input type="checkbox" checked={f.tellParent} onChange={(e) => setF({ ...f, tellParent: e.target.checked })} className="h-4 w-4 accent-[#2a5ee0]" />Tell the parents</label>
           <Button disabled={pending || !student} onClick={() => run(() => addHealthVisit({ studentId: student!.id, ...f }), () => setF({ complaint: "", action: "", sentHome: false, tellParent: true }))}>Save</Button>
           {student && (
             <p className="col-span-full rounded-sm border border-hair bg-[#fafafa] px-3 py-2 text-[13px]">
-              {health ? <>Blood group: <b>{health.blood_group ?? "not recorded"}</b> · Allergies: <b className={health.allergies ? "text-down" : ""}>{health.allergies ?? "none recorded"}</b>
-                {health.medical_notes ? <> · Notes: {health.medical_notes}</> : null} · Emergency contact: {health.emergency ?? "not recorded"}</> : "No health details are recorded for this student."}
-              {f.sentHome && <span className="block text-[12px] text-ink-500">Sending home also raises an approved gate pass, so the gate lets the child leave with a parent.</span>}
+              {health ? <>Blood group: <b>{health.blood_group ?? "not recorded"}</b> Allergies: <b className={health.allergies ? "text-down" : ""}>{health.allergies ?? "none recorded"}</b>
+                {health.medical_notes ? <> Notes: {health.medical_notes}</> : null} Emergency contact: {health.emergency ?? "not recorded"}</> : "No health details are recorded for this student."}
+              {f.sentHome && <span className="block text-[12px] text-ink-500">Also raises an approved gate pass for the parent.</span>}
             </p>
           )}
         </CardBody>
@@ -239,7 +239,7 @@ function PickupList({ kids, rows }: { kids: { id: number; name: string }[]; rows
     <Card>
       <CardHeader title="Who may pick up" action={<Msg m={msg} />} />
       <CardBody className="space-y-3 text-[13px]">
-        <p className="text-ink-500">Parents on record may always pick up. Add anyone else (a driver, a relative). Anyone not listed is stopped at the gate until their ID is checked and a parent is called.</p>
+        <p className="text-ink-500">Parents on record can always pick up. Add anyone else (driver, relative). Others are stopped at the gate until ID is checked and a parent is called.</p>
         {rows.length > 0 && <ul>{rows.map((r) => (
           <li key={r.id} className="flex items-center gap-2 border-b border-hair py-1.5 last:border-b-0">
             {kids.length > 1 && <span className="text-ink-500">{kids.find((k) => k.id === r.student_id)?.name}:</span>}

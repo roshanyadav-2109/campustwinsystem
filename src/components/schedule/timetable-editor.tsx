@@ -150,9 +150,9 @@ export function TimetableEditor({ sectionId, sectionLabel, yearId, periods, slot
       <CardHeader eyebrow={`Edit timetable — ${sectionLabel}`}
         action={<span className="text-[12px] text-ink-500">{changed.length ? `${changed.length} unsaved change${changed.length === 1 ? "" : "s"}` : "No changes yet"}</span>} />
       <CardBody className="space-y-4">
-        <p className="text-[13px] text-ink-700">
-          Pick a subject and a teacher for each period. Teachers who already teach that subject in {sectionLabel} are shown first.
-          Choose &quot;— Free —&quot; to clear a period.
+        <p className="hidden text-[13px] text-ink-700 sm:block">
+          Pick a subject and teacher per period. Teachers of that subject in {sectionLabel} come first.
+          Pick Free to clear a period.
         </p>
 
         {otherSections.length > 0 && (

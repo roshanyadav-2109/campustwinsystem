@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { attach } from "@/lib/acad-db";
 import { RelaxationList, FeeExtensionForm, HoldsList, type RelaxRow, type HoldRow } from "@/components/courses/relaxations";
+import { istToday } from "@/lib/clock";
 
 // Attendance relaxation, fee extension and unlock requests, with their approval steps.
 export default async function RelaxationsPage() {
@@ -22,7 +23,7 @@ export default async function RelaxationsPage() {
     attach(supabase, rows, "section_id", "section", "section", "name, class:class_id(name)"), attach(supabase, rows.flatMap((r) => r.steps ?? []), "staff_id", "staff", "staff", "full_name")]);
   const deciders = [...new Set(rows.flatMap((r) => r.steps.map((x) => x.staff_id)).filter(Boolean))] as number[];
   if (deciders.length) {
-    const today = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+    const today = istToday();
     const { data: pos } = await supabase.from("staff_position" as never).select("staff_id, starts_on, ends_on, title:title_id(name, sort)").in("staff_id", deciders);
     const t = new Map<number, string>();
     for (const p of (pos ?? []) as unknown as { staff_id: number; starts_on: string; ends_on: string | null; title: { name: string } | null }[])
@@ -42,7 +43,7 @@ export default async function RelaxationsPage() {
   const chain = (sch as unknown as { relax_chain: Record<string, string[]> } | null)?.relax_chain ?? {};
   return (
     <div className="space-y-4">
-      <PageHeader title="Exemptions and extensions" description="Attendance relaxation, fee extensions and unlocking locked attendance, raised by staff. Each request passes through the people the institution has chosen, in order." />
+      <PageHeader title="Exemptions and extensions" description="Attendance relaxation, fee extensions and attendance unlocks. Each request goes through the approvers in order." />
       {session.staffRole === "office" && <FeeExtensionForm />}
       <RelaxationList title="Waiting for you" rows={rows.filter((r) => mine.has(r.id))} canAct chain={chain} labels={(lab ?? {}) as unknown as Record<string, string | null>} me={session.userId} canRevoke={false} empty="Nothing is waiting for you." />
       <HoldsList rows={(holds ?? []) as unknown as HoldRow[]} />

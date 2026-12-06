@@ -261,7 +261,7 @@ function ClassTeacherForm({
   const [pick, setPick] = useState<number>(0);
   const replacing = currentId !== null && pick !== 0 && pick !== currentId;
   return (
-    <div className="mt-3 border-l-2 border-[#0F6CBD] pl-3">
+    <div className="mt-3 border-l-2 border-[#2a5ee0] pl-3">
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-[220px]">
           <label className="t-label mb-1 block" htmlFor={`ct-pick-${sectionLabel}`}>New class teacher</label>
@@ -297,7 +297,7 @@ function AddForm({
   const [staffId, setStaffId] = useState<number>(initialTeacher);
   const [subjectId, setSubjectId] = useState<number>(0);
   return (
-    <div className="mt-3 flex flex-wrap items-end gap-2 border-l-2 border-[#0F6CBD] pl-3">
+    <div className="mt-3 flex flex-wrap items-end gap-2 border-l-2 border-[#2a5ee0] pl-3">
       <div className="min-w-[220px]">
         <label className="t-label mb-1 block">Teacher</label>
         <Select value={staffId || ""} onChange={(e) => setStaffId(Number(e.target.value) || 0)} aria-label="Teacher">

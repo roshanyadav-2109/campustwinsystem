@@ -2,17 +2,21 @@
 import { useId, useState, useTransition } from "react";
 import { useInst } from "@/i18n/provider";
 import { higherWords } from "@/i18n/translate";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Card as OldCard, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import {
   grantConcession, previewLateRule, raiseInstalment, removeConcession, saveConcessionType, saveFeeHeadOptions, saveInstalments, saveLateRule,
 } from "@/app/dashboard/fees/actions";
+import { Card, Empty, Fld, Note } from "@/ui/parts";
 import { fmtDay, fmtMoney, type ConcessionType, type FeeHead, type Instalment, type LateRule, type StudentConcession } from "@/components/fees/shared";
 
 const ERR = "text-[13px] text-down";
 const OK = "text-[13px] font-medium text-up";
 const TH = "pb-2 pr-3 text-left text-[12px] font-semibold text-muted";
+const OFF = "disabled:cursor-not-allowed disabled:opacity-50";
+// InstalmentPlanner, HeadOptions, ConcessionTypesManager and LateFeeCard are used by Settings only and keep the
+// older parts until Settings is redesigned. InstalmentRaise and StudentConcessions (Fees pages) are in the new language.
 type ClassOpt = { id: number; name: string };
 type SectionOpt = { id: number; name: string; class_id: number };
 
@@ -61,7 +65,7 @@ export function InstalmentPlanner({ instalments, yearStart, yearName }: { instal
     });
   };
   return (
-    <Card>
+    <OldCard>
       <CardHeader eyebrow="Instalments" title={`How the year's fees are collected, ${yearName}`} />
       <CardBody className="space-y-4">
         {!locked.length && (
@@ -70,7 +74,7 @@ export function InstalmentPlanner({ instalments, yearStart, yearName }: { instal
             {PRESETS.map((p) => <Button key={p.label} size="sm" variant="subtle" onClick={() => applyPreset(p)}>{p.label}</Button>)}
           </div>
         )}
-        {rows.length === 0 ? <p className="text-[13px] text-ink-500">No instalments yet. Choose one of the starting points above.</p> : (
+        {rows.length === 0 ? <p className="text-[13px] text-ink-500">No instalments yet. Pick a start above.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-[14px]">
               <thead><tr><th className={TH}>Name</th><th className={TH}>Due date</th><th className={TH}>Share of the year</th><th className={TH} /></tr></thead>
@@ -98,9 +102,9 @@ export function InstalmentPlanner({ instalments, yearStart, yearName }: { instal
           <Button disabled={pending} onClick={save}>{pending ? "Saving…" : "Save instalments"}</Button>
         </div>
         {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? OK : ERR}>{msg.text}</p>}
-        <p className="text-[12px] text-muted">Each head is split by these shares, and the last instalment takes any paise left over, so the year always adds up to the annual fee. A head charged once a year goes in full on the first instalment. Instalments that have been raised cannot be changed.</p>
+        <p className="text-[12px] text-muted">Each head is split by these shares. The last instalment takes leftover paise. A once-a-year head goes in full on the first instalment. Raised instalments cannot be changed.</p>
       </CardBody>
-    </Card>
+    </OldCard>
   );
 }
 
@@ -119,7 +123,7 @@ export function HeadOptions({ heads }: { heads: FeeHead[] }) {
   };
   if (!heads.length) return null;
   return (
-    <Card>
+    <OldCard>
       <CardHeader title="How each head is charged" />
       <CardBody className="space-y-2">
         <ul>
@@ -137,9 +141,9 @@ export function HeadOptions({ heads }: { heads: FeeHead[] }) {
           ))}
         </ul>
         {error && <p role="alert" className={ERR}>{error}</p>}
-        <p className="text-[12px] text-muted">Tuition fees are listed separately on the yearly fee certificate parents use for income tax.</p>
+        <p className="hidden text-[12px] text-muted sm:block">Tuition fees are listed separately on the yearly certificate for income tax.</p>
       </CardBody>
-    </Card>
+    </OldCard>
   );
 }
 
@@ -164,10 +168,10 @@ export function ConcessionTypesManager({ types, heads }: { types: ConcessionType
     });
   };
   return (
-    <Card>
+    <OldCard>
       <CardHeader title="Concessions" action={!draft && <Button size="sm" variant="subtle" onClick={() => setDraft({ ...blank })}>Add a concession</Button>} />
       <CardBody className="space-y-3">
-        {types.length === 0 && !draft && <p className="text-[13px] text-ink-500">None yet. Add the ones the institution gives, for example a sibling discount, a staff child concession or an RTE seat.</p>}
+        {types.length === 0 && !draft && <p className="text-[13px] text-ink-500">None yet. For example a sibling discount or staff child concession.</p>}
         <ul>
           {types.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-hair py-2 last:border-0">
@@ -175,8 +179,8 @@ export function ConcessionTypesManager({ types, heads }: { types: ConcessionType
                 <div className={`text-[14px] ${t.active ? "text-ink-900" : "text-muted line-through"}`}>{t.name}</div>
                 <div className="text-[12px] text-ink-500">
                   {t.kind === "percent" ? `${t.value}% off` : `${fmtMoney(t.value)} off a year`}
-                  {t.head_ids?.length ? ` · on ${t.head_ids.map((id) => headName.get(id) ?? "").filter(Boolean).join(", ")}` : " · on all heads"}
-                  {t.auto_rule === "sibling" ? " · given automatically to the second child onwards" : ""}
+                  {t.head_ids?.length ? ` on ${t.head_ids.map((id) => headName.get(id) ?? "").filter(Boolean).join(", ")}` : " on all heads"}
+                  {t.auto_rule === "sibling" ? " given automatically to the second child onwards" : ""}
                 </div>
               </div>
               <Button size="sm" variant="ghost" onClick={() => setDraft({ id: t.id, name: t.name, kind: t.kind, value: String(t.value), heads: t.head_ids ?? [], sibling: t.auto_rule === "sibling", active: t.active })}>Edit</Button>
@@ -215,14 +219,14 @@ export function ConcessionTypesManager({ types, heads }: { types: ConcessionType
           </div>
         )}
         {error && <p role="alert" className={ERR}>{error}</p>}
-        <p className="text-[12px] text-muted">Concessions are taken off when an instalment is raised. Invoices already raised are not changed.</p>
+        <p className="text-[12px] text-muted">Concessions come off when an instalment is raised. Bills already raised stay as they are.</p>
       </CardBody>
-    </Card>
+    </OldCard>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Raise an instalment
+// Raise an instalment (Fees > Raise fees, new visual language)
 // ---------------------------------------------------------------------------
 export function InstalmentRaise({ instalments, classes, sections, enrolled }: { instalments: Instalment[]; classes: ClassOpt[]; sections: SectionOpt[]; enrolled: number }) {
   const inst = useInst();
@@ -234,56 +238,63 @@ export function InstalmentRaise({ instalments, classes, sections, enrolled }: { 
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   if (!instalments.length) return (
-    <Card><CardBody><p className="text-[14px] text-ink-700">Set up the year&apos;s instalments in <a className="font-medium text-[#0F6CBD] hover:underline" href="/dashboard/settings/fees/instalments">Settings, Fees, Instalments</a> first. Then each instalment is raised for the whole institution in one step, with concessions already taken off.</p></CardBody></Card>
+    <Card title="Instalments" className="flex flex-col">
+      <Empty icon="fees" title="No instalments yet" action={<a className="ct-link" href="/dashboard/settings/fees/instalments">Set up instalments</a>} />
+    </Card>
   );
-  const ins = instalments.find((i) => i.id === insId);
   const raise = () => {
     if (!insId) return;
     setMsg(null);
     start(async () => {
       const res = await raiseInstalment({ instalmentId: insId, classId: sectionId ? null : classId || null, sectionId: sectionId || null });
       setMsg(res.ok
-        ? { ok: true, text: res.created ? `${res.created} ${res.created === 1 ? "invoice" : "invoices"} raised.` : "Everyone there already has this instalment." }
+        ? { ok: true, text: res.created ? `${res.created} ${res.created === 1 ? "bill" : "bills"} raised` : "Everyone there already has it" }
         : { ok: false, text: res.error });
     });
   };
   return (
-    <Card>
-      <CardHeader eyebrow="Raise an instalment" title={ins ? `${ins.name}, due ${fmtDay(ins.due_date)}` : "Choose an instalment"} />
-      <CardBody className="space-y-4">
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {instalments.map((i) => (
-            <li key={i.id} className="rounded-sm border border-hair px-3 py-2">
-              <div className="flex items-baseline justify-between gap-2"><span className="text-[14px] font-medium text-ink-900">{i.name}</span><span className="text-[12px] tabular text-ink-500">{i.share_pct}%</span></div>
-              <div className="text-[12px] text-ink-500">Due {fmtDay(i.due_date)} · {i.raised ? `raised for ${i.raised} of ${enrolled} students` : "not raised yet"}</div>
+    <Card title="Instalments" meta={`${enrolled.toLocaleString("en-IN")} students this year`}>
+      <ul className="mt-3">
+        {instalments.map((i) => {
+          const done = enrolled > 0 && i.raised >= enrolled;
+          return (
+            <li key={i.id}>
+              <button type="button" onClick={() => setInsId(i.id)} aria-pressed={insId === i.id}
+                className={`ct-row-link -mx-2 flex w-[calc(100%+16px)] items-center gap-3 px-2 py-2.5 text-left ${insId === i.id ? "bg-[var(--ct-paper)]" : ""}`}>
+                <span className="w-40 min-w-0 truncate text-[14px] font-medium">{i.name}</span>
+                <span className="ct-meta w-24 shrink-0">Due {fmtDay(i.due_date).replace(/ \d{4}$/, "")}</span>
+                <span className="ct-meta w-10 shrink-0 text-right tabular-nums">{i.share_pct}%</span>
+                <span className="min-w-0 flex-1"><span className={`ct-track block${done ? " is-done" : ""}`}><i style={{ width: `${enrolled ? Math.min(100, (i.raised / enrolled) * 100) : 0}%` }} /></span></span>
+                <span className={`w-24 shrink-0 text-right text-[12px] ${i.raised ? "text-[var(--ct-text-2)]" : "text-[var(--ct-faint)]"}`}>{i.raised ? `${i.raised} of ${enrolled}` : "Not raised"}</span>
+              </button>
             </li>
-          ))}
-        </ul>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="w-48"><Field label="Instalment" htmlFor={`${uid}-f4`}>
-            <Select id={`${uid}-f4`} value={insId} onChange={(e) => setInsId(Number(e.target.value) || "")}>{instalments.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</Select>
-          </Field></div>
-          <div className="w-40"><Field label="Class" htmlFor={`${uid}-f5`}>
-            <Select id={`${uid}-f5`} value={classId} onChange={(e) => { setClassId(Number(e.target.value) || ""); setSectionId(""); }}>
-              <option value="">{higherWords("Whole school", inst)}</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </Select>
-          </Field></div>
-          {classId !== "" && <div className="w-40"><Field label="Section" htmlFor={`${uid}-f6`}>
-            <Select id={`${uid}-f6`} value={sectionId} onChange={(e) => setSectionId(Number(e.target.value) || "")}>
-              <option value="">All sections</option>{sections.filter((s) => s.class_id === classId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </Select>
-          </Field></div>}
-          <Button disabled={pending || !insId} onClick={raise}>{pending ? "Raising…" : "Raise"}</Button>
-        </div>
-        {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? OK : ERR}>{msg.text}</p>}
-        <p className="text-[12px] text-muted">Students who already have this instalment are skipped, so it is safe to raise again after new admissions.</p>
-      </CardBody>
+          );
+        })}
+      </ul>
+      <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-[var(--ct-line)] pt-4">
+        <Fld label="Instalment" htmlFor={`${uid}-f4`} className="w-44">
+          <select id={`${uid}-f4`} className="ct-select w-full" value={insId} onChange={(e) => setInsId(Number(e.target.value) || "")}>{instalments.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select>
+        </Fld>
+        <Fld label="For" htmlFor={`${uid}-f5`} className="w-40">
+          <select id={`${uid}-f5`} className="ct-select w-full" value={classId} onChange={(e) => { setClassId(Number(e.target.value) || ""); setSectionId(""); }}>
+            <option value="">{higherWords("Whole school", inst)}</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </Fld>
+        {classId !== "" && <Fld label="Section" htmlFor={`${uid}-f6`} className="w-36">
+          <select id={`${uid}-f6`} className="ct-select w-full" value={sectionId} onChange={(e) => setSectionId(Number(e.target.value) || "")}>
+            <option value="">All sections</option>{sections.filter((s) => s.class_id === classId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </Fld>}
+        <button type="button" className={`ct-btn ct-btn-primary ${OFF}`} disabled={pending || !insId} onClick={raise}>{pending ? "Raising" : "Raise"}</button>
+      </div>
+      {msg && <div className="mt-3"><Note ok={msg.ok}>{msg.text}</Note></div>}
+      <p className="ct-meta mt-3">Concessions come off. Students who already have it are skipped, so raise again after new admissions.</p>
     </Card>
   );
 }
 
 // ---------------------------------------------------------------------------
-// A student's concessions (Collect)
+// A student's concessions (Collect, new visual language)
 // ---------------------------------------------------------------------------
 export function StudentConcessions({ studentId, granted, types }: { studentId: number; granted: StudentConcession[]; types: ConcessionType[] }) {
   const uid = useId();
@@ -297,37 +308,36 @@ export function StudentConcessions({ studentId, granted, types }: { studentId: n
     setError(null); setInfo(null);
     start(async () => {
       const res = await fn();
-      if (res.ok) { after?.(); if (res.pending) setInfo("Sent to the principal or finance head for approval."); } else setError(res.error);
+      if (res.ok) { after?.(); setInfo(res.pending ? "Sent for approval" : "Saved"); } else setError(res.error);
     });
   };
   if (!types.length && !granted.length) return null;
   return (
-    <Card>
-      <CardHeader title="Concessions this year" />
-      <CardBody className="space-y-3">
-        {granted.length === 0 ? <p className="text-[13px] text-ink-500">None.</p> : (
-          <ul>{granted.map((g) => (
-            <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-hair py-2 last:border-0">
-              <div><div className="text-[14px] text-ink-900">{g.name} <span className="text-ink-500">· {g.detail}</span></div>
-                {(g.isAuto || g.note) && <div className="text-[12px] text-ink-500">{g.isAuto ? "Given automatically as a younger sibling" : g.note}</div>}
-                {g.pending && <div className="text-[12px] font-semibold text-ink-700">Waiting for approval</div>}</div>
-              <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => removeConcession(g.id))}>Remove</Button>
-            </li>
-          ))}</ul>
-        )}
-        {available.length > 0 && (
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="w-56"><Field label="Give a concession" htmlFor={`${uid}-f7`}>
-              <Select id={`${uid}-f7`} value={typeId} onChange={(e) => setTypeId(Number(e.target.value) || "")}>{available.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
-            </Field></div>
-            <div className="min-w-0 flex-1"><Field label="Reason (optional)" htmlFor={`${uid}-f8`}><Input id={`${uid}-f8`} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} /></Field></div>
-            <Button disabled={pending || !typeId} onClick={() => typeId && run(() => grantConcession({ studentId, typeId, note }), () => setNote(""))}>Give</Button>
-          </div>
-        )}
-        {info && <p role="status" className={OK}>{info}</p>}
-        {error && <p role="alert" className={ERR}>{error}</p>}
-        <p className="text-[12px] text-muted">Once approved, it also reduces this year&apos;s instalment bills already raised. Anything already paid beyond the new amount becomes the student&apos;s credit.</p>
-      </CardBody>
+    <Card title="Concessions" meta="This year">
+      {granted.length === 0 ? <p className="ct-meta mt-3">None given</p> : (
+        <ul className="mt-3">{granted.map((g) => (
+          <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ct-line)] py-2.5">
+            <div>
+              <div className="text-[14px]">{g.name} <span className="ct-meta">{g.detail}</span></div>
+              {(g.isAuto || g.note) && <div className="ct-meta">{g.isAuto ? "Younger sibling, given automatically" : g.note}</div>}
+              {g.pending && <span className="ct-needs">Waiting for approval</span>}
+            </div>
+            <button type="button" className={`ct-btn ct-btn-quiet h-7! px-2.5! text-[12.5px]! ${OFF}`} disabled={pending} onClick={() => run(() => removeConcession(g.id))}>Remove</button>
+          </li>
+        ))}</ul>
+      )}
+      {available.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-end gap-3">
+          <Fld label="Give a concession" htmlFor={`${uid}-f7`} className="w-52">
+            <select id={`${uid}-f7`} className="ct-select w-full" value={typeId} onChange={(e) => setTypeId(Number(e.target.value) || "")}>{available.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+          </Fld>
+          <Fld label="Reason (optional)" htmlFor={`${uid}-f8`} className="min-w-[160px] flex-1"><input id={`${uid}-f8`} className="ct-input w-full" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} /></Fld>
+          <button type="button" className={`ct-btn ${OFF}`} disabled={pending || !typeId} onClick={() => typeId && run(() => grantConcession({ studentId, typeId, note }), () => setNote(""))}>Give</button>
+        </div>
+      )}
+      {info && <div className="mt-3"><Note ok>{info}</Note></div>}
+      {error && <div className="mt-3"><Note ok={false}>{error}</Note></div>}
+      <p className="ct-meta mt-3">Once approved it also lowers bills already raised. Anything paid above becomes credit.</p>
     </Card>
   );
 }
@@ -368,7 +378,7 @@ export function LateFeeCard({ rule }: { rule: LateRule | null }) {
   const unit = kind === "once" ? "once" : kind === "per_week" ? "for every week late" : "for every month late";
   const g = Number(grace) || 0;
   return (
-    <Card>
+    <OldCard>
       <CardHeader title="Late fee" />
       <CardBody className="space-y-3">
         <label className="flex items-center gap-2 text-[14px] font-medium text-ink-900">
@@ -396,8 +406,8 @@ export function LateFeeCard({ rule }: { rule: LateRule | null }) {
         </div>
         {preview && <p role="status" className="text-[13px] font-medium text-ink-900">{preview}</p>}
         {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? OK : ERR}>{msg.text}</p>}
-        <p className="text-[12px] text-muted">The office can waive a late fee on any bill, with a reason. A waived late fee is never added back.</p>
+        <p className="text-[12px] text-muted">Waive a late fee on any bill, with a reason. It is not added back.</p>
       </CardBody>
-    </Card>
+    </OldCard>
   );
 }

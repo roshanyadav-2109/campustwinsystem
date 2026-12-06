@@ -20,7 +20,7 @@ export function NotificationPrefs({ prefs }: { prefs: Pref[] }) {
     <Card>
       <CardHeader title="How I am told" action={msg ? <span role={msg.ok ? "status" : "alert"} className={`text-[13px] font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</span> : undefined} />
       <CardBody className="p-0 text-[13px]">
-        <p className="px-4 pt-3 text-[12px] text-ink-500">Everything still appears here in Notifications. This decides SMS, WhatsApp and email. Urgent messages always come straight away.</p>
+        <p className="px-4 pt-3 text-[12px] text-ink-500">Everything also appears in Notifications. This sets SMS, WhatsApp and email. Urgent messages always go at once.</p>
         <ul className="mt-2">{rows.map((r) => (
           <li key={r.event_key} className="flex items-center justify-between gap-3 border-t border-hair px-4 py-1.5">
             <span className="text-ink-900">{r.label}</span>

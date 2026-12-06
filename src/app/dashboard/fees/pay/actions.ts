@@ -22,7 +22,7 @@ export async function startOnlinePayment(invoiceId: number): Promise<{ ok: true;
   const row = ((data ?? []) as unknown as { order_public_id: string; provider: string }[])[0];
   if (!row) return { ok: false, error: "Could not start the payment." };
   const connector = CONNECTORS[row.provider];
-  if (!connector) return { ok: false, error: await hw("Online payment is being set up at your school. Please pay at the office for now.") };
+  if (!connector) return { ok: false, error: await hw("Online payment is being set up at your school. Pay at the office for now.") };
   const order = await orderForGateway(row.order_public_id);
   if (!order) return { ok: false, error: "Could not start the payment." };
   const h = await headers();

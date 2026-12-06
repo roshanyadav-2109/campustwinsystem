@@ -12,7 +12,7 @@ export default async function GateScanPage() {
   sendToOps(await getSession(), "gate", "/gate");
   return (
     <div className="space-y-4">
-      <PageHeader title="Gate scan" description="Scan a student's ID card QR with this phone's camera. They are marked present; a student already marked absent is marked late." />
+      <PageHeader title="Gate scan" description="Scan the ID card QR. Marks present, or late if already marked absent." />
       <GateScanner />
     </div>
   );

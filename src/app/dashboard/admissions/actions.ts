@@ -11,7 +11,7 @@ export type Result = { ok: true } | { ok: false; error: string };
 
 const TAB = "/dashboard/admissions";
 const OFFICE_ONLY = "Only the office can change admission enquiries.";
-const FAILED = "This could not be saved. Please try again.";
+const FAILED = "This could not be saved. Try again.";
 
 const text = (v: unknown) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
 const multiline = (v: unknown) => (typeof v === "string" ? v.trim() : "");

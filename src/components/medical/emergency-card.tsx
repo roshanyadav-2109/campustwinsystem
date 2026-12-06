@@ -10,7 +10,7 @@ export function emergencyPdf(c: EmergencyCard): PdfDoc {
   return {
     filename: `emergency-card-${(c.admission_no || c.name).replace(/[^A-Za-z0-9]+/g, "-")}.pdf`,
     title: "Emergency medical card",
-    meta: [c.name, [c.class, c.admission_no].filter(Boolean).join(" · ")].filter(Boolean),
+    meta: [c.name, [c.class, c.admission_no].filter(Boolean).join(" ")].filter(Boolean),
     blocks: [
       { kind: "facts", items: [["Blood group", c.blood_group || "Not recorded"], ["Allergies", c.allergies || "None recorded"],
         ["Fit for sports", c.fitness ? (c.fitness.fit ? `Yes${c.fitness.valid_until ? ` (until ${c.fitness.valid_until})` : ""}` : "No") : "Not recorded"]] },
@@ -42,7 +42,7 @@ export function EmergencyCardButton({ studentId, label = "Emergency card", size 
               <div>
                 <div className="text-[12px] font-semibold uppercase tracking-wide text-down">Emergency medical card</div>
                 <div className="text-[18px] font-semibold text-ink-900">{card.name}</div>
-                <div className="text-[13px] text-ink-500">{[card.class, card.admission_no].filter(Boolean).join(" · ")}</div>
+                <div className="text-[13px] text-ink-500">{[card.class, card.admission_no].filter(Boolean).join(" ")}</div>
               </div>
               <div className="rounded-sm border-2 border-down px-3 py-1 text-center">
                 <div className="text-[11px] text-ink-500">Blood</div>

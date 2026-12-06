@@ -36,7 +36,7 @@ export function CourseBoard({ startThread }: { startThread: number | null }) {
   const staff = !!boards?.some((b) => ["teacher", "lead", "admin"].includes(b.role));
   if (!boards) return <p className="text-[13px] text-ink-500">Loading your courses...</p>;
   if (err) return <p role="alert" className="text-[13px] text-down">{err}</p>;
-  if (!boards.length && !thread) return <EmptyState art="nothing-yet" title="No course boards" hint="Each course you are registered for, or teach, this semester has a discussion board here." />;
+  if (!boards.length && !thread) return <EmptyState art="nothing-yet" title="No course boards" hint="A board appears for each course you take or teach." />;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1.5" role="navigation" aria-label="Choose a course">
@@ -58,14 +58,14 @@ function Queue({ onOpen }: { onOpen: (id: number) => void }) {
   const [rows, setRows] = useState<QueueRow[] | null>(null);
   useEffect(() => { let live = true; boardQueue().then((r) => { if (live) setRows(r.ok ? r.data ?? [] : []); }); return () => { live = false; }; }, []);
   if (!rows) return <p className="text-[13px] text-ink-500">Loading...</p>;
-  if (!rows.length) return <EmptyState art="nothing-yet" title="Nothing waiting" hint="Doubts nobody from the teaching team has answered, and reported posts, appear here." />;
+  if (!rows.length) return <EmptyState art="nothing-yet" title="Nothing waiting" hint="Unanswered doubts and reported posts appear here." />;
   return (
     <Card><CardHeader title={`To answer (${rows.length})`} /><CardBody className="p-0">
       <ul>{rows.map((r) => (
         <li key={r.thread_id} className="flex flex-wrap items-center gap-2 border-t border-hair px-4 py-2 text-[13px] first:border-t-0">
           <span className={`w-20 font-medium ${r.why === "reported" ? "text-down" : "text-ink-700"}`}>{r.why === "reported" ? "Reported" : "Unanswered"}</span>
           <span className="w-20 text-ink-500">{r.course_code}</span>
-          <button type="button" className="flex-1 text-left text-[#0F6CBD] hover:underline" onClick={() => onOpen(r.thread_id)}>{r.title}</button>
+          <button type="button" className="flex-1 text-left text-[#2a5ee0] hover:underline" onClick={() => onOpen(r.thread_id)}>{r.title}</button>
           <span className="text-[12px] text-ink-500">{when(r.created_at)}</span>
         </li>))}</ul>
     </CardBody></Card>
@@ -112,7 +112,7 @@ function ThreadList({ board, onOpen }: { board: Board; onOpen: (id: number) => v
           {composing && <Composer board={board} onDone={(id) => { setComposing(false); onOpen(id); }} />}
         </CardBody>
       </Card>
-      {rows.length === 0 && !loading ? <EmptyState art="nothing-yet" title={query ? "Nothing matches" : "No threads yet"} hint="Ask a doubt about the course; classmates, TAs and teachers answer." /> : (
+      {rows.length === 0 && !loading ? <EmptyState art="nothing-yet" title={query ? "Nothing matches" : "No threads yet"} hint="Ask a doubt about the course." /> : (
         <Card><CardBody className="p-0">
           <ul>{rows.map((t) => (
             <li key={t.id} className="border-t border-hair px-4 py-2.5 first:border-t-0">
@@ -120,15 +120,15 @@ function ThreadList({ board, onOpen }: { board: Board; onOpen: (id: number) => v
                 <span className="flex flex-wrap items-center gap-2 text-[13px]">
                   {t.pinned && <span className="text-[12px] font-medium text-ink-900">Pinned</span>}
                   <span className="text-[12px] text-ink-500">{KIND[t.kind] ?? t.kind}{t.week ? `, week ${t.week}` : ""}</span>
-                  <b className="text-[#0F6CBD]">{t.title}</b>
+                  <b className="text-[#2a5ee0]">{t.title}</b>
                   {t.accepted ? <span className="text-[12px] font-medium text-up">Answered</span> : t.answered ? <span className="text-[12px] text-up">Teacher replied</span> : t.kind === "doubt" ? <span className="text-[12px] text-ink-500">Waiting for an answer</span> : null}
                   {t.closed && <span className="text-[12px] text-ink-500">Closed</span>}
                   {t.hidden && <span className="text-[12px] text-down">Hidden</span>}
                   {t.flags > 0 && <span className="text-[12px] font-medium text-down">Reported ({t.flags})</span>}
                 </span>
                 <span className="mt-0.5 block text-[12px] text-ink-500">{t.snippet}</span>
-                <span className="mt-0.5 block text-[12px] text-ink-500">{t.author}{t.section_only ? " · my section only" : ""} · {t.reply_count} repl{t.reply_count === 1 ? "y" : "ies"} · {t.upvotes} upvote{t.upvotes === 1 ? "" : "s"} · {when(t.last_activity_at)}
-                  {t.tags.length ? ` · ${t.tags.map((x) => `#${x}`).join(" ")}` : ""}</span>
+                <span className="mt-0.5 block text-[12px] text-ink-500">{t.author}{t.section_only ? " my section only" : ""} {t.reply_count} repl{t.reply_count === 1 ? "y" : "ies"} {t.upvotes} upvote{t.upvotes === 1 ? "" : "s"} {when(t.last_activity_at)}
+                  {t.tags.length ? ` ${t.tags.map((x) => `#${x}`).join(" ")}` : ""}</span>
               </button>
             </li>))}</ul>
           {more && <div className="border-t border-hair px-4 py-2"><Button size="sm" variant="subtle" disabled={loading} onClick={() => load(rows.length)}>Show more</Button></div>}
@@ -173,7 +173,7 @@ function Composer({ board, onDone }: { board: Board; onDone: (id: number) => voi
       </div>
       {like.length > 0 && (
         <div className="text-[12px] text-ink-700"><p className="font-medium">Asked before?</p>
-          <ul>{like.map((x) => <li key={x.id}><button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => onDone(x.id)}>{x.title}</button>{x.answered ? " (answered)" : ""}, {x.reply_count} replies</li>)}</ul></div>
+          <ul>{like.map((x) => <li key={x.id}><button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => onDone(x.id)}>{x.title}</button>{x.answered ? " (answered)" : ""}, {x.reply_count} replies</li>)}</ul></div>
       )}
       <Textarea className="min-h-32 text-[13px]" aria-label="Thread text" value={body} maxLength={8000} onChange={(e) => setBody(e.target.value)} />
       <div className="flex flex-wrap items-center gap-3 text-[12px] text-ink-700">
@@ -220,8 +220,8 @@ function ThreadPage({ id, onBack }: { id: number; onBack: () => void }) {
       <Card>
         <CardHeader title={t.title} />
         <CardBody className="space-y-2 text-[13px]">
-          <p className="text-[12px] text-ink-500">{t.course} · {KIND[t.kind] ?? t.kind}{t.week ? `, week ${t.week}` : ""} · {t.author}{t.section_only ? " · section only" : ""} · {when(t.created_at)}
-            {t.tags.length ? ` · ${t.tags.map((x) => `#${x}`).join(" ")}` : ""}</p>
+          <p className="text-[12px] text-ink-500">{t.course} {KIND[t.kind] ?? t.kind}{t.week ? `, week ${t.week}` : ""} {t.author}{t.section_only ? " section only" : ""} {when(t.created_at)}
+            {t.tags.length ? ` ${t.tags.map((x) => `#${x}`).join(" ")}` : ""}</p>
           {t.hidden && <p className="text-down">Hidden by the teacher{t.hidden_reason ? `: ${t.hidden_reason}` : ""}.</p>}
           {t.closed && <p className="text-ink-500">This thread is closed.</p>}
           {t.locked && <p className="text-ink-700">A graded question: replies open on {istLong(t.locked_until!)}.{t.replies_held ? ` ${t.replies_held} repl${t.replies_held === 1 ? "y is" : "ies are"} held until then.` : ""}</p>}
@@ -255,7 +255,7 @@ function ThreadPage({ id, onBack }: { id: number; onBack: () => void }) {
         <CardBody className="space-y-0 p-0">
           {t.replies.map((r) => (
             <div key={r.id} className={`border-t border-hair px-4 py-2.5 text-[13px] first:border-t-0 ${r.accepted ? "bg-[#F1FAF1]" : ""}`}>
-              <p className="text-[12px] text-ink-500">{r.accepted && <b className="mr-1 text-up">Accepted answer</b>}{r.author} · {when(r.created_at)}{r.hidden ? ` · hidden${r.hidden_reason ? `: ${r.hidden_reason}` : ""}` : ""}</p>
+              <p className="text-[12px] text-ink-500">{r.accepted && <b className="mr-1 text-up">Accepted answer</b>}{r.author} {when(r.created_at)}{r.hidden ? ` hidden${r.hidden_reason ? `: ${r.hidden_reason}` : ""}` : ""}</p>
               <p className="mt-0.5 whitespace-pre-wrap break-words text-ink-900">{r.body}</p>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 {!r.mine && <Button size="sm" variant="ghost" disabled={busy} onClick={() => act(() => vote(null, r.id), r.voted ? "Upvote taken back." : "Upvoted.")}>{r.voted ? "Upvoted" : "Upvote"} ({r.upvotes})</Button>}

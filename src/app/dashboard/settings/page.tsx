@@ -17,9 +17,9 @@ export default async function SettingsIndex() {
     if (g && !g.dismissed && goLiveSteps(g).some((s) => !s.done)) {
       return (
         <div>
-          <PageHeader title="Settings" description="Finish these steps before staff, students and parents start using CampusTwin. Each step ticks itself when the data is in." />
+          <PageHeader title="Settings" description="Finish these before anyone starts. Steps tick themselves." />
           <GoLiveCard data={g} session={session} />
-          <p className="mt-3 text-[13px] text-ink-500">Every other setting is in the Settings list.</p>
+          <p className="mt-3 text-[13px] text-ink-500">Other settings are in the Settings list.</p>
         </div>
       );
     }

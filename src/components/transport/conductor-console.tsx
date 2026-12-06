@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
@@ -35,6 +35,7 @@ export function ConductorConsole({ ctx, labels }: { ctx: CrewContext; labels: Re
   const [queued, setQueued] = useState(0);
   const [lastSent, setLastSent] = useState<Date | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const hasGps = useSyncExternalStore(() => () => {}, () => "geolocation" in navigator, () => true);
   // A refused permission is a different problem from a silent network, and only
   // the conductor can fix it — so it must not hide behind a generic alarm.
   const [geoDenied, setGeoDenied] = useState(false);
@@ -128,8 +129,7 @@ export function ConductorConsole({ ctx, labels }: { ctx: CrewContext; labels: Re
 
   // --- location + wake lock ---------------------------------------------------
   useEffect(() => {
-    if (!running) return;
-    if (!("geolocation" in navigator)) { setErr(labels.noGps); return; }
+    if (!running || !hasGps) return;
 
     watchId.current = navigator.geolocation.watchPosition(
       (pos) => {
@@ -170,7 +170,7 @@ export function ConductorConsole({ ctx, labels }: { ctx: CrewContext; labels: Re
       wakeLock.current?.release().catch(() => {});
       wakeLock.current = null;
     };
-  }, [running, labels.noGps]);
+  }, [running, hasGps, labels.noGps]);
 
   // --- actions ----------------------------------------------------------------
   async function startTrip() {
@@ -265,7 +265,7 @@ export function ConductorConsole({ ctx, labels }: { ctx: CrewContext; labels: Re
         <CardBody className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
             <div>
-              <div className="t-label">{ctx.routeCode} · {ctx.routeName}</div>
+              <div className="t-label">{ctx.routeCode} {ctx.routeName}</div>
               <div className="text-[20px] font-bold text-ink-900">{ctx.busCode}</div>
             </div>
             <div className="text-right text-[12px] text-ink-500">
@@ -351,11 +351,11 @@ export function ConductorConsole({ ctx, labels }: { ctx: CrewContext; labels: Re
           {silent && (
             <div className="rounded-sm border border-hair bg-panel px-3 py-2 text-[12px] font-medium text-down">
               {labels.notSending}
-              {sentAgo != null && ` · ${labels.lastSent} ${secondsAgo(sentAgo)}`}
+              {sentAgo != null && ` ${labels.lastSent} ${secondsAgo(sentAgo)}`}
             </div>
           )}
 
-          {err && <div className="rounded-sm border border-hair bg-panel px-3 py-2 text-[12px] text-down">{err}</div>}
+          {(err ?? (running && !hasGps ? labels.noGps : null)) && <div className="rounded-sm border border-hair bg-panel px-3 py-2 text-[12px] text-down">{err ?? labels.noGps}</div>}
         </CardBody>
       </Card>
 
@@ -380,7 +380,7 @@ export function ConductorConsole({ ctx, labels }: { ctx: CrewContext; labels: Re
                     </div>
                     <div className="text-[11px] text-ink-500">
                       {(shift === "morning" ? s.sched_am : s.sched_pm)?.slice(0, 5) ?? "—"}
-                      {riders > 0 && ` · ${riders} ${labels.riders}`}
+                      {riders > 0 && ` ${riders} ${labels.riders}`}
                     </div>
                   </div>
                   {running && !done && (

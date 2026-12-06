@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -13,13 +13,12 @@ type Detector = { detect: (s: CanvasImageSource) => Promise<{ rawValue: string }
 export function GateScanner() {
   const video = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(false);
-  const [supported, setSupported] = useState<boolean | null>(null);
+  // null while rendering on the server and during hydration, then whether this browser can read QR codes
+  const supported = useSyncExternalStore<boolean | null>(() => () => {}, () => "BarcodeDetector" in window, () => null);
   const [hits, setHits] = useState<Hit[]>([]);
   const [manual, setManual] = useState("");
   const [pending, start] = useTransition();
   const last = useRef<{ code: string; at: number }>({ code: "", at: 0 });
-
-  useEffect(() => { setSupported(typeof window !== "undefined" && "BarcodeDetector" in window); }, []);
 
   const handle = (code: string) => {
     const now = Date.now();
@@ -59,7 +58,7 @@ export function GateScanner() {
       <Card>
         <CardHeader title="Camera" />
         <CardBody className="space-y-3">
-          {supported === false && <p className="text-[13px] text-ink-700">This browser cannot read QR codes from the camera. Use Chrome on an Android phone, or type the code from the card below.</p>}
+          {supported === false && <p className="text-[13px] text-ink-700">This browser can&apos;t scan QR codes. Use Chrome on Android, or type the code below.</p>}
           {supported && (
             <>
               <video ref={video} playsInline muted className={`aspect-[4/3] w-full rounded-md bg-ink-900 object-cover ${on ? "" : "hidden"}`} />
@@ -78,7 +77,7 @@ export function GateScanner() {
             {/* eslint-disable-next-line @next/next/no-img-element -- the school's own photo */}
             {hits[0].photo ? <img src={hits[0].photo} alt={`Photo of ${hits[0].student}`} className="h-32 w-24 rounded-md object-cover" /> : <div className="flex h-32 w-24 items-center justify-center rounded-md bg-panel text-[11px] text-ink-500">No photo</div>}
             <div><p className="text-[18px] font-semibold text-ink-900">{hits[0].student}</p><p className="text-[13px] text-ink-700">{hits[0].cls}</p>
-              <p className="mt-1 text-[12px] text-ink-500">Check the face matches before letting the child in. A photo on a phone screen can be a screenshot.</p></div>
+              <p className="mt-1 text-[12px] text-ink-500">Check the face matches the photo.</p></div>
           </div>
         )}
         <CardHeader title="Scanned" action={<span className="text-[12px] text-ink-500">{hits.filter((h) => h.ok).length} marked</span>} />

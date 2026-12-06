@@ -33,7 +33,7 @@ function Lesson({ n, date }: { n: Need; date: string }) {
         <>
           <Select className="h-8 w-72 text-[13px]" aria-label={`Substitute for ${n.section_label} ${when}`} value={pick} onChange={(e) => setPick(e.target.value ? Number(e.target.value) : "")}>
             <option value="">Choose a free teacher</option>
-            {list.map((c) => <option key={c.staff_id} value={c.staff_id}>{c.full_name}{c.teaches_subject ? " · teaches the subject" : ""}{c.teaches_section ? " · teaches this class" : ""} · {c.lessons_today} lessons today</option>)}
+            {list.map((c) => <option key={c.staff_id} value={c.staff_id}>{c.full_name}{c.teaches_subject ? " teaches the subject" : ""}{c.teaches_section ? " teaches this class" : ""} {c.lessons_today} lessons today</option>)}
           </Select>
           <Button size="sm" disabled={pending || pick === ""} onClick={() => start(async () => { const r = await assign(date, n.slot_id, pick as number); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) router.refresh(); })}>Assign</Button>
         </>
@@ -54,7 +54,7 @@ export function SubstitutionBoard({ date, needs }: { date: string; needs: Need[]
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <Input type="date" className="h-9 w-44 text-[13px]" aria-label="Date" value={date} onChange={(e) => router.push(`?date=${e.target.value}`)} />
-        <span className="text-[13px] text-ink-700">{needs.length === 0 ? "No lessons need a substitute on this day." : `${needs.length} lessons need a substitute; ${open} still open.`}</span>
+        <span className="text-[13px] text-ink-700">{needs.length === 0 ? "No substitutes needed." : `${needs.length} lessons need a substitute; ${open} open.`}</span>
         {open > 1 && (
           <Button size="sm" disabled={pending} onClick={() => start(async () => {
             setMsg(null);

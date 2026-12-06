@@ -18,10 +18,10 @@ export default async function ChildHealthPage({ searchParams }: { searchParams: 
   const r = await getMedicalRecord(child.id);
   return (
     <div>
-      <PageHeader title="Health record" description="What the school nurse has recorded. You can add documents, such as a doctor's certificate." />
+      <PageHeader title="Health record" description="Recorded by the school nurse. You can add documents, like a doctor's certificate." />
       {kids.length > 1 && (
         <div className="mb-4 flex flex-wrap gap-1.5">{kids.map((k) => (
-          <Link key={k.id} href={`/dashboard/health?child=${k.id}`} className={`rounded-sm border px-3 py-1.5 text-[13px] ${k.id === child.id ? "border-[#0F6CBD] bg-[#EBF3FC] font-semibold text-[#0F6CBD]" : "border-hair bg-surface text-ink-700"}`}>{k.full_name}</Link>
+          <Link key={k.id} href={`/dashboard/health?child=${k.id}`} className={`rounded-sm border px-3 py-1.5 text-[13px] ${k.id === child.id ? "border-[#2a5ee0] bg-[#f4f5f5] font-semibold text-[#2a5ee0]" : "border-hair bg-surface text-ink-700"}`}>{k.full_name}</Link>
         ))}</div>
       )}
       {r.ok ? <MedicalRecordView record={r.record} canEdit={false} canUpload /> : <EmptyState art="no-access" title="This record can't be opened" hint={r.error} />}

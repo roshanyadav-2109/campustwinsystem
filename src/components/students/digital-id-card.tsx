@@ -13,7 +13,7 @@ export type FamilyCard = {
   guardians: { name: string; relation: string | null; phone: string | null; email: string | null }[];
 };
 
-function Qr({ data, size = 112 }: { data: string; size?: number }) {
+export function Qr({ data, size = 112, bare = false, ink = "#111827" }: { data: string; size?: number; bare?: boolean; ink?: string }) {
   const path = useMemo(() => {
     const q = qrcode(0, "M"); q.addData(data); q.make();
     const n = q.getModuleCount(); let d = "";
@@ -22,7 +22,7 @@ function Qr({ data, size = 112 }: { data: string; size?: number }) {
   }, [data]);
   return (
     <svg width={size} height={size} viewBox={`-2 -2 ${path.n + 4} ${path.n + 4}`} role="img" aria-label="QR code to check this card" shapeRendering="crispEdges">
-      <rect x={-2} y={-2} width={path.n + 4} height={path.n + 4} fill="#fff" /><path d={path.d} fill="#111827" />
+      {!bare && <rect x={-2} y={-2} width={path.n + 4} height={path.n + 4} fill="#fff" />}<path d={path.d} fill={ink} />
     </svg>
   );
 }
@@ -40,13 +40,13 @@ export function DigitalIdCard({ c, verifyBase }: { c: FamilyCard; verifyBase: st
   const url = verifyBase + c.id_card.token;
   return (
     <div className="w-full max-w-[420px] overflow-hidden rounded-xl border border-hair bg-white shadow-sm" aria-label={`ID card of ${c.name}`}>
-      <div className="flex items-center gap-2 bg-[#0F6CBD] px-4 py-2.5 text-white">
+      <div className="flex items-center gap-2 bg-[#c8102e] px-4 py-2.5 text-white">
         {c.school.logo && <img src={c.school.logo} alt="" className="h-8 w-8 rounded-sm bg-white object-contain p-0.5" />}
         <div className="min-w-0">
           <p className="truncate text-[14px] font-semibold leading-tight">{c.school.name}</p>
           {c.school.place && <p className="truncate text-[11px] opacity-90">{c.school.place}</p>}
         </div>
-        <span className="ml-auto text-[11px] font-medium opacity-90">Student ID · {c.id_card.year}</span>
+        <span className="ml-auto text-[11px] font-medium opacity-90">Student ID {c.id_card.year}</span>
       </div>
       <div className="flex gap-3 p-4">
         <div className="h-28 w-[88px] shrink-0 overflow-hidden rounded-md border border-hair bg-panel">
@@ -62,7 +62,7 @@ export function DigitalIdCard({ c, verifyBase }: { c: FamilyCard; verifyBase: st
         </dl>
         <div className="shrink-0 self-end"><Qr data={url} size={92} /></div>
       </div>
-      <p className="border-t border-hair px-4 py-1.5 text-[10px] text-ink-500">Scan the code to check this card. Shown on the phone, it is valid like the printed card.</p>
+      <p className="border-t border-hair px-4 py-1.5 text-[10px] text-ink-500">Scan to check this card. Valid like the printed card.</p>
     </div>
   );
 }
@@ -82,7 +82,7 @@ export function FamilyDetails({ c }: { c: FamilyCard }) {
         <div className="flex gap-4 px-4 py-2"><dt className="w-40 shrink-0 text-ink-500">Parents</dt>
           <dd className="space-y-0.5 text-ink-900">{c.guardians.map((g) => <p key={g.name}>{g.name}{g.relation ? ` (${g.relation})` : ""}{g.phone ? `, ${g.phone}` : ""}{g.email ? `, ${g.email}` : ""}</p>)}</dd></div>
       </dl>
-      <p className="border-t border-hair px-4 py-2 text-[12px] text-ink-500">Something wrong? Ask the office to correct it.</p>
+      <p className="border-t border-hair px-4 py-2 text-[12px] text-ink-500">Wrong? Ask the office.</p>
     </div>
   );
 }

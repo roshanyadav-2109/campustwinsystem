@@ -33,7 +33,7 @@ const KIND: Record<string, { label: string; tone: string }> = {
   sign_in: { label: "Signed in", tone: "text-[#107C10] border-[#107C10]/40" },
   sign_in_failed: { label: "Sign-in failed", tone: "text-down border-down/40" },
   sign_out: { label: "Signed out", tone: "text-ink-500 border-hair" },
-  change: { label: "Changed", tone: "text-[#0F6CBD] border-[#0F6CBD]/40" },
+  change: { label: "Changed", tone: "text-[#2a5ee0] border-[#2a5ee0]/40" },
   export: { label: "Downloaded", tone: "text-[#8A5A00] border-[#8A5A00]/40" },
   download: { label: "Downloaded file", tone: "text-[#8A5A00] border-[#8A5A00]/40" },
   view: { label: "Viewed", tone: "text-ink-700 border-hair" },
@@ -186,9 +186,9 @@ function InsightCards({ s, pick }: { s: Insights; pick: (id: string) => void }) 
       <CardBody className="space-y-1 text-[13px]">
         {items.length ? items.map((x, i) => (
           <div key={i} className="flex items-center justify-between gap-2">
-            {x.actor_id ? <button type="button" className="truncate text-left font-medium text-[#0F6CBD] hover:underline" onClick={() => pick(x.actor_id!)}>{x.name ?? "Unknown"}</button>
+            {x.actor_id ? <button type="button" className="truncate text-left font-medium text-[#2a5ee0] hover:underline" onClick={() => pick(x.actor_id!)}>{x.name ?? "Unknown"}</button>
               : <span className="truncate">{x.who ?? x.name}</span>}
-            <span className="shrink-0 tabular text-ink-500">{x.n} {unit}{x.last_at ? ` · ${istShort(x.last_at)}` : ""}</span>
+            <span className="shrink-0 tabular text-ink-500">{x.n} {unit}{x.last_at ? ` ${istShort(x.last_at)}` : ""}</span>
           </div>)) : <p className="text-ink-500">None.</p>}
       </CardBody>
     </Card>
@@ -211,7 +211,7 @@ function InsightCards({ s, pick }: { s: Insights; pick: (id: string) => void }) 
         {list("Repeated failed sign-ins (5+ in an hour)", s.failed_bursts, "failures")}
         <Card><CardHeader title="Use by role" /><CardBody className="space-y-1 text-[13px]">
           {s.by_role.length ? s.by_role.map((r) => (
-            <div key={r.role} className="flex justify-between"><span>{ROLE[r.role] ?? r.role}</span><span className="tabular text-ink-500">{r.n} actions · {r.people} people</span></div>
+            <div key={r.role} className="flex justify-between"><span>{ROLE[r.role] ?? r.role}</span><span className="tabular text-ink-500">{r.n} actions {r.people} people</span></div>
           )) : <p className="text-ink-500">None.</p>}
         </CardBody></Card>
       </div>
@@ -234,7 +234,7 @@ function Table({ rows, central, onOpen, onPerson }: { rows: Row[]; central: bool
               <td className="whitespace-nowrap py-2 pr-3 tabular text-ink-700">{istShort(r.at)}</td>
               {central && <td className="py-2 pr-3">{r.campus}</td>}
               <td className="py-2 pr-3">
-                {r.actor_id ? <button type="button" className="text-left font-medium text-[#0F6CBD] hover:underline" onClick={() => onPerson(r.actor_id!)}>{r.actor_name ?? "Unknown"}</button>
+                {r.actor_id ? <button type="button" className="text-left font-medium text-[#2a5ee0] hover:underline" onClick={() => onPerson(r.actor_id!)}>{r.actor_name ?? "Unknown"}</button>
                   : <span className="text-ink-700">{r.actor_name === "Eternity or system" ? "System" : r.actor_name ?? r.email ?? "Unknown"}</span>}
                 <div className="text-[12px] text-ink-500">{ROLE[r.actor_role ?? ""] ?? ""}</div>
               </td>
@@ -243,7 +243,7 @@ function Table({ rows, central, onOpen, onPerson }: { rows: Row[]; central: bool
                 {r.diff && <div className="text-[12px] text-ink-500">{Object.keys(r.diff).slice(0, 4).join(", ")}{Object.keys(r.diff).length > 4 ? "…" : ""}</div>}
                 {r.detail?.after_publish === true && <div className="text-[12px] font-medium text-down">After results were published</div>}
               </td>
-              <td className="py-2 pr-3 text-[12px] text-ink-500">{[r.device, r.ua, r.ip, r.country].filter(Boolean).join(" · ")}</td>
+              <td className="py-2 pr-3 text-[12px] text-ink-500">{[r.device, r.ua, r.ip, r.country].filter(Boolean).join(" ")}</td>
               <td className="py-2"><Button size="sm" variant="ghost" onClick={() => onOpen(r)}>Details</Button></td>
             </tr>
           ))}
@@ -266,8 +266,8 @@ function Timeline({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => void }) {
               <li key={`${r.id}-${r.at}`} className="flex flex-wrap items-center gap-2 text-[13px]">
                 <span className="tabular text-ink-500">{istShort(r.at).split(", ")[1]}</span><Pill kind={r.kind} />
                 <span className="text-ink-900">{[r.entity, r.label].filter(Boolean).join(": ")}</span>
-                <span className="text-[12px] text-ink-500">{[r.device, r.ua, r.ip].filter(Boolean).join(" · ")}</span>
-                <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => onOpen(r)}>Details</button>
+                <span className="text-[12px] text-ink-500">{[r.device, r.ua, r.ip].filter(Boolean).join(" ")}</span>
+                <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => onOpen(r)}>Details</button>
               </li>
             ))}
           </ul>

@@ -36,7 +36,7 @@ export function WeekGrid({ periods, cells, today, note, printTitle }: {
             <tr>
               <th className="w-[150px] py-2 text-left font-semibold text-ink-900">Period</th>
               {DAYS.map((d) => (
-                <th key={d.n} className={cn("py-2 text-left font-semibold text-ink-900", d.n === today && "bg-[#EBF3FC]! text-[#0F6CBD]")}>
+                <th key={d.n} className={cn("py-2 text-left font-semibold text-ink-900", d.n === today && "bg-[#f4f5f5]! text-[#2a5ee0]")}>
                   {d.long}
                   {d.n === today && <span className="ml-1.5 text-[11px] font-medium">(today)</span>}
                 </th>

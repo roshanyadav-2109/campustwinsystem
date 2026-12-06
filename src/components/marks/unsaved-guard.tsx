@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Btn } from "@/ui/parts";
 import { setLeaveGate } from "@/components/nav-progress";
 
 // Stops typed work being lost by accident. While `dirty`:
@@ -46,10 +46,10 @@ export function UnsavedGuard({ dirty, what = "changes" }: { dirty: boolean; what
   if (!ask || !dirty) return null;
   return (
     <div data-unsaved-bar role="alertdialog" aria-label="Unsaved changes"
-      className="fixed inset-x-3 bottom-4 z-50 mx-auto max-lg:[main[data-phonebar]_&]:bottom-[calc(64px+env(safe-area-inset-bottom))] flex max-w-xl flex-wrap items-center gap-2 rounded-md border border-watch/40 bg-surface px-4 py-3 shadow-[var(--shadow-card)]">
-      <span className="min-w-0 flex-1 text-[13px] font-medium text-ink-900">Your {what} are not saved. Leave without saving?</span>
-      <Button size="sm" variant="subtle" autoFocus onClick={() => setAsk(null)}>Stay</Button>
-      <Button size="sm" variant="danger" onClick={() => { const go = ask; dirtyRef.current = false; setAsk(null); go(); }}>Leave without saving</Button>
+      className="ct-card fixed inset-x-3 bottom-4 z-50 mx-auto max-lg:[main[data-phonebar]_&]:bottom-[calc(64px+env(safe-area-inset-bottom))] flex max-w-xl flex-wrap items-center gap-2 px-5 py-3 shadow-[var(--ct-shadow-pop)]">
+      <span className="min-w-0 flex-1 text-[14px] font-medium text-[var(--ct-text)]">Your {what} are not saved. Leave anyway?</span>
+      <Btn size={28} autoFocus onClick={() => setAsk(null)}>Stay</Btn>
+      <Btn size={28} kind="danger" onClick={() => { const go = ask; dirtyRef.current = false; setAsk(null); go(); }}>Leave without saving</Btn>
     </div>
   );
 }

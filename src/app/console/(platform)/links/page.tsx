@@ -6,6 +6,7 @@ import { ZoneHeader, Kpi, kpiStrip } from "@/components/console/table";
 import { Section, btnGhost } from "@/components/console/ui";
 import { ActForm } from "@/components/console/link-forms";
 import { retryEvent, discardEvent } from "@/app/console/link-actions";
+import { isoFromNow } from "@/lib/clock";
 
 export const metadata = { title: "Product links" };
 
@@ -16,7 +17,7 @@ const when = (d: string) => new Date(d).toLocaleString("en-IN", { day: "numeric"
 export default async function LinksPage() {
   if (!(await getOwnerEmail())) redirect("/console");
   const core = (createAdminClient() as any).schema("core");
-  const day = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const day = isoFromNow(-24 * 3600 * 1000);
   const count = (q: any) => q.then((r: any) => r.count ?? 0);
   const [pending, waiting, dead, done24, defs, handlers, settings, deadList, failingList, accounts] = await Promise.all([
     count(core.from("link_event").select("id", { count: "exact", head: true }).eq("status", "pending")),

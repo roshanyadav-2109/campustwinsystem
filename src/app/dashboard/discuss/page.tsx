@@ -16,7 +16,7 @@ export default async function DiscussPage({ searchParams }: { searchParams: SP }
   if (!session.school.higherEd) return <EmptyState art="nothing-yet" title="For colleges and universities" />;
   return (
     <div className="space-y-4">
-      <PageHeader title="Course discussion" description="Ask doubts and discuss each course you take or teach this semester. Only the course's students and teachers can see its board." />
+      <PageHeader title="Course discussion" description="Doubts and talk for each of your courses. Only its students and teachers see a board." />
       <CourseBoard startThread={Number(one(sp.thread)) || null} />
     </div>
   );

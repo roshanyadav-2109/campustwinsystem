@@ -67,7 +67,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
           <div className="flex flex-wrap items-end gap-4 pb-2 text-[13px]">
             {(["show_marks", "show_grades", "show_percent"] as const).map((k) => (
               <label key={k} className="flex items-center gap-1.5">
-                <input type="checkbox" checked={s[k]} onChange={(e) => set(k, e.target.checked)} className="h-4 w-4 accent-[#0F6CBD]" />
+                <input type="checkbox" checked={s[k]} onChange={(e) => set(k, e.target.checked)} className="h-4 w-4 accent-[#2a5ee0]" />
                 {k === "show_marks" ? "Show marks" : k === "show_grades" ? "Show grades" : "Show percent"}
               </label>
             ))}
@@ -92,7 +92,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
 
         <section>
           <h4 className="mb-1 text-[13px] font-semibold text-ink-900">What counts</h4>
-          <p className="mb-2 text-[12px] text-ink-500">Each part takes the exams of one type in a term, combines them, and scales the result. Limit a part to some subjects for things like practicals.</p>
+          <p className="mb-2 text-[12px] text-ink-500">Each part takes one exam type in a term and scales the result. Limit a part to some subjects, like practicals.</p>
           <div className="overflow-x-auto"><table className="w-full min-w-[860px]"><thead><tr>
             <th className={TH}>Term</th><th className={TH}>Part name</th><th className={TH}>Exam type</th><th className={TH}>How tests combine</th><th className={TH}>Best</th><th className={TH}>Out of</th><th className={TH}>Subjects</th><th /></tr></thead>
             <tbody>{s.components.map((c, i) => (
@@ -111,7 +111,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
                     <div className="mt-1 max-h-40 space-y-0.5 overflow-auto rounded-sm border border-hair bg-white p-2">
                       {subjects.map((sb) => (
                         <label key={sb.id} className="flex items-center gap-1.5">
-                          <input type="checkbox" checked={c.subject_ids.includes(sb.id)} className="h-3.5 w-3.5 accent-[#0F6CBD]"
+                          <input type="checkbox" checked={c.subject_ids.includes(sb.id)} className="h-3.5 w-3.5 accent-[#2a5ee0]"
                             onChange={(e) => upd("components", i, { subject_ids: e.target.checked ? [...c.subject_ids, sb.id] : c.subject_ids.filter((x) => x !== sb.id) })} />{sb.name}
                         </label>))}
                     </div></details>
@@ -140,7 +140,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
           </section>
           <section>
             <h4 className="mb-1 text-[13px] font-semibold text-ink-900">Co-scholastic areas</h4>
-            <p className="mb-2 text-[12px] text-ink-500">Graded by the class teacher each term (art, sports, discipline...). Removing an area removes the grades given in it.</p>
+            <p className="mb-2 text-[12px] text-ink-500">Graded by the class teacher each term (art, sports, discipline). Removing an area removes its grades.</p>
             <table className="w-full"><thead><tr><th className={TH}>Area</th><th className={TH}>Grades allowed</th><th /></tr></thead>
               <tbody>{s.areas.map((a, i) => (
                 <tr key={i}>
@@ -155,7 +155,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
 
         <section>
           <h4 className="mb-1 text-[13px] font-semibold text-ink-900">Subjects</h4>
-          <p className="mb-2 text-[12px] text-ink-500">Order on the card, and whether a subject counts in the total (a grade-only subject can be shown without counting).</p>
+          <p className="mb-2 text-[12px] text-ink-500">Order on the card, and whether a subject counts in the total.</p>
           <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
             {subjects.map((sb) => (
               <div key={sb.id} className="flex items-center gap-2 text-[13px]">
@@ -206,7 +206,7 @@ export function ReportSchemesAdmin({ schemes, examTypes, subjects, classes }: { 
               <li key={s.id} className="flex flex-wrap items-center gap-3 border-b border-hair px-4 py-2.5 last:border-b-0">
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] font-medium text-ink-900">{s.name}{s.board && <span className="ml-2 text-[12px] font-normal text-ink-500">{s.board}</span>}</p>
-                  <p className="text-[12px] text-ink-500">{s.terms.map((t) => t.name).join(", ")} · {s.components.length} parts · {s.bands.length} grades · {s.areas.length} co-scholastic areas</p>
+                  <p className="text-[12px] text-ink-500">{s.terms.map((t) => t.name).join(", ")} {s.components.length} parts {s.bands.length} grades {s.areas.length} co-scholastic areas</p>
                 </div>
                 <Button size="sm" variant="subtle" onClick={() => edit(s)}>Edit</Button>
                 <Button size="sm" variant="ghost" onClick={() => edit({ ...s, id: null, name: `${s.name} (copy)`, components: s.components.map((c) => ({ ...c, id: null })), areas: s.areas.map((a) => ({ ...a, id: null })) })}>Copy</Button>

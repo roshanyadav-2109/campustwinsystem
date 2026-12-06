@@ -26,7 +26,7 @@ export default async function ApplicationTestGateway({ params, searchParams }: {
       <form action={finishApplicationTestPayment} className="mt-5 flex gap-3">
         <input type="hidden" name="order" value={id} />
         <input type="hidden" name="s" value={s} />
-        <button name="outcome" value="pay" className="h-10 rounded-sm bg-[#0F6CBD] px-4 text-[14px] font-medium text-white hover:bg-[#115EA3]">Pay Rs {amount} (test)</button>
+        <button name="outcome" value="pay" className="h-10 rounded-sm bg-[#c8102e] px-4 text-[14px] font-medium text-white hover:bg-[#a50d26]">Pay Rs {amount} (test)</button>
         <button name="outcome" value="cancel" className="h-10 rounded-sm border border-hair bg-panel px-4 text-[14px] text-ink-900">Cancel</button>
       </form>
     </main>

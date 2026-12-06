@@ -6,9 +6,9 @@ import { Field, Input, Textarea, Select } from "@/components/ui/field";
 import { useT } from "@/i18n/provider";
 import { sendFeedback, respondFeedback } from "@/app/dashboard/feedback/actions";
 
-export function FeedbackForm({ children }: { children: { id: number; full_name: string }[] }) {
+export function FeedbackForm({ kids }: { kids: { id: number; full_name: string }[] }) {
   const t = useT();
-  const [studentId, setStudentId] = useState<number | "">(children[0]?.id ?? "");
+  const [studentId, setStudentId] = useState<number | "">(kids[0]?.id ?? "");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [pending, start] = useTransition();
@@ -26,10 +26,10 @@ export function FeedbackForm({ children }: { children: { id: number; full_name: 
     <Card>
       <CardHeader eyebrow={t("feedback.send")} title="" />
       <CardBody className="space-y-3 pt-1">
-        {children.length > 1 && (
+        {kids.length > 1 && (
           <Field label={t("common.student")}>
             <Select value={studentId} onChange={(e) => setStudentId(Number(e.target.value))}>
-              {children.map((c) => (<option key={c.id} value={c.id}>{c.full_name}</option>))}
+              {kids.map((c) => (<option key={c.id} value={c.id}>{c.full_name}</option>))}
             </Select>
           </Field>
         )}

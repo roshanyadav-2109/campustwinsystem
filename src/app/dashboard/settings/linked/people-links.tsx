@@ -45,7 +45,7 @@ export function PeopleLinks({ links, programmes, holidayChoices }: { links: PLin
         <Card>
           <CardHeader title="Staff from HR" />
           <CardBody className="space-y-3">
-            <p className="text-[13px] text-ink-500">Staff are linked to HR employees by employee code or the same sign-in. Others wait for the office to confirm. Name, phone, designation, department and leaving date then come from HR and show a &ldquo;from HR&rdquo; mark here.</p>
+            <p className="text-[13px] text-ink-500">Staff link to HR by employee code or sign-in. Others wait for the office to confirm. Linked staff take name, phone, designation, department and leaving date from HR.</p>
             <div className="flex flex-wrap gap-2">
               <Link href="/dashboard/settings/linked/staff" className="inline-flex h-8 items-center rounded-sm border border-hair bg-panel px-3 text-[13px] text-ink-900 hover:bg-gold-100">Open staff matching</Link>
               <Button size="sm" variant="subtle" disabled={busy || !byKey.campustwin_hr_staff.on} onClick={() => run(syncPeople("campustwin_hr_staff"))}>Find matches and send departments</Button>
@@ -84,7 +84,7 @@ export function PeopleLinks({ links, programmes, holidayChoices }: { links: PLin
               <Button size="sm" disabled={busy} onClick={() => run(savePeopleSettings(plc.key, plc.enabled, { ...(plc.settings ?? {}), years, programmes: [...otherCampus, ...chosen.filter((id) => here.has(id))] }))}>Save</Button>
               <Button size="sm" variant="subtle" disabled={busy || !plc.on} onClick={() => run(syncPeople(plc.key))}>Send students now</Button>
             </div>
-            <p className="text-[12.5px] text-ink-500">Results go across each time they are published, with CGPA, backlogs and marks per term. Students who leave or graduate are updated in Placement.</p>
+            <p className="text-[12.5px] text-ink-500">Results go across each time they are published, with CGPA, backlogs and marks per term. Leavers and graduates are updated in Placement.</p>
           </CardBody>
         </Card>
       )}
@@ -120,7 +120,7 @@ export function PeopleLinks({ links, programmes, holidayChoices }: { links: PLin
         <Card>
           <CardHeader title="Holidays from HR" />
           <CardBody className="space-y-3">
-            <p className="text-[13px] text-ink-500">Holidays of HR&rsquo;s holiday calendar appear on the campus calendars. Change holidays in HR. A holiday that falls on an exam day is marked &ldquo;EXAM CLASH&rdquo;.</p>
+            <p className="text-[13px] text-ink-500">HR holidays show on the campus calendars. Change them in HR. A holiday on an exam day is marked &ldquo;EXAM CLASH&rdquo;.</p>
             <label className="flex items-center gap-2 text-[13.5px] text-ink-900">
               <input type="checkbox" checked={forStudents} onChange={(e) => setForStudents(e.target.checked)} />
               These are holidays for students too (classes closed). Leave unticked to show them as staff holidays only.

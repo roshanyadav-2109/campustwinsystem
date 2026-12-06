@@ -52,7 +52,7 @@ export default async function DataImportPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Data import" description={await hw("Bring your data across from Excel, CSV or another system. Every file is checked first: you see each row's problems before anything is saved, and running the same file again never makes duplicates.")} />
+      <PageHeader title="Data import" description={await hw("Bring data from Excel or CSV. Problems are shown before anything is saved. Running a file again makes no duplicates.")} />
       {kinds.length ? <ImportWizard kinds={kinds} sections={sections} /> : <p className="text-[14px] text-ink-500">There is nothing here you can import with your role.</p>}
       <Card>
         <CardHeader title="Recent imports" />

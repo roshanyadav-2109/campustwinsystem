@@ -1,0 +1,2 @@
+/* Cascade layer order for Astryx + Tailwind. Must load before every other stylesheet (src/app/layout.tsx). */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;

@@ -56,12 +56,12 @@ export function Returns({ stats, semesters, sections, canImport, collegeCode }: 
           </div>
           <p className="text-ink-700">By gender: {Object.entries(stats.by_gender).map(([g, n]) => `${g} ${n}`).join(", ") || "-"}</p>
           {Object.keys(stats.staff_by_title).length > 0 && <p className="text-ink-700">Staff by position: {Object.entries(stats.staff_by_title).map(([t, n]) => `${t} ${n}`).join(", ")}</p>}
-          <p className="text-ink-700">By category: {list(stats.by_category)} · Persons with disability: {stats.pwd ?? 0} · Minority: {list(stats.by_minority)}</p>
+          <p className="text-ink-700">By category: {list(stats.by_category)} Persons with disability: {stats.pwd ?? 0} Minority: {list(stats.by_minority)}</p>
           <p className="text-ink-700">By state of residence: {list(stats.by_state)}</p>
           {stats.gender_by_category && <p className="text-ink-700">Gender by category: {Object.entries(stats.gender_by_category).map(([c, g]) => `${c.toUpperCase()} (${list(g)})`).join("; ")}</p>}
           {(stats.outgoing ?? []).length > 0 && <table className="w-full"><thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">Outgoing (final semester)</th><th className="py-1 font-medium">Programme</th><th className="py-1 text-right font-medium">Appeared</th><th className="py-1 text-right font-medium">Passed</th></tr></thead>
             <tbody>{stats.outgoing!.map((o, i) => <tr key={i} className="border-t border-hair"><td className="py-1">{o.year}</td><td className="py-1">{o.programme}</td><td className="tabular py-1 text-right">{o.appeared}</td><td className="tabular py-1 text-right">{o.passed}</td></tr>)}</tbody></table>}
-          <p className="text-ink-700">Teachers by gender: {list(stats.staff_by_gender)} · qualification: {list(stats.staff_by_qualification)} · appointment: {list(stats.staff_by_appointment)}</p>
+          <p className="text-ink-700">Teachers by gender: {list(stats.staff_by_gender)} qualification: {list(stats.staff_by_qualification)} appointment: {list(stats.staff_by_appointment)}</p>
           {(stats.intake ?? []).length > 0 && <table className="w-full"><thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">Programme</th><th className="py-1 text-right font-medium">Sanctioned intake</th><th className="py-1 text-right font-medium">Admitted (first year)</th></tr></thead>
             <tbody>{stats.intake!.map((p) => <tr key={p.programme} className="border-t border-hair"><td className="py-1">{p.programme}</td><td className="tabular py-1 text-right">{p.intake ?? "not set"}</td><td className="tabular py-1 text-right">{p.admitted}</td></tr>)}</tbody></table>}
           {(stats.final_year ?? []).length > 0 && <table className="w-full"><thead><tr className="text-left text-ink-500"><th className="py-1 font-medium">Final year</th><th className="py-1 text-right font-medium">Appeared</th><th className="py-1 text-right font-medium">Passed</th></tr></thead>
@@ -96,7 +96,7 @@ export function Returns({ stats, semesters, sections, canImport, collegeCode }: 
             <input type="file" accept=".csv,text/csv" aria-label="University results file" disabled={pending} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; start(async () => {
               const rows = parseCsv(await file.text()); const head = (rows.shift() ?? []).map((h) => h.trim().toLowerCase().replace(/[^a-z]+/g, "_").replace(/^_|_$/g, ""));
               const at = (k: string) => head.indexOf(k);
-              if ((at("admission_no") < 0 && at("register_no") < 0) || at("course_code") < 0 || at("grade") < 0) { setMsg({ ok: false, text: "The first row must name register_no or admission_no, course_code and grade." }); return; }
+              if ((at("admission_no") < 0 && at("register_no") < 0) || at("course_code") < 0 || at("grade") < 0) { setMsg({ ok: false, text: "The first row needs the headings register_no or admission_no, course_code and grade." }); return; }
               const yes = (v: string | undefined) => v == null || v.trim() === "" ? null : /^(y|yes|p|pass|passed|true|1)$/i.test(v.trim());
               const data: ImportRow[] = rows.map((r) => ({ admission_no: at("admission_no") >= 0 ? r[at("admission_no")]?.trim() || null : null, register_no: at("register_no") >= 0 ? r[at("register_no")]?.trim() || null : null, course_code: r[at("course_code")]?.trim() ?? "", grade: r[at("grade")]?.trim() ?? "",
                 point: at("point") >= 0 && r[at("point")]?.trim() ? Number(r[at("point")]) : null, passed: at("passed") >= 0 ? yes(r[at("passed")]) : null }));
@@ -108,7 +108,7 @@ export function Returns({ stats, semesters, sections, canImport, collegeCode }: 
             <input type="file" accept=".csv,text/csv" aria-label="Register numbers file" disabled={pending} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; start(async () => {
               const rows = parseCsv(await file.text()); const head = (rows.shift() ?? []).map((h) => h.trim().toLowerCase().replace(/[^a-z]+/g, "_").replace(/^_|_$/g, ""));
               const a = head.indexOf("admission_no"), g = head.indexOf("register_no");
-              if (a < 0 || g < 0) { setMsg({ ok: false, text: "The first row must name admission_no and register_no." }); return; }
+              if (a < 0 || g < 0) { setMsg({ ok: false, text: "The first row needs the headings admission_no and register_no." }); return; }
               show(await setRegisterNumbers(rows.map((r) => ({ admission_no: r[a]?.trim() ?? "", register_no: r[g]?.trim() ?? "" })).filter((r) => r.admission_no)));
             }); }} />
           </div>

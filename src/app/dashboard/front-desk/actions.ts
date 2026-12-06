@@ -47,7 +47,7 @@ export async function requestGatePass(input: { studentId: number; reason: string
 
 export async function decideGatePass(id: number, status: "approved" | "rejected" | "left" | "cancelled", note: string): Promise<R> {
   const s = await getSession();
-  if (!s) return { ok: false, error: "Please sign in again." };
+  if (!s) return { ok: false, error: "Sign in again." };
   const staff = s.staffRole === "office" || s.staffRole === "principal";
   if (status !== "cancelled" && !staff) return { ok: false, error: "Only the office decides gate passes." };
   const expected = status === "left" ? "approved" : status === "cancelled" ? (staff ? null : "requested") : "requested";

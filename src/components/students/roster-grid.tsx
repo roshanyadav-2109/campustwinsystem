@@ -1,16 +1,16 @@
 "use client";
-import Link from "@/components/ui/hover-link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRightIcon } from "@/components/icons";
+import { RowBlock, Chip, IconBtn, Note, Kv } from "@/ui/parts";
 import { Dialog, StudentForm, type FormStudent } from "@/components/students/student-form";
 import { saveStudent, updateStudentDetails } from "@/app/dashboard/students/manage/actions";
 import type { SectionRef } from "@/app/dashboard/students/manage/rules";
 
-type RosterItem = { id: number; name: string; admissionNo: string; roll: number | null };
+type RosterItem = { id: number; name: string; admissionNo: string; roll: number | null; photo?: string | null };
 
-// A section's students as cards. When the viewer may edit (the class teacher
-// of this section, or the office) each card gets an Edit button.
+// A section's students as row blocks (rule 9): roll, photo, name (opens progress), admission no in mono,
+// chips only for problems, the parent's phone, and icon actions. When the viewer may edit (the class
+// teacher of this section, or the office) each row gets an Edit action.
 export function RosterGrid({
   roster, records, sectionId, yearId, mode, sections,
 }: {
@@ -25,37 +25,42 @@ export function RosterGrid({
   const [editing, setEditing] = useState<FormStudent | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const byId = new Map(records.map((r) => [r.id, r]));
+  // A problem every student shares is said once in the summary, not on every row.
+  const somePhoto = roster.some((s) => s.photo);
+  const somePhone = records.some((r) => r.guardian?.phone || r.phone);
+  const yrs = (dob: string) => { const d = new Date(dob), n = new Date(); return n.getFullYear() - d.getFullYear() - (n < new Date(n.getFullYear(), d.getMonth(), d.getDate()) ? 1 : 0); };
 
   return (
     <div>
-      {note && <p role="status" className="mb-3 text-[13px] font-medium text-up">{note}</p>}
-      <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
-        {roster.map((s) => {
-          const rec = byId.get(s.id);
-          return (
-            <div key={s.id} className="flex items-center gap-1 rounded-sm border border-hair bg-surface pr-1.5 transition-colors hover:border-[#0F6CBD]">
-              <Link prefetch={false} href={`/dashboard/progress?studentId=${s.id}&section=${sectionId}&year=${yearId}`}
-                className="group flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-panel text-[11px] font-semibold text-ink-700 tabular">{s.roll ?? "–"}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium text-ink-900">{s.name}</span>
-                  <span className="block truncate text-[11px] text-muted tabular">{s.admissionNo}</span>
-                </span>
-                <ArrowRightIcon size={15} className="text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink-900" />
-              </Link>
-              <Link prefetch={false} href={`/dashboard/students/${s.id}`} aria-label={`Profile of ${s.name}`}
-                className="shrink-0 rounded-sm px-2 py-1 text-[12px] font-medium text-[#0F6CBD] hover:bg-panel">Profile</Link>
+      {note && <div className="px-5 pt-3"><Note ok>{note}</Note></div>}
+      {roster.map((s) => {
+        const rec = byId.get(s.id);
+        const g = rec?.guardian;
+        const phone = g?.phone || rec?.phone;
+        const who = g ? `${g.fullName}${g.relation ? ` (${g.relation})` : ""}` : undefined;
+        return (
+          <RowBlock key={s.id} name={s.name} photo={s.photo} lead={s.roll ?? "–"} code={<Kv k="Adm no" v={s.admissionNo} />}
+            href={`/dashboard/progress?studentId=${s.id}&section=${sectionId}&year=${yearId}`}
+            chips={<>
+              {somePhoto && !s.photo && <Chip tone="bad">No photo</Chip>}
+              {somePhone && rec && !phone && <Chip tone="bad">No phone</Chip>}
+            </>}
+            aside={rec ? (
+              // fixed-width columns so every row lines up: who they are, the parent, how to reach them
+              <span className="hidden items-center gap-6 text-[14px] font-normal text-[var(--ct-text)] md:flex">
+                <span className="w-24">{rec.gender === "female" ? "Girl" : rec.gender === "male" ? "Boy" : ""}{rec.dob ? ` ${yrs(rec.dob)} yrs` : ""}</span>
+                <span className="w-44 truncate" title={who}>{g?.fullName ?? ""}</span>
+                <span className="w-32 tabular-nums text-[var(--ct-muted)]">{phone ?? ""}</span>
+              </span>
+            ) : undefined}
+            actions={<>
+              <IconBtn icon="person" label={`Profile of ${s.name}`} href={`/dashboard/students/${s.id}`} />
               {mode !== "none" && rec && (
-                <button type="button" onClick={() => { setNote(null); setEditing(rec); }}
-                  className="shrink-0 rounded-sm px-2 py-1 text-[12px] font-medium text-[#0F6CBD] hover:bg-[#EBF3FC]"
-                  aria-label={`Edit ${s.name}`}>
-                  Edit
-                </button>
+                <IconBtn icon="edit" label={`Edit ${s.name}`} title="Edit" onClick={() => { setNote(null); setEditing(rec); }} />
               )}
-            </div>
-          );
-        })}
-      </div>
+            </>} />
+        );
+      })}
 
       {editing && (
         <Dialog title={`Edit ${editing.fullName}`} onClose={() => setEditing(null)}>

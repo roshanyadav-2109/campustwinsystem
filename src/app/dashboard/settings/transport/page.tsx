@@ -13,7 +13,7 @@ export default async function TransportSetupPage() {
   if (denied) return denied;
   await getSession();
   const year = await getCurrentYear();
-  if (!year) return (<div><PageHeader title="Buses and Routes" /><EmptyState title={await hw("No school year is open yet")} hint="The office creates each new year and starts it on the Promotion page; a brand-new institution's first year is opened by CampusTwin support. See Who to contact." /></div>);
+  if (!year) return (<div><PageHeader title="Buses and Routes" /><EmptyState title={await hw("No school year is open yet")} hint="The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year." /></div>);
   const supabase = await createClient();
   const [{ data: buses }, { data: routes }, { data: stops }, { data: runs }, { data: staff }] = await Promise.all([
     supabase.schema("ops").from("bus").select("id, code, registration_no, capacity, is_active").order("code"),
@@ -35,7 +35,7 @@ export default async function TransportSetupPage() {
 
   return (
     <div>
-      <PageHeader title="Buses and Routes" description={`Buses, their routes and stops, and who runs each route in ${year.name}.`} />
+      <PageHeader title="Buses and Routes" description={year.name} />
       <TransportSetup buses={busRows} routes={routeRows} runs={runRows} staff={staffOpts} />
     </div>
   );

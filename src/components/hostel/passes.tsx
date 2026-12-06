@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { askPass, passStep, markRoll, setWarden } from "@/app/dashboard/hostel/pass-actions";
+import { nowMs } from "@/lib/clock";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
@@ -28,7 +29,7 @@ export function FamilyPasses({ kids, passes, isParent = false }: { kids: { id: n
         <label>Leaving<Input type="datetime-local" className="mt-1 h-8" aria-label="Leaving at" value={f.out} onChange={(e) => setF({ ...f, out: e.target.value })} /></label>
         <label>Back by<Input type="datetime-local" className="mt-1 h-8" aria-label="Back by" value={f.back} onChange={(e) => setF({ ...f, back: e.target.value })} /></label>
         <label className="flex-1">Reason<Input className="mt-1 h-8" aria-label="Reason for the pass" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></label>
-        {f.kind === "outing" && f.out && f.back && f.out.slice(0, 10) !== f.back.slice(0, 10) && <p role="alert" className="w-full text-[12px] text-down">An outing comes back the same day. For a night away, choose Going home.</p>}
+        {f.kind === "outing" && f.out && f.back && f.out.slice(0, 10) !== f.back.slice(0, 10) && <p role="alert" className="w-full text-[12px] text-down">An outing returns the same day. For a night away, choose Going home.</p>}
         <Button size="sm" disabled={pending || !f.out || !f.back || f.reason.trim().length < 3 || (f.kind === "outing" && f.out.slice(0, 10) !== f.back.slice(0, 10))} onClick={() => start(async () => { const r = await askPass(f.child, f.kind, f.reason, fromLocal(f.out), fromLocal(f.back)); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) { setF({ ...f, reason: "", out: "", back: "" }); router.refresh(); } })}>Send to the warden</Button>
       </CardBody></Card>
       <Card><CardHeader title="Passes" /><CardBody className="p-0">{passes.length === 0 ? <p className="px-4 py-3 text-ink-500">No passes yet.</p> : (
@@ -49,7 +50,7 @@ export function WardenPasses({ passes }: { passes: PassRow[] }) {
   const [pending, start] = useTransition();
   const router = useRouter();
   const step = (id: number, s: string) => start(async () => { const r = await passStep(id, s, note[id] ?? ""); setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error }); router.refresh(); });
-  const late = (p: PassRow) => p.status === "out" && new Date(p.back_by).getTime() < Date.now();
+  const late = (p: PassRow) => p.status === "out" && new Date(p.back_by).getTime() < nowMs();
   return (
     <Card><CardHeader title="Hostel passes" /><CardBody className="space-y-2 text-[13px]">
       <Note m={msg} />
@@ -82,7 +83,7 @@ export function RollCall({ hostelId, day, rows }: { hostelId: number; day: strin
         <button key={r.student_id} type="button" disabled={r.on_pass} aria-pressed={absent.has(r.student_id)} aria-label={`${r.student_name}: absent`}
           onClick={() => setAbsent((s) => { const n = new Set(s); if (n.has(r.student_id)) n.delete(r.student_id); else n.add(r.student_id); return n; })}
           className={`rounded-sm border px-2 py-1.5 text-left ${r.on_pass ? "border-hair bg-[#f5f5f5] text-ink-500" : absent.has(r.student_id) ? "border-down bg-down text-white" : "border-hair bg-white"}`}>
-          <span className="block text-[11px] opacity-70">{r.room}</span>{r.student_name}{r.on_pass ? " · on pass" : ""}</button>))}</div>
+          <span className="block text-[11px] opacity-70">{r.room}</span>{r.student_name}{r.on_pass ? " on pass" : ""}</button>))}</div>
       <Button size="sm" disabled={pending || !rows.length} onClick={() => start(async () => { const r = await markRoll(hostelId, day, [...absent]); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>Save the roll ({absent.size} absent)</Button>
     </CardBody></Card>
   );
@@ -98,7 +99,7 @@ export function Wardens({ hostels, staff }: { hostels: { id: number; name: strin
       {hostels.map((h) => (
         <div key={h.id} className="flex items-center gap-2"><span className="w-40">{h.name}</span>
           <Select className="h-8 w-56" aria-label={`Warden of ${h.name}`} defaultValue={h.warden_staff_id ?? ""} disabled={pending}
-            onChange={(e) => start(async () => { const r = await setWarden(h.id, e.target.value ? Number(e.target.value) : null); setMsg(r.ok ? { ok: true, text: "Warden saved; they can approve passes and take the roll." } : { ok: false, text: r.error }); router.refresh(); })}>
+            onChange={(e) => start(async () => { const r = await setWarden(h.id, e.target.value ? Number(e.target.value) : null); setMsg(r.ok ? { ok: true, text: "Warden saved." } : { ok: false, text: r.error }); router.refresh(); })}>
             <option value="">No warden</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>))}
     </CardBody></Card>
   );

@@ -161,7 +161,7 @@ export const BULK_HEADERS = ["Accession no", "Title", "Author", "Publisher", "IS
 export const tabCls = (on: boolean) =>
   `inline-flex h-9 items-center rounded-sm border px-3 text-[13px] font-medium transition-colors ${
     on
-      ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold"
+      ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold"
       : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"
   }`;
 

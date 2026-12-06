@@ -143,7 +143,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
                   <div><label htmlFor="ends" className={labelCls}>Until (optional)</label><input id="ends" name="ends" type="date" className={`${inputBase} w-full`} /></div>
                 </div>
                 <Submit className={`${btnPrimary} w-full`} pending="Saving">Assign</Submit>
-                <p className="text-[12px] leading-5 text-cx-faint">You can't assign yourself.</p>
+                <p className="text-[12px] leading-5 text-cx-faint">You can&apos;t assign yourself.</p>
               </ActionForm>
             </Section>
             {canEdit && <Section title="Details">

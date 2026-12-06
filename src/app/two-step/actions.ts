@@ -145,7 +145,7 @@ export async function totpVerify(code: string): Promise<{ ok: true } | Fail> {
 
 // ---------------------------------------------------------------- backup codes
 /** Lost the device: a backup code removes the second steps (and every other session); the person sets up again. */
-export async function useBackupCode(code: string): Promise<{ ok: true; to: string } | Fail> {
+export async function redeemBackupCode(code: string): Promise<{ ok: true; to: string } | Fail> {
   const p = await currentPerson();
   if (!p?.password) return fail(NO);
   const supabase = await createAuthClient();

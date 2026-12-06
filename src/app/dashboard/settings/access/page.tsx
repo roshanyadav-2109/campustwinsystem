@@ -43,7 +43,7 @@ async function ManageAccessPageBody() {
     })),
     ...(studentRes.data ?? []).map((s) => ({
       kind: "student" as const, id: s.id, name: s.full_name, email: s.email!, phone: s.phone,
-      dashboard: `Student · ${s.admission_no}`, signedIn: has("student_id", s.id),
+      dashboard: `Student ${s.admission_no}`, signedIn: has("student_id", s.id),
     })),
   ].sort((a, b) => a.name.localeCompare(b.name));
 
@@ -69,7 +69,7 @@ export default async function ManageAccessPage() {
   if ((await getSession())?.deputyOnly) return <EmptyState art="no-results" title="You don't have access to this page" hint="Logins and access are managed by the office and the head." />;
   return (
     <div>
-      <PageHeader title="Logins and access" description="Who can sign in, and as what." />
+      <PageHeader title="Logins and access" description="Who can sign in." />
       {await ManageAccessPageBody()}
     </div>
   );

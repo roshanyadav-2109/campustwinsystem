@@ -12,7 +12,7 @@ export default async function StudentMenuSettings() {
   const m = session.school.modules ?? {};
   return (
     <div>
-      <PageHeader title="Student menu" description="In a school, parents pay fees and apply for leave. Choose whether students also see these pages." />
+      <PageHeader title="Student menu" description="Parents pay fees and apply for leave. Choose whether students see these pages too." />
       <StudentMenuForm fees={!!m.student_fees} leave={!!m.student_leave} feesModule={!!m.fees} />
     </div>
   );

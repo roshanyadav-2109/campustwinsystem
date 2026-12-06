@@ -24,7 +24,7 @@ export function Transcripts({ issued, signers, verifyBase, requests = [], fee = 
       <Card>
         <CardHeader title={`Requests from students (${requests.filter((r) => r.status === "requested").length} waiting)`} />
         <CardBody className="space-y-2 text-[13px]">
-          {requests.length === 0 ? <p className="text-ink-500">No requests yet. Students ask on their Results page.</p> : <ul className="space-y-1">{requests.map((r) => (
+          {requests.length === 0 ? <p className="text-ink-500">No requests yet.</p> : <ul className="space-y-1">{requests.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-2 border-t border-hair pt-1"><b>{r.student.full_name}</b><span className="text-ink-500">{r.student.admission_no}</span>
               {r.copies} cop{r.copies === 1 ? "y" : "ies"}{r.sealed ? ", sealed" : ""}{r.purpose ? `, for ${r.purpose}` : ""}{r.delivery !== "collect" ? `, by ${r.delivery}${r.address ? ` to ${r.address}` : ""}` : ", to collect"}
               {r.status !== "requested" ? <span className="text-ink-700">({r.status}{r.note ? `: ${r.note}` : ""})</span> : <>
@@ -35,7 +35,7 @@ export function Transcripts({ issued, signers, verifyBase, requests = [], fee = 
                 <Button size="sm" variant="ghost" disabled={pending || !(why[r.id] ?? "").trim()} onClick={() => start(async () => { const x = await decideTranscriptRequest(r.id, false, why[r.id] ?? ""); setMsg(x.ok ? { ok: true, text: x.message ?? "" } : { ok: false, text: x.error }); router.refresh(); })}>Decline</Button></>}
             </li>))}</ul>}
           <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-2">
-            <span className="w-full text-ink-700">For a student or former student (by admission number):</span>
+            <span className="w-full text-ink-700">Student or former student, by admission number:</span>
             <Input className="h-8 w-36" aria-label="Admission number for a transcript request" placeholder="Admission no." value={onBehalf.adm} onChange={(e) => setOnBehalf({ ...onBehalf, adm: e.target.value })} />
             <Input className="h-8 w-16" aria-label="Copies requested" inputMode="numeric" value={onBehalf.copies} onChange={(e) => setOnBehalf({ ...onBehalf, copies: e.target.value })} />
             <Input className="h-8 w-40" aria-label="Purpose of the transcript" placeholder="Purpose" value={onBehalf.purpose} onChange={(e) => setOnBehalf({ ...onBehalf, purpose: e.target.value })} />

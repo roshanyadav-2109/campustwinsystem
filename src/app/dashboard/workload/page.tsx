@@ -38,7 +38,7 @@ export default async function WorkloadPage() {
       <Card>
         <CardHeader title="By teacher" action={rows.length ? <CsvButton filename={`Workload ${s.kind} ${s.starts_on.slice(0, 4)}.csv`} headers={["Teacher", "Department", "Courses", "Sections", "Hours a week", "Timetabled periods", "Clashes", "Load"]} rows={rows.map((r) => [r.staff_name, r.department, r.courses, r.sections, r.planned_hours, r.timetabled_periods, r.clashes, r.load])} /> : undefined} />
         <CardBody className="p-0">
-          {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No courses are allotted to teachers this semester.</p> : (
+          {rows.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No courses allotted this semester.</p> : (
             <table className="w-full text-[13px]">
               <thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Teacher</th><th className="px-4 py-2 font-medium">Department</th><th className="px-4 py-2 font-medium">Courses</th>
                 <th className="px-4 py-2 text-right font-medium">Sections</th><th className="px-4 py-2 text-right font-medium">Hours a week</th><th className="px-4 py-2 text-right font-medium">Timetabled</th><th className="px-4 py-2 font-medium">Note</th></tr></thead>

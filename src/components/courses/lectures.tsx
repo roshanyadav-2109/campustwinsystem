@@ -73,8 +73,8 @@ export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveS
               <span className="tabular">{r.roll ?? "-"}</span> {r.name}{r.section ? <span className="ml-1 text-[10px] opacity-70">{r.section}</span> : null}</button>
           ))}
         </div>
-        {needReason && <Field label="Reason for changing this lecture" htmlFor={`${uid}-r`} hint="This lecture was already marked; the change and its reason are recorded.">
-          <Input id={`${uid}-r`} value={reason} placeholder="For example: was in the library on the HoD's work; marked absent by mistake" onChange={(e) => setReason(e.target.value)} /></Field>}
+        {needReason && <Field label="Reason for changing this lecture" htmlFor={`${uid}-r`} hint="Already marked. The change and reason are saved.">
+          <Input id={`${uid}-r`} value={reason} placeholder="e.g. Marked absent by mistake" onChange={(e) => setReason(e.target.value)} /></Field>}
         <Button disabled={pending || !subjectId || (needReason && !reason.trim())} onClick={() => start(async () => {
           // a clash (another class marked by this teacher in the period, or another subject in the timetable): warn once
           const key = `${sectionId}-${subjectId}-${date}-${period}`;
@@ -105,7 +105,7 @@ export function AttendanceShortage({ rows, minimum, waiting }: { rows: AttRow[];
         {short.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">Nobody is short.</p> : (
           <table className="w-full text-[13px]"><tbody>{short.map((r) => (
             <tr key={`${r.student_id}-${r.subject_id}`} className="border-t border-hair first:border-t-0">
-              <td className="px-4 py-1.5 font-medium">{r.student_name}</td><td className="px-4 py-1.5">{r.subject}{r.why ? <span className="block text-[12px] text-down">short: {r.why}</span> : r.needs != null && Number(r.needs) !== minimum ? <span className="text-ink-500"> · needs {Number(r.needs)}%</span> : null}</td>
+              <td className="px-4 py-1.5 font-medium">{r.student_name}</td><td className="px-4 py-1.5">{r.subject}{r.why ? <span className="block text-[12px] text-down">short: {r.why}</span> : r.needs != null && Number(r.needs) !== minimum ? <span className="text-ink-500"> needs {Number(r.needs)}%</span> : null}</td>
               <td className="px-4 py-1.5 text-right tabular">{r.attended}/{r.held}</td><td className="px-4 py-1.5 text-right tabular text-down">{Number(r.percent)}%</td>
               <td className="px-4 py-1.5">{r.condoned ? <span className="text-up">Relaxed</span> : waiting.includes(`${r.student_id}-${r.subject_id}`) ? <span className="text-ink-500">Waiting for approval</span> : <AskButton label="Ask to relax" ariaLabel={`Reason for ${r.student_name}`} send={(reason) => askRelaxation({ kind: "attendance", studentId: r.student_id, subjectId: r.subject_id, reason })} />}</td>
             </tr>))}</tbody></table>
@@ -116,7 +116,7 @@ export function AttendanceShortage({ rows, minimum, waiting }: { rows: AttRow[];
 }
 
 export function MyAttendance({ rows, minimum, waiting = [] }: { rows: AttRow[]; minimum: number; waiting?: string[] }) {
-  if (!rows.length) return <p className="text-[13px] text-ink-500">No lectures have been marked yet this semester.</p>;
+  if (!rows.length) return <p className="text-[13px] text-ink-500">No lectures marked yet.</p>;
   return (
     <Card>
       <CardBody className="p-0">

@@ -1,0 +1,46 @@
+<svg width="480" height="360" viewBox="0 0 480 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Generated illustration">
+<g id="ground-shadow">
+<path id="Vector" d="M243 299C346.277 299 430 286.912 430 272C430 257.088 346.277 245 243 245C139.723 245 56 257.088 56 272C56 286.912 139.723 299 243 299Z" fill="#E4E6EB"/>
+</g>
+<g id="desk-corner">
+<path id="Vector_2" d="M44 159L202 267L436 193V207L202 281L44 173V159Z" fill="#D3D6DC"/>
+<path id="Vector_3" d="M44 159L278 85L436 193L202 267L44 159Z" fill="#F3F4F7"/>
+<path id="Vector_4" d="M202 267L436 193V207L202 281V267Z" fill="#E4E6EB"/>
+</g>
+<g id="lower-notebook">
+<path id="Vector_5" d="M253 144L337 119L398 179V190L314 215L253 155V144Z" fill="#5B6170"/>
+<path id="Vector_6" d="M258 148L336 125L393 181V186L315 209L258 148Z" fill="#D3D6DC"/>
+<path id="Vector_7" d="M315 204L393 181V186L315 209V204Z" fill="white"/>
+<path id="Vector_8" d="M253 144L337 119L398 179L314 204L253 144Z" fill="#6B84A8"/>
+<path id="Vector_9" d="M253 144L261 142L322 202L314 204L253 144Z" fill="#5B6170"/>
+</g>
+<g id="upper-notebook">
+<path id="Vector_10" d="M248 121L332 96L393 156V168L309 193L248 133V121Z" fill="#6B84A8"/>
+<path id="Vector_11" d="M253 125L331 102L388 158V164L310 187L253 125Z" fill="#E4E6EB"/>
+<path id="Vector_12" d="M310 181L388 158V164L310 187V181Z" fill="white"/>
+<path id="Vector_13" d="M343 175L353 172L365 184L355 187V181L351 183L343 175Z" fill="#C8102E"/>
+<path id="Vector_14" d="M248 121L332 96L393 156L309 181L248 121Z" fill="#D6DFEB"/>
+<path id="Vector_15" d="M248 121L257 118L318 178L309 181L248 121Z" fill="#6B84A8"/>
+</g>
+<g id="tray-shadow">
+<path id="Vector_16" d="M82 175L211 137L268 208L137 249L82 175Z" fill="#E4E6EB"/>
+</g>
+<g id="empty-paper-tray">
+<path id="Vector_17" d="M76 149L204 111L261 187V211L133 250L76 174V149Z" fill="#D3D6DC"/>
+<path id="Vector_18" d="M76 149L204 111L261 187L133 226L76 149Z" fill="#E4E6EB"/>
+<path id="Vector_19" d="M88 154L201 121L249 184L136 218L88 154Z" fill="white"/>
+<path id="Vector_20" d="M88 154L201 121V139L99 169L88 154Z" fill="#D3D6DC"/>
+<path id="Vector_21" d="M201 121L249 184L235 188L201 139V121Z" fill="#E4E6EB"/>
+<path id="Vector_22" d="M99 169L201 139L235 188L136 218L99 169Z" fill="#F3F4F7"/>
+<path id="Vector_23" d="M76 149L133 226V250L76 174V149Z" fill="#D3D6DC"/>
+<path id="Vector_24" d="M133 226L161 217L166 225L203 214L207 203L261 187V211L133 250V226Z" fill="#E4E6EB"/>
+<path id="Vector_25" d="M80 151L135 224L160 216" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+<g id="success-badge">
+<path id="Vector_26" d="M226 233C243.121 233 257 228.971 257 224C257 219.029 243.121 215 226 215C208.879 215 195 219.029 195 224C195 228.971 208.879 233 226 233Z" fill="#D3D6DC"/>
+<path id="Vector_27" d="M225 227C242.121 227 256 213.121 256 196C256 178.879 242.121 165 225 165C207.879 165 194 178.879 194 196C194 213.121 207.879 227 225 227Z" fill="#1D7A46"/>
+<path id="Vector_28" d="M211 196L221 206L240 186" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+</g>
+</svg>

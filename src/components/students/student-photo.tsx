@@ -39,7 +39,7 @@ export function PhotoBulkUpload() {
     <Card>
       <CardHeader title="Student photos" />
       <CardBody className="space-y-2 text-[13px]">
-        <p className="text-ink-700">Choose many photos at once. Name each file by the admission number, for example GFP260012.jpg. Photos print on ID cards, report cards and admit cards.</p>
+        <p className="text-ink-700">Choose many photos at once. Name each by admission number, like GFP260012.jpg.</p>
         <label className="flex items-center gap-2"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />Replace photos students already have</label>
         <input type="file" multiple accept="image/jpeg,image/png" aria-label="Student photos" disabled={busy} onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ""; if (fs.length) void run(fs); }} />
         {log.length > 0 && <ul className="max-h-48 overflow-auto text-[12px] text-ink-700">{log.map((l, i) => <li key={i} className={i ? "text-down" : "font-medium text-ink-900"}>{l}</li>)}</ul>}

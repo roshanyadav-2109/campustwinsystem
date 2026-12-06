@@ -41,14 +41,14 @@ function Programme({ p, canEdit }: { p: ProgrammeView; canEdit: boolean }) {
   const total = Array.from({ length: p.semesters }, (_, i) => semCredits(p, i + 1)).reduce((a, b) => a + b, 0);
   return (
     <Card>
-      <CardHeader title={`${p.name} (${p.code}, ${p.regulation})`} action={<span className="flex items-center gap-2 text-[12px] text-ink-500">{p.level.toUpperCase()} · {p.years} years · {p.semesters} semesters · {total} credits{p.total_credits ? ` of ${Number(p.total_credits)}` : ""}
-        {canEdit ? <IntakeInput id={p.id} value={p.intake ?? null} /> : p.intake ? ` · intake ${p.intake}` : null}</span>} />
+      <CardHeader title={`${p.name} (${p.code}, ${p.regulation})`} action={<span className="flex items-center gap-2 text-[12px] text-ink-500">{p.level.toUpperCase()} {p.years} years {p.semesters} semesters {total} credits{p.total_credits ? ` of ${Number(p.total_credits)}` : ""}
+        {canEdit ? <IntakeInput id={p.id} value={p.intake ?? null} /> : p.intake ? ` intake ${p.intake}` : null}</span>} />
       <CardBody className="space-y-3">
         {Array.from({ length: p.semesters }, (_, i) => i + 1).map((sem) => {
           const list = p.courses.filter((x) => x.semester_no === sem);
           return (
             <div key={sem}>
-              <p className="mb-1 text-[13px] font-medium text-ink-900">Semester {sem} <span className="font-normal text-ink-500">· {semCredits(p, sem)} credits</span></p>
+              <p className="mb-1 text-[13px] font-medium text-ink-900">Semester {sem} <span className="font-normal text-ink-500">{semCredits(p, sem)} credits</span></p>
               {list.length === 0 ? <p className="text-[12px] text-ink-500">No courses yet.</p> : (
                 <table className="w-full text-[12px]"><tbody>{list.map((x) => (
                   <tr key={x.id} className="border-t border-hair first:border-t-0">

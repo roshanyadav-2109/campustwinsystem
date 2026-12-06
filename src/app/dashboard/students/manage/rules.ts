@@ -152,19 +152,19 @@ export const tidy = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, 
 // Check the add/edit form. Returns the first problem in plain words, or null.
 // `limited` is the class teacher's form: no admission no or class-section.
 export function checkStudentInput(v: StudentInput, limited = false): string | null {
-  if (!tidy(v.fullName)) return "Please enter the student's full name.";
+  if (!tidy(v.fullName)) return "Enter the student's full name.";
   if (!limited) {
-    if (!tidy(v.admissionNo)) return "Please enter the admission number.";
-    if (!v.sectionId) return "Please choose the class and section.";
+    if (!tidy(v.admissionNo)) return "Enter the admission number.";
+    if (!v.sectionId) return "Choose the class and section.";
   }
   if (v.dob && parseDate(v.dob) === "bad") return "The date of birth does not look right.";
-  if (v.gender && !["male", "female", "other"].includes(v.gender)) return "Please choose a gender from the list.";
+  if (v.gender && !["male", "female", "other"].includes(v.gender)) return "Choose a gender from the list.";
   if (v.rollNo && parseRoll(v.rollNo) === "bad") return "Roll no should be a whole number, like 12.";
   if (tidy(v.studentEmail) && !EMAIL_OK.test(tidy(v.studentEmail))) return "The student's email does not look right.";
   if (tidy(v.studentPhone) && !PHONE_OK.test(tidy(v.studentPhone))) return "The student's phone number does not look right.";
   const g = v.guardian;
   const anyParent = tidy(g.fullName) || tidy(g.relation) || tidy(g.phone) || tidy(g.email);
-  if (anyParent && !tidy(g.fullName)) return "Please enter the parent's name.";
+  if (anyParent && !tidy(g.fullName)) return "Enter the parent's name.";
   if (tidy(g.phone) && !PHONE_OK.test(tidy(g.phone))) return "The parent's phone number does not look right.";
   if (tidy(g.email) && !EMAIL_OK.test(tidy(g.email))) return "The parent's email does not look right.";
   return null;

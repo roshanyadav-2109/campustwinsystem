@@ -18,7 +18,7 @@ export default async function MerittoSettingsPage() {
   const host = (await headers()).get("host") ?? "";
   return (
     <div className="space-y-5">
-      <PageHeader title="Meritto" description="Students confirmed in Meritto arrive here for the office to review. Leads and unconfirmed applications are never imported."
+      <PageHeader title="Meritto" description="Only confirmed students arrive here. Leads are never imported."
         actions={<Link href="/dashboard/admissions/meritto" className="text-[13px] font-medium text-gold-700">Review queue</Link>} />
       {setup ? <MerittoSettings setup={setup} site={`https://${host}`} logs={(logs.data ?? []) as unknown as LogRow[]} />
         : <p className="text-[14px] text-ink-500">Only the head, the ERP coordinator or the office can set up Meritto.</p>}

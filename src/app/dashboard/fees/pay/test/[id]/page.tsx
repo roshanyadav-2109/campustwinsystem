@@ -15,16 +15,18 @@ export default async function TestGatewayPage({ params, searchParams }: { params
   if (o.status !== "created") redirect(`/dashboard/fees/payment/${id}`);
   const amount = Number(o.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 });
   return (
-    <div className="mx-auto max-w-md rounded-md border-2 border-dashed border-gold-500 bg-white p-6">
-      <p className="text-[12px] font-semibold uppercase tracking-wide text-gold-700">Test gateway: no real money</p>
-      <h1 className="mt-2 text-[22px] font-semibold text-ink-900">Pay Rs {amount}</h1>
-      <p className="mt-1 text-[13px] text-ink-700">This page stands in for your payment gateway while it is being set up. Choosing Pay records a test receipt.</p>
-      <form action={finishTestPayment} className="mt-5 flex gap-3">
-        <input type="hidden" name="order" value={id} />
-        <input type="hidden" name="s" value={s} />
-        <button name="outcome" value="pay" className="h-10 rounded-sm bg-[#0F6CBD] px-4 text-[14px] font-medium text-white hover:bg-[#115EA3]">Pay Rs {amount} (test)</button>
-        <button name="outcome" value="cancel" className="h-10 rounded-sm border border-hair bg-panel px-4 text-[14px] text-ink-900">Cancel</button>
-      </form>
+    <div className="mx-auto max-w-[480px]">
+      <section className="ct-card border-dashed! border-[var(--ct-warn)]! p-6">
+        <span className="ct-needs">Test gateway: no real money</span>
+        <h1 className="ct-h1 mt-3">Pay Rs {amount}</h1>
+        <p className="mt-1.5 text-[14px] text-[var(--ct-text-2)]">This page stands in for your payment gateway while it is being set up. Pay records a test receipt.</p>
+        <form action={finishTestPayment} className="mt-5 flex gap-2">
+          <input type="hidden" name="order" value={id} />
+          <input type="hidden" name="s" value={s} />
+          <button name="outcome" value="pay" className="ct-btn ct-btn-primary h-10! px-5!">Pay Rs {amount} (test)</button>
+          <button name="outcome" value="cancel" className="ct-btn h-10!">Cancel</button>
+        </form>
+      </section>
     </div>
   );
 }

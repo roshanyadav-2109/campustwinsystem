@@ -111,12 +111,12 @@ function PlaceTag({ place, viewer }: { place: ShownPlace; viewer: "own" | "staff
       : (viewer === "own" ? `Your ${d} is disconnected` : `Student's ${d} disconnected`);
     return (
       <span className={`shrink-0 text-[12px] font-medium ${place.schoolCopy ? "text-ink-500" : "text-down"}`}>
-        {what}{place.schoolCopy ? ` · opens the ${inst}'s copy` : ""}
+        {what}{place.schoolCopy ? ` opens the ${inst}'s copy` : ""}
       </span>
     );
   }
   const text = place.personal ? (viewer === "own" ? `in your ${d}` : `in student's ${d}`) : `in ${inst} storage`;
-  return <span className="shrink-0 rounded-sm bg-[#f3f3f3] px-1.5 py-px text-[11px] text-ink-500">{text}{place.personal && place.schoolCopy ? ` · ${inst} copy kept` : ""}</span>;
+  return <span className="shrink-0 rounded-sm bg-[#f3f3f3] px-1.5 py-px text-[11px] text-ink-500">{text}{place.personal && place.schoolCopy ? ` ${inst} copy kept` : ""}</span>;
 }
 
 /** The files, each with Preview / Download (and Remove where allowed). `tags` shows where hand-in files are kept. */
@@ -137,7 +137,7 @@ export function FileList({ files, empty, tags }: { files: ShownFile[]; empty?: s
           </li>
         ) : (
           <li key={f.id} className="flex items-center gap-2 text-[13px]">
-            <button type="button" onClick={() => setShown(f)} className="min-w-0 truncate text-left font-medium text-[#0F6CBD] hover:underline">{f.name}</button>
+            <button type="button" onClick={() => setShown(f)} className="min-w-0 truncate text-left font-medium text-[#2a5ee0] hover:underline">{f.name}</button>
             <span className="shrink-0 tabular text-ink-500">{fmtSize(f.size)}</span>
             {tags && f.place && <PlaceTag place={f.place} viewer={tags} />}
             <button type="button" onClick={() => setShown(f)} className="shrink-0 text-ink-500 hover:underline">Preview</button>
@@ -175,8 +175,8 @@ function Preview({ file, onClose }: { file: ShownFile; onClose: () => void }) {
   else if (file.kind === "word" || file.kind === "excel" || file.kind === "powerpoint") body = <OfficePreview id={file.id} kind={file.kind} name={file.name} />;
   else body = (
     <div className="mx-auto mt-16 max-w-sm text-center text-[14px] text-ink-700">
-      <p>This file can&apos;t be previewed here. Download it to open it.</p>
-      <a href={`${src}?download=1`} className="mt-3 inline-block font-medium text-[#0F6CBD] hover:underline">Download {file.name}</a>
+      <p>No preview. Download it to open.</p>
+      <a href={`${src}?download=1`} className="mt-3 inline-block font-medium text-[#2a5ee0] hover:underline">Download {file.name}</a>
     </div>
   );
   return (
@@ -253,7 +253,7 @@ function StorageLine({ storage }: { storage: HandInStorage }) {
     setErr(null);
     start(async () => { const r = await (which === "microsoft" ? disconnectMyOneDrive() : disconnectMyDrive()); if (r.ok) router.refresh(); else setErr(r.error); });
   };
-  const link = "font-medium text-[#0F6CBD] hover:underline disabled:opacity-50";
+  const link = "font-medium text-[#2a5ee0] hover:underline disabled:opacity-50";
   const where = storage.institution === "google" ? "the institution's Google Drive" : storage.institution === "microsoft" ? "the institution's OneDrive" : `the ${inst}'s storage`;
   const offered: ("google" | "microsoft")[] = storage.signin === "microsoft" ? ["microsoft"] : storage.signin === "google" ? ["google"] : ["google", "microsoft"];
   const label = (w: "google" | "microsoft") => (w === "microsoft" ? "OneDrive" : "Google Drive");
@@ -293,7 +293,7 @@ export function Progress({ name, f }: { name: string; f: number }) {
   return (
     <div className="flex items-center gap-2 text-[12px] text-ink-700" aria-live="polite">
       <span className="min-w-0 truncate">{name}</span>
-      <span className="h-1.5 w-28 shrink-0 overflow-hidden rounded-full bg-[#eee]"><span className="block h-full bg-[#0F6CBD]" style={{ width: `${Math.round(f * 100)}%` }} /></span>
+      <span className="h-1.5 w-28 shrink-0 overflow-hidden rounded-full bg-[#eee]"><span className="block h-full bg-[#c8102e]" style={{ width: `${Math.round(f * 100)}%` }} /></span>
       <span className="tabular">{Math.round(f * 100)}%</span>
     </div>
   );

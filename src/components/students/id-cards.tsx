@@ -17,7 +17,7 @@ export function IdCardsForSection({ sections }: { sections: { id: number; label:
     <Card>
       <CardHeader title="ID cards" />
       <CardBody className="space-y-3">
-        <p className="text-[13px] text-ink-700">Cards are made from the student records: photo, name, class and roll, admission number, date of birth, blood group, a phone to call, and a QR code anyone can scan to check the card. Eight to an A4 sheet, to cut out. Printing again gives the same cards.</p>
+        <p className="text-[13px] text-ink-700">Eight cards to an A4 sheet, with photo, class, blood group, a phone to call and a QR code to check the card.</p>
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-48"><Field label="Section" htmlFor={`${uid}-s`}>
             <Select id={`${uid}-s`} value={sectionId} onChange={(e) => setSectionId(Number(e.target.value) || "")}>

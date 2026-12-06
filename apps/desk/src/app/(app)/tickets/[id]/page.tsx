@@ -19,6 +19,13 @@ type Att = { id: number; message_id: number | null; name: string; size: number }
 type Msg = { id: number; ticket_id: number; author_kind: string; author_name: string; body: string; internal: boolean; formal: boolean; via: string; created_at: string };
 type Ev = { id: number; kind: string; actor_user: string | null; data: Record<string, unknown>; reason: string | null; created_at: string };
 
+function Files({ list }: { list: Att[] }) {
+  if (!list.length) return null;
+  return (
+    <ul className="mt-2 flex flex-wrap gap-2">{list.map((f) => <li key={f.id}><a href={`/api/files/${f.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-cx-line-strong bg-cx-card px-2 py-1 text-[12.5px] text-cx-link hover:underline">{f.name} <span className="text-cx-faint">{fmtSize(f.size)}</span></a></li>)}</ul>
+  );
+}
+
 export default async function TicketPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> }) {
   const ctx = await requireSetUp();
   const { id: raw } = await params;
@@ -64,9 +71,6 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   const labels = new Map(((formFields ?? []) as { key: string; label: string }[]).map((f) => [f.key, f.label]));
   const answers = Object.entries((t.answers ?? {}) as Record<string, unknown>);
   const fileList = (mid: number | null) => files.filter((f) => f.message_id === mid);
-  const Files = ({ list }: { list: Att[] }) => list.length ? (
-    <ul className="mt-2 flex flex-wrap gap-2">{list.map((f) => <li key={f.id}><a href={`/api/files/${f.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-cx-line-strong bg-cx-card px-2 py-1 text-[12.5px] text-cx-link hover:underline">{f.name} <span className="text-cx-faint">{fmtSize(f.size)}</span></a></li>)}</ul>
-  ) : null;
 
   // one timeline: messages and changes in order
   type Item = { at: string; key: string; node: React.ReactNode };

@@ -25,7 +25,7 @@ export default async function TranscriptsPage() {
   const signers = [((coe ?? []) as unknown as { title: string }[])[0]?.title ?? "Controller of Examinations", ((reg ?? []) as unknown as { title: string }[])[0]?.title ?? "Registrar"];
   return (
     <div className="space-y-4">
-      <PageHeader title="Transcripts" description="Issue a student's transcript: every semester's counted grades, SGPA and CGPA, with a QR code that proves it is genuine." />
+      <PageHeader title="Transcripts" description="Issue a transcript with grades, SGPA, CGPA and a verification QR code." />
       <Transcripts canWaive={isExamsLead(session)} requests={(await attachInvoices(supabase, (reqs ?? []) as unknown as { invoice_id: number | null }[], "status")) as unknown as TRequest[]} fee={(feeRow as unknown as { transcript_fee: number | null } | null)?.transcript_fee ?? null} issued={(data ?? []) as unknown as Issued[]} signers={signers} verifyBase={`https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`} />
     </div>
   );

@@ -29,7 +29,7 @@ export default async function DeveloperPage() {
   const sso = process.env.CT_SAML_SSO === "1" && s.school.higherEd;
   return (
     <div className="space-y-5">
-      <PageHeader title="API and webhooks" description="Let another system read CampusTwin, or be told when something happens. Read-only: no dates of birth, contact details, ID numbers, health or discipline records, and no bank or card data ever leave through it."
+      <PageHeader title="API and webhooks" description="Let another system read CampusTwin, or be told when something happens. Read-only. Dates of birth, contacts, ID numbers, health, discipline and bank data are never sent."
         actions={<span className="flex gap-4">{sso && <Link href="/dashboard/settings/developer/sso" className="text-[13px] font-medium text-gold-700">Single sign-on</Link>}<a href="/api/v1/openapi.json" className="text-[13px] font-medium text-gold-700">API description</a></span>} />
       <Developer site={site} demo={!!(await currentPerson())?.email.toLowerCase().endsWith("kv.demo")} keys={keyRows} hooks={(hooks.data ?? []) as unknown as HookRow[]} deliveries={(dels.data ?? []) as unknown as DeliveryRow[]} />
     </div>

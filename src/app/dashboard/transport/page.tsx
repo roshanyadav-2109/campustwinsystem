@@ -50,7 +50,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
     const ctx = await getCrewContext();
     return (
       <div className="mx-auto max-w-2xl">
-        <PageHeader title={t("transport.title")} description={ctx ? `${ctx.busCode} · ${ctx.routeName}` : undefined} />
+        <PageHeader title={t("transport.title")} description={ctx ? `${ctx.busCode} ${ctx.routeName}` : undefined} />
         {ctx ? (
           <Card>
             <CardBody className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -58,7 +58,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
                 <div className="t-h3 text-ink-900">{ctx.routeCode} {ctx.routeName}</div>
                 <div className="mt-0.5 text-[13px] text-ink-500">
                   {t("transport.bus")} {ctx.busCode}
-                  {ctx.registration && ` · ${ctx.registration}`}
+                  {ctx.registration && ` ${ctx.registration}`}
                 </div>
               </div>
               <Link prefetch={false} href="/dashboard/transport/conductor" className="inline-flex h-12 shrink-0 items-center justify-center rounded-sm bg-gold-500 px-5 text-[15px] font-medium text-ink-900 hover:bg-gold-700 hover:text-gold-100">
@@ -99,7 +99,7 @@ export default async function TransportPage({ searchParams }: { searchParams: SP
                   <Link prefetch={false}
                     key={r.studentId}
                     href={`/dashboard/transport?child=${r.studentId}`}
-                    className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${r.studentId === ride.studentId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}
+                    className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${r.studentId === ride.studentId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}
                   >
                     {r.studentName}
                   </Link>

@@ -18,7 +18,7 @@ export function Incidents({ rows, canDecide }: { rows: Incident[]; canDecide: bo
     <section className="rounded-md border border-hair bg-white p-4 text-[13px]">
       <div className="text-[14px] font-semibold">Malpractice reports ({rows.filter((r) => r.status === "open").length} open)</div>
       <ul className="mt-2 space-y-2">{rows.map((r) => (
-        <li key={r.id} className="flex flex-wrap items-center gap-2"><b>{r.student.full_name}</b> <span className="text-ink-500">{r.student.admission_no} · {r.session.name} · {r.exam_date}</span>: {r.description}
+        <li key={r.id} className="flex flex-wrap items-center gap-2"><b>{r.student.full_name}</b> <span className="text-ink-500">{r.student.admission_no} {r.session.name} {r.exam_date}</span>: {r.description}
           {r.status !== "open" ? <span className="text-ink-700">({r.status}{r.penalty ? `: ${r.penalty.replace("_", " ")}` : ""})</span> : canDecide ? <>
             <Input className="h-8 w-48 text-[12px]" aria-label={`Decision for ${r.student.full_name}`} placeholder="Decision" value={note[r.id] ?? ""} onChange={(e) => setNote({ ...note, [r.id]: e.target.value })} />
             <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const x = await decideIncident(r.id, "cleared", note[r.id] ?? ""); setMsg(x.ok ? x.message ?? "" : x.error); router.refresh(); })}>Clear</Button>

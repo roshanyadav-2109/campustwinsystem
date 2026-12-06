@@ -99,7 +99,7 @@ export async function saveChannelKeys(channel: Channel, keysJson: string): Promi
   const { error } = await supabase.rpc("set_notification_secret" as never, { p_channel: channel, p_secret: JSON.stringify(parsed) } as never);
   if (error) return { ok: false, error: "Could not save the keys." };
   revalidatePath("/dashboard/settings/messages");
-  return { ok: true, message: "Keys saved. They are stored securely and will not be shown again." };
+  return { ok: true, message: "Keys saved. They will not be shown again." };
 }
 
 export async function sendTestMessage(): Promise<Result> {
@@ -108,7 +108,7 @@ export async function sendTestMessage(): Promise<Result> {
   const { error } = await supabase.rpc("send_test_notification" as never);
   if (error) return { ok: false, error: error.message.includes("Too many") ? "Too many test messages this hour." : "Could not send the test message." };
   revalidatePath("/dashboard/settings/messages");
-  return { ok: true, message: "Test message sent to you. It is in your notifications, and on each channel that is switched on." };
+  return { ok: true, message: "Test message sent to you, on each channel that is on." };
 }
 
 // Which events go out on which channel (the inbox always gets everything).

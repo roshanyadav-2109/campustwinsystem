@@ -43,7 +43,7 @@ export function SignInHelp({ kind, id, name, via = "school", compact = false }: 
   const btn = "rounded-sm border border-hair bg-white px-2.5 py-1 text-[12.5px] text-ink-900 hover:bg-panel disabled:opacity-60";
   return (
     <div className={compact ? "inline-block" : ""}>
-      <button type="button" className="text-[12.5px] text-[#0F6CBD] hover:underline" onClick={() => setOpen((o) => !o)}>{open ? "Hide sign-in help" : "Sign-in help"}</button>
+      <button type="button" className="text-[12.5px] text-[#2a5ee0] hover:underline" onClick={() => setOpen((o) => !o)}>{open ? "Hide sign-in help" : "Sign-in help"}</button>
       {open && (
         <div className="mt-2 max-w-[520px] space-y-2 rounded-sm border border-hair bg-panel p-3 text-[13px] text-ink-900">
           <p className="text-ink-700">For {name}. Nothing is emailed; you give the person the link yourself.</p>
@@ -69,7 +69,7 @@ export function SignInHelp({ kind, id, name, via = "school", compact = false }: 
               <ul className="divide-y divide-hair rounded-sm border border-hair bg-white">
                 {devices.map((d) => (
                   <li key={d.id} className="flex flex-wrap items-center gap-2 px-2 py-1.5 text-[12.5px]">
-                    <span className="min-w-0 flex-1"><b>{d.name ?? "Unnamed device"}</b> · {[d.browser, d.os].filter(Boolean).join(" on ") || "browser"}{d.ip ? ` · IP ${d.ip}` : ""}{d.city ? ` · ${d.city}` : ""} · last seen {new Date(d.last_seen).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+                    <span className="min-w-0 flex-1"><b>{d.name ?? "Unnamed device"}</b> {[d.browser, d.os].filter(Boolean).join(" on ") || "browser"}{d.ip ? ` IP ${d.ip}` : ""}{d.city ? ` ${d.city}` : ""} last seen {new Date(d.last_seen).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
                     <button type="button" className={btn} disabled={busy} onClick={() => signOutDevice(d.id)}>Sign out</button>
                   </li>
                 ))}

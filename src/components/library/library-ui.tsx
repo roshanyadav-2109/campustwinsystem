@@ -130,7 +130,7 @@ export function SettingsForm({ settings }: { settings: LibrarySettings }) {
             <Field label="Books a staff member may hold">
               <Input type="number" min={0} max={50} step={1} value={f.maxBooksStaff} onChange={set("maxBooksStaff")} required />
             </Field>
-            <Field label="Fine per day late (₹)" hint="Applies to books returned from now on. Fines already recorded do not change.">
+            <Field label="Fine per day late (₹)" hint="Applies to books returned from now on.">
               <Input type="number" min={0} max={1000} step={0.5} value={f.finePerDay} onChange={set("finePerDay")} required />
             </Field>
           </div>

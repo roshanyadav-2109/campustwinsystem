@@ -59,11 +59,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
     const r = await getStudentReport(studentId, start, end);
     return (
       <div>
-        <PageHeader title={t("nav.monthlyReport")} description="Attendance and marks for one month. The term report card is under Report cards." />
+        <PageHeader title={t("nav.monthlyReport")} description="Attendance and marks for one month." />
         {session.role === "guardian" && children.length > 1 && (
           <div className="seg no-print mb-3 flex flex-wrap gap-2">
             {children.map((c) => (
-              <Link prefetch={false} key={c.id} href={`/dashboard/reports?child=${c.id}&month=${month}`} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${c.id === studentId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>{c.full_name}</Link>
+              <Link prefetch={false} key={c.id} href={`/dashboard/reports?child=${c.id}&month=${month}`} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${c.id === studentId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>{c.full_name}</Link>
             ))}
           </div>
         )}
@@ -182,7 +182,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
       <StaffReportBar type={type} view={view} month={month} examName={examName} exams={exams}
         students={roster.map((s) => ({ id: s.id, name: s.name }))} studentId={studentId} sort={sort} xlsx={xlsx} pdf={pdf} cards={cards} />
       <Card className="print-area">
-        <CardHeader eyebrow={`${sectionLabel} · ${periodLabel}`} title={yearName} />
+        <CardHeader eyebrow={`${sectionLabel} ${periodLabel}`} title={yearName} />
         <CardBody className="pt-2">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[300px] text-[14px]">
@@ -199,7 +199,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: SP }
                   <tr key={r.id} className="border-t border-hair">
                     <td className="py-2 text-muted tabular">{r.roll ?? "–"}</td>
                     <td className="py-2">
-                      <Link prefetch={false} href={cardHref(r.id)} className="text-ink-900 hover:text-[#0F6CBD] hover:underline" title="Open this student's report card">{r.name}</Link>
+                      <Link prefetch={false} href={cardHref(r.id)} className="text-ink-900 hover:text-[#2a5ee0] hover:underline" title="Open this student's report card">{r.name}</Link>
                     </td>
                     <td className="py-2 text-right font-normal tabular text-ink-900">{r.avg != null ? fmtPercent(locale, r.avg, 1) : "—"}</td>
                     {showAtt && <td className="py-2 text-right tabular text-ink-900"><AttPct v={r.attPct} /></td>}
@@ -288,7 +288,7 @@ function SchoolView({
       ) : (
         <div className="print-area space-y-5">
           <Card>
-            <CardHeader eyebrow={higherWords(`Whole school · ${periodLabel}`, edition)} title={yearName} />
+            <CardHeader eyebrow={higherWords(`Whole school ${periodLabel}`, edition)} title={yearName} />
             <CardBody className="pt-1">
               <div className="flex flex-wrap gap-x-8 gap-y-2 text-[14px] text-ink-900">
                 <span><span className="text-muted">Students: </span><span className="tabular">{students}</span></span>
@@ -306,9 +306,9 @@ function SchoolView({
                   <section key={s.sectionId} aria-label={`${s.className}-${s.sectionName}`}>
                     <p className="mb-2 rounded-sm bg-[#F5F9FE] px-3 py-2 text-[13px] text-ink-900">
                       <span className="font-semibold">{colSection} {s.className}-{s.sectionName}</span>
-                      <span className="text-muted"> · </span>{s.rows.length} students
-                      <span className="text-muted"> · </span>section average <span className="tabular">{fmtPercent(locale, s.avg, 1)}</span>
-                      {showAtt && <><span className="text-muted"> · </span>section attendance <span className="tabular">{fmtPercent(locale, s.attPct, 1)}</span></>}
+                      <span className="text-muted"> </span>{s.rows.length} students
+                      <span className="text-muted"> </span>section average <span className="tabular">{fmtPercent(locale, s.avg, 1)}</span>
+                      {showAtt && <><span className="text-muted"> </span>section attendance <span className="tabular">{fmtPercent(locale, s.attPct, 1)}</span></>}
                     </p>
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[520px] text-[14px]">

@@ -12,8 +12,12 @@ export function Note({ msg }: { msg: Msg }) {
 }
 
 // run a server action, show its message, then refresh
-export function useRun(after?: () => void | Promise<void>) {
-  const [msg, setMsg] = useState<Msg>(null);
+// Pass `setMsg` from a useState declared earlier when the component's own loaders need to set the message
+// before this hook is called; otherwise the hook keeps its own message state.
+export function useRun(after?: () => void | Promise<void>, outerSetMsg?: (m: Msg) => void) {
+  const [ownMsg, setOwnMsg] = useState<Msg>(null);
+  const msg = ownMsg;
+  const setMsg = outerSetMsg ?? setOwnMsg;
   const [pending, start] = useTransition();
   const run = (p: Promise<Res>, okText?: string) => start(async () => {
     const r = await p;

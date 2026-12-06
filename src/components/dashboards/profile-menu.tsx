@@ -12,8 +12,8 @@ function LogoutHuman() {
       <path d="M56 54 l20 -16" className="text-ink-900" />
       <path d="M56 78 l-12 28" className="text-ink-900" />
       <path d="M56 78 l12 28" className="text-ink-900" />
-      <path d="M84 28 q7 5 0 12" className="text-[#0F6CBD]" strokeWidth={3.5} />
-      <path d="M92 21 q12 9 0 22" className="text-[#0F6CBD]" strokeWidth={3.5} />
+      <path d="M84 28 q7 5 0 12" className="text-[#2a5ee0]" strokeWidth={3.5} />
+      <path d="M92 21 q12 9 0 22" className="text-[#2a5ee0]" strokeWidth={3.5} />
     </svg>
   );
 }
@@ -50,7 +50,7 @@ export function SignOutModal({
             type="button"
             disabled={leaving}
             onClick={() => { setLeaving(true); window.location.assign("/auth/signout"); /* eslint-disable-line @next/next/no-location-assign-relative-destination -- a full load so the cleared session cookies apply everywhere */ }}
-            className="inline-flex items-center gap-2 rounded-sm bg-[#0F6CBD] px-5 py-2.5 text-[13px] font-normal text-white transition-colors hover:bg-[#115EA3] disabled:opacity-80"
+            className="inline-flex items-center gap-2 rounded-sm bg-[#c8102e] px-5 py-2.5 text-[13px] font-normal text-white transition-colors hover:bg-[#a50d26] disabled:opacity-80"
           >
             {leaving && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />}
             {leaving ? "Signing out…" : confirmLabel}

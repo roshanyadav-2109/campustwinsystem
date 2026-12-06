@@ -11,7 +11,7 @@ export function RegistrationSlip({ school, student, semester, reg, courses }: { 
   const credits = courses.reduce((n, c) => n + Number(c.credits), 0);
   return (
     <div className="mx-auto max-w-2xl space-y-4 bg-white p-6 text-[13px] text-ink-900 print:p-0">
-      <div className="flex gap-2 print:hidden"><Button size="sm" onClick={() => window.print()}>Print or save as PDF</Button><Link href="/dashboard/courses" className="self-center text-[#0F6CBD] hover:underline">Back</Link></div>
+      <div className="flex gap-2 print:hidden"><Button size="sm" onClick={() => window.print()}>Print or save as PDF</Button><Link href="/dashboard/courses" className="self-center text-[#2a5ee0] hover:underline">Back</Link></div>
       <div className="border-b border-ink-900 pb-2 text-center"><p className="text-[18px] font-semibold">{school}</p><p className="text-[14px]">Semester registration slip</p></div>
       <table className="w-full"><tbody>
         <tr><td className="w-40 py-0.5 text-ink-700">Student</td><td className="font-medium">{student.name}</td></tr>

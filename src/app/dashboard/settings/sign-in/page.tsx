@@ -13,7 +13,7 @@ export default async function SignInSettingsPage() {
   const who = session?.school.higherEd ? "students and staff" : "students, parents and staff";
   return (
     <div className="space-y-5">
-      <PageHeader title="Sign-in" description={`Choose how ${who} sign in. Everyone signs in with the email the institution has on record for them.`} />
+      <PageHeader title="Sign-in" description={`How ${who} sign in, with the email on record.`} />
       {s ? <SignInSettingsCard settings={s} /> : <p className="text-[14px] text-ink-500">Sign-in settings are not available.</p>}
     </div>
   );

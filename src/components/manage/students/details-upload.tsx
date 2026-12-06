@@ -32,10 +32,10 @@ export function DetailsUpload() {
     try {
       const res = readDetails(await readSpreadsheet(file, parseCsv));
       if (res.problem) { setMsg({ ok: false, text: res.problem }); return; }
-      if (res.rows.length > 3000) { setMsg({ ok: false, text: "Please upload at most 3000 students at a time." }); return; }
+      if (res.rows.length > 3000) { setMsg({ ok: false, text: "Upload at most 3000 students at a time." }); return; }
       setRows(res.rows); setColumns(res.columns);
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof SpreadsheetError ? e.message : "We could not read this file. Please check it is an Excel or CSV file." });
+      setMsg({ ok: false, text: e instanceof SpreadsheetError ? e.message : "We could not read this file. Check it is an Excel or CSV file." });
     }
   }
   const bad = rows?.filter((r) => r.errors.length) ?? [];
@@ -50,7 +50,7 @@ export function DetailsUpload() {
     <Card>
       <CardHeader title="Upload more details" action={<Button size="sm" variant="ghost" onClick={downloadTemplate}><ExcelIcon size={16} /> Template</Button>} />
       <CardBody className="space-y-3">
-        <p className="text-[13px] text-ink-700">For students already on the roll: admission number plus any of date of admission, previous school, address, blood group, emergency contact, APAAR ID, PEN, Aadhaar, category and more. Empty cells leave saved details as they are. Only the last 4 digits of Aadhaar are kept.</p>
+        <p className="text-[13px] text-ink-700">Admission number plus any details to update (address, blood group, APAAR ID, PEN, Aadhaar and more). Empty cells change nothing. Only the last 4 digits of Aadhaar are kept.</p>
         <label htmlFor={inputId} className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-hair bg-surface px-3 py-2 text-[14px] font-medium text-ink-900 hover:bg-panel">
           <ExcelIcon size={18} /> Choose an Excel or CSV file
         </label>

@@ -40,7 +40,7 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
     const rm = ((room ?? []) as unknown as { room_id: number; room: string; hostel: string }[])[0];
     return (
       <div className="space-y-4">
-        <PageHeader title="Facilities" description="Report a problem in your hostel room. The facilities team is told and you can follow the repair here." />
+        <PageHeader title="Facilities" description="Report a problem in your hostel room and follow the repair." />
         {rm ? <ReportProblem facilities={[]} room={{ id: rm.room_id, label: `${rm.hostel}, room ${rm.room}` }} />
           : <EmptyState art="nothing-yet" title="You have no hostel room" hint="Problems in classrooms and other places are reported by your teachers or the office." />}
         {(rm || reports.length > 0) && <MyReports rows={reports} />}
@@ -66,7 +66,7 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
   ]);
   return (
     <div className="space-y-4">
-      <PageHeader title="Facilities" description="Book a classroom, lab or hall, and report anything that needs fixing. Halls need the facilities desk's approval; you are told the decision." />
+      <PageHeader title="Facilities" description="Book a room, lab or hall, or report a fault. Halls need approval." />
       <BookRoom facilities={bookable} facilityId={facilityId} day={day} busy={(busyRes.data ?? []) as unknown as Busy[]} />
       <MyBookings rows={(mine.data ?? []) as unknown as MyBooking[]} />
       <ReportProblem facilities={all} room={null} />

@@ -22,14 +22,14 @@ export async function uploadCertificateFile(studentId: number, file: File): Prom
   const t = await signCertificateUpload(studentId, file.type);
   if (!t.ok) return t;
   const put = await fetch(t.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
-  return put.ok ? { ok: true, key: t.key } : { ok: false, error: `${file.name} could not be uploaded. Please try again.` };
+  return put.ok ? { ok: true, key: t.key } : { ok: false, error: `${file.name} could not be uploaded. Try again.` };
 }
 
 export function CertificatesPanel({ studentId, rows, canUpload, higherEd = true }: { studentId: number; rows: CertRow[]; canUpload: boolean; higherEd?: boolean }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const act = (fn: () => Promise<void>) => start(async () => { setError(null); try { await fn(); } catch { setError("That did not work. Please try again."); } });
+  const act = (fn: () => Promise<void>) => start(async () => { setError(null); try { await fn(); } catch { setError("That did not work. Try again."); } });
 
   return (
     <Card>
@@ -41,11 +41,11 @@ export function CertificatesPanel({ studentId, rows, canUpload, higherEd = true 
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <div className="min-w-0">
                   <div className={`text-[14px] ${r.status === "cancelled" ? "text-ink-500 line-through" : "text-ink-900"}`}>
-                    <span className="font-medium">{KIND_LABEL[r.kind]}</span>{r.number ? ` · ${r.number}` : ""}
+                    <span className="font-medium">{KIND_LABEL[r.kind]}</span>{r.number ? ` ${r.number}` : ""}
                   </div>
                   <div className="text-[12px] text-ink-500">
-                    Issued {day(r.issuedOn)}{r.source === "imported" ? " · from the old register" : ""}{!r.hasFile ? " · no file yet" : ""}
-                    {r.status === "cancelled" ? ` · withdrawn${r.cancelReason ? `: ${r.cancelReason}` : ""}` : ""}
+                    Issued {day(r.issuedOn)}{r.source === "imported" ? " from the old register" : ""}{!r.hasFile ? " no file yet" : ""}
+                    {r.status === "cancelled" ? ` withdrawn${r.cancelReason ? `: ${r.cancelReason}` : ""}` : ""}
                   </div>
                 </div>
                 <span className="flex flex-wrap gap-1.5">

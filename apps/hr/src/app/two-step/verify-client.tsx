@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { inputCls, labelCls, btnPrimary } from "@/components/ui";
-import { useBackupCode } from "./actions";
+import { redeemBackupCode } from "./actions";
 import { browserDb, safeGo } from "./shared";
 
 // The check after a password: the 6-digit code from an authenticator app, or a backup code if the phone is lost.
@@ -28,7 +28,7 @@ export function VerifyClient({ codes, next }: { codes: boolean; next: string }) 
   async function backup(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true); setError(null);
-    const r = await useBackupCode(String(new FormData(e.currentTarget).get("backup") ?? ""));
+    const r = await redeemBackupCode(String(new FormData(e.currentTarget).get("backup") ?? ""));
     if (!r.ok) { setBusy(false); return setError(r.error); }
     window.location.assign(`/setup-2step?next=${encodeURIComponent(next)}`);
   }

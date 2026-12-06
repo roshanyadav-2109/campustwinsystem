@@ -10,6 +10,7 @@ import { publishResults, sectionGradeCards, holdResult, requestRevaluation, with
 import { applySupplementary } from "@/app/dashboard/supplementary/actions";
 import { photocopyLink } from "@/app/dashboard/exam-cell/actions";
 import type { GradeCard } from "@/lib/data/results";
+import { nowMs } from "@/lib/clock";
 
 export type PreviewRow = { student_id: number; student_name: string; roll_no: number | null; course_id: number; course_code: string; course_name: string; credits: number;
   cia: number | null; cia_max: number | null; ese: number | null; ese_max: number | null; percent: number | null; grade: string | null; point: number | null; passed: boolean | null; status: string };
@@ -53,15 +54,15 @@ export function ResultsDesk({ semesterId, sectionId, rows, published, canPublish
       <CardBody className="p-0">
         {revise !== null && (
           <div className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px]">
-            <span>Revising recalculates published results from the current marks. The earlier results are kept on record.</span>
+            <span>Revising recalculates published results from current marks. Earlier results are kept.</span>
             <Input className="h-8 w-72 text-[13px]" aria-label="Reason for revising" placeholder="Reason, for example revaluation" value={revise} onChange={(e) => setRevise(e.target.value)} />
             <Button size="sm" disabled={pending || !revise.trim()} onClick={() => act(async () => { const r = await publishResults(semesterId, sectionId, revise); if (r.ok) setRevise(null); return r; })}>Revise</Button>
             <Button size="sm" variant="ghost" onClick={() => setRevise(null)}>Cancel</Button>
           </div>
         )}
-        {noScheme && <p className="px-4 py-2 text-[13px] text-down">This programme has no evaluation scheme yet. The office chooses one in Settings, Evaluation and grading.</p>}
-        {incomplete > 0 && <p className="px-4 py-2 text-[13px] text-ink-700">{incomplete} students still have marks missing (for example the end-semester exam); they are published once complete.</p>}
-        {students.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No course registrations in this section for this semester.</p> : (
+        {noScheme && <p className="px-4 py-2 text-[13px] text-down">No evaluation scheme. Choose one in Settings, Evaluation and grading.</p>}
+        {incomplete > 0 && <p className="px-4 py-2 text-[13px] text-ink-700">{incomplete} students have marks missing. They publish once complete.</p>}
+        {students.length === 0 ? <p className="px-4 py-3 text-[13px] text-ink-500">No registrations in this section.</p> : (
           <table className="w-full text-[13px]">
             <thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Roll</th><th className="px-4 py-2 font-medium">Student</th><th className="px-4 py-2 font-medium">Courses</th><th className="px-4 py-2 text-right font-medium">SGPA</th><th className="px-4 py-2 text-right font-medium">Published</th><th /></tr></thead>
             <tbody>{students.map((s) => {
@@ -72,7 +73,7 @@ export function ResultsDesk({ semesterId, sectionId, rows, published, canPublish
                     <td className="px-4 py-1.5 tabular">{s.roll_no ?? "-"}</td><td className="px-4 py-1.5 font-medium">{s.student_name}</td>
                     <td className="px-4 py-1.5">{list.map((r) => <span key={r.course_id} className={`mr-2 ${r.status === "fail" ? "text-down" : r.status === "incomplete" ? "text-ink-500" : ""}`}>{r.course_code} {r.status === "incomplete" ? "…" : r.grade}</span>)}</td>
                     <td className="px-4 py-1.5 text-right tabular">{sg == null ? "-" : sg.toFixed(2)}</td>
-                    <td className="px-4 py-1.5 text-right tabular">{pub ? (pub.withheld_reason ? <span className="text-down" title={pub.withheld_reason}>Held back</span> : <span className="text-up">SGPA {n(pub.sgpa)} · CGPA {n(pub.cgpa)}</span>) : <span className="text-ink-500">Not yet</span>}</td>
+                    <td className="px-4 py-1.5 text-right tabular">{pub ? (pub.withheld_reason ? <span className="text-down" title={pub.withheld_reason}>Held back</span> : <span className="text-up">SGPA {n(pub.sgpa)} CGPA {n(pub.cgpa)}</span>) : <span className="text-ink-500">Not yet</span>}</td>
                     <td className="px-4 py-1.5 text-right"><Button size="sm" variant="ghost" onClick={() => setOpen(open === s.student_id ? null : s.student_id)}>{open === s.student_id ? "Hide" : "Marks"}</Button></td>
                   </tr>
                   {open === s.student_id && (
@@ -118,7 +119,7 @@ export function MyResults({ cards, verifyBase, signers, studentId, open = [], wi
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const router = useRouter();
   const act = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) => start(async () => { const r = await fn(); setMsg(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error ?? "Failed." }); if (r.ok) router.refresh(); });
-  const today = Date.now();
+  const today = nowMs();
   return (
     <div className="space-y-4">
       {studentId ? (
@@ -140,7 +141,7 @@ export function MyResults({ cards, verifyBase, signers, studentId, open = [], wi
           <Card key={c.token}>
             <CardHeader title={`${c.student}: semester ${c.semester_no ?? ""}`} action={<Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { await downloadPdf(gradeCardPdf(c, verifyBase + c.token, signers)); })}>Download grade card</Button>} />
             <CardBody className="space-y-2">
-              <p className="text-[14px]"><b>SGPA {n(c.sgpa)}</b> · CGPA {n(c.cgpa)} · {n(c.credits_earned)} of {n(c.credits_registered)} credits earned{c.backlogs ? <span className="text-down"> · {c.backlogs} backlog{c.backlogs > 1 ? "s" : ""}</span> : null}</p>
+              <p className="text-[14px]"><b>SGPA {n(c.sgpa)}</b> CGPA {n(c.cgpa)} {n(c.credits_earned)} of {n(c.credits_registered)} credits earned{c.backlogs ? <span className="text-down"> {c.backlogs} backlog{c.backlogs > 1 ? "s" : ""}</span> : null}</p>
               {studentId && windowOpen && <p className="text-[12px] text-ink-500">Revaluation{revalFee ? ` (Rs ${n(revalFee)})` : ""} or retotalling{retotalFee ? ` (Rs ${n(retotalFee)})` : ""} can be asked for up to {windowDays} days after the results.</p>}
               <table className="w-full text-[13px]"><tbody>{c.courses.map((x) => {
                 const asked = requested.filter((r) => r.result_id === x.result_id);
@@ -191,7 +192,7 @@ export function RankList({ semesterId }: { semesterId: number }) {
             <table className="w-full text-[13px]"><thead className="text-left text-ink-500"><tr><th className="py-1 font-medium">Rank</th><th className="py-1 font-medium">Student</th><th className="py-1 text-right font-medium">SGPA</th></tr></thead>
               <tbody>{list.map((r, i) => <tr key={i} className="border-t border-hair"><td className="py-1 tabular">{r.rank}</td><td className="py-1">{r.student_name} <span className="text-ink-500">{r.admission_no}</span></td><td className="py-1 text-right tabular">{n(r.sgpa)}</td></tr>)}</tbody></table></div>);
       })}
-        <p className="text-[12px] text-ink-500">Students who passed every course at the first attempt without grace marks; ties share a rank.</p></CardBody>}
+        <p className="hidden text-[12px] text-ink-500 sm:block">Passed every course first time, no grace marks. Ties share a rank.</p></CardBody>}
     </Card>
   );
 }

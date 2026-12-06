@@ -78,7 +78,7 @@ export function OfficePreview({ id, kind, name }: { id: number; kind: Kind; name
     return (
       <div className="mx-auto mt-16 max-w-sm text-center text-[14px] text-ink-700">
         <p>{st.msg}</p>
-        <a href={`/api/files/homework/${id}?download=1`} className="mt-3 inline-block font-medium text-[#0F6CBD] hover:underline">Download {name}</a>
+        <a href={`/api/files/homework/${id}?download=1`} className="mt-3 inline-block font-medium text-[#2a5ee0] hover:underline">Download {name}</a>
       </div>
     );
   }
@@ -134,7 +134,7 @@ export function OfficePreview({ id, kind, name }: { id: number; kind: Kind; name
           {!sl.lines.length && !sl.images.length && <p className="text-[13px] text-ink-500">(No text on this slide)</p>}
         </section>
       ))}
-      <p className="text-center text-[12px] text-ink-500">Text and pictures of each slide. Download the file to see the full design.</p>
+      <p className="hidden text-center text-[12px] text-ink-500 sm:block">Download the file for the full design.</p>
     </div>
   );
 }

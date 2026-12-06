@@ -27,9 +27,9 @@ export default async function InstitutionOverviewPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Institution overview"
-        description={`Numbers from each product your institution uses, ${list?.wide && (list?.campuses ?? 1) > 1 ? `all ${list?.campuses} campuses` : session.school.name}. Counts and totals only, refreshed every two minutes.`} />
+        description={`Counts from each product, ${list?.wide && (list?.campuses ?? 1) > 1 ? `all ${list?.campuses} campuses` : session.school.name}.`} />
       {sections.length === 0 ? (
-        <p className="text-[14px] text-[#71717a]">The overview could not be loaded. Try again in a minute.</p>
+        <p className="text-[14px] text-[#71717a]">Could not load this. Try again in a minute.</p>
       ) : sections.map((s) => (
         <Suspense key={s} fallback={<SectionSkeleton />}>
           <SectionCard session={session} section={s} />
@@ -41,7 +41,7 @@ export default async function InstitutionOverviewPage() {
 
 async function SectionCard({ session, section }: { session: Session; section: OverviewSection }) {
   const res = await overviewSection(session, section);
-  if (!res) return <OvCard title={SECTION_TITLE[section]}><p className="text-[13px] text-[#71717a]">This part could not be loaded. Try again in a minute.</p></OvCard>;
+  if (!res) return <OvCard title={SECTION_TITLE[section]}><p className="text-[13px] text-[#71717a]">Could not load this. Try again in a minute.</p></OvCard>;
   if (!res.shown || !res.data) return null;
   const d = res.data as Record<string, unknown>;
   const view = viewOf(section, d);

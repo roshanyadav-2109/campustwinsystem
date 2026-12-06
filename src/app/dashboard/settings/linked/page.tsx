@@ -21,7 +21,7 @@ export default async function LinkedProductsPage() {
   const programmes = wantsProgrammes ? ((await supabase.from("programme" as never).select("id, name").order("name")).data ?? []) as unknown as { id: number; name: string }[] : [];
   return (
     <div className="space-y-5">
-      <PageHeader title="Linked products" description="Every Eternity product your institution uses belongs to one account. Switch a link on to let two products share data; switch it off and each keeps working on its own." />
+      <PageHeader title="Linked products" description="Switch a link on to let two products share data. Off, each works alone." />
       {may && panel?.can_manage ? <><Linked panel={panel} /><div className="mt-4"><PeopleLinks links={people} programmes={programmes} holidayChoices={holidayChoices} /></div></> : <p className="text-[14px] text-ink-500">Only the head of the institution or the ERP coordinator can see and change product links.</p>}
     </div>
   );

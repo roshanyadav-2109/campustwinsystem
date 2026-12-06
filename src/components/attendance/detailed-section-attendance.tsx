@@ -1,12 +1,9 @@
-import { TrendArrow } from "@/components/ui/status";
-import Link from "@/components/ui/hover-link";
 import { getDashT } from "@/i18n/server";
-import { Card, CardBody } from "@/components/ui/card";
-import { ArrowRightIcon } from "@/components/icons";
+import { Card, Chip, Empty, Metric, PageHead, RowBlock, Track, fmtPct } from "@/ui/parts";
 
 type Detail = Awaited<ReturnType<typeof import("@/lib/data/attendance").getSectionAttendanceRange>>;
 
-// Principal drill-down: per-student attendance for a section, as a plain table.
+// Principal drill-down: per-student attendance for a section, one row block per student.
 // Day mode shows present/absent; month mode shows the attendance % over the range.
 export async function DetailedSectionAttendance({ students, period, sectionLabel, dateLabel, backHref }: {
   students: Detail;
@@ -16,52 +13,56 @@ export async function DetailedSectionAttendance({ students, period, sectionLabel
   backHref: string;
 }) {
   const { t } = await getDashT();
-  return (
-    <Card>
-      <CardBody>
-        <Link prefetch={false} href={backHref} className="inline-flex items-center gap-1.5 text-[22px] font-semibold leading-tight text-[#0F6CBD] hover:underline">
-          <ArrowRightIcon size={20} className="rotate-180" />
-          {t("x.attendanceOverview")}
-        </Link>
-        <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[13px] font-normal text-ink-900">
-          <span>{t("common.class")} - {sectionLabel}</span>
-          <span>{t("attendance.date")} - {dateLabel}</span>
-        </div>
+  const marked = students.filter((s) => s.total > 0);
+  const present = period === "day" ? marked.filter((s) => s.present > 0).length : marked.reduce((n, s) => n + s.present, 0);
+  const total = period === "day" ? marked.length : marked.reduce((n, s) => n + s.total, 0);
+  const pct = total ? Math.round((present / total) * 1000) / 10 : null;
+  const low = period === "month" ? marked.filter((s) => s.pct != null && s.pct < 75).length : 0;
 
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-[14px]">
-            <thead>
-              <tr className="text-left text-[12px] text-ink-900">
-                <th className="pb-2 pr-3 font-semibold">#</th>
-                <th className="pb-2 font-semibold">{t("common.student")}</th>
-                <th className="pb-2 pl-3 text-right font-semibold">{period === "month" ? t("attendance.percent") : t("attendance.title")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {students.map((st) => (
-                <tr key={st.id} className="border-t border-hair">
-                  <td className="py-2 pr-3 tabular text-ink-900">{st.roll ?? "–"}</td>
-                  <td className="py-2 text-ink-900">{st.name}</td>
-                  <td className="py-2 pl-3 text-right">
-                    {period === "day" ? (
-                      st.total > 0 ? (
-                        <span className={st.present > 0 ? "text-up" : "text-down"}>{st.present > 0 ? t("attendance.present") : t("attendance.absent")}</span>
-                      ) : (
-                        <span className="text-ink-900">—</span>
-                      )
-                    ) : (
-                      <span className="inline-flex items-center gap-1 tabular text-ink-900">
-                        {st.pct != null && st.pct < 75 && <TrendArrow tone="down" size={12} />}
-                        {st.present}/{st.total}{st.pct != null ? ` · ${st.pct}%` : ""}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CardBody>
-    </Card>
+  return (
+    <div className="mx-auto max-w-[1240px]">
+      <PageHead title={`${t("common.class")} ${sectionLabel}`} sub={dateLabel} back={{ href: backHref, label: t("x.attendanceOverview") }} />
+
+      <div className="flex flex-col gap-4">
+        <Card title="Summary" meta={dateLabel}>
+          <div className="ct-metrics is-even gap-y-4">
+            {period === "day"
+              ? <Metric label={t("attendance.present")} size={32} value={marked.length ? `${present}/${students.length}` : "Not marked"} zero={!present} />
+              : <Metric label={t("attendance.percent")} size={32} value={pct != null ? fmtPct(pct) : "—"} zero={!pct} note={`${present}/${total} days`} />}
+            {marked.length > 0 && (
+              <div className="min-w-0 flex-[2]">
+                <div className="ct-mlabel">{period === "day" ? sectionLabel : t("attendance.percent")}</div>
+                <Track pct={pct ?? 0} className="mt-4" />
+              </div>
+            )}
+            {period === "day"
+              ? <Metric label={t("attendance.absent")} value={String(total - present)} zero={!(total - present)} kind={total - present ? "bad" : "neutral"} />
+              : <Metric label="Below 75%" value={String(low)} zero={!low} kind={low ? "bad" : "neutral"} />}
+          </div>
+        </Card>
+
+        <Card title={t("common.students")} count={students.length || undefined} flush>
+          {students.length === 0 ? (
+            <Empty icon="students" title="No students" line={sectionLabel} className="py-10" />
+          ) : (
+            students.map((st) => (
+              <RowBlock key={st.id} name={st.name} lead={st.roll ?? "–"}
+                chips={period === "month" && st.pct != null && st.pct < 75 ? <Chip tone="bad">Below 75%</Chip> : undefined}
+                aside={period === "day" ? (
+                  st.total > 0
+                    ? (st.present > 0 ? <Chip tone="ok">{t("attendance.present")}</Chip> : <Chip>{t("attendance.absent")}</Chip>)
+                    : <span className="text-[var(--ct-faint)]">—</span>
+                ) : st.total > 0 ? (
+                  <>
+                    <Track pct={st.pct ?? 0} className="hidden w-24 sm:block" />
+                    <span className="ct-meta">{st.present}/{st.total}</span>
+                    <span className="w-14">{st.pct != null ? fmtPct(st.pct) : "—"}</span>
+                  </>
+                ) : <span className="text-[var(--ct-faint)]">—</span>} />
+            ))
+          )}
+        </Card>
+      </div>
+    </div>
   );
 }

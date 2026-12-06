@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import path from "node:path";
 
 const nextConfig: NextConfig = {
+  // Local development only: a phone on the same Wi-Fi opens the site at snm.<laptop-ip>.nip.io:3000 (owner, 6 Dec)
+  allowedDevOrigins: ["*.nip.io"],
   // Pin the workspace root (a parent lockfile exists at C:\Users\singh).
   turbopack: {
     root: path.resolve(__dirname),

@@ -33,7 +33,7 @@ function Bed({ roomId, bed, taken, canEdit }: { roomId: number; bed: number; tak
   const [, startS] = useTransition();
   const { msg, pending, run } = useAct();
   return (
-    <div className={`rounded-sm border p-2 text-[12px] ${taken ? "border-[#0F6CBD]/40 bg-[#EBF3FC]" : "border-hair bg-white"}`}>
+    <div className={`rounded-sm border p-2 text-[12px] ${taken ? "border-[#2a5ee0]/40 bg-[#f4f5f5]" : "border-hair bg-white"}`}>
       <p className="font-semibold text-ink-900">Bed {bed}</p>
       {taken ? (
         <>
@@ -63,7 +63,7 @@ export function HostelDesk({ hostels, canEdit }: { hostels: HostelView[]; canEdi
     <div className="space-y-4">
       {hostels.map((x) => (
         <Card key={x.id}>
-          <CardHeader title={`${x.name} (${x.kind})`} action={<span className="text-[12px] text-ink-500">{x.warden ? `Warden: ${x.warden} · ` : ""}{x.rooms.reduce((n, r) => n + r.beds_taken.length, 0)} of {x.rooms.reduce((n, r) => n + r.beds, 0)} beds taken</span>} />
+          <CardHeader title={`${x.name} (${x.kind})`} action={<span className="text-[12px] text-ink-500">{x.warden ? `Warden: ${x.warden} ` : ""}{x.rooms.reduce((n, r) => n + r.beds_taken.length, 0)} of {x.rooms.reduce((n, r) => n + r.beds, 0)} beds taken</span>} />
           <CardBody className="space-y-3">
             {x.rooms.map((r) => (
               <div key={r.id}>

@@ -129,7 +129,7 @@ function ChannelCard({ state }: { state: ChannelState }) {
         )}
         {provider === "msg91" && (
           <div className="space-y-3">
-            <p className="text-[13px] text-ink-700">Each message is sent with its DLT template id: enter it with the message&apos;s wording below (Wording, template id). The text must match the template registered on DLT.</p>
+            <p className="text-[13px] text-ink-700">Each message needs its DLT template id: enter it with the wording below (Wording, template id). The text must match the DLT template.</p>
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="Sender id (DLT header)" htmlFor={`${uid}-sn`} hint={`6 letters, for example ${inst.toUpperCase()}.`}><Input id={`${uid}-sn`} value={sender} onChange={(e) => setSender(e.target.value)} /></Field>
               <Field label="Route" htmlFor={`${uid}-rt`} hint="4 is transactional."><Input id={`${uid}-rt`} inputMode="numeric" value={route} onChange={(e) => setRoute(e.target.value)} /></Field>

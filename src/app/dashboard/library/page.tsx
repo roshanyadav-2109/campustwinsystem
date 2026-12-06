@@ -67,7 +67,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   if (!settings) {
     return (
       <EmptyState art="coming-soon" title="The library is being set up"
-        hint="Book issue and return, and the library catalogue, will appear here shortly." className="min-h-[60vh]" />
+        hint="Check again later." className="min-h-[60vh]" />
     );
   }
 
@@ -124,7 +124,7 @@ async function OverviewView({ settings }: { settings: LibrarySettings }) {
         <StatTile label="Books out now" value={String(o.outNow)} />
         <StatTile label="Overdue now" value={String(o.overdueNow)} />
         <StatTile label="Fines pending" value={fmtMoney(o.finesRecorded + o.finesBuilding)}
-          hint={`${fmtMoney(o.finesRecorded)} on returned books, ${fmtMoney(o.finesBuilding)} building on overdue books`} />
+          hint={`${fmtMoney(o.finesRecorded)} returned, ${fmtMoney(o.finesBuilding)} building`} />
       </div>
       <Card>
         <CardHeader title="Current rules" />
@@ -136,7 +136,7 @@ async function OverviewView({ settings }: { settings: LibrarySettings }) {
           </ul>
           {o.overdueNow > 0 && (
             <p className="mt-3 text-[13px]">
-              <Link prefetch={false} href={hrefFor({ view: "overdue" })} className="font-medium text-[#0F6CBD] hover:underline">See the overdue list</Link>
+              <Link prefetch={false} href={hrefFor({ view: "overdue" })} className="font-medium text-[#2a5ee0] hover:underline">See the overdue list</Link>
             </p>
           )}
         </CardBody>
@@ -162,7 +162,7 @@ async function CatalogueView({ sp, canEdit }: { sp: Params; canEdit: boolean }) 
         <SearchBar view="catalogue" q={q} category={category} categories={categories} extra={extra}
           placeholder="Title, author, accession no or ISBN" />
         {canEdit && (
-          <Link prefetch={false} className="text-[13px] font-medium text-[#0F6CBD] hover:underline"
+          <Link prefetch={false} className="text-[13px] font-medium text-[#2a5ee0] hover:underline"
             href={hrefFor({ view: "catalogue", q, cat: category, show: showInactive ? null : "all" })}>
             {showInactive ? "Hide books not in use" : "Show books not in use"}
           </Link>
@@ -227,7 +227,7 @@ async function OverdueView({ settings }: { settings: LibrarySettings }) {
     <Card>
       <CardHeader title="Overdue books" action={<OverdueDownload loans={overdue} />} />
       {overdue.length === 0 ? (
-        <EmptyState art="all-done" title="Nothing is overdue" hint="Every book that is out is still within its due date." />
+        <EmptyState art="all-done" title="Nothing is overdue" hint="Every book out is within its due date." />
       ) : (
         <OverdueTable loans={overdue} />
       )}

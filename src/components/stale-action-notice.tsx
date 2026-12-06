@@ -20,7 +20,7 @@ export function StaleActionNotice() {
   return (
     <div role="alert" className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-xl flex-wrap items-center justify-between gap-3 rounded-sm border border-hair bg-white px-4 py-3 text-[14px] shadow-lg">
       <span className="text-ink-900">This page was updated. Please reload to continue.</span>
-      <button type="button" onClick={() => window.location.reload()} className="rounded-sm bg-[#0F6CBD] px-3 py-1.5 font-medium text-white hover:bg-[#0B5A9E]">Reload</button>
+      <button type="button" onClick={() => window.location.reload()} className="rounded-sm bg-[#c8102e] px-3 py-1.5 font-medium text-white hover:bg-[#0B5A9E]">Reload</button>
     </div>
   );
 }

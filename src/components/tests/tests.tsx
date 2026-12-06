@@ -10,7 +10,7 @@ import { ProctorSettings, rulesFrom, rulesOut, type RulesDraft } from "@/compone
 import { ProctorNotice, ProctorGuard, FileAnswer, AnswerFileLink, enterFullscreen } from "@/components/proctor/proctor";
 import { proctorPing, isTakenOver, type ProctorInfo } from "@/components/proctor/live";
 import { BankPicker } from "@/components/tests/bank";
-import { admitTest, bankFromTest, type Rules, type BankQ } from "@/app/dashboard/tests/proctor-actions";
+import { bankFromTest, type Rules, type BankQ } from "@/app/dashboard/tests/proctor-actions";
 import { saveTest, publishTest, startTest, submitTest, markShort, reviewAttempt, testAdvance, testSummary, copyTest, signTestImage,
   setInvigilators, monitorTest, testEvents, type MonitorRow, type QuestionIn, type TestIn, type Kind, type Started, type TakeQ, type Summary, type Where, type QConfig } from "@/app/dashboard/tests/actions";
 
@@ -145,14 +145,14 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
     <label className={`flex items-center gap-1.5 ${disabled ? "text-ink-500" : ""}`}><input type="checkbox" disabled={disabled} checked={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.checked })} />{label}</label>);
   return (
     <div className="mx-auto max-w-3xl space-y-3 text-[13px]">
-      <Card className="border-t-4 border-t-[#0F6CBD]">
+      <Card className="border-t-4 border-t-[#2a5ee0]">
         <CardBody className="space-y-2">
           <div className="flex flex-wrap items-center gap-3 text-[12px]">{!initial?.locked && ([["test", "Test or quiz (marked)"], ["survey", "Survey (not marked)"]] as const).map(([k, l]) => (
             <label key={k} className="flex items-center gap-1"><input type="radio" name="form-kind" checked={f.kind === k} onChange={() => setF({ ...f, kind: k })} />{l}</label>))}
-            {isSurvey && <label className="flex items-center gap-1"><input type="checkbox" checked={f.anonymous} disabled={initial?.locked} onChange={(e) => setF({ ...f, anonymous: e.target.checked })} />Anonymous: staff see who responded and the summary, never who answered what</label>}</div>
+            {isSurvey && <label className="flex items-center gap-1"><input type="checkbox" checked={f.anonymous} disabled={initial?.locked} onChange={(e) => setF({ ...f, anonymous: e.target.checked })} />Anonymous: staff see who responded, never who answered what</label>}</div>
           <Input className="h-11 border-0 border-b border-hair px-0 text-[22px] font-semibold shadow-none focus:ring-0" aria-label="Test title" placeholder={isSurvey ? "Untitled survey" : "Untitled test"} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
           <Textarea className="border-0 border-b border-hair px-0 shadow-none focus:ring-0" rows={2} aria-label="Instructions" placeholder="Instructions for students (optional)" value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} />
-          <p className="text-[12px] text-ink-500">{qs.length} question{qs.length === 1 ? "" : "s"}{isSurvey ? "" : ` · ${total} marks`}{f.pick_count ? ` · each student gets ${f.pick_count} at random` : ""}</p>
+          <p className="text-[12px] text-ink-500">{qs.length} question{qs.length === 1 ? "" : "s"}{isSurvey ? "" : ` ${total} marks`}{f.pick_count ? ` each student gets ${f.pick_count} at random` : ""}</p>
         </CardBody>
       </Card>
 
@@ -168,7 +168,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
             <label>Timer (minutes)<Input className="mt-1" inputMode="numeric" aria-label="Time limit in minutes" value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })} /></label>
             <label>Attempts<Input className="mt-1" inputMode="numeric" aria-label="Attempts allowed" value={f.attempts} onChange={(e) => setF({ ...f, attempts: e.target.value })} /></label>
           </div>
-          <p className="text-[12px] text-ink-500">The timer starts when a student opens the test and submits it by itself when time is up (or when the test closes, if sooner).</p>
+          <p className="hidden text-[12px] text-ink-500 sm:block">The timer starts when the student opens the test. It submits itself when time is up.</p>
         </CardBody>
       </Card>
 
@@ -177,7 +177,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
         <CardBody className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
           {chk("Shuffle the questions for each student", "shuffle")}
           {chk("Shuffle the choices in each question", "shuffle_options")}
-          {chk("One question at a time, with a question palette", "one_per_page")}
+          {chk("One question at a time", "one_per_page")}
           {chk("No going back to earlier questions", "no_back", !f.one_per_page)}
           <label className="flex items-center gap-2">Give each student<Input className="h-8 w-16" inputMode="numeric" aria-label="Questions picked for each student" placeholder="all" value={f.pick_count} onChange={(e) => setF({ ...f, pick_count: e.target.value })} />questions picked at random</label>
           <label className="flex items-center gap-2">Access code<Input className="h-8 w-32" aria-label="Access code" placeholder="none" value={f.access_code} onChange={(e) => setF({ ...f, access_code: e.target.value })} /></label>
@@ -185,8 +185,8 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
           {!isSurvey && <label className="flex items-center gap-2">Pass mark<Input className="h-8 w-16" inputMode="decimal" aria-label="Pass mark" placeholder="none" value={f.pass_marks} onChange={(e) => setF({ ...f, pass_marks: e.target.value })} />of {f.pick_count ? "the marks given" : total}</label>}
           {!isSurvey && <label className="flex items-center gap-2 sm:col-span-2">Correct answers shown<Select className="h-8" aria-label="When answers are shown" value={f.show_answers} onChange={(e) => setF({ ...f, show_answers: e.target.value })}>
             <option value="after_close">after the test closes</option><option value="after_submit">right after submitting</option><option value="never">never</option></Select></label>}
-          <label className="block sm:col-span-2">Message after submitting (optional)<Input className="mt-1" aria-label="Message after submitting" placeholder="For example: Results will be discussed in Friday's class." value={f.done_message} onChange={(e) => setF({ ...f, done_message: e.target.value })} /></label>
-          <p className="text-[12px] text-ink-500 sm:col-span-2">Every time a student switches to another tab or app is counted and shown in the results. Copying and right-click are blocked on the test page.</p>
+          <label className="block sm:col-span-2">Message after submitting (optional)<Input className="mt-1" aria-label="Message after submitting" placeholder="e.g. Results on Friday." value={f.done_message} onChange={(e) => setF({ ...f, done_message: e.target.value })} /></label>
+          <p className="text-[12px] text-ink-500 sm:col-span-2">Switching tabs or apps is counted. Copy and right-click are blocked.</p>
         </CardBody>
       </Card>
 
@@ -196,7 +196,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
         <CardBody className="space-y-2">
           {pools.map((p) => { const n = qs.filter((q) => q.pool.trim() === p).length; return (
             <label key={p} className="flex items-center gap-2">Pool <b>{p}</b> ({n} question{n === 1 ? "" : "s"}): give each student<Input className="h-8 w-16" inputMode="numeric" aria-label={`Questions picked from pool ${p}`} placeholder="all" value={picks[p] ?? ""} onChange={(e) => setPicks({ ...picks, [p]: e.target.value })} />at random</label>); })}
-          <p className="text-[12px] text-ink-500">Questions outside a pool are given to everyone. A pool left at &quot;all&quot; gives all its questions.</p>
+          <p className="hidden text-[12px] text-ink-500 sm:block">Questions outside a pool go to everyone.</p>
         </CardBody>
       </Card>}
 
@@ -205,18 +205,18 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
         <CardBody className="space-y-2">
           {([["off", "Anywhere; location not asked"], ["record", "Anywhere, but record where each student is"], ["inside", "Only inside the exam areas (location required)"]] as const).map(([k, l]) => (
             <label key={k} className="flex items-center gap-1.5"><input type="radio" name="loc" checked={f.location_mode === k} disabled={k === "inside" && !zones.length} onChange={() => setF({ ...f, location_mode: k })} />{l}</label>))}
-          {!zones.length && <p className="text-[12px] text-ink-500">No exam areas yet: the office or the examinations department adds them in Settings, Exam areas (each campus marks its own).</p>}
+          {!zones.length && <p className="text-[12px] text-ink-500">No exam areas. Add them in Settings, Exam areas.</p>}
           {f.location_mode !== "off" && zones.length > 0 && <div className="flex flex-wrap gap-x-4 gap-y-1 pl-5"><span className="text-ink-700">Areas:</span>{zones.map((z) => (
             <label key={z.id} className="flex items-center gap-1"><input type="checkbox" checked={f.zone_ids.includes(z.id)} onChange={(e) => setF({ ...f, zone_ids: e.target.checked ? [...f.zone_ids, z.id] : f.zone_ids.filter((x) => x !== z.id) })} />{z.name} ({z.radius_m >= 1000 ? `${z.radius_m / 1000} km` : `${z.radius_m} m`})</label>))}
             <span className="text-[12px] text-ink-500">{f.zone_ids.length ? "" : "None ticked: any of the campus's areas."}</span></div>}
-          <p className="text-[12px] text-ink-500">The student&apos;s phone or laptop is asked for its location when the test starts and every half minute; leaving the area is shown to the teacher and invigilators. A device&apos;s location can be off by some metres, and can be faked by a determined student: treat it as a check, not proof.</p>
+          <p className="text-[12px] text-ink-500">Location is checked at the start and every half minute. Leaving the area is shown to the teacher and invigilators. Location can be off by some metres or faked: a check, not proof.</p>
         </CardBody>
       </Card>
 
       {initial && <Card>
         <CardHeader title={`Invigilators${invig.length ? ` (${invig.length})` : ""}`} />
         <CardBody className="space-y-2">
-          <p className="text-[12px] text-ink-500">Invigilators watch the test live (who is on which question, online, inside the area, how often they left the page). They cannot change the test. Teachers of this subject can watch it too.</p>
+          <p className="text-[12px] text-ink-500">Invigilators and this subject&apos;s teachers can watch live. They can&apos;t change the test.</p>
           <Input className="h-8 w-64" aria-label="Find staff" placeholder="Find a member of staff" value={invQ} onChange={(e) => setInvQ(e.target.value)} />
           <div className="flex max-h-48 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">{staff.filter((x) => invig.includes(x.id) || (invQ.trim().length > 1 && x.name.toLowerCase().includes(invQ.trim().toLowerCase()))).slice(0, 60).map((x) => (
             <label key={x.id} className="flex items-center gap-1"><input type="checkbox" checked={invig.includes(x.id)} onChange={(e) => setInvig(e.target.checked ? [...invig, x.id] : invig.filter((y) => y !== x.id))} />{x.name}</label>))}</div>
@@ -228,10 +228,10 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
         setQs((all) => [...all.filter((q) => q.prompt.trim()), ...bq.map((b) => fromBank(b, pool))]);
         setBankOpen(false); setMsg({ ok: true, text: `${bq.length} question${bq.length === 1 ? "" : "s"} added from the bank. Save the test to keep them.` });
       }} />}
-      {locked && <p className="rounded-sm border border-hair bg-panel px-3 py-2 text-ink-700">Students have started this test, so its questions can no longer change. You can still change the timing, sections and settings.</p>}
+      {locked && <p className="rounded-sm border border-hair bg-panel px-3 py-2 text-ink-700">Students have started, so questions are locked. Timing, sections and settings can still change.</p>}
       {qs.map((q, i) => (
         <div key={q.key} className="space-y-2">
-          {q.section && <Card className="border-l-4 border-l-[#0F6CBD]"><CardBody className="space-y-1">
+          {q.section && <Card className="border-l-4 border-l-[#2a5ee0]"><CardBody className="space-y-1">
             <Input className="h-9 text-[15px] font-semibold" aria-label={`Section title before question ${i + 1}`} disabled={locked} placeholder="Section title (for example: Part A)" value={q.section_title} onChange={(e) => setQ(q.key, { section_title: e.target.value })} />
             <Input className="h-8" aria-label={`Section description before question ${i + 1}`} disabled={locked} placeholder="Description (optional)" value={q.section_note} onChange={(e) => setQ(q.key, { section_note: e.target.value })} />
           </CardBody></Card>}
@@ -247,7 +247,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={q.image_url} alt={`Picture for question ${i + 1}`} className="max-h-48 rounded-sm border border-hair" />
                   {!locked && <button type="button" className="text-[12px] text-ink-500 hover:text-down" onClick={() => setQ(q.key, { image_url: "" })}>remove picture</button>}</div>
-                  : !locked && <label className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-[#0F6CBD] hover:underline">{uploading === q.key ? "Uploading…" : "Add a picture"}
+                  : !locked && <label className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-[#2a5ee0] hover:underline">{uploading === q.key ? "Uploading…" : "Add a picture"}
                     <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" aria-label={`Picture for question ${i + 1}`} onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(q.key, file); e.target.value = ""; }} /></label>}
                 {(CHOICE(q.kind) || q.kind === "grid") && <div className="space-y-1.5">{q.kind === "grid" && <p className="text-[12px] text-ink-700">Columns</p>}
                   {q.options.map((o, k) => (
@@ -261,8 +261,8 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                       {!locked && q.options.length > 2 && <button type="button" aria-label={`Remove choice ${k + 1}`} className="px-1 text-ink-500 hover:text-down" onClick={() => setQ(q.key, { options: q.options.filter((_, j) => j !== k), correct: q.correct.filter((c) => c !== k).map((c) => (c > k ? c - 1 : c)),
                         gcorrect: q.gcorrect.map((c) => (c == null || c === k ? (undefined as unknown as number) : c > k ? c - 1 : c)) })}>×</button>}
                     </div>))}
-                  {!locked && <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => setQ(q.key, { options: [...q.options, ""] })}>Add a choice</button>}
-                  <p className="text-[12px] text-ink-500">{isSurvey || q.kind === "grid" ? "" : `Tick the correct ${q.kind === "multi" ? "choices" : "choice"}. `}Paste a list to add several at once.</p>
+                  {!locked && <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => setQ(q.key, { options: [...q.options, ""] })}>Add a choice</button>}
+                  <p className="text-[12px] text-ink-500">{isSurvey || q.kind === "grid" ? "" : `Tick the correct ${q.kind === "multi" ? "choices" : "choice"}. `}Paste a list to add several.</p>
                 </div>}
                 {q.kind === "grid" && <div className="space-y-1.5">
                   <label className="block">Rows, one per line<Textarea className="mt-1" rows={3} aria-label={`Question ${i + 1} rows`} disabled={locked} placeholder={"run\nhappy"} value={q.rows} onChange={(e) => setQ(q.key, { rows: e.target.value, gcorrect: gridKeysForRows(q.rows, e.target.value, q.gcorrect) })} /></label>
@@ -270,7 +270,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                     <tbody>{q.rows.split("\n").map((x) => x.trim()).filter(Boolean).map((row, r) => (
                       <tr key={r}><td className="pr-2">{row}</td>{q.options.map((_, c) => <td key={c} className="px-2 text-center"><input type="radio" disabled={locked} name={`grid-${q.key}-${r}`} aria-label={`Row ${r + 1} correct column ${c + 1}`} checked={q.gcorrect[r] === c}
                         onChange={() => { const g = [...q.gcorrect]; g[r] = c; setQ(q.key, { gcorrect: g }); }} /></td>)}</tr>))}</tbody></table>
-                    <p className="text-[12px] text-ink-500">Tick the correct column in each row; the marks are shared by the rows right.</p></div>}
+                    <p className="text-[12px] text-ink-500">Tick the correct column in each row. Marks are shared across rows.</p></div>}
                 </div>}
                 {q.kind === "scale" && <div className="flex flex-wrap items-center gap-2">
                   <Select className="h-8 w-16" aria-label={`Question ${i + 1} scale from`} disabled={locked} value={q.smin} onChange={(e) => setQ(q.key, { smin: e.target.value })}>{["0", "1"].map((v) => <option key={v}>{v}</option>)}</Select>to
@@ -283,10 +283,10 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                 {q.kind === "truefalse" && !isSurvey && <label className="flex items-center gap-2">Correct answer<Select className="h-8 w-28" aria-label={`Question ${i + 1} correct answer`} disabled={locked} value={q.tf ? "true" : "false"} onChange={(e) => setQ(q.key, { tf: e.target.value === "true" })}><option value="true">True</option><option value="false">False</option></Select></label>}
                 {q.kind === "number" && !isSurvey && <div className="flex flex-wrap gap-3"><label className="flex items-center gap-1">Answer<Input className="h-8 w-28" aria-label={`Question ${i + 1} answer`} disabled={locked} value={q.num} onChange={(e) => setQ(q.key, { num: e.target.value })} /></label>
                   <label className="flex items-center gap-1">give or take<Input className="h-8 w-20" aria-label={`Question ${i + 1} tolerance`} disabled={locked} value={q.tol} onChange={(e) => setQ(q.key, { tol: e.target.value })} /></label></div>}
-                {q.kind === "text" && !isSurvey && <label className="block">Accepted answers, one per line (capitals and extra spaces do not matter)<Textarea className="mt-1" rows={2} aria-label={`Question ${i + 1} accepted answers`} disabled={locked} placeholder={"Tagore\nRabindranath Tagore"} value={q.accepted} onChange={(e) => setQ(q.key, { accepted: e.target.value })} /></label>}
-                {q.kind === "short" && !isSurvey && <p className="text-ink-500">Students write an answer; you mark it after the test.</p>}
-                {q.kind === "long" && !isSurvey && <p className="text-ink-500">Students write a long answer (up to 30,000 characters); you mark it after the test.</p>}
-                {q.kind === "file" && !isSurvey && <p className="text-ink-500">Students upload a PDF or a picture (up to 10 MB), for example their written working; you open it and mark it after the test.</p>}
+                {q.kind === "text" && !isSurvey && <label className="block">Accepted answers, one per line (capitals and spaces don&apos;t matter)<Textarea className="mt-1" rows={2} aria-label={`Question ${i + 1} accepted answers`} disabled={locked} placeholder={"Tagore\nRabindranath Tagore"} value={q.accepted} onChange={(e) => setQ(q.key, { accepted: e.target.value })} /></label>}
+                {q.kind === "short" && !isSurvey && <p className="text-ink-500">You mark it after the test.</p>}
+                {q.kind === "long" && !isSurvey && <p className="text-ink-500">Long answer (up to 30,000 characters). You mark it after the test.</p>}
+                {q.kind === "file" && !isSurvey && <p className="text-ink-500">Students upload a PDF or picture (up to 10 MB). You mark it after the test.</p>}
                 {q.more && <div className="grid gap-2 sm:grid-cols-2">
                   <label>Help text under the question<Input className="mt-1 h-8" aria-label={`Question ${i + 1} help text`} disabled={locked} value={q.hint} onChange={(e) => setQ(q.key, { hint: e.target.value })} /></label>
                   <label>Feedback shown with the answer<Input className="mt-1 h-8" aria-label={`Question ${i + 1} feedback`} disabled={locked} placeholder="Why this is the answer" value={q.feedback} onChange={(e) => setQ(q.key, { feedback: e.target.value })} /></label>
@@ -298,9 +298,9 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                 <label className="flex items-center gap-1"><input type="checkbox" disabled={locked} checked={q.required} onChange={(e) => setQ(q.key, { required: e.target.checked })} />Required</label>
                 {!isSurvey && <label className="flex items-center gap-1">Pool<Input className="h-8 w-24" aria-label={`Question ${i + 1} pool`} disabled={locked} placeholder="none" value={q.pool} onChange={(e) => setQ(q.key, { pool: e.target.value })} /></label>}
                 <span className="ml-auto flex flex-wrap items-center gap-2 text-[12px]">
-                  <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setQ(q.key, { more: !q.more })}>{q.more ? "Less" : "Help text, feedback"}</button>
+                  <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setQ(q.key, { more: !q.more })}>{q.more ? "Less" : "Help text, feedback"}</button>
                   {!locked && <>
-                    <button type="button" className="text-[#0F6CBD] hover:underline" onClick={() => setQ(q.key, { section: !q.section })}>{q.section ? "No section here" : "Start a section"}</button>
+                    <button type="button" className="text-[#2a5ee0] hover:underline" onClick={() => setQ(q.key, { section: !q.section })}>{q.section ? "No section here" : "Start a section"}</button>
                     <button type="button" aria-label={`Move question ${i + 1} up`} className="px-1 text-ink-700 disabled:text-ink-300" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                     <button type="button" aria-label={`Move question ${i + 1} down`} className="px-1 text-ink-700 disabled:text-ink-300" disabled={i === qs.length - 1} onClick={() => move(i, 1)}>↓</button>
                     <button type="button" className="text-ink-700 hover:underline" onClick={() => setQs((all) => [...all.slice(0, i + 1), { ...q, key: seq++, section: false }, ...all.slice(i + 1)])}>Duplicate</button>
@@ -332,13 +332,16 @@ const getPos = () => new Promise<Where>((res) => {
   navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 });
 
-export function TakeTest({ testId, needsCode = false, location = "off", rules, resume = false }: { testId: number; needsCode?: boolean; location?: "off" | "record" | "inside"; rules?: Rules | null; resume?: boolean }) {
+export function TakeTest({ testId, needsCode = false, location = "off", rules, resume = false, survey = false }: { testId: number; needsCode?: boolean; location?: "off" | "record" | "inside"; rules?: Rules | null; resume?: boolean; survey?: boolean }) {
+  // 0820: every test needs the device's precise location (surveys only when the survey asks for it)
+  const useLoc = !survey || location !== "off";
   // a proctored test (or one limited to allowed networks): the server checks the network and device first; a proctored
   // test first says what is recorded and asks for agreement
   const proctored = !!rules && (rules.proctor || rules.ip_rules);
   const [gate, setGate] = useState(!!rules?.proctor);
   const [pinfo, setPinfo] = useState<ProctorInfo | null>(null);
   const [lost, setLost] = useState<string | null>(null);
+  const [other, setOther] = useState(false);              // the attempt is open on another device: refused here
   const [t, setT] = useState<Started | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -366,16 +369,17 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   const pos = useRef<Where>(null);
   const [needLoc, setNeedLoc] = useState(false);
   const open = (c?: string, ack = false) => start(async () => {
-    if (location !== "off") pos.current = (await getPos()) ?? pos.current;
-    if (proctored) { const ad = await admitTest(testId); if (!ad.ok) { setErr(ad.error); return; } }
+    if (useLoc) pos.current = (await getPos()) ?? pos.current;
+    if (!survey && !pos.current) { setNeedLoc(true); setErr("Allow location to start this test."); return; }
     const r = await startTest(testId, c, pos.current, { ack });
     if (!r.ok) {
+      if ("otherDevice" in r) { setOther(true); setErr(r.error); return; }
       if ("needLocation" in r) { setNeedLoc(true); setErr(r.error); return; }
       if ("needAdmit" in r) { setErr(r.error); return; }
       if (/access code/i.test(r.error)) { setAskCode(true); setErr(c ? r.error : null); } else setErr(r.error);
       return;
     }
-    setNeedLoc(false);
+    setNeedLoc(false); setOther(false);
     skew.current = new Date(r.data.now ?? Date.now()).getTime() - Date.now();
     setAnswers(r.data.answers ?? {}); setSaved(new Set(Object.keys(r.data.answers ?? {}).map(Number))); setLeaves(r.data.leaves ?? 0); setAskCode(false); setErr(null);
     const p = Math.max(0, (r.data.pos ?? 1) - 1); setCur(r.data.one_per_page ? p : 0); setFloor(r.data.no_back ? p : 0);
@@ -429,10 +433,10 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t]);
   useEffect(() => {
-    if (!attempt || done || location === "off" || typeof navigator === "undefined" || !navigator.geolocation) return;
+    if (!attempt || done || !useLoc || typeof navigator === "undefined" || !navigator.geolocation) return;
     const w = navigator.geolocation.watchPosition((p) => { pos.current = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; }, () => { /* keeps the last */ }, { enableHighAccuracy: true, maximumAge: 20000 });
     return () => navigator.geolocation.clearWatch(w);
-  }, [attempt, done, location]);
+  }, [attempt, done, useLoc]);
   const curRef = useRef(0);
   useEffect(() => { curRef.current = cur; }, [cur]);
   const [where, setWhere] = useState<{ inside?: boolean | null; dist?: number | null; zone?: string | null } | null>(null);
@@ -440,14 +444,14 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     if (!attempt || done) return;
     const beat = () => {
       if (submitted.current) return;
-      if (proctored) void proctorPing(attempt, curRef.current + 1, document.visibilityState !== "hidden", pos.current).then((r) => { if (r.ok) onInfo(r.info); else if (isTakenOver(r.error)) setLost(r.error); }, () => { /* offline */ });
-      else void livePing(attempt, curRef.current + 1, document.visibilityState !== "hidden", pos.current).then((r) => { if (r && r.inside !== undefined) setWhere(r); });
+      // every test: the check-in carries the device's latest location, and tells this page if the attempt moved to another device
+      void proctorPing(attempt, curRef.current + 1, document.visibilityState !== "hidden", pos.current).then((r) => { if (r.ok) onInfo(r.info); else if (isTakenOver(r.error)) setLost(r.error); }, () => { /* offline */ });
     };
     beat(); const h = setInterval(beat, 50000 + Math.floor(Math.random() * 20000));
     const onShow = () => { if (document.visibilityState === "visible") beat(); };
     document.addEventListener("visibilitychange", onShow);
     return () => { clearInterval(h); document.removeEventListener("visibilitychange", onShow); };
-  }, [attempt, done, proctored]);
+  }, [attempt, done]);
   const lastCur = useRef<number | null>(null);
   useEffect(() => { if (attempt && !done && !submitted.current && lastCur.current !== null && lastCur.current !== cur) void livePing(attempt, cur + 1, true, pos.current); lastCur.current = cur; }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
   // leaving the page (another tab or app) is counted; past the teacher's limit the test is submitted
@@ -492,32 +496,38 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       <div className="flex gap-2"><Input className="w-48" aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && code.trim()) open(code); }} />
         <Button disabled={pending || !code.trim()} onClick={() => open(code)}>Start the test</Button></div>
       {err && <p role="alert" className="text-[13px] text-down">{err}</p>}
-      <Link href="/dashboard/tests" className="text-[13px] text-[#0F6CBD] underline">Back</Link>
+      <Link href="/dashboard/tests" className="text-[13px] text-[#2a5ee0] underline">Back</Link>
+    </CardBody></Card>);
+  if (other && !t) return (
+    <Card><CardBody className="space-y-2 text-[14px]">
+      <p className="font-semibold text-ink-900">This test is already open on another device. Ask your teacher.</p>
+      <p className="text-[13px] text-ink-700">Your teacher can move the test to this device. Then press Try again.</p>
+      <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#2a5ee0] underline">Back</Link></div>
     </CardBody></Card>);
   if (needLoc && !t) return (
     <Card><CardBody className="space-y-2 text-[14px]">
-      <p className="font-medium text-ink-900">This test needs your location.</p>
+      <p className="font-medium text-ink-900">Allow location to start this test.</p>
       {err && <p role="alert" className="text-[13px] text-down">{err}</p>}
-      <p className="text-[13px] text-ink-700">Allow location for this site in your browser (the lock or settings icon next to the address), turn on location on your phone, then try again.</p>
-      <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking where you are…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#0F6CBD] underline">Back</Link></div>
+      <p className="text-[13px] text-ink-700">Allow location for this site in your browser, turn on location on your phone, then try again.</p>
+      <div className="flex gap-2"><Button disabled={pending} onClick={() => open(code || undefined)}>{pending ? "Checking where you are…" : "Try again"}</Button><Link href="/dashboard/tests" className="self-center text-[13px] text-[#2a5ee0] underline">Back</Link></div>
     </CardBody></Card>);
   if (lost) return (
     <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">This exam is now open on another device</p>
-      <p className="text-ink-700">It was opened on a second device, so it is closed here. This is recorded for your invigilator. Continue on the device you opened last.</p>
-      <Link href="/dashboard/tests" className="text-[#0F6CBD] underline">Back to tests</Link></CardBody></Card>);
+      <p className="text-ink-700">It closed here because you opened it on another device. Your invigilator is told. Continue on the last device.</p>
+      <Link href="/dashboard/tests" className="text-[#2a5ee0] underline">Back to tests</Link></CardBody></Card>);
   if (gate && !t && rules) return <ProctorNotice rules={rules} resume={resume} needsCode={needsCode && !resume} busy={pending} error={err}
     onAgree={(c) => { if (rules.fullscreen) void enterFullscreen(); open(c || undefined, true); }} />;
-  if (err && !t) return <p role="alert" className="text-[13px] text-down">{err} <Link href="/dashboard/tests" className="text-[#0F6CBD] underline">Back</Link></p>;
+  if (err && !t) return <p role="alert" className="text-[13px] text-down">{err} <Link href="/dashboard/tests" className="text-[#2a5ee0] underline">Back</Link></p>;
   if (!t) return <p className="text-[13px] text-ink-500">Opening the test…</p>;
   if (done) return (
     <Card><CardBody className="space-y-2 text-[14px]"><p className="font-semibold text-ink-900">Submitted.</p>
       {t.done_message && <p className="text-ink-700">{t.done_message}</p>}
       {done.ended != null && <p className="text-down">Your invigilator ended this attempt{done.ended ? `: ${done.ended}` : ""}. Your answers up to then are kept.</p>}
-      {done.flags && <p className="text-down">The exam was submitted automatically because of the activity recorded during it. Your answers up to then are kept.</p>}
+      {done.flags && <p className="text-down">The exam was submitted automatically because of activity during it. Your answers so far are kept.</p>}
       {(t as { kind?: string }).kind !== "survey" && (done.score == null || done.held
         ? <p>Your answers are saved. The results are shown when your {rules?.exam ? "examinations department" : "teacher"} releases them.</p>
         : <p>Score so far: {Number(done.score)} of {Number(t.total)}{done.to_mark ? ` (${done.to_mark} written answer${done.to_mark === 1 ? "" : "s"} still to be marked by the teacher)` : ""}.</p>)}
-      <Link href="/dashboard/tests" className="text-[#0F6CBD] underline">Back to tests</Link></CardBody></Card>);
+      <Link href="/dashboard/tests" className="text-[#2a5ee0] underline">Back to tests</Link></CardBody></Card>);
 
   const qsAll = t.questions;
   const count = t.count ?? qsAll.length;
@@ -542,25 +552,25 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       <div className="sticky top-0 z-10 space-y-2 rounded-sm border border-hair bg-white px-3 py-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <b>{t.title}</b>
-          <span className="flex items-center gap-3 text-[13px]"><span className="text-ink-500">{answered} of {count} answered (saved){saving ? ` · saving ${saving}…` : ""}</span>
+          <span className="flex items-center gap-3 text-[13px]"><span className="text-ink-500">{answered} of {count} answered (saved){saving ? ` saving ${saving}…` : ""}</span>
             <span className={`tabular font-semibold ${left < 60 ? "text-down" : "text-ink-900"}`} aria-live="off">Time left {Math.floor(left / 3600) ? `${Math.floor(left / 3600)}:` : ""}{String(Math.floor((left % 3600) / 60)).padStart(Math.floor(left / 3600) ? 2 : 1, "0")}:{String(left % 60).padStart(2, "0")}</span></span>
         </div>
         <div className="flex flex-wrap gap-1" role="navigation" aria-label="Question palette">{Array.from({ length: count }, (_, i) => {
           const q = qsAll[i]; const on = !!q && has(q.id) && saved.has(q.id); const rv = !!q && review.has(q.id);
           return (
             <button key={i} type="button" disabled={pending || !q || t.no_back} onClick={() => go(i)} aria-label={`Question ${i + 1}${on ? ", answered" : ""}${rv ? ", marked for review" : ""}`}
-              className={`h-7 w-7 rounded-sm border text-[12px] tabular ${t.one_per_page && i === cur ? "ring-2 ring-ink-900" : ""} ${t.no_back && i < floor ? "opacity-50" : ""} ${rv ? "border-[#B86E00] bg-[#FFF4CE] text-[#7A4A00]" : on ? "border-[#0F6CBD] bg-[#0F6CBD] text-white" : "border-hair bg-white text-ink-700"}`}>{i + 1}</button>);
+              className={`h-7 w-7 rounded-sm border text-[12px] tabular ${t.one_per_page && i === cur ? "ring-2 ring-ink-900" : ""} ${t.no_back && i < floor ? "opacity-50" : ""} ${rv ? "border-[#B86E00] bg-[#FFF4CE] text-[#7A4A00]" : on ? "border-[#2a5ee0] bg-[#c8102e] text-white" : "border-hair bg-white text-ink-700"}`}>{i + 1}</button>);
         })}</div>
-        <p className="text-[11px] text-ink-500"><span className="mr-2 inline-block h-2 w-2 bg-[#0F6CBD]" />answered <span className="mx-2 inline-block h-2 w-2 border border-[#B86E00] bg-[#FFF4CE]" />marked for review{t.no_back ? " · earlier questions cannot be reopened" : ""}</p>
+        <p className="text-[11px] text-ink-500"><span className="mr-2 inline-block h-2 w-2 bg-[#c8102e]" />answered <span className="mx-2 inline-block h-2 w-2 border border-[#B86E00] bg-[#FFF4CE]" />marked for review{t.no_back ? " earlier questions cannot be reopened" : ""}</p>
       </div>
       {where && where.inside === false && <p role="alert" className="rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[13px] text-down">You seem to be outside the exam area{where.zone ? ` (${where.zone})` : ""}{where.dist ? `, about ${where.dist} m away` : ""}. Your teacher can see this.</p>}
       {leaves > 0 && <p role="alert" className="rounded-sm border border-[#B86E00] bg-[#FFF4CE] px-3 py-2 text-[13px] text-[#7A4A00]">You left the test page {leaves} time{leaves === 1 ? "" : "s"}{t.max_leaves ? `; after ${t.max_leaves} the test is submitted` : ""}. Your teacher can see this.</p>}
       {t.instructions && (cur === 0 || !t.one_per_page) && <p className="text-[13px] text-ink-700">{t.instructions}</p>}
-      {failedNos.length > 0 && <p role="alert" className="rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[13px] text-down">Not saved yet: question{failedNos.length === 1 ? "" : "s"} {failedNos.join(", ")}. The connection or server is slow; we keep trying. Do not submit until this goes away. <button type="button" className="underline" onClick={retryNow}>Try again now</button></p>}
+      {failedNos.length > 0 && <p role="alert" className="rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[13px] text-down">Not saved yet: question{failedNos.length === 1 ? "" : "s"} {failedNos.join(", ")}. Slow connection; we keep trying. Don&apos;t submit until this goes away. <button type="button" className="underline" onClick={retryNow}>Try again now</button></p>}
       <Note m={msg} />
       {shown.map((x) => { const i = qsAll.indexOf(x); return (
         <div key={x.id} id={`q-${x.id}`} className="space-y-2">
-          {x.section_title && <div className="rounded-sm border-l-4 border-[#0F6CBD] bg-[#EBF3FC] px-3 py-2"><p className="font-semibold text-ink-900">{x.section_title}</p>{x.section_note && <p className="text-[13px] text-ink-700">{x.section_note}</p>}</div>}
+          {x.section_title && <div className="rounded-sm border-l-4 border-[#2a5ee0] bg-[#f4f5f5] px-3 py-2"><p className="font-semibold text-ink-900">{x.section_title}</p>{x.section_note && <p className="text-[13px] text-ink-700">{x.section_note}</p>}</div>}
           <Card><CardBody className="space-y-2">
             <div className="flex items-start justify-between gap-2">
               <p className="select-none font-medium text-ink-900">{i + 1}. {x.prompt}{x.required && <span className="text-down" aria-label="required"> *</span>} {(t as { kind?: string }).kind !== "survey" && <span className="text-[12px] font-normal text-ink-500">({Number(x.marks)} mark{Number(x.marks) === 1 ? "" : "s"}{Number(x.negative) ? `, minus ${Number(x.negative)} if wrong` : ""})</span>}</p>
@@ -632,11 +642,11 @@ export function Review({ attemptId, canMark }: { attemptId: number; canMark: boo
   const passed = r.pass_marks != null && r.score != null && !r.to_mark ? Number(r.score) >= Number(r.pass_marks) : null;
   return (
     <div className="space-y-2 text-[13px]">
-      <p className="text-[14px]">Score: <b>{r.score != null ? Number(r.score) : "-"}</b>{r.total != null ? ` of ${Number(r.total)}` : ""}{r.to_mark ? ` · ${r.to_mark} written answer${r.to_mark === 1 ? "" : "s"} to mark` : ""}
+      <p className="text-[14px]">Score: <b>{r.score != null ? Number(r.score) : "-"}</b>{r.total != null ? ` of ${Number(r.total)}` : ""}{r.to_mark ? ` ${r.to_mark} written answer${r.to_mark === 1 ? "" : "s"} to mark` : ""}
         {passed != null && <span className={`ml-2 font-semibold ${passed ? "text-up" : "text-down"}`}>{passed ? "Passed" : "Not passed"} (pass mark {Number(r.pass_marks)})</span>}
-        {canMark && r.leaves > 0 && <span className="ml-2 text-[#7A4A00]">· left the test page {r.leaves} time{r.leaves === 1 ? "" : "s"}</span>}</p>
+        {canMark && r.leaves > 0 && <span className="ml-2 text-[#7A4A00]">left the test page {r.leaves} time{r.leaves === 1 ? "" : "s"}</span>}</p>
       <Note m={msg} />
-      {!r.answers_shown && <p className="text-ink-500">The correct answers are not shown yet (or this test does not show them).</p>}
+      {!r.answers_shown && <p className="text-ink-500">Correct answers are not shown.</p>}
       {r.questions?.map((q, i) => (
         <div key={q.id} className="rounded-sm border border-hair bg-white p-3">
           <p className="font-medium">{i + 1}. {q.prompt}</p>
@@ -661,12 +671,12 @@ export function TestSummary({ testId, survey = false }: { testId: number; survey
   useEffect(() => { void testSummary(testId).then(setS); }, [testId]);
   if (s === undefined) return <p className="text-[13px] text-ink-500">Loading…</p>;
   if (!s || !s.responses) return <p className="text-[13px] text-ink-500">No responses yet.</p>;
-  if ((s as Summary & { hidden?: boolean }).hidden) return <p className="text-[13px] text-ink-700">{s.responses} response{s.responses === 1 ? "" : "s"} so far. An anonymous survey shows its summary from 5 responses, so nobody&apos;s answers can be picked out.</p>;
+  if ((s as Summary & { hidden?: boolean }).hidden) return <p className="text-[13px] text-ink-700">{s.responses} response{s.responses === 1 ? "" : "s"} so far. The summary shows from 5 responses.</p>;
   const top = Math.max(...s.scores.map(([, t]) => Number(t) || 0), 1);
   const bands = Array.from({ length: 10 }, (_, b) => s.scores.filter(([sc]) => Math.min(9, Math.floor((Number(sc) / top) * 10)) === b).length);
   const peak = Math.max(...bands, 1);
   const bar = (n: number, of: number, good = false) => (
-    <span className="flex items-center gap-2"><span className="h-3 flex-1 rounded-sm bg-panel"><span className={`block h-3 rounded-sm ${good ? "bg-up" : "bg-[#0F6CBD]"}`} style={{ width: `${of ? (100 * n) / of : 0}%` }} /></span><span className="w-16 text-right tabular text-ink-700">{n} ({of ? Math.round((100 * n) / of) : 0}%)</span></span>);
+    <span className="flex items-center gap-2"><span className="h-3 flex-1 rounded-sm bg-panel"><span className={`block h-3 rounded-sm ${good ? "bg-up" : "bg-[#c8102e]"}`} style={{ width: `${of ? (100 * n) / of : 0}%` }} /></span><span className="w-16 text-right tabular text-ink-700">{n} ({of ? Math.round((100 * n) / of) : 0}%)</span></span>);
   return (
     <div className="space-y-3 text-[13px]">
       <Card><CardBody className="space-y-3">
@@ -676,14 +686,14 @@ export function TestSummary({ testId, survey = false }: { testId: number; survey
         </div>
         {!survey && <div><p className="mb-1 text-[12px] text-ink-500">Scores (share of the marks)</p>
           <div className="flex h-24 items-end gap-1" role="img" aria-label="How the scores are spread">{bands.map((n, b) => (
-            <div key={b} className="flex flex-1 flex-col items-center gap-0.5"><span className="text-[10px] tabular text-ink-500">{n || ""}</span><span className="w-full rounded-t-sm bg-[#0F6CBD]" style={{ height: `${(70 * n) / peak}px` }} /><span className="text-[10px] tabular text-ink-500">{b * 10}%</span></div>))}</div></div>}
+            <div key={b} className="flex flex-1 flex-col items-center gap-0.5"><span className="text-[10px] tabular text-ink-500">{n || ""}</span><span className="w-full rounded-t-sm bg-[#c8102e]" style={{ height: `${(70 * n) / peak}px` }} /><span className="text-[10px] tabular text-ink-500">{b * 10}%</span></div>))}</div></div>}
       </CardBody></Card>
       {s.questions.map((q, i) => {
         const correct = (k: number) => (q.kind === "multi" ? ((q.answer as number[]) ?? []).includes(k) : Number(q.answer) === k);
         return (
           <Card key={q.id}><CardBody className="space-y-2">
             <p className="font-medium text-ink-900">{i + 1}. {q.prompt}</p>
-            <p className="text-[12px] text-ink-500">{q.answered} of {q.seen} answered{survey || Number(q.marks) === 0 ? "" : q.kind === "short" ? ` · average ${q.average ?? "-"} of ${Number(q.marks)}` : ` · ${q.full} got full marks (${q.seen ? Math.round((100 * q.full) / q.seen) : 0}%)`}</p>
+            <p className="text-[12px] text-ink-500">{q.answered} of {q.seen} answered{survey || Number(q.marks) === 0 ? "" : q.kind === "short" ? ` average ${q.average ?? "-"} of ${Number(q.marks)}` : ` ${q.full} got full marks (${q.seen ? Math.round((100 * q.full) / q.seen) : 0}%)`}</p>
             {q.choices && CHOICE(q.kind as Kind) && <div className="space-y-1">{q.options.map((o, k) => (
               <div key={k} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-2"><span className={correct(k) ? "font-medium text-up" : ""}>{o}{correct(k) ? " ✓" : ""}</span>{bar(Number(q.choices![k] ?? 0), q.seen, correct(k))}</div>))}</div>}
             {q.choices && q.kind === "scale" && <div className="space-y-1">{(q.choices as number[]).map((n, k) => { const v = (q.config?.min ?? 1) + k; return (
@@ -769,29 +779,29 @@ export function TestMonitor({ testId, title, live, locationMode, survey = false 
           <th className="px-2 font-normal">Time taken</th><th className="px-2 font-normal">Left the page</th>{loc && <th className="px-2 font-normal">Location</th>}<th className="px-2 font-normal">Device</th>{!survey && <th className="px-2 font-normal">Score</th>}</tr></thead>
           <tbody>{shown.map((r) => (<Fragment key={r.student_id}>
             <tr key={r.student_id} className={`border-t border-hair ${r.attempt_id ? "cursor-pointer hover:bg-panel" : ""}`} onClick={() => r.attempt_id && setOpen(open === r.attempt_id ? null : r.attempt_id)}>
-              <td className="px-3 py-1.5"><b>{r.student_name}</b><span className="block text-[11px] text-ink-500">{r.section}{r.roll_no ? ` · roll ${r.roll_no}` : ""}{r.attempts > 1 ? ` · attempt ${r.attempt_no}` : ""}</span></td>
+              <td className="px-3 py-1.5"><b>{r.student_name}</b><span className="block text-[11px] text-ink-500">{r.section}{r.roll_no ? ` roll ${r.roll_no}` : ""}{r.attempts > 1 ? ` attempt ${r.attempt_no}` : ""}</span></td>
               <td className="px-2">{r.status === "not_started" ? <span className="text-ink-500">not started</span> : r.status === "submitted"
                 ? <span className="text-up">submitted{r.auto_reason ? <span className="text-[#7A4A00]"> ({r.auto_reason === "time" ? "time up" : "left too often"})</span> : null}</span>
-                : <span className={r.online ? "font-medium text-[#0F6CBD]" : "text-[#7A4A00]"}>{r.online ? (r.on_page ? "writing" : "page in background") : `not seen ${ago(r.last_seen)}`}</span>}</td>
+                : <span className={r.online ? "font-medium text-[#2a5ee0]" : "text-[#7A4A00]"}>{r.online ? (r.on_page ? "writing" : "page in background") : `not seen ${ago(r.last_seen)}`}</span>}</td>
               {live && <td className="px-2 tabular">{r.status === "in_progress" && r.viewing ? `${r.viewing} of ${r.questions}` : ""}</td>}
               <td className="px-2 tabular">{r.attempt_id ? `${r.answered ?? 0} of ${r.questions ?? 0}` : ""}</td>
               <td className="px-2 tabular">{mins(r.seconds_used)}</td>
               <td className={`px-2 tabular ${(r.leaves ?? 0) > 0 ? "font-medium text-[#7A4A00]" : ""}`}>{r.attempt_id ? `${r.leaves ?? 0}×` : ""}</td>
               {loc && <td className="px-2">{!r.attempt_id ? "" : (r as MonitorRow & { loc_off?: boolean }).loc_off && r.status === "in_progress" ? <span className="text-[#7A4A00]">location not shared since {ago((r as MonitorRow & { loc_at?: string | null }).loc_at ?? r.started_at)}</span>
                 : r.inside == null && r.start_inside == null ? <span className="text-ink-500">not shared</span>
-                : <span className={r.inside === false || (r.outside_count ?? 0) > 0 ? "text-down" : "text-up"}>{r.inside === false ? `outside (${r.dist ?? "?"} m)` : "inside"}{(r.outside_count ?? 0) > 0 ? ` · went out ${r.outside_count}×` : ""}</span>}
-                {r.lat != null && r.lng != null && <a href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=17/${r.lat}/${r.lng}`} target="_blank" rel="noopener noreferrer" className="ml-1 text-[11px] text-[#0F6CBD] hover:underline" onClick={(e) => e.stopPropagation()}>map</a>}</td>}
+                : <span className={r.inside === false || (r.outside_count ?? 0) > 0 ? "text-down" : "text-up"}>{r.inside === false ? `outside (${r.dist ?? "?"} m)` : "inside"}{(r.outside_count ?? 0) > 0 ? ` went out ${r.outside_count}×` : ""}</span>}
+                {r.lat != null && r.lng != null && <a href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=17/${r.lat}/${r.lng}`} target="_blank" rel="noopener noreferrer" className="ml-1 text-[11px] text-[#2a5ee0] hover:underline" onClick={(e) => e.stopPropagation()}>map</a>}</td>}
               <td className="px-2 text-[12px] text-ink-700">{device(r.device)}</td>
               {!survey && <td className="px-2 tabular">{r.status === "submitted" && r.score != null ? `${Number(r.score)} / ${Number(r.total)}` : ""}</td>}
             </tr>
             {open === r.attempt_id && <tr key={`${r.student_id}-t`} className="bg-panel"><td colSpan={9} className="px-3 py-2">
-              <p className="mb-1 text-[12px] text-ink-500">Started {r.started_at ? new Date(r.started_at).toLocaleString("en-IN") : ""}{r.ip ? ` · network address ${r.ip}` : ""}{r.accuracy != null ? ` · location accurate to about ${r.accuracy} m` : ""}</p>
+              <p className="mb-1 text-[12px] text-ink-500">Started {r.started_at ? new Date(r.started_at).toLocaleString("en-IN") : ""}{r.ip ? ` network address ${r.ip}` : ""}{r.accuracy != null ? ` location accurate to about ${r.accuracy} m` : ""}</p>
               <ol className="space-y-0.5">{events.map((e, k) => <li key={k} className="flex gap-3"><span className="w-20 shrink-0 tabular text-ink-500">{new Date(e.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
                 <span>{EVENT[e.kind] ?? e.kind}{e.data?.dist != null && e.kind === "outside" ? ` (${String(e.data.dist)} m outside${e.data.zone ? ` ${String(e.data.zone)}` : ""})` : ""}{e.data?.count != null ? ` (${String(e.data.count)}×)` : ""}{e.kind === "start" && e.data?.inside === false ? " outside the area" : ""}</span></li>)}</ol>
             </td></tr>}
           </Fragment>))}</tbody></table>
       </CardBody></Card>
-      {live && <p className="text-[12px] text-ink-500">&quot;Not seen for a while&quot; means the student&apos;s page has not checked in for over a minute: closed, offline or the phone locked. Location comes from the student&apos;s device and can be off by some metres.</p>}
+      {live && <p className="text-[12px] text-ink-500">&quot;Not seen for a while&quot; means no sign for over a minute: page closed, offline or phone locked. Location can be off by some metres.</p>}
     </div>
   );
 }

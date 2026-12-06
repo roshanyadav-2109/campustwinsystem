@@ -103,7 +103,7 @@ export function IssueDesk() {
                   placeholder="Student name or admission no, or staff name" aria-label="Find a member" />
                 <Button type="submit" variant="subtle" disabled={pending || memberQ.trim().length < 2}>Find</Button>
               </form>
-              {members && members.length === 0 && <p className="text-[13px] text-ink-500">No student or staff member matches that.</p>}
+              {members && members.length === 0 && <p className="text-[13px] text-ink-500">No match.</p>}
               {members && members.length > 0 && (
                 <div className="rounded-sm border border-hair">
                   {members.map((m) => (
@@ -123,11 +123,11 @@ export function IssueDesk() {
           {member && (
             <div>
               <p className="text-[15px] font-semibold text-ink-900">{member.name}</p>
-              <p className="text-[13px] text-ink-500">{member.kind === "student" ? "Student" : "Staff"} · {member.detail}</p>
+              <p className="text-[13px] text-ink-500">{member.kind === "student" ? "Student" : "Staff"} {member.detail}</p>
             </div>
           )}
 
-          {member && !status && !memberProblem && <p className="text-[13px] text-ink-500">Loading their books…</p>}
+          {member && !status && !memberProblem && <p className="text-[13px] text-ink-500">Loading…</p>}
 
           {member && status && (
             <>
@@ -135,7 +135,7 @@ export function IssueDesk() {
                 Holds <span className="font-semibold tabular text-ink-900">{status.loans.length}</span> of{" "}
                 <span className="font-semibold tabular text-ink-900">{status.limit}</span> books allowed. A new book is due back in {status.loanDays} days.
               </p>
-              {status.hasOverdue && <p role="alert" className="text-[13px] font-medium text-down">An overdue book must be returned before another is issued.</p>}
+              {status.hasOverdue && <p role="alert" className="text-[13px] font-medium text-down">Return the overdue book first.</p>}
               {!status.hasOverdue && atLimit && <p role="alert" className="text-[13px] font-medium text-down">This member is at their limit.</p>}
               {status.loans.length > 0 && (
                 <ul className="rounded-sm border border-hair">
@@ -180,11 +180,11 @@ export function IssueDesk() {
                 const none = b.copies_available <= 0;
                 return (
                   <button key={b.id} type="button" disabled={none}
-                    className={cn(rowBtn, book?.id === b.id && "bg-[#EBF3FC]", none && "cursor-not-allowed opacity-60 hover:bg-transparent")}
+                    className={cn(rowBtn, book?.id === b.id && "bg-[#f4f5f5]", none && "cursor-not-allowed opacity-60 hover:bg-transparent")}
                     onClick={() => { setBook(b); setBookProblem(null); setDone(null); }}>
                     <span className="min-w-0">
                       <span className="block text-[14px] font-medium text-ink-900">{b.title}</span>
-                      <span className="block text-[12px] text-ink-500"><span className="tabular">{b.accession_no}</span> · {b.author}</span>
+                      <span className="block text-[12px] text-ink-500"><span className="tabular">{b.accession_no}</span> {b.author}</span>
                     </span>
                     <span className={cn("shrink-0 text-[12px] font-medium", none ? "text-down" : "text-up")}>{availabilityText(b)}</span>
                   </button>

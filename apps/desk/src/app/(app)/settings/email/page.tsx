@@ -147,7 +147,7 @@ export default async function EmailSettings() {
             <ol className="mt-2 list-decimal space-y-1 pl-5">
               <li>Open the Google Admin console, then Apps, Google Workspace, Gmail, Routing.</li>
               <li>Add a setting for mail to support@ your domain (use the address your people write to), and choose to also deliver to the Eternity address shown above.</li>
-              <li>Or, for one mailbox: Gmail, Settings, Forwarding and POP/IMAP, add the Eternity address and choose to keep Gmail's copy.</li>
+              <li>Or, for one mailbox: Gmail, Settings, Forwarding and POP/IMAP, add the Eternity address and choose to keep Gmail&apos;s copy.</li>
               <li>Google sends a confirmation email to the Eternity address. It shows up under Mail review or as a new request: open it and copy the confirmation code or link.</li>
             </ol>
           </details>

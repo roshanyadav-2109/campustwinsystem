@@ -58,7 +58,7 @@ function toBrand(r: Row): Brand {
     logo: r.logo_url?.trim() === "none" ? "" : (r.logo_url && r.logo_url.trim()) || SCHOOL.logo,
     loginImage: (r.login_image_url && r.login_image_url.trim()) || "",
     loginVideoId: (r.login_video_id && r.login_video_id.trim()) || SCHOOL.loginVideoId,
-    primaryColor: (r.primary_color && r.primary_color.trim()) || "#0F6CBD",
+    primaryColor: (r.primary_color && r.primary_color.trim()) || "#2a5ee0",
     status: r.status ?? "active",
   };
 }
@@ -72,7 +72,7 @@ export { slugFromHost };
 export const CAMPUSTWIN: Brand = {
   schoolId: null, slug: "", name: "CampusTwin", place: "", fullName: "CampusTwin",
   shortName: "CampusTwin", monogram: "CT", logo: "", loginImage: "", loginVideoId: "",
-  primaryColor: "#0F6CBD", status: "active",
+  primaryColor: "#2a5ee0", status: "active",
 };
 
 export type UniversityLanding = {
@@ -109,7 +109,7 @@ const universityLandingBySlug = unstable_cache(
       slug: uni.slug,
       shortName: uni.short_name,
       logo: (uni.logo_url && uni.logo_url.trim()) || SCHOOL.logo,
-      primaryColor: (uni.primary_color && uni.primary_color.trim()) || "#0F6CBD",
+      primaryColor: (uni.primary_color && uni.primary_color.trim()) || "#2a5ee0",
       campuses: (campuses ?? []).map((c) => ({ id: c.id, name: c.name, slug: c.slug, place: c.place })),
     };
   },

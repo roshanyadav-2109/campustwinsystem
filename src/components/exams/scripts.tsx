@@ -23,8 +23,8 @@ function PaperRow({ r, staff }: { r: PaperProgress; staff: { id: number; name: s
   const { msg, pending, run } = useAct();
   return (
     <tr className="border-t border-hair align-top">
-      <td className="px-4 py-2"><b>{r.subject}</b> <span className="text-ink-500">{r.class_name} · {r.exam_date}</span></td>
-      <td className="px-4 py-2 tabular">{r.scripts} coded · {r.allotted} allotted · {r.marked} marked · {r.decoded} decoded</td>
+      <td className="px-4 py-2"><b>{r.subject}</b> <span className="text-ink-500">{r.class_name} {r.exam_date}</span></td>
+      <td className="px-4 py-2 tabular">{r.scripts} coded {r.allotted} allotted {r.marked} marked {r.decoded} decoded</td>
       <td className="px-4 py-2"><span className="flex flex-wrap items-center gap-1.5">
         <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => generateScripts(r.paper_id))}>Code scripts</Button>
         <Select className="h-8 text-[12px]" aria-label={`Evaluator for ${r.subject}`} value="" onChange={(e) => { const v = Number(e.target.value); if (v && !ev.includes(v)) setEv([...ev, v]); }}>
@@ -66,7 +66,7 @@ export function MyScripts({ rows }: { rows: MyScript[] }) {
   };
   return (
     <Card>
-      <CardHeader title={`Scripts for you to mark (${rows.length})`} action={<span className="flex items-center gap-2">{bad.length > 0 ? <span role="alert" className="text-[12px] font-medium text-down">Check {bad.map((r) => r.code).slice(0, 3).join(", ")}: marks are from 0 to the paper&apos;s maximum.</span> : <M m={msg} />}<Button size="sm" disabled={pending || bad.length > 0} onClick={() => run(() => saveScriptMarks(rows.map((r) => ({ id: r.id, ...vals[r.id] }))))}>Save marks</Button></span>} />
+      <CardHeader title={`Scripts for you to mark (${rows.length})`} action={<span className="flex items-center gap-2">{bad.length > 0 ? <span role="alert" className="text-[12px] font-medium text-down">Check {bad.map((r) => r.code).slice(0, 3).join(", ")}: marks are 0 to the maximum.</span> : <M m={msg} />}<Button size="sm" disabled={pending || bad.length > 0} onClick={() => run(() => saveScriptMarks(rows.map((r) => ({ id: r.id, ...vals[r.id] }))))}>Save marks</Button></span>} />
       <CardBody className="p-0">
         <UnsavedGuard dirty={changed && !pending} what="script marks" />
         <table className="w-full text-[13px]"><thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Code</th><th className="px-4 py-2 font-medium">Paper</th><th className="px-4 py-2 font-medium">Marks</th></tr></thead>

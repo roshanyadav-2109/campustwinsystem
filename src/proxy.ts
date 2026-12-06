@@ -41,6 +41,8 @@ function cookieSession(request: NextRequest): { token: string; expiresAt: number
 }
 
 export async function proxy(request: NextRequest) {
+  // Design pages (local development only): sample data, no sign-in and no database, so the owner can design fast
+  if (process.env.NODE_ENV !== "production" && request.nextUrl.pathname.startsWith("/design")) return NextResponse.next();
   // Fast path (most requests): a session that is not about to expire, whose token this Worker copy has
   // already verified, needs no refresh and no Supabase client.
   const quick = cookieSession(request);
@@ -162,10 +164,11 @@ async function route(request: NextRequest, signedIn: boolean, response: NextResp
 function talkRoute(request: NextRequest, user: boolean, response: NextResponse) {
   const path = request.nextUrl.pathname;
   if (path.startsWith("/auth/") || path === "/setup-2step" || path === "/verify-2step" || path.startsWith("/set-password/") || path.startsWith("/api/") || path.startsWith("/_next/") || /\.[a-z0-9]{2,5}$/i.test(path)) return response;
+  // TALK's screens (one app at /talk-host/[[...path]]): topics, a topic, a space, and the named screens
   const target = path === "/" ? "/talk-host"
-    : /^\/t\/\d{1,12}$/.test(path) ? "/talk-host" + path
-    : path === "/settings" ? "/talk-host/settings"
-    : path === "/login" ? "/talk-host/login" : null;
+    : path === "/login" ? "/talk-host/login"
+    : /^\/(t|s)\/\d{1,12}$/.test(path) || /^\/(activity|bookmarks|people|find|me|insights|settings|w|w\/mentions|w\/insights)$/.test(path) ? "/talk-host" + path
+    : null;
   if (!target) return NextResponse.redirect(new URL("/", request.url));
   if (!user && path !== "/login") {
     const url = request.nextUrl.clone();

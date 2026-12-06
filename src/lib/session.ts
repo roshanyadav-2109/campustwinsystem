@@ -115,7 +115,20 @@ export type SchoolBrand = {
 const realLogo = (u: string | null | undefined): string | null => (u && u.trim() && u.trim() !== "none" ? u.trim() : null);
 const PROFILE_JOINS = "school:school_id(slug, name, short_name, place, monogram, logo_url, login_image_url, login_video_id, primary_color, modules, status, institution_type, university_id, talk_name, talk_host), staff:staff_id(role, email, transport_head, medical_officer, erp_coordinator, left_on, teacher_allotment(academic_year_id, is_class_teacher), staff_position(school_id, starts_on, ends_on, title:title_id(access_type, scope_level), school:school_id(university_id))), guardian:guardian_id(email), student:student_id(email)";
 
-export const getSession = cache(async (): Promise<Session | null> => {
+export const getSession = cache(async (): Promise<Session | null> => designKind(await readSession()));
+
+// Design-time only (owner, 5 Dec): the School / College switcher in the top bar lets a demo STUDENT see the whole app
+// (menu, pages, home) as it would be at the other kind of institution. Never in production; nothing is saved.
+async function designKind(s: Session | null): Promise<Session | null> {
+  if (!s || process.env.NODE_ENV === "production" || s.navRole !== "student") return s;
+  const { cookies } = await import("next/headers");
+  const k = (await cookies()).get("ct-design-kind")?.value;
+  if (k !== "college" && k !== "school") return s;
+  const edition: Edition = k;
+  return { ...s, school: { ...s.school, edition, higherEd: isHigherEd(edition) } };
+}
+
+const readSession = async (): Promise<Session | null> => {
   const supabase = await createClient();
   const claims = await getVerifiedClaims();
   const userId = claims?.sub;
@@ -245,7 +258,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     logoUrl: realLogo(sc?.logo_url),
     loginImageUrl: sc?.login_image_url ?? null,
     loginVideoId: sc?.login_video_id ?? null,
-    primaryColor: sc?.primary_color ?? "#0F6CBD",
+    primaryColor: sc?.primary_color ?? "#2a5ee0",
     modules: (sc?.modules as SchoolModules) ?? {},
     status: sc?.status ?? "active",
     edition: editionOf({ institution_type: sc?.institution_type, university_id: sc?.university_id }),
@@ -271,7 +284,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
       school = {
         slug: a.slug, name: a.name, shortName: a.short_name, place: a.place, monogram: a.monogram,
         logoUrl: realLogo(a.logo_url), loginImageUrl: a.login_image_url, loginVideoId: a.login_video_id,
-        primaryColor: a.primary_color ?? "#0F6CBD", modules: (a.modules as SchoolModules) ?? {}, status: a.status ?? "active",
+        primaryColor: a.primary_color ?? "#2a5ee0", modules: (a.modules as SchoolModules) ?? {}, status: a.status ?? "active",
         edition: editionOf(a),
         higherEd: isHigherEd(editionOf(a)),
         talkName: a.talk_name ?? null,
@@ -297,7 +310,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
         slug: uni.slug,
         shortName: uni.short_name ?? null,
         logoUrl: realLogo(uni.logo_url),
-        primaryColor: uni.primary_color ?? "#0F6CBD",
+        primaryColor: uni.primary_color ?? "#2a5ee0",
       };
     }
     campuses = ((rollup as { campus_id: number; campus_name: string; slug: string; status: string; students: number; staff: number }[] | null) ?? [])
@@ -340,7 +353,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
       : data.role === "staff" && heldHere("guardian") ? "guardian"
       : data.role === "guardian" && heldHere("staff") ? "staff" : null,
   };
-});
+};
 
 // Eternity Operations access (0430): null = none here. Kept a minute per person and campus in this Worker copy
 // (unit assignments change rarely); a failed read counts as "none" and is not kept.
@@ -384,7 +397,7 @@ async function supportSession(supabase: Awaited<ReturnType<typeof createClient>>
     isClassTeacher: false, navRole: "support",
     school: {
       slug: sc.slug, name: sc.name, shortName: sc.short_name, place: sc.place, monogram: sc.monogram, logoUrl: realLogo(sc.logo_url),
-      loginImageUrl: sc.login_image_url, loginVideoId: sc.login_video_id, primaryColor: sc.primary_color ?? "#0F6CBD",
+      loginImageUrl: sc.login_image_url, loginVideoId: sc.login_video_id, primaryColor: sc.primary_color ?? "#2a5ee0",
       modules: sc.modules ?? {}, status: sc.status ?? "active", edition, higherEd: isHigherEd(edition),
       talkName: sc.talk_name, talkHost: sc.talk_host,
     },

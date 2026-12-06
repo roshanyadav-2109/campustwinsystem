@@ -46,7 +46,7 @@ const TITLE_SCHOOL = "Homework";
 const notSetUp = (
   <div>
     <PageHeader title={TITLE_SCHOOL} />
-    <EmptyState art="coming-soon" title="Homework is not set up yet" hint="The office needs to finish setting up this page. Please check again later." />
+    <EmptyState art="coming-soon" title="Homework is not set up yet" hint="The office is still setting this up." />
   </div>
 );
 
@@ -74,14 +74,14 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     const switcher = session.role === "guardian" && children.length > 1 && (
       <div className="seg mb-5 flex flex-wrap gap-2">
         {children.map((c) => (
-          <Link prefetch={false} key={c.id} href={`${BASE}?child=${c.id}`} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${c.id === studentId ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>{c.full_name}</Link>
+          <Link prefetch={false} key={c.id} href={`${BASE}?child=${c.id}`} className={`rounded-sm border px-3 py-1.5 text-[13px] font-medium ${c.id === studentId ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold" : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]"}`}>{c.full_name}</Link>
         ))}
       </div>
     );
 
     const section = await getStudentSection(studentId, year.id);
     if (!section) {
-      return (<div><PageHeader title={TITLE} />{switcher}<EmptyState title="No class this year" hint={session.school.higherEd ? "Assignments appear here once the student is placed in a class section." : "Homework appears here once the student is placed in a class."} /></div>);
+      return (<div><PageHeader title={TITLE} />{switcher}<EmptyState title="No class this year" hint={session.school.higherEd ? "Shows once the student is in a class section." : "Shows once the student is in a class."} /></div>);
     }
 
     const list = await listHomework({ yearId: year.id, sectionIds: [section.id] });
@@ -135,7 +135,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
         {switcher}
         {driveNote && <p className={`mb-4 text-[13px] font-medium ${driveNote.ok ? "text-up" : "text-down"}`} role="status">{driveNote.text}</p>}
         {!items.length ? (
-          <EmptyState title={session.school.higherEd ? "No assignments yet" : "No homework yet"} hint={session.school.higherEd ? "Assignments set by your faculty will appear here." : "Homework set by your teachers will appear here."} />
+          <EmptyState title={session.school.higherEd ? "No assignments yet" : "No homework yet"} hint={session.school.higherEd ? "Your faculty's assignments show here." : "Your teachers' homework shows here."} />
         ) : (
           <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
             <section aria-labelledby="hw-todo">
@@ -169,7 +169,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     return (
       <div>
         <PageHeader title={TITLE} />
-        <EmptyState art="no-sections" title={session.school.higherEd ? "No class sections to show" : "No classes to show"} hint={isAdmin ? (session.school.higherEd ? "Programmes and class sections have not been set up for this year." : "Classes and sections have not been set up for this year.") : "You have not been allotted a class or subject this year. Ask the office to add your allotment."} />
+        <EmptyState art="no-sections" title={session.school.higherEd ? "No class sections to show" : "No classes to show"} hint={isAdmin ? (session.school.higherEd ? "No programmes or sections set up this year." : "No classes or sections set up this year.") : "No class or subject allotted to you. Ask the office."} />
       </div>
     );
   }
@@ -206,8 +206,8 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
       return (
         <div>
           <PageHeader title={TITLE} />
-          <EmptyState art="not-found" title="This homework is not available" hint="It may have been deleted, or it belongs to a class you do not teach.">
-            <Link prefetch={false} href={listHref} className="text-[14px] font-medium text-[#0F6CBD] hover:underline">Back to homework</Link>
+          <EmptyState art="not-found" title="This homework is not available" hint="It was deleted, or it is for a class you don't teach.">
+            <Link prefetch={false} href={listHref} className="text-[14px] font-medium text-[#2a5ee0] hover:underline">Back to homework</Link>
           </EmptyState>
         </div>
       );
@@ -236,11 +236,11 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
     const checkedCount = entries.filter((e) => e.submission?.checked_at).length;
     const canCheck = mayCheck(hw);
     const isMine = !isAdmin && hw.created_by === session.staffId;
-    const where = `${names.section.get(hw.section_id) ?? sectionLabel.get(hw.section_id) ?? "Class"} · ${names.subject.get(hw.subject_id) ?? "Subject"}`;
+    const where = `${names.section.get(hw.section_id) ?? sectionLabel.get(hw.section_id) ?? "Class"} ${names.subject.get(hw.subject_id) ?? "Subject"}`;
 
     return (
       <div>
-        <Link prefetch={false} href={listHref} className="mb-3 inline-block text-[13px] font-medium text-[#0F6CBD] hover:underline">Back to homework</Link>
+        <Link prefetch={false} href={listHref} className="mb-3 inline-block text-[13px] font-medium text-[#2a5ee0] hover:underline">Back to homework</Link>
         <PageHeader eyebrow={where} title={hw.title}
           actions={isMine ? <HomeworkOwnerActions hw={hw} afterDeleteHref={listHref} /> : undefined} />
         <div className="grid gap-5 lg:grid-cols-[1fr_300px] lg:items-start">
@@ -249,10 +249,10 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
             {entries.length ? (
               <SubmissionRoster key={hw.id} entries={entries} maxMarks={hw.max_marks} canCheck={canCheck} />
             ) : (
-              <CardBody><p className="text-[14px] text-ink-500">No students are on the roll of this section.</p></CardBody>
+              <CardBody><p className="text-[14px] text-ink-500">No students in this section.</p></CardBody>
             )}
             {canCheck && entries.length > 0 && (
-              <p className="border-t border-hair px-4 py-2.5 text-[12px] text-ink-500">Marks and remarks can be entered once a student has marked the homework as done.</p>
+              <p className="border-t border-hair px-4 py-2.5 text-[12px] text-ink-500">Marks open once a student marks it done.</p>
             )}
           </Card>
           <Card>
@@ -317,8 +317,8 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
             <li key={h.id} className="px-4 py-3">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div className="min-w-0">
-                  <div className="t-label">{sectionLabel.get(h.section_id) ?? "Class"} · {names.subject.get(h.subject_id) ?? "Subject"}</div>
-                  <Link prefetch={false} href={openHref(h.id)} className="mt-0.5 block text-[15px] font-semibold text-[#0F6CBD] hover:underline">{h.title}</Link>
+                  <div className="t-label">{sectionLabel.get(h.section_id) ?? "Class"} {names.subject.get(h.subject_id) ?? "Subject"}</div>
+                  <Link prefetch={false} href={openHref(h.id)} className="mt-0.5 block text-[15px] font-semibold text-[#2a5ee0] hover:underline">{h.title}</Link>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-ink-700">
                     <span className="tabular">Due {fmtDay(h.due_date)}</span>
                     <span className="tabular">{c.submitted} of {total ?? "-"} submitted</span>
@@ -336,14 +336,14 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
   ) : (
     <Card>
       <EmptyState title={session.school.higherEd ? "No assignments yet" : "No homework yet"}
-        hint={session.school.higherEd ? (isAdmin ? "Assignments set by faculty will appear here." : "Use the form to set an assignment for one of your class sections.") : isAdmin ? "Homework set by teachers will appear here." : "Use the form to set homework for one of your classes."} />
+        hint={session.school.higherEd ? (isAdmin ? "Faculty assignments show here." : "Use the form to set one.") : isAdmin ? "Teachers' homework shows here." : "Use the form to set some."} />
     </Card>
   );
 
   if (isAdmin) {
     return (
       <div>
-        <PageHeader title={TITLE} description={session.school.higherEd ? "Assignments set across the institution this semester, with how many students have submitted." : "Homework set across the school this year, with how many students have submitted."} />
+        <PageHeader title={TITLE} description={session.school.higherEd ? "Assignments this semester, with submissions." : "Homework this year, with submissions."} />
         {filters}
         {feed}
       </div>
@@ -357,7 +357,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
 
   return (
     <div>
-      <PageHeader title={TITLE} description={session.school.higherEd ? "Set assignments for your class sections and check what students hand in." : "Set homework for your classes and check what students hand in."} />
+      <PageHeader title={TITLE} />
       {filters}
       <div className="grid gap-5 lg:grid-cols-[1fr_360px] lg:items-start">
         {feed}

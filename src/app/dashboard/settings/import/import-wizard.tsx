@@ -176,8 +176,8 @@ export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: Sec
           <li>Columns: {spec.columns.map((c, i) => <span key={c.key}>{i ? ", " : ""}<span className={c.required ? "font-medium text-ink-900" : ""}>{c.label}</span></span>)} (the darker ones are needed).</li>
         </ul>
         <div className="mt-3 flex flex-wrap items-center gap-4 text-[13px]">
-          <button type="button" onClick={() => downloadXlsx(`${kind}-template.xlsx`, t.headers, [t.example], "Template")} className="inline-flex items-center gap-1 font-medium text-[#0F6CBD] hover:underline"><ExcelIcon size={15} />Excel template</button>
-          <button type="button" onClick={() => downloadCsv(`${kind}-template.csv`, t.headers, t.example)} className="font-medium text-[#0F6CBD] hover:underline">CSV template</button>
+          <button type="button" onClick={() => downloadXlsx(`${kind}-template.xlsx`, t.headers, [t.example], "Template")} className="inline-flex items-center gap-1 font-medium text-[#2a5ee0] hover:underline"><ExcelIcon size={15} />Excel template</button>
+          <button type="button" onClick={() => downloadCsv(`${kind}-template.csv`, t.headers, t.example)} className="font-medium text-[#2a5ee0] hover:underline">CSV template</button>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -203,9 +203,9 @@ export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: Sec
           <div className="mt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-[14px] text-ink-900">
-                <span className="font-semibold tabular">{counts.new}</span> new · <span className="font-semibold tabular">{counts.update}</span> to update
-                {counts.same > 0 && <> · <span className="tabular">{counts.same}</span> already there</>}
-                {counts.error > 0 && <> · <span className="font-semibold tabular text-down">{counts.error}</span> <span className="text-down">with problems, will be skipped</span></>}
+                <span className="font-semibold tabular">{counts.new}</span> new <span className="font-semibold tabular">{counts.update}</span> to update
+                {counts.same > 0 && <> <span className="tabular">{counts.same}</span> already there</>}
+                {counts.error > 0 && <> <span className="font-semibold tabular text-down">{counts.error}</span> <span className="text-down">with problems, will be skipped</span></>}
               </p>
               <Button disabled={!toWrite || pending} onClick={run}>{pending ? "Importing…" : `Import ${toWrite} ${toWrite === 1 ? "row" : "rows"}`}</Button>
             </div>
@@ -232,7 +232,7 @@ export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: Sec
                 </tbody>
               </table>
             </div>
-            {outcomes.length > SHOW && <p className="mt-2 text-[13px] text-ink-500">Showing the first {SHOW} of {outcomes.length} rows (problems first). All good rows will be imported.</p>}
+            {outcomes.length > SHOW && <p className="mt-2 text-[13px] text-ink-500">First {SHOW} of {outcomes.length} rows shown, problems first. All good rows are imported.</p>}
           </div>
         )}
       </CardBody>

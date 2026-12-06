@@ -16,7 +16,7 @@ export const fmtRange = (a: string, b: string) => `${fmtTime(a)} – ${fmtTime(b
 
 export const toggleCls = (on: boolean) =>
   on
-    ? "border-[#0F6CBD] bg-[#EBF3FC] text-[#0F6CBD] font-semibold"
+    ? "border-[#2a5ee0] bg-[#f4f5f5] text-[#2a5ee0] font-semibold"
     : "border-hair bg-surface text-ink-700 hover:border-[#B4D6FA] hover:bg-[#F5F9FE]";
 
 export const DAYS = [

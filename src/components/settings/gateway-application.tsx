@@ -20,7 +20,7 @@ function Copy({ label, value }: { label: string; value: string }) {
     <div className="flex flex-wrap items-center gap-2 border-t border-hair py-1.5 text-[13px] first:border-0">
       <span className="w-48 shrink-0 text-ink-500">{label}</span>
       <span className="min-w-0 flex-1 break-all text-ink-900">{value || <span className="text-ink-500">Not filled yet</span>}</span>
-      {value && <button type="button" className="text-[12px] text-[#0F6CBD] hover:underline" onClick={() => { void navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1500); }}>{done ? "Copied" : "Copy"}</button>}
+      {value && <button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => { void navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1500); }}>{done ? "Copied" : "Copy"}</button>}
     </div>
   );
 }
@@ -45,7 +45,7 @@ export function GatewayApplication({ profile, site, school }: { profile: Payment
     <Card>
       <CardHeader title="Policy pages details" action={<span className="text-[12px] text-ink-500">Shown on your public policy pages</span>} />
       <CardBody className="space-y-5">
-        <p className="text-[13px] text-ink-700">Fill this once. Your public pages (about, contact, privacy, terms, refund) are made from it, and the panel below has the links the gateway asks for. Your bank account and PAN are given to the gateway directly when you sign up with it; CampusTwin doesn&apos;t need them.</p>
+        <p className="text-[13px] text-ink-700">Fill this once. It makes your public pages (about, contact, privacy, terms, refund), and the panel below has the links the gateway asks for. Give your bank account and PAN to the gateway directly; CampusTwin doesn&apos;t need them.</p>
         <section className="space-y-3">
           <h3 className="text-[13px] font-semibold text-ink-900">The institution</h3>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -94,7 +94,7 @@ export function GatewayApplication({ profile, site, school }: { profile: Payment
             <Copy label="Shipping / delivery policy" value={links.delivery} />
             <Copy label="Webhook URL (Razorpay)" value={`${site}/api/payments/webhook/razorpay`} />
           </div>
-          <p className="mt-2 text-[12px] text-ink-500">The gateway also asks for documents (PAN card, registration certificate, a cancelled cheque or bank statement, and the authorised signatory&apos;s ID). Upload those on the gateway&apos;s own site; CampusTwin does not keep them.</p>
+          <p className="mt-2 text-[12px] text-ink-500">The gateway also asks for documents (PAN card, registration certificate, cancelled cheque or bank statement, signatory ID). Upload them on the gateway&apos;s site; CampusTwin keeps none.</p>
         </section>
       </CardBody>
     </Card>

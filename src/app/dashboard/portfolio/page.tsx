@@ -40,7 +40,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     const alumni = share as unknown as { on?: boolean; share_email?: boolean; share_phone?: boolean } | null;
     return (
       <div>
-        <PageHeader title="My portfolio" description="Projects, certificates, achievements, clubs, internships, publications and skills, with proof."
+        <PageHeader title="My portfolio" description="Projects, certificates, clubs, internships and skills, with proof."
           actions={<Link href={`/dashboard/portfolio/print?student=${sid}`} className="text-[13px] text-[#0b57d0] hover:underline">Print view</Link>} />
         <PortfolioEditor studentId={sid} items={(items ?? []) as unknown as PortfolioItem[]} shares={(shares ?? []) as unknown as Share[]}
           shareBase={`${proto}://${host}/verify/portfolio/`} higherEd={session.school.higherEd} />
@@ -57,7 +57,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     const { data: items } = await supabase.schema("acad" as never).from("portfolio_item" as never).select(COLS).eq("student_id", child.id).order("section").order("ended_on", { ascending: false, nullsFirst: true });
     return (
       <div>
-        <PageHeader title="Portfolio" description="What your child has added to their portfolio. Only your child can change it."
+        <PageHeader title="Portfolio" description="Added by your child. Only they can change it."
           actions={<Link href={`/dashboard/portfolio/print?student=${child.id}`} className="text-[13px] text-[#0b57d0] hover:underline">Print view</Link>} />
         {kids.length > 1 && (
           <div className="mb-4 flex flex-wrap gap-1.5">{kids.map((k) => (
@@ -83,7 +83,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
           actions={<><Link href="/dashboard/portfolio" className="text-[13px] text-[#0b57d0] hover:underline">Waiting to verify</Link>
             <Link href={`/dashboard/portfolio/print?student=${st.id}`} className="text-[13px] text-[#0b57d0] hover:underline">Print view</Link></>} />
         <PortfolioReadOnly items={toView((items ?? []) as unknown as PortfolioItem[])} canVerify
-          empty="Nothing to show: the student has not added anything, or keeps it private, or you don't look after this student." />
+          empty="Nothing to show. The student has added nothing or keeps it private." />
       </div>
     );
   }
@@ -95,7 +95,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const waiting = (queue ?? []) as unknown as { id: number; student_id: number; full_name: string; admission_no: string; section: string; title: string; organisation: string | null; updated_at: string }[];
   return (
     <div className="space-y-4">
-      <PageHeader title="Student portfolios" description="Verify what students show the institution: projects, certificates, internships and more." />
+      <PageHeader title="Student portfolios" description="Verify what students share with the institution." />
       <Card>
         <CardHeader title="Open a student's portfolio" />
         <CardBody>
@@ -124,7 +124,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
                 </tr>
               ))}
             </tbody></table>
-          ) : <p className="px-4 py-6 text-center text-[13.5px] text-ink-500">Nothing waiting from the students you look after.</p>}
+          ) : <p className="px-4 py-6 text-center text-[13.5px] text-ink-500">Nothing waiting.</p>}
         </CardBody>
       </Card>
     </div>

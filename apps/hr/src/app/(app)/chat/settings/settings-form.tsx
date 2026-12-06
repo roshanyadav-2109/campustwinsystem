@@ -23,7 +23,7 @@ export function SettingsForm({ cfg }: { cfg: Cfg }) {
         <label htmlFor="scope" className={labelCls}>Who can start a one-to-one chat</label>
         <select id="scope" className={inputCls} value={scope} onChange={(e) => setScope(e.target.value)}>
           <option value="anyone">Anyone in the organisation</option>
-          <option value="limited">Only HR, and a person's manager or team members</option>
+          <option value="limited">Only HR, and a person&apos;s manager or team members</option>
         </select>
       </div>
       <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" checked={team} onChange={(e) => setTeam(e.target.checked)} /> Make team groups from departments and managers</label>

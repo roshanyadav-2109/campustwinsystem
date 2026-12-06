@@ -1,8 +1,8 @@
 "use client";
-import { useId, useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { useState, useTransition } from "react";
 import { createEnquiry } from "@/app/dashboard/admissions/actions";
+import { DateField, NoteField, PickField, TextField } from "@/components/admissions/fields";
+import { SaveLine } from "@/components/admissions/ct-parts";
 import {
   EMAIL_RE, LIMITS, SOURCES, SOURCE_LABEL, cleanPhone, type ClassRef, type StaffRef,
 } from "@/components/admissions/shared";
@@ -17,7 +17,17 @@ const BLANK: Values = {
   address: "", previousSchool: "", message: "", source: "walk_in", assignedTo: "", nextFollowUp: "",
 };
 
-// The office's form for a new enquiry (walk-in, phone call, referral).
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="mt-5 first:mt-0">
+      <legend className="mb-3 text-[14px] font-semibold">{title}</legend>
+      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+}
+
+// The office's form for a new enquiry (walk-in, phone call, referral). Only the four
+// fields the office always has are required; everything else can be filled in later.
 export function EnquiryForm({
   classes, staff, onDone, onCancel,
 }: {
@@ -26,11 +36,10 @@ export function EnquiryForm({
   onDone: () => void;
   onCancel: () => void;
 }) {
-  const id = useId();
   const [v, setV] = useState<Values>(BLANK);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const set = (k: keyof Values, val: string) => setV((p) => ({ ...p, [k]: val }));
+  const set = (k: keyof Values) => (val: string) => setV((p) => ({ ...p, [k]: val }));
   const today = new Date().toISOString().slice(0, 10);
 
   function check(): string | null {
@@ -60,79 +69,31 @@ export function EnquiryForm({
 
   return (
     <form onSubmit={submit} noValidate>
-      <h3 className="t-h3 text-ink-900">Child</h3>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <Field label="Child's name" htmlFor={`${id}-child`}>
-            <Input id={`${id}-child`} value={v.childName} autoFocus maxLength={LIMITS.name}
-              onChange={(e) => set("childName", e.target.value)} />
-          </Field>
-        </div>
-        <Field label="Date of birth" htmlFor={`${id}-dob`}>
-          <Input id={`${id}-dob`} type="date" value={v.dateOfBirth} max={today} onChange={(e) => set("dateOfBirth", e.target.value)} />
-        </Field>
-        <Field label="Class sought" htmlFor={`${id}-class`}>
-          <Select id={`${id}-class`} value={v.classId} onChange={(e) => set("classId", e.target.value)}>
-            <option value="">Choose…</option>
-            {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Select>
-        </Field>
-        <div className="sm:col-span-2">
-          <Field label="Previous school" htmlFor={`${id}-prev`}>
-            <Input id={`${id}-prev`} value={v.previousSchool} maxLength={LIMITS.school}
-              onChange={(e) => set("previousSchool", e.target.value)} />
-          </Field>
-        </div>
-      </div>
+      <Group title="Child">
+        <div className="sm:col-span-2"><TextField label="Child's name" value={v.childName} max={LIMITS.name} onChange={set("childName")} autoFocus /></div>
+        <PickField label="Class sought" value={v.classId} onChange={set("classId")} options={classes.map((c) => ({ value: String(c.id), label: c.name }))} />
+        <DateField label="Date of birth" value={v.dateOfBirth} max={today} onChange={set("dateOfBirth")} optional />
+        <div className="sm:col-span-2"><TextField label="Previous school" value={v.previousSchool} max={LIMITS.school} onChange={set("previousSchool")} optional /></div>
+      </Group>
 
-      <h3 className="t-h3 mt-6 text-ink-900">Parent or guardian</h3>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field label="Name" htmlFor={`${id}-parent`}>
-          <Input id={`${id}-parent`} value={v.guardianName} maxLength={LIMITS.name}
-            onChange={(e) => set("guardianName", e.target.value)} />
-        </Field>
-        <Field label="Phone" htmlFor={`${id}-phone`}>
-          <Input id={`${id}-phone`} type="tel" inputMode="tel" value={v.phone} maxLength={20}
-            onChange={(e) => set("phone", e.target.value)} />
-        </Field>
-        <Field label="Email" htmlFor={`${id}-email`}>
-          <Input id={`${id}-email`} type="email" value={v.email} maxLength={LIMITS.email}
-            onChange={(e) => set("email", e.target.value)} />
-        </Field>
-        <Field label="Address" htmlFor={`${id}-address`}>
-          <Input id={`${id}-address`} value={v.address} maxLength={LIMITS.address}
-            onChange={(e) => set("address", e.target.value)} />
-        </Field>
-      </div>
+      <Group title="Parent or guardian">
+        <TextField label="Name" value={v.guardianName} max={LIMITS.name} onChange={set("guardianName")} />
+        <TextField label="Phone" type="tel" inputMode="tel" value={v.phone} max={20} onChange={set("phone")} />
+        <TextField label="Email" type="email" value={v.email} max={LIMITS.email} onChange={set("email")} optional />
+        <TextField label="Address" value={v.address} max={LIMITS.address} onChange={set("address")} optional />
+      </Group>
 
-      <h3 className="t-h3 mt-6 text-ink-900">Enquiry</h3>
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
-        <Field label="Source" htmlFor={`${id}-source`}>
-          <Select id={`${id}-source`} value={v.source} onChange={(e) => set("source", e.target.value)}>
-            {SOURCES.map((s) => <option key={s} value={s}>{SOURCE_LABEL[s]}</option>)}
-          </Select>
-        </Field>
-        <Field label="Assigned to" htmlFor={`${id}-assign`}>
-          <Select id={`${id}-assign`} value={v.assignedTo} onChange={(e) => set("assignedTo", e.target.value)}>
-            <option value="">No one yet</option>
-            {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </Select>
-        </Field>
-        <Field label="Next follow-up" htmlFor={`${id}-next`}>
-          <Input id={`${id}-next`} type="date" value={v.nextFollowUp} onChange={(e) => set("nextFollowUp", e.target.value)} />
-        </Field>
-        <div className="sm:col-span-3">
-          <Field label="Note" htmlFor={`${id}-msg`}>
-            <Textarea id={`${id}-msg`} rows={2} value={v.message} maxLength={LIMITS.message}
-              onChange={(e) => set("message", e.target.value)} />
-          </Field>
-        </div>
-      </div>
+      <Group title="Enquiry">
+        <PickField label="Came by" value={v.source} onChange={set("source")} options={SOURCES.map((s) => ({ value: s, label: SOURCE_LABEL[s] }))} />
+        <PickField label="Looked after by" value={v.assignedTo} onChange={set("assignedTo")} none="No one yet" options={staff.map((s) => ({ value: String(s.id), label: s.name }))} />
+        <DateField label="Next call" value={v.nextFollowUp} onChange={set("nextFollowUp")} optional />
+        <div className="sm:col-span-2"><NoteField label="Note" value={v.message} max={LIMITS.message} onChange={set("message")} optional /></div>
+      </Group>
 
-      {error && <p role="alert" className="mt-4 text-[13px] font-medium text-down">{error}</p>}
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Add enquiry"}</Button>
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>Cancel</Button>
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <button type="submit" className="ct-btn ct-btn-primary" disabled={pending}>{pending ? "Saving…" : "Add enquiry"}</button>
+        <button type="button" className="ct-btn ct-btn-quiet" onClick={onCancel} disabled={pending}>Cancel</button>
+        <SaveLine m={error ? { ok: false, text: error } : null} className="ml-2" />
       </div>
     </form>
   );

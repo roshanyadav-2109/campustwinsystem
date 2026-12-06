@@ -33,7 +33,7 @@ export function DriveInviteCard({ invites, connected }: { invites: DriveInvite[]
       const r = await createDriveInvite(to, which);
       if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
       setLink(r.link);
-      setMsg({ ok: true, text: r.emailed ? `Invite emailed to ${to.trim().toLowerCase()}. You can also send the link yourself.` : "No email channel is set up, so send this link yourself (WhatsApp, email). It works once and for 7 days." });
+      setMsg({ ok: true, text: r.emailed ? `Invite emailed to ${to.trim().toLowerCase()}. You can also send the link yourself.` : "Send this link yourself (WhatsApp, email). It works once, for 7 days." });
       setEmail("");
       router.refresh();
     });
@@ -47,7 +47,7 @@ export function DriveInviteCard({ invites, connected }: { invites: DriveInvite[]
     <Card>
       <CardHeader title="Invite someone to connect a Drive" />
       <CardBody className="space-y-3 pt-3 text-[13px] text-ink-700">
-        <p>If the institution&apos;s Google or Microsoft account isn&apos;t signed in on this device, send a link to the person who looks after it. They open it on any phone or computer, sign in and allow access. They don&apos;t need a CampusTwin login.</p>
+        <p>If the Google or Microsoft account isn&apos;t signed in here, send a link to the person who looks after it. They open it anywhere, sign in and allow access. No CampusTwin login needed.</p>
         <div className="flex flex-wrap gap-4" role="radiogroup" aria-label="Which Drive">
           {(["google", "microsoft"] as const).map((w) => (
             <label key={w} className="flex items-center gap-2 text-[14px] text-ink-900">
@@ -73,15 +73,15 @@ export function DriveInviteCard({ invites, connected }: { invites: DriveInvite[]
             {invites.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
                 <span className="text-ink-900">{NAME[i.provider ?? "google"]} invite sent to <span className="font-medium">{i.email}</span></span>
-                <span className="text-ink-500">· {STATE[i.state]} · {when(i.created_at)}{i.by_name ? ` by ${i.by_name}` : ""}</span>
+                <span className="text-ink-500">{STATE[i.state]} {when(i.created_at)}{i.by_name ? ` by ${i.by_name}` : ""}</span>
                 {i.state === "waiting" && (
                   <span className="ml-auto flex gap-3">
                     <button type="button" className="text-down hover:underline disabled:opacity-50" disabled={pending} onClick={() => cancel(i.id)}>Cancel</button>
-                    <button type="button" className="text-[#0F6CBD] hover:underline disabled:opacity-50" disabled={pending} onClick={() => send(i.email, i.provider ?? "google")}>Resend</button>
+                    <button type="button" className="text-[#2a5ee0] hover:underline disabled:opacity-50" disabled={pending} onClick={() => send(i.email, i.provider ?? "google")}>Resend</button>
                   </span>
                 )}
                 {(i.state === "expired" || i.state === "cancelled") && (
-                  <button type="button" className="ml-auto text-[#0F6CBD] hover:underline disabled:opacity-50" disabled={pending} onClick={() => send(i.email, i.provider ?? "google")}>Send again</button>
+                  <button type="button" className="ml-auto text-[#2a5ee0] hover:underline disabled:opacity-50" disabled={pending} onClick={() => send(i.email, i.provider ?? "google")}>Send again</button>
                 )}
               </li>
             ))}

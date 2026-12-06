@@ -6,6 +6,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, b
 import { TimeTabs, ATTENDANCE_TABS } from "@/components/time-nav";
 import { ActionForm, Submit } from "@/components/action-form";
 import { addMachine, renewSecret, switchMachine, removeMachine, mapCode, setMachineAddresses } from "./actions";
+import { nowMs } from "@/lib/clock";
 
 export const metadata = { title: "Attendance machines" };
 export const dynamic = "force-dynamic";
@@ -31,7 +32,7 @@ export default async function Machines({ searchParams }: { searchParams: Promise
   const list = ((mach as { data: Machine[] | null }).data ?? []);
   const unknown = (unk.data ?? []) as { code: string; punches: number; first_at: string; last_at: string; device: string }[];
   const staff = people.data ?? [];
-  const now = Date.now();
+  const now = nowMs();
   const secretFor = q.m ? list.find((m) => String(m.id) === q.m) : undefined;
   const secret = q.secret && /^[0-9a-f]{64}$/.test(q.secret) ? q.secret : "";
 

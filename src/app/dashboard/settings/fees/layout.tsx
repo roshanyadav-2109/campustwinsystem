@@ -11,7 +11,7 @@ export default async function FeeSettingsLayout({ children }: { children: React.
   if (denied) return denied;
   return (
     <div>
-      <PageHeader title="Fees" description="Set once a year. Daily collection is on the Fees page." />
+      <PageHeader title="Fees" description="Set once a year." />
       <SubTabs label="Fee settings" items={[
         { href: BASE, label: "Fee structure" },
         { href: `${BASE}/instalments`, label: "Instalments" },

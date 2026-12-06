@@ -36,11 +36,11 @@ export default async function FileSettingsPage({ searchParams }: { searchParams:
   const note = sp.drive === "connected" ? { ok: true, text: "Google Drive is connected." }
     : sp.drive === "error" ? { ok: false, text: REASONS[String(sp.reason)] ?? "Google Drive could not be connected. Please try again." }
     : sp.onedrive === "connected" ? { ok: true, text: "OneDrive is connected." }
-    : sp.onedrive === "error" ? { ok: false, text: REASONS[String(sp.reason)] ?? "OneDrive could not be connected. Please try again. Some organisations need their IT admin to allow CampusTwin once." } : null;
+    : sp.onedrive === "error" ? { ok: false, text: REASONS[String(sp.reason)] ?? "OneDrive could not be connected. Try again. Some organisations need their IT admin to allow CampusTwin once." } : null;
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Files and storage" description={`${session.school.higherEd ? "Faculty attach files to assignments" : "Teachers attach files to homework"} and students hand in files. Choose where the files are kept, which kinds are allowed and how big they may be.`} />
+      <PageHeader title="Files and storage" description={`Where files are kept, which kinds are allowed and how big they can be.`} />
       {policy ? <FileSettings policy={policy} drive={drive} onedrive={onedrive} canStorage={roles.storage} canRules={roles.homework} ownerNote={ownerNote} note={note} /> : <p className="text-[14px] text-ink-500">File settings are not available.</p>}
       {roles.storage && <DriveInviteCard invites={keep.invites} connected={{ google: drive.connected, microsoft: onedrive.connected }} />}
       {keep.retention && <RetentionSettings retention={keep.retention} holds={keep.holds} due={keep.due} canEdit={roles.storage} />}
