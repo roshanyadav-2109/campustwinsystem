@@ -422,7 +422,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       const k = tries.current.get(qid) ?? 0; tries.current.set(qid, k + 1);
       setTimeout(() => { if (!submitted.current && ver.current.get(qid) === n && failedRef.current.has(qid)) void send(qid, v); }, Math.min(3000 * 2 ** k, 20000));
     };
-    const pr: Promise<boolean> = liveSave(attempt, qid, v).then((r) => { if (r.ok) ok(); else { bad(isTakenOver(r.error)); if (isTakenOver(r.error)) setLost(r.error); setMsg({ ok: false, text: /fetch|network|load failed/i.test(r.error) ? "No connection: the answer is not saved yet. We keep trying." : r.error }); } return r.ok; },
+    const pr: Promise<boolean> = liveSave(attempt, qid, v, () => ver.current.get(qid) === n).then((r) => { if (r.ok) ok(); else { bad(isTakenOver(r.error)); if (isTakenOver(r.error)) setLost(r.error); setMsg({ ok: false, text: /fetch|network|load failed/i.test(r.error) ? "No connection: the answer is not saved yet. We keep trying." : r.error }); } return r.ok; },
       () => { bad(false); setMsg({ ok: false, text: "No connection: the answer was not saved. Try again." }); return false; });
     inflight.current.add(pr); void pr.finally(() => inflight.current.delete(pr)); return pr;
   };
