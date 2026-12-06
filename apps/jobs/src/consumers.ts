@@ -123,7 +123,9 @@ export async function dead(batch: MessageBatch<unknown>, env: Env): Promise<void
 export async function files(batch: MessageBatch<{ blocks: BlockJob[] }>, env: Env): Promise<void> {
   for (const m of batch.messages) {
     const jobs = parseJobs(m.body?.blocks);
-    if (!jobs.length) { m.ack(); continue; }
+    // a message this version cannot read (another version's form, during a deploy) is retried, never dropped: what it named
+    // stays taken in the database and goes back to the relay after 10 minutes in any case
+    if (!jobs.length) { console.error("files: a message without blocks, retried"); m.retry({ delaySeconds: 60 }); continue; }
     try {
       const t0 = Date.now();
       const items = parseBlocks(await rpc(env, "result_blocks_build", { p_blocks: jobs.map((j) => j.b) }, 25_000));
@@ -149,8 +151,10 @@ export async function files(batch: MessageBatch<{ blocks: BlockJob[] }>, env: En
 }
 
 // Attendance uploads from HRMS (migration 0839, apps/hr/src/lib/punch-ingest.ts): up to 50 at a time, stored by
-// punch_ingest_many (each through hr.device_ingest: machine, address and rate checks, duplicates ignored). "ok", "unknown"
-// (machine switched off or not allowed from that address since) and "bad" are final; "rate" and errors are retried.
+// punch_ingest_many (each through hr.device_ingest: machine, address and rate checks, duplicates ignored). Only "ok" is
+// final: the machine was already told OK, so anything else ("unknown": switched off or not allowed from that address since;
+// "bad": device_ingest says so for any failure of its insert, a passing one included; "rate"; errors) is retried, and after
+// 10 tries kept in eternity-punches-dead for a replay. Nothing a machine sent is thrown away.
 export type Upload = { sn: string | null; tok: string | null; rows: { u: string; t: string }[]; ip: string };
 export async function punches(batch: MessageBatch<Upload>, env: Env): Promise<void> {
   let answers: { status?: string }[];
@@ -165,7 +169,7 @@ export async function punches(batch: MessageBatch<Upload>, env: Env): Promise<vo
   batch.messages.forEach((m, i) => {
     const st = answers?.[i]?.status ?? "error";
     count[st] = (count[st] ?? 0) + 1;
-    if (st === "ok" || st === "unknown" || st === "bad") m.ack();
+    if (st === "ok") m.ack();
     else m.retry({ delaySeconds: st === "rate" ? 60 : 30 });
   });
   if (Object.keys(count).some((k) => k !== "ok")) console.log(`punches: ${JSON.stringify(count)}`);
