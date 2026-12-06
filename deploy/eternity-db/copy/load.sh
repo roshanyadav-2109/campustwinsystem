@@ -8,13 +8,15 @@
 # switched on, as on the cloud, only at the switch (cron-active.sql). The apps' event triggers are made last, after every table,
 # so they never act on the load itself.
 set -euo pipefail
+# The database container: Eternity's live one unless DB names another (the sandbox: DB=eternity-sbx-db).
+DB="${DB:-eternity-db}"
 IN="${1:?usage: load.sh <folder>}"
 for f in schema.sql auth-triggers.sql event-triggers.sql data.sql buckets.sql cron.sql cron-active.sql publication.sql fingerprint.cloud.txt; do
   [ -f "$IN/$f" ] || { echo "missing $IN/$f"; exit 1; }
 done
 [ -s "$IN/schema.sql" ] && [ -s "$IN/data.sql" ] || { echo "schema.sql or data.sql is empty"; exit 1; }
 [ "$(grep -cx 'CREATE SCHEMA public;' "$IN/schema.sql")" -le 1 ] || { echo "schema.sql: more than one CREATE SCHEMA public"; exit 1; }
-existing=$(docker exec eternity-db psql -U supabase_admin -d postgres -Atc \
+existing=$(docker exec "$DB" psql -U supabase_admin -d postgres -Atc \
   "select count(*) from pg_tables where schemaname in ('acad','alum','app','audit','comms','core','desk','exam','fees','fin','hr','ops','plc','public','talk')")
 [ "$existing" = 0 ] || { echo "the database already holds $existing of Eternity's tables: start from a fresh one (reset.sh)"; exit 1; }
 {
@@ -54,7 +56,7 @@ SQL
   cat "$IN/event-triggers.sql"
   echo 'reset role;'
   echo 'commit;'
-} | docker exec -i eternity-db psql -U supabase_admin -d postgres -q -o /dev/null
+} | docker exec -i "$DB" psql -U supabase_admin -d postgres -q -o /dev/null
 {
   echo '\set ON_ERROR_STOP on'
   echo 'begin;'
@@ -62,11 +64,11 @@ SQL
   cat "$IN/cron.sql"
   echo 'select cron.alter_job(jobid, active := false) from cron.job;'
   echo 'commit;'
-} | docker exec -i eternity-db psql -U supabase_admin -d postgres -q -o /dev/null
+} | docker exec -i "$DB" psql -U supabase_admin -d postgres -q -o /dev/null
 # Owner rights written out. On the cloud 14 tables carry their owner's rights spelled out (postgres=arwdDxtm/postgres: exactly
 # what PostgreSQL gives an owner anyway); pg_dump leaves them implicit, so the copy has none written. They are written out here
 # for exactly the tables whose cloud line says so, read from the cloud's fingerprint, so the fingerprint matches line for line.
-python3 - "$IN/fingerprint.cloud.txt" <<'PYEOF' | docker exec -i eternity-db psql -U supabase_admin -d postgres -q -v ON_ERROR_STOP=1
+python3 - "$IN/fingerprint.cloud.txt" <<'PYEOF' | docker exec -i "$DB" psql -U supabase_admin -d postgres -q -v ON_ERROR_STOP=1
 import re, sys
 for line in open(sys.argv[1]):
     m = re.match(r'^relation (\S+) [rpvmS] .* owner (\S+) acl (\S+)=arwdDxtm/(\S+)$', line.rstrip('\n'))
@@ -76,5 +78,5 @@ for line in open(sys.argv[1]):
         print("do $$ begin if (select relacl is null from pg_class where oid = '%s'::regclass) then "
               "grant all on table %s to %s; end if; end $$;" % (rel, rel, m.group(2)))
 PYEOF
-docker exec eternity-db psql -U supabase_admin -d postgres -q -c 'analyze'
-echo "loaded $IN ($(docker exec eternity-db psql -U supabase_admin -d postgres -Atc 'select count(*) from cron.job where not active') jobs, all off)"
+docker exec "$DB" psql -U supabase_admin -d postgres -q -c 'analyze'
+echo "loaded $IN ($(docker exec "$DB" psql -U supabase_admin -d postgres -Atc 'select count(*) from cron.job where not active') jobs, all off)"
