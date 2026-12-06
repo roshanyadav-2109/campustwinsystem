@@ -4,7 +4,8 @@
 //  - every TICK_MS (5 s), claim: relay_claim takes due webhook and notification deliveries in the database (marked taken there
 //    first) and the ids go onto the Queues; waiting transport alerts put one "drain" message on their queue (only when mail is
 //    set up); and work: relay_work runs the in-database steps (notification fan-out, log deliveries, cross-product links), up
-//    to ~25 s, beside the ticks, never twice at once.
+//    to ~25 s, beside the ticks, never twice at once; and files: the marks files due (migrations 0836-0838) are claimed and
+//    queued for the files consumers, and the beat the Progress page checks before trusting them is written (src/files.ts).
 // The next alarm is set before anything else, so a failure never stops the relay. The minute cron of the Worker re-arms the
 // alarm if it is ever lost. The database keeps the time of the last claim; its watchdog runs the old dispatchers after 3 silent
 // minutes. A function not on the database yet (deployed before its migration) is looked for once a minute.
@@ -12,11 +13,13 @@ import { DurableObject } from "cloudflare:workers";
 import { rpc } from "./db.ts";
 import type { Env } from "./env.ts";
 import { chunk, parseClaim, shardCount, splitForShards, type LiveEvent } from "./logic.ts";
+import { BEAT_KEY, OLD_PREFIX, beatBody, blockMessages, parseClaimed, type Pending } from "./files.ts";
 
 type Stats = {
   started: string; ticks: number; lastTick: string | null; lastClaimMs: number | null; lastWork: string | null; lastWorkMs: number | null;
   queued: { webhooks: number; notify: number; alerts: number }; dead: number; lastError: string | null; lastErrorAt: string | null;
   live: { lastTake: string | null; signals: number; pushes: number; sockets: number | null };
+  files: { lastRun: string | null; queued: number; written: number; deleted: number; unchanged: number; failed: number; lastBeat: string | null; pending: number };
 };
 
 export class Relay extends DurableObject<Env> {
@@ -26,10 +29,16 @@ export class Relay extends DurableObject<Env> {
   private nextClaim = 0;
   private nextLive = 0;
   private lastBeat = 0;
+  private filing = false;
+  private nextFiles = 0;
+  private lastFileBeat = 0;
+  private lastPendingKey = "";
+  private oldGone = false;
   private stats: Stats = {
     started: new Date().toISOString(), ticks: 0, lastTick: null, lastClaimMs: null, lastWork: null, lastWorkMs: null,
     queued: { webhooks: 0, notify: 0, alerts: 0 }, dead: 0, lastError: null, lastErrorAt: null,
     live: { lastTake: null, signals: 0, pushes: 0, sockets: null },
+    files: { lastRun: null, queued: 0, written: 0, deleted: 0, unchanged: 0, failed: 0, lastBeat: null, pending: 0 },
   };
 
   private tickMs(): number {
@@ -49,6 +58,10 @@ export class Relay extends DurableObject<Env> {
     if (path === "/kick") {
       const at = await this.ctx.storage.getAlarm();
       if (at === null || at < Date.now() - 60_000) await this.ctx.storage.setAlarm(Date.now() + 100);
+      return new Response("ok");
+    }
+    if (path === "/files" && req.method === "POST") {
+      await this.noteFiles((await req.json()) as { written: number; deleted: number; unchanged: number; failed: number });
       return new Response("ok");
     }
     if (path === "/dead" && req.method === "POST") {
@@ -79,6 +92,11 @@ export class Relay extends DurableObject<Env> {
       }
       this.claiming = true;
       jobs.push(this.claim().finally(() => { this.claiming = false; }));
+    }
+    if (now >= this.nextFiles && !this.filing) {
+      this.nextFiles = now + this.tickMs();
+      this.filing = true;
+      this.ctx.waitUntil(this.files().finally(() => { this.filing = false; }));
     }
     await Promise.allSettled(jobs);
   }
@@ -152,6 +170,51 @@ export class Relay extends DurableObject<Env> {
     if (beat) this.stats.live.sockets = sockets;
     const bad = results.find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
     if (bad) this.fail("live push", bad.reason);
+  }
+
+  // Marks files: claim the due students (marked taken in the database) and queue them as blocks of 16 (src/files.ts), 20
+  // blocks to a message; the consumers (eternity-files) build, write and report them. Then the beat: when the pending list changed, while anything is
+  // pending, or once a minute (an idle day costs one small write a minute).
+  private async files(): Promise<void> {
+    try {
+      const claimed = parseClaimed(await rpc(this.env, "result_files_claim", { p_limit: 2000 }, 25_000));
+      for (const part of chunk(blockMessages(claimed), 100)) {
+        await this.env.FILES.sendBatch(part.map((blocks) => ({ body: { blocks }, contentType: "json" as const })));
+      }
+      if (!this.oldGone) await this.removeOld();
+      this.stats.files.queued += claimed.length;
+      this.stats.files.lastRun = new Date().toISOString();
+      const due = Date.now() - this.lastFileBeat >= 60_000;
+      if (!claimed.length && !due && this.lastPendingKey === "{}") return;
+      const pending = await rpc<Pending>(this.env, "result_files_pending", {});
+      const key = JSON.stringify(pending);
+      this.stats.files.pending = Object.keys(pending).length;
+      if (key !== this.lastPendingKey || due) {
+        await this.env.RESULTS.put(BEAT_KEY, beatBody(new Date(), pending), { httpMetadata: { contentType: "application/json" } });
+        this.lastPendingKey = key;
+        this.lastFileBeat = Date.now();
+        this.stats.files.lastBeat = new Date().toISOString();
+      }
+    } catch (e) {
+      // the file functions not on the database yet: look once a minute (what was claimed but not queued goes back in 10 minutes)
+      if (/result_files_\w+: HTTP 404/.test((e as Error)?.message ?? "")) this.nextFiles = Date.now() + 60_000;
+      this.fail("files", e);
+    }
+  }
+
+  // 0836's one-file-per-student objects (marks/v1/), removed 1,000 at a time until none is left.
+  private async removeOld(): Promise<void> {
+    const l = await this.env.RESULTS.list({ prefix: OLD_PREFIX, limit: 1000 });
+    if (l.objects.length) await this.env.RESULTS.delete(l.objects.map((o) => o.key));
+    if (!l.truncated) this.oldGone = true;
+  }
+
+  // A consumer's count, for the status.
+  async noteFiles(r: { written: number; deleted: number; unchanged: number; failed: number }): Promise<void> {
+    this.stats.files.written += r.written;
+    this.stats.files.deleted += r.deleted;
+    this.stats.files.unchanged += r.unchanged;
+    this.stats.files.failed += r.failed;
   }
 
   private async work(): Promise<void> {
