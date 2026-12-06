@@ -21,7 +21,13 @@ import { Batcher, DB_TIMEOUT_MS, Gate, slotCount, type RoomItem, type RoomResult
 export { parseCall, type RoomCall, type RoomItem, type RoomResult } from "./exam-logic.ts";
 
 export class ExamRoom extends DurableObject<Env> {
-  private batcher = new Batcher((items) => rpc<unknown>(this.env, "exam_room_run", { p_items: items }, DB_TIMEOUT_MS));
+  // one log line per database call: how many students' calls it carried and how long it took (counts the room's traffic)
+  private batcher = new Batcher(async (items) => {
+    const t = Date.now();
+    const r = await rpc<unknown>(this.env, "exam_room_run", { p_items: items }, DB_TIMEOUT_MS);
+    console.log(`exam room: ${items.length} call(s) in one database call, ${Date.now() - t} ms`);
+    return r;
+  });
   async run(item: RoomItem): Promise<RoomResult> { return this.batcher.add(item); }
   async stats(): Promise<{ waiting: number }> { return { waiting: this.batcher.waiting }; }
 }
