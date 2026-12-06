@@ -1,5 +1,6 @@
 -- Self-test for 0835 (live signals). A notification signals its recipient's login; a TALK reply signals the thread and its
--- followers; a thread change signals its space; an HRMS chat message and a read receipt signal the conversation's members.
+-- followers; a thread change signals its space; an HRMS chat message, a read receipt, a conversation change and a member
+-- leaving signal the conversation's members (the leaver too); a receipt that did not move signals nothing.
 -- live_take hands them out once, oldest first, and only the service role may call it. Rolled back.
 begin;
 do $$
@@ -48,7 +49,18 @@ begin
     if e is null or (select array_agg(u::uuid order by u::uuid) from jsonb_array_elements_text(e->'u') u) <> v_members then
       raise exception 'FAIL chat signal: % (members %)', j, v_members; end if;
     update hr.chat_member set last_read_id = (select max(id) from hr.chat_message where conv_id = v_conv) where conv_id = v_conv and user_id = v_members[1];
-    if not public.live_take(100) @> jsonb_build_array(jsonb_build_object('t', 'chat:' || v_conv)) then raise exception 'FAIL read receipt signal'; end if;
+    j := public.live_take(100);
+    if jsonb_array_length(j) <> 1 or j->0->>'t' <> 'chat:' || v_conv
+       or (select array_agg(u::uuid order by u::uuid) from jsonb_array_elements_text(j->0->'u') u) <> v_members then
+      raise exception 'FAIL read receipt signal (small conversation: every member): %', j; end if;
+    update hr.chat_member set last_read_id = last_read_id where conv_id = v_conv and user_id = v_members[1];
+    if jsonb_array_length(public.live_take(100)) <> 0 then raise exception 'FAIL a receipt that did not move signalled'; end if;
+    update hr.chat_conv set title = coalesce(title, '') where id = v_conv;
+    if not public.live_take(100) @> jsonb_build_array(jsonb_build_object('t', 'chat:' || v_conv)) then raise exception 'FAIL conversation change signal'; end if;
+    delete from hr.chat_member where conv_id = v_conv and user_id = v_members[1];
+    j := public.live_take(100);
+    if not exists (select 1 from jsonb_array_elements(j) x where x->>'t' = 'chat:' || v_conv and x->'u' @> to_jsonb(v_members)) then
+      raise exception 'FAIL a member leaving signals everyone, the leaver too: %', j; end if;
   end if;
   raise notice 'test-0835 OK: notifications, TALK and chat signal the right people and topics, once';
 end $$;
