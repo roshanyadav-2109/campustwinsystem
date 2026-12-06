@@ -4,6 +4,7 @@ import { GOOGLE_ON, MICROSOFT_ON } from "@/lib/service";
 import { ORG_KINDS } from "@/lib/roles";
 import { inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { Turnstile } from "@/components/turnstile";
 import { startSignup, createWhenSignedIn } from "./actions";
 
 export const metadata = { title: "Start your free trial" };
@@ -56,6 +57,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
                 <Submit className={`${btnPrimary} w-full`} pending="Creating">Create organisation</Submit>
               ) : (
                 <div className="space-y-3">
+                  <Turnstile />
                   {GOOGLE_ON() && <button name="method" value="google" className={`${btnGhost} w-full`}>Continue with Google (recommended)</button>}
                   {MICROSOFT_ON() && <button name="method" value="microsoft" className={`${btnGhost} w-full`}>Continue with Microsoft (recommended)</button>}
                   <details className="rounded-md border border-cx-line p-3">
