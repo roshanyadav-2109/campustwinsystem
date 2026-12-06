@@ -15,10 +15,12 @@ const g = await ruleFor(R("/api/gps?id=" + "a".repeat(64))); assert.equal(g.bind
 assert.equal((await ruleFor(R("/iclock/cdata?SN=ABC123"))).key, "iclock:ABC123");
 assert.equal((await ruleFor(R("/iclock/getrequest?sn=x9"))).key, "iclock:x9");
 assert.equal(await ruleFor(R("/dashboard")), null);
+assert.deepEqual(await ruleFor(R("/careers/acme/apply", { method: "POST" })), { binding: "RL_FORMS", key: "forms:1.2.3.4" });
+assert.equal(await ruleFor(R("/careers/acme/apply")), null, "GET not counted");
 const no = { limit: async () => ({ success: false }) }, yes = { limit: async () => ({ success: true }) }, boom = { limit: async () => { throw new Error("x"); } };
 const login = () => R("/login", { method: "POST", headers: act });
 assert.equal((await limited(login(), { RL_SIGNIN: no })).status, 429);
 assert.equal(await limited(login(), { RL_SIGNIN: yes }), null);
 assert.equal(await limited(login(), { RL_SIGNIN: boom }), null, "a failing limiter lets the request through");
 assert.equal(await limited(login(), {}), null, "no binding: through");
-console.log("edge-limits: 15 checks pass");
+console.log("edge-limits: 17 checks pass");
