@@ -3,6 +3,7 @@ import { serviceClient } from "@/lib/service";
 import { deleteObject, putObject, storageReady } from "@/lib/r2";
 import { RESUME_MAX, resumeKey, sniffResume } from "@/lib/recruit";
 import { ANSWER_FILE_MAX, cleanSrc, sniffAnswerFile, type PublicForm } from "@/lib/apply-form";
+import { humanCheck } from "@/lib/turnstile";
 
 // The public application. The organisation comes only from the address in the URL. The database
 // function does the real checks (consent, limits, one application per person per post, the post's own form and
@@ -18,6 +19,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   let f: FormData;
   try { f = await request.formData(); } catch { return json({ error: "The form could not be read." }, 400); }
+  const notHuman = await humanCheck(f);
+  if (notHuman) return json({ error: notHuman }, 403);
   const opening = Number(text(f, "opening", 20));
   if (!Number.isInteger(opening) || opening <= 0) return json({ error: "Choose a post." }, 400);
 
