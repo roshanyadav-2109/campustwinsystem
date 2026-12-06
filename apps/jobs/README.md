@@ -71,6 +71,22 @@ as files in R2 (bucket `eternity-results`), and the page reads those (`src/lib/d
 - **Cost:** about 25 MB for today's 3,834 students. Writes happen only when marks change. Reads are within R2's free 1 crore
   a month for now.
 
+## Attendance machines (migration 0839)
+
+- **Polls:** a machine the database accepted in the last 5 minutes from the same address is "known" to the HRMS Worker
+  (`apps/hr/src/lib/punch-ingest.ts`). Its polls (ZKTeco machines ask every few seconds) are answered without the database.
+  "Seen" is then written about every 5 minutes; the machines page counts 15 minutes as online. A new address, an unknown
+  machine and the start-up handshake still go to the database, so address flags and refusals are as before.
+- **Uploads:** a known machine's punches go onto `eternity-punches`, and the machine gets `OK:<n>` once the queue has them.
+  This Worker stores them 50 uploads at a time (`punch_ingest_many`, each through `hr.device_ingest` as before; duplicates on
+  machine, user and time are ignored, so a retried message adds nothing).
+  - Answers `ok`, `unknown` (machine switched off since) and `bad` are final.
+  - `rate` and errors are retried for about 10 minutes, then kept in `eternity-punches-dead` for 14 days. That queue has no
+    consumer, so nothing is thrown away: replay from the dashboard by moving its messages back to `eternity-punches`.
+  - If the queue cannot be reached, the upload goes to the database directly.
+- **Attendance recompute:** the relay's work step drains `hr.punch_recompute_queue` for every organisation (200 employees a
+  step), so recomputes no longer wait for a machine's next call.
+
 ## What changed for webhook addresses
 
 Deliveries now leave from Cloudflare's network, not from the database server, so a webhook can no longer reach anything on that
@@ -118,6 +134,7 @@ ssh root@62.72.29.5 'python3 -c "import json; print(json.load(open(\"/srv/eterni
 - **Live:** `data/migrations/revert/0835_revert.sql` drops the triggers, `live_take` and the purge job; browsers go back to
   polling within 90 s.
 - **Worker:** it can then stay deployed. It finds the functions gone and only looks once a minute.
+- **Punches:** roll eternity-hr back first (uploads go to the database again), then `0839_revert.sql`.
 - **Marks files:** roll the main app back first, or leave it: once the beat is 3 minutes old it reads the database. Then
   `0838_revert.sql`, `0837_revert.sql` and `0836_revert.sql` (in that order) remove the triggers, functions and tables. The
   objects in `eternity-results` can stay; nothing reads them without a fresh beat.
