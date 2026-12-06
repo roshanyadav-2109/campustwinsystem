@@ -2,7 +2,8 @@
 // live signals to open browsers (0835, src/live.ts) and, as they are built, the other Durable Objects of
 // docs/strategy/system-design-for-scale.md. Public address: only wss://live.campustwin.org/ws. eternity-watch reads /status
 // through a service binding.
-import { alerts, dead, notify, webhooks } from "./consumers.ts";
+import { alerts, dead, files, notify, webhooks } from "./consumers.ts";
+import type { BlockJob } from "./files.ts";
 import type { Env } from "./env.ts";
 import { Live, personFromToken } from "./live.ts";
 import { originOk, shardCount, shardOf, tokenFromProtocols, type NotifyItem, type WebhookItem } from "./logic.ts";
@@ -42,6 +43,7 @@ export default {
       case "eternity-webhooks": return webhooks(batch as MessageBatch<WebhookItem>, env);
       case "eternity-notify": return notify(batch as MessageBatch<NotifyItem>, env);
       case "eternity-transport-alerts": return alerts(batch, env);
+      case "eternity-files": return files(batch as MessageBatch<{ blocks: BlockJob[] }>, env);
       case "eternity-dead": return dead(batch, env);
       default: console.error(`no consumer for ${batch.queue}`); batch.retryAll({ delaySeconds: 60 });
     }
