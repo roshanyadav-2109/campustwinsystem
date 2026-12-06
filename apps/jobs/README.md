@@ -101,6 +101,37 @@ server. The Worker refuses some addresses, and a refused delivery ends as "Addre
 
 Placement keeps its own stricter rule (https only), which the database checks.
 
+## Exam room (migration 0845)
+
+For a large online exam. A teacher ticks **Run this exam through the exam room** in the test editor (`test_paper.room`, off
+for every exam until ticked). Then:
+
+- **Saves and check-ins:** the student's page sends them to `https://live.campustwin.org/exam` with the student's own
+  sign-in, not straight to the database.
+  - The sign-in's signature is checked here, as for live connections.
+  - The call goes to one of 6 `ExamRoom` objects, chosen by attempt, so one attempt's calls stay in order.
+  - A room gathers the calls that arrive within 15 ms, up to 50, and sends them as one `exam_room_run` call on the jobs lane.
+  - In the database each call runs the same function as before (`save_test_answer`, `test_ping`) as that student: the
+    verified claims, the school header, the IP, the country and the browser. Each call answers on its own, with the same
+    text as before.
+  - A room sends one batch at a time, so the rooms never hold more than 6 of the jobs lane's 8 connections.
+- **"Saved" means stored:** the page shows an answer as saved only after the database has committed it. The room keeps
+  nothing.
+- **The direct way back:** anything the room cannot settle answers `{fallback: true}`, and the page makes the call directly,
+  the way exams worked before the room. That covers:
+  - the database not reachable, or slow past 45 s;
+  - a call waiting more than 5 s for a lock;
+  - a sign-in the room cannot check.
+- **Start:** before starting a room exam the website asks the `ExamGate` object for a place (service binding `JOBS`,
+  `/exam/gate/acquire`; not reachable from outside).
+  - 10 places are given at a time; the rest wait in arrival order for up to 25 s.
+  - After 25 s without a place, the page says the student is in the queue and asks again by itself in 3 to 7 s.
+  - A place is given back right after the start, or by itself after 20 s.
+  - If the place service cannot be reached, the start goes ahead without one.
+- **Measured (sandbox, 6 Dec):** `scripts/test-0845.sql` showed 27 kinds of call end the same through the room as directly.
+  End to end, the real Worker against the sandbox: 253 browser calls became 21 database calls of about 30 ms each.
+  Inside the database a batch costs what the single calls cost; the saving is the data API's own work per request.
+
 ## Run, test, deploy
 
 ```
@@ -139,6 +170,11 @@ ssh root@62.72.29.5 'python3 -c "import json; print(json.load(open(\"/srv/eterni
   polling within 90 s.
 - **Worker:** it can then stay deployed. It finds the functions gone and only looks once a minute.
 - **Punches:** roll eternity-hr back first (uploads go to the database again), then `0839_revert.sql`.
+- **Exam room:**
+  - Switch the room off on the exams; the pages then go the direct way at their next start.
+  - To remove it, roll the main app back first, then run `0845_revert.sql`. That puts `test_admit` back and drops the
+    switch and `exam_room_run`.
+  - The Worker can stay: without the function every call goes the direct way.
 - **Marks files:** roll the main app back first, or leave it: once the beat is 3 minutes old it reads the database. Then
   `0838_revert.sql`, `0837_revert.sql` and `0836_revert.sql` (in that order) remove the triggers, functions and tables. The
   objects in `eternity-results` can stay; nothing reads them without a fresh beat.
