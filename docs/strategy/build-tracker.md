@@ -21,14 +21,14 @@ through `deploy/eternity-db/migrate.sh` (whole self-test suite on the sandbox), 
 | # | Item | State | Proof |
 |---|---|---|---|
 | 1 | Inventory of the minute jobs, outboxes, secrets (read-only) | done | 10 minute dispatchers, ~1 s/min; outboxes empty |
-| 2 | Edge: Cloudflare free managed WAF rules on the zone | | |
-| 3 | Edge: Smart Placement on the product Workers | | |
-| 4 | Test rig: PostgREST on the sandbox, reached from the laptop for `wrangler dev` | | |
-| 5 | `eternity-jobs` Worker: relay Durable Object, Queues with dead-letter queues, consumers | | |
-| 6 | Webhooks (6 products) through Queues; their 6 minute jobs retired | | |
-| 7 | Cross-product links through Queues; `link-dispatch` retired | | |
-| 8 | Notifications through Queues; `notifications-dispatch` / fan-out retired | | |
-| 9 | Transport alerts through Queues; `transport-alert-drain` retired | | |
+| 2 | Edge: Cloudflare free managed WAF rules on the zone | live 6 Dec 10:05 UTC | ruleset 8cf6a683; a log4j-style probe gets 403; every product 200 |
+| 3 | Edge: Smart Placement on the product Workers | live 6 Dec | all 7 product Workers `placement: smart` (Cloudflare decides once enough traffic is seen) |
+| 4 | Test rig: PostgREST on the sandbox, reached from the laptop for `wrangler dev` | live | `sandbox.sh rig-up`; a rig token gets 401 on live |
+| 5 | `eternity-jobs` Worker: relay Durable Object, Queues with dead-letter queues, consumers | deployed 6 Dec 10:39 UTC (dc8080d7) | end-to-end run on the sandbox copy: 3 webhooks delivered, a 405 retried 60 s then 300 s, a notification retried; live relay ticks, waits for 0834 |
+| 6 | Webhooks (6 products) through Queues; their 6 minute jobs retired | 0834, end of tonight's chain (~20:10 UTC) | test-0834 passes on the sandbox |
+| 7 | Cross-product links run by the relay every 5 s; `link-dispatch` retired | 0834 tonight | handlers are SQL: `relay_work` runs them, no queue needed |
+| 8 | Notifications through Queues; `notifications-dispatch` / fan-out retired | 0834 tonight | sender is CampusTwin's own `sendDelivery` |
+| 9 | Transport alerts through Queues; `transport-alert-drain` retired | 0834 tonight | held until a mail key exists, as today (no RESEND_API_KEY anywhere); absence-email and monthly-report were never deployed |
 | 10 | Inbox Durable Object: badge counts pushed (notifications, TALK, approvals) instead of polled | | |
 | 11 | Chat rooms: TALK threads, HRMS chat pushed instead of polled | | |
 | 12 | Desk SLA timers as Durable Object alarms; `desk-sweep` scan retired | | |
