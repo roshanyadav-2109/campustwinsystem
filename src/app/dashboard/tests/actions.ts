@@ -67,10 +67,12 @@ export async function startTest(id: number, code?: string, where?: Where, extra?
   const startIt = () => supabase.rpc("start_test" as never, { p_test: id, p_code: code ?? null, p_where: { ...(where ?? {}), ip: net.ip, device, ack: !!extra?.ack } } as never);
   let res: Awaited<ReturnType<typeof startIt>>;
   if (ad?.room) {
-    // 0845: an exam with the room on is started a few at a time (src/lib/exam-gate.ts); the page asks again by itself when busy
+    // 0845: an exam with the room on is started a few at a time (src/lib/exam-gate.ts). The wait is invisible to the student
+    // (the page keeps showing "Opening the test…"): this keeps asking for a turn for up to ~100 s, then the page asks again quietly.
     const { startPlace, givePlaceBack } = await import("@/lib/exam-gate");
-    const place = await startPlace();
-    if (place === "busy") return { ok: false, error: "Many students are starting this exam right now. You are in the queue: it starts by itself in a few seconds.", busy: true };
+    let place = await startPlace();
+    for (let i = 0; place === "busy" && i < 3; i++) place = await startPlace();
+    if (place === "busy") return { ok: false, error: "", busy: true };
     try { res = await startIt(); } finally { if (place) await givePlaceBack(place); }
   } else {
     res = await startIt();
