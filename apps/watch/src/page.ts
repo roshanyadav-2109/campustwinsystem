@@ -44,7 +44,7 @@ export function renderPage(state: State | null, history: History | null, checks:
     g.names.map((n) => checks.find((c) => c.name === n)).filter((c): c is Check => !!c && c.public).map(row).join("")}</section>`).join("");
 
   // Past incidents: the last 14 days, newest first, each day listed even when quiet.
-  const inc = history?.incidents ?? [];
+  const inc = (history?.incidents ?? []).filter((i) => checks.some((c) => c.name === i.name && c.public));   // internal checks never shown
   const past = [];
   for (let i = 0; i < 14; i++) {
     const d = istDay(new Date(now.getTime() - i * 86_400_000));
