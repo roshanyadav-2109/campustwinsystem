@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "eternity-ops",
-  "main": ".open-next/worker.js",
+  "main": "cf-worker.ts",
   "compatibility_date": "2025-03-01",
   // Smart Placement: pages that call the database several times in a row run near the database server (Mumbai)
   "placement": { "mode": "smart" },
@@ -16,5 +16,12 @@
     "binding": "ASSETS",
     "directory": ".open-next/assets"
   },
+  // Edge rate limits (src/core/edge-limits.ts; the same four namespaces in every product, so counts are shared)
+  "ratelimits": [
+    { "name": "RL_SIGNIN", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_FORMS", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_API", "namespace_id": "1003", "simple": { "limit": 600, "period": 60 } },
+    { "name": "RL_DEVICE", "namespace_id": "1004", "simple": { "limit": 240, "period": 60 } }
+  ],
   "observability": { "enabled": true }
 }
