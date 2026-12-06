@@ -1,10 +1,21 @@
 // node --experimental-strip-types test/run.mjs
 import assert from "node:assert/strict";
-import { step, heartbeatResult, alertText, constantTimeEqual, FAILS_TO_ALERT } from "../src/logic.ts";
+import { step, heartbeatResult, jobsResult, alertText, constantTimeEqual, FAILS_TO_ALERT } from "../src/logic.ts";
 const checks = [{ name: "a", label: "A", public: true }, { name: "b", label: "B", public: true }];
 const t = (m) => new Date(Date.UTC(2026, 11, 6, 10, m));
 const r = (name, ok) => ({ name, ok, ms: 10, detail: ok ? "200" : "HTTP 502" });
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log("ok", name); };
+
+ok("jobs: relay, work and live all fresh", () => {
+  const now = t(10), ago = (sec) => new Date(now.getTime() - sec * 1000).toISOString();
+  const good = { lastTick: ago(5), lastWork: ago(6), lastError: null, lastErrorAt: null, live: { lastTake: ago(1), sockets: 3 } };
+  assert.equal(jobsResult(good, now).ok, true);
+  assert.equal(jobsResult(null, now).ok, false);
+  assert.equal(jobsResult({ ...good, lastTick: null }, now).ok, false, "relay never took work");
+  assert.equal(jobsResult({ ...good, lastWork: ago(400) }, now).ok, false, "work not finishing");
+  assert.equal(jobsResult({ ...good, live: { lastTake: ago(300), sockets: 0 } }, now).ok, false, "live not read");
+  assert.match(jobsResult({ ...good, lastTick: null, lastError: "claim: HTTP 404", lastErrorAt: ago(2) }, now).detail, /HTTP 404/);
+});
 
 ok("first run, all up: no alert", () => {
   const { alerts } = step(null, [r("a", true), r("b", true)], checks, t(0));
@@ -84,6 +95,8 @@ import { record, dayLevel, uptime, istDay } from "../src/logic.ts";
   const html = renderPage(st, { days: {}, incidents: [{ name: "data", label: "Database API", start: t(7).toISOString(), end: null, detail: "HTTP 502 internal" }] }, chk, now);
   assert.match(html, /Partial outage: Database API/); assert.match(html, /Investigating/);
   assert.equal(/secret detail|HTTP 502 internal/.test(html), false, "no internals on the public page");
+  const html2 = renderPage(st, { days: {}, incidents: [{ name: "jobs", label: "Jobs relay and live signals", start: t(7).toISOString(), end: null, detail: "x" }] }, [...chk, { name: "jobs", label: "Jobs relay and live signals", public: false }], now);
+  assert.equal(/Jobs relay/.test(html2), false, "an internal check's incident is not on the page");
   assert.equal((html.match(/class="bar /g) || []).length, 180, "90 bars per service");
   console.log("ok page: banner, incident, no internals, 90 bars each");
 }
