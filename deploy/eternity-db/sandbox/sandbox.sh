@@ -7,6 +7,7 @@
 #   sandbox.sh stop                                                    (frees its memory; the files stay)
 #   sandbox.sh start
 #   sandbox.sh psql [psql arguments]
+#   sandbox.sh rig-up | rig-token [role] | rig-down             (test rig: data API on the server's 127.0.0.1:8301)
 set -euo pipefail
 cd /srv/eternity/sandbox
 S=/srv/eternity
@@ -22,6 +23,25 @@ case "${1:-}" in
   stop) dc stop; exit 0 ;;
   start) dc up -d db; wait_healthy eternity-sbx-db; echo "sandbox up"; exit 0 ;;
   psql) shift; exec docker exec -i eternity-sbx-db psql -U supabase_admin -d postgres "$@" ;;
+  # The test rig's data API: its own signing secret (made once, kept in secrets/), and a service-role token for the laptop.
+  rig-up)
+    R="$S/secrets/sandbox-rig.env"
+    [ -s "$R" ] || { umask 077; echo "RIG_JWT_SECRET=$(openssl rand -hex 32)" > "$R"; }
+    set -a; . "$R"; set +a
+    dc up -d db rest; wait_healthy eternity-sbx-db
+    echo "rig up: data API on the server's 127.0.0.1:8301 (tunnel it); token: sandbox.sh rig-token"; exit 0 ;;
+  rig-token)
+    set -a; . "$S/secrets/sandbox-rig.env"; set +a
+    python3 - "${2:-service_role}" <<'PY'
+import base64, hashlib, hmac, json, os, sys, time
+b = lambda x: base64.urlsafe_b64encode(x).rstrip(b'=').decode()
+h = b(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())
+p = b(json.dumps({'role': sys.argv[1], 'iss': 'eternity-sandbox-rig', 'iat': int(time.time()), 'exp': int(time.time()) + 7 * 86400}).encode())
+s = b(hmac.new(os.environ['RIG_JWT_SECRET'].encode(), f'{h}.{p}'.encode(), hashlib.sha256).digest())
+print(f'{h}.{p}.{s}')
+PY
+    exit 0 ;;
+  rig-down) dc stop rest; dc rm -f rest; exit 0 ;;
   refresh) ;;
   *) sed -n '2,10p' "$0"; exit 1 ;;
 esac
