@@ -1,0 +1,16 @@
+{
+  "name": "eternity-watch",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types test/run.mjs",
+    "check": "tsc --noEmit -p .",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261203.1",
+    "typescript": "5.9.3",
+    "wrangler": "4.167.0"
+  }
+}
