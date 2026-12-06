@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { btnGhost, btnPrimary, inputCls } from "@/components/ui";
+import { useLive } from "@/lib/live";
 import {
   blockUser, chatFileLink, conversationMembers, createGroup, decideCard, deleteMessage, deskInbox, deskSet, editMessage, findPeople, hrTeam, openConversation, openDesk,
   prepareChatFile, reportMessage, sendMessage, startDirect, updateGroup, type DeskRow,
@@ -71,29 +72,39 @@ export function ChatApp({ initial, openId }: { initial: Inbox; openId: number | 
 
   useEffect(() => { if (openId) void load(openId); }, [openId, load]);
 
-  // polling: the open conversation every 10 s (while the tab is in view), the list every 20 s
+  // what is new in the open conversation (messages after the last seen revision, open cards, read receipts)
+  const pollOpen = useCallback(async () => {
+    const c = convRef.current;
+    if (!c || !visible()) return;
+    const cards = c.messages.filter((m) => m.card?.open).map((m) => m.id).slice(-20).join(",");
+    try {
+      const r = await fetch(`/api/chat?op=poll&c=${c.id}&after=${rev.current}&cards=${cards}`, { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      rev.current = Math.max(rev.current, d.rev ?? 0);
+      setConv((cur) => {
+        if (!cur || cur.id !== c.id) return cur;
+        let msgs = merge(cur.messages, d.messages ?? []);
+        const cs = d.cards ?? {};
+        msgs = msgs.map((m) => (cs[String(m.id)] ? { ...m, card: cs[String(m.id)] } : m));
+        return { ...cur, messages: msgs, status: d.status ?? cur.status, reads: d.reads ?? cur.reads };
+      });
+    } catch { /* try again */ }
+  }, []);
+
+  // At once by live signal ("chat:<id>": a message, an edit or a read receipt in one of this person's conversations): the
+  // list, and the open conversation when it is the one. A slow safety check besides; when live is not working, polling as
+  // before: the open conversation every 10 s (while the tab is in view), the list every 20 s.
+  const liveOn = useLive(["chat:*"], (topic) => {
+    if (!visible()) return;
+    void refreshInbox();
+    if (convRef.current && topic === `chat:${convRef.current.id}`) void pollOpen();
+  });
   useEffect(() => {
-    const t = setInterval(async () => {
-      const c = convRef.current;
-      if (!c || !visible()) return;
-      const cards = c.messages.filter((m) => m.card?.open).map((m) => m.id).slice(-20).join(",");
-      try {
-        const r = await fetch(`/api/chat?op=poll&c=${c.id}&after=${rev.current}&cards=${cards}`, { cache: "no-store" });
-        if (!r.ok) return;
-        const d = await r.json();
-        rev.current = Math.max(rev.current, d.rev ?? 0);
-        setConv((cur) => {
-          if (!cur || cur.id !== c.id) return cur;
-          let msgs = merge(cur.messages, d.messages ?? []);
-          const cs = d.cards ?? {};
-          msgs = msgs.map((m) => (cs[String(m.id)] ? { ...m, card: cs[String(m.id)] } : m));
-          return { ...cur, messages: msgs, status: d.status ?? cur.status, reads: d.reads ?? cur.reads };
-        });
-      } catch { /* try again */ }
-    }, 10000);
-    const t2 = setInterval(() => { if (visible()) refreshInbox(); }, 20000);
+    const t = setInterval(pollOpen, liveOn ? 120000 : 10000);
+    const t2 = setInterval(() => { if (visible()) refreshInbox(); }, liveOn ? 120000 : 20000);
     return () => { clearInterval(t); clearInterval(t2); };
-  }, [refreshInbox]);
+  }, [refreshInbox, pollOpen, liveOn]);
 
   const items = useMemo(() => {
     const s = q.trim().toLowerCase();
