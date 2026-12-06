@@ -53,11 +53,23 @@ apps (Cloudflare Workers) / browsers ──► uiakimzaixtfcklqlwqz.campustwin.o
 | laptop | `switch.py` (the move), `undo.py`, `vault-copy.py` (vault values are encrypted with each server's own key, so they are re-created, not copied) |
 
 ## Restore a backup
-Download from R2 (`hourly/` or `daily/`), then
-`openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:secrets/backup-passphrase -in <file> | zstd -d | tar -x`,
-`./reset.sh --yes` (not while live: stop and think), `./copy/load.sh <folder>`, its `cron-active.sql` as postgres,
-`./copy/verify.sh <folder>` must say "the same", then vault (`vault-copy.py` against the source, or re-create by hand).
-**Keep `secrets/backup-passphrase` somewhere off this machine**: without it no backup opens.
+Every backup carries everything needed to rebuild Eternity on a new machine: the database (one snapshot, with its
+fingerprint), the vault values (`vault.json`: vault encrypts with each server's own key, so they are kept in plain form inside
+the encrypted archive) and the server's keys (`server-secrets/`: signing keys, JWT secret, API keys, tunnel token). Only the
+passphrase is not in it. **Keep `secrets/backup-passphrase` somewhere off this machine**: without it no backup opens.
+
+The restore is drilled on every sandbox rebuild: `sandbox/sandbox.sh refresh` downloads the newest backup from R2, decrypts it,
+loads it into a fresh database, checks it line by line against its fingerprint and re-creates vault (first drill 2026-12-06:
+32,011 lines, 0 differing, vault 9 of 9, 91 s). To restore for real on live (never while live is healthy: stop and think):
+`./reset.sh --yes` (refuses in live mode: remove COMPOSE_FILE from `.env` first, knowingly), `./copy/load.sh <folder>`, the
+folder's `cron-active.sql` as postgres, `./copy/verify.sh <folder> --jobs-off` must say "the same", `./copy/vault-restore.sh
+<folder>`, live mode back on. On a new machine, put `server-secrets/*` in `secrets/` and run `make-env.py` first.
+
+## The sandbox (`sandbox/`)
+A throwaway copy of live, rebuilt from a backup: Docker project `eternity-sandbox`, container `eternity-sbx-db` (1.2 GB, inside
+eternity.slice), on its own network with no internet and no link to live; the scheduled jobs stay off. For the restore drill,
+the SQL self-tests (`sandbox/run-tests.py`, refuses to run on live) and trying every database change before it goes live.
+`sandbox.sh stop` frees its memory.
 
 ## When Eternity needs its own server
 Any one of: the slice above 1.8 CPUs for 15 minutes at peak on three days; CPU or disk pressure above 10 %; an out-of-memory
