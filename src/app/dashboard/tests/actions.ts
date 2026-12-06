@@ -63,22 +63,23 @@ export async function startTest(id: number, code?: string, where?: Where, extra?
   if (adm.error) return { ok: false, error: clean(adm.error, "Could not check your device.") };
   const ad = adm.data as { error?: string; room?: boolean } | null;
   if (ad?.error) return { ok: false, error: ad.error };
-  // 0845: an exam with the room on is started a few at a time (src/lib/exam-gate.ts); the page asks again by itself when busy
-  const { startPlace, givePlaceBack } = await import("@/lib/exam-gate");
-  const place = ad?.room ? await startPlace() : null;
-  if (place === "busy") return { ok: false, error: "Many students are starting this exam right now. You are in the queue: it starts by itself in a few seconds.", busy: true };
   const supabase = await createClient();
-  let res: Awaited<ReturnType<typeof supabase.rpc>>;
-  try {
-    res = await supabase.rpc("start_test" as never, { p_test: id, p_code: code ?? null, p_where: { ...(where ?? {}), ip: net.ip, device, ack: !!extra?.ack } } as never);
-  } finally {
-    if (place) await givePlaceBack(place);
+  const startIt = () => supabase.rpc("start_test" as never, { p_test: id, p_code: code ?? null, p_where: { ...(where ?? {}), ip: net.ip, device, ack: !!extra?.ack } } as never);
+  let res: Awaited<ReturnType<typeof startIt>>;
+  if (ad?.room) {
+    // 0845: an exam with the room on is started a few at a time (src/lib/exam-gate.ts); the page asks again by itself when busy
+    const { startPlace, givePlaceBack } = await import("@/lib/exam-gate");
+    const place = await startPlace();
+    if (place === "busy") return { ok: false, error: "Many students are starting this exam right now. You are in the queue: it starts by itself in a few seconds.", busy: true };
+    try { res = await startIt(); } finally { if (place) await givePlaceBack(place); }
+  } else {
+    res = await startIt();
   }
   const { data, error } = res;
   if (error) return { ok: false, error: clean(error, "Could not start the test.") };
   const e = data as { error?: string; need_location?: boolean; need_admit?: boolean; other_device?: boolean } | null;
   if (e?.error) return e.other_device ? { ok: false, error: e.error, otherDevice: true } : e.need_location ? { ok: false, error: e.error, needLocation: true } : e.need_admit ? { ok: false, error: e.error, needAdmit: true } : { ok: false, error: e.error };
-  return { ok: true, data: { ...(data as object), room: !!ad?.room } as never };
+  return { ok: true, data: (ad?.room ? { ...(data as object), room: true } : data) as never };
 }
 // 0845: the exam room for a large exam (saves and check-ins batched through Cloudflare; starts let in a few at a time)
 export async function setTestRoom(id: number, on: boolean): Promise<R> {
