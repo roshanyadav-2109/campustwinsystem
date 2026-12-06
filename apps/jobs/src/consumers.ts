@@ -5,6 +5,7 @@
 import { sendDelivery, type Delivery } from "../../../src/core/notifications/providers.ts";
 import { rest, rpc, settle } from "./db.ts";
 import type { Env } from "./env.ts";
+import { parseBlocks, parseJobs, writeBlocks, type BlockJob } from "./files.ts";
 import { alertLine, deliverWebhook, esc, type AlertKind, type NotifyItem, type WebhookItem, type WebhookJob } from "./logic.ts";
 
 export async function webhooks(batch: MessageBatch<WebhookItem>, env: Env): Promise<void> {
@@ -114,4 +115,35 @@ export async function dead(batch: MessageBatch<unknown>, env: Env): Promise<void
   console.error(`dead letters: ${batch.messages.length}`, JSON.stringify(batch.messages.slice(0, 5).map((m) => m.body)));
   await env.RELAY.get(env.RELAY.idFromName("main")).fetch("https://relay/dead", { method: "POST", body: JSON.stringify({ n: batch.messages.length }) });
   batch.ackAll();
+}
+
+// Marks files (migrations 0836-0838): one message = up to 20 blocks of 16 students, with the claimed students in each. The
+// blocks are built in the database, written to R2 (or deleted when empty) and reported done; a due row is cleared only if no
+// newer change came meanwhile. On an error the message is retried; what it named goes back to the relay after 10 minutes.
+export async function files(batch: MessageBatch<{ blocks: BlockJob[] }>, env: Env): Promise<void> {
+  for (const m of batch.messages) {
+    const jobs = parseJobs(m.body?.blocks);
+    if (!jobs.length) { m.ack(); continue; }
+    try {
+      const t0 = Date.now();
+      const items = parseBlocks(await rpc(env, "result_blocks_build", { p_blocks: jobs.map((j) => j.b) }, 25_000));
+      const t1 = Date.now();
+      const r = await writeBlocks(items, jobs, env.RESULTS);
+      const t2 = Date.now();
+      // reported with a little retry: the blocks are written; a lost report means they are built again later (no harm)
+      if (r.done.length) {
+        for (let i = 0; ; i++) {
+          try { await rpc(env, "result_blocks_done", { p_done: r.done }); break; }
+          catch (e) { if (i >= 2) throw e; await new Promise((ok) => setTimeout(ok, 1000 * (i + 1))); }
+        }
+      }
+      console.log(`files: ${jobs.length} blocks built in ${t1 - t0} ms, ${r.written} written ${r.deleted} deleted ${r.unchanged} unchanged in ${t2 - t1} ms, reported in ${Date.now() - t2} ms`);
+      await env.RELAY.get(env.RELAY.idFromName("main")).fetch("https://relay/files", { method: "POST", body: JSON.stringify(r) }).catch(() => undefined);
+      if (r.failed) { console.error(`files: ${r.failed} blocks not written: ${r.lastError}`); m.retry({ delaySeconds: 30 }); }
+      else m.ack();
+    } catch (e) {
+      console.error(`files: ${(e as Error)?.message ?? e}`);
+      m.retry({ delaySeconds: 30 });
+    }
+  }
 }
