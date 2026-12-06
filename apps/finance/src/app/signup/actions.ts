@@ -10,6 +10,7 @@ import { SIGNUP_STATES, ORG_KINDS } from "@/lib/roles";
 import { clientIp, lockedFor, failed } from "@/lib/throttle";
 import { passwordProblem } from "@/lib/auth/password";
 import type { ActionResult } from "@/components/action-form";
+import { humanCheck } from "@/lib/turnstile";
 
 // Self sign-up. Someone not signed in gives their email and organisation details; we remember them for 30 minutes,
 // then send the person to Google or Microsoft. The organisation is created only after the provider has confirmed the
@@ -34,6 +35,8 @@ export async function startSignup(_: ActionResult, f: FormData): Promise<ActionR
   if (typeof v === "string") return { error: v };
   const email = str(f, "email").toLowerCase();
   if (!EMAIL.test(email) || email.length > 200) return { error: "Enter your work email." };
+  const notHuman = await humanCheck(f);
+  if (notHuman) return { error: notHuman };
   const method = str(f, "method");
 
   if (method === "password") return signupWithPassword(f, email, v);
