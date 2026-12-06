@@ -133,9 +133,12 @@ begin
   if (select last_tick from app.relay_state) < now() - interval '1 minute' or (select last_work from app.relay_state) is null then
     raise exception 'FAIL tick not recorded'; end if;
   if app.relay_watchdog() <> 'relay ticking' then raise exception 'FAIL watchdog ran while the relay ticks'; end if;
+  update app.relay_state set last_work = now() - interval '4 minutes';
+  v_job := app.relay_watchdog();
+  if v_job not like 'relay ticking, its work not finished since %: ran it here' then raise exception 'FAIL watchdog (work): %', v_job; end if;
   update app.relay_state set last_tick = now() - interval '4 minutes';
   v_job := app.relay_watchdog();
   if v_job not like 'relay silent since %: ran the dispatchers' then raise exception 'FAIL watchdog: %', v_job; end if;
-  raise notice 'test-0834 OK: relay takes, signs, retries, delivers, switches off and sends notifications; watchdog covers a silent relay';
+  raise notice 'test-0834 OK: relay takes, signs, retries, delivers, switches off and sends notifications; watchdog covers a silent relay and unfinished work';
 end $$;
 rollback;
