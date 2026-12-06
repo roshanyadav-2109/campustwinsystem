@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Eternity watch: every minute, the outside view of every product and the database (apps/watch/src/index.ts). Status page on
+  // status.campustwin.org. Cloudflare account Eternitysaas.
+  "name": "eternity-watch",
+  "account_id": "dae828deb36c7235d47873fe2a952d65",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-03-01",
+  // Its checks must travel the public path to each product, exactly as a visitor's request does (and through the other
+  // Workers on this zone), not a shortcut inside Cloudflare.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["* * * * *"] },
+  "routes": [{ "pattern": "status.campustwin.org/*", "zone_name": "campustwin.org" }],
+  "kv_namespaces": [{ "binding": "STATE", "id": "10d49fcedeb04cea823005f03b032baa" }],
+  "vars": {
+    "API_URL": "https://uiakimzaixtfcklqlwqz.campustwin.org",
+    // The anonymous (public) key every visitor's browser already has: not a secret.
+    "ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpYWtpbXphaXh0ZmNrbHFsd3F6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MzgwOTksImV4cCI6MjExMTAxNDA5OX0.Kl_0PomRuVoe-Wr31kQPNMATqdGF82kbZtEtAlUwumg"
+  }
+  // Secrets (wrangler secret put): HEARTBEAT_TOKEN (the server's report key; same value in /srv/eternity/secrets/watch.env).
+  // Alert email: a send_email binding "MAIL" and vars ALERT_FROM / ALERT_TO, added once the owner verifies ALERT_TO in
+  // Cloudflare Email Routing (Cloudflare only delivers to verified addresses).
+}
