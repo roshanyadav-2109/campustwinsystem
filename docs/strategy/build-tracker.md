@@ -25,11 +25,11 @@ through `deploy/eternity-db/migrate.sh` (whole self-test suite on the sandbox), 
 | 3 | Edge: Smart Placement on the product Workers | live 6 Dec | all 7 product Workers `placement: smart` (Cloudflare decides once enough traffic is seen) |
 | 4 | Test rig: PostgREST on the sandbox, reached from the laptop for `wrangler dev` | live | `sandbox.sh rig-up`; a rig token gets 401 on live |
 | 5 | `eternity-jobs` Worker: relay Durable Object, Queues with dead-letter queues, consumers | deployed 6 Dec 10:39 UTC (dc8080d7) | end-to-end run on the sandbox copy: 3 webhooks delivered, a 405 retried 60 s then 300 s, a notification retried; live relay ticks, waits for 0834 |
-| 6 | Webhooks (6 products) through Queues; their 6 minute jobs retired | 0834 in tonight's chain (from 17:35 UTC) | test-0834 passes on the sandbox; the watchdog also runs `relay_work`'s jobs when they stop finishing; the relay's clock starts at install (3 minutes grace, no overlap with the old dispatchers) |
-| 7 | Cross-product links run by the relay every 5 s; `link-dispatch` retired | 0834 tonight | handlers are SQL: `relay_work` runs them, no queue needed |
-| 8 | Notifications through Queues; `notifications-dispatch` / fan-out retired | 0834 tonight | sender is CampusTwin's own `sendDelivery` |
-| 9 | Transport alerts through Queues; `transport-alert-drain` retired | 0834 tonight | held until a mail key exists, as today (no RESEND_API_KEY anywhere); absence-email and monthly-report were never deployed |
-| 10 | Live signals: notification bell and TALK badge re-read at once instead of on page load / polling | Worker live 6 Dec (Live object, `wss://live.campustwin.org/ws`); 0835 in tonight's chain; CampusTwin deployed 0ee6d200 | end-to-end on the sandbox copy: bad page 403, other key or expired token 401, signed-in 101, heartbeat, chat signal in 1.6 s, TALK signal in 1.7 s; screens poll as before until the heartbeat arrives (none before 0835). Re-reads spread: at most every 2 s, random wait up to 1 s (5 s for notifications). Per-request logs off on eternity-jobs (the token is in a header). Approvals: not yet a signal |
+| 6 | Webhooks (6 products) through Queues; their 6 minute jobs retired | live 6 Dec 11:51 UTC (0834) | test-0834 passes on the sandbox; the watchdog also runs `relay_work`'s jobs when they stop finishing; the relay's clock starts at install (3 minutes grace, no overlap with the old dispatchers) |
+| 7 | Cross-product links run by the relay every 5 s; `link-dispatch` retired | live 6 Dec 11:51 UTC | handlers are SQL: `relay_work` runs them, no queue needed |
+| 8 | Notifications through Queues; `notifications-dispatch` / fan-out retired | live 6 Dec 11:51 UTC | sender is CampusTwin's own `sendDelivery` |
+| 9 | Transport alerts through Queues; `transport-alert-drain` retired | live 6 Dec 11:51 UTC | held until a mail key exists, as today (no RESEND_API_KEY anywhere); absence-email and monthly-report were never deployed |
+| 10 | Live signals: notification bell and TALK badge re-read at once instead of on page load / polling | Worker live 6 Dec (Live object, `wss://live.campustwin.org/ws`); 0835 live 6 Dec 11:51 UTC; CampusTwin deployed 0ee6d200 | end-to-end on the sandbox copy: bad page 403, other key or expired token 401, signed-in 101, heartbeat, chat signal in 1.6 s, TALK signal in 1.7 s; screens poll as before until the heartbeat arrives (none before 0835). Re-reads spread: at most every 2 s, random wait up to 1 s (5 s for notifications). Per-request logs off on eternity-jobs (the token is in a header). Approvals: not yet a signal |
 | 11 | TALK threads and HRMS chat by live signal | with item 10; HRMS deployed 0f6d9559 | 0835 signals a message, edit, member joining or leaving, conversation change; read receipts to all members up to 10, else the reader only (test-0835). Chat list still every 20 s and the badge 45 s: new Desk conversations reach HR people who are not members, so no signal reaches them; open conversation 30 s while live works |
 | 12 | Desk SLA timers as Durable Object alarms | not built, by choice | `desk-sweep` takes about 192 ms every 5 minutes: an alarm per ticket would add moving parts for no measurable gain. Owner to decide |
 | 13 | Bus trip Durable Object | open | Realtime runs on Hostinger and works; the three bus screens also poll. A "changed" signal would not cut reads (each viewer re-reads per GPS fix); the gain needs positions held in the object, which reroutes GPS ingest. Decide with the bus-fleet load test |
@@ -38,10 +38,15 @@ through `deploy/eternity-db/migrate.sh` (whole self-test suite on the sandbox), 
 | 16 | Turnstile on public forms | live 6 Dec | widget "Eternity public forms" (campustwin.org, invisible unless needed); sign-up in HRMS, Finance, Alumni, Desk, Placement and careers applications. Proven live in a real browser on all five: no answer refused, a real answer passes; a reused answer is refused by Cloudflare. Secret `TURNSTILE_SECRET` on the five Workers |
 | 17 | OpenNext R2 page cache | skipped, with reason | no page in any product is static or revalidated, and OpenNext runs its default no-op cache (`unstable_cache` caches nothing today), so a page cache would hold nothing. Worth it only when public pages are made cacheable |
 | 19 | Desk inbound mail (`eternity-desk-mail`, Email Routing) | live 6 Dec | bucket `eternity-desk-private`; Email Routing on `mail.campustwin.org` only (the apex has no MX, on purpose), catch-all to the Worker; shared `DESK_MAIL_HMAC` on desk-mail and Desk: a signed call is answered, an unsigned one gets 401. Outgoing Desk mail only for organisations with their own sender (the 49 old `not_sent` rows are never taken) |
-| 18 | Load tests (section 10), after tonight's chain | | from one address they meet the new edge limits: sign in before the run, and keep posts under the limits |
+| 18 | Load tests (section 10) | first run 6 Dec 12:00 UTC | public pages of all 7 products, the data API and the sign-in service, 40 at once each for 45 s from one laptop: about 45,000 requests, 0 errors; the database slice peaked at 2.1 of its 3 CPUs. Signed-in pages, GPS, exams and live sockets need demo sign-ins (waiting on the owner). From one address the edge limits apply to posts |
+
+Database changes 0828-0835 went live on 6 Dec at 11:49-11:51 UTC by the owner's fast path (`migrate.sh --quick`: each change's
+own tests on the sandbox, then live; the ledger notes it); the whole suite ran afterwards on the sandbox. The relay took over at
+once: `relay_watchdog()` answers "relay ticking", the ten minute jobs are gone, the status check reads relay 4 s, work 4 s,
+live 0 s.
 
 Status: `eternity-watch` checks eternity-jobs every minute through a service binding (relay taking work, its work finishing,
-live signals read); an internal check, never on the public page. It reads "down" until 0834 and 0835 land.
+live signals read); an internal check, never on the public page.
 
 ## Waiting on the owner
 
