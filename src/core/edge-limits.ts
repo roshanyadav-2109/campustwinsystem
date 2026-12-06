@@ -1,7 +1,9 @@
 // Rate limits at the edge (docs/strategy/system-design-for-scale.md §7: sign-in, OTP, signup, set-password, public forms,
 // /api/v1, /api/gps, /iclock). Every product Worker's entry (cf-worker.ts) asks here before Next.js runs, using Cloudflare's
 // rate-limit bindings (wrangler.jsonc "ratelimits", the same four in every product, so a person's count is shared across the
-// suite). Counts are per Cloudflare location and approximate; the limits are set for a whole school behind one address.
+// suite). Counts are per Cloudflare location and approximate; the limits are set for a whole school behind one address
+// (sign-in: 1,200 posts a minute, about 600 people signing in with a second step, e.g. a campus at an exam's start; guessing
+// passwords is stopped by the per-account lockouts in the database, not here).
 // Anything unknown, or a limiter that fails, lets the request through: a limiter must never take a product down.
 export type Limiter = { limit(o: { key: string }): Promise<{ success: boolean }> };
 export type LimitEnv = { RL_SIGNIN?: Limiter; RL_FORMS?: Limiter; RL_API?: Limiter; RL_DEVICE?: Limiter };
@@ -29,8 +31,12 @@ export async function ruleFor(req: Request): Promise<Rule | null> {
   }
   // devices: GPS trackers per tracker (or address), attendance machines per serial number, punch links per address
   if (p === "/api/gps" || p.startsWith("/api/gps/")) {
-    const id = url.searchParams.get("token") ?? url.searchParams.get("id") ?? "";   // the tracker's secret: only a digest is used
-    return { binding: "RL_DEVICE", key: id ? `gps:${await digest(id)}` : `gps-ip:${ip}` };
+    // per tracker, by its secret (only a digest is used) from the address or the Authorization header. A tracker that sends it
+    // only inside the body (Traccar Client 9+) is not counted here: many may share one carrier address, and the database
+    // already limits each tracker (migration 0423).
+    const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization")?.trim() ?? "")?.[1];
+    const id = url.searchParams.get("token") ?? url.searchParams.get("id") ?? bearer ?? "";
+    return id ? { binding: "RL_DEVICE", key: `gps:${await digest(id.toLowerCase())}` } : null;
   }
   if (p.startsWith("/iclock/")) {
     const sn = url.searchParams.get("SN") ?? url.searchParams.get("sn") ?? "";
