@@ -7,7 +7,7 @@
 --   talk                a thread the person follows has a new reply (the TALK badge)        people: its followers
 --   talk:<thread>       a thread changed (reply, edit, moderation)                          whoever has it open
 --   talk:space:<space>  a space's thread list changed                                       whoever has it open
---   chat:<conversation> HRMS chat: a message, edit or read receipt                          people: its members
+--   chat:<conversation> HRMS chat: a message, edit, member, status or read receipt         people: its members
 -- Unlogged: a signal is worthless after a few seconds, so it skips the write-ahead log; live-purge drops anything older than
 -- 5 minutes (when the relay is not running).
 
@@ -78,6 +78,9 @@ create trigger live_signal_insert after insert on talk.talk_thread
 create trigger live_signal_update after update on talk.talk_thread
   referencing new table as new_rows for each statement execute function app.live_talk_thread();
 
+-- HRMS chat. A message or edit, a member joining, a conversation's status, assignment or title: all its members (whoever
+-- left too). A read receipt (last_read_id moving): every member in a conversation of up to 10, else only the reader's own tabs
+-- (in a big group everyone's ticks would make everyone re-read at each read).
 create or replace function app.live_chat() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -88,16 +91,65 @@ begin
   return null;
 end $$;
 revoke all on function app.live_chat() from public, anon, authenticated;
+
+create or replace function app.live_chat_conv() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into app.live_event (topic, users)
+  select 'chat:' || c.id, array_agg(distinct m.user_id)
+    from (select distinct n.id from new_rows n) c join hr.chat_member m on m.conv_id = c.id
+   group by c.id;
+  return null;
+end $$;
+revoke all on function app.live_chat_conv() from public, anon, authenticated;
+
+create or replace function app.live_chat_left() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into app.live_event (topic, users)
+  select 'chat:' || x.conv_id, array_agg(distinct x.u) from (
+    select o.conv_id, o.user_id u from old_rows o
+    union all
+    select m.conv_id, m.user_id from hr.chat_member m where m.conv_id in (select o.conv_id from old_rows o)) x
+  group by x.conv_id;
+  return null;
+end $$;
+revoke all on function app.live_chat_left() from public, anon, authenticated;
+
+create or replace function app.live_chat_read() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into app.live_event (topic, users)
+  select 'chat:' || c.conv_id,
+         case when c.other or (select count(*) from hr.chat_member x where x.conv_id = c.conv_id) <= 10
+              then (select array_agg(x.user_id) from hr.chat_member x where x.conv_id = c.conv_id)
+              else c.readers end
+    from (select n.conv_id, array_agg(distinct n.user_id) readers, bool_or(n.role is distinct from o.role) other
+            from new_rows n join old_rows o on o.conv_id = n.conv_id and o.user_id = n.user_id
+           where n.last_read_id is distinct from o.last_read_id or n.role is distinct from o.role
+           group by n.conv_id) c;
+  return null;
+end $$;
+revoke all on function app.live_chat_read() from public, anon, authenticated;
+
 drop trigger if exists live_signal_insert on hr.chat_message;
 drop trigger if exists live_signal_update on hr.chat_message;
 create trigger live_signal_insert after insert on hr.chat_message
   referencing new table as new_rows for each statement execute function app.live_chat();
 create trigger live_signal_update after update on hr.chat_message
   referencing new table as new_rows for each statement execute function app.live_chat();
--- read receipts (a member's last_read_id moves): the others see the ticks, the member's other tabs their badge
-drop trigger if exists live_signal on hr.chat_member;
-create trigger live_signal after update on hr.chat_member
+drop trigger if exists live_signal_update on hr.chat_conv;
+create trigger live_signal_update after update on hr.chat_conv
+  referencing new table as new_rows for each statement execute function app.live_chat_conv();
+drop trigger if exists live_signal_insert on hr.chat_member;
+drop trigger if exists live_signal_update on hr.chat_member;
+drop trigger if exists live_signal_delete on hr.chat_member;
+create trigger live_signal_insert after insert on hr.chat_member
   referencing new table as new_rows for each statement execute function app.live_chat();
+create trigger live_signal_update after update on hr.chat_member
+  referencing old table as old_rows new table as new_rows for each statement execute function app.live_chat_read();
+create trigger live_signal_delete after delete on hr.chat_member
+  referencing old table as old_rows for each statement execute function app.live_chat_left();
 
 -- The relay takes up to p_limit signals, oldest first: [{t: topic, u: [people] or null}]. Taken = gone (a signal that misses
 -- its moment is replaced by the screens' slow safety poll).
