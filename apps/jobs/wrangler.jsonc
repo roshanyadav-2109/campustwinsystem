@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Eternity jobs: the relay (Durable Object) and the queue consumers that took over the database's every-minute dispatchers
+  // (migration 0834; apps/jobs/README.md). Cloudflare account Eternitysaas. No public address.
+  "name": "eternity-jobs",
+  "account_id": "dae828deb36c7235d47873fe2a952d65",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-03-01",
+  // Webhooks and the data API are reached the way any outside caller reaches them (an institution's address on this zone
+  // included), never by a shortcut inside Cloudflare.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // The notification sender (src/core/notifications/providers.ts, shared with CampusTwin) imports aws4fetch: this package's own.
+  "alias": { "aws4fetch": "./node_modules/aws4fetch/dist/aws4fetch.esm.js" },
+  "triggers": { "crons": ["* * * * *"] },
+  "durable_objects": { "bindings": [{ "name": "RELAY", "class_name": "Relay" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }],
+  "queues": {
+    "producers": [
+      { "binding": "WEBHOOKS", "queue": "eternity-webhooks" },
+      { "binding": "NOTIFY", "queue": "eternity-notify" },
+      { "binding": "ALERTS", "queue": "eternity-transport-alerts" }
+    ],
+    "consumers": [
+      { "queue": "eternity-webhooks", "max_batch_size": 50, "max_batch_timeout": 1, "max_retries": 3, "max_concurrency": 20, "dead_letter_queue": "eternity-dead" },
+      { "queue": "eternity-notify", "max_batch_size": 25, "max_batch_timeout": 1, "max_retries": 3, "max_concurrency": 20, "dead_letter_queue": "eternity-dead" },
+      { "queue": "eternity-transport-alerts", "max_batch_size": 1, "max_batch_timeout": 1, "max_retries": 2, "max_concurrency": 1, "dead_letter_queue": "eternity-dead" },
+      { "queue": "eternity-dead", "max_batch_size": 100, "max_batch_timeout": 5, "max_retries": 1 }
+    ]
+  },
+  "vars": {
+    "REST_URL": "https://uiakimzaixtfcklqlwqz.campustwin.org/rest/v1",
+    "TICK_MS": "5000"
+  }
+  // Secrets (wrangler secret put): SERVICE_KEY (the service role key, from /srv/eternity/secrets/api-keys.json).
+  // Optional: RESEND_API_KEY and MAIL_FROM for transport alert emails (until set, the alerts wait in the database, as before).
+  // Local runs against the sandbox copy: .dev.vars with REST_URL=http://127.0.0.1:8301 and SERVICE_KEY=<sandbox.sh rig-token>.
+}
