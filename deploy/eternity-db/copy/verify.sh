@@ -8,10 +8,12 @@
 # moved on after the snapshot (ours behind the cloud is right then: above every copied row, which the row lines prove). At the
 # switch the cloud is read-only and our jobs are set as the cloud's: every line must be equal.
 set -euo pipefail
+# The database container: Eternity's live one unless DB names another (the sandbox: DB=eternity-sbx-db).
+DB="${DB:-eternity-db}"
 IN="${1:?usage: verify.sh <folder> [--rehearsal]}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 [ -s "$IN/fingerprint.cloud.txt" ] || { echo "missing $IN/fingerprint.cloud.txt"; exit 1; }
-docker exec -i eternity-db psql -U supabase_admin -d postgres -qAt -v ON_ERROR_STOP=1 < "$HERE/fingerprint.sql" > "$IN/fingerprint.ours.txt"
+docker exec -i "$DB" psql -U supabase_admin -d postgres -qAt -v ON_ERROR_STOP=1 < "$HERE/fingerprint.sql" > "$IN/fingerprint.ours.txt"
 cloud="$IN/fingerprint.cloud.txt"
 ours="$IN/fingerprint.ours.txt"
 # --jobs-off (the switch, before our jobs are switched on): only a scheduled job's on/off may differ; every other line, counters
