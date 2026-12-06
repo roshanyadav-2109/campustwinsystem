@@ -125,7 +125,9 @@ for every exam until ticked). Then:
 - **Start:** before starting a room exam the website asks the `ExamGate` object for a place (service binding `JOBS`,
   `/exam/gate/acquire`; not reachable from outside).
   - 10 places are given at a time; the rest wait in arrival order for up to 25 s.
-  - After 25 s without a place, the page says the student is in the queue and asks again by itself in 3 to 7 s.
+  - The wait is invisible to the student: the page keeps showing "Opening the test…" while the website keeps asking for a
+    place (up to about 100 s), and the page then asks again quietly. No queue message is ever shown. The exam's timer
+    starts when the exam actually opens, so no time is lost while waiting.
   - A place is given back right after the start, or by itself after 20 s.
   - If the place service cannot be reached, the start goes ahead without one.
 - **Measured (sandbox, 6 Dec):** `scripts/test-0845.sql` showed 27 kinds of call end the same through the room as directly.
