@@ -3,7 +3,7 @@
 // sends an alert when something has failed two minutes in a row, and again when it is back. status.campustwin.org shows
 // the public part (up or down per product, never internals).
 import { EmailMessage } from "cloudflare:email";
-import { alertText, constantTimeEqual, heartbeatResult, record, step, type Alert, type Check, type Heartbeat, type History, type Result, type State } from "./logic.ts";
+import { alertText, constantTimeEqual, heartbeatResult, jobsResult, record, step, type Alert, type Check, type Heartbeat, type History, type JobsStatus, type Result, type State } from "./logic.ts";
 import { renderPage } from "./page.ts";
 
 type KV = { get(k: string): Promise<string | null>; put(k: string, v: string, o?: { expirationTtl?: number }): Promise<void> };
@@ -17,6 +17,7 @@ export interface Env {
   API_URL: string;
   ANON_KEY: string;
   HEARTBEAT_TOKEN: string;
+  JOBS?: { fetch(url: string): Promise<Response> }; // service binding to eternity-jobs (its /status is reachable only this way)
 }
 
 const SITES: { name: string; label: string; url: string }[] = [
@@ -34,6 +35,7 @@ const CHECKS: Check[] = [
   { name: "signin", label: "Sign-in service", public: true },
   { name: "data", label: "Database API", public: true },
   { name: "server", label: "Database server", public: true },
+  { name: "jobs", label: "Jobs relay and live signals", public: false },
 ];
 
 async function probe(name: string, url: string, init: RequestInit, want: (r: Response, body: string) => string | null): Promise<Result> {
@@ -65,6 +67,12 @@ async function runChecks(env: Env, now: Date): Promise<Result[]> {
   ]);
   const hb = await env.STATE.get("heartbeat");
   results.push(heartbeatResult(hb ? (JSON.parse(hb) as Heartbeat) : null, now));
+  let jobs: JobsStatus | null = null;
+  try {
+    const r = await env.JOBS?.fetch("https://jobs/status");
+    if (r?.ok) jobs = (await r.json()) as JobsStatus;
+  } catch { /* counted as no answer */ }
+  results.push(jobsResult(jobs, now));
   return results;
 }
 
