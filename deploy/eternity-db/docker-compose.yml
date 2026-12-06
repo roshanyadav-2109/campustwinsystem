@@ -198,6 +198,37 @@ services:
       PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY}
     command: ["postgrest"]
 
+  rest-jobs:
+    # The jobs lane (design 4.3, tracker item 25): the same data API for eternity-jobs only (queue consumers and the relay),
+    # reached at /jobs/v1/ with the service key alone (Kong). Its own 8 connections, so background work never takes one of the
+    # web lane's 24; a call may wait up to 30 s for a connection (jobs are retried, pages are not). The service role's own
+    # limit (60 s, migration 0842) holds on both lanes.
+    container_name: eternity-rest-jobs
+    image: postgrest/postgrest:v14.18
+    restart: unless-stopped
+    cgroup_parent: eternity.slice
+    mem_limit: 256m
+    networks: [inside]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public,graphql_public,core,hr,fin,alum,desk,plc,acad,exam,fees,ops,talk,comms,audit
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_DB_EXTRA_SEARCH_PATH: public, extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_POOL: "8"
+      PGRST_DB_POOL_ACQUISITION_TIMEOUT: "30"
+      PGRST_DB_POOL_MAX_LIFETIME: "1800"
+      PGRST_DB_POOL_MAX_IDLETIME: "30"
+      PGRST_OPENAPI_MODE: disabled
+      PGRST_JWT_SECRET: ${JWKS_VERIFY}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: ${JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY}
+    command: ["postgrest"]
+
   realtime:
     # The name's first part is the tenant Realtime serves (realtime-dev), as in Supabase's own setup. The cloud sends live
     # changes of ops.bus_live and ops.trip_stop_event (the bus tracker).
