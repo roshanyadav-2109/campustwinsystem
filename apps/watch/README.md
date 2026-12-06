@@ -8,7 +8,9 @@ The outside view of Eternity Suite, from Cloudflare's network, every minute:
   no problems: containers, memory, disks, last backup, failed scheduled jobs, long transactions, connections, failing calls out.
 
 Anything failing two minutes in a row sends one alert, and one more when it is back (`src/logic.ts`, tested in `test/run.mjs`).
-`status.campustwin.org` shows the public part (up or down per product); `/status.json` the same as JSON.
+`status.campustwin.org` (`src/page.ts`) shows the public part: an overall banner, each service with 90 daily bars (green: no
+downtime, amber: under 30 minutes down, red: 30 minutes or more, grey: not yet checked) and its uptime over those days, and
+the past 14 days of incidents. Never error text or server internals. `/status.json` gives the current state as JSON.
 
 Alerts go to the Worker log always, and by email once the owner's address is verified in Cloudflare Email Routing (then add the
 `send_email` binding `MAIL` and the vars `ALERT_FROM` / `ALERT_TO` in `wrangler.jsonc`), and to `ALERT_WEBHOOK` if set.
