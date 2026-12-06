@@ -46,6 +46,22 @@ export function heartbeatResult(hb: Heartbeat | null, now: Date): Result {
   return { name: "server", ok: true, ms: 0, detail: `reported ${age} s ago, all well` };
 }
 
+// eternity-jobs (through the JOBS service binding): the relay must have taken work in the last 2 minutes (it does every 5 s)
+// and its in-database work must be finishing; the live signals must be read (every second). Internal: never on the page.
+export type JobsStatus = { lastTick: string | null; lastWork: string | null; lastError: string | null; lastErrorAt: string | null;
+  live?: { lastTake: string | null; sockets: number | null } };
+export function jobsResult(st: JobsStatus | null, now: Date): Result {
+  if (!st) return { name: "jobs", ok: false, ms: 0, detail: "no answer from eternity-jobs" };
+  const age = (v: string | null | undefined) => (v ? Math.round((now.getTime() - Date.parse(v)) / 1000) : null);
+  const bad: string[] = [];
+  const tick = age(st.lastTick), work = age(st.lastWork), live = age(st.live?.lastTake);
+  if (tick === null || tick > 120) bad.push(tick === null ? "relay has not taken work yet" : `relay last took work ${tick} s ago`);
+  if (work === null || work > 180) bad.push(work === null ? "relay work has not finished yet" : `relay work last finished ${work} s ago`);
+  if (live === null || live > 120) bad.push(live === null ? "live signals not read yet" : `live signals last read ${live} s ago`);
+  if (bad.length) return { name: "jobs", ok: false, ms: 0, detail: `${bad.join("; ")}${st.lastError ? ` (last error ${st.lastErrorAt}: ${st.lastError})` : ""}`.slice(0, 900) };
+  return { name: "jobs", ok: true, ms: 0, detail: `relay ${tick} s, work ${work} s, live ${live} s ago; ${st.live?.sockets ?? 0} browsers connected` };
+}
+
 export function constantTimeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let d = 0;
