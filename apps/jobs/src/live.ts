@@ -115,20 +115,28 @@ async function publicKeys(env: Env, fresh = false): Promise<Jwk[]> {
 
 // The signed-in person's id, or null.
 export async function personFromToken(token: string, env: Env): Promise<string | null> {
+  const c = await verifiedClaims(token, env);
+  return c ? (c.sub as string) : null;
+}
+
+/** The sign-in's whole payload, once its signature is checked (null: not a valid, unexpired signed-in person's token).
+ *  The exam room passes it to the database as the data API would (migration 0845). */
+export async function verifiedClaims(token: string, env: Env): Promise<Record<string, unknown> | null> {
   const c = tokenClaims(token, Date.now());
   if (!c) return null;
+  const [h, p, s] = token.split(".");
+  const payload = () => JSON.parse(new TextDecoder().decode(b64urlBytes(p))) as Record<string, unknown>;
   if (c.header.alg === "ES256") {
     let key = (await publicKeys(env)).find((k) => k.kid === c.header.kid && k.kty === "EC");
     if (!key) key = (await publicKeys(env, true)).find((k) => k.kid === c.header.kid && k.kty === "EC");
     if (!key) return null;
     const ck = await crypto.subtle.importKey("jwk", { kty: "EC", crv: key.crv, x: key.x, y: key.y }, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-    const [h, p, s] = token.split(".");
     const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, ck, b64urlBytes(s), new TextEncoder().encode(`${h}.${p}`));
-    return ok ? c.sub : null;
+    return ok ? payload() : null;
   }
   // an older token (signed with the shared secret this Worker does not hold): the sign-in service answers for it
   const r = await fetch(`${env.AUTH_URL}/user`, { headers: { apikey: env.ANON_KEY, authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(5000) });
   if (!r.ok) return null;
   const u = (await r.json()) as { id?: string };
-  return u.id === c.sub ? c.sub : null;
+  return u.id === c.sub ? payload() : null;
 }
