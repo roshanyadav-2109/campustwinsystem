@@ -7,7 +7,7 @@ export interface Env {
   ALERTS: Queue;
   FILES: Queue;          // eternity-files: marks files to build and write (src/files.ts)
   RESULTS: R2Bucket;      // eternity-results: the marks files (src/files.ts)
-  REST_URL: string;       // the data API: https://<db host>/rest/v1 (the test rig: http://127.0.0.1:8301)
+  REST_URL: string;       // the data API: https://<db host>/jobs/v1 (the jobs lane) (the test rig: http://127.0.0.1:8301)
   TICK_MS: string;        // how often the relay looks for due work
   LIVE_MS: string;        // how often it looks for live signals
   LIVE_SHARDS: string;    // how many Live objects share the open browsers (changing it moves everyone: they reconnect)
