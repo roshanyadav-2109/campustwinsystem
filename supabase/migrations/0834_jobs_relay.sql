@@ -21,7 +21,9 @@ create table if not exists app.relay_state (
   last_tick timestamptz,
   last_work timestamptz
 );
-insert into app.relay_state (id) values (1) on conflict (id) do nothing;
+-- started "now": the Worker (polling for these functions every minute) has 3 minutes before the watchdog steps in, so the
+-- old dispatchers and the relay never both run at the switch-over
+insert into app.relay_state (id, last_tick, last_work) values (1, now(), now()) on conflict (id) do nothing;
 revoke all on app.relay_state from public, anon, authenticated;
 
 -- The six webhook outboxes. guard: the product's "plan still running" check; its rows are left alone while it says no.
