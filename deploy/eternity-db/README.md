@@ -73,9 +73,9 @@ folder's `cron-active.sql` as postgres, `./copy/verify.sh <folder> --jobs-off` m
 Since 2026-12-06 a database change reaches live only through `migrate.sh` on the server, never by hand and never through the
 old cloud project (`scripts/apply-sql.mjs`, `dry-run.py` and `deploy-function.mjs` point at Supabase's cloud and must not be used):
 
-    scp supabase/migrations/0815_example.sql root@62.72.29.5:/srv/eternity/data/migrations/
-    scp scripts/test-0815.sql root@62.72.29.5:/srv/eternity/data/tests/scripts/
-    ssh root@62.72.29.5 'cd /srv/eternity && MIGRATE_BY=<who> ./migrate.sh data/migrations/0815_example.sql --tests test-0815.sql'
+    scp supabase/migrations/0830_example.sql root@62.72.29.5:/srv/eternity/data/migrations/
+    scp scripts/test-0830.sql root@62.72.29.5:/srv/eternity/data/tests/scripts/
+    ssh root@62.72.29.5 'cd /srv/eternity && MIGRATE_BY=<who> ./migrate.sh data/migrations/0830_example.sql --tests test-0830.sql'
 
 It applies the file to the sandbox, runs every SQL self-test there (about 21 minutes, so not 15:30-23:00 IST) and compares
 with the last full run: a test that passed and now fails is run once more on its own; failing again it stops the change (live
