@@ -14,6 +14,8 @@
   "observability": { "enabled": true },
   "triggers": { "crons": ["* * * * *"] },
   "routes": [{ "pattern": "status.campustwin.org/*", "zone_name": "campustwin.org" }],
+  // eternity-jobs: its relay and live status, checked every minute (internal, not on the page)
+  "services": [{ "binding": "JOBS", "service": "eternity-jobs" }],
   "kv_namespaces": [{ "binding": "STATE", "id": "10d49fcedeb04cea823005f03b032baa" }],
   "vars": {
     "API_URL": "https://uiakimzaixtfcklqlwqz.campustwin.org",
