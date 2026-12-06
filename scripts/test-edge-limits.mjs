@@ -12,6 +12,9 @@ const a1 = await ruleFor(R("/api/v1/employees", { headers: { authorization: "Bea
 assert.equal(a1.binding, "RL_API"); assert.match(a1.key, /^api:[0-9a-f]{24}$/); assert.ok(!a1.key.includes("k1"));
 assert.equal((await ruleFor(R("/api/v1/x"))).key, "api-ip:1.2.3.4");
 const g = await ruleFor(R("/api/gps?id=" + "a".repeat(64))); assert.equal(g.binding, "RL_DEVICE"); assert.ok(!g.key.includes("aaaa"));
+const gh = await ruleFor(R("/api/gps", { method: "POST", headers: { authorization: "Bearer " + "A".repeat(64) } }));
+assert.equal(gh.key, g.key, "the same tracker by header or by address counts once");
+assert.equal(await ruleFor(R("/api/gps", { method: "POST", body: "{}" })), null, "a body-only tracker is left to the database");
 assert.equal((await ruleFor(R("/iclock/cdata?SN=ABC123"))).key, "iclock:ABC123");
 assert.equal((await ruleFor(R("/iclock/getrequest?sn=x9"))).key, "iclock:x9");
 assert.equal(await ruleFor(R("/dashboard")), null);
@@ -23,4 +26,4 @@ assert.equal((await limited(login(), { RL_SIGNIN: no })).status, 429);
 assert.equal(await limited(login(), { RL_SIGNIN: yes }), null);
 assert.equal(await limited(login(), { RL_SIGNIN: boom }), null, "a failing limiter lets the request through");
 assert.equal(await limited(login(), {}), null, "no binding: through");
-console.log("edge-limits: 17 checks pass");
+console.log("edge-limits: 19 checks pass");
