@@ -41,4 +41,5 @@ rclone lsf --files-only "r2:$R2_BUCKET/hourly" | sort | head -n -48 > "$work/old
 [ -s "$work/old-h.txt" ] && rclone delete "r2:$R2_BUCKET/hourly" --files-from "$work/old-h.txt"
 rclone lsf --files-only "r2:$R2_BUCKET/daily" 2>/dev/null | sort | head -n -30 > "$work/old-d.txt" || true
 [ -s "$work/old-d.txt" ] && rclone delete "r2:$R2_BUCKET/daily" --files-from "$work/old-d.txt"
+date +%s > /srv/eternity/data/.last-backup-ok   # read by heartbeat.sh
 echo "backup $file: $size bytes in R2; $(grep -o 'fingerprint [0-9]* lines' "$work/dump.log"); vault $(python3 -c "import json,sys; print(len(json.load(open(sys.argv[1]))))" "$work/eternity-$stamp/vault.json") values; $(ls "$work/eternity-$stamp/server-secrets" | wc -l) secret files"
