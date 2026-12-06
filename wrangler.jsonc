@@ -3,6 +3,8 @@
   "name": "tsnms-erp",
   "main": "cf-worker.ts",
   "compatibility_date": "2025-03-01",
+  // Smart Placement: pages that call the database several times in a row run near the database server (Mumbai)
+  "placement": { "mode": "smart" },
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "routes": [
