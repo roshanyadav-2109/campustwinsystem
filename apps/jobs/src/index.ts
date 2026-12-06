@@ -8,7 +8,7 @@ import type { BlockJob } from "./files.ts";
 import type { Env } from "./env.ts";
 import { ExamGate, ExamRoom, parseCall, type RoomItem } from "./exam.ts";
 import { Live, personFromToken, verifiedClaims } from "./live.ts";
-import { originOk, shardCount, shardOf, tokenFromProtocols, type NotifyItem, type WebhookItem } from "./logic.ts";
+import { originOk, shardCount, shardOf, tokenClaims, tokenFromProtocols, type NotifyItem, type WebhookItem } from "./logic.ts";
 import { Relay } from "./relay.ts";
 
 export { ExamGate, ExamRoom, Live, Relay };
@@ -36,8 +36,10 @@ async function examCall(req: Request, env: Env): Promise<Response> {
   if (!call) return reply({ ok: false, error: "Bad request" }, 400);
   const auth = req.headers.get("authorization") ?? "";
   const token = /^Bearer [A-Za-z0-9._-]+$/.test(auth) ? auth.slice(7) : null;
-  const c = token ? await verifiedClaims(token, env).catch(() => null) : null;
-  if (!c) return reply({ fallback: true });
+  // only tokens whose signature this Worker checks itself (ES256); an older-style one would cost a sign-in service call per
+  // save, so it goes the direct way
+  const c = token && tokenClaims(token, Date.now())?.header.alg === "ES256" ? await verifiedClaims(token, env).catch(() => null) : null;
+  if (!c) { console.log("exam room: sign-in not checked here (missing, expired, older style or bad): sent the direct way"); return reply({ fallback: true }); }
   const h: Record<string, string> = {};
   for (const k of SENT_ON) { const v = req.headers.get(k); if (v) h[k] = v.slice(0, 300); }
   const shards = Number.isInteger(Number(env.EXAM_SHARDS)) && Number(env.EXAM_SHARDS) >= 1 && Number(env.EXAM_SHARDS) <= 7 ? Number(env.EXAM_SHARDS) : 6;
