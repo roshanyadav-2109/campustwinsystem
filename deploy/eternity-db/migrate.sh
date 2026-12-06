@@ -64,6 +64,9 @@ echo "== sandbox"
 t=$(date +%s%3N)
 apply_on $SBX -q "${mode[@]}" < "$f" > /dev/null
 echo "applied to the sandbox in $(( $(date +%s%3N) - t )) ms"
+# A change that schedules a job switches it on: the sandbox never runs jobs (nothing there may reach anyone or anything).
+on=$(psql_on $SBX -At -c "select count(*) from cron.job where active")
+[ "$on" = 0 ] || { psql_on $SBX -qAt -c "select cron.alter_job(jobid, active := false) from cron.job where active" > /dev/null; echo "switched off $on scheduled job(s) on the sandbox"; }
 base="$TESTS/results.tsv"
 # The whole suite always runs (a change reaches live only after it); --tests names tests that must pass as well, usually the
 # change's own new test, which the last full run does not have yet.
