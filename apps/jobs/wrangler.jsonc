@@ -23,16 +23,21 @@
     "bindings": [{ "name": "RELAY", "class_name": "Relay" }, { "name": "LIVE", "class_name": "Live" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }, { "tag": "v2", "new_sqlite_classes": ["Live"] }],
+  // The marks files the Progress page reads (migration 0836, src/files.ts). Private: read only through the product's binding.
+  "r2_buckets": [{ "binding": "RESULTS", "bucket_name": "eternity-results" }],
   "queues": {
     "producers": [
       { "binding": "WEBHOOKS", "queue": "eternity-webhooks" },
       { "binding": "NOTIFY", "queue": "eternity-notify" },
-      { "binding": "ALERTS", "queue": "eternity-transport-alerts" }
+      { "binding": "ALERTS", "queue": "eternity-transport-alerts" },
+      { "binding": "FILES", "queue": "eternity-files" }
     ],
     "consumers": [
       { "queue": "eternity-webhooks", "max_batch_size": 50, "max_batch_timeout": 1, "max_retries": 3, "max_concurrency": 20, "dead_letter_queue": "eternity-dead" },
       { "queue": "eternity-notify", "max_batch_size": 25, "max_batch_timeout": 1, "max_retries": 3, "max_concurrency": 20, "dead_letter_queue": "eternity-dead" },
       { "queue": "eternity-transport-alerts", "max_batch_size": 1, "max_batch_timeout": 1, "max_retries": 2, "max_concurrency": 1, "dead_letter_queue": "eternity-dead" },
+      // 8 at once: about 1 lakh marks files in 8 minutes at about 0.4 of a database processor (migration 0837)
+      { "queue": "eternity-files", "max_batch_size": 1, "max_batch_timeout": 1, "max_retries": 3, "max_concurrency": 20, "dead_letter_queue": "eternity-dead" },
       { "queue": "eternity-dead", "max_batch_size": 100, "max_batch_timeout": 5, "max_retries": 1 }
     ]
   },
