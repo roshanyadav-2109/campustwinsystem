@@ -88,6 +88,13 @@ echo "no test that passed before fails now"
 [ $sbx_only = 1 ] && { echo "sandbox only: live untouched"; exit 0; }
 
 echo "== live"
+# The hourly backup (pg_dump, at :20) holds a lock on every table it reads; a change that needs a table lock would time out
+# behind it, so wait for it to finish (at most 30 minutes).
+for i in $(seq 1 180); do
+  [ "$(psql_on $LIVE -qAt -c "select count(*) from pg_stat_activity where application_name like 'pg_dump%'")" = 0 ] && break
+  [ $i = 1 ] && echo "a backup is running: waiting for it"
+  sleep 10
+done
 t=$(date +%s%3N)
 { echo "set lock_timeout = '5s';"; cat "$f"; } | apply_on $LIVE -q "${mode[@]}" > /dev/null
 ms=$(( $(date +%s%3N) - t ))
@@ -97,3 +104,12 @@ bad=$(psql_on $LIVE -qAt -c "select string_agg(indexrelid::regclass::text, ', ')
 if [ -n "$bad" ]; then echo "STOPPED: invalid indexes on live after $b (drop them and run again): $bad"; exit 1; fi
 psql_on $LIVE -q -c "insert into app.migration_ledger (name, sha256, by, ms) values ('$b', '$h', '${MIGRATE_BY:-$(logname 2>/dev/null || echo root)}', $ms)"
 echo "$b applied to live in $ms ms and recorded"
+# Tests that pass now join the comparison baseline (a test the change fixed is guarded from here on); the previous baseline
+# is kept beside it.
+if [ -s "$S/data/tests/last-$b.tsv" ]; then
+  cp "$base" "$base.before-$b"
+  awk -F'\t' -v OFS='\t' 'NR == FNR { if ($2 == "PASS") pass[$1] = $0; next }
+       ($1 in pass) { print pass[$1]; delete pass[$1]; next } { print } END { for (k in pass) print pass[k] }' \
+    "$S/data/tests/last-$b.tsv" "$base.before-$b" > "$base.new" && mv "$base.new" "$base"
+  echo "baseline: $(grep -c $'\tPASS\t' "$base") tests pass"
+fi
