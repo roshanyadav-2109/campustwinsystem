@@ -38,6 +38,9 @@
       { "queue": "eternity-transport-alerts", "max_batch_size": 1, "max_batch_timeout": 1, "max_retries": 2, "max_concurrency": 1, "dead_letter_queue": "eternity-dead" },
       // 8 at once: about 1 lakh marks files in 8 minutes at about 0.4 of a database processor (migration 0837)
       { "queue": "eternity-files", "max_batch_size": 1, "max_batch_timeout": 1, "max_retries": 3, "max_concurrency": 20, "dead_letter_queue": "eternity-dead" },
+      // attendance uploads from HRMS (migration 0839): 50 at a time; a failure is retried for about 10 minutes, then kept in
+      // eternity-punches-dead (no consumer: kept 14 days for a replay, never thrown away)
+      { "queue": "eternity-punches", "max_batch_size": 50, "max_batch_timeout": 1, "max_retries": 10, "max_concurrency": 10, "retry_delay": 60, "dead_letter_queue": "eternity-punches-dead" },
       { "queue": "eternity-dead", "max_batch_size": 100, "max_batch_timeout": 5, "max_retries": 1 }
     ]
   },
