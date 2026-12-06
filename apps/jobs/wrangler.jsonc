@@ -37,11 +37,14 @@
       { "queue": "eternity-notify", "max_batch_size": 25, "max_batch_timeout": 1, "max_retries": 3, "max_concurrency": 20, "dead_letter_queue": "eternity-dead" },
       { "queue": "eternity-transport-alerts", "max_batch_size": 1, "max_batch_timeout": 1, "max_retries": 2, "max_concurrency": 1, "dead_letter_queue": "eternity-dead" },
       // 8 at once: about 1 lakh marks files in 8 minutes at about 0.4 of a database processor (migration 0837)
-      { "queue": "eternity-files", "max_batch_size": 1, "max_batch_timeout": 1, "max_retries": 3, "max_concurrency": 20, "dead_letter_queue": "eternity-dead" },
+      { "queue": "eternity-files", "max_batch_size": 1, "max_batch_timeout": 1, "max_retries": 3, "max_concurrency": 4, "dead_letter_queue": "eternity-dead" },
+      // Files 4 and punches 3 at a time: R2 takes about 25-30 writes a second per bucket, which 4 consumers writing 6 blocks
+      // at a time already reach, and the consumers stay well inside the jobs lane's 8 connections (webhooks and notify only
+      // settle in one short call per batch).
       // attendance uploads from HRMS (migration 0839): 20 at a time (50 uploads of 20 punches took 1.1 s on the sandbox; a
       // message holds up to 500); anything but "ok" is retried for about 10 minutes, then kept in eternity-punches-dead (no
       // consumer: kept 14 days for a replay, never thrown away)
-      { "queue": "eternity-punches", "max_batch_size": 20, "max_batch_timeout": 1, "max_retries": 10, "max_concurrency": 10, "retry_delay": 60, "dead_letter_queue": "eternity-punches-dead" },
+      { "queue": "eternity-punches", "max_batch_size": 20, "max_batch_timeout": 1, "max_retries": 10, "max_concurrency": 3, "retry_delay": 60, "dead_letter_queue": "eternity-punches-dead" },
       { "queue": "eternity-dead", "max_batch_size": 100, "max_batch_timeout": 5, "max_retries": 1 }
     ]
   },
