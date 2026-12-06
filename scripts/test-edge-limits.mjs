@@ -1,0 +1,24 @@
+// Self-test for src/core/edge-limits.ts: node --experimental-strip-types scripts/test-edge-limits.mjs
+import assert from "node:assert/strict";
+import { ruleFor, limited } from "../src/core/edge-limits.ts";
+const R = (path, init = {}) => new Request("https://hrms.campustwin.org" + path, { ...init, headers: { "cf-connecting-ip": "1.2.3.4", ...(init.headers ?? {}) } });
+const act = { "next-action": "abc" };
+assert.deepEqual(await ruleFor(R("/login", { method: "POST", headers: act })), { binding: "RL_SIGNIN", key: "signin:1.2.3.4" });
+assert.deepEqual(await ruleFor(R("/set-password/xyz", { method: "POST", headers: act })), { binding: "RL_SIGNIN", key: "signin:1.2.3.4" });
+assert.equal(await ruleFor(R("/login")), null, "GET of the sign-in page is not counted");
+assert.deepEqual(await ruleFor(R("/careers/apply", { method: "POST", headers: act })), { binding: "RL_FORMS", key: "forms:1.2.3.4" });
+assert.equal(await ruleFor(R("/employees", { method: "POST", headers: { ...act, cookie: "a=1; sb-uiakimzaixtfcklqlwqz-auth-token.0=x" } })), null, "signed-in forms not counted");
+const a1 = await ruleFor(R("/api/v1/employees", { headers: { authorization: "Bearer k1" } }));
+assert.equal(a1.binding, "RL_API"); assert.match(a1.key, /^api:[0-9a-f]{24}$/); assert.ok(!a1.key.includes("k1"));
+assert.equal((await ruleFor(R("/api/v1/x"))).key, "api-ip:1.2.3.4");
+const g = await ruleFor(R("/api/gps?id=" + "a".repeat(64))); assert.equal(g.binding, "RL_DEVICE"); assert.ok(!g.key.includes("aaaa"));
+assert.equal((await ruleFor(R("/iclock/cdata?SN=ABC123"))).key, "iclock:ABC123");
+assert.equal((await ruleFor(R("/iclock/getrequest?sn=x9"))).key, "iclock:x9");
+assert.equal(await ruleFor(R("/dashboard")), null);
+const no = { limit: async () => ({ success: false }) }, yes = { limit: async () => ({ success: true }) }, boom = { limit: async () => { throw new Error("x"); } };
+const login = () => R("/login", { method: "POST", headers: act });
+assert.equal((await limited(login(), { RL_SIGNIN: no })).status, 429);
+assert.equal(await limited(login(), { RL_SIGNIN: yes }), null);
+assert.equal(await limited(login(), { RL_SIGNIN: boom }), null, "a failing limiter lets the request through");
+assert.equal(await limited(login(), {}), null, "no binding: through");
+console.log("edge-limits: 15 checks pass");
