@@ -6,13 +6,14 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { liveSave, livePing, liveLeave, liveNext } from "@/lib/test-live";
+import { setExamRoom } from "@/lib/exam-room";
 import { ProctorSettings, rulesFrom, rulesOut, type RulesDraft } from "@/components/proctor/panel";
 import { ProctorNotice, ProctorGuard, FileAnswer, AnswerFileLink, enterFullscreen } from "@/components/proctor/proctor";
 import { proctorPing, isTakenOver, type ProctorInfo } from "@/components/proctor/live";
 import { BankPicker } from "@/components/tests/bank";
 import { bankFromTest, type Rules, type BankQ } from "@/app/dashboard/tests/proctor-actions";
 import { saveTest, publishTest, startTest, submitTest, markShort, reviewAttempt, testAdvance, testSummary, copyTest, signTestImage,
-  setInvigilators, monitorTest, testEvents, type MonitorRow, type QuestionIn, type TestIn, type Kind, type Started, type TakeQ, type Summary, type Where, type QConfig } from "@/app/dashboard/tests/actions";
+  setInvigilators, setTestRoom, monitorTest, testEvents, type MonitorRow, type QuestionIn, type TestIn, type Kind, type Started, type TakeQ, type Summary, type Where, type QConfig } from "@/app/dashboard/tests/actions";
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <p role={m.ok ? "status" : "alert"} className={`text-[13px] font-medium ${m.ok ? "text-up" : "text-down"}`}>{m.text}</p> : null);
@@ -61,7 +62,7 @@ function gridKeysForRows(before: string, after: string, keys: number[]): number[
 }
 
 export function TestBuilder({ pairs, initial, survey = false, zones = [], staff = [] }: { pairs: Pair[]; initial?: (Initial & { kind?: string; anonymous?: boolean; location_mode?: string; zone_ids?: number[]; invigilators?: number[];
-    exam_paper_id?: number | null; pool_picks?: Record<string, number> }) | null;
+    exam_paper_id?: number | null; pool_picks?: Record<string, number>; room?: boolean }) | null;
   survey?: boolean; zones?: { id: number; name: string; radius_m: number }[]; staff?: { id: number; name: string }[] }) {
   const subjects = [...new Map(pairs.map((p) => [p.subject_id, p.subject])).entries()];
   const now = new Date();
@@ -77,6 +78,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
   });
   const isSurvey = f.kind === "survey";
   const [invig, setInvig] = useState<number[]>(initial?.invigilators ?? []);
+  const [room, setRoom] = useState(!!initial?.room);   // 0845: the exam room
   const [invQ, setInvQ] = useState("");
   const [qs, setQs] = useState<QDraft[]>(initial?.questions?.length ? initial.questions.map(fromSaved) : [blankQ()]);
   const [rules, setRules] = useState<RulesDraft>(rulesFrom(initial as never));
@@ -224,6 +226,14 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
         </CardBody>
       </Card>}
 
+      {initial && !survey && <Card>
+        <CardHeader title="Exam room (large exams)" />
+        <CardBody className="space-y-2">
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={room} disabled={pending} onChange={(e) => { const v = e.target.checked; start(async () => { const r = await setTestRoom(initial.id, v); if (r.ok) setRoom(v); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); }); }} />Run this exam through the exam room</label>
+          <p className="text-[12px] text-ink-500">For an exam that hundreds or thousands of students take at the same time. Their answers and check-ins are gathered and stored together, and students pressing Start at the same moment are let in a few at a time. The rules, the timer and what invigilators see stay the same, and an answer shows as saved only once it is stored.</p>
+        </CardBody>
+      </Card>}
+
       {bankOpen && !locked && <BankPicker subjectId={f.subject_id} onClose={() => setBankOpen(false)} onAdd={(bq, pool) => {
         setQs((all) => [...all.filter((q) => q.prompt.trim()), ...bq.map((b) => fromBank(b, pool))]);
         setBankOpen(false); setMsg({ ok: true, text: `${bq.length} question${bq.length === 1 ? "" : "s"} added from the bank. Save the test to keep them.` });
@@ -368,6 +378,8 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   const tries = useRef(new Map<number, number>());
   const pos = useRef<Where>(null);
   const [needLoc, setNeedLoc] = useState(false);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; setExamRoom(false); }; }, []);
   const open = (c?: string, ack = false) => start(async () => {
     if (useLoc) pos.current = (await getPos()) ?? pos.current;
     if (!survey && !pos.current) { setNeedLoc(true); setErr("Allow location to start this test."); return; }
@@ -376,6 +388,8 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
       if ("otherDevice" in r) { setOther(true); setErr(r.error); return; }
       if ("needLocation" in r) { setNeedLoc(true); setErr(r.error); return; }
       if ("needAdmit" in r) { setErr(r.error); return; }
+      // 0845: many students starting this room exam at once: asked again by itself in a few seconds
+      if ("busy" in r) { setErr(r.error); if (alive.current) setTimeout(() => { if (alive.current) open(c, ack); }, 3000 + Math.floor(Math.random() * 4000)); return; }
       if (/access code/i.test(r.error)) { setAskCode(true); setErr(c ? r.error : null); } else setErr(r.error);
       return;
     }
@@ -384,6 +398,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
     setAnswers(r.data.answers ?? {}); setSaved(new Set(Object.keys(r.data.answers ?? {}).map(Number))); setLeaves(r.data.leaves ?? 0); setAskCode(false); setErr(null);
     const p = Math.max(0, (r.data.pos ?? 1) - 1); setCur(r.data.one_per_page ? p : 0); setFloor(r.data.no_back ? p : 0);
     try { setReview(new Set(JSON.parse(localStorage.getItem(`ct-review-${r.data.attempt}`) ?? "[]") as number[])); } catch { /* none kept */ }
+    setExamRoom(!!r.data.room);
     setT(r.data); setGate(false); setPinfo(r.data.proctor ?? null);
   });
   // eslint-disable-next-line react-hooks/exhaustive-deps
