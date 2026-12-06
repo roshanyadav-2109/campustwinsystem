@@ -276,13 +276,25 @@ end $$;
 revoke all on function public.relay_work() from public, anon, authenticated;
 grant execute on function public.relay_work() to service_role;
 
--- The Worker silent for 3 minutes: the old dispatchers run (each on its own, one failing does not stop the rest).
+-- The Worker silent for 3 minutes: the old dispatchers run (each on its own, one failing does not stop the rest). The Worker
+-- ticking but relay_work not finishing for 3 minutes (cut short, or failing every time; its own update of last_work is undone
+-- with it): the three jobs it does run from here instead, with no time limit.
 create or replace function app.relay_watchdog() returns text
 language plpgsql security definer set search_path = '' as $$
-declare v_last timestamptz; v_job text; v_err text := '';
+declare v_last timestamptz; v_work timestamptz; v_job text; v_err text := '';
 begin
-  select last_tick into v_last from app.relay_state where id = 1;
-  if v_last > now() - interval '3 minutes' then return 'relay ticking'; end if;
+  select last_tick, last_work into v_last, v_work from app.relay_state where id = 1;
+  if v_last > now() - interval '3 minutes' then
+    if v_work > now() - interval '3 minutes' then return 'relay ticking'; end if;
+    foreach v_job in array array['select public.fan_out_notifications(500)', 'select public.complete_log_deliveries()',
+                                 'select core.link_dispatch(200)'] loop
+      begin
+        execute v_job;
+      exception when others then v_err := v_err || ' | ' || v_job || ': ' || left(sqlerrm, 120);
+      end;
+    end loop;
+    return 'relay ticking, its work not finished since ' || coalesce(v_work::text, 'never') || ': ran it here' || v_err;
+  end if;
   foreach v_job in array array[
     'select public.ct_webhook_dispatch(null)', 'select hr.webhook_dispatch(null)', 'select fin.webhook_dispatch(null)',
     'select desk.webhook_dispatch(null)', 'select alum.webhook_dispatch()', 'select plc.webhook_dispatch()',
