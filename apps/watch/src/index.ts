@@ -3,7 +3,8 @@
 // sends an alert when something has failed two minutes in a row, and again when it is back. status.campustwin.org shows
 // the public part (up or down per product, never internals).
 import { EmailMessage } from "cloudflare:email";
-import { alertText, constantTimeEqual, heartbeatResult, step, type Alert, type Check, type Heartbeat, type Result, type State } from "./logic";
+import { alertText, constantTimeEqual, heartbeatResult, record, step, type Alert, type Check, type Heartbeat, type History, type Result, type State } from "./logic.ts";
+import { renderPage } from "./page.ts";
 
 type KV = { get(k: string): Promise<string | null>; put(k: string, v: string, o?: { expirationTtl?: number }): Promise<void> };
 type Mailer = { send(m: EmailMessage): Promise<void> };
@@ -100,6 +101,9 @@ async function tick(env: Env): Promise<void> {
   const results = await runChecks(env, now);
   const { state, alerts } = step(prev, results, CHECKS, now);
   await env.STATE.put("state", JSON.stringify(state));
+  const histRaw = await env.STATE.get("history");
+  const history = record(histRaw ? (JSON.parse(histRaw) as History) : null, state, alerts, CHECKS, now);
+  await env.STATE.put("history", JSON.stringify(history));
   await sendAlerts(env, alerts);
 }
 
@@ -109,24 +113,6 @@ function publicStatus(state: State | null) {
     // Public view: up, slow or down, and since when. Details (errors, server facts) stay private.
     return { name: c.name, label: c.label, up: s ? s.ok || s.fails < 2 : null, since: s?.since ?? null, ms: s?.ms ?? null };
   });
-}
-
-function page(state: State | null): string {
-  const rows = publicStatus(state);
-  const allUp = rows.every((r) => r.up);
-  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-  const li = rows.map((r) => `<li><span class="dot ${r.up === null ? "unk" : r.up ? "up" : "down"}"></span>${esc(r.label)}` +
-    `<span class="st">${r.up === null ? "not checked yet" : r.up ? "Operational" : "Down since " + esc(new Date(r.since!).toUTCString())}</span></li>`).join("");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CampusTwin status</title><meta http-equiv="refresh" content="60"><style>
-body{font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;max-width:640px;margin:48px auto;padding:0 20px;color:#111}
-h1{font-size:22px;margin:0 0 4px}.sum{padding:14px 16px;border-radius:10px;margin:20px 0;font-weight:600}
-.ok{background:#e8f7ee;color:#0b6b35}.bad{background:#fdecec;color:#9b1c1c}ul{list-style:none;padding:0;margin:0}
-li{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #eee}.st{margin-left:auto;color:#555;font-size:14px}
-.dot{width:10px;height:10px;border-radius:50%}.up{background:#16a34a}.down{background:#dc2626}.unk{background:#9ca3af}
-small{color:#777}</style></head><body><h1>CampusTwin status</h1><small>Checked every minute from Cloudflare's network.
-Last check: ${state ? esc(new Date(state.at).toUTCString()) : "none yet"}</small>
-<div class="sum ${allUp ? "ok" : "bad"}">${allUp ? "All systems operational" : "Some systems are having problems"}</div><ul>${li}</ul></body></html>`;
 }
 
 export default {
@@ -151,7 +137,11 @@ export default {
     if (url.pathname === "/status.json") {
       return Response.json({ at: state?.at ?? null, checks: publicStatus(state) }, { headers: { "cache-control": "no-store", "access-control-allow-origin": "*" } });
     }
-    if (url.pathname === "/" ) return new Response(page(state), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    if (url.pathname === "/") {
+      const h = await env.STATE.get("history");
+      const html = renderPage(state, h ? (JSON.parse(h) as History) : null, CHECKS, new Date());
+      return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    }
     return new Response("Not found", { status: 404 });
   },
 };
