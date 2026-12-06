@@ -46,7 +46,9 @@
     ]
   },
   "vars": {
-    "REST_URL": "https://uiakimzaixtfcklqlwqz.campustwin.org/rest/v1",
+    // the jobs lane (tracker item 25): its own PostgREST and 8 connections, never the web lane's; service key only.
+    // Back to the web lane: /rest/v1 here and deploy.
+    "REST_URL": "https://uiakimzaixtfcklqlwqz.campustwin.org/jobs/v1",
     "AUTH_URL": "https://uiakimzaixtfcklqlwqz.campustwin.org/auth/v1",
     // The anonymous (public) key every visitor's browser already has: not a secret.
     "ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpYWtpbXphaXh0ZmNrbHFsd3F6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MzgwOTksImV4cCI6MjExMTAxNDA5OX0.Kl_0PomRuVoe-Wr31kQPNMATqdGF82kbZtEtAlUwumg",
