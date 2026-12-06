@@ -47,6 +47,30 @@ only public address is `wss://live.campustwin.org/ws`; `/status` is reached only
   notifications). Until a heartbeat arrives, and after 90 s without one, the screens poll exactly as before.
 - Per-request log records are off for this Worker: the sign-in token travels in the `Sec-WebSocket-Protocol` header.
 
+## Marks files (migrations 0836-0838)
+
+The Progress page shows a student or a parent their published marks. Read from the database, that costs about 400 ms of
+database time per student; on a result day it is the read most likely to overload the database. So the marks are also kept
+as files in R2 (bucket `eternity-results`), and the page reads those (`src/lib/data/marks-file.ts` in the main app).
+
+- **What a file is:** exactly the rows the student reads from the view (proven on the sandbox for 364 students and parents;
+  `scripts/test-0836.sql` checks 50 more every run). Building one takes about 1 ms.
+- **Where:** 16 students to an object, `marks/v2/<id / 16>.txt`, one line per student. R2 took only about 25-30 writes a
+  second for this bucket however many consumers wrote at once, so one object per student would make 1 lakh students about an
+  hour; 16 to an object makes it about 4 minutes.
+- **What keeps them current:** statement triggers mark a student due on any change to what they see (marks, publishing or
+  withdrawing, edits of a published assessment, subject, year and assessment-type names). Every 5 s the relay claims due
+  students (`result_files_claim`) and queues them on `eternity-files`, 20 blocks to a message. Up to 20 consumers at once
+  build their blocks (`result_blocks_build`), write them and report them (`result_blocks_done`). A due row is cleared only if
+  no newer change came meanwhile. An unchanged block is not written again, so the nightly re-check (02:30 IST, every student)
+  costs no writes.
+- **When the page trusts a file:** only if the beat `marks/v2/_beat.json` is under 3 minutes old, and the block was built
+  after the oldest pending change of the student's school. Otherwise it reads the database, so a stopped relay never shows
+  old marks. The beat is written once a minute, and at once when the pending list changes.
+- **Status:** eternity-watch's jobs check goes red if the files run or the beat stops for 3 minutes.
+- **Cost:** about 25 MB for today's 3,834 students. Writes happen only when marks change. Reads are within R2's free 1 crore
+  a month for now.
+
 ## What changed for webhook addresses
 
 Deliveries now leave from Cloudflare's network, not from the database server, so a webhook can no longer reach anything on that
@@ -94,3 +118,6 @@ ssh root@62.72.29.5 'python3 -c "import json; print(json.load(open(\"/srv/eterni
 - **Live:** `data/migrations/revert/0835_revert.sql` drops the triggers, `live_take` and the purge job; browsers go back to
   polling within 90 s.
 - **Worker:** it can then stay deployed. It finds the functions gone and only looks once a minute.
+- **Marks files:** roll the main app back first, or leave it: once the beat is 3 minutes old it reads the database. Then
+  `0838_revert.sql`, `0837_revert.sql` and `0836_revert.sql` (in that order) remove the triggers, functions and tables. The
+  objects in `eternity-results` can stay; nothing reads them without a fresh beat.
