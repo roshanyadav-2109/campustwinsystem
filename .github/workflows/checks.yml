@@ -1,0 +1,96 @@
+name: Checks (every app builds, types and tests pass)
+
+# Runs on every push and pull request, for every Eternity product: nothing here deploys or needs a secret. The database address
+# and the anonymous key below are public (every visitor's browser has them); they let the apps build exactly as deployed.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_PUBLIC_SUPABASE_URL: https://uiakimzaixtfcklqlwqz.campustwin.org
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpYWtpbXphaXh0ZmNrbHFsd3F6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MzgwOTksImV4cCI6MjExMTAxNDA5OX0.Kl_0PomRuVoe-Wr31kQPNMATqdGF82kbZtEtAlUwumg
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  campustwin:
+    name: CampusTwin (root app)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Edition boundaries (school, college, university stay separate)
+        run: node scripts/arch/check-boundaries.mjs
+      - name: Types
+        run: npx tsc --noEmit -p .
+      - name: Build
+        run: npx next build
+
+  apps:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [hr, finance, alumni, desk, ops, placement]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/${{ matrix.app }}/package-lock.json }
+      - run: npm ci
+      - name: Types
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+
+  workers:
+    name: ${{ matrix.worker }} (Worker)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [watch, desk-mail]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.worker }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/${{ matrix.worker }}/package-lock.json }
+      - run: npm ci
+      - name: Tests
+        run: npm test
+      - name: Types
+        if: matrix.worker == 'watch'
+        run: npx tsc --noEmit -p .
+      - name: Bundles
+        run: npx wrangler deploy --dry-run --outdir /tmp/bundle
+
+  migrations:
+    name: Migration files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Names and numbers
+        # New files only (from 0812, the first applied through deploy/eternity-db/migrate.sh): NNNN_words.sql, numbers unique,
+        # each with its self-test scripts/test-NNNN.sql.
+        run: |
+          set -e
+          bad=0
+          for f in supabase/migrations/*.sql; do
+            b=$(basename "$f"); n=${b%%_*}
+            [ "$n" \< 0812 ] && continue
+            [[ "$b" =~ ^[0-9]{4}[a-z]?_[a-z0-9_]+\.sql$ ]] || { echo "::error file=$f::name must be NNNN_words.sql"; bad=1; }
+            [ "$(ls supabase/migrations/${n}_*.sql | wc -l)" = 1 ] || { echo "::error file=$f::number $n used twice"; bad=1; }
+            [ -f "scripts/test-$n.sql" ] || { echo "::error file=$f::no self-test scripts/test-$n.sql"; bad=1; }
+          done
+          exit $bad
