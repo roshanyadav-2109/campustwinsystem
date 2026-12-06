@@ -1,4 +1,4 @@
--- Self-test for 0812 (indexes for foreign keys). Every foreign key in the apps' schemas whose table holds over 2,000 rows has
+-- Self-test for 0826 (indexes for foreign keys). Every foreign key in the apps' schemas whose table holds over 2,000 rows has
 -- an index starting with its columns, so deleting the row it points at never reads the whole table. Rolled back.
 begin;
 do $$
@@ -14,6 +14,6 @@ begin
   if missing is not null then raise exception 'FAIL foreign keys without an index: %', missing; end if;
   select string_agg(indexrelid::regclass::text, ', ') into missing from pg_index where not indisvalid or not indisready;
   if missing is not null then raise exception 'FAIL invalid indexes (a concurrent build was interrupted): %', missing; end if;
-  raise notice 'test-0812 OK: every foreign key on a table over 2,000 rows has its index, no index is invalid';
+  raise notice 'test-0826 OK: every foreign key on a table over 2,000 rows has its index, no index is invalid';
 end $$;
 rollback;
