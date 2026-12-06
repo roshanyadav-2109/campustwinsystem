@@ -37,6 +37,8 @@ export async function ruleFor(req: Request): Promise<Rule | null> {
     return { binding: "RL_DEVICE", key: sn ? `iclock:${sn.slice(0, 80)}` : `iclock-ip:${ip}` };
   }
   if (p.startsWith("/api/punch/")) return { binding: "RL_DEVICE", key: `punch:${ip}` };
+  // public job applications (an ordinary POST, not a server action)
+  if (req.method === "POST" && /^\/careers\/[^/]+\/apply$/.test(p)) return { binding: "RL_FORMS", key: `forms:${ip}` };
   // forms (Next.js server actions): sign-in pages per address; other forms per address only when signed out (public forms)
   if (req.method === "POST" && req.headers.has("next-action")) {
     if (SIGNIN.test(p)) return { binding: "RL_SIGNIN", key: `signin:${ip}` };
