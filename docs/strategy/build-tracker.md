@@ -52,7 +52,7 @@ live signals read); an internal check, never on the public page.
 
 | # | Item | Class | Done means |
 |---|---|---|---|
-| 20 | Result files in R2 (school marks first, then semester grade cards): one small file per student, read through an R2 binding; holds and approvals checked live; PDF drawn in the browser | build now | file equals what the student's own sign-in reads (sandbox test incl. unapproved and held), page reads the file, missing file falls back |
+| 20 | Result files in R2: school marks for the Progress page (students and parents) | **live 6 Dec 13:45 UTC** (0836-0838) | one line per student in blocks of 16 (`marks/v2/`), equal to the student's own view (364 people proven, 50 per test run); 3,834 students rebuilt in 44 s; page trusts a block only with a beat under 3 min and no older pending change, else reads the database. Higher-ed grade cards: `semester_result` has 0 rows on live, so not filed yet (the same pipeline takes a second builder when they are used) | live block equals the database (checked for a random student); jobs check green |
 | 21 | KV registry for attendance machines (serial -> organisation) and `getrequest` answered from KV; pending device commands still delivered | build now | a machine poll makes no database call; a queued command reaches the machine |
 | 22 | Punches queue: `/iclock/cdata` and `/api/punch` enqueue; consumer bulk-inserts per organisation, idempotent on (device, user, time) | build now | machine gets OK only after the enqueue; duplicates ignored |
 | 23 | GPS tracker registry in KV (secret -> trip) | build now | tracker lookup without a database call |
