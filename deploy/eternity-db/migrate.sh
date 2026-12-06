@@ -7,6 +7,8 @@
 #   migrate.sh <file.sql> [--tests test-a.sql,test-b.sql]   the whole suite, and these named tests must pass
 #   migrate.sh <file.sql> --sandbox-only                    try it on the sandbox, stop there
 #   migrate.sh <file.sql> ... --as-admin                    run it as supabase_admin (only for what postgres may not do)
+#   migrate.sh <file.sql> --tests ... --quick               only the named tests on the sandbox, not the whole suite (the owner's
+#                                                           fast path; the ledger says so, and the whole suite runs afterwards)
 #   migrate.sh --baseline <folder>                          record every file in <folder> as applied before the ledger existed
 #   migrate.sh --list                                       the ledger, newest first
 #
@@ -45,8 +47,8 @@ case "${1:-}" in
 esac
 
 f="$1"; shift; b=$(basename "$f"); h=$(sha256sum "$f" | cut -d' ' -f1)
-tests=""; sbx_only=0
-while [ $# -gt 0 ]; do case "$1" in --tests) tests="$2"; shift 2 ;; --sandbox-only) sbx_only=1; shift ;; --as-admin) MIG_USER=supabase_admin; shift ;; *) echo "unknown: $1"; exit 1 ;; esac; done
+tests=""; sbx_only=0; quick=0
+while [ $# -gt 0 ]; do case "$1" in --tests) tests="$2"; shift 2 ;; --sandbox-only) sbx_only=1; shift ;; --as-admin) MIG_USER=supabase_admin; shift ;; --quick) quick=1; shift ;; *) echo "unknown: $1"; exit 1 ;; esac; done
 [[ "$b" =~ ^[0-9]{4}[a-z]?_[a-z0-9_]+\.sql$ ]] || { echo "name must look like NNNN_words.sql: $b"; exit 1; }
 have=$(psql_on $LIVE -At -c "select sha256 from app.migration_ledger where name = '$b'")
 if [ -n "$have" ]; then
@@ -68,6 +70,15 @@ echo "applied to the sandbox in $(( $(date +%s%3N) - t )) ms"
 on=$(psql_on $SBX -At -c "select count(*) from cron.job where active")
 [ "$on" = 0 ] || { psql_on $SBX -qAt -c "select cron.alter_job(jobid, active := false) from cron.job where active" > /dev/null; echo "switched off $on scheduled job(s) on the sandbox"; }
 base="$TESTS/results.tsv"
+if [ $quick = 1 ]; then
+  [ -n "$tests" ] || { echo "--quick needs --tests (the change's own tests)"; exit 1; }
+  for t in ${tests//,/ }; do
+    DB=$SBX "$S/sandbox/run-tests.py" "$TESTS" --only "$t" --out "$S/data/tests/quick-$t.tsv" > /dev/null \
+      || { echo "STOPPED: the named test $t did not pass:"; cat "$S/data/tests/quick-$t.tsv" 2>/dev/null; exit 1; }
+    echo "passed: $t"
+  done
+  echo "quick: the whole suite was not run for $b"
+else
 # The whole suite always runs (a change reaches live only after it); --tests names tests that must pass as well, usually the
 # change's own new test, which the last full run does not have yet.
 [ -s "$base" ] || { echo "no full self-test run to compare with ($base): run sandbox/run-tests.py on the sandbox first"; exit 1; }
@@ -88,6 +99,7 @@ if [ -n "$broke" ]; then
   if [ -n "$still" ]; then echo "STOPPED: tests that passed before and fail now (twice):$still"; exit 1; fi
 fi
 echo "no test that passed before fails now"
+fi
 [ $sbx_only = 1 ] && { echo "sandbox only: live untouched"; exit 0; }
 
 echo "== live"
@@ -105,11 +117,12 @@ ms=$(( $(date +%s%3N) - t ))
 # a re-run: refuse to record such a change.
 bad=$(psql_on $LIVE -qAt -c "select string_agg(indexrelid::regclass::text, ', ') from pg_index where not indisvalid or not indisready")
 if [ -n "$bad" ]; then echo "STOPPED: invalid indexes on live after $b (drop them and run again): $bad"; exit 1; fi
-psql_on $LIVE -q -c "insert into app.migration_ledger (name, sha256, by, ms) values ('$b', '$h', '${MIGRATE_BY:-$(logname 2>/dev/null || echo root)}', $ms)"
+note=null; [ $quick = 1 ] && note="'quick: own tests only ($tests); whole suite to run after'"
+psql_on $LIVE -q -c "insert into app.migration_ledger (name, sha256, by, ms, note) values ('$b', '$h', '${MIGRATE_BY:-$(logname 2>/dev/null || echo root)}', $ms, $note)"
 echo "$b applied to live in $ms ms and recorded"
 # Tests that pass now join the comparison baseline (a test the change fixed is guarded from here on); the previous baseline
 # is kept beside it.
-if [ -s "$S/data/tests/last-$b.tsv" ]; then
+if [ $quick = 0 ] && [ -s "$S/data/tests/last-$b.tsv" ]; then
   cp "$base" "$base.before-$b"
   awk -F'\t' -v OFS='\t' 'NR == FNR { if ($2 == "PASS") pass[$1] = $0; next }
        ($1 in pass) { print pass[$1]; delete pass[$1]; next } { print } END { for (k in pass) print pass[k] }' \
