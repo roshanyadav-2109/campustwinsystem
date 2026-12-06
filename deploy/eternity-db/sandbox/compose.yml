@@ -9,6 +9,9 @@ name: eternity-sandbox
 networks:
   sandbox:
     internal: true
+  # Only the test rig's data API joins this one, to be published on the server's own 127.0.0.1 (an internal network cannot
+  # publish a port). The database stays on the internal network alone.
+  rig:
 
 services:
   db:
@@ -134,3 +137,28 @@ services:
       APP_NAME: realtime
       SEED_SELF_HOST: "true"
       RUN_JANITOR: "false"
+
+  # Test rig (sandbox.sh rig-up / rig-down): the data API over the sandbox, so Workers under development (wrangler dev on the
+  # laptop, through an SSH tunnel to 127.0.0.1:8301) can be tried against a copy instead of live. It accepts only tokens signed
+  # with the rig's own secret (secrets/sandbox-rig.env), never live's: a rig token is worthless against live.
+  rest:
+    container_name: eternity-sbx-rest
+    image: postgrest/postgrest:v14.18
+    restart: "no"
+    cgroup_parent: eternity.slice
+    mem_limit: 256m
+    networks: [sandbox, rig]
+    ports: ["127.0.0.1:8301:3000"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public,graphql_public,core,hr,fin,alum,desk,plc,acad,exam,fees,ops,talk,comms,audit
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_DB_EXTRA_SEARCH_PATH: public, extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_POOL: "6"
+      PGRST_OPENAPI_MODE: disabled
+      PGRST_JWT_SECRET: ${RIG_JWT_SECRET:-}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
