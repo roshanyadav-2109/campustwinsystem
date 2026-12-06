@@ -63,7 +63,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        worker: [watch, desk-mail]
+        worker: [watch, desk-mail, jobs]
     defaults:
       run:
         working-directory: apps/${{ matrix.worker }}
@@ -78,7 +78,7 @@ jobs:
       - name: Tests
         run: npm test
       - name: Types
-        if: matrix.worker == 'watch'
+        if: matrix.worker != 'desk-mail'
         run: npx tsc --noEmit -p .
       - name: Bundles
         run: npx wrangler deploy --dry-run --outdir /tmp/bundle
