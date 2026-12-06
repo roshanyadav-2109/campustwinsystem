@@ -53,6 +53,10 @@ if [ -n "$have" ]; then
   [ "$have" = "$h" ] && { echo "$b: already applied to live (same content)"; exit 0; }
   echo "$b: a DIFFERENT file with this name was applied to live ($have): write a new migration instead"; exit 1
 fi
+# Two branches once used the same numbers (0812-0815 on main and on eternity-core): a number already in the ledger under
+# another name is refused, so the order of changes stays unambiguous.
+same=$(psql_on $LIVE -At -c "select string_agg(name, ', ') from app.migration_ledger where split_part(name, '_', 1) = '${b%%_*}'")
+[ -n "$same" ] && { echo "$b: number ${b%%_*} is already used by $same: take the next free number (./migrate.sh --list)"; exit 1; }
 mode=(-1); grep -qiE '^\s*begin\s*;' "$f" && mode=(); grep -q -- '-- migrate: no-transaction' "$f" && mode=()
 
 echo "== sandbox"
