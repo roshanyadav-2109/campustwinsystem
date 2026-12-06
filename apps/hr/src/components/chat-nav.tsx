@@ -5,14 +5,14 @@ import { usePathname } from "next/navigation";
 import { NavLink } from "@/components/nav-link";
 import type { IconName } from "@/components/icons";
 
-// The Chat entry in the sidebar with its unread badge. It asks when the page opens and whenever a conversation of this person
-// changes (live signal "chat:<id>"), with a slow safety check; when live is not working, every 45 s while the tab is in view
-// (20 s on the chat pages).
+// The Chat entry in the sidebar with its unread badge. It asks when the page opens, every 45 s while the tab is in view (20 s on
+// the chat pages), and at once when a conversation of this person changes (live signal "chat:<id>"). The regular asking stays:
+// new Desk conversations reach HR people who are not yet among their members, so no signal reaches them.
 export function ChatNavLink({ href, icon, label }: { href: string; icon: IconName; label: string }) {
   const [n, setN] = useState(0);
   const path = usePathname();
   const askNow = useRef<() => void>(() => {});
-  const liveOn = useLive(["chat:*"], () => askNow.current());
+  useLive(["chat:*"], () => askNow.current());
   useEffect(() => {
     let live = true;
     const ask = async () => {
@@ -26,9 +26,9 @@ export function ChatNavLink({ href, icon, label }: { href: string; icon: IconNam
     };
     askNow.current = () => { void ask(); };
     ask();
-    const t = setInterval(ask, liveOn ? 300000 : path.startsWith("/chat") ? 20000 : 45000);
+    const t = setInterval(ask, path.startsWith("/chat") ? 20000 : 45000);
     return () => { live = false; askNow.current = () => {}; clearInterval(t); };
-  }, [path, liveOn]);
+  }, [path]);
   return (
     <div className="relative shrink-0">
       <NavLink href={href} icon={icon} label={label} />
