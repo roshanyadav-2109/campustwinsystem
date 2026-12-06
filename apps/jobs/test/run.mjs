@@ -1,6 +1,7 @@
 // node --experimental-strip-types test/run.mjs
 import assert from "node:assert/strict";
 import { alertLine, chunk, deliverWebhook, esc, originOk, parseClaim, shardCount, shardOf, splitForShards, tokenClaims, tokenFromProtocols, topicOk, webhookTarget } from "../src/logic.ts";
+import { BEAT_KEY, beatBody, blockKey, blockMessages, blockOf, parseBlocks, parseClaimed, parseJobs, writeBlocks } from "../src/files.ts";
 let n = 0; const ok = async (name, fn) => { await fn(); n++; console.log("ok", name); };
 
 await ok("chunk", () => {
@@ -94,5 +95,40 @@ await ok("token claims: signed-in person, not expired", () => {
   assert.equal(tokenClaims(tok({ sub: A, role: "anon", exp }), now), null, "not signed in");
   assert.equal(tokenClaims(tok({ sub: "x", role: "authenticated", exp }), now), null, "bad id");
   assert.equal(tokenClaims("a.b.c", now), null);
+});
+await ok("marks files claimed: ids and since only", () => {
+  assert.deepEqual(parseClaimed([{ s: 1, since: "t", body: { x: 1 } }, { s: "2", since: "t" }, { s: 3 }, null, { s: -4, since: "u" }, { s: 4, since: "u" }]), [{ s: 1, since: "t" }, { s: 4, since: "u" }]);
+  assert.deepEqual(parseClaimed({}), []);
+});
+await ok("marks blocks: 16 students to a block, 20 blocks to a message", () => {
+  assert.equal(blockOf(0), 0); assert.equal(blockOf(15), 0); assert.equal(blockOf(16), 1); assert.equal(blockOf(3833), 239);
+  assert.equal(blockKey(239), "marks/v2/239.txt");
+  const m = blockMessages([{ s: 17, since: "a" }, { s: 3, since: "b" }, { s: 20, since: "c" }]);
+  assert.deepEqual(m, [[{ b: 0, d: [{ s: 3, since: "b" }] }, { b: 1, d: [{ s: 17, since: "a" }, { s: 20, since: "c" }] }]]);
+  const many = blockMessages(Array.from({ length: 45 }, (_, i) => ({ s: i * 16, since: "x" })));
+  assert.deepEqual(many.map((x) => x.length), [20, 20, 5]);
+  // a student filed under the wrong block is dropped from that block
+  assert.deepEqual(parseJobs([{ b: 1, d: [{ s: 17, since: "a" }, { s: 3, since: "b" }] }, { b: "2", d: [] }, null]), [{ b: 1, d: [{ s: 17, since: "a" }] }]);
+});
+await ok("marks blocks: written with their build time, deleted when empty, left when unchanged; a failed write is not done", async () => {
+  const puts = [], dels = [];
+  const bucket = {
+    put: async (k, v, o) => { if (k === blockKey(3)) throw new Error("r2 down"); puts.push([k, v, o.customMetadata.built]); },
+    delete: async (k) => { dels.push(k); },
+  };
+  const items = parseBlocks([
+    { b: 1, sum: "s1", built: "T", text: "16\t{}\n17\t{}" }, { b: 2, sum: "s2", built: "T", text: null },
+    { b: 3, sum: "s3", built: "T", text: "48\t{}" }, { b: 4, sum: "s4", built: "T", text: "" }, { b: 5, sum: 1, built: "T", text: "x" },
+  ]);
+  assert.equal(items.length, 4);
+  const r = await writeBlocks(items, [{ b: 1, d: [{ s: 17, since: "a" }] }, { b: 4, d: [{ s: 64, since: "c" }] }], bucket, 2);
+  assert.deepEqual(puts, [["marks/v2/1.txt", "16\t{}\n17\t{}", "T"]]);
+  assert.deepEqual(dels, ["marks/v2/4.txt"]);
+  assert.deepEqual(r.done.sort((x, y) => x.b - y.b), [{ b: 1, sum: "s1", d: [{ s: 17, since: "a" }] }, { b: 2, sum: "s2", d: [] }, { b: 4, sum: "s4", d: [{ s: 64, since: "c" }] }]);
+  assert.equal(r.written, 1); assert.equal(r.deleted, 1); assert.equal(r.unchanged, 1); assert.equal(r.failed, 1);
+});
+await ok("marks beat", () => {
+  assert.equal(BEAT_KEY, "marks/v2/_beat.json");
+  assert.deepEqual(JSON.parse(beatBody(new Date("2026-12-06T10:00:00Z"), { "11": "2026-12-06T09:59:00Z" })), { at: "2026-12-06T10:00:00.000Z", oldest: { "11": "2026-12-06T09:59:00Z" } });
 });
 console.log(`${n} passed`);
