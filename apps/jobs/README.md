@@ -65,8 +65,12 @@ as files in R2 (bucket `eternity-results`), and the page reads those (`src/lib/d
   no newer change came meanwhile. An unchanged block is not written again, so the nightly re-check (02:30 IST, every student)
   costs no writes.
 - **When the page trusts a file:** only if the beat `marks/v2/_beat.json` is under 3 minutes old, and the block was built
-  after the oldest pending change of the student's school. Otherwise it reads the database, so a stopped relay never shows
-  old marks. The beat is written once a minute, and at once when the pending list changes.
+  after the oldest pending change of the student's school. Otherwise it reads the database. A change reaches the page in
+  about 20 s while the relay runs (5 s ticks, the page keeps the beat 15 s); if the relay stops, a mark can be up to
+  3 minutes old before the page goes back to the database. The beat is written once a minute, and at once when the pending
+  list changes. Each read logs `marks-file: hit` or `marks-file: miss (<why>)` in tsnms-erp's logs.
+- **Same rules as the view (0841):** the file keeps to every row rule a student's own read meets: published, the student's
+  school on every table, and an enrolment in the assessment's section. Enrolment and school changes make files due.
 - **Status:** eternity-watch's jobs check goes red if the files run or the beat stops for 3 minutes.
 - **Cost:** about 25 MB for today's 3,834 students. Writes happen only when marks change. Reads are within R2's free 1 crore
   a month for now.
