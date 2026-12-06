@@ -9,6 +9,7 @@ import { AppShell } from "@/components/app-shell";
 import { StudentHomeFrame, MeView, DayView, ComingUpView, MarksTop, studentInsights, type Period, type Standing } from "@/components/dashboards/student-home-views";
 import { FamilySummary, DaysCard, MarksCard } from "@/components/dashboards/family-parts";
 import { NoticesCard } from "@/components/dashboards/family-notices";
+import type { NoticeItem } from "@/components/dashboards/family-data";
 import { TransportCard } from "@/components/transport/transport-card";
 import { busLabels, type FamilyExtras, type DayStatus } from "@/components/dashboards/family-data";
 import type { RideSummary } from "@/lib/data/transport";
@@ -51,7 +52,7 @@ function sample(he: boolean) {
     { key: "t1", date: daysFrom(5), title: he ? "Quiz 3: Graphs" : "Science unit test", kind: "Online test", href: "/dashboard/tests" },
     { key: "e1", date: daysFrom(8), title: he ? "Tech fest" : "Annual Sports Day", kind: "Event", href: "/dashboard/calendar" },
   ].sort((a, b) => a.date.localeCompare(b.date));
-  const notices = [
+  const notices: NoticeItem[] = [
     { id: 1, by: he ? { name: "Prof. Ramesh Iyer", position: "Dean of Academics" } : { name: "Dr. Sudeshna Banerjee", position: "Principal" }, title: he ? "Course registration for next semester opens Monday" : "School reopens on Monday at 8 am", date: daysFrom(-2), imageUrl: null,
       body: he ? "Registration for the even semester opens on Monday at 10 am and closes on Friday at 5 pm. Pick your electives in Courses, check the timetable clash report, and get your mentor's approval before you submit. The full rules and the elective list are attached."
         : "School reopens on Monday. The first bell is at 8 am; buses run on the usual routes from 6:35 am. Please bring the signed consent form for the science trip. The revised timetable and the form are attached,.",
