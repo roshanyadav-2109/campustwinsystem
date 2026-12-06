@@ -1,0 +1,10 @@
+[Unit]
+Description=Eternity Suite: health report to the watch (/srv/eternity/heartbeat.sh)
+After=docker.service
+
+[Service]
+Type=oneshot
+Slice=eternity.slice
+Nice=10
+ExecStart=/srv/eternity/heartbeat.sh
+TimeoutStartSec=50
