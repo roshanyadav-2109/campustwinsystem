@@ -131,4 +131,23 @@ await ok("marks beat", () => {
   assert.equal(BEAT_KEY, "marks/v2/_beat.json");
   assert.deepEqual(JSON.parse(beatBody(new Date("2026-12-06T10:00:00Z"), { "11": "2026-12-06T09:59:00Z" })), { at: "2026-12-06T10:00:00.000Z", oldest: { "11": "2026-12-06T09:59:00Z" } });
 });
+await ok("punches: ok, unknown and bad are final; rate and errors are retried; a failed call retries all", async () => {
+  const { punches } = await import("../src/consumers.ts");
+  const msgs = ["ok", "unknown", "bad", "rate", "error", undefined].map((st, i) => ({ body: { sn: "SN" + i, tok: null, rows: [], ip: "1.2.3.4" }, st, acked: false, retried: null,
+    ack() { this.acked = true; }, retry(o) { this.retried = o.delaySeconds; } }));
+  const env = { REST_URL: "https://db.example/rest/v1", SERVICE_KEY: "k" };
+  const real = globalThis.fetch;
+  let sent;
+  globalThis.fetch = async (url, init) => { sent = { url, body: JSON.parse(init.body) }; return Response.json(msgs.slice(0, 5).map((m) => ({ status: m.st }))); };
+  try {
+    await punches({ messages: msgs, retryAll() { throw new Error("not expected"); } }, env);
+  } finally { globalThis.fetch = real; }
+  assert.equal(sent.url, "https://db.example/rest/v1/rpc/punch_ingest_many");
+  assert.equal(sent.body.p_items.length, 6);
+  assert.deepEqual(msgs.map((m) => [m.acked, m.retried]), [[true, null], [true, null], [true, null], [false, 60], [false, 30], [false, 30]]);
+  let all = null;
+  globalThis.fetch = async () => new Response("down", { status: 503 });
+  try { await punches({ messages: msgs, retryAll(o) { all = o.delaySeconds; } }, env); } finally { globalThis.fetch = real; }
+  assert.equal(all, 60);
+});
 console.log(`${n} passed`);
