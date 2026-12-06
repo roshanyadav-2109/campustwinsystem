@@ -1,0 +1,136 @@
+# Eternity's sandbox (Docker project "eternity-sandbox"): a throwaway copy of the live database, rebuilt from the newest R2
+# backup by sandbox.sh. For the restore drill, the SQL self-tests and trying changes before they go live. Never live:
+#  - its own network with no internet and no link to the live containers (a database call out simply fails);
+#  - the scheduled jobs are loaded switched off and are never switched on (nothing reaches real people);
+#  - small: 1.2 GB for the database, inside eternity.slice (the live database keeps its share).
+# Same images and foundation as the live one (../docker-compose.yml); the same passwords and keys (../.env).
+name: eternity-sandbox
+
+networks:
+  sandbox:
+    internal: true
+
+services:
+  db:
+    container_name: eternity-sbx-db
+    image: supabase/postgres:17.6.1.178
+    restart: "no"
+    cgroup_parent: eternity.slice
+    mem_limit: 1200m
+    shm_size: 128m
+    networks: [sandbox]
+    volumes:
+      - ../volumes/db/functions-admin-role.sql:/docker-entrypoint-initdb.d/init-scripts/98-functions-admin-role.sql:Z
+      - ../volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:Z
+      - ../volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:Z
+      - ../volumes/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:Z
+      - ../data/sandbox-db:/var/lib/postgresql/data:Z
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_USER: supabase_admin
+      JWT_EXP: ${JWT_EXPIRY}
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - shared_buffers=384MB
+      - -c
+      - effective_cache_size=900MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - max_connections=40
+      # The copy loads in one transaction (thousands of tables, indexes and functions): live gets its lock room from 80
+      # connections; with 40 here each needs twice the default.
+      - -c
+      - max_locks_per_transaction=256
+      - -c
+      - temp_file_limit=1GB
+      # The planner as live (and as the cloud had it), so a plan seen here is the plan live gets.
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - jit=off
+      - -c
+      - max_parallel_workers_per_gather=1
+      - -c
+      - statement_timeout=120000
+      - -c
+      - cron.timezone=GMT
+
+  # The sign-in service and Realtime run only while the sandbox is built: they create their own schemas, as on live.
+  auth:
+    container_name: eternity-sbx-auth
+    image: supabase/gotrue:v2.199.0
+    restart: "no"
+    cgroup_parent: eternity.slice
+    mem_limit: 256m
+    networks: [sandbox]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9999/health"]
+      timeout: 5s
+      interval: 5s
+      retries: 3
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://localhost
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_SITE_URL: http://localhost
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_DISABLE_SIGNUP: "true"
+
+  realtime:
+    container_name: realtime-dev.eternity-sbx-realtime
+    image: supabase/realtime:v2.143.3
+    restart: "no"
+    cgroup_parent: eternity.slice
+    mem_limit: 512m
+    networks: [sandbox]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sSfL --head -o /dev/null -H \"Authorization: Bearer ${ANON_KEY}\" http://localhost:4000/api/tenants/realtime-dev/health"]
+      timeout: 5s
+      interval: 10s
+      retries: 6
+      start_period: 20s
+    environment:
+      PORT: 4000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: supabase_admin
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: postgres
+      DB_AFTER_CONNECT_QUERY: 'SET search_path TO _realtime'
+      DB_ENC_KEY: ${REALTIME_DB_ENC_KEY}
+      API_JWT_SECRET: ${JWT_SECRET}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+      METRICS_JWT_SECRET: ${JWT_SECRET}
+      ERL_AFLAGS: -proto_dist inet_tcp
+      DNS_NODES: "''"
+      RLIMIT_NOFILE: "10000"
+      APP_NAME: realtime
+      SEED_SELF_HOST: "true"
+      RUN_JANITOR: "false"
