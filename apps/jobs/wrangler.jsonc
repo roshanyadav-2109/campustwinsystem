@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // Eternity jobs: the relay (Durable Object) and the queue consumers that took over the database's every-minute dispatchers
   // (migration 0834), and the live signals to open browsers (0835, Durable Object Live). apps/jobs/README.md. Cloudflare account
-  // Eternitysaas. Its only public address is wss://live.campustwin.org/ws.
+  // Eternitysaas. Its public addresses: wss://live.campustwin.org/ws and https://live.campustwin.org/exam (the exam room, 0845).
   "name": "eternity-jobs",
   "account_id": "dae828deb36c7235d47873fe2a952d65",
   "main": "src/index.ts",
@@ -20,9 +20,12 @@
   "alias": { "aws4fetch": "./node_modules/aws4fetch/dist/aws4fetch.esm.js" },
   "triggers": { "crons": ["* * * * *"] },
   "durable_objects": {
-    "bindings": [{ "name": "RELAY", "class_name": "Relay" }, { "name": "LIVE", "class_name": "Live" }]
+    "bindings": [{ "name": "RELAY", "class_name": "Relay" }, { "name": "LIVE", "class_name": "Live" },
+      // the exam room (migration 0845, src/exam.ts): the students' saves and check-ins of a room exam, batched; and the start places
+      { "name": "EXAM_ROOM", "class_name": "ExamRoom" }, { "name": "EXAM_GATE", "class_name": "ExamGate" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }, { "tag": "v2", "new_sqlite_classes": ["Live"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }, { "tag": "v2", "new_sqlite_classes": ["Live"] },
+    { "tag": "v3", "new_sqlite_classes": ["ExamRoom", "ExamGate"] }],
   // The marks files the Progress page reads (migration 0836, src/files.ts). Private: read only through the product's binding.
   "r2_buckets": [{ "binding": "RESULTS", "bucket_name": "eternity-results" }],
   "queues": {
@@ -58,7 +61,11 @@
     "BASE_DOMAIN": "campustwin.org",
     "TICK_MS": "5000",
     "LIVE_MS": "1000",
-    "LIVE_SHARDS": "8"
+    "LIVE_SHARDS": "8",
+    // the exam room (0845): 6 objects take the calls by attempt, one database call at a time each (6 of the jobs lane's 8);
+    // room exams are started 10 at a time (about the database's 3 processors at ~22 ms a start)
+    "EXAM_SHARDS": "6",
+    "EXAM_START_SLOTS": "10"
   }
   // Secrets (wrangler secret put): SERVICE_KEY (the service role key, from /srv/eternity/secrets/api-keys.json).
   // Optional: RESEND_API_KEY and MAIL_FROM for transport alert emails (until set, the alerts wait in the database, as before).
