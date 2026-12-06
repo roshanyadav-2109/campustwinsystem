@@ -56,8 +56,8 @@ begin
   perform public.report_test_leave(v_att);
   perform public.test_ping(v_att, 3, true, 28.6001, 77.2001, 10);
   reset role;
-  -- location stops for over two minutes: "not shared", then back
-  update exam.test_attempt set last_loc_at = now() - interval '3 minutes' where id = v_att;
+  -- location stops for over four minutes (0820): "not shared", then back
+  update exam.test_attempt set last_loc_at = now() - interval '5 minutes' where id = v_att;   -- past the 4 minutes of 0820
   perform set_config('request.jwt.claims', json_build_object('sub', su, 'role', 'authenticated')::text, true); set local role authenticated;
   perform public.test_ping(v_att, 3, true, null, null, null);
   reset role;
