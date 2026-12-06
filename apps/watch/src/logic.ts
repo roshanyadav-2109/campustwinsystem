@@ -67,3 +67,55 @@ export function alertText(alerts: Alert[]): { subject: string; body: string } {
   ];
   return { subject, body: lines.join("\n") };
 }
+
+// History for the status page: per check and per day (India time), how many minutes were checked and how many were down
+// ("down" = a minute counted as an outage: the second failed minute in a row onwards, plus the first one it started with).
+// 90 days kept. Incidents: each outage with its start and end, newest first, 50 kept.
+export type Day = { n: number; down: number };
+export type History = { days: Record<string, Record<string, Day>>; incidents: Incident[] };
+export type Incident = { name: string; label: string; start: string; end: string | null; detail: string };
+export const HISTORY_DAYS = 90;
+
+export function istDay(d: Date): string {
+  return new Date(d.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+}
+
+export function record(h: History | null, state: State, alerts: Alert[], checks: Check[], now: Date): History {
+  const out: History = h ? { days: { ...h.days }, incidents: [...h.incidents] } : { days: {}, incidents: [] };
+  const day = istDay(now);
+  for (const c of checks) {
+    const s = state.checks[c.name];
+    if (!s) continue;
+    const perCheck = { ...(out.days[c.name] ?? {}) };
+    const d = { ...(perCheck[day] ?? { n: 0, down: 0 }) };
+    d.n += 1;
+    if (!s.ok && s.fails === FAILS_TO_ALERT) d.down += FAILS_TO_ALERT; // the outage began a minute ago: count both
+    else if (!s.ok && s.fails > FAILS_TO_ALERT) d.down += 1;
+    perCheck[day] = d;
+    const keep = Object.keys(perCheck).sort().slice(-HISTORY_DAYS);
+    out.days[c.name] = Object.fromEntries(keep.map((k) => [k, perCheck[k]]));
+  }
+  for (const a of alerts) {
+    if (a.kind === "down") out.incidents.unshift({ name: a.name, label: a.label, start: a.since, end: null, detail: a.detail });
+    else {
+      const open = out.incidents.find((i) => i.name === a.name && i.end === null);
+      if (open) open.end = now.toISOString();
+    }
+  }
+  out.incidents = out.incidents.slice(0, 50);
+  return out;
+}
+
+// A day's colour: no data, all up, a short outage (under 30 minutes), or a long one.
+export function dayLevel(d: Day | undefined): "none" | "up" | "minor" | "major" {
+  if (!d || d.n === 0) return "none";
+  if (d.down === 0) return "up";
+  return d.down < 30 ? "minor" : "major";
+}
+
+export function uptime(days: Record<string, Day> | undefined): number | null {
+  if (!days) return null;
+  let n = 0, down = 0;
+  for (const d of Object.values(days)) { n += d.n; down += Math.min(d.down, d.n); }
+  return n ? ((n - down) / n) * 100 : null;
+}
