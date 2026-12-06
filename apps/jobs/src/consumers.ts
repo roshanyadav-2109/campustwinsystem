@@ -147,3 +147,27 @@ export async function files(batch: MessageBatch<{ blocks: BlockJob[] }>, env: En
     }
   }
 }
+
+// Attendance uploads from HRMS (migration 0839, apps/hr/src/lib/punch-ingest.ts): up to 50 at a time, stored by
+// punch_ingest_many (each through hr.device_ingest: machine, address and rate checks, duplicates ignored). "ok", "unknown"
+// (machine switched off or not allowed from that address since) and "bad" are final; "rate" and errors are retried.
+export type Upload = { sn: string | null; tok: string | null; rows: { u: string; t: string }[]; ip: string };
+export async function punches(batch: MessageBatch<Upload>, env: Env): Promise<void> {
+  let answers: { status?: string }[];
+  try {
+    answers = await rpc<{ status?: string }[]>(env, "punch_ingest_many", { p_items: batch.messages.map((m) => m.body) }, 25_000);
+  } catch (e) {
+    console.error(`punches: ${(e as Error)?.message ?? e}`);
+    batch.retryAll({ delaySeconds: 60 });
+    return;
+  }
+  const count: Record<string, number> = {};
+  batch.messages.forEach((m, i) => {
+    const st = answers?.[i]?.status ?? "error";
+    count[st] = (count[st] ?? 0) + 1;
+    if (st === "ok" || st === "unknown" || st === "bad") m.ack();
+    else m.retry({ delaySeconds: st === "rate" ? 60 : 30 });
+  });
+  if (Object.keys(count).some((k) => k !== "ok")) console.log(`punches: ${JSON.stringify(count)}`);
+}
+
