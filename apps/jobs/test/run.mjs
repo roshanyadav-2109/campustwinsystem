@@ -1,6 +1,7 @@
 // node --experimental-strip-types test/run.mjs
 import assert from "node:assert/strict";
 import { alertLine, chunk, deliverWebhook, esc, originOk, parseClaim, shardCount, shardOf, splitForShards, tokenClaims, tokenFromProtocols, topicOk, webhookTarget } from "../src/logic.ts";
+import { Batcher, Gate, parseCall, settleOne, slotCount } from "../src/exam-logic.ts";
 import { BEAT_KEY, beatBody, blockKey, blockMessages, blockOf, parseBlocks, parseClaimed, parseJobs, writeBlocks } from "../src/files.ts";
 let n = 0; const ok = async (name, fn) => { await fn(); n++; console.log("ok", name); };
 
@@ -149,5 +150,70 @@ await ok("punches: only ok is final; unknown, bad, rate and errors are retried; 
   globalThis.fetch = async () => new Response("down", { status: 503 });
   try { await punches({ messages: msgs, retryAll(o) { all = o.delaySeconds; } }, env); } finally { globalThis.fetch = real; }
   assert.equal(all, 60);
+});
+
+// ---------------------------------------------------------------- the exam room (0845)
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const it = (a, q, v) => ({ op: "save", a, q, v, c: { sub: "x", role: "authenticated" }, h: {} });
+await ok("exam room: only well-formed calls, only their own fields", () => {
+  assert.deepEqual(parseCall({ op: "save", a: 5, q: 9, v: [1, 2], c: { sub: "forged" }, h: { x: 1 } }), { op: "save", a: 5, q: 9, v: [1, 2] });
+  assert.deepEqual(parseCall({ op: "save", a: 5, q: 9 }), { op: "save", a: 5, q: 9, v: null });
+  assert.deepEqual(parseCall({ op: "ping", a: 5, pos: 2, vis: true }), { op: "ping", a: 5, pos: 2, vis: true, lat: null, lng: null, acc: null });
+  assert.deepEqual(parseCall({ op: "ping", a: 5, pos: null, vis: false, lat: 28.6, lng: 77.2, acc: 9 }), { op: "ping", a: 5, pos: null, vis: false, lat: 28.6, lng: 77.2, acc: 9 });
+  for (const bad of [null, 5, {}, { op: "save", a: "5", q: 1 }, { op: "save", a: 0, q: 1 }, { op: "save", a: 5 }, { op: "save", a: 1.5, q: 1 },
+    { op: "ping", a: 5, vis: "yes" }, { op: "ping", a: 5, vis: true, lat: "x" }, { op: "ping", a: 5, vis: true, pos: 1.5 }, { op: "drop", a: 5 }]) assert.equal(parseCall(bad), null, JSON.stringify(bad));
+});
+await ok("exam room: the database's answers; lock waits and cancels go back to the direct way", () => {
+  assert.deepEqual(settleOne({ ok: true }), { ok: true });
+  assert.deepEqual(settleOne({ ok: true, data: { submitted: false } }), { ok: true, data: { submitted: false } });
+  assert.deepEqual(settleOne({ ok: false, code: "P0001", error: "Time is up" }), { ok: false, code: "P0001", error: "Time is up" });
+  for (const code of ["55P03", "57014", "40001", "40P01"]) assert.deepEqual(settleOne({ ok: false, code, error: "x" }), { fallback: true });
+  for (const junk of [null, "x", {}, { ok: "yes" }, { ok: false }]) assert.deepEqual(settleOne(junk), { fallback: true });
+});
+await ok("exam room: calls arriving together go as one batch, each gets its own answer", async () => {
+  const sent = [];
+  const b = new Batcher(async (items) => { sent.push(items.map((x) => x.v)); return items.map((x) => (x.v === "bad" ? { ok: false, code: "P0001", error: "That answer does not fit the question" } : { ok: true })); }, 50, 10);
+  const r = await Promise.all([b.add(it(1, 1, "a")), b.add(it(2, 1, "bad")), b.add(it(3, 1, "c"))]);
+  assert.deepEqual(sent, [["a", "bad", "c"]]);
+  assert.deepEqual(r, [{ ok: true }, { ok: false, code: "P0001", error: "That answer does not fit the question" }, { ok: true }]);
+});
+await ok("exam room: one batch at a time, in arrival order; those that wait go right after; at most 50 a batch", async () => {
+  const sent = []; let inFlight = 0, most = 0;
+  const b = new Batcher(async (items) => { inFlight++; most = Math.max(most, inFlight); sent.push(items.map((x) => x.v)); await wait(20); inFlight--; return items.map(() => ({ ok: true })); }, 50, 5);
+  const all = [];
+  for (let i = 0; i < 120; i++) all.push(b.add(it(1, 1, i)));
+  await Promise.all(all);
+  assert.equal(most, 1);
+  assert.deepEqual(sent.map((x) => x.length), [50, 50, 20]);
+  assert.deepEqual(sent.flat(), [...Array(120).keys()]);
+  const late = [b.add(it(1, 1, "x"))]; await wait(1); late.push(b.add(it(1, 1, "y")));
+  await Promise.all(late);
+  assert.deepEqual(sent.slice(3), [["x", "y"]]);
+});
+await ok("exam room: the database not reached, a wrong-sized answer or a thrown error: every call goes the direct way", async () => {
+  for (const send of [async () => { throw new Error("HTTP 503"); }, async () => [{ ok: true }], async () => null]) {
+    const b = new Batcher(send, 50, 1);
+    assert.deepEqual(await Promise.all([b.add(it(1, 1, 1)), b.add(it(2, 1, 1))]), [{ fallback: true }, { fallback: true }]);
+  }
+  let calls = 0;
+  const b = new Batcher(async (items) => { if (++calls === 1) throw new Error("down"); return items.map(() => ({ ok: true })); }, 50, 1);
+  assert.deepEqual(await b.add(it(1, 1, 1)), { fallback: true });
+  assert.deepEqual(await b.add(it(1, 1, 2)), { ok: true });
+});
+await ok("exam start places: up to the slots at once, the rest in arrival order; given back, or by themselves after the lease", async () => {
+  const g = new Gate(2, 60);
+  const t1 = await g.acquire(1000), t2 = await g.acquire(1000);
+  assert.ok(t1 && t2 && t1 !== t2);
+  const order = [];
+  const w3 = g.acquire(1000).then((t) => { order.push(3); return t; }), w4 = g.acquire(1000).then((t) => { order.push(4); return t; });
+  assert.deepEqual(g.stats, { held: 2, waiting: 2, slots: 2 });
+  assert.equal(g.release(t1), true); assert.equal(g.release(t1), false);
+  const t3 = await w3; assert.ok(t3); assert.deepEqual(order, [3]);
+  const t4 = await w4; assert.ok(t4); assert.deepEqual(order, [3, 4]);   // t2's lease ran out: its place went to 4
+  assert.equal(await new Gate(1, 1000).acquire(0).then(() => "ok"), "ok");
+  const full = new Gate(1, 1000); await full.acquire(10);
+  assert.equal(await full.acquire(20), null);                             // waited its time: the page asks again
+  assert.deepEqual(full.stats, { held: 1, waiting: 0, slots: 1 });
+  assert.equal(slotCount("10"), 10); assert.equal(slotCount("0"), 10); assert.equal(slotCount("x"), 10); assert.equal(slotCount("4"), 4);
 });
 console.log(`${n} passed`);
