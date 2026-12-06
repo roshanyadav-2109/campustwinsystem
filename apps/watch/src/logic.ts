@@ -49,17 +49,21 @@ export function heartbeatResult(hb: Heartbeat | null, now: Date): Result {
 // eternity-jobs (through the JOBS service binding): the relay must have taken work in the last 2 minutes (it does every 5 s)
 // and its in-database work must be finishing; the live signals must be read (every second). Internal: never on the page.
 export type JobsStatus = { lastTick: string | null; lastWork: string | null; lastError: string | null; lastErrorAt: string | null;
-  live?: { lastTake: string | null; sockets: number | null } };
+  live?: { lastTake: string | null; sockets: number | null };
+  files?: { lastRun: string | null; lastBeat: string | null; written: number; pending: number } };
 export function jobsResult(st: JobsStatus | null, now: Date): Result {
   if (!st) return { name: "jobs", ok: false, ms: 0, detail: "no answer from eternity-jobs" };
   const age = (v: string | null | undefined) => (v ? Math.round((now.getTime() - Date.parse(v)) / 1000) : null);
   const bad: string[] = [];
-  const tick = age(st.lastTick), work = age(st.lastWork), live = age(st.live?.lastTake);
+  const tick = age(st.lastTick), work = age(st.lastWork), live = age(st.live?.lastTake), files = age(st.files?.lastRun), beat = age(st.files?.lastBeat);
   if (tick === null || tick > 120) bad.push(tick === null ? "relay has not taken work yet" : `relay last took work ${tick} s ago`);
   if (work === null || work > 180) bad.push(work === null ? "relay work has not finished yet" : `relay work last finished ${work} s ago`);
   if (live === null || live > 120) bad.push(live === null ? "live signals not read yet" : `live signals last read ${live} s ago`);
+  // marks files (0836): a stale beat makes the Progress page read the database (safe, but the files then do nothing)
+  if (files === null || files > 180) bad.push(files === null ? "marks files not run yet" : `marks files last run ${files} s ago`);
+  if (beat === null || beat > 180) bad.push(beat === null ? "marks beat not written yet" : `marks beat written ${beat} s ago`);
   if (bad.length) return { name: "jobs", ok: false, ms: 0, detail: `${bad.join("; ")}${st.lastError ? ` (last error ${st.lastErrorAt}: ${st.lastError})` : ""}`.slice(0, 900) };
-  return { name: "jobs", ok: true, ms: 0, detail: `relay ${tick} s, work ${work} s, live ${live} s ago; ${st.live?.sockets ?? 0} browsers connected` };
+  return { name: "jobs", ok: true, ms: 0, detail: `relay ${tick} s, work ${work} s, live ${live} s, files ${files} s ago; ${st.live?.sockets ?? 0} browsers connected; ${st.files?.written ?? 0} marks files written since start, ${st.files?.pending ?? 0} schools waiting` };
 }
 
 export function constantTimeEqual(a: string, b: string): boolean {
