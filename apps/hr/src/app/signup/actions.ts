@@ -9,6 +9,7 @@ import { requireStrong } from "@/lib/strong";
 import { clientIp, lockedFor, failed } from "@/lib/auth-gate";
 import { passwordProblem } from "@/lib/password";
 import type { ActionResult } from "@/components/action-form";
+import { humanCheck } from "@/lib/turnstile";
 
 // Self sign-up. Someone not signed in gives their email and organisation details;
 // we remember them for 30 minutes, then send the person to Google. The
@@ -34,6 +35,8 @@ export async function startSignup(_: ActionResult, f: FormData): Promise<ActionR
   if (typeof v === "string") return { error: v };
   const email = str(f, "email").toLowerCase();
   if (!EMAIL.test(email) || email.length > 200) return { error: "Enter your work email." };
+  const notHuman = await humanCheck(f);
+  if (notHuman) return { error: notHuman };
   const method = str(f, "method");
 
   if (method === "password") return signupWithPassword(f, email, v);
