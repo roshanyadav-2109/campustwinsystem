@@ -383,13 +383,17 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   const open = (c?: string, ack = false) => start(async () => {
     if (useLoc) pos.current = (await getPos()) ?? pos.current;
     if (!survey && !pos.current) { setNeedLoc(true); setErr("Allow location to start this test."); return; }
-    const r = await startTest(testId, c, pos.current, { ack });
+    let r = await startTest(testId, c, pos.current, { ack });
+    // 0845: a room exam's start waiting for its turn: asked again quietly, still showing "Opening the test…" (no message)
+    while (!r.ok && "busy" in r && alive.current) {
+      await new Promise((ok) => setTimeout(ok, 1000 + Math.floor(Math.random() * 2000)));
+      r = await startTest(testId, c, pos.current, { ack });
+    }
     if (!r.ok) {
       if ("otherDevice" in r) { setOther(true); setErr(r.error); return; }
       if ("needLocation" in r) { setNeedLoc(true); setErr(r.error); return; }
       if ("needAdmit" in r) { setErr(r.error); return; }
-      // 0845: many students starting this room exam at once: asked again by itself in a few seconds
-      if ("busy" in r) { setErr(r.error); if (alive.current) setTimeout(() => { if (alive.current) open(c, ack); }, 3000 + Math.floor(Math.random() * 4000)); return; }
+      if ("busy" in r) return;   // the page was closed while waiting for its turn
       if (/access code/i.test(r.error)) { setAskCode(true); setErr(c ? r.error : null); } else setErr(r.error);
       return;
     }
