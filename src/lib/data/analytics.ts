@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { attachRows, exam } from "@/lib/exam-db";
+import { marksFromFile } from "@/lib/data/marks-file";
 
 // Insight lines are returned as translation key + params so the UI renders them
 // with t() in the active locale (not pre-formatted English).
@@ -252,12 +253,15 @@ type TrendRow = {
   is_current: boolean; term: number | null;
 };
 
-export async function getStudentProgress(studentId: number, yearId?: number | null) {
+// owner: the student's own school when the student or a parent is looking (their published marks then come from the marks
+// file when it can be trusted, src/lib/data/marks-file.ts); staff always read the database.
+export async function getStudentProgress(studentId: number, yearId?: number | null, owner?: { schoolId: number }) {
   const supabase = await createClient();
+  const fromFile = owner ? await marksFromFile<TrendRow>(studentId, owner.schoolId) : null;
 
   const [{ data: student }, { data: rows }, { data: obs }] = await Promise.all([
     supabase.from("student").select("id, full_name, admission_no").eq("id", studentId).single(),
-    exam(supabase).from("v_student_subject_trend")
+    fromFile ? Promise.resolve({ data: fromFile }) : exam(supabase).from("v_student_subject_trend")
       .select("subject_id, subject_name, subject_code, assessment_name, assessed_on, percent, delta, prev_percent, band, year_name, academic_year_id, is_current, term")
       .eq("student_id", studentId)
       .order("assessed_on", { ascending: true }),
