@@ -55,3 +55,35 @@ ok("token compare", () => {
   assert.equal(constantTimeEqual("abc", "ab"), false);
 });
 console.log(`${n} tests passed`);
+import { record, dayLevel, uptime, istDay } from "../src/logic.ts";
+{
+  const chk = [{ name: "a", label: "A", public: true }];
+  let st = null, h = null;
+  const run = (m, isOk) => { const res = step(st, [r("a", isOk)], chk, t(m)); st = res.state; h = record(h, st, res.alerts, chk, t(m)); return res; };
+  run(0, true); run(1, false); run(2, false); run(3, false); run(4, true); run(5, true);
+  const d = h.days.a[istDay(t(0))];
+  assert.equal(d.n, 6); assert.equal(d.down, 3, "three outage minutes: 1, 2 and 3");
+  assert.equal(h.incidents.length, 1); assert.equal(h.incidents[0].start, t(1).toISOString()); assert.equal(h.incidents[0].end, t(4).toISOString());
+  assert.equal(dayLevel(d), "minor"); assert.equal(dayLevel(undefined), "none"); assert.equal(dayLevel({ n: 10, down: 0 }), "up"); assert.equal(dayLevel({ n: 100, down: 45 }), "major");
+  assert.equal(uptime(h.days.a).toFixed(1), "50.0");
+  // a single failed minute is not an outage
+  st = null; h = null; run(0, true); run(1, false); run(2, true);
+  assert.equal(h.days.a[istDay(t(0))].down, 0); assert.equal(h.incidents.length, 0);
+  // 90 days kept
+  let hh = null; let s2 = { at: "", checks: { a: { ok: true, fails: 0, since: "", ms: 1, detail: "", alerted: false } } };
+  for (let i = 0; i < 100; i++) hh = record(hh, s2, [], chk, new Date(Date.UTC(2026, 0, 1) + i * 86400000));
+  assert.equal(Object.keys(hh.days.a).length, 90);
+  console.log("ok history: outage minutes, incidents, colours, uptime, 90 days");
+}
+{
+  const { renderPage } = await import("../src/page.ts");
+  const chk = [{ name: "home", label: "campustwin.org", public: true }, { name: "data", label: "Database API", public: true }];
+  const now = t(10);
+  const st = { at: now.toISOString(), checks: { home: { ok: true, fails: 0, since: "", ms: 1, detail: "secret detail", alerted: false },
+    data: { ok: false, fails: 3, since: t(7).toISOString(), ms: 1, detail: "HTTP 502 internal", alerted: true } } };
+  const html = renderPage(st, { days: {}, incidents: [{ name: "data", label: "Database API", start: t(7).toISOString(), end: null, detail: "HTTP 502 internal" }] }, chk, now);
+  assert.match(html, /Partial outage: Database API/); assert.match(html, /Investigating/);
+  assert.equal(/secret detail|HTTP 502 internal/.test(html), false, "no internals on the public page");
+  assert.equal((html.match(/class="bar /g) || []).length, 180, "90 bars per service");
+  console.log("ok page: banner, incident, no internals, 90 bars each");
+}
