@@ -4,6 +4,7 @@ From the Cyborg ERP comparison (eternity-plans/cyborg-study.md). The owner said:
 Do not start any of them until the owner says so.
 
 **7 Dec 2026, owner: BUILD NOW, in this order:** 4 Scholarships (CampusTwin) → 5 Library OPAC + e-library (CampusTwin) → 10 E-office file movement (Eternity Desk) → 11 Task management (Eternity Desk) → 22 Store and purchase (CampusTwin, linked to inventory). Everything else stays noted only.
+**Status 7 Dec:** all five BUILT on eternity-core (migrations 0846-0850 + self-tests, not yet applied on the Hostinger database; plans: scholarships.md, library-opac.md, eoffice-tasks.md, store-purchase.md).
 
 | # | Feature | Notes |
 |---|---|---|
