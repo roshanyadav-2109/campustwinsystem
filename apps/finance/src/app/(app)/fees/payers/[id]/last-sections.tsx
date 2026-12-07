@@ -9,7 +9,7 @@ type Tr = { id: number; effective: string; from_class: string | null; to_class: 
 type Summary = { due: number; advance: number; deposits: number } | null;
 
 // Edit, move to another structure mid-year, mark as left and settle (0341d). The database refuses what the role may not do; this only decides what to show.
-export function PayerLastSections({ p, structures, accts, summary, transfers, today, billed }: { p: P; structures: St[]; accts: { id: number; code: string; name: string }[]; summary: Summary; transfers: Tr[]; today: string; billed: boolean }) {
+export function PayerLastSections({ p, structures, accts, books, summary, transfers, today, billed }: { books: boolean; p: P; structures: St[]; accts: { id: number; code: string; name: string }[]; summary: Summary; transfers: Tr[]; today: string; billed: boolean }) {
   const left = p.status === "left";
   return (
     <div className="mt-4 space-y-4">
@@ -74,7 +74,7 @@ export function PayerLastSections({ p, structures, accts, summary, transfers, to
             <ActionForm action={settleLeft} className="grid content-start gap-2">
               <input type="hidden" name="payer_id" value={p.id} /><input type="hidden" name="action" value="refund" />
               <p className="text-[13px] font-medium text-cx-text">3. Refund advance and deposits</p>
-              <select name="account_id" aria-label="Paid from" className={inputCls} required><option value="">Paid from</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select>
+              {books && <select name="account_id" aria-label="Paid from" className={inputCls} required><option value="">Paid from</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select>}
               <input name="reason" placeholder="Reason" defaultValue="Payer left" className={inputCls} />
               <div><Submit className={btnGhost} pending="Sending">Refund</Submit></div>
             </ActionForm>

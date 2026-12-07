@@ -60,8 +60,9 @@ export async function reactivatePayer(_: ActionResult, f: FormData): Promise<Act
 export async function settleLeft(_: ActionResult, f: FormData): Promise<ActionResult> {
   const id = idOf(str(f, "payer_id")), action = str(f, "action");
   if (!id || !["apply_advance", "waive_dues", "refund"].includes(action)) return { error: "Choose a step." };
-  if (action === "refund" && !idOf(str(f, "account_id"))) return { error: "Choose the account the refund is paid from." };
-  const r = await call("setup", "payer_left_settle", { p_payer: id, p_action: action, p_account: idOf(str(f, "account_id")), p_reason: str(f, "reason") });
+  const books = (await feeCtx("setup")).books;
+  if (action === "refund" && books && !idOf(str(f, "account_id"))) return { error: "Choose the account the refund is paid from." };
+  const r = await call("setup", "payer_left_settle", { p_payer: id, p_action: action, p_account: books ? idOf(str(f, "account_id")) : null, p_reason: str(f, "reason") });
   if (r.error) return { error: r.error };
   const j = r.data as { done?: number; waiting?: number; applied?: number };
   if (action === "apply_advance") return done(`Advance applied: ${j.applied ?? 0}.`);

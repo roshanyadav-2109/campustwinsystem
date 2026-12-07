@@ -5,6 +5,6 @@ import type { NavEntry } from "@/lib/nav";
 export const navL: NavEntry[] = [
   {
     href: "/linked", icon: "campuses", label: "Linked postings", group: "Organisation",
-    show: (c) => c.setUp && c.hasAny(["owner", "finance_head", "accountant", "approver", "auditor", "viewer"]),
+    show: (c) => c.setUp && c.books && c.hasAny(["owner", "finance_head", "accountant", "approver", "auditor", "viewer"]),
   },
 ];

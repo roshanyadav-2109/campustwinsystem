@@ -121,7 +121,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
                   {deposits.map((d) => <option key={d.id} value={d.id}>{d.head.name}, held {amt(Number(d.paid) - Number(d.refunded))}</option>)}
                 </select>
                 <input name="amount" inputMode="decimal" placeholder="Amount" className={inputCls} required />
-                <select name="account_id" aria-label="Paid from" className={inputCls} required><option value="">Paid from</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select>
+                {ctx.books && <select name="account_id" aria-label="Paid from" className={inputCls} required><option value="">Paid from</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select>}
                 <input name="reason" placeholder="Reason" className={inputCls} required />
                 <div><Submit className={btnPrimary} pending="Sending">Refund</Submit></div>
               </ActionForm>
@@ -142,7 +142,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
       )}
 
       {caps.setup && (
-        <PayerLastSections p={p} structures={(structs.data ?? []) as { id: number; name: string; fy: string; class_key: string }[]} accts={accts} summary={(sumr.data ?? null) as { due: number; advance: number; deposits: number } | null}
+        <PayerLastSections books={ctx.books} p={p} structures={(structs.data ?? []) as { id: number; name: string; fy: string; class_key: string }[]} accts={accts} summary={(sumr.data ?? null) as { due: number; advance: number; deposits: number } | null}
           transfers={(trs.data ?? []) as never[]} today={todayIST()} billed={((billedR.data ?? []) as unknown[]).length > 0} />
       )}
 

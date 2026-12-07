@@ -8,7 +8,8 @@ import { setupBooks } from "../actions";
 export const metadata = { title: "Set up the books" };
 
 export default async function Setup() {
-  const { org, setUp, isAdmin } = await getCtx();
+  const { org, setUp, isAdmin, booksPlan } = await getCtx();
+  if (!booksPlan) redirect("/upgrade");
   if (setUp || !isAdmin) redirect("/home");
   return (
     <div>

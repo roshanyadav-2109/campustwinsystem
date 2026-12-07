@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { requireBooks, type Ctx } from "@/lib/context";
+import { requireFeature, type Ctx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 
 // Package C (fees). Fee tables and functions are read through the loose client until database.types.ts is regenerated.
@@ -21,7 +21,7 @@ export const HEAD_KINDS: [string, string][] = [["fee", "Fee"], ["deposit", "Refu
 // Signed-in person's context for the fee screens; sends people without a fee role home.
 // The layout and the page both ask; one set of database calls per request serves both.
 const feeBase = cache(async (): Promise<FeeCtx> => {
-  const ctx = await requireBooks();
+  const ctx = await requireFeature("fees");
   const l = loose(ctx.db);
   const [{ data: caps }, { data: fs }] = await Promise.all([
     l.rpc("fee_caps", { p_org: ctx.org.id }),

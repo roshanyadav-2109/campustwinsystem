@@ -44,7 +44,8 @@ export async function saveFeeSettings(_: ActionResult, f: FormData): Promise<Act
   const ctx = await feeCtx("setup");
   const { error } = await loose(ctx.db).from("fee_settings").update({
     receipt_title: str(f, "receipt_title") || null, receipt_footer: str(f, "receipt_footer") || null, reg_text: str(f, "reg_text") || null,
-    default_cash_account: intOrNull(str(f, "default_cash_account")), default_bank_account: intOrNull(str(f, "default_bank_account")),
+    // without books there is no ledger account to point at: the columns stay as they are (null)
+    ...(ctx.books ? { default_cash_account: intOrNull(str(f, "default_cash_account")), default_bank_account: intOrNull(str(f, "default_bank_account")) } : {}),
     updated_at: new Date().toISOString(),
   }).eq("org_id", ctx.org.id);
   if (error) return { error: friendly(error.message) };
@@ -52,8 +53,10 @@ export async function saveFeeSettings(_: ActionResult, f: FormData): Promise<Act
 }
 
 export async function addHead(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const account = intOrNull(str(f, "account_id"));
-  if (!str(f, "name") || !account) return { error: "Enter a name and choose the account the money is credited to." };
+  const ctx = await feeCtx("setup");
+  // without books a head has no ledger account (null)
+  const account = ctx.books ? intOrNull(str(f, "account_id")) : null;
+  if (!str(f, "name") || (ctx.books && !account)) return { error: ctx.books ? "Enter a name and choose the account the money is credited to." : "Enter a name." };
   const kind = str(f, "kind");
   if (!["fee", "deposit", "fine", "charge"].includes(kind)) return { error: "Choose the kind of head." };
   return table("setup", "fee_head", "insert", { name: str(f, "name"), kind, account_id: account }, "Head added.");
@@ -205,7 +208,7 @@ export async function collect(_: ActionResult, f: FormData): Promise<ActionResul
   if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
   const { data, error } = await loose(ctx.db).rpc("collect_fee", {
     p_org: ctx.org.id, p_payer: intOrNull(str(f, "payer_id")), p_amount: amount, p_mode: str(f, "mode"), p_date: date || null,
-    p_reference: str(f, "reference") || null, p_account: intOrNull(str(f, "account_id")), p_cheque_no: str(f, "cheque_no") || null,
+    p_reference: str(f, "reference") || null, p_account: ctx.books ? intOrNull(str(f, "account_id")) : null, p_cheque_no: str(f, "cheque_no") || null,
     p_cheque_bank: str(f, "cheque_bank") || null, p_cheque_date: isDay(str(f, "cheque_date")) ? str(f, "cheque_date") : null,
     p_counter: str(f, "counter") || null, p_lines: lines.length ? lines : null, p_narration: str(f, "narration") || null,
   });
@@ -253,7 +256,7 @@ export async function refund(_: ActionResult, f: FormData): Promise<ActionResult
   const ctx = await feeCtx("setup");
   const { data, error } = await loose(ctx.db).rpc("fee_refund", {
     p_org: ctx.org.id, p_payer: intOrNull(str(f, "payer_id")), p_line: intOrNull(str(f, "line_id")), p_amount: amount,
-    p_account: intOrNull(str(f, "account_id")), p_reason: str(f, "reason"),
+    p_account: ctx.books ? intOrNull(str(f, "account_id")) : null, p_reason: str(f, "reason"),
   });
   if (error) return { error: friendly(error.message) };
   return data ? waiting(data) : done("Refund recorded.");

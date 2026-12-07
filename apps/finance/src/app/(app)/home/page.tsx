@@ -14,6 +14,18 @@ export default async function Home() {
   const { db, org, setUp, isAdmin, canWrite } = ctx;
   // a cashier's home is the fee counter: the books (and so the cash totals) are not theirs to read
   if (setUp && isCashierOnly(ctx)) redirect("/fees");
+  // no books (Finance Basic, or books not started): the fee screens are the home
+  if (!ctx.books) {
+    if (!ctx.feesReady) redirect("/upgrade");
+    const { data: caps } = await loose(db).rpc("fee_caps", { p_org: org.id });
+    if ((caps as { read?: boolean } | null)?.read) redirect("/fees");
+    return (
+      <div>
+        <PageHeader title="Home" sub={org.name} />
+        <Section><p className="text-[14px] leading-6 text-cx-text-2">There is nothing for your role here yet. Ask your finance head for access.</p></Section>
+      </div>
+    );
+  }
   if (!setUp) {
     return (
       <div>

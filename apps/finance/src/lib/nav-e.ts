@@ -1,7 +1,7 @@
 import type { NavEntry } from "@/lib/nav";
 
 // Package E (tax: GST, TDS, invoices and bills with tax details). The screens check roles again; the sidebar only hides what a person cannot open.
-const view = (c: { setUp: boolean; hasAny: (r: string[]) => boolean }) => c.setUp && c.hasAny(["owner", "finance_head", "accountant", "approver", "auditor", "viewer"]);
+const view = (c: { setUp: boolean; books: boolean; feesReady: boolean; hasAny: (r: string[]) => boolean }) => c.setUp && c.books && c.hasAny(["owner", "finance_head", "accountant", "approver", "auditor", "viewer"]);
 export const navE: NavEntry[] = [
   { href: "/invoices", icon: "exams", label: "Invoices", group: "Money in", show: view },
   { href: "/bills", icon: "fees", label: "Bills", group: "Money out", show: view },

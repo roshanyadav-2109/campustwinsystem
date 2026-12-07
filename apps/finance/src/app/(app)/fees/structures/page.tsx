@@ -8,7 +8,7 @@ import { addHead, addStructure } from "../actions";
 export const metadata = { title: "Fee structures" };
 
 export default async function Structures() {
-  const { db, org } = await feeCtx("setup");
+  const { db, org, books } = await feeCtx("setup");
   const l = loose(db);
   const [heads, structs, accts] = await Promise.all([
     l.from("fee_head").select("id, name, kind, account:account!fee_head_org_id_account_id_fkey(code, name)").eq("org_id", org.id).order("name"),
@@ -20,19 +20,19 @@ export default async function Structures() {
     <div>
       <PageHeader title="Fee structures" />
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title="Fee heads" desc="Each head credits one income account (deposits credit a liability account).">
+        <Section title="Fee heads" desc={books ? "Each head credits one income account (deposits credit a liability account)." : undefined}>
           {(heads.data ?? []).length ? (
-            <Table head={[{ label: "Head" }, { label: "Kind" }, { label: "Account" }]}>
+            <Table head={[{ label: "Head" }, { label: "Kind" }, ...(books ? [{ label: "Account" }] : [])]}>
               {(heads.data as { id: number; name: string; kind: string; account: { code: string; name: string } | null }[]).map((h) => (
-                <tr key={h.id}><td className={td}>{h.name}</td><td className={td}>{kindName[h.kind]}</td><td className={td}>{h.account ? `${h.account.code} ${h.account.name}` : ""}</td></tr>
+                <tr key={h.id}><td className={td}>{h.name}</td><td className={td}>{kindName[h.kind]}</td>{books && <td className={td}>{h.account ? `${h.account.code} ${h.account.name}` : ""}</td>}</tr>
               ))}
             </Table>
           ) : <Empty>No heads yet.</Empty>}
           <ActionForm action={addHead} reset className="mt-4 grid gap-3 sm:grid-cols-2">
             <div><label className={labelCls} htmlFor="h-name">Name</label><input id="h-name" name="name" className={inputCls} placeholder="Tuition fee" required /></div>
             <div><label className={labelCls} htmlFor="h-kind">Kind</label><select id="h-kind" name="kind" className={inputCls}>{HEAD_KINDS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
-            <div className="sm:col-span-2"><label className={labelCls} htmlFor="h-acc">Account credited</label>
-              <select id="h-acc" name="account_id" className={inputCls} required><option value="">Choose</option>{(accts.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
+            {books && <div className="sm:col-span-2"><label className={labelCls} htmlFor="h-acc">Account credited</label>
+              <select id="h-acc" name="account_id" className={inputCls} required><option value="">Choose</option>{(accts.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>}
             <div><Submit className={btnPrimary} pending="Adding">Add head</Submit></div>
           </ActionForm>
         </Section>

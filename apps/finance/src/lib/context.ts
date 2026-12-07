@@ -20,6 +20,14 @@ export type Ctx = {
   canWrite: boolean;
   isAdmin: boolean;
   setUp: boolean;
+  /** Accounting books are on for this organisation (false on Finance Basic, and before the books are started). */
+  books: boolean;
+  /** The plan includes accounting books. */
+  booksPlan: boolean;
+  /** The fee screens may be used (books organisations: same as setUp). */
+  feesReady: boolean;
+  /** Finance Basic: free with CampusTwin, fees without books. */
+  basic: boolean;
   /** Package A: every role the person holds here (owner, finance_head, accountant, cashier, approver, auditor, viewer). */
   roles: string[];
   hasAny: (r: string[]) => boolean;
@@ -65,6 +73,11 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   return {
     db, userId, email: (claims?.claims?.email as string | undefined) ?? null, org, orgs,
     role: r, canWrite: (r === "admin" || r === "accountant") && billing.writable, isAdmin: r === "admin", setUp: !!c.set_up,
+    // A missing key means the old behaviour (before the Basic migration).
+    books: c.books === undefined || c.books === null ? true : !!c.books,
+    booksPlan: c.books_plan === undefined || c.books_plan === null ? true : !!c.books_plan,
+    feesReady: c.fees_ready === undefined || c.fees_ready === null ? !!c.set_up : !!c.fees_ready,
+    basic: !!c.basic,
     roles, hasAny: (list2) => list2.some((x) => roles.includes(x)),
     isOwner: roles.includes("owner"), isHead: roles.includes("finance_head"), isApprover: roles.includes("approver"),
     isAuditor: roles.includes("auditor"), isCashier: roles.includes("cashier"),
@@ -72,11 +85,21 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   };
 });
 
-// Pages that need the books set up; admins are sent to set them up, others told to wait.
-export async function requireBooks(): Promise<Ctx> {
+// "books": pages that need the accounting books (Basic organisations are sent to the upgrade page, others to set up).
+// "fees": pages that only need the fee screens (Basic organisations have no books).
+export async function requireFeature(feature: "books" | "fees"): Promise<Ctx> {
   const ctx = await getCtx();
-  if (!ctx.setUp) redirect("/setup");
+  if (feature === "books") {
+    if (!ctx.books) redirect("/upgrade");
+    if (!ctx.setUp) redirect("/setup");
+  } else if (!ctx.feesReady) {
+    redirect(ctx.books ? "/setup" : "/home");
+  }
   return ctx;
+}
+
+export async function requireBooks(): Promise<Ctx> {
+  return requireFeature("books");
 }
 
 export async function requireWriter(): Promise<Ctx> {

@@ -22,7 +22,7 @@ export type NavEntry = { href: string; icon: IconName; label: string; group: Nav
 
 export const GROUP_ORDER: NavGroup[] = ["Money in", "Money out", "Books", "Fees", "Banking", "Tax", "Assets and budgets", "Reports", "Organisation"];
 
-const books = (c: Ctx) => c.setUp && c.hasAny(["finance_head", "accountant", "approver", "auditor", "viewer"]);
+const books = (c: Ctx) => c.setUp && c.books && c.hasAny(["finance_head", "accountant", "approver", "auditor", "viewer"]);
 
 const coreNav: NavEntry[] = [
   { href: "/receipts", icon: "admissions", label: "Receipts", group: "Money in", show: books },
@@ -35,7 +35,8 @@ const coreNav: NavEntry[] = [
 
 // Package A's own lines (approvals, audit trail, settings) come last in their group.
 const tailNav: NavEntry[] = [
-  { href: "/approvals", icon: "admins", label: "Approvals", group: "Organisation", show: (c) => c.setUp && c.hasAny(["approver", "finance_head", "accountant", "owner"]) },
+  { href: "/approvals", icon: "admins", label: "Approvals", group: "Organisation", show: (c) => ((c.setUp && c.books) || c.feesReady) && c.hasAny(["approver", "finance_head", "accountant", "owner"]) },   // fee approvals (refunds, waivers) need it without books too
+  { href: "/upgrade", icon: "library", label: "Accounting books", group: "Organisation", show: (c) => !c.books && c.hasAny(["owner", "finance_head"]) },
   { href: "/audit", icon: "access", label: "Audit trail", group: "Organisation", show: (c) => c.hasAny(["owner", "finance_head", "auditor"]) },
   { href: "/devices", icon: "pulse", label: "My devices", group: "Organisation", show: () => true },
   { href: "/settings", icon: "settings", label: "Settings", group: "Organisation", show: (c) => c.hasAny(["owner", "finance_head"]) },
@@ -45,7 +46,7 @@ const tailNav: NavEntry[] = [
 // A cashier with no other role sees only the counter: fees, their own receipts, payment links and their devices.
 const CASHIER_MENU = new Set(["/fees", "/fees/collect", "/fees/payers", "/fees/receipts", "/bank/links", "/devices"]);
 const cashierLines: NavEntry[] = [
-  { href: "/fees/receipts", icon: "admissions", label: "My receipts", group: "Fees", show: (c) => c.setUp && isCashierOnly(c) },
+  { href: "/fees/receipts", icon: "admissions", label: "My receipts", group: "Fees", show: (c) => c.feesReady && isCashierOnly(c) },
 ];
 
 export const NAV: NavEntry[] = (() => {

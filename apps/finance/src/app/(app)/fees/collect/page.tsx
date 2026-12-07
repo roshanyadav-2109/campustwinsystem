@@ -10,7 +10,7 @@ import { Remember, ShowWhen } from "@/components/remember";
 export const metadata = { title: "Collect fees" };
 
 export default async function Collect({ searchParams }: { searchParams: Promise<{ q?: string; payer?: string }> }) {
-  const { db, org } = await feeCtx("collect");
+  const { db, org, books } = await feeCtx("collect");
   const sp = await searchParams;
   const l = loose(db);
   const q = (sp.q ?? "").trim().replace(/[%_,()\\"*:]/g, " ").trim().slice(0, 60);
@@ -91,8 +91,8 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
                   <div><label className={labelCls} htmlFor="c-cd">Cheque date</label><input id="c-cd" type="date" name="cheque_date" className={inputCls} /></div>
                 </div>
               </ShowWhen>
-              <div><label className={labelCls} htmlFor="c-acc">Into account</label>
-                <select id="c-acc" name="account_id" className={inputCls}><option value="">Default for the mode</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
+              {books && <div><label className={labelCls} htmlFor="c-acc">Into account</label>
+                <select id="c-acc" name="account_id" className={inputCls}><option value="">Default for the mode</option>{accts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>}
               <div className="grid grid-cols-2 gap-3">
                 <div><label className={labelCls} htmlFor="c-ctr">Counter</label><input id="c-ctr" name="counter" className={inputCls} placeholder="Counter 1" /></div>
                 <div><label className={labelCls} htmlFor="c-nar">Note</label><input id="c-nar" name="narration" className={inputCls} /></div>

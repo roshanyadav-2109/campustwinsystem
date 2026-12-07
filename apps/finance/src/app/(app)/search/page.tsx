@@ -20,7 +20,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
   const { db, org } = ctx;
   const raw = ((await searchParams).q ?? "").trim().slice(0, 60);
   const q = raw.replace(/[%_,()\\"*:]/g, " ").trim();
-  const books = ctx.setUp && !isCashierOnly(ctx);
+  const books = ctx.setUp && ctx.books && !isCashierOnly(ctx);
   const l = loose(db);
 
   let vouchers: V[] = [], receipts: R[] = [], parties: P[] = [], payers: Y[] = [];

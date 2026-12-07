@@ -8,7 +8,7 @@ import { addConcessionRule, addFineRule, runFines, saveFeeSettings } from "../ac
 export const metadata = { title: "Concessions and fines" };
 
 export default async function Rules() {
-  const { db, org, fs, caps } = await feeCtx("setup");
+  const { db, org, fs, caps, books } = await feeCtx("setup");
   const l = loose(db);
   const [conc, fines, heads, cash] = await Promise.all([
     l.from("concession_rule").select("id, name, kind, pct, flat, approval_needed, head:fee_head!concession_rule_org_id_head_id_fkey(name)").eq("org_id", org.id).order("name"),
@@ -74,8 +74,8 @@ export default async function Rules() {
               <div><label className={labelCls} htmlFor="rs-title">Receipt title</label><input id="rs-title" name="receipt_title" defaultValue={fs.receipt_title ?? ""} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="rs-reg">Registration lines</label><input id="rs-reg" name="reg_text" defaultValue={fs.reg_text ?? ""} className={inputCls} placeholder="12A reg. no ..., 80G reg. no ..." /></div>
               <div className="sm:col-span-2"><label className={labelCls} htmlFor="rs-foot">Footer</label><input id="rs-foot" name="receipt_footer" defaultValue={fs.receipt_footer ?? ""} className={inputCls} placeholder="Fees once paid are not refundable except as per rules." /></div>
-              <div><label className={labelCls} htmlFor="rs-cash">Default cash account</label><select id="rs-cash" name="default_cash_account" defaultValue={fs.default_cash_account ?? ""} className={inputCls}><option value="">None</option>{(cash.data ?? []).filter((a) => a.account_type === "cash").map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
-              <div><label className={labelCls} htmlFor="rs-bank">Default bank account</label><select id="rs-bank" name="default_bank_account" defaultValue={fs.default_bank_account ?? ""} className={inputCls}><option value="">None</option>{(cash.data ?? []).filter((a) => a.account_type === "bank").map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
+              {books && <div><label className={labelCls} htmlFor="rs-cash">Default cash account</label><select id="rs-cash" name="default_cash_account" defaultValue={fs.default_cash_account ?? ""} className={inputCls}><option value="">None</option>{(cash.data ?? []).filter((a) => a.account_type === "cash").map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>}
+              {books && <div><label className={labelCls} htmlFor="rs-bank">Default bank account</label><select id="rs-bank" name="default_bank_account" defaultValue={fs.default_bank_account ?? ""} className={inputCls}><option value="">None</option>{(cash.data ?? []).filter((a) => a.account_type === "bank").map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>}
               <div><Submit className={btnPrimary} pending="Saving">Save</Submit></div>
             </ActionForm>
           </Section>
