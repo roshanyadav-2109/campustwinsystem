@@ -590,20 +590,14 @@ export async function getTuitionCertificate(input: { studentId: number; fyStartY
     allowed = !!mine?.length;
   }
   if (!allowed) return fail(NOT_ALLOWED);
-  const [{ data: st }, { data: tp }, { data: gs }] = await Promise.all([
-    supabase.from("student").select("full_name, admission_no").eq("id", input.studentId).single(),
-    supabase.rpc("tuition_paid" as never, { p_student: input.studentId, p_fy_start: `${input.fyStartYear}-04-01` } as never),
-    supabase.from("guardian_student").select("guardian(full_name)").eq("student_id", input.studentId),
-  ]);
-  if (!st) return fail("That student could not be found.");
-  const t = ((tp ?? []) as { paid: number | string; tuition: number | string }[])[0];
-  const parents = ((gs ?? []) as unknown as { guardian: { full_name: string } | null }[])
-    .map((g) => g.guardian?.full_name).filter((n): n is string => !!n);
+  // one read (0865): CampusTwin's own fees, or Finance once the school is cut over; the database checks who may see it again
+  const { data, error } = await supabase.rpc("my_tuition_certificate" as never, { p_student: input.studentId, p_fy_start: input.fyStartYear } as never);
+  if (error || !data) return fail(error?.code === "P0001" ? "That student could not be found." : TRY_AGAIN);
+  const c = data as unknown as { name: string; admission_no: string; parents: string[] | null; fy: string; paid: number | string; tuition: number | string };
   return {
     ok: true as const,
-    name: st.full_name, admissionNo: st.admission_no, parents,
-    fy: `${input.fyStartYear}-${String((input.fyStartYear + 1) % 100).padStart(2, "0")}`,
-    paid: Number(t?.paid ?? 0), tuition: Number(t?.tuition ?? 0),
+    name: c.name, admissionNo: c.admission_no, parents: (c.parents ?? []).filter((n): n is string => !!n),
+    fy: c.fy, paid: Number(c.paid ?? 0), tuition: Number(c.tuition ?? 0),
   };
 }
 
@@ -621,9 +615,10 @@ export async function requestFeeLetter(input: { studentId: number; purpose: stri
   if (!isId(input?.studentId) || !PURPOSES.includes(input.purpose)) return fail("Choose what the letter is for.");
   const addressedTo = text(input.addressedTo, 120) || null;
   if (input.purpose === "education_loan" && !addressedTo) return fail("Enter the name of the bank or loan company.");
-  const db = await untyped();
-  const { error } = await db.schema("fees").from("fee_letter_request").insert({ student_id: input.studentId, academic_year_id: year.id, purpose: input.purpose, addressed_to: addressedTo, note: text(input.note, 500) || null });
-  if (error) return fail(error.code === "23505" ? "A request for this child is already with the office." : TRY_AGAIN);
+  // 0865: CampusTwin's own letters, or Finance's once the school is cut over (the database checks the family and the edition again)
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("request_fee_letter" as never, { p_student: input.studentId, p_purpose: input.purpose, p_addressed_to: addressedTo, p_note: text(input.note, 500) || null } as never);
+  if (error) return fail(dbError(error));
   done();
   return { ok: true as const };
 }

@@ -4,9 +4,8 @@ import { getCurrentYear, getStudentCard, type Session } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
 import { getStudentStanding } from "@/lib/data/analytics";
 import { getRideSummaries } from "@/lib/data/transport";
-import { getLatestReceipts } from "@/lib/data/fees";
+import { getFamilySummary } from "@/lib/data/fees-family";
 import { createClient } from "@/lib/supabase/server";
-import { untyped } from "@/lib/comms-db";
 import { transportOn } from "@/lib/transport-on";
 import { StudentHomeFrame, MeView, DayView, ComingUpView, MarksTop, studentInsights, type Period } from "@/components/dashboards/student-home-views";
 import type { FamilyCard } from "@/components/students/digital-id-card";
@@ -67,17 +66,16 @@ const extras = cache(async (studentId: number) => getFamilyExtras(studentId, (aw
 
 async function Summary({ studentId, feesOn }: { studentId: number; feesOn: boolean }) {
   const supabase = await createClient();
-  const [x, t, inv, gw, receipts] = await Promise.all([
+  // fees through the family functions (0865): CampusTwin's own fees, or Finance once the school is cut over
+  const [x, t, summary, gw] = await Promise.all([
     extras(studentId),
     readToday(),
-    feesOn ? untyped(supabase).schema("fees").from("fee_invoice").select("amount, paid_amount, due_date, status").eq("student_id", studentId).in("status", ["due", "part"]).then((r: { data: unknown }) => r.data) : Promise.resolve(null),
+    feesOn ? getFamilySummary([studentId]).then((m) => m[studentId] ?? null).catch(() => null) : Promise.resolve(null),
     feesOn ? supabase.rpc("online_payment_available" as never).then((r) => r.data) : Promise.resolve(null),
-    feesOn ? getLatestReceipts([studentId]).catch(() => ({})) : Promise.resolve({}),
   ]);
-  const open = (inv ?? []) as { amount: number; paid_amount: number; due_date: string | null }[];
-  const due = open.reduce((n, i) => n + Number(i.amount) - Number(i.paid_amount), 0);
-  const next = open.map((i) => i.due_date).filter((d): d is string => !!d).sort()[0] ?? null;
-  const receipt = (receipts as Record<number, ReceiptData>)[studentId] ?? null;
+  const due = summary?.due ?? 0;
+  const next = summary?.nextDue ?? null;
+  const receipt: ReceiptData | null = summary?.latestReceipt ?? null;
   const year = await getCurrentYear();
   const [standing, { data: minRow }] = await Promise.all([
     year ? getStudentStanding(studentId, year.id).catch(() => null) : Promise.resolve(null),

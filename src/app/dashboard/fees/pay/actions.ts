@@ -39,8 +39,8 @@ export async function finishTestPayment(form: FormData) {
   if (!/^[a-f0-9]{24}$/.test(publicId) || !checkTestOrder(publicId, sig)) redirect("/dashboard/fees");
   // the payer must be the one who started it
   const supabase = await createClient();
-  const { data: mine } = await supabase.schema("fees" as never).from("payment_order" as never).select("public_id").eq("public_id", publicId).maybeSingle();
-  if (!mine) redirect("/dashboard/fees");
+  const { data: mine } = await supabase.rpc("payment_order_status" as never, { p_public_id: publicId } as never);   // their own order only (0865)
+  if (!((mine ?? []) as unknown[]).length) redirect("/dashboard/fees");
   const order = await orderForGateway(publicId);
   if (!order || order.provider !== "test" || order.mode !== "test") redirect("/dashboard/fees");
   if (order.status !== "created") redirect(`/dashboard/fees/payment/${publicId}`);   // a second click changes nothing

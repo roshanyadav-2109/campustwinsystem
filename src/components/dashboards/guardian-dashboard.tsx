@@ -9,7 +9,7 @@ import { GuardianHome, type ChildHome } from "@/components/dashboards/guardian-h
 import { EventsCard } from "@/components/dashboards/family-parts";
 import { NoticesCard } from "@/components/dashboards/family-notices";
 import { getFamilyExtras, getFamilyEvents, getFamilyNotices, busLabels, type FamilyExtras } from "@/components/dashboards/family-data";
-import { getLatestReceipts } from "@/lib/data/fees";
+import { getLatestReceipts } from "@/lib/data/fees-family";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Parent view (0252): today for each child, one read for all of them, plus each child's attendance days and

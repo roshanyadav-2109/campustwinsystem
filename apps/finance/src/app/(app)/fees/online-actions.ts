@@ -72,6 +72,18 @@ export async function testGateway(_: ActionResult, f: FormData): Promise<ActionR
   return t.ok ? { ok: t.note ?? "The gateway accepted the keys." } : { error: t.error };
 }
 
+// Razorpay's webhook secret: Finance makes it (32 random bytes, in the database), saves it in the gateway's vault secret and shows it
+// once, to paste into Razorpay's webhook settings (as CampusTwin does). A new one replaces the old: Razorpay must get it too.
+export async function makeWebhookSecret(_: { error?: string; secret?: string } | null, f: FormData): Promise<{ error?: string; secret?: string }> {
+  const id = idOf(str(f, "id"));
+  if (!id) return { error: "Unknown gateway." };
+  const r = await call("fee_gw_webhook_secret", { p_id: id, p_new: f.get("fresh") === "1" });
+  if (r.error) return { error: r.error };
+  if (typeof r.data !== "string" || !r.data) return { error: "The webhook secret could not be made. Try again." };
+  revalidatePath("/", "layout");
+  return { secret: r.data };
+}
+
 export async function activateGateway(_: ActionResult, f: FormData): Promise<ActionResult> {
   const id = idOf(str(f, "id"));
   const r = await call("fee_gw_activate", { p_id: id });

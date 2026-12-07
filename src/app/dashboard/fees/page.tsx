@@ -11,6 +11,7 @@ import { numParam, strParam } from "@/lib/utils";
 import { getStaffScope } from "@/lib/data/scope";
 import { getMyChildren } from "@/lib/data/analytics";
 import { chosenChildCookie } from "@/lib/chosen-child-server";
+import { getFamilyLedger, getFamilyLetters } from "@/lib/data/fees-family";
 import {
   FeesNotReady, getConcessionTypes, getDues, getFeeLetters, getFeeHeads, getFeeOverview, getFeeStructure, getInstalments, getRecentPayments, getPaymentsOn,
   getStudentBrief, getStudentConcessions, getStudentLedger, searchStudents, getFeeApprovals, getStudentCredit,
@@ -133,10 +134,13 @@ async function ownerScreen(session: Session, sp: SP) {
   const student = studentId && year ? await getStudentBrief(studentId, year.id) : null;
   if (!student) return <Plain title="No fees yet" next="Bills appear here once the office raises them." />;
 
-  const [{ invoices, payments }, letters] = await Promise.all([
-    getStudentLedger(student, { includeCancelled: false }),
-    session.school.higherEd ? getFeeLetters({ studentId: student.id, limit: 20 }) : Promise.resolve([]),
+  // the family functions (0865) read CampusTwin's own fees, or Finance once the school is cut over
+  const [ledger, letters] = await Promise.all([
+    getFamilyLedger(student),
+    session.school.higherEd ? getFamilyLetters(student) : Promise.resolve([]),
   ]);
+  const invoices = ledger.invoices.filter((i) => i.status !== "cancelled");
+  const payments = ledger.payments;
   const totalDue = invoices.reduce((n, i) => n + i.balance, 0);
   const overdue = invoices.filter((i) => i.overdue);
   const overdueAmt = overdue.reduce((n, i) => n + i.balance, 0);

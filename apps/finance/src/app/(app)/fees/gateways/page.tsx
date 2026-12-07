@@ -6,6 +6,7 @@ import { FIELDS, PROVIDERS, PROVIDER_LABEL, ENTITY_TYPES } from "@/lib/gateways"
 import { PageHeader, Section, Empty, Status, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { addGateway, saveGatewayKeys, testGateway, activateGateway, removeGateway, saveGatewayProfile } from "../online-actions";
+import { WebhookSecret } from "./webhook-secret";
 
 export const metadata = { title: "Payment gateways" };
 
@@ -79,7 +80,10 @@ export default async function Gateways() {
                 {g.tested_at && <span className="text-[12.5px] text-cx-muted">Tested {fmtDate(g.tested_at.slice(0, 10))}: {g.tested_ok ? "passed" : "failed"}</span>}
               </div>
               {g.provider === "razorpay" && keys && (
-                <p className="mt-3 text-[12.5px] text-cx-muted">Razorpay webhook (Settings, Webhooks): <span className="break-all text-cx-text-2">https://{campus}/api/payments/webhook/razorpay</span>, events payment.captured, order.paid and refund.processed, with the webhook secret saved above.</p>
+                <>
+                  <p className="mt-3 text-[12.5px] text-cx-muted">Razorpay webhook (Settings, Webhooks): <span className="break-all text-cx-text-2">https://{campus}/api/payments/webhook/razorpay</span>, events payment.captured, order.paid and refund.processed, with the webhook secret made here.</p>
+                  <WebhookSecret id={g.id} saved={!!g.hints.webhook_secret} hint={g.hints.webhook_secret} />
+                </>
               )}
             </Section>
           );

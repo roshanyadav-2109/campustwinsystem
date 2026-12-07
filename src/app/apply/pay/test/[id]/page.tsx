@@ -10,11 +10,10 @@ export default async function ApplicationTestGateway({ params, searchParams }: {
   const [{ id }, { s = "" }] = await Promise.all([params, searchParams]);
   if (!/^[a-f0-9]{24}$/.test(id) || !checkTestOrder(id, s)) redirect("/apply");
   const admin = createAdminClient();
-  const { data } = await admin.schema("fees" as never).from("payment_order" as never).select("amount, status, provider, enquiry_id").eq("public_id", id).maybeSingle();
-  // The order lives in the fees schema and the enquiry in public: read the enquiry separately (no cross-schema embed).
-  const row = data as unknown as { amount: number; status: string; provider: string; enquiry_id: number | null } | null;
-  const enq = row?.enquiry_id ? (await admin.from("admission_enquiry" as never).select("public_token").eq("id", row.enquiry_id).maybeSingle()).data as unknown as { public_token: string } | null : null;
-  const o = row ? { ...row, enquiry: enq } : null;
+  // CampusTwin's order or (a cut-over school) Finance's, with the application's link (0865)
+  const { data } = await admin.rpc("payment_order_status" as never, { p_public_id: id } as never);
+  const row = ((data ?? []) as unknown as { amount: number; status: string; provider: string; enquiry_token: string | null }[])[0] ?? null;
+  const o = row ? { ...row, enquiry: row.enquiry_token ? { public_token: row.enquiry_token } : null } : null;
   if (!o || o.provider !== "test" || !o.enquiry) redirect("/apply");
   if (o.status !== "created") redirect(`/apply/status/${o.enquiry.public_token}`);
   const amount = Number(o.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 });

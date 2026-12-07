@@ -26,13 +26,14 @@ export default async function PaymentResultPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const supabase = await createClient();
   if (/^[a-f0-9]{24}$/.test(id)) await recheck(id);
+  // the payer's own order, CampusTwin's or (a cut-over school) Finance's (0865)
   const { data } = /^[a-f0-9]{24}$/.test(id)
-    ? await supabase.schema("fees" as never).from("payment_order" as never).select("amount, status, mode, failure_reason, credited_amount, refund_due, fee_payment:fee_payment_id(receipt_no)").eq("public_id", id).maybeSingle()
+    ? await supabase.rpc("payment_order_status" as never, { p_public_id: id } as never)
     : { data: null };
-  const o = data as unknown as { amount: number; status: string; mode: string; failure_reason: string | null; credited_amount: number | null; refund_due: number; fee_payment: { receipt_no: string } | null } | null;
+  const o = ((data ?? []) as unknown as { amount: number; status: string; mode: string; failure_reason: string | null; credited_amount: number | null; refund_due: number; receipt_no: string | null }[])[0] ?? null;
   const money = (v: number | null) => `Rs ${Number(v ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
   const view = !o ? { title: "Payment not found", text: "We could not find this payment.", tone: "plain" }
-    : o.status === "paid" ? { title: "Payment received", text: `${money(o.credited_amount)} was paid${o.fee_payment ? `. Receipt ${o.fee_payment.receipt_no}` : ""}.${Number(o.refund_due) > 0 ? ` ${money(o.refund_due)} more than the bill arrived; it will be refunded.` : ""}${o.mode === "test" ? " (Test payment: no money moved.)" : ""}`, tone: "ok" }
+    : o.status === "paid" ? { title: "Payment received", text: `${money(o.credited_amount)} was paid${o.receipt_no ? `. Receipt ${o.receipt_no}` : ""}.${Number(o.refund_due) > 0 ? ` ${money(o.refund_due)} more than the bill arrived; it will be refunded.` : ""}${o.mode === "test" ? " (Test payment: no money moved.)" : ""}`, tone: "ok" }
     : o.status === "pending" ? { title: "Payment being processed", text: "Your bank has not confirmed it yet. Do not pay again. This page updates when it does.", tone: "wait" }
     : o.status === "review" ? { title: "Payment received, being checked", text: "We will check this payment and contact you if needed. Do not pay again.", tone: "wait" }
     : o.status === "created" ? { title: "Payment not finished", text: "The payment was not completed. You can try again from Fees.", tone: "plain" }
@@ -48,7 +49,7 @@ export default async function PaymentResultPage({ params }: { params: Promise<{ 
           <div>
             <h2 className="ct-h2">{view.title}</h2>
             <p className="mt-1.5 text-[14px] text-[var(--ct-text-2)]">{view.text}</p>
-            {o?.status === "paid" && o.fee_payment && <p className="ct-meta mt-2">Download the receipt from Fees, Payments.</p>}
+            {o?.status === "paid" && o.receipt_no && <p className="ct-meta mt-2">Download the receipt from Fees, Payments.</p>}
             {o?.status === "pending" && <AutoRefresh seconds={10} />}
           </div>
         </div>

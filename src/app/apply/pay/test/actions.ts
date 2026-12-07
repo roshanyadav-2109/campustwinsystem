@@ -8,11 +8,10 @@ export async function finishApplicationTestPayment(form: FormData) {
   const publicId = String(form.get("order") ?? ""), sig = String(form.get("s") ?? ""), outcome = String(form.get("outcome") ?? "");
   if (!/^[a-f0-9]{24}$/.test(publicId) || !checkTestOrder(publicId, sig)) redirect("/apply");
   const admin = createAdminClient();
-  const { data } = await admin.schema("fees" as never).from("payment_order" as never).select("amount, status, provider, mode, enquiry_id").eq("public_id", publicId).maybeSingle();
-  // The order lives in the fees schema and the enquiry in public: read the enquiry separately (no cross-schema embed).
-  const row = data as unknown as { amount: number; status: string; provider: string; mode: string; enquiry_id: number | null } | null;
-  const enq = row?.enquiry_id ? (await admin.from("admission_enquiry" as never).select("public_token").eq("id", row.enquiry_id).maybeSingle()).data as unknown as { public_token: string } | null : null;
-  const o = row ? { ...row, enquiry: enq } : null;
+  // CampusTwin's order or (a cut-over school) Finance's, with the application's link (0865)
+  const { data } = await admin.rpc("payment_order_status" as never, { p_public_id: publicId } as never);
+  const row = ((data ?? []) as unknown as { amount: number; status: string; provider: string; mode: string; enquiry_token: string | null }[])[0] ?? null;
+  const o = row ? { ...row, enquiry: row.enquiry_token ? { public_token: row.enquiry_token } : null } : null;
   if (!o || o.provider !== "test" || o.mode !== "test" || !o.enquiry) redirect("/apply");
   if (o.status === "created") {
     if (outcome === "pay") await admin.rpc("complete_payment_order" as never, { p_public_id: publicId, p_provider_payment_id: `test_${publicId}`, p_amount: o.amount, p_method: "test" } as never);

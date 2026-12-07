@@ -9,8 +9,8 @@ export default async function TestGatewayPage({ params, searchParams }: { params
   const [{ id }, { s = "" }] = await Promise.all([params, searchParams]);
   if (!/^[a-f0-9]{24}$/.test(id) || !checkTestOrder(id, s)) redirect("/dashboard/fees");
   const supabase = await createClient();
-  const { data } = await supabase.schema("fees" as never).from("payment_order" as never).select("amount, status, provider, mode").eq("public_id", id).maybeSingle();
-  const o = data as unknown as { amount: number; status: string; provider: string; mode: string } | null;
+  const { data } = await supabase.rpc("payment_order_status" as never, { p_public_id: id } as never);   // the payer's own order (0865)
+  const o = ((data ?? []) as unknown as { amount: number; status: string; provider: string; mode: string }[])[0] ?? null;
   if (!o || o.provider !== "test") redirect("/dashboard/fees");
   if (o.status !== "created") redirect(`/dashboard/fees/payment/${id}`);
   const amount = Number(o.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 });

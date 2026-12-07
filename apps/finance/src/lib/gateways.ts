@@ -18,7 +18,7 @@ export const FIELDS: Record<string, GatewayField[]> = {
   razorpay: [
     { name: "key_id", label: "Key ID", secret: false, hint: "Razorpay dashboard, Account and settings, API keys" },
     { name: "key_secret", label: "Key secret", secret: true },
-    { name: "webhook_secret", label: "Webhook secret", secret: true, optional: true, hint: "The secret set on the webhook in Razorpay" },
+    // the webhook secret is made by Finance itself (0865, as CampusTwin does) and shown once: see the gateways page
   ],
   payu: [
     { name: "key", label: "Merchant key", secret: false, hint: "PayU dashboard, Developers, API keys" },
