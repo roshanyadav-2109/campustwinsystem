@@ -273,9 +273,11 @@ begin
   if r not like '%lender%' then raise exception 'FAIL loan without lender: %', r; end if;
   r := pg_temp.try(format('select fin.collect_fee(%L, %s, 1000, ''loan'')', o, p2));
   if r not like '%loan number%' then raise exception 'FAIL loan without number: %', r; end if;
+  update public.school set institution_type = 'college' where id = s1;   -- 0863: education loans are for colleges and universities only
   rc := fin.collect_fee_loan(o, p2, 1000, 'QA State Bank', 'EL-1');
   if (select mode || '|' || lender || '|' || loan_no || '|' || reference from fin.fee_receipt where id = rc) <> 'loan|QA State Bank|EL-1|EL-1'
      or (select voucher_id from fin.fee_receipt where id = rc) is not null then raise exception 'FAIL loan receipt'; end if;
+  update public.school set institution_type = 'school' where id = s1;
   perform fin.collect_fee(o, p3, 14600, 'cash');
   select paid, tuition into x, x2 from fin.fee_tuition_paid(o, p3, v_fy);
   if x <> 14600 or x2 <> 9600 then raise exception 'FAIL tuition paid % of %', x2, x; end if;
@@ -342,7 +344,9 @@ begin
   if (select sum(concession) from fin.fee_demand where payer_id = pb1) <> 2000 then raise exception 'FAIL books per-year concession'; end if;
   if exists (select 1 from fin.fee_demand where org_id = o2 and net > 0 and voucher_id is null) then raise exception 'FAIL books demands not posted'; end if;
   perform pg_temp.as_user(caB);
+  update public.school set institution_type = 'college' where id = s2;   -- 0863: education loans are for colleges and universities only
   rc := fin.collect_fee_loan(o2, pb2, 3000, 'QB Bank', 'EL-9');
+  update public.school set institution_type = 'school' where id = s2;
   if (select voucher_id from fin.fee_receipt where id = rc) is null then raise exception 'FAIL books loan receipt has no voucher'; end if;
   perform pg_temp.su();
   update public.student set status = 'transferred', left_on = fin.today() where id = sb1;
