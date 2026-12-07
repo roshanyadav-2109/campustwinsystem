@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Reddit_Sans, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./layers.css"; // first: cascade layer order for Astryx + Tailwind
 import "./globals.css";
@@ -29,8 +29,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `${brand.shortName} — Student Progress Portal`,
     description: `Continuous student progress and analytics for ${brand.fullName}.`,
+    // Added to the iPhone home screen it opens as its own app; the status bar keeps its own strip,
+    // so nothing sits under the notch (no full-bleed).
+    icons: { apple: "/icons/apple-180.png" },
+    appleWebApp: { capable: true, title: brand.shortName, statusBarStyle: "default" },
   };
 }
+
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 // Colocate server rendering with the Supabase project (ap-southeast-1 / Singapore)
 // so DB queries don't cross regions.
