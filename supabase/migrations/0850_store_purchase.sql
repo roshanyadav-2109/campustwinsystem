@@ -38,7 +38,8 @@
 create or replace function app.is_store_desk() returns boolean
 language sql stable security definer set search_path = '' as $$
   select app.my_staff_id() is not null and (
-    coalesce(app.ops_manages('inventory'), false)
+    -- owner, 7 Dec: the principal is not the store desk (a school principal only reads purchases, a college principal has none)
+    coalesce(app.ops_manages('inventory'), false) and not coalesce(app.is_principal(), false)
     or exists (select 1 from ops.ops_unit u where u.kind = 'store' and u.id = any (app.my_ops_unit_ids('staff'))));
 $$;
 -- may work on a request of this store (or, for a department request, anywhere at the store desk)
@@ -49,7 +50,12 @@ $$;
 -- who reads vendors, quotes, orders, receipts: the store desk, Operations readers (principal, management, admin scope, heads of inventory), finance
 create or replace function app.pur_reader() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select coalesce(app.is_store_desk(), false) or coalesce(app.ops_head('inventory'), false) or coalesce(app.is_finance(), false);
+  select coalesce(app.is_store_desk(), false)
+      or (coalesce(app.ops_head('inventory'), false) and not coalesce(app.is_principal(), false))
+      or coalesce(app.is_finance(), false)
+      -- a school principal sees what is bought; a college or university principal does not (owner, 7 Dec)
+      or (coalesce(app.is_principal(), false) and exists (select 1 from public.school s where s.id = public.current_school_id()
+            and s.university_id is null and coalesce(s.institution_type, 'school') not in ('college', 'university')));
 $$;
 -- institution kind: school, college or university
 create or replace function ops._pur_edition(p_school bigint) returns text
@@ -146,8 +152,8 @@ language sql stable security definer set search_path = '' as $$
       jsonb_build_object('up_to', null,    'chain', jsonb_build_array('store_head', 'registrar', 'finance_head', 'head')))
     when 'college' then jsonb_build_array(
       jsonb_build_object('up_to', 25000,   'chain', jsonb_build_array('store_head')),
-      jsonb_build_object('up_to', 200000,  'chain', jsonb_build_array('store_head', 'head')),
-      jsonb_build_object('up_to', null,    'chain', jsonb_build_array('store_head', 'finance_head', 'head', 'management')))
+      jsonb_build_object('up_to', 200000,  'chain', jsonb_build_array('store_head', 'finance_head')),
+      jsonb_build_object('up_to', null,    'chain', jsonb_build_array('store_head', 'finance_head', 'management')))
     else jsonb_build_array(
       jsonb_build_object('up_to', 50000,   'chain', jsonb_build_array('store_head', 'head')),
       jsonb_build_object('up_to', null,    'chain', jsonb_build_array('store_head', 'head', 'management'))) end;
@@ -191,8 +197,11 @@ create table if not exists ops.pur_setting (
   quote_above numeric(14,2) not null default 25000 check (quote_above >= 0),
   quote_min integer not null default 3 check (quote_min between 1 and 10),
   overrun_pct numeric(5,2) not null default 10 check (overrun_pct between 0 and 100),
+  -- owner, 7 Dec: approval is OFF by default; the institution switches it on and decides how many approvers (its slabs)
+  approvals_on boolean not null default false,
   updated_at timestamptz not null default now()
 );
+alter table ops.pur_setting add column if not exists approvals_on boolean not null default false;
 
 create table if not exists ops.pur_counter (
   school_id bigint not null references public.school(id) on delete cascade,
@@ -439,14 +448,14 @@ create index if not exists store_return_school on ops.store_return (school_id);
 -- the chain for an estimate: the institution's own slabs, else the edition's
 create or replace function ops._pur_chain(p_school bigint, p_est numeric) returns text[]
 language sql stable security definer set search_path = '' as $$
-  select coalesce(
+  select case when not coalesce((select approvals_on from ops.pur_setting where school_id = p_school), false) then '{}'::text[] else coalesce(
     (select s.chain from ops.pur_slab s where s.school_id = p_school and (s.up_to is null or p_est <= s.up_to) order by s.up_to nulls last limit 1)
       -- only when the institution saved no slab at all
       , case when exists (select 1 from ops.pur_slab where school_id = p_school) then array['head']
         else (select array_agg(l) from jsonb_array_elements_text(
                 (select x -> 'chain' from jsonb_array_elements(ops._pur_default_slabs(p_school)) x
                   where x ->> 'up_to' is null or p_est <= (x ->> 'up_to')::numeric
-                  order by (x ->> 'up_to')::numeric nulls last limit 1)) l) end);
+                  order by (x ->> 'up_to')::numeric nulls last limit 1)) l) end) end;
 $$;
 
 -- the quotation rules in force: the institution's own, else the edition's (a school asks for two quotations, others three)
@@ -637,8 +646,21 @@ begin
     insert into ops.pur_slab (school_id, up_to, chain) values (v_school, v_up, v_chain);
     v_prev := coalesce(v_up, v_prev);
   end loop;
+  insert into ops.pur_setting (school_id, approvals_on) values (v_school, true)
+  on conflict (school_id) do update set approvals_on = true, updated_at = now();
 exception when check_violation then raise exception 'Check the slabs: each approver level is used once and the levels must be known';
 end $$;
+
+-- approval on or off for the institution (off by default: a sent request is approved at once and goes to the store)
+create or replace function public.pur_approvals_set(p_on boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if public.current_school_id() is null or not coalesce(app.pur_settings_owner(), false) then raise exception 'Only the Operations head, the office, the principal or Management changes purchase approval'; end if;
+  insert into ops.pur_setting (school_id, approvals_on) values (public.current_school_id(), coalesce(p_on, false))
+  on conflict (school_id) do update set approvals_on = coalesce(p_on, false), updated_at = now();
+end $$;
+revoke all on function public.pur_approvals_set(boolean) from public, anon;
+grant execute on function public.pur_approvals_set(boolean) to authenticated;
 
 create or replace function public.pur_setting_save(p_quote_above numeric, p_quote_min integer, p_overrun numeric)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -659,6 +681,7 @@ language sql stable security definer set search_path = '' as $$
     'titles', (select jsonb_object_agg(l, ops._pur_title(public.current_school_id(), l))
                  from unnest(array['dept_head', 'dean', 'store_head', 'stores_head', 'registrar', 'finance_head', 'head', 'management']) l),
     'own_slabs', exists (select 1 from ops.pur_slab where school_id = public.current_school_id()),
+    'approvals_on', coalesce((select approvals_on from ops.pur_setting where school_id = public.current_school_id()), false),
     'slabs', case when exists (select 1 from ops.pur_slab where school_id = public.current_school_id())
                   then (select coalesce(jsonb_agg(jsonb_build_object('up_to', up_to, 'chain', to_jsonb(chain)) order by up_to nulls last), '[]'::jsonb) from ops.pur_slab where school_id = public.current_school_id())
                   else ops._pur_default_slabs(public.current_school_id()) end,
@@ -1179,6 +1202,10 @@ begin
   union all
   select r.school_id, null, array['head', 'management'] from ops.purchase_rule r
    where not exists (select 1 from ops.pur_slab s where s.school_id = r.school_id) and r.store_head_max > 0 and r.stores_head_max > r.store_head_max;
+  -- those institutions already used approval, so it stays on for them; everyone else starts with it off
+  insert into ops.pur_setting (school_id, approvals_on)
+  select distinct school_id, true from ops.pur_slab
+  on conflict (school_id) do update set approvals_on = true;
 
   for o in select p.*, u.name as store_name from ops.inventory_purchase_request p left join ops.ops_unit u on u.id = p.store_unit_id
             where p.requested_by is not null and not exists (select 1 from ops.pur_request x where x.legacy_id = p.id) order by p.id loop

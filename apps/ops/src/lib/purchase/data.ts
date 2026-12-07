@@ -17,7 +17,7 @@ export const ALL_LEVELS = ["store_head", "dept_head", "dean", "stores_head", "re
 export type Levels = {
   edition: "school" | "college" | "university";
   titles: Record<string, string>;
-  ownSlabs: boolean;
+  ownSlabs: boolean; approvalsOn: boolean;
   slabs: { up_to: number | null; chain: string[] }[];
   rules: { quote_above: number; quote_min: number; overrun_pct: number };
 };
@@ -30,7 +30,7 @@ export const purCtx = cache(async (): Promise<PurCtx> => {
   const [a, l] = await Promise.all([ldb.rpc("pur_my_access"), ldb.rpc("pur_levels")]);
   const access: Access = { staff: !!a.data?.staff, desk: !!a.data?.desk, reader: !!a.data?.reader, manage: !!a.data?.manage, settings: !!a.data?.settings };
   const levels: Levels = {
-    edition: (l.data?.edition ?? "school") as Levels["edition"], titles: l.data?.titles ?? {}, ownSlabs: !!l.data?.own_slabs,
+    edition: (l.data?.edition ?? "school") as Levels["edition"], titles: l.data?.titles ?? {}, ownSlabs: !!l.data?.own_slabs, approvalsOn: !!l.data?.approvals_on,
     slabs: (l.data?.slabs ?? []).map((s: any) => ({ up_to: s.up_to == null ? null : Number(s.up_to), chain: s.chain ?? [] })),
     rules: { quote_above: Number(l.data?.rules?.quote_above ?? 25000), quote_min: Number(l.data?.rules?.quote_min ?? 3), overrun_pct: Number(l.data?.rules?.overrun_pct ?? 10) },
   };

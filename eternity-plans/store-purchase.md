@@ -56,3 +56,5 @@ The approval chain, the default slabs, the quotation rule and the labels follow 
 
 
 **Owner, 7 Dec:** purchases are office work. HoDs and deans only raise requests for their department (CampusTwin); they are not in the default approval chains. An institution can still add them in its own purchase rules.
+
+**Owner, 7 Dec (later):** approval is OFF by default: a sent request goes straight to the store. The institution switches approval on (Operations > Inventory > Approval rules) and decides how many approvers per amount; saving slabs switches it on. Institutions that already had limits in Operations keep approval on. The principal is not the store desk: a school principal only sees what is bought; a college or university principal has no purchase access (college default chains have no principal step).

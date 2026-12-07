@@ -383,6 +383,8 @@ begin
 
   -- ---- editions: the chain and the titles follow the institution
   if ops._pur_edition(s1) <> 'school' then raise exception 'FAIL edition of a school: %', ops._pur_edition(s1); end if;
+  if ops._pur_chain(s2, 100) <> '{}'::text[] then raise exception 'FAIL approval must be off by default'; end if;
+  insert into ops.pur_setting (school_id, approvals_on) values (s2, true) on conflict (school_id) do update set approvals_on = true;
   if ops._pur_chain(s2, 100) <> array['store_head', 'head'] or ops._pur_chain(s2, 60000) <> array['store_head', 'head', 'management'] then
     raise exception 'FAIL school default chain: % / %', ops._pur_chain(s2, 100), ops._pur_chain(s2, 60000); end if;
   if exists (select 1 from jsonb_array_elements(ops._pur_default_slabs(s2)) x, jsonb_array_elements_text(x -> 'chain') c where c in ('dept_head', 'dean', 'registrar', 'finance_head')) then
@@ -391,8 +393,8 @@ begin
     raise exception 'FAIL a default chain has an academic head'; end if;
   if ops._pur_title(s2, 'head') <> 'Principal' or ops._pur_title(s2, 'management') <> 'Management or trust' then raise exception 'FAIL school titles'; end if;
   update public.school set institution_type = 'college' where id = s2;
-  if ops._pur_edition(s2) <> 'college' or ops._pur_chain(s2, 100) <> array['store_head'] or ops._pur_chain(s2, 100000) <> array['store_head', 'head']
-     or ops._pur_chain(s2, 900000) <> array['store_head', 'finance_head', 'head', 'management'] then raise exception 'FAIL college default chain'; end if;
+  if ops._pur_edition(s2) <> 'college' or ops._pur_chain(s2, 100) <> array['store_head'] or ops._pur_chain(s2, 100000) <> array['store_head', 'finance_head']
+     or ops._pur_chain(s2, 900000) <> array['store_head', 'finance_head', 'management'] then raise exception 'FAIL college default chain'; end if;
   if (ops._pur_rules(s2) ->> 'quote_min')::int <> 3 or (ops._pur_rules(s1) ->> 'quote_min')::int <> 2 then raise exception 'FAIL quotation rule per edition'; end if;
   begin
     insert into public.university (name, slug) values ('Sample - QA 0850 University', 'sample-qa-0850-uni') returning id into uni;

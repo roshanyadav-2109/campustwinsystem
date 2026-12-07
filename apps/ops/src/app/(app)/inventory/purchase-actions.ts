@@ -12,7 +12,7 @@ import type { ActionResult } from "@/components/action-form";
 //   o_<key>    one key of the object argument p (empty = null)   oa_<key>  a comma list kept as a list in p
 //   go         a page to open after (the new id replaces {id})   ok   the message to show
 const ALLOWED = new Set([
-  "pur_vendor_save", "pur_vendor_status", "pur_slabs_save", "pur_setting_save", "pur_request_save", "pur_request_submit", "pur_request_decide", "pur_request_cancel",
+  "pur_vendor_save", "pur_vendor_status", "pur_slabs_save", "pur_setting_save", "pur_approvals_set", "pur_request_save", "pur_request_submit", "pur_request_decide", "pur_request_cancel",
   "pur_quote_save", "pur_quote_delete", "pur_quote_choose", "pur_po_create", "pur_po_issue", "pur_po_cancel", "pur_po_close_short", "pur_grn_create",
   "pur_issue_create", "pur_issue_ack", "pur_issue_return", "pur_reorder_draft",
 ]);

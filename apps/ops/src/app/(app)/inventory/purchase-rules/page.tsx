@@ -19,7 +19,16 @@ export default async function PurchaseRules() {
       <PageHeader title="Approval rules" sub={`Who approves a purchase of each size. ${levels.ownSlabs ? "These are your own rules." : `Nothing saved yet: the standard for ${EDITION[levels.edition]} is in use and shown here.`}`} />
       <SectionTabs items={PUR_TABS} at="/inventory/purchase-rules" qs="" />
       <div className="grid gap-4">
-        <Section title="Approval by amount" desc="A level nobody holds here is skipped when a request is sent, and so is a level the person raising it holds. Rejection always needs a reason.">
+        <Section title="Approval" desc={levels.approvalsOn ? "On: a request goes through the approvers below before the store can order." : "Off: a sent request goes straight to the store. Switch it on to choose how many approvers, by amount."}>
+          {can ? (
+            <CallForm fn="pur_approvals_set" ok={levels.approvalsOn ? "Approval switched off." : "Approval switched on."} submit={levels.approvalsOn ? "Switch approval off" : "Switch approval on"} kind={levels.approvalsOn ? undefined : "primary"} className="flex">
+              <input type="hidden" name="a_p_on" value={levels.approvalsOn ? "false" : "true"} />
+            </CallForm>
+          ) : (
+            <p className="text-[13.5px] text-cx-text-2">{levels.approvalsOn ? "Approval is on." : "Approval is off."}</p>
+          )}
+        </Section>
+        {levels.approvalsOn && <Section title="Approval by amount" desc="A level nobody holds here is skipped when a request is sent, and so is a level the person raising it holds. Rejection always needs a reason.">
           {can ? (
             <SlabsForm init={levels.slabs.map((s) => ({ upTo: s.up_to == null ? "" : String(s.up_to), chain: s.chain }))} levels={[...usable]} titles={titles} />
           ) : (
@@ -27,7 +36,7 @@ export default async function PurchaseRules() {
               {levels.slabs.map((s, i) => <li key={i} className="text-cx-text-2"><span className="font-medium text-cx-text">{s.up_to == null ? "Above that" : `Up to ${money(s.up_to)}`}</span>: {s.chain.map((c) => title(c)).join(", then ")}</li>)}
             </ol>
           )}
-        </Section>
+        </Section>}
         <Section title="Quotations and orders" desc="Above the amount, the quotations asked for must be taken, or the reason written when one is chosen anyway.">
           {can ? (
             <CallForm fn="pur_setting_save" ok="Rules saved." submit="Save" kind="primary" className="grid gap-3 sm:grid-cols-4">
