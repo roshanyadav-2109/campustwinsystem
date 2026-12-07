@@ -22,7 +22,7 @@ declare
   uo1 uuid := gen_random_uuid(); uo2 uuid := gen_random_uuid(); ut1 uuid := gen_random_uuid(); us1 uuid := gen_random_uuid(); us1b uuid := gen_random_uuid();
   us2 uuid := gen_random_uuid(); ug1 uuid := gen_random_uuid();
   b_out bigint; b_in bigint; b_old bigint; b_other bigint; b_x1 bigint; b_x2 bigint; b_x3 bigint; b_x4 bigint;
-  l_all bigint; l_staff bigint; l_prog bigint; l_off bigint; h1 bigint; h2 bigint; res jsonb; r text; n int; u text; v jsonb;
+  t2 bigint; ut2 uuid := gen_random_uuid(); l_head bigint; l_all bigint; l_staff bigint; l_prog bigint; l_off bigint; h1 bigint; h2 bigint; res jsonb; r text; n int; u text; v jsonb;
 begin
   -- two schools; school one has an office person, a teacher, two students (one with a parent) and a programme
   insert into public.school (name, slug, is_sample) values ('Sample - QA 0847 One', 'sample-qa-0847-one', true) returning id into s1;
@@ -39,6 +39,10 @@ begin
   insert into public.staff (school_id, full_name, email, role) values (s1, 'QA Office One', 'qa-0847-o1@example.com', 'office') returning id into o1;
   insert into public.staff (school_id, full_name, email, role) values (s2, 'QA Office Two', 'qa-0847-o2@example.com', 'office') returning id into o2;
   insert into public.staff (school_id, full_name, email, role) values (s1, 'QA Teacher One', 'qa-0847-t1@example.com', 'subject_teacher') returning id into t1;
+  -- a teacher who the Operations side made Library Head (0314 grant): runs the desk without being office
+  insert into auth.users (id, email, aud, role) values (ut2, 'qa-0847-t2@example.com', 'authenticated', 'authenticated');
+  insert into public.staff (school_id, full_name, email, role) values (s1, 'QA Library Head', 'qa-0847-t2@example.com', 'subject_teacher') returning id into t2;
+  insert into public.profile (id, role, full_name, school_id, staff_id) values (ut2, 'staff', 'QA Library Head', s1, t2);
   insert into public.profile (id, role, full_name, school_id, staff_id) values (uo1, 'staff', 'QA Office One', s1, o1), (uo2, 'staff', 'QA Office Two', s2, o2), (ut1, 'staff', 'QA Teacher One', s1, t1);
   insert into public.profile (id, role, full_name, school_id, student_id) values (us1, 'student', 'QA Reader One', s1, st1), (us1b, 'student', 'QA Reader Two', s1, st1b), (us2, 'student', 'QA Other School', s2, st2);
   insert into public.guardian (school_id, full_name, email) values (s1, 'QA Parent One', 'qa-0847-g1@example.com') returning id into g1;
@@ -254,6 +258,26 @@ begin
   perform pg_temp.su();
   perform pg_temp.act(us1);
   if exists (select 1 from ops.library_opac_setting) then raise exception 'FAIL a student reads the library settings'; end if;
+  perform pg_temp.su();
+
+  -- ---- the desk follows Operations access (app.opac_desk): a teacher is refused; the same teacher with a library_head grant runs it
+  perform pg_temp.act(ut1);
+  r := pg_temp.try(format('select public.library_resource_remove(%s)', l_off));
+  if r not like '%Only the library%' then raise exception 'FAIL a teacher removed an e-resource: %', r; end if;
+  perform pg_temp.su();
+  insert into public.ops_role_grant (school_id, staff_id, role) values (s1, t2, 'library_head');
+  perform pg_temp.act(ut2);
+  l_head := public.library_resource_save('{"kind":"ebook","title":"QA Head Added","url":"https://example.com/h"}');
+  perform public.library_opac_settings_save(true, 'Open from nine');
+  v := public.library_usage_report();
+  if (v ->> 'resources_listed')::int < 1 then raise exception 'FAIL the library head cannot read the usage report: %', v; end if;
+  perform public.library_resource_remove(l_head);
+  r := pg_temp.try(format('select public.library_resource_remove(%s)', l_head));
+  if r not like '%could not be found%' then raise exception 'FAIL a removed e-resource was removed twice: %', r; end if;
+  perform pg_temp.su();
+  perform pg_temp.act(uo2);
+  r := pg_temp.try(format('select public.library_resource_remove(%s)', l_all));
+  if r not like '%could not be found%' then raise exception 'FAIL school two removed school one''s e-resource: %', r; end if;
   perform pg_temp.su();
 
   -- ---- the other school sees and touches nothing of school one

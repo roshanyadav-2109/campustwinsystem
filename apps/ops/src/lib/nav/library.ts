@@ -3,6 +3,8 @@ import { seesArea, writesArea, type OpsCtx } from "@/lib/context";
 
 // Menu lines for library (owned by package D).
 const sees = (c: OpsCtx) => seesArea(c, "library");
+// the e-library, online use and public catalogue are for the whole institution: people who see every library branch
+const wide = (c: OpsCtx) => c.modules.library && c.readAreas.includes("library");
 const works = (c: OpsCtx) => writesArea(c, "library");
 
 export const nav: NavEntry[] = [
@@ -15,4 +17,7 @@ export const nav: NavEntry[] = [
   { href: "/library/rfid", icon: "settings", label: "Tags and barcodes", group: "Library", order: 7, show: sees },
   { href: "/library/stock-check", icon: "overview", label: "Stock check", group: "Library", order: 8, show: sees },
   { href: "/library/reports", icon: "exams", label: "Library reports", group: "Library", order: 9, show: sees },
+  { href: "/library/eresources", icon: "settings", label: "E-resources", group: "Library", order: 10, show: wide },
+  { href: "/library/usage", icon: "exams", label: "Online use", group: "Library", order: 11, show: wide },
+  { href: "/library/public", icon: "access", label: "Public catalogue", group: "Library", order: 12, show: wide },
 ];

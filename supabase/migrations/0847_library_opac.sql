@@ -92,9 +92,21 @@ $$;
 revoke all on function app.opac_link_visible(text, bigint) from public, anon;
 grant execute on function app.opac_link_visible(text, bigint) to authenticated;
 
+-- Who runs the library desk side (e-resources, the public switch, usage). It lives in Eternity Operations (Library area), so it
+-- follows Operations access (0314): p_write = false -> may read (library head or librarian, office, principal and management who read
+-- every area); p_write = true -> may change (office, Operations Head, library head, librarian). Staff who only work in one branch
+-- (unit staff) use the Operations Library screens for lending and do not change library-wide settings.
+create or replace function app.opac_desk(p_write boolean) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(app.ops_manages('library'), false) or (not p_write and (coalesce(app.ops_head('library'), false)
+    or coalesce(app.is_library(), false) or coalesce(app.is_admin_scope(), false) or coalesce(app.is_management(), false)))
+$$;
+revoke all on function app.opac_desk(boolean) from public, anon;
+grant execute on function app.opac_desk(boolean) to authenticated;
+
 drop policy if exists ll_read on ops.library_link;
 create policy ll_read on ops.library_link for select to authenticated
-  using ((select coalesce(app.is_library(), false) or coalesce(app.is_admin_scope(), false) or coalesce(app.is_management(), false))
+  using ((select app.opac_desk(false))
          or (active and (select app.opac_link_visible(audience, programme_id))));
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -127,7 +139,7 @@ begin
     execute format('drop policy if exists %1$s_tenant on ops.%1$s', t);
     execute format('create policy %1$s_tenant on ops.%1$s as restrictive for all to authenticated using (school_id = (select public.current_school_id())) with check (school_id = (select public.current_school_id()))', t);
     execute format('drop policy if exists %1$s_read on ops.%1$s', t);
-    execute format('create policy %1$s_read on ops.%1$s for select to authenticated using ((select coalesce(app.is_library(), false) or coalesce(app.is_admin_scope(), false) or coalesce(app.is_management(), false)))', t);
+    execute format('create policy %1$s_read on ops.%1$s for select to authenticated using ((select app.opac_desk(false)))', t);
     execute format('revoke all on ops.%I from anon, authenticated', t);
     execute format('grant select on ops.%I to authenticated', t);
     execute format('grant all on ops.%I to service_role', t);
@@ -374,7 +386,7 @@ create or replace function public.library_opac_settings_save(p_enabled boolean, 
 language plpgsql security definer set search_path = '' as $$
 declare v_school bigint := public.current_school_id();
 begin
-  if v_school is null or not (coalesce(app.is_library(), false) or coalesce(app.is_admin_scope(), false)) then raise exception 'Only the library can change this'; end if;
+  if v_school is null or not app.opac_desk(true) then raise exception 'Only the library can change this'; end if;
   insert into ops.library_opac_setting (school_id, public_enabled, public_intro, updated_by, updated_at)
   values (v_school, coalesce(p_enabled, false), nullif(left(btrim(coalesce(p_intro, '')), 400), ''), app.my_staff_id(), now())
   on conflict (school_id) do update set public_enabled = excluded.public_enabled, public_intro = excluded.public_intro,
@@ -390,7 +402,7 @@ declare
   v_aud text := coalesce(nullif(p ->> 'audience', ''), 'all'); v_prog bigint := nullif(p ->> 'programme_id', '')::bigint;
   v_active boolean := coalesce((p ->> 'active')::boolean, true);
 begin
-  if v_school is null or not (coalesce(app.is_library(), false) or coalesce(app.is_admin_scope(), false)) then raise exception 'Only the library can change e-resources'; end if;
+  if v_school is null or not app.opac_desk(true) then raise exception 'Only the library can change e-resources'; end if;
   if char_length(v_title) < 1 then raise exception 'Give the resource a title'; end if;
   if v_kind not in ('ebook', 'journal', 'video', 'lab', 'database', 'other') then raise exception 'Choose the kind of resource'; end if;
   if v_url !~ '^https://[^[:space:]]+$' or char_length(v_url) > 1000 then raise exception 'Links start with https://'; end if;
@@ -416,6 +428,14 @@ begin
   return v_id;
 end $$;
 
+create or replace function public.library_resource_remove(p_id bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.current_school_id() is null or not app.opac_desk(true) then raise exception 'Only the library can change e-resources'; end if;
+  delete from ops.library_link where id = p_id and school_id = public.current_school_id();
+  if not found then raise exception 'That resource could not be found'; end if;
+end $$;
+
 -- the report for NAAC 4.2 (use of the library): counts by month, kind and audience; clicks per e-resource; loans, borrowers, visits
 create or replace function public.library_usage_report(p_from date default null, p_to date default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -424,7 +444,7 @@ declare
   v_to date := coalesce(p_to, (now() at time zone 'Asia/Kolkata')::date);
   v_from date := coalesce(p_from, coalesce(p_to, (now() at time zone 'Asia/Kolkata')::date) - 364);
 begin
-  if v_school is null or not (coalesce(app.is_library(), false) or coalesce(app.is_admin_scope(), false) or coalesce(app.is_management(), false)) then
+  if v_school is null or not (app.opac_desk(false)) then
     raise exception 'Only the library and the head can see this';
   end if;
   if v_from > v_to then raise exception 'The start date is after the end date'; end if;
@@ -450,10 +470,10 @@ end $$;
 
 revoke all on function public.opac_search(text, text, text, text, boolean, text, int, int), public.opac_facets(), public.opac_book(bigint, bigint),
   public.opac_new_arrivals(int), public.opac_hold(bigint, bigint), public.opac_resource_open(bigint),
-  public.library_opac_settings_save(boolean, text), public.library_resource_save(jsonb), public.library_usage_report(date, date) from public, anon;
+  public.library_opac_settings_save(boolean, text), public.library_resource_save(jsonb), public.library_resource_remove(bigint), public.library_usage_report(date, date) from public, anon;
 grant execute on function public.opac_search(text, text, text, text, boolean, text, int, int), public.opac_facets(), public.opac_book(bigint, bigint),
   public.opac_new_arrivals(int), public.opac_hold(bigint, bigint), public.opac_resource_open(bigint),
-  public.library_opac_settings_save(boolean, text), public.library_resource_save(jsonb), public.library_usage_report(date, date) to authenticated;
+  public.library_opac_settings_save(boolean, text), public.library_resource_save(jsonb), public.library_resource_remove(bigint), public.library_usage_report(date, date) to authenticated;
 revoke all on function public.opac_public_info(bigint), public.opac_public_search(bigint, text, text, text, text, boolean, text, int, int),
   public.opac_public_book(bigint, bigint) from public, anon, authenticated;
 grant execute on function public.opac_public_info(bigint), public.opac_public_search(bigint, text, text, text, text, boolean, text, int, int),

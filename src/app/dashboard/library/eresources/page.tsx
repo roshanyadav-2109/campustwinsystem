@@ -1,7 +1,7 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { ACCESS_LABEL, KIND_LABEL, KIND_ORDER, getResources, type Resource } from "@/lib/data/opac";
-import { libraryChild, runsLibrary } from "@/lib/library-child";
+import { libraryChild } from "@/lib/library-child";
 import { strParam } from "@/lib/utils";
 import { Btn, Card, Chip, Empty, Input, PageHead, Select } from "@/ui/parts";
 import { LibTabs } from "@/components/library/opac";
@@ -29,7 +29,7 @@ export default async function ELibraryPage({ searchParams }: { searchParams: SP 
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
       <PageHead title="Library" />
-      <LibTabs active="eresources" desk={runsLibrary(session) || session.staffRole === "principal"} child={child} />
+      <LibTabs active="eresources" child={child} />
       <Card>
         <form action={BASE} method="get" className="flex flex-wrap items-end gap-3">
           {child ? <input type="hidden" name="child" value={child} /> : null}

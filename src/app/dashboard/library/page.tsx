@@ -32,10 +32,7 @@ const OFFICE_VIEWS = [
   { key: "issue", label: "Issue" },
   { key: "return", label: "Return" },
   { key: "overdue", label: "Overdue" },
-  { key: "holds", label: "Reservations" },
   { key: "digital", label: "E-library" },
-  { key: "usage", label: "Usage" },
-  { key: "public", label: "Public catalogue" },
   { key: "settings", label: "Settings" },
 ];
 const PRINCIPAL_VIEWS = [
@@ -44,13 +41,12 @@ const PRINCIPAL_VIEWS = [
   { key: "overdue", label: "Overdue" },
   { key: "search", label: "Search" },
   { key: "digital", label: "E-library" },
-  { key: "usage", label: "Usage" },
 ];
 const MEMBER_VIEWS = [{ key: "mine", label: "My books" }];
 
-// Where the old tabs went (0847): the reservations queue, e-resources, usage and the public switch are on the library desk;
-// searching, reserving and the e-library are their own pages.
-const DESK_VIEW: Record<string, string> = { holds: "holds", digital: "eresources", usage: "usage", public: "public" };
+// Where the old tabs went (0847): the reservation queue, e-resource management, online use and the public catalogue switch are
+// in Eternity Operations (Library); searching, reserving and the e-library are their own pages here.
+const OPS_PAGE: Record<string, string> = { holds: "/library/holds", digital: "/library/eresources", usage: "/library/usage", public: "/library/public" };
 const MEMBER_PAGE: Record<string, string> = { catalogue: "/dashboard/library/search", reserve: "/dashboard/library/search", search: "/dashboard/library/search", digital: "/dashboard/library/eresources" };
 
 // Library. The office runs it (catalogue, issue, return, fines, rules), the
@@ -65,10 +61,9 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   // the old tabs now open the new pages
   const old = strParam(sp.view) ?? "";
   const runs = session.staffRole === "office" || session.accessTypes.includes("librarian");
-  if (runs && DESK_VIEW[old]) redirect(`/dashboard/library/desk?view=${DESK_VIEW[old]}`);
   const head = session.staffRole === "principal" || session.staffRole === "management";
-  if (!runs && head && old === "usage") redirect("/dashboard/library/desk?view=usage");
-  if (!runs && MEMBER_PAGE[old] && !(head && old === "catalogue")) redirect(MEMBER_PAGE[old]);
+  if (OPS_PAGE[old] && old !== "digital") sendToOps(session, "library", OPS_PAGE[old]);
+  if (MEMBER_PAGE[old] && (old === "digital" || (!runs && !(head && old === "catalogue")))) redirect(MEMBER_PAGE[old]);
 
   // the library desk (office, librarian, principal, management) works in Eternity Operations where it has the library;
   // students and teachers keep their own books, the catalogue and reservations here

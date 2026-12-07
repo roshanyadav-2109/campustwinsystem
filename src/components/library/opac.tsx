@@ -7,14 +7,13 @@ const BASE = "/dashboard/library";
 
 export type LibSection = "mine" | "search" | "eresources" | "desk";
 
-/** The library's sections for a member; the desk tab is for those who run the library (and the head, who reads usage). */
-export function LibTabs({ active, desk, child }: { active: LibSection; desk?: boolean; child?: number | null }) {
+/** The library's sections for a member. The library desk (reservation queue, e-resources, usage, public switch) is in Eternity Operations. */
+export function LibTabs({ active, child }: { active: LibSection; child?: number | null }) {
   const c = child ? `?child=${child}` : "";
   const items = [
     { href: `${BASE}${c}`, label: "My books", key: "mine" },
     { href: `${BASE}/search${c}`, label: "Search the catalogue", key: "search" },
     { href: `${BASE}/eresources${c}`, label: "E-library", key: "eresources" },
-    ...(desk ? [{ href: `${BASE}/desk`, label: "Library desk", key: "desk" }] : []),
   ];
   return <Tabs label="Library sections" items={items.map((i) => ({ href: i.href, label: i.label, active: i.key === active }))} />;
 }

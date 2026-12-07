@@ -33,7 +33,7 @@ export default async function LibraryHolds({ searchParams }: { searchParams: Pro
                 <td className={`${td} whitespace-nowrap text-right`}>
                   {s.canAct && (
                     <span className="inline-flex gap-1.5">
-                      {h.status === "ready" && <span className="self-center text-[12.5px] text-cx-muted">Lend it at the desk</span>}
+                      {h.status === "ready" && <ActBtn action={holdAction} fields={{ hold: h.id, act: "collected" }} label="Handed over" confirm="Mark this reservation as handed over? Lend the book at the desk so it is recorded as a loan." />}
                       <ActBtn action={holdAction} fields={{ hold: h.id, act: "cancelled" }} label="Cancel" quiet confirm="Cancel this reservation?" />
                     </span>
                   )}

@@ -1,7 +1,7 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { getFacets, getNewArrivals, OPAC_PAGE, OPAC_TYPE, readQuery, searchCatalogue } from "@/lib/data/opac";
-import { libraryChild, runsLibrary } from "@/lib/library-child";
+import { libraryChild } from "@/lib/library-child";
 import { fmtDay } from "@/components/library/shared";
 import { Card, Choice, Empty, PageHead } from "@/ui/parts";
 import Link from "@/components/ui/hover-link";
@@ -29,7 +29,7 @@ export default async function LibrarySearchPage({ searchParams }: { searchParams
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
       <PageHead title="Library" />
-      <LibTabs active="search" desk={runsLibrary(session) || session.staffRole === "principal"} child={child} />
+      <LibTabs active="search" child={child} />
       {session.role === "guardian" && children.length > 1 && (
         <Choice label="Choose a child" items={children.map((c) => ({ href: `${BASE}?child=${c.id}`, label: c.full_name, active: c.id === child }))} />
       )}

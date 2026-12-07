@@ -1,7 +1,7 @@
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { getBook, OPAC_TYPE } from "@/lib/data/opac";
-import { libraryChild, runsLibrary } from "@/lib/library-child";
+import { libraryChild } from "@/lib/library-child";
 import { fmtDay } from "@/components/library/shared";
 import { Card, Chip, Empty, Kv, PageHead } from "@/ui/parts";
 import { Availability, LibTabs, where } from "@/components/library/opac";
@@ -33,7 +33,7 @@ export default async function LibraryBookPage({ params, searchParams }: { params
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
       <PageHead title={book.title} sub={book.author} back={{ href: back, label: "Search the catalogue" }} />
-      <LibTabs active="search" desk={runsLibrary(session) || session.staffRole === "principal"} child={child} />
+      <LibTabs active="search" child={child} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Details">
           <div className="flex flex-col gap-1.5">

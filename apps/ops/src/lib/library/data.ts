@@ -34,6 +34,7 @@ export const LIB_TABS = [
   { href: "/library/catalogue", label: "Catalogue" }, { href: "/library/holds", label: "Reservations" }, { href: "/library/door", label: "Entry and exit" },
   { href: "/library/rfid", label: "Tags and barcodes" }, { href: "/library/stock-check", label: "Stock check" },
   { href: "/library/reports", label: "Reports" }, { href: "/library/cards", label: "Member cards" },
+  { href: "/library/eresources", label: "E-resources" }, { href: "/library/usage", label: "Online use" }, { href: "/library/public", label: "Public catalogue" },
 ];
 
 export type Loan = {
