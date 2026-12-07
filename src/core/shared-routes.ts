@@ -76,8 +76,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["student"], module: "fees", group: "fees", editions: ["college", "university"] },
   // school students see Fees only when the school chooses (parents pay)
   { href: "/dashboard/fees", icon: FeesIcon, labelKey: "nav.fees", roles: ["student"], module: "student_fees", group: "fees", editions: ["school"] },
-  // scholarships (0846): the office, registrar and finance head run them; the principal reads; students (colleges, or schools that show Fees to students) and parents apply
-  { href: "/dashboard/scholarships", icon: FeesIcon, labelKey: "nav.scholarships", roles: ["guardian", "office", "principal"], module: "fees", group: "fees", types: ["finance_head"] },
+  // scholarships (0846): students and parents only; the office runs them in Eternity Finance
+  { href: "/dashboard/scholarships", icon: FeesIcon, labelKey: "nav.scholarships", roles: ["guardian"], module: "fees", group: "fees" },
   { href: "/dashboard/scholarships", icon: FeesIcon, labelKey: "nav.scholarships", roles: ["student"], module: "fees", group: "fees", editions: ["college", "university"] },
   { href: "/dashboard/scholarships", icon: FeesIcon, labelKey: "nav.scholarships", roles: ["student"], module: "student_fees", group: "fees", editions: ["school"] },
   { href: "/dashboard/library", icon: LibraryIcon, labelKey: "nav.library", roles: ["student", "subject_teacher", "class_teacher", "office"], module: "library", group: "campus", types: ["librarian"] },
