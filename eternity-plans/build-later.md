@@ -3,6 +3,8 @@
 From the Cyborg ERP comparison (eternity-plans/cyborg-study.md). The owner said: we WILL build these, but NOT NOW.
 Do not start any of them until the owner says so.
 
+**7 Dec 2026, owner: BUILD NOW, in this order:** 4 Scholarships (CampusTwin) → 5 Library OPAC + e-library (CampusTwin) → 10 E-office file movement (Eternity Desk) → 11 Task management (Eternity Desk) → 22 Store and purchase (CampusTwin, linked to inventory). Everything else stays noted only.
+
 | # | Feature | Notes |
 |---|---|---|
 | 1 | On-screen marking of scanned answer books | Exam cell uploads scanned scripts (one PDF per script, linked to the existing confidential code via the QR/barcode on the book); evaluator marks per question on the page image, ticks/comments, all questions must be viewed, moderation + second evaluation, revaluation reuses scans; marks flow into results. No AI needed. Storage location: OWNER DECIDES (5-20 MB per script). |
