@@ -56,39 +56,8 @@ export async function moveStock(_: ActionResult, f: FormData): Promise<ActionRes
     p_dept: str(f, "dept") || null, p_to_unit: id(f, "to_unit"), p_note: str(f, "note") || null }, "Recorded.", "Could not record the movement.");
 }
 
-export async function raiseRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const { ctx, ldb } = await db();
-  if (ctx.readOnly) return RO;
-  const q = numOrNull(str(f, "qty")); const cost = str(f, "cost") ? numOrNull(str(f, "cost")) : null; const need = str(f, "needed_by");
-  let item = id(f, "item"); let name = str(f, "item_name").slice(0, 80); let unit = str(f, "unit").slice(0, 20) || "piece";
-  if (item) {
-    const { data } = await ldb.schema("ops").from("inventory_item").select("name, unit").eq("id", item).maybeSingle();
-    if (!data) return { error: "That item is not in this store." };
-    name = data.name; unit = data.unit;
-  } else item = null;
-  if (!name) return { error: "Choose an item or write the new item's name." };
-  if (q === null || q <= 0) return { error: "Enter the quantity needed." };
-  if (cost !== null && cost < 0) return { error: "The cost cannot be negative." };
-  if (need && !isDay(need)) return { error: "Give a valid date." };
-  const { error } = await ldb.schema("ops").from("inventory_purchase_request").insert({ store_unit_id: id(f, "store"), item_id: item, item_name: name, qty: q, unit, est_cost: cost,
-    needed_by: need || null, reason: str(f, "reason").slice(0, 300) || null, vendor: str(f, "vendor").slice(0, 120) || null });
-  if (error) return { error: dbError(error, "Could not raise the request.") };
-  refresh();
-  return { ok: "Request raised. The store head approves it." };
-}
 
-export async function decideRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const act = str(f, "act");
-  const label: Record<string, string> = { approved: "Approved.", rejected: "Not approved.", ordered: "Marked ordered.", cancelled: "Cancelled." };
-  if (!label[act]) return { error: "Unknown step." };
-  return call("ops_inv_pr_decide", { p_id: id(f, "id"), p_action: act, p_note: str(f, "note") || null, p_vendor: str(f, "vendor") || null }, label[act], "Could not save.");
-}
 
-export async function receiveRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const q = numOrNull(str(f, "qty"));
-  if (q === null || q <= 0) return { error: "Enter the quantity received." };
-  return call("ops_inv_pr_receive", { p_id: id(f, "id"), p_qty: q, p_note: str(f, "note") || null }, "Received into stock.", "Could not receive.");
-}
 
 export async function postCount(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { ctx, ldb } = await db();
