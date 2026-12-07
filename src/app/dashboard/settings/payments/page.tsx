@@ -2,6 +2,7 @@ import { isFinance } from "@/lib/roles";
 import { getOwnerSettings } from "@/lib/data/management";
 import { guardTab } from "@/lib/access";
 import { getSession } from "@/lib/session";
+import { sendTo } from "@/lib/product-redirect";
 import { headers } from "next/headers";
 import { GatewayApplication, type PaymentProfile } from "@/components/settings/gateway-application";
 import { PageHeader } from "@/components/ui/page-header";
@@ -18,6 +19,8 @@ export default async function PaymentSettingsPage() {
   const denied = await guardTab("/dashboard/settings/payments");
   if (denied) return denied;
   const session = await getSession();
+  // a school whose fees are kept in Eternity Finance takes online payments through Finance's gateways (0867)
+  sendTo("finance", session, "gateway", "/fees/gateways");
   const supabase = await createClient();
   // payment settings belong to the finance person (0272): the finance head; with none, the office. Not the head, not the ERP coordinator.
   const owner = await getOwnerSettings();

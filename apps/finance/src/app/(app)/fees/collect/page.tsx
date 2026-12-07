@@ -9,12 +9,17 @@ import { Remember, ShowWhen } from "@/components/remember";
 
 export const metadata = { title: "Collect fees" };
 
-export default async function Collect({ searchParams }: { searchParams: Promise<{ q?: string; payer?: string }> }) {
+export default async function Collect({ searchParams }: { searchParams: Promise<{ q?: string; payer?: string; student?: string }> }) {
   const { db, org, books } = await feeCtx("collect");
   const sp = await searchParams;
   const l = loose(db);
   const q = (sp.q ?? "").trim().replace(/[%_,()\\"*:]/g, " ").trim().slice(0, 60);
   let payerId = /^\d+$/.test(sp.payer ?? "") ? Number(sp.payer) : null;
+  // a CampusTwin student (the office's old Collect link, 0867): that student's payer in these books
+  if (!payerId && /^\d{1,15}$/.test(sp.student ?? "")) {
+    const { data } = await l.from("payer").select("id").eq("org_id", org.id).eq("campus_student_id", Number(sp.student)).maybeSingle();
+    payerId = (data as { id: number } | null)?.id ?? null;
+  }
 
   let found: { id: number; admission_no: string; name: string; class_key: string | null }[] = [];
   if (q && !payerId) {

@@ -1,6 +1,7 @@
 import { guardTab } from "@/lib/access";
+import { sendTo } from "@/lib/product-redirect";
 import { hw } from "@/lib/words";
-import { getCurrentYear } from "@/lib/session";
+import { getCurrentYear, getSession } from "@/lib/session";
 import { getStaffScope } from "@/lib/data/scope";
 import { getFeeHeads, getFeeStructure } from "@/lib/data/fees";
 import { EmptyState } from "@/components/ui/empty";
@@ -13,6 +14,8 @@ export default async function FeeStructurePage() {
   // each page guards itself too, not only through the layout
   const denied = await guardTab("/dashboard/settings/fees");
   if (denied) return denied;
+  // a school whose fees are kept in Eternity Finance sets them there (0867)
+  sendTo("finance", await getSession(), "fee_setup", "/fees/structures");
   const [year, scope] = await Promise.all([getCurrentYear(), getStaffScope()]);
   if (!year) return <EmptyState title={await hw("No school year is open yet")} hint="The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year." />;
   const supabase = await createClient();

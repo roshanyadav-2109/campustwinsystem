@@ -4,6 +4,7 @@ import { Suspense, cache } from "react";
 import Link from "@/components/ui/hover-link";
 import { Icon } from "@/components/console/icons";
 import { getCurrentYear, type Session } from "@/lib/session";
+import { financeHref, staffIn } from "@/lib/product-redirect";
 import { getT } from "@/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { getOfficeStats } from "@/lib/data/dashboard";
@@ -41,6 +42,10 @@ export async function OfficeHome({ session, lead }: { session: Session; lead?: R
   const { t } = await getT(session.school.edition);
   const higherEd = !!session.school.higherEd;
   const year = await getCurrentYear();
+  // once this school's fees are kept in Eternity Finance (0867), the counter and the fee figures are Finance's: the button opens Finance
+  // and the CampusTwin fee card (its archive) is not shown
+  const finFees = staffIn(session, "finance", "fees");
+  const showFees = !higherEd && !finFees;
 
   return (
     <div className="flex flex-col gap-5">
@@ -49,17 +54,17 @@ export async function OfficeHome({ session, lead }: { session: Session; lead?: R
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/dashboard/announcements#new-notice" className="ct-btn"><Icon name="new" size={16} />Notice</Link>
           <Link href="/dashboard/admissions" className="ct-btn"><Icon name="enquiry" size={16} />Enquiries</Link>
-          {!higherEd && <Link href="/dashboard/fees" className="ct-btn ct-btn-primary"><Icon name="fees" size={16} />Collect fees</Link>}
+          {!higherEd && <Link href={financeHref(session, "fees", "/fees/collect", "/dashboard/fees")} className="ct-btn ct-btn-primary"><Icon name="fees" size={16} />Collect fees</Link>}
         </div>
       </header>
       {lead}
 
-      <Suspense fallback={<div className="ct-card h-[120px]" />}><SummaryCard yearId={year?.id ?? null} higherEd={higherEd} t={t} /></Suspense>
+      <Suspense fallback={<div className="ct-card h-[120px]" />}><SummaryCard yearId={year?.id ?? null} higherEd={higherEd} fees={showFees} t={t} /></Suspense>
 
       {/* each card only as wide as its content; the rest of the row holds the next card */}
       <div className="grid gap-5 lg:grid-cols-12">
-        {!higherEd && <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><FeesCard /></Suspense></div>}
-        <div className={`flex ${higherEd ? "lg:col-span-12" : "lg:col-span-4"}`}><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><WorkCard session={session} title={t("todo.title")} /></Suspense></div>
+        {showFees && <div className="flex lg:col-span-8"><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><FeesCard /></Suspense></div>}
+        <div className={`flex ${showFees ? "lg:col-span-4" : "lg:col-span-12"}`}><Suspense fallback={<div className="ct-card h-[220px] w-full" />}><WorkCard session={session} title={t("todo.title")} /></Suspense></div>
       </div>
       {!higherEd && year && (
         <div className="grid gap-5 lg:grid-cols-12">
@@ -102,7 +107,7 @@ const sectionsMarked = cache(async () => {
 
 // Summary, as Semrush Analytics' Summary: a plain 14px label, the figure 24/700 in black, no visuals (owner, 4 Dec).
 // Each figure still opens its page.
-async function SummaryCard({ yearId, higherEd, t }: { yearId: number | null; higherEd: boolean; t: Awaited<ReturnType<typeof getT>>["t"] }) {
+async function SummaryCard({ yearId, higherEd, fees, t }: { yearId: number | null; higherEd: boolean; fees: boolean; t: Awaited<ReturnType<typeof getT>>["t"] }) {
   const [s, d, att, f] = await Promise.all([yearId ? getOfficeStats(yearId) : null, officeToday(), sectionsMarked(), fleet()]);
   const open = Object.values(d?.enquiries ?? {}).reduce((a, b) => a + Number(b), 0);
   return (
@@ -111,7 +116,7 @@ async function SummaryCard({ yearId, higherEd, t }: { yearId: number | null; hig
         <Metric label={t("common.students")} value={num(s?.students ?? 0)} href="/dashboard/students" kind="neutral" />
         {!higherEd && <Metric label={t("roles.staff")} value={num(s?.staff ?? 0)} href="/dashboard/staff" kind="neutral" />}
         <Metric label="Marked today" value={`${att.done}/${att.total}`} href="/dashboard/attendance" kind="neutral" />
-        {!higherEd && <Metric label="Fees today" value={inr(d?.collected_today ?? 0)} href="/dashboard/fees?view=dayend" kind="neutral" />}
+        {fees && <Metric label="Fees today" value={inr(d?.collected_today ?? 0)} href="/dashboard/fees?view=dayend" kind="neutral" />}
         <Metric label="Enquiries" value={num(open)} href="/dashboard/admissions" kind="neutral" />
         {f?.buses ? <Metric label="Buses running" value={`${num(f.running)}/${num(f.buses)}`} href="/dashboard/transport" kind="neutral" /> : null}
       </div>

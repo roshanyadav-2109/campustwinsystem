@@ -20,6 +20,7 @@ import {
 import { DayCloseCard, FeeControlsCard, HostelRentCard, JoinerBilling, RefundQuoteCard, SponsorShares } from "@/components/fees/fees-more";
 import { InstalmentRaise, StudentConcessions } from "@/components/fees/fees-plan";
 import { createClient } from "@/lib/supabase/server";
+import { sendTo } from "@/lib/product-redirect";
 import { CollectCard, FeeApprovals, InvoiceActions, RaiseFeesForm, StudentCredit } from "@/components/fees/fees-office";
 import { FamilyFeeLetters, OfficeFeeLetters } from "@/components/fees/fees-letters";
 import { CopyNumbersButton, DemandNoticesButton, DuesExcelButton, TuitionCertificateButton } from "@/components/fees/fees-downloads";
@@ -144,8 +145,14 @@ async function ownerScreen(session: Session, sp: SP) {
   const totalDue = invoices.reduce((n, i) => n + i.balance, 0);
   const overdue = invoices.filter((i) => i.overdue);
   const overdueAmt = overdue.reduce((n, i) => n + i.balance, 0);
-  const { data: gw } = await (await createSupabase()).rpc("online_payment_available" as never);
-  const online = ((gw ?? []) as unknown as { provider: string; mode: string }[])[0] ?? null;
+  const sb = await createSupabase();
+  const [{ data: gw }, frozenRes] = await Promise.all([
+    sb.rpc("online_payment_available" as never),
+    // the cut-over morning (fee freeze, deploy/eternity-db/once/fee-cutover): a short notice; absent before that file is applied
+    Promise.resolve(sb.rpc("fees_frozen" as never)).then((r) => r, () => ({ data: null })),
+  ]);
+  const frozen = (frozenRes as { data: unknown }).data === true;
+  const online = frozen ? null : ((gw ?? []) as unknown as { provider: string; mode: string }[])[0] ?? null;
   const nextDue = invoices.filter((i) => i.balance > 0).map((i) => i.dueDate).sort()[0];
   const totalPaid = invoices.reduce((n, i) => n + i.paid, 0);
   const billed = invoices.reduce((n, i) => n + i.amount, 0);
@@ -153,6 +160,7 @@ async function ownerScreen(session: Session, sp: SP) {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
       <PageHead title="Fees" sub={[student.name, student.classLabel].filter(Boolean).join(" ")} />
+      {frozen && <Card><p className="text-[14px]">Fees are moving to a new system this morning. Payments open again in a few hours.</p></Card>}
       {session.role === "guardian" && children.length > 1 && (
         <Choice label="Choose a child" items={children.map((c) => ({ href: `${BASE}?child=${c.id}`, label: c.full_name, active: c.id === student.id }))} />
       )}
@@ -196,6 +204,16 @@ async function adminScreen(session: Session, sp: SP) {
   const asked = strParam(sp.view);
   // the office opens on the counter; the principal (view only) on the overview
   const view: ViewKey = views.find((v) => v.key === asked)?.key ?? (isOffice ? "collect" : "overview");
+  // Once this school's fees are kept in Eternity Finance (0867 cut-over), the office works there with the same login, on the same student;
+  // the principal and management keep the read-only overview here (owner decision D6). Nothing changes for a school still on CampusTwin.
+  if (isOffice) {
+    const student = numParam(sp.student);
+    const to: Record<ViewKey, string> = {
+      collect: student ? `/fees/collect?student=${student}` : "/fees/collect", dues: "/fees/defaulters", receipts: "/fees/receipts",
+      dayend: "/fees/day-close", overview: "/fees", raise: "/fees/demands", letters: "/fees/letters",
+    };
+    sendTo("finance", session, "fees", to[view]);
+  }
 
   const [year, scope] = await Promise.all([getCurrentYear(), getStaffScope()]);
   const waitingLetters = isOffice && session.school.higherEd ? (await getFeeLetters({ limit: 200 })).filter((l) => l.status === "pending").length : 0;

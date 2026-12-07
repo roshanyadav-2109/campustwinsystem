@@ -41,6 +41,16 @@ export async function setOpsHead(_: ActionResult, f: FormData): Promise<ActionRe
   return r.error ? { error: r.error } : done("Saved.");
 }
 
+// 0866 / 0867: the Finance head each kind of CampusTwin charge is billed under (exam, transcript, course ... fees raised from CampusTwin)
+const CT_KEYS = ["exam", "supplementary", "revaluation", "retotalling", "photocopy", "transcript", "course", "re_registration", "semester_late",
+  "condonation", "transfer", "opening", "other"];
+export async function setCtHead(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const key = str(f, "key");
+  if (!CT_KEYS.includes(key)) return { error: "Choose a kind of charge." };
+  const r = await call("setup", "fee_ct_head_set", { p_key: key, p_head: idOf(str(f, "head_id")) });
+  return r.error ? { error: r.error } : done("Saved.");
+}
+
 export async function billExtras(_: ActionResult, f: FormData): Promise<ActionResult> {
   const r = await call("setup", "fee_bill_extras", { p_payer: idOf(str(f, "payer_id")) });
   if (r.error) return { error: r.error };

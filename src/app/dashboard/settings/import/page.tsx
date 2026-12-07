@@ -1,6 +1,8 @@
 import { guardTab } from "@/lib/access";
 import { hw } from "@/lib/words";
 import { getSession } from "@/lib/session";
+import { financeUrl, staffIn } from "@/lib/product-redirect";
+import Link from "@/components/ui/hover-link";
 import { createClient } from "@/lib/supabase/server";
 import { getReference } from "@/lib/data/reference";
 import { PageHeader } from "@/components/ui/page-header";
@@ -29,8 +31,9 @@ export default async function DataImportPage() {
     subjects: !he && (office || erp || s.staffRole === "principal"),
     programmes: he && (office || erp),
     courses: he && (office || erp),
-    fee_heads: mod("fees") && (office || has("finance_head")),
-    opening_balances: mod("fees") && (office || has("finance_head")),
+    // a school whose fees are kept in Eternity Finance (0867): fee heads and opening dues are brought in there
+    fee_heads: mod("fees") && (office || has("finance_head")) && !staffIn(s, "finance", "fee_setup"),
+    opening_balances: mod("fees") && (office || has("finance_head")) && !staffIn(s, "finance", "fees"),
     marks: !he && office,
     results: he && (office || erp || s.isHead || has("exams_head") || has("exams_deputy")),
     library: mod("library") && (office || has("librarian")) && !!s.staffId,
@@ -54,6 +57,11 @@ export default async function DataImportPage() {
     <div className="space-y-5">
       <PageHeader title="Data import" description={await hw("Bring data from Excel or CSV. Problems are shown before anything is saved. Running a file again makes no duplicates.")} />
       {kinds.length ? <ImportWizard kinds={kinds} sections={sections} /> : <p className="text-[14px] text-ink-500">There is nothing here you can import with your role.</p>}
+      {staffIn(s, "finance", "fees") && (
+        <p className="text-[14px] text-ink-700">
+          Fee opening balances are brought in through <Link href={financeUrl("/fees/opening", s.financeOrg)} className="font-medium text-[#2a5ee0] underline">Eternity Finance</Link>.
+        </p>
+      )}
       <Card>
         <CardHeader title="Recent imports" />
         <CardBody>

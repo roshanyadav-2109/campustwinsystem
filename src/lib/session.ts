@@ -61,6 +61,11 @@ export type Session = {
   /** Operations areas this person works in here (hostel, transport, library, front_desk, gate, inventory ...); their
    *  CampusTwin staff screens for these send them to ops.campustwin.org. Never changes navRole. */
   opsAreas: string[];
+  /** Eternity Finance (0867): when this school's fees are kept in Finance (after its cut-over), the fee areas this staff member works in
+   *  there ('fees' counter and lists, 'fee_setup', 'gateway') and the Finance organisation; the office's CampusTwin fee screens for these
+   *  send them to finance.campustwin.org. Empty for everyone else, and for every school still on CampusTwin. */
+  financeAreas?: string[];
+  financeOrg?: string | null;
   /** CampusTwin Support working here under the institution's "can make changes" grant (0273); else absent. */
   support?: { officer: string; expiresAt: string; grantedBy: string };
 };
@@ -181,6 +186,8 @@ const readSession = async (): Promise<Session | null> => {
 
   // Eternity Operations areas (0430), staff only; asked now so it runs alongside the position checks below
   const opsP = data.role === "staff" && data.staff_id ? opsAccessFor(`${user.id}:${data.school_id}:${(data as { active_campus_id: number | null }).active_campus_id ?? 0}`, supabase) : Promise.resolve(null);
+  // Eternity Finance fee areas (0867), staff only: null until the school's fees move to Finance
+  const finP = data.role === "staff" && data.staff_id ? financeAccessFor(`${user.id}:${data.school_id}:${(data as { active_campus_id: number | null }).active_campus_id ?? 0}`, supabase) : Promise.resolve(null);
 
   // Google sign-in follows the email on the school record: once the office
   // changes or removes it, a Google login stops working straight away.
@@ -317,7 +324,7 @@ const readSession = async (): Promise<Session | null> => {
       .map((c) => ({ id: c.campus_id, name: c.campus_name, slug: c.slug, status: c.status, students: Number(c.students), staff: Number(c.staff) }));
   }
 
-  const ops = await opsP;
+  const [ops, fin] = await Promise.all([opsP, finP]);
   const heldHere = (r: string) => ((myRoles ?? []) as unknown as { role: string; school_id: number }[]).some((m) => m.role === r && m.school_id === data.school_id);
   return {
     userId: data.id,
@@ -349,6 +356,8 @@ const readSession = async (): Promise<Session | null> => {
     campuses,
     opsAccess: !!ops,
     opsAreas: ops?.areas ?? [],
+    financeAreas: fin?.areas ?? [],
+    financeOrg: fin?.org ?? null,
     switchView: data.university_id ? null
       : data.role === "staff" && heldHere("guardian") ? "guardian"
       : data.role === "guardian" && heldHere("staff") ? "staff" : null,
@@ -369,6 +378,24 @@ function opsAccessFor(key: string, supabase: Awaited<ReturnType<typeof createCli
   }, () => { opsCache.delete(key); return null; });
   opsCache.set(key, { at: Date.now(), value });
   if (opsCache.size > 500) opsCache.delete(opsCache.keys().next().value as string);
+  return value;
+}
+
+// Eternity Finance fee areas (0867 fin_my_access): null = the school's fees are still in CampusTwin, or this person has no Finance role
+// there. Kept a minute per person and campus, as Operations access; a failed read counts as "none" and is not kept.
+type FinanceAccess = { org: string; areas: string[] };
+const finCache = new Map<string, { at: number; value: Promise<FinanceAccess | null> }>();
+function financeAccessFor(key: string, supabase: Awaited<ReturnType<typeof createClient>>): Promise<FinanceAccess | null> {
+  const hit = finCache.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.value;
+  const value = Promise.resolve(supabase.rpc("fin_my_access" as never)).then(({ data, error }) => {
+    if (error) { finCache.delete(key); return null; }
+    const d = data as { org?: unknown; areas?: unknown } | null;
+    if (!d || typeof d.org !== "string") return null;
+    return { org: d.org, areas: Array.isArray(d.areas) ? d.areas.filter((a): a is string => typeof a === "string") : [] };
+  }, () => { finCache.delete(key); return null; });
+  finCache.set(key, { at: Date.now(), value });
+  if (finCache.size > 500) finCache.delete(finCache.keys().next().value as string);
   return value;
 }
 

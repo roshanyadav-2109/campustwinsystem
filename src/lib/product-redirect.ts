@@ -30,15 +30,20 @@ export { opsUrl };
 function areasOf(session: Session | null, product: Product): string[] {
   if (!session) return [];
   if (product === "ops") return session.opsAreas;
-  return (session as Session & { financeAreas?: string[] }).financeAreas ?? [];
+  return session.financeAreas ?? [];
 }
 
 export function staffIn(session: Session | null, product: Product, area: string): boolean {
   return !!session && session.role === "staff" && !session.support && areasOf(session, product).includes(area);
 }
 
-// Operations picks the institution by its address (slug); Finance by its organisation id when the caller knows it.
+// Operations picks the institution by its address (slug); Finance by its organisation id (the caller's, else the session's books).
 export function sendTo(product: Product, session: Session | null, area: string, path: string, financeOrg?: string | null): void {
   if (!staffIn(session, product, area)) return;
-  redirect(product === "ops" ? opsUrl(path, session!.school.slug) : financeUrl(path, financeOrg));
+  redirect(product === "ops" ? opsUrl(path, session!.school.slug) : financeUrl(path, financeOrg ?? session!.financeOrg));
+}
+
+/** Where a CampusTwin link for this area points: Finance when this person works there (the school's fees are kept in Finance), else ours. */
+export function financeHref(session: Session | null, area: string, financePath: string, ownHref: string): string {
+  return staffIn(session, "finance", area) ? financeUrl(financePath, session!.financeOrg) : ownHref;
 }
