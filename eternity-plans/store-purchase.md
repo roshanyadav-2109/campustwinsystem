@@ -1,4 +1,4 @@
-# Store and purchase workflow (CampusTwin) - build-later #22, built 7 Dec 2026
+# Store and purchase workflow (Eternity Operations + Finance; CampusTwin keeps the faculty side) - build-later #22, built 7 Dec 2026, moved to Operations the same day
 
 ## Competitor comparison (from knowledge, no live check)
 
@@ -34,4 +34,22 @@
 - Consumable usage by item category budget, purchase budget per department (Eternity Finance and the budget item in build-later #26).
 - Sending the PO to the vendor by email (print or save as PDF for now).
 - Translations (English only until the end).
-- Merging with Operations' per-store request: both exist; the Operations one stays for hostel, mess and facility stores.
+- (Done instead of left out: the per-store request is merged into this one flow, see "Where it lives".)
+
+## Where it lives (owner rule 7 Dec, Option B)
+
+- **Eternity Operations, Inventory area (apps/ops):** vendors, purchase requests and their approval by amount slabs (the approval steps live in Operations), quotations with L1, purchase orders with print page, goods receipt into inventory, store issue and returns, reorder, reports with CSV, slab and quotation rules. Pages: `/inventory/requests`, `/inventory/orders`, `/inventory/vendors`, `/inventory/issues`, `/inventory/reorder`, `/inventory/reports`, `/inventory/purchase-rules`. Access follows Operations: office, principal, Operations Head and the Stores Officer manage the area; staff of a store unit work with their store; management and admin scope read.
+- **One request flow.** The old per-store request (one item, store head approves, mark ordered, receive) is gone as a separate system: a store request is a request with the store set, same lines, same slabs (the store head is the first step, the stores head the next). Old rows were copied once; the old table is a read-only archive.
+- **Eternity Finance (apps/finance):** the vendor bill against a PO and paid or unpaid with the payment reference (Fees > Purchase bills). Books on: the bill is Finance's own purchase bill (made in Bills), linked to the PO, and its paid status follows the payment in Payments. Books off (Finance Basic): bill number, date, amount and paid with a reference, typed there. The PO's vendor links to a Finance vendor.
+- **CampusTwin (academic people only):** any staff member raises a purchase request for their department, sees "My requests" with the step it waits at, and acknowledges items issued to them. Office URLs under /dashboard/purchase send office staff to Operations.
+
+## Editions (school / college / university)
+
+The approval chain, the default slabs, the quotation rule and the labels follow the institution. A level nobody holds is skipped when the request is sent; a level the requester holds is skipped too. The institution's own position titles are shown (Head of Department, Dean, Registrar, Vice-Chancellor ...); a plain edition name is the fallback. The institution can replace the slabs in Operations > Inventory > Purchase rules; until it does, these are used.
+
+| | School | College | University (each campus is its own school row) |
+|---|---|---|---|
+| Who requests | Any teacher or staff member, for a section, subject or office ("department" is just a name here) | Faculty and staff for their department | Faculty and staff for their department or centre; store staff for their store |
+| Approval chain (default slabs) | Store head (store requests), then the principal; above Rs 50,000 also Management or the trust. No HoD, registrar or dean step | Up to Rs 25,000: store head, HoD. Up to Rs 2,00,000: plus the principal or director. Above: plus the finance officer (where there is one) and Management | Up to Rs 25,000: store head, HoD, dean or director of the campus. Up to Rs 2,00,000: plus the registrar. Up to Rs 10,00,000: plus the finance officer. Above: plus the Vice-Chancellor |
+| Quotation rule | Above Rs 25,000, two quotations (L1 or a reason) | Above Rs 25,000, three | Above Rs 25,000, three |
+| What is shown | Section or office instead of department; Principal and Management or trust labels; no dean or registrar anywhere | Department, HoD, Principal or Director, Management | Department, dean, registrar, finance officer and Vice-Chancellor under the university's own titles; campus scope comes from the campus the staff member works at |

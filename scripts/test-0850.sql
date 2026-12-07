@@ -1,5 +1,5 @@
 -- Self-test for 0850 (store and purchase workflow). Builds two schools of its own (no sample data needed) and checks:
--- the whole flow (vendors, slabs, request, approval chain, quotations, choice, order, goods receipt into the inventory, bill and payment,
+-- the whole flow (vendors, slabs, request, approval chain, quotations, choice, order, goods receipt into the inventory, Finance bill,
 -- store issue with acknowledgement and returns, reorder suggestions), the refusals (own approval, wrong approver, over-receiving, a blacklisted
 -- vendor, a choice that is not L1, stock below zero, a direct write), who sees what (requester, other staff, head of department, store desk,
 -- principal, Management) and that one school never sees or touches another's rows. Rolled back.
@@ -21,7 +21,7 @@ declare
   uo1 uuid := gen_random_uuid(); uo2 uuid := gen_random_uuid(); upr uuid := gen_random_uuid(); um uuid := gen_random_uuid(); ut1 uuid := gen_random_uuid();
   ut2 uuid := gen_random_uuid(); uh uuid := gen_random_uuid(); uk uuid := gen_random_uuid();
   v1 bigint; v2 bigint; v3 bigint; v4 bigint; it_paper bigint; it_pens bigint; req bigint; req2 bigint; req3 bigint; req4 bigint; req5 bigint; q1 bigint; q2 bigint; q3 bigint;
-  rl1 bigint; rl2 bigint; po bigint; pol1 bigint; pol2 bigint; g1 bigint; g2 bigint; bill bigint; iss bigint; r text; n int; v numeric; st text; vno text;
+  rl1 bigint; rl2 bigint; po bigint; pol1 bigint; pol2 bigint; g1 bigint; g2 bigint; iss bigint; r text; n int; v numeric; st text; vno text;
 begin
   insert into public.school (name, slug, is_sample) values ('Sample - QA 0850 One', 'sample-qa-0850-one', true) returning id into s1;
   insert into public.school (name, slug, is_sample) values ('Sample - QA 0850 Two', 'sample-qa-0850-two', true) returning id into s2;
@@ -53,10 +53,10 @@ begin
   -- ---- approval slabs: Management sets them; the office (with Management present) and a teacher cannot
   perform pg_temp.act(uo1);
   r := pg_temp.try($q$select public.pur_slabs_save('[{"chain":["head"]}]')$q$);
-  if r not like '%Only the head of the institution or Management%' then raise exception 'FAIL office set slabs while Management exists: %', r; end if;
+  if r not like '%Only the Operations head, the office, the principal or Management%' then raise exception 'FAIL office set slabs while Management exists: %', r; end if;
   perform pg_temp.su(); perform pg_temp.act(ut1);
   r := pg_temp.try($q$select public.pur_slabs_save('[{"chain":["head"]}]')$q$);
-  if r not like '%Only the head of the institution or Management%' then raise exception 'FAIL teacher set slabs: %', r; end if;
+  if r not like '%Only the Operations head, the office, the principal or Management%' then raise exception 'FAIL teacher set slabs: %', r; end if;
   perform pg_temp.su(); perform pg_temp.act(um);
   r := pg_temp.try($q$select public.pur_slabs_save('[{"up_to":10000,"chain":["dept_head"]},{"up_to":5000,"chain":["head"]},{"chain":["head"]}]')$q$);
   if r not like '%higher than the one before%' then raise exception 'FAIL slab limits out of order: %', r; end if;
@@ -130,7 +130,7 @@ begin
   perform pg_temp.act(ut2);
   if exists (select 1 from ops.pur_request) or exists (select 1 from ops.pur_request_line) or exists (select 1 from ops.pur_step) then raise exception 'FAIL another teacher sees the request'; end if;
   r := pg_temp.try(format($q$select public.pur_request_decide(%s, 'approve')$q$, req));
-  if r not like '%head of department, not for you%' then raise exception 'FAIL another teacher approved: %', r; end if;
+  if r not like '%Head of Department, not for you%' then raise exception 'FAIL another teacher approved: %', r; end if;
   perform pg_temp.su(); perform pg_temp.act(uh);
   select count(*) into n from ops.pur_request where id = req; if n <> 1 then raise exception 'FAIL the head of department does not see the request'; end if;
   select count(*) into n from ops.pur_request_line where request_id = req; if n <> 2 then raise exception 'FAIL head of department sees % lines', n; end if;
@@ -220,23 +220,6 @@ begin
   select count(*) into n from ops.inventory_move where item_id = it_paper and kind = 'received'; if n <> 3 then raise exception 'FAIL % received movements for paper (opening + 2 GRNs)', n; end if;
   select grn_no into vno from ops.pur_grn where id = g2; if vno not like 'GRN/%/0002' then raise exception 'FAIL GRN number %', vno; end if;
 
-  -- ---- bill reference and payment status (no ledger)
-  perform pg_temp.act(uk);
-  bill := public.pur_bill_save(format($q$ {"po_id":%s,"bill_no":"INV-2201","bill_date":"%s","amount":7033.60} $q$, po, current_date)::jsonb);
-  r := pg_temp.try(format($q$select public.pur_bill_save('{"po_id":%s,"bill_no":"inv-2201","bill_date":"%s","amount":1}')$q$, po, current_date));
-  if r not like '%already recorded%' then raise exception 'FAIL duplicate bill number: %', r; end if;
-  r := pg_temp.try(format($q$select public.pur_bill_pay(%s, 'UTR12345', current_date)$q$, bill));
-  if r not like '%office or the finance head%' then raise exception 'FAIL the store keeper marked a bill paid: %', r; end if;
-  perform pg_temp.su(); perform pg_temp.act(uo1);
-  r := pg_temp.try(format($q$select public.pur_bill_pay(%s, '', current_date)$q$, bill));
-  if r not like '%payment reference%' then raise exception 'FAIL paid without a reference: %', r; end if;
-  r := pg_temp.try(format($q$select public.pur_bill_pay(%s, 'UTR12345', current_date + 1)$q$, bill));
-  if r not like '%not in the future%' then raise exception 'FAIL paid in the future: %', r; end if;
-  perform public.pur_bill_pay(bill, 'UTR12345', current_date);
-  r := pg_temp.try(format($q$select public.pur_bill_save('{"id":%s,"bill_no":"INV-2201","bill_date":"%s","amount":5}')$q$, bill, current_date));
-  if r not like '%paid bill cannot be changed%' then raise exception 'FAIL edited a paid bill: %', r; end if;
-  perform pg_temp.su();
-
   -- ---- store issue, acknowledgement, returns
   perform pg_temp.act(uk);
   r := pg_temp.try(format($q$select public.pur_issue_create('{"item_id":%s,"qty":1000,"dept_name":"Science","to_name":"x"}')$q$, it_paper));
@@ -295,11 +278,11 @@ begin
   perform pg_temp.su(); perform pg_temp.act(upr);
   select count(*) into n from public.pur_my_queue() q where q = req3; if n <> 0 then raise exception 'FAIL the principal has the request in the queue before the HoD decided'; end if;
   r := pg_temp.try(format($q$select public.pur_request_decide(%s, 'approve')$q$, req3));
-  if r not like '%head of department, not for you%' then raise exception 'FAIL the principal jumped the HoD step: %', r; end if;
+  if r not like '%Head of Department, not for you%' then raise exception 'FAIL the principal jumped the HoD step: %', r; end if;
   perform pg_temp.su(); perform pg_temp.act(uh); perform public.pur_request_decide(req3, 'approve');
   perform pg_temp.su(); perform pg_temp.act(um);
   r := pg_temp.try(format($q$select public.pur_request_decide(%s, 'approve')$q$, req3));
-  if r not like '%principal, not for you%' then raise exception 'FAIL Management jumped the principal step: %', r; end if;
+  if r not like '%Principal, not for you%' then raise exception 'FAIL Management jumped the principal step: %', r; end if;
   perform pg_temp.su(); perform pg_temp.act(upr); perform public.pur_request_decide(req3, 'approve');
   perform pg_temp.su();
   select status into st from ops.pur_request where id = req3; if st <> 'pending' then raise exception 'FAIL approved before Management: %', st; end if;
@@ -313,7 +296,7 @@ begin
   select id into rl1 from ops.pur_request_line where request_id = req3;
   q1 := public.pur_quote_save(format($q$ {"request_id":%s,"vendor_id":%s,"gst_percent":18,"rates":[{"line_id":%s,"rate":30000}]} $q$, req3, v1, rl1)::jsonb);
   r := pg_temp.try(format('select public.pur_quote_choose(%s, %s)', req3, q1));
-  if r not like '%rule is 3 quotations%' then raise exception 'FAIL one quotation accepted above the limit without a reason: %', r; end if;
+  if r not like '%rule is 2 quotations%' then raise exception 'FAIL one quotation accepted above the limit without a reason: %', r; end if;
   perform public.pur_quote_choose(req3, q1, 'Only one supplier stocks this model (single source)');
   r := pg_temp.try(format($q$select public.pur_po_create('{"request_id":%s}')$q$, req3));
   if r not like '%percent above the approved estimate%' then raise exception 'FAIL an order far above the approved estimate: %', r; end if;
@@ -355,7 +338,7 @@ begin
   perform pg_temp.act(uo2);
   if exists (select 1 from ops.pur_vendor) or exists (select 1 from ops.pur_request) or exists (select 1 from ops.pur_request_line) or exists (select 1 from ops.pur_step)
      or exists (select 1 from ops.pur_quote) or exists (select 1 from ops.pur_quote_line) or exists (select 1 from ops.pur_po) or exists (select 1 from ops.pur_po_line)
-     or exists (select 1 from ops.pur_grn) or exists (select 1 from ops.pur_grn_line) or exists (select 1 from ops.pur_bill) or exists (select 1 from ops.store_issue)
+     or exists (select 1 from ops.pur_grn) or exists (select 1 from ops.pur_grn_line) or exists (select 1 from ops.store_issue)
      or exists (select 1 from ops.store_return) or exists (select 1 from ops.pur_slab) then raise exception 'FAIL school two sees school one''s purchase rows'; end if;
   r := pg_temp.try(format($q$select public.pur_request_decide(%s, 'approve')$q$, req5));
   if r not like '%not waiting%' then raise exception 'FAIL school two decided school one''s request: %', r; end if;
@@ -363,8 +346,6 @@ begin
   if r not like '%could not be found%' then raise exception 'FAIL school two made an order for school one''s request: %', r; end if;
   r := pg_temp.try(format($q$select public.pur_grn_create('{"po_id":%s,"lines":[{"po_line_id":%s,"accepted":1}]}')$q$, po, pol1));
   if r not like '%could not be found%' then raise exception 'FAIL school two received goods on school one''s order: %', r; end if;
-  r := pg_temp.try(format($q$select public.pur_bill_pay(%s, 'UTR999', current_date)$q$, bill));
-  if r not like '%could not be found%' then raise exception 'FAIL school two paid school one''s bill: %', r; end if;
   r := pg_temp.try(format($q$select public.pur_issue_create('{"item_id":%s,"qty":1,"dept_name":"X","to_name":"Y"}')$q$, it_paper));
   if r not like '%Choose an item%' then raise exception 'FAIL school two issued school one''s stock: %', r; end if;
   r := pg_temp.try(format($q$select public.pur_issue_return(%s, 1, 'good')$q$, iss));
@@ -375,5 +356,194 @@ begin
   select count(*) into n from ops.pur_counter where school_id = s2; if n <> 0 then raise exception 'FAIL school two used numbers it never made'; end if;
 
   raise notice 'test-0850 OK: flow, approval chain, receipt into stock, issue and returns, refusals, visibility and school isolation';
+end $$;
+
+-- =====================================================================================================================
+-- Part 2: editions, the store request (merged flow), the old per-store requests, and the Finance bill (books off, then on)
+-- =====================================================================================================================
+create function pg_temp.actf(p_uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'aal', 'aal2', 'session_id', gen_random_uuid(),
+          'amr', jsonb_build_array(jsonb_build_object('method', 'totp')))::text, true);
+  perform set_config('request.headers', '{}', true); perform set_config('role', 'postgres', true);
+end $$;
+
+do $$
+#variable_conflict use_variable
+declare
+  s1 bigint; s2 bigint; a1 uuid; f1 uuid := gen_random_uuid(); fx uuid := gen_random_uuid();
+  uo1 uuid; uk uuid; ut1 uuid; ut2 uuid; uf uuid := gen_random_uuid(); ufh uuid := gen_random_uuid();
+  t2 bigint; d1 bigint; store bigint; rq bigint; rq2 bigint; po_id bigint; v1 bigint; pty bigint; pty2 bigint; b1 bigint; b2 bigint; vch bigint; vch2 bigint; pay bigint;
+  r text; n int; v numeric; st text; j jsonb; legacy bigint; acc_exp bigint; bank bigint; uni bigint; k int;
+begin
+  select id into s1 from public.school where slug = 'sample-qa-0850-one'; select id into s2 from public.school where slug = 'sample-qa-0850-two';
+  select id into uo1 from auth.users where email = 'qa-0850-o1@example.com'; select id into uk from auth.users where email = 'qa-0850-k@example.com';
+  select id into ut1 from auth.users where email = 'qa-0850-t1@example.com'; select id into ut2 from auth.users where email = 'qa-0850-t2@example.com';
+  select id into t2 from public.staff where email = 'qa-0850-t2@example.com'; select id into d1 from public.department where school_id = s1 and code = 'QA50';
+
+  -- ---- editions: the chain and the titles follow the institution
+  if ops._pur_edition(s1) <> 'school' then raise exception 'FAIL edition of a school: %', ops._pur_edition(s1); end if;
+  if ops._pur_chain(s2, 100) <> array['store_head', 'head'] or ops._pur_chain(s2, 60000) <> array['store_head', 'head', 'management'] then
+    raise exception 'FAIL school default chain: % / %', ops._pur_chain(s2, 100), ops._pur_chain(s2, 60000); end if;
+  if exists (select 1 from jsonb_array_elements(ops._pur_default_slabs(s2)) x, jsonb_array_elements_text(x -> 'chain') c where c in ('dept_head', 'dean', 'registrar', 'finance_head')) then
+    raise exception 'FAIL a school default has a HoD, dean, registrar or finance step'; end if;
+  if ops._pur_title(s2, 'head') <> 'Principal' or ops._pur_title(s2, 'management') <> 'Management or trust' then raise exception 'FAIL school titles'; end if;
+  update public.school set institution_type = 'college' where id = s2;
+  if ops._pur_edition(s2) <> 'college' or ops._pur_chain(s2, 100) <> array['store_head', 'dept_head'] or ops._pur_chain(s2, 100000) <> array['store_head', 'dept_head', 'head']
+     or ops._pur_chain(s2, 900000) <> array['store_head', 'dept_head', 'finance_head', 'head', 'management'] then raise exception 'FAIL college default chain'; end if;
+  if (ops._pur_rules(s2) ->> 'quote_min')::int <> 3 or (ops._pur_rules(s1) ->> 'quote_min')::int <> 2 then raise exception 'FAIL quotation rule per edition'; end if;
+  begin
+    insert into public.university (name, slug) values ('Sample - QA 0850 University', 'sample-qa-0850-uni') returning id into uni;
+    update public.school set university_id = uni where id = s2;
+    if ops._pur_edition(s2) <> 'university' or ops._pur_chain(s2, 2000000) <> array['store_head', 'dept_head', 'dean', 'registrar', 'finance_head', 'head']
+       or ops._pur_title(s2, 'head') <> 'Vice-Chancellor' then raise exception 'FAIL university default chain or titles'; end if;
+  exception when undefined_table or undefined_column or not_null_violation or check_violation then raise notice 'university part skipped (no university row could be made here)'; end;
+  -- the institution's own title wins; its own slabs win over the edition's
+  if ops._pur_title(s1, 'dept_head') <> 'QA Head of Department' then raise exception 'FAIL own title of a level: %', ops._pur_title(s1, 'dept_head'); end if;
+  perform pg_temp.act(uk);
+  j := public.pur_levels();
+  if j ->> 'edition' <> 'school' or (j -> 'own_slabs')::text <> 'true' or jsonb_array_length(j -> 'slabs') <> 3 or j -> 'titles' ->> 'dept_head' <> 'QA Head of Department' then raise exception 'FAIL pur_levels: %', j; end if;
+  perform pg_temp.su();
+
+  -- ---- a store request (the merged flow): store staff raise it; a teacher who does not work at the store cannot
+  select app.ops_main_unit(s1, 'store') into store;
+  insert into ops.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (s1, store, t2, 'staff');
+  perform pg_temp.act(ut1);
+  r := pg_temp.try(format($q$select public.pur_request_save('{"store_unit_id":%s,"purpose":"Mess flour","lines":[{"description":"Flour","qty":10,"est_rate":40}]}')$q$, store));
+  if r not like '%do not work at this store%' then raise exception 'FAIL a teacher raised a store request: %', r; end if;
+  perform pg_temp.su(); perform pg_temp.act(ut2);
+  rq := public.pur_request_save(format($q$ {"store_unit_id":%s,"purpose":"Stock up the store","lines":[{"description":"QA Brooms","qty":10,"est_rate":120}]} $q$, store)::jsonb);
+  perform public.pur_request_submit(rq);
+  select count(*) into n from ops.pur_request where id = rq; if n <> 1 then raise exception 'FAIL the store staff member does not see the store request'; end if;
+  perform pg_temp.su();
+  select status into st from ops.pur_request where id = rq; if st <> 'approved' then raise exception 'FAIL a small store request with nobody to approve in its chain should go through: %', st; end if;
+  select count(*) into n from ops.pur_step where request_id = rq and status = 'skipped'; if n <> 1 then raise exception 'FAIL the HoD step of a store request is not skipped (%)', n; end if;
+  perform pg_temp.act(ut1);
+  if exists (select 1 from ops.pur_request where id = rq) then raise exception 'FAIL a teacher outside the store sees the store request'; end if;
+  perform pg_temp.su();
+
+  -- ---- the old per-store requests are copied once into the new flow; the old table is no longer writable
+  perform pg_temp.actf(ut2);
+  insert into ops.inventory_purchase_request (school_id, store_unit_id, item_name, qty, unit, est_cost, reason) values (s1, store, 'QA Old Chalk', 20, 'box', 400, 'Old style') returning id into legacy;
+  perform pg_temp.su();
+  n := ops._pur_backfill_legacy(); if n < 1 then raise exception 'FAIL legacy copy made % rows', n; end if;
+  select r2.status, r2.est_total into st, v from ops.pur_request r2 where r2.legacy_id = legacy;
+  if st is null then raise exception 'FAIL the old request was not copied'; end if;
+  if v <> 400 then raise exception 'FAIL old estimate copied as %', v; end if;
+  select count(*) into n from ops.pur_request_line l join ops.pur_request r2 on r2.id = l.request_id where r2.legacy_id = legacy and l.description = 'QA Old Chalk' and l.qty = 20;
+  if n <> 1 then raise exception 'FAIL old request line'; end if;
+  if ops._pur_backfill_legacy() <> 0 then raise exception 'FAIL the legacy copy ran twice'; end if;
+  perform pg_temp.act(ut2);
+  r := pg_temp.try(format($q$update ops.inventory_purchase_request set reason = 'x' where id = %s$q$, legacy));
+  if r not like '%permission denied%' then raise exception 'FAIL the old table is still writable: %', r; end if;
+  perform pg_temp.su();
+
+  -- ---- Eternity Finance: the vendor bill against the PO. Books OFF first (Finance Basic), then books on.
+  select id into v1 from ops.pur_vendor where school_id = s1 and name = 'QA Alpha Traders';
+  select id into po_id from ops.pur_po where school_id = s1 and status = 'received' limit 1;
+  a1 := core.account_of_school(s1);
+  insert into core.subscription (org_id, product_code, status)
+  select sc.org_id, 'campustwin', 'active' from public.school sc where sc.id = s1
+     and not exists (select 1 from core.subscription x where x.org_id = sc.org_id and x.product_code = 'campustwin' and core.sub_live(x.status));
+  insert into core.organisation (id, name, account_id) values (f1, 'QA 0850 Books', a1);
+  insert into core.subscription (org_id, product_code, status) values (f1, 'finance', 'active');
+  insert into core.organisation (id, name) values (fx, 'QA 0850 Other Books');
+  insert into core.subscription (org_id, product_code, status) values (fx, 'finance', 'active');
+  insert into core.membership (org_id, user_id, role, status) values (f1, uo1, 'owner', 'active');
+  insert into auth.users (id, email, aud, role) values (uf, 'qa-0850-fa@example.com', 'authenticated', 'authenticated'), (ufh, 'qa-0850-fv@example.com', 'authenticated', 'authenticated');
+  insert into fin.role_grant (org_id, user_id, role) values (f1, uf, 'accountant'), (f1, ufh, 'viewer');
+  if fin.po_books_on(f1) then raise exception 'FAIL books reported on before set-up'; end if;
+  if not exists (select 1 from fin._po_schools(f1) s where s = s1) then raise exception 'FAIL the campus is not routed to its Finance books'; end if;
+  perform pg_temp.actf(uf);
+  select count(*) into n from fin.po_list(f1) x where x.po_id = po_id and x.status = 'received'; if n <> 1 then raise exception 'FAIL Finance does not list the order (%)', n; end if;
+  r := pg_temp.try(format($q$select fin.po_list(%L)$q$, fx));
+  if r not like '%cannot read%' then raise exception 'FAIL another organisation read the orders: %', r; end if;
+  -- books off: bill number, date, amount; paid with a reference
+  r := pg_temp.try(format($q$select fin.po_bill_save(%L, '{"po_id":%s,"bill_no":"","bill_date":"%s","amount":100}')$q$, f1, po_id, current_date));
+  if r not like '%bill number%' then raise exception 'FAIL a bill without a number: %', r; end if;
+  r := pg_temp.try(format($q$select fin.po_bill_save(%L, '{"po_id":%s,"bill_no":"X1","bill_date":"%s","amount":100}')$q$, f1, po_id, current_date + 3));
+  if r not like '%not in the future%' then raise exception 'FAIL a future bill date: %', r; end if;
+  r := pg_temp.try(format($q$select fin.po_bill_save(%L, '{"po_id":%s,"bill_no":"X1","bill_date":"%s","amount":9999999}')$q$, f1, po_id, current_date));
+  if r not like '%above the order value%' and r not like '%Enter the bill amount%' then raise exception 'FAIL a bill far above the order: %', r; end if;
+  b1 := fin.po_bill_save(f1, jsonb_build_object('po_id', po_id, 'bill_no', 'INV-2201', 'bill_date', current_date, 'amount', 5000));
+  r := pg_temp.try(format($q$select fin.po_bill_save(%L, '{"po_id":%s,"bill_no":"inv-2201","bill_date":"%s","amount":10}')$q$, f1, po_id, current_date));
+  if r not like '%already recorded%' then raise exception 'FAIL duplicate bill number: %', r; end if;
+  r := pg_temp.try(format($q$select fin.po_bill_pay(%L, %s, '', current_date)$q$, f1, b1));
+  if r not like '%payment reference%' then raise exception 'FAIL paid without a reference: %', r; end if;
+  perform pg_temp.actf(ufh);
+  r := pg_temp.try(format($q$select fin.po_bill_save(%L, '{"po_id":%s,"bill_no":"V1","bill_date":"%s","amount":10}')$q$, f1, po_id, current_date));
+  if r not like '%cannot record%' then raise exception 'FAIL a viewer recorded a bill: %', r; end if;
+  r := pg_temp.try(format($q$select fin.po_bill_pay(%L, %s, 'UTR1234', current_date)$q$, f1, b1));
+  if r not like '%cannot mark%' then raise exception 'FAIL a viewer marked a bill paid: %', r; end if;
+  perform pg_temp.actf(uf);
+  perform fin.po_bill_pay(f1, b1, 'UTR12345', current_date);
+  r := pg_temp.try(format($q$select fin.po_bill_pay(%L, %s, 'UTR12345', current_date)$q$, f1, b1));
+  if r not like '%already marked paid%' then raise exception 'FAIL paid twice: %', r; end if;
+  r := pg_temp.try(format($q$select fin.po_bill_delete(%L, %s)$q$, f1, b1));
+  if r not like '%unpaid bill%' then raise exception 'FAIL removed a paid bill: %', r; end if;
+  select paid::text into st from fin.po_bill_list(f1) where id = b1;
+  if st <> 'true' then raise exception 'FAIL the paid bill reads as %', st; end if;
+  -- Operations sees the bill and payment status of its own orders only
+  perform pg_temp.su(); perform pg_temp.act(uk);
+  select bills, billed, paid into n, v, k from public.pur_bill_status(array[po_id]) limit 1;
+  if n <> 1 or v <> 5000 then raise exception 'FAIL the store sees bills %, billed %', n, v; end if;
+  perform pg_temp.su(); perform pg_temp.act(ut1);
+  if exists (select 1 from public.pur_bill_status(array[po_id])) then raise exception 'FAIL a teacher reads bill status'; end if;
+  perform pg_temp.su(); perform pg_temp.actf(uf);
+  -- link the order's vendor to a Finance vendor (made from the vendor's details); again is the same one
+  pty := fin.po_vendor_link_save(f1, v1);
+  if pty is null or fin.po_vendor_link_save(f1, v1) <> pty then raise exception 'FAIL vendor link'; end if;
+  if (select party_id from fin.po_vendors(f1) where vendor_id = v1) <> pty then raise exception 'FAIL linked vendor not listed'; end if;
+  if (select gstin from fin.party where id = pty) <> '27AAPFU0939F1ZV' then raise exception 'FAIL the Finance vendor lacks the GSTIN'; end if;
+  -- cancelling an order with a bill is refused in Operations
+  perform pg_temp.su();
+
+  -- books ON: the bill is Finance's own purchase bill, linked
+  perform pg_temp.actf(uo1); perform fin.setup(f1, '29', null);
+  perform pg_temp.su();
+  if not fin.po_books_on(f1) then raise exception 'FAIL books not on after set-up'; end if;
+  perform pg_temp.actf(uf);
+  r := pg_temp.try(format($q$select fin.po_bill_save(%L, '{"po_id":%s,"bill_no":"M1","bill_date":"%s","amount":10}')$q$, f1, po_id, current_date));
+  if r not like '%Bills first%' then raise exception 'FAIL a typed bill while the books are on: %', r; end if;
+  perform pg_temp.su();
+  select id into acc_exp from fin.account where org_id = f1 and not is_group and active and code like '5%' order by code limit 1;
+  select id into bank from fin.account where org_id = f1 and code = '1121';
+  insert into fin.voucher (org_id, kind, date, party_id, reference) values (f1, 'purchase_bill', current_date, pty, 'ALPHA/77') returning id into vch;
+  insert into fin.voucher_item (org_id, voucher_id, line_no, description, account_id, qty, rate, tax_rate) values (f1, vch, 1, 'QA paper', acc_exp, 1, 1500, 0);
+  perform pg_temp.actf(uf);
+  r := pg_temp.try(format($q$select fin.po_bill_save(%L, '{"po_id":%s,"voucher_id":%s}')$q$, f1, po_id, vch));
+  if r not like '%posted purchase bill%' then raise exception 'FAIL an unposted bill linked: %', r; end if;
+  perform fin.post_voucher(vch);
+  b2 := fin.po_bill_save(f1, jsonb_build_object('po_id', po_id, 'voucher_id', vch));
+  perform pg_temp.su();
+  select amount, bill_no into v, r from fin.po_bill where id = b2; if v <> 1500 or r <> 'ALPHA/77' then raise exception 'FAIL linked bill read %, %', v, r; end if;
+  perform pg_temp.actf(uf);
+  r := pg_temp.try(format($q$select fin.po_bill_save(%L, '{"po_id":%s,"voucher_id":%s}')$q$, f1, po_id, vch));
+  if r not like '%already recorded%' then raise exception 'FAIL the same Finance bill linked twice: %', r; end if;
+  r := pg_temp.try(format($q$select fin.po_bill_pay(%L, %s, 'UTR55555', current_date)$q$, f1, b2));
+  if r not like '%pay it in Payments%' then raise exception 'FAIL a linked bill marked paid by hand: %', r; end if;
+  if (select paid from fin.po_bill_list(f1) where id = b2) then raise exception 'FAIL an unpaid Finance bill reads as paid'; end if;
+  -- another vendor's bill cannot be linked to this order
+  perform pg_temp.su();
+  insert into fin.party (org_id, kind, name) values (f1, 'vendor', 'QA Someone Else') returning id into pty2;
+  insert into fin.voucher (org_id, kind, date, party_id, reference) values (f1, 'purchase_bill', current_date, pty2, 'ELSE/1') returning id into vch2;
+  insert into fin.voucher_item (org_id, voucher_id, line_no, description, account_id, qty, rate, tax_rate) values (f1, vch2, 1, 'QA other', acc_exp, 1, 100, 0);
+  perform pg_temp.actf(uf); perform fin.post_voucher(vch2);
+  r := pg_temp.try(format($q$select fin.po_bill_save(%L, '{"po_id":%s,"voucher_id":%s}')$q$, f1, po_id, vch2));
+  if r not like '%another vendor%' then raise exception 'FAIL another vendor''s bill linked: %', r; end if;
+  -- pay the Finance bill in Payments (a payment voucher matched to it): the status follows
+  perform pg_temp.su();
+  insert into fin.voucher (org_id, kind, date, party_id, amount, cash_account_id) values (f1, 'payment', current_date, pty, 1500, bank) returning id into pay;
+  insert into fin.allocation (org_id, voucher_id, against_id, amount) values (f1, pay, vch, 1500);
+  perform pg_temp.actf(uf); perform fin.post_voucher(pay);
+  if not (select paid from fin.po_bill_list(f1) where id = b2) then raise exception 'FAIL the Finance bill does not read as paid after its payment'; end if;
+  perform pg_temp.su();
+  -- an order that has bills cannot be cancelled in Operations (it is received, so it is refused either way)
+  perform pg_temp.act(uk);
+  r := pg_temp.try(format($q$select public.pur_po_cancel(%s, 'Too late')$q$, po_id));
+  if r not like '%received against this order%' and r not like '%bill is recorded%' then raise exception 'FAIL cancelled an order with receipts and bills: %', r; end if;
+  perform pg_temp.su();
+
+  raise notice 'test-0850 part 2 OK: editions, merged store request, legacy copy, Finance bill (books off and on)';
 end $$;
 rollback;
