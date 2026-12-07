@@ -292,7 +292,7 @@ end $$;
 
 create or replace function desk.eo_position_set(p_org uuid, p_id bigint, p_name text, p_holder uuid, p_active boolean default true) returns bigint
 language plpgsql security definer set search_path = '' as $$
-declare v_id bigint;
+declare v_id bigint; v_old desk.eo_position; f desk.eo_file; cur desk.eo_move;
 begin
   if not desk.has_role(p_org, 'desk_admin') then raise exception 'Only a desk admin can do this'; end if;
   if p_name is null or char_length(btrim(p_name)) not between 1 and 100 then raise exception 'Give the post a name'; end if;
@@ -301,9 +301,26 @@ begin
     insert into desk.eo_position (org_id, name, holder, holder_name, active) values (p_org, btrim(p_name), p_holder, case when p_holder is not null then desk._person_name(p_holder) end, coalesce(p_active, true))
     returning id into v_id;
   else
+    select * into v_old from desk.eo_position where id = p_id and org_id = p_org for update;
+    if v_old.id is null then raise exception 'Post not found'; end if;
     update desk.eo_position set name = btrim(p_name), holder = p_holder, holder_name = case when p_holder is not null then desk._person_name(p_holder) end, active = coalesce(p_active, true)
      where id = p_id and org_id = p_org returning id into v_id;
-    if v_id is null then raise exception 'Post not found'; end if;
+    -- owner, 7 Dec: when a post changes hands, the open files the old holder has in that post go to the new holder
+    if v_old.holder is not null and p_holder is not null and v_old.holder <> p_holder then
+      for f in select * from desk.eo_file where org_id = p_org and status = 'open' and with_user = v_old.holder and with_position = v_old.name for update loop
+        cur := desk._eo_open_move(f.id);
+        update desk.eo_move set done_at = now() where id = cur.id;
+        insert into desk.eo_move (org_id, file_id, seq, from_user, from_name, from_position, to_user, to_name, to_position, action, instruction)
+        values (p_org, f.id, cur.seq + 1, v_old.holder, v_old.holder_name, v_old.name, p_holder, desk._person_name(p_holder), btrim(p_name),
+                case when cur.action in ('originate', 'return') then 'comments' else cur.action end,
+                'Handed over: the post ' || v_old.name || ' changed hands' || coalesce(' (' || cur.instruction || ')', ''));
+        insert into desk.eo_note (org_id, file_id, kind, author, author_name, author_position, body)
+        values (p_org, f.id, 'system', auth.uid(), desk._person_name(auth.uid()), null,
+                'Post ' || v_old.name || ' handed over from ' || coalesce(v_old.holder_name, 'the previous holder') || ' to ' || desk._person_name(p_holder) || '; the file moved with it.');
+        update desk.eo_file set with_user = p_holder, with_name = desk._person_name(p_holder), with_position = btrim(p_name), since = now(), overdue_notified_at = null where id = f.id;
+        perform desk._notify_ref(p_org, p_holder, 'file_received', f.id, null);
+      end loop;
+    end if;
   end if;
   return v_id;
 exception when unique_violation then raise exception 'A post with this name already exists';

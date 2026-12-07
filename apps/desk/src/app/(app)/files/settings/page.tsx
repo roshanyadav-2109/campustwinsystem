@@ -34,7 +34,7 @@ export default async function FileSettings() {
           <div className="self-end"><Submit className={btnPrimary}>Save</Submit></div>
         </ActionForm>
       </Section>
-      <Section title="Posts" desc="A file can be sent to a post such as Registrar. It goes to the person holding the post when it is sent. Change the holder when the person changes.">
+      <Section title="Posts" desc="A file can be sent to a post such as Registrar. It goes to the person holding the post. When the holder changes, the open files with the old holder in this post move to the new holder.">
         <div className="space-y-3">
           {list.map((p) => (
             <ActionForm key={p.id} action={savePost} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">

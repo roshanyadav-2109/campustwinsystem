@@ -21,7 +21,7 @@ declare
   o1 uuid := gen_random_uuid(); o2 uuid := gen_random_uuid();
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ul uuid := gen_random_uuid(); ua uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
   uv uuid := gen_random_uuid(); ux uuid := gen_random_uuid(); ucm uuid := gen_random_uuid(); uo2 uuid := gen_random_uuid(); ua2 uuid := gen_random_uuid();
-  pos bigint; f1 bigint; f2 bigint; fc bigint; f3 bigint; fx bigint; tk1 bigint; tk2 bigint; mv bigint;
+  pos bigint; f1 bigint; f2 bigint; fc bigint; f3 bigint; fx bigint; fd bigint; tk1 bigint; tk2 bigint; mv bigint;
   r text; n int; j jsonb; yr text := to_char(now() at time zone 'Asia/Kolkata', 'YYYY');
 begin
   insert into auth.users (id, email, aud, role) values
@@ -306,6 +306,22 @@ begin
   r := pg_temp.try(format('select desk.eo_file_create(%L, jsonb_build_object(''subject'', ''Cross organisation'', ''ticket_id'', %s))', o2, n));
   if r not like '%not found%' then raise exception 'FAIL 11: another organisation linked this request: %', r; end if;
   perform pg_temp.su();
+
+  -- ------------------------------------------------------------ 11b. a post changes hands: its open files move to the new holder
+  perform pg_temp.act(ug);
+  n := desk.eo_position_set(o1, null, 'Dean QA', ub);
+  perform pg_temp.su();
+  perform pg_temp.act(ua);
+  fd := desk.eo_file_create(o1, jsonb_build_object('subject', 'File for the dean post'));
+  perform desk.eo_forward(fd, null, n, 'approval', 'Please approve');
+  perform pg_temp.su();
+  if (select with_user from desk.eo_file where id = fd) <> ub then raise exception 'FAIL 11b: file did not reach the post holder'; end if;
+  perform pg_temp.act(ug);
+  perform desk.eo_position_set(o1, n, 'Dean QA', ul);
+  perform pg_temp.su();
+  if (select with_user from desk.eo_file where id = fd) <> ul then raise exception 'FAIL 11b: file did not move to the new holder'; end if;
+  if (select count(*) from desk.eo_move where file_id = fd) <> 3 then raise exception 'FAIL 11b: the handover is not on the trail'; end if;
+  if (select action from desk.eo_move where file_id = fd order by seq desc limit 1) <> 'approval' then raise exception 'FAIL 11b: the action asked was not kept'; end if;
 
   -- ------------------------------------------------------------ 12. isolation
   perform pg_temp.act(ua2);
