@@ -23,7 +23,6 @@ export function reasonText(reason: string): string {
     case "expired": return "This code has expired. Ask the office for a new one.";
     case "unproven": return "Sign in with Google or Microsoft first, or choose \"Use a password\".";
     case "not_new": return "This email already has a CampusTwin login. Sign in with it first, then open the code link again.";
-    case "demo": return "Demo accounts cannot use parent codes.";
     default: return "That code doesn't work. Check it, or ask the office for a new one.";
   }
 }

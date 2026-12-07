@@ -284,12 +284,8 @@ export function Face({ name, photo, size = 32 }: { name: string; photo?: string 
 }
 function faceOf(name: string, photo: string | null | undefined, size: number) {
   if (photo) return <FaceZoom src={photo} name={name} size={size} />; // click for a big view
-  // FOR NOW (owner, 4 Dec): every student or person without a photo shows the owner's sample photo.
-  // Set DEMO_PHOTO to null to go back to the drawn portraits (and remove before go-live).
-  if (DEMO_PHOTO) return <FaceZoom src={DEMO_PHOTO} name={name} size={size} />;
   return <Portrait name={name} size={size} />;
 }
-const DEMO_PHOTO: string | null = "/demo/student-photo.webp";
 
 // No photo yet: an illustrated portrait drawn in code (owner, 4 Dec: show an image, not initials). Not a real person;
 // picked from the name so the same student always gets the same one. A real uploaded photo replaces it.

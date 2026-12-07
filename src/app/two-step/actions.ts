@@ -36,7 +36,7 @@ export async function passwordSignIn(emailIn: string, password: string, next?: s
   const p = await currentPerson();
   if (!p) return fail("Sign-in didn't go through. Try again.");
   const to = safeNext(next);
-  if (p.done) { await logOk(p, "demo"); return { ok: true, to }; }
+  if (p.done) { await logOk(p, "password"); return { ok: true, to }; }
   return { ok: true, to: `${await secondStepPage(p.id)}?next=${encodeURIComponent(to)}` };
 }
 

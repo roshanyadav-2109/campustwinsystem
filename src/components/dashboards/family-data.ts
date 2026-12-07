@@ -85,22 +85,12 @@ export async function getFamilyEvents(): Promise<EventItem[]> {
 }
 
 /** The latest notices this person can see. */
-// local preview only: sample attachments on the first two notices (nothing stored; never in production)
-const SAMPLE_FILES: (NoticeFile[] | undefined)[] = [
-  [{ kind: "pdf", name: "Revised timetable.pdf", url: "#", size: "312 KB" }, { kind: "gslide", name: "Trip plan (Google Slides)", url: "#" },
-   { kind: "word", name: "Consent form.docx", url: "#", size: "48 KB" }, { kind: "link", name: "Transport routes and timings", url: "https://example.org/routes", site: "example.org" }],
-  [{ kind: "excel", name: "Events and houses.xlsx", url: "#", size: "22 KB" }, { kind: "gsheet", name: "House points (Google Sheets)", url: "#" }],
-];
 export async function getFamilyNotices(): Promise<NoticeItem[]> {
   const rows = await getAnnouncements(4);
   // who sent it: their name and position (owner, 5 Dec: "By name, position")
   const POSITION: Record<string, string> = { principal: "Principal", office: "Office", class_teacher: "Class teacher", subject_teacher: "Teacher", management: "Management", transport: "Transport", support: "Support" };
-  // local preview only (owner, 6 Dec): the latest notice without a picture borrows the owner's sample picture, so the
-  // design shows a notice with an image. Never in production; nothing is stored.
-  const SAMPLE = process.env.NODE_ENV !== "production" ? "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSwtl-P0Z4XgPoAY_7an0KJFSlYDZt_A_P4JNPLExCdXU-mEs7bIgr6Cx0&s=10" : null;
-  return rows.map((a, k) => ({ id: a.id, title: a.title, body: a.body, date: a.published_at, imageUrl: a.image_url ?? (k === 0 ? SAMPLE : null),
-    by: a.staff ? { name: a.staff.full_name, position: POSITION[a.staff.role] ?? null } : null,
-    files: SAMPLE ? SAMPLE_FILES[k] : undefined }));
+  return rows.map((a) => ({ id: a.id, title: a.title, body: a.body, date: a.published_at, imageUrl: a.image_url ?? null,
+    by: a.staff ? { name: a.staff.full_name, position: POSITION[a.staff.role] ?? null } : null }));
 }
 
 /** The bus card's words. */

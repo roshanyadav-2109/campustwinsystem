@@ -4,8 +4,7 @@
 //   a session signed in with a PASSWORD must have passed a second step before it reaches any data. It has when
 //     * its token says aal2 (an authenticator-app code was verified: Supabase's own factor), or
 //     * it carries our signed cookie for this very Supabase session (a passkey was verified; the same fact is in
-//       core.second_step_done for the database), or
-//     * it is a demo account (app_metadata.demo, set only by the server).
+//       core.second_step_done for the database).
 //   Google / Microsoft sessions (amr method oauth) are never asked: the provider's own 2-step protects them.
 
 export const SECOND_STEP_COOKIE = "ct_2s";   // proof for a session: "<session id>.<expiry>.<signature>"
@@ -13,7 +12,7 @@ export const CHALLENGE_COOKIE = "ct_wa";     // a passkey challenge in flight: "
 
 export type Claims = {
   sub?: string; exp?: number; aal?: string; session_id?: string; email?: string;
-  amr?: { method?: string }[]; app_metadata?: { demo?: boolean };
+  amr?: { method?: string }[];
 };
 
 /** The claims of an access token, read without checking the signature (the proxy and Supabase check it). */
@@ -28,7 +27,6 @@ export function decodeClaims(token: string | null | undefined): Claims | null {
 
 /** Signed in with a password (as opposed to Google / Microsoft)? */
 export const isPasswordSession = (c: Claims | null) => !!c?.amr?.some((a) => a?.method === "password");
-export const isDemo = (c: Claims | null) => c?.app_metadata?.demo === true;
 
 const enc = new TextEncoder();
 const b64url = (buf: ArrayBuffer | Uint8Array) => {
@@ -84,7 +82,7 @@ async function proofOk(value: string | undefined, sessionId: string | undefined)
 /** Is a second step still owed? `token` is the session's access token, `proof` the value of SECOND_STEP_COOKIE. */
 export async function secondStepPending(token: string | null | undefined, proof?: string): Promise<boolean> {
   const c = decodeClaims(token);
-  if (!c || !isPasswordSession(c) || c.aal === "aal2" || isDemo(c)) return false;
+  if (!c || !isPasswordSession(c) || c.aal === "aal2") return false;
   return !(await proofOk(proof, c.session_id));
 }
 

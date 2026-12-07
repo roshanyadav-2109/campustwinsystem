@@ -12,7 +12,7 @@ export default async function ParentJoinPage({ searchParams }: { searchParams: P
   return (
     <AuthShell title="Join as a parent">
       <p className="mt-2 text-[14px] leading-6 text-cx-text-2">Enter the code from the slip your child&apos;s institution gave you. You can then sign in with Google or Microsoft, or set a password.</p>
-      <ParentJoin initial={cleanParentCode(raw) ?? ""} signedIn={!!person && person.done && !person.demo} signedInEmail={person?.email ?? ""} />
+      <ParentJoin initial={cleanParentCode(raw) ?? ""} signedIn={!!person && person.done} signedInEmail={person?.email ?? ""} />
     </AuthShell>
   );
 }

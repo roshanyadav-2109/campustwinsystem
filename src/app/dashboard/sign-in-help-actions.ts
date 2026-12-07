@@ -52,7 +52,6 @@ async function authorise(t: Target, via: Via): Promise<{ actor: string | null; e
 // over a login that also opens another institution, nor an owner's or support officer's.
 async function ownLoginOnly(t: Target, via: Via): Promise<string | null> {
   if (!t.email) return "This person has no email on record. Add one first.";
-  if (/(^|[.@])kv\.demo$/i.test(t.email)) return "Demo accounts have no sign-in help.";
   if (via === "console") return null;
   if ((await isOwnerEmail(t.email)) || (await isSupportOfficerEmail(t.email))) return "This account signs in with Google or Microsoft.";
   const admin = createAdminClient();

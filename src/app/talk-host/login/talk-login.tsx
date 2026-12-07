@@ -2,8 +2,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { safeNext } from "@/lib/safe-next";
-import type { DemoAccount } from "@/lib/demo";
-import { talkDemoSignIn } from "@/app/login/actions";
 import { passwordSignIn } from "@/app/two-step/actions";
 import { fingerprintSignIn } from "@/components/auth/fingerprint-sign-in";
 
@@ -21,7 +19,7 @@ const message = (code: string | null) => {
   return ERRORS[k] ?? ERRORS.failed;
 };
 
-export function TalkLogin({ name, description, university, demos = [] }: { name: string; description: string; university: boolean; demos?: DemoAccount[] }) {
+export function TalkLogin({ name, description, university }: { name: string; description: string; university: boolean }) {
   const params = useSearchParams();
   const [error, setError] = useState<string | null>(() => message(params.get("error")));
   const [busy, setBusy] = useState<string | null>(null);
@@ -62,12 +60,6 @@ export function TalkLogin({ name, description, university, demos = [] }: { name:
     if (!r.ok) { setError(r.error); setBusy(null); return; }
     window.location.assign(r.to); // eslint-disable-line @next/next/no-location-assign-relative-destination
   };
-  const demo = async (email: string) => {
-    setError(null); setBusy(email);
-    const r = await talkDemoSignIn(email);
-    if (!r.ok) { setError("That demo sign-in didn't go through. Try again."); setBusy(null); return; }
-    window.location.assign(next === "/dashboard" ? "/" : next);
-  };
   // design view "signin" (talk.html): always dark, sharp corners, the same sign-in methods as the ERP
   const rule = (t: string) => (
     <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "22px 0 12px", fontSize: 13 }} className="ter">
@@ -98,17 +90,6 @@ export function TalkLogin({ name, description, university, demos = [] }: { name:
             <input className="field" type="password" required autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
             <button type="submit" className="btn pri" style={{ height: 44 }} disabled={busy !== null || !email || !password}>{busy === "password" ? <span className="spin" /> : null}Sign in</button>
           </form>
-          {demos.length > 0 && (
-            <>
-              {rule("or try a demo role")}
-              <div style={{ display: "grid", gap: 8 }}>
-                {demos.map((a) => (
-                  <button key={a.email} type="button" className="btn" style={{ height: 44 }} disabled={busy !== null} onClick={() => demo(a.email)}>
-                    {busy === a.email ? <span className="spin" /> : null}{a.label}</button>
-                ))}
-              </div>
-            </>
-          )}
           <p className="ter" style={{ fontSize: 13, marginTop: 20 }}>Only the students and staff of the institution can read and post. Every post shows its writer’s name.</p>
         </div>
       </div>

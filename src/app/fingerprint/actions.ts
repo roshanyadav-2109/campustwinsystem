@@ -103,10 +103,10 @@ export async function fingerprintSignInVerify(response: AuthenticationResponseJS
 }
 
 // ---------------------------------------------------------------- adding a fingerprint (from the profile menu)
-// Any signed-in person (Google, Microsoft, or a password session that has passed its second step); not shared demo logins.
+// Any signed-in person (Google, Microsoft, or a password session that has passed its second step).
 async function adder() {
   const p = await currentPerson();
-  return p && p.done && !p.demo ? p : null;
+  return p && p.done ? p : null;
 }
 const OFFICE = OFFICE_LOGIN_TEXT;
 const NO = "Sign in again to continue.";

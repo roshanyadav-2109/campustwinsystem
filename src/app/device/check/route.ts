@@ -15,7 +15,6 @@ export async function GET(request: NextRequest) {
   if (!p.done) return go(`/verify-2step?next=${encodeURIComponent(next)}`);
   // signed out from "My devices" or by the head: the session is gone, the token only lingers
   if (!(await sessionAlive(p.sessionId))) return go("/auth/signout");
-  if (p.demo) { await markDeviceOk(p.sessionId); return go(next); }
   const reg = await registerDevice(p.id, p.sessionId);
   if (!reg) { await markDeviceOk(p.sessionId); return go(next); }   // never lock anyone out because of this
   const plain = await plainPerson(p.id);

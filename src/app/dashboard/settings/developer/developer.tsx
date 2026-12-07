@@ -41,7 +41,7 @@ function OnceBox({ title, value, onClose }: { title: string; value: string; onCl
   );
 }
 
-export function Developer({ site, demo, keys, hooks, deliveries }: { site: string; demo: boolean; keys: KeyRow[]; hooks: HookRow[]; deliveries: DeliveryRow[] }) {
+export function Developer({ site, keys, hooks, deliveries }: { site: string; keys: KeyRow[]; hooks: HookRow[]; deliveries: DeliveryRow[] }) {
   const router = useRouter();
   const id = useId();
   const [pending, start] = useTransition();
@@ -63,7 +63,6 @@ export function Developer({ site, demo, keys, hooks, deliveries }: { site: strin
 
   return (
     <div className="space-y-5">
-      {demo && <p className="text-[13px] text-ink-700">Demo logins cannot make keys or webhooks.</p>}
       {problem && <p role="alert" className="text-[13px] font-medium text-down">{problem}</p>}
       {shown && <OnceBox title={shown.title} value={shown.value} onClose={() => setShown(null)} />}
 
@@ -93,7 +92,7 @@ export function Developer({ site, demo, keys, hooks, deliveries }: { site: strin
                 {[30, 60, 120, 300, 600].map((n) => <option key={n} value={n}>{n}</option>)}
               </Select>
             </Field>
-            <div className="sm:col-span-2"><Button type="submit" disabled={pending || demo || !k.name.trim() || !k.scopes.size}>Make key</Button></div>
+            <div className="sm:col-span-2"><Button type="submit" disabled={pending || !k.name.trim() || !k.scopes.size}>Make key</Button></div>
           </form>
           {keys.length > 0 && (
             <div className="mt-5 overflow-x-auto">
@@ -109,7 +108,7 @@ export function Developer({ site, demo, keys, hooks, deliveries }: { site: strin
                         <td className="py-1.5 text-ink-700">{x.scopes.map((s) => s.replace(":read", "")).join(", ")}{x.ip_allow?.length ? ` from ${x.ip_allow.join(", ")}` : ""}</td>
                         <td className="py-1.5 text-ink-700">{when(x.last_used_at)}{x.total ? ` (${x.total} calls)` : ""}</td>
                         <td className="py-1.5">{x.revoked_at ? <span className="text-ink-500">Revoked</span> : off ? <span className="text-ink-500">Expired</span> : <span className="text-up">Active{x.expires_at ? ` until ${new Date(x.expires_at).toLocaleDateString("en-IN")}` : ""}</span>}</td>
-                        <td className="py-1.5 text-right">{!off && <button type="button" disabled={pending || demo} className="font-medium text-down" onClick={() => act(() => revokeKey(x.id))}>Revoke</button>}</td>
+                        <td className="py-1.5 text-right">{!off && <button type="button" disabled={pending} className="font-medium text-down" onClick={() => act(() => revokeKey(x.id))}>Revoke</button>}</td>
                       </tr>
                     );
                   })}
@@ -134,7 +133,7 @@ export function Developer({ site, demo, keys, hooks, deliveries }: { site: strin
                 {EVENTS.map((ev) => <label key={ev.id} className="flex items-center gap-2 text-[13px] text-ink-900"><input type="checkbox" checked={w.events.has(ev.id)} onChange={() => setW({ ...w, events: toggle(w.events, ev.id) })} />{ev.label}</label>)}
               </div>
             </fieldset>
-            <div className="sm:col-span-2"><Button type="submit" disabled={pending || demo || !w.url || !w.events.size}>Add address</Button></div>
+            <div className="sm:col-span-2"><Button type="submit" disabled={pending || !w.url || !w.events.size}>Add address</Button></div>
           </form>
           {hooks.length > 0 && (
             <ul className="mt-5 divide-y divide-hair rounded-sm border border-hair">
@@ -146,10 +145,10 @@ export function Developer({ site, demo, keys, hooks, deliveries }: { site: strin
                   </div>
                   <p className="text-ink-700">{h.events.map((e) => EVENTS.find((x) => x.id === e)?.label ?? e).join(" ")}{h.description ? ` ${h.description}` : ""} secret ends …{h.secret_hint}</p>
                   <div className="mt-1 flex flex-wrap gap-4">
-                    <button type="button" disabled={pending || demo} className="font-medium text-gold-700" onClick={() => act(() => testWebhook(h.id))}>Send a test</button>
-                    <button type="button" disabled={pending || demo} className="font-medium text-gold-700" onClick={() => act(() => setWebhook(h.id, !h.active))}>{h.active ? "Switch off" : "Switch on"}</button>
-                    <button type="button" disabled={pending || demo} className="font-medium text-gold-700" onClick={() => act(() => rotateWebhook(h.id), (r) => setShown({ title: `New signing secret for ${h.url}`, value: (r as { data: string }).data }))}>New secret</button>
-                    <button type="button" disabled={pending || demo} className="font-medium text-down" onClick={() => act(() => removeWebhook(h.id))}>Remove</button>
+                    <button type="button" disabled={pending} className="font-medium text-gold-700" onClick={() => act(() => testWebhook(h.id))}>Send a test</button>
+                    <button type="button" disabled={pending} className="font-medium text-gold-700" onClick={() => act(() => setWebhook(h.id, !h.active))}>{h.active ? "Switch off" : "Switch on"}</button>
+                    <button type="button" disabled={pending} className="font-medium text-gold-700" onClick={() => act(() => rotateWebhook(h.id), (r) => setShown({ title: `New signing secret for ${h.url}`, value: (r as { data: string }).data }))}>New secret</button>
+                    <button type="button" disabled={pending} className="font-medium text-down" onClick={() => act(() => removeWebhook(h.id))}>Remove</button>
                   </div>
                 </li>
               ))}
@@ -167,7 +166,7 @@ export function Developer({ site, demo, keys, hooks, deliveries }: { site: strin
                       <td className="py-1.5 text-ink-900">{d.event}</td>
                       <td className={`py-1.5 ${d.status === "delivered" ? "text-up" : d.status === "dead" ? "text-down" : "text-ink-700"}`}>{d.status}{d.http_status ? ` (${d.http_status})` : ""}{d.last_error && d.status !== "delivered" ? ` ${d.last_error}` : ""}</td>
                       <td className="py-1.5 tabular">{d.attempts}</td>
-                      <td className="py-1.5 text-right">{d.status === "dead" && <button type="button" disabled={pending || demo} className="font-medium text-gold-700" onClick={() => act(() => redeliver(d.id))}>Send again</button>}</td>
+                      <td className="py-1.5 text-right">{d.status === "dead" && <button type="button" disabled={pending} className="font-medium text-gold-700" onClick={() => act(() => redeliver(d.id))}>Send again</button>}</td>
                     </tr>
                   ))}
                 </tbody>

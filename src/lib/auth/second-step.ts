@@ -1,14 +1,14 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { createAuthClient } from "@/lib/supabase/server";
-import { SECOND_STEP_COOKIE, decodeClaims, isDemo, isPasswordSession, secondStepPending } from "@/lib/auth/two-step";
+import { SECOND_STEP_COOKIE, decodeClaims, isPasswordSession, secondStepPending } from "@/lib/auth/two-step";
 import { methodsOf } from "@/lib/auth/passkey";
 import { plainPerson } from "@/lib/auth/fingerprint-scope";
 
 export type Person = {
   id: string; email: string; sessionId: string;
   /** signed in with a password (not Google / Microsoft) */
-  password: boolean; demo: boolean;
+  password: boolean;
   /** the second step is passed (or not owed) */
   done: boolean;
 };
@@ -26,7 +26,7 @@ export async function currentPerson(): Promise<Person | null> {
   const proof = (await cookies()).get(SECOND_STEP_COOKIE)?.value;
   return {
     id: claims.sub, email: String(claims.email ?? ""), sessionId: String(c.session_id ?? ""),
-    password: isPasswordSession(c), demo: isDemo(c), done: !(await secondStepPending(token, proof)),
+    password: isPasswordSession(c), done: !(await secondStepPending(token, proof)),
   };
 }
 

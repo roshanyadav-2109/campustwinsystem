@@ -5,11 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { useT } from "@/i18n/provider";
 import { SchoolEmblem } from "@/components/brand";
 import type { Brand } from "@/lib/brand-server";
-import { DEMO_GROUPS, type DemoAccount } from "@/lib/demo";
-import { demoSignIn } from "@/app/login/actions";
 import { passwordSignIn } from "@/app/two-step/actions";
 import { fingerprintSignIn, FingerprintMark } from "@/components/auth/fingerprint-sign-in";
-import { safeNext } from "@/lib/safe-next";
 
 function GoogleMark({ size = 18 }: { size?: number }) {
   return (
@@ -65,8 +62,8 @@ function Spinner() {
 
 // One sign-in screen. On a school subdomain it carries that school's logo, name
 // and colour; on the console host it carries the CampusTwin mark. Same layout.
-export function LoginView({ brand, owner = false, demos = [], methods = ["google", "microsoft"], office = "school office" }: {
-  brand: Brand; owner?: boolean; demos?: DemoAccount[]; methods?: string[]; office?: string;
+export function LoginView({ brand, owner = false, methods = ["google", "microsoft"], office = "school office" }: {
+  brand: Brand; owner?: boolean; methods?: string[]; office?: string;
 }) {
   const t = useT();
   const params = useSearchParams();
@@ -83,13 +80,6 @@ export function LoginView({ brand, owner = false, demos = [], methods = ["google
     return () => window.removeEventListener("pageshow", shown);
   }, []);
 
-  async function openDemo(em: string) {
-    setBusy(em); setError(false); setErrorCode(null);
-    const r = await demoSignIn(em);
-    if (!r.ok) { setError(true); setBusy(null); return; }
-    // one full page load: push + refresh built the dashboard twice (about 30 ms of Worker CPU each on the free plan)
-    window.location.assign(safeNext(params.get("next"))); // eslint-disable-line @next/next/no-location-assign-relative-destination
-  }
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pwError, setPwError] = useState<string | null>(null);
@@ -213,37 +203,6 @@ export function LoginView({ brand, owner = false, demos = [], methods = ["google
             </button>
             <p className="text-[12.5px] leading-5 text-cx-muted">New here? Ask your {owner ? "CampusTwin contact" : office} for a link to set your password.</p>
           </form>
-
-          {!owner && demos.length > 0 && (
-            <>
-              <div className="my-6 flex items-center gap-4 text-[13px] text-cx-muted">
-                <span className="h-px flex-1 bg-cx-line" />
-                or try a demo role
-                <span className="h-px flex-1 bg-cx-line" />
-              </div>
-              <div className="space-y-4">
-                {DEMO_GROUPS.filter((g) => demos.some((a) => a.group === g)).map((g) => (
-                  <div key={g}>
-                    {demos.length > 8 && <div className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-cx-muted">{g}</div>}
-                    <div className="grid grid-cols-2 gap-2">
-                      {demos.filter((a) => a.group === g).map((a) => (
-                        <button
-                          key={a.email}
-                          onClick={() => openDemo(a.email)}
-                          disabled={busy !== null}
-                          title={a.note}
-                          className="flex min-h-10 items-center justify-between gap-2 rounded-md border border-cx-line-strong bg-white px-3 py-1.5 text-left text-[13.5px] leading-tight text-cx-text transition-colors hover:bg-cx-raised disabled:opacity-60"
-                        >
-                          <span>{a.label}</span>
-                          {busy === a.email && <Spinner />}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
 
           <p className="mt-6 text-[13px] leading-5 text-cx-muted">
             {owner

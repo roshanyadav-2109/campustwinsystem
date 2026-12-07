@@ -13,12 +13,12 @@ export default async function FingerprintPage({ searchParams }: { searchParams: 
   const p = await currentPerson();
   if (!p) redirect(`/login?next=${encodeURIComponent("/fingerprint")}`);
   if (!p.done) redirect(`/verify-2step?next=${encodeURIComponent("/fingerprint")}`);
-  const plain = !p.demo && (await plainPerson(p.id));
+  const plain = await plainPerson(p.id);
   const count = !plain ? 0 : (await methodsOf(p.id)).passkeys;
   return (
     <AuthShell title="Fingerprint sign-in" email={p.email}>
       {!plain ? (
-        <p className="mt-2 text-[14px] leading-6 text-cx-text-2">{p.demo ? "Demo accounts are shared, so fingerprint sign-in isn't available for them." : OFFICE_LOGIN_TEXT}</p>
+        <p className="mt-2 text-[14px] leading-6 text-cx-text-2">{OFFICE_LOGIN_TEXT}</p>
       ) : (
         <>
           <p className="mt-2 text-[14px] leading-6 text-cx-text-2">Sign in with your fingerprint or face, with no password and no email. Set it up once on each phone or laptop you use. On a computer with a phone nearby, the browser can show a QR code to use the phone instead.</p>

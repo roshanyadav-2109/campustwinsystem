@@ -28,7 +28,6 @@ export async function joinSignedIn(raw: string): Promise<{ ok: true } | Fail> {
   const p = await currentPerson();
   if (!p) return { ok: false, error: "Sign in first." };
   if (!p.done) return { ok: false, error: "Finish signing in (your second step) first." };
-  if (p.demo) return { ok: false, error: reasonText("demo") };
   const r = await redeemParentCode(code, clientIp(await headers()), p.id, "signed_in");
   return r.ok ? { ok: true } : { ok: false, error: reasonText(r.reason) };
 }

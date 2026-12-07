@@ -9,7 +9,7 @@ export default async function DevicesPage() {
   const p = await currentPerson();
   if (!p) redirect(`/login?next=${encodeURIComponent("/devices")}`);
   if (!p.done) redirect(`/verify-2step?next=${encodeURIComponent("/devices")}`);
-  const devices = p.demo ? [] : await devicesOf(p.id, await currentDeviceHash());
+  const devices = await devicesOf(p.id, await currentDeviceHash());
   return (
     <AuthShell title="My devices" email={p.email} wide>
       <p className="mt-2 text-[14px] leading-6 text-cx-text-2">The computers and phones that have signed in to your login. Sign out one you don&apos;t recognise or no longer use.</p>

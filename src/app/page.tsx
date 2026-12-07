@@ -3,7 +3,6 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getUniversityLanding, getBrand, slugFromHost } from "@/lib/brand-server";
 import { SchoolEmblem } from "@/components/brand";
-import { demoAccountsFor } from "@/lib/demo";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
@@ -52,7 +51,6 @@ export default async function Home() {
                     <div className="truncate text-[15px] font-semibold text-ink-900">{c.name}</div>
                     {c.place && <div className="truncate text-[13px] text-ink-500">{c.place}</div>}
                     <div className="mt-1 text-[12px] text-muted">{c.slug}.{BASE}</div>
-                    {demoAccountsFor(c.slug).length > 0 && <div className="mt-1.5 inline-block rounded-sm bg-[#f4f5f5] px-1.5 py-0.5 text-[11.5px] font-medium text-[#2a5ee0]">Try the demo here</div>}
                   </div>
                   <span className="ml-3 shrink-0 text-ink-500 transition-colors group-hover:text-[#2a5ee0]" aria-hidden>→</span>
                 </a>
