@@ -5,4 +5,5 @@ const staff = (c: Parameters<NavEntry["show"]>[0]) => c.setUp && (c.isAdmin || c
 
 export const navG: NavEntry[] = [
   { href: "/files", icon: "institution", label: "Files", group: "Files and tasks", show: staff },
+  { href: "/tasks", icon: "attendance", label: "Tasks", group: "Files and tasks", show: staff },
 ];
