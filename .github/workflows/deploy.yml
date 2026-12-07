@@ -35,7 +35,6 @@ jobs:
           GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_CLIENT_SECRET }}
           CLOUDINARY_URL=${{ secrets.CLOUDINARY_URL }}
-          DEMO_PASSWORD=${{ secrets.DEMO_PASSWORD }}
           NOTIFY_DISPATCH_KEY=${{ secrets.NOTIFY_DISPATCH_KEY }}
           MS_CLIENT_ID=${{ secrets.MS_CLIENT_ID }}
           MS_CLIENT_SECRET=${{ secrets.MS_CLIENT_SECRET }}
