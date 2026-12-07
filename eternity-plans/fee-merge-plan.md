@@ -81,3 +81,12 @@ D1 Basic = true no books (recommended) or hidden books · D2 multi-campus: one F
 | P7 | Clean-up; archive drop after D9 | 1 week |
 
 About 12-14 weeks before the first real cut-over. Key files: 0329_fin_fees.sql, 0581_link_fin_fees.sql (+0670, 0339b), 0846_scholarships.sql, src/lib/data/fees.ts + src/app/dashboard/fees/page.tsx, 0535_schema_fees.sql.
+
+## 9. Owner decisions (7 Dec 2026)
+- D1: Finance Basic = true no books (as recommended).
+- D2: BOTH models, with a switch per university: one Finance org for the whole university OR one per campus (setting chosen by the institution; campus-wise heads and receipt prefixes either way).
+- Logins (owner on "3"): Finance and the other office products are used through the institution's POSITION accounts (position-wise institutional email, e.g. accounts@, cashier@, registrar@), not personal accounts. Roles attach to the position account; when the person changes, the account stays.
+- D3: opening receivable account per recommendation (Fees receivable brought forward; CA confirms).
+- D4: yes (fee office = accountant, counter-only = cashier, principal/management = approver), applied to the position accounts.
+- D5: as recommended (state-based history: totals exact per bill/day/student/receipt).
+- D6-D13: recommended defaults (principal read-only card; sponsor shares as scholarships; hostel/transport amounts in Operations; archive until FY 2026-27 audit closed; 14-day rollback; gateway keys with the Finance org; admission fees in Finance; Basic includes payment links and cheque register).
