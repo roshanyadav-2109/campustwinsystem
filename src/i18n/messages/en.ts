@@ -53,6 +53,7 @@ const en = {
     workload: "Workload",
     revaluation: "Revaluation",
     supplementary: "Supplementary exams",
+    scholarships: "Scholarships",
     relaxations: "Exemptions and extensions",
     results: "Results",
     lectures: "Lectures",
