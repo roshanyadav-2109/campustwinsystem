@@ -1346,8 +1346,14 @@ create or replace function fin._po_schools(p_org uuid) returns setof bigint
 language sql stable security definer set search_path = '' as $$
   select s from core.account_schools(core.account_of_org(p_org)) s where core.link_fin_org(core.account_of_school(s), 'school:' || s) = p_org
 $$;
+-- books set up here, and on (Finance Basic keeps none: 0861 fin.books_on, asked when it exists so either migration may run first)
 create or replace function fin.po_books_on(p_org uuid) returns boolean
-language sql stable security definer set search_path = '' as $$ select exists (select 1 from fin.settings s where s.org_id = p_org) $$;
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from fin.settings s where s.org_id = p_org) then return false; end if;
+  if to_regprocedure('fin.books_on(uuid)') is not null then return fin.books_on(p_org); end if;
+  return true;
+end $$;
 -- a bill's amount and whether it is paid (a linked bill follows its voucher)
 create or replace function fin._po_bill_amount(p_id bigint) returns numeric
 language sql stable security definer set search_path = '' as $$
