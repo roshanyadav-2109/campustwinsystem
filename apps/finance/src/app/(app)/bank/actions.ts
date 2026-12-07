@@ -246,6 +246,12 @@ export async function cancelLink(_: ActionResult, f: FormData): Promise<ActionRe
   const { error } = await l.rpc("pay_link_cancel", { p_id: row.id });
   return error ? { error: friendly(error.message) } : done("Link cancelled.");
 }
-export async function linkReceipt(_: ActionResult, f: FormData) {
-  return rpc("manage", "pay_link_receipt", { p_id: idOf(str(f, "id")), p_account: idOf(str(f, "account")) }, "Draft receipt made. Post it from Receipts.", "/receipts");
+// Books on: a draft receipt voucher to post. Finance Basic (0864): a fee receipt of the student the link was for.
+export async function linkReceipt(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await bankCtx("link");
+  if (!ctx.manage) return { error: "Only an accountant or a Finance Head makes receipts." };
+  if (ctx.readOnly) return { error: READ_ONLY };
+  const { error } = await loose(ctx.db).rpc("pay_link_receipt", { p_id: idOf(str(f, "id")), p_account: idOf(str(f, "account")) });
+  if (error) return { error: friendly(error.message) };
+  return ctx.books ? done("Draft receipt made. Post it from Receipts.", "/receipts") : done("Fee receipt made.", "/fees/receipts");
 }

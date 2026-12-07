@@ -5,7 +5,7 @@ export default async function BankLayout({ children }: { children: React.ReactNo
   const ctx = await bankCtx("link");
   const viewer = ctx.hasAny(["owner", "finance_head", "accountant", "approver", "auditor"]);
   const tabs: [string, string][] = [];
-  if (viewer) {
+  if (viewer && ctx.books) {   // 0864: Finance Basic has payment links only
     tabs.push(["/bank", "Accounts"]);
     if (ctx.manage) tabs.push(["/bank/import", "Import statement"]);
     tabs.push(["/bank/match", "Match"]);
