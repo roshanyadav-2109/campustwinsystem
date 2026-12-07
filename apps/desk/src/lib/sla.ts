@@ -16,6 +16,13 @@ export const NOTIFICATION_TEXT: Record<string, string> = {
   watched_reply: "A request you follow has a reply",
   mentioned: "You were mentioned",
   stage_overdue: "A case stage is overdue",
+  file_received: "A file was sent to you",
+  file_returned: "A file was returned to you",
+  file_overdue: "A file has been held too long",
+  task_assigned: "A task was given to you",
+  task_due_soon: "A task is due soon",
+  task_overdue: "A task is overdue",
+  task_comment: "New comment on a task",
 };
 export const notificationText = (kind: string) => NOTIFICATION_TEXT[kind] ?? kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
