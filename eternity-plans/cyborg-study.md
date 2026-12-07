@@ -45,7 +45,7 @@ Legend: HAVE = we have it; PART = partly / basic; MISS = not built. "Eternity X"
 | Cyborg module | Us |
 |---|---|
 | Timetable + substitution | HAVE (schedule, substitutions, allotments, workload) |
-| TimeTable Forge (auto-generator) | MISS / check (no automatic timetable builder) |
+| TimeTable Forge (auto-generator) | HAVE (Schedule > Generate: class needs, teacher availability, rules, whole-school week, preview, save) |
 | LMS, study material | PART (lessons, homework, tests, discuss); no full course content player |
 | Virtual classroom | MISS |
 | Syllabus, lesson plan, lecture plan | HAVE (lessons, lectures) |
@@ -64,8 +64,8 @@ Legend: HAVE = we have it; PART = partly / basic; MISS = not built. "Eternity X"
 |---|---|
 | Exam planning, seating, invigilation | HAVE (exam cell, seating, invigilation) |
 | Question bank + secure question paper generator | HAVE (question papers, moderation) |
-| On-screen marking, digital evaluation | PART (script evaluation roles; no scanned answer-book marking) |
-| Online proctored exams (Cyborg Proctor) | MISS |
+| On-screen marking, digital evaluation | PART (coded scripts marked by evaluators; MISS: scanned answer-book upload + marking on the page image) |
+| Online proctored exams (Cyborg Proctor) | HAVE lockdown-style (device + network admission; tab switch, copy/paste, fullscreen exit, IP change; invigilator live view: warn, add time, end, review). MISS: webcam/face proctoring |
 | Online assessment | HAVE (tests) |
 | Degree management + online degree verification | HAVE (transcripts, graduation, verify.campustwin.org) |
 | Convocation | PART (graduation) |
@@ -125,3 +125,24 @@ Legend: HAVE = we have it; PART = partly / basic; MISS = not built. "Eternity X"
 9. Virtual classroom / full LMS content.
 10. ResumeAI inside Eternity Placement.
 - Pricing idea to copy: charge only ACTIVE students and staff in the running session.
+
+## Verdict on each gap (7 Dec 2026)
+| Missing in ours | Verdict |
+|---|---|
+| On-screen marking (scanned answer books + marking on the image) | MUST for universities/autonomous colleges (the one real MUST left) |
+| Webcam proctoring add-on (snapshots, face present / several faces) | IMPORTANT upgrade (lockdown proctoring already HAVE) |
+| Automatic timetable generator | already HAVE (corrected 7 Dec) |
+| Counselling CRM + admission funnel | IMPORTANT (private colleges, revenue) |
+| Scholarships / sponsorships | IMPORTANT for colleges |
+| Library OPAC + e-library | IMPORTANT for higher-ed (NAAC) |
+| Staff appraisal, budget planning | IMPORTANT, belongs in Eternity HR / Finance |
+| Clubs & societies, committees | NICE, small |
+| Teacher diary, DPR, student diary | NICE, mostly covered |
+| E-office file movement, tasks | NICE, large universities only |
+| Renewal/expiry alerts | NICE, cheap |
+| Virtual classroom | SKIP (link Meet/Zoom) |
+| ResumeAI | SKIP for now |
+| On-premise | SKIP (offer dedicated cloud) |
+| Knowledge bank, consultation mgmt | SKIP |
+
+Conclusion: competitive on daily essentials, stronger on design/product feel; weaker on breadth, track record and higher-ed exam tech. Schools: can win now. Colleges/universities: build on-screen marking of scanned answer books first (timetable generator and lockdown proctoring already exist), then webcam proctoring and the IMPORTANT set.
