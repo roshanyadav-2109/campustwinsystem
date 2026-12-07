@@ -68,6 +68,7 @@ const en = {
     myRequests: "My requests",
     institutionOverview: "Institution overview",
     inventory: "Inventory",
+    purchase: "Store and purchase",
     frontDesk: "Front desk",
     discipline: "Discipline",
     pickupHealth: "Pick-up and medicines",

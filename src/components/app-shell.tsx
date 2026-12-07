@@ -102,7 +102,7 @@ const SUB: Record<string, string> = {
   "/dashboard/leave": "Care", "/dashboard/discipline": "Care", "/dashboard/health": "Care", "/dashboard/health-room": "Care",
   "/dashboard/announcements": "Messages", "/dashboard/forms": "Messages", "/dashboard/calendar": "Messages", "/dashboard/contacts": "Messages", "/dashboard/talk": "Messages", "/dashboard/twin": "Messages",
   "/dashboard/transport": "Services", "/dashboard/transport/riders": "Services", "/dashboard/library": "Services", "/dashboard/hostel": "Services",
-  "/dashboard/inventory": "Services", "/dashboard/gate-scan": "Services", "/dashboard/facilities": "Services", "/dashboard/requests": "Services",
+  "/dashboard/inventory": "Services", "/dashboard/purchase": "Services", "/dashboard/gate-scan": "Services", "/dashboard/facilities": "Services", "/dashboard/requests": "Services",
   "/dashboard/allotments": "Teaching", "/dashboard/workload": "Teaching", "/dashboard/substitutions": "Teaching",
 };
 function bySub<T extends { href: string }>(list: T[]): { sub: string; items: T[] }[] {

@@ -111,6 +111,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/hostel", icon: ManageIcon, labelKey: "nav.hostel", roles: ["office"], module: "hostel", group: "campus", types: ["hostel", "student_affairs"] },
   { href: "/dashboard/hostel", icon: ManageIcon, labelKey: "nav.hostel", roles: ["principal"], module: "hostel", group: "campus", editions: ["college", "university"] },
   { href: "/dashboard/inventory", icon: ManageIcon, labelKey: "nav.inventory", roles: ["office"], group: "campus" },
+  // store and purchase (0850): any staff member raises a purchase request; approvers, the store desk (office, Stores Officer), the principal and Management work from the same page
+  { href: "/dashboard/purchase", icon: ManageIcon, labelKey: "nav.purchase", roles: ["subject_teacher", "class_teacher", "principal", "office", "support", "transport"], group: "campus" },
   { href: "/dashboard/gate-scan", icon: StudentsIcon, labelKey: "nav.gateScan", roles: ["office", "transport"], group: "campus" },
   // discipline log: the principal and class teachers record incidents (schools)
   { href: "/dashboard/discipline", icon: LeaveIcon, labelKey: "nav.discipline", roles: ["principal", "class_teacher"], group: "students", editions: ["school"] },
