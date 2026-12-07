@@ -42,6 +42,11 @@ function bookRow(b: BookInput) {
     language: b.language || null,
     shelf: b.shelf || null,
     copies_total: b.copies,
+    subject: b.subject || null,
+    material_type: b.materialType,
+    publication_year: b.year,
+    rack: b.rack || null,
+    summary: b.summary || null,
   };
 }
 

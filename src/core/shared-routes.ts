@@ -83,6 +83,16 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/library", icon: LibraryIcon, labelKey: "nav.library", roles: ["student", "subject_teacher", "class_teacher", "office"], module: "library", group: "campus", types: ["librarian"] },
   // a school principal only read library figures; a college head keeps it
   { href: "/dashboard/library", icon: LibraryIcon, labelKey: "nav.library", roles: ["principal"], module: "library", group: "campus", editions: ["college", "university"] },
+  // library OPAC and e-library (0847): every member searches the catalogue and opens the e-library; a school parent sees the library for the child;
+  // the library desk (reservations, e-resources, usage, public catalogue) is the office's or a Librarian's, and a college head reads the usage
+  { href: "/dashboard/library", icon: LibraryIcon, labelKey: "nav.library", roles: ["guardian"], module: "library", group: "campus", editions: ["school"] },
+  ...["/dashboard/library/search", "/dashboard/library/eresources"].flatMap((href): RouteDef[] => [
+    { href, labelKey: "nav.library", roles: ["student", "subject_teacher", "class_teacher", "office"], module: "library", group: "campus", menu: false, types: ["librarian"] },
+    { href, labelKey: "nav.library", roles: ["principal"], module: "library", group: "campus", menu: false, editions: ["college", "university"] },
+    { href, labelKey: "nav.library", roles: ["guardian"], module: "library", group: "campus", menu: false, editions: ["school"] },
+  ]),
+  { href: "/dashboard/library/desk", labelKey: "nav.library", roles: ["office"], module: "library", group: "campus", menu: false, types: ["librarian"] },
+  { href: "/dashboard/library/desk", labelKey: "nav.library", roles: ["principal"], module: "library", group: "campus", menu: false, editions: ["college", "university"] },
   { href: "/dashboard/homework", icon: HomeworkIcon, labelKey: "nav.homework", roles: ["student", "subject_teacher", "class_teacher", "principal"], module: "homework", group: "academics" },
   { href: "/dashboard/homework", icon: HomeworkIcon, labelKey: "nav.homework", roles: ["guardian"], module: "homework", group: "academics", editions: ["school"] },
   { href: "/dashboard/admissions", icon: AdmissionsIcon, labelKey: "nav.admissions", roles: ["office"], module: "admissions", group: "students" },

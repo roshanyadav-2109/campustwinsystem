@@ -1,5 +1,4 @@
-import { MyHolds, HoldsDesk, DigitalLibrary, type HoldRow, type LinkRow } from "@/components/library/holds";
-import { createClient as createLibClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { guardTab } from "@/lib/access";
 import { numParam, strParam } from "@/lib/utils";
@@ -18,7 +17,9 @@ import {
 import { fmtMoney, plural, type LibrarySettings, type Loan, type MemberRef } from "@/components/library/shared";
 import Link from "@/components/ui/hover-link";
 import { sendToOps } from "@/lib/ops-redirect";
-import { attachPeople } from "@/lib/data/attach-people";
+import { LibTabs } from "@/components/library/opac";
+import { libraryChild } from "@/lib/library-child";
+import { Choice } from "@/ui/parts";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 type Params = Record<string, string | string[] | undefined>;
@@ -32,21 +33,25 @@ const OFFICE_VIEWS = [
   { key: "return", label: "Return" },
   { key: "overdue", label: "Overdue" },
   { key: "holds", label: "Reservations" },
-  { key: "digital", label: "Digital library" },
+  { key: "digital", label: "E-library" },
+  { key: "usage", label: "Usage" },
+  { key: "public", label: "Public catalogue" },
   { key: "settings", label: "Settings" },
 ];
 const PRINCIPAL_VIEWS = [
   { key: "overview", label: "Overview" },
   { key: "catalogue", label: "Catalogue" },
   { key: "overdue", label: "Overdue" },
-  { key: "digital", label: "Digital library" },
+  { key: "search", label: "Search" },
+  { key: "digital", label: "E-library" },
+  { key: "usage", label: "Usage" },
 ];
-const MEMBER_VIEWS = [
-  { key: "mine", label: "My books" },
-  { key: "catalogue", label: "Catalogue" },
-  { key: "reserve", label: "Reserve" },
-  { key: "digital", label: "Digital library" },
-];
+const MEMBER_VIEWS = [{ key: "mine", label: "My books" }];
+
+// Where the old tabs went (0847): the reservations queue, e-resources, usage and the public switch are on the library desk;
+// searching, reserving and the e-library are their own pages.
+const DESK_VIEW: Record<string, string> = { holds: "holds", digital: "eresources", usage: "usage", public: "public" };
+const MEMBER_PAGE: Record<string, string> = { catalogue: "/dashboard/library/search", reserve: "/dashboard/library/search", search: "/dashboard/library/search", digital: "/dashboard/library/eresources" };
 
 // Library. The office runs it (catalogue, issue, return, fines, rules), the
 // principal reads it, and students and teachers see their own books and can
@@ -56,6 +61,14 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   if (denied) return denied;
   const session = (await getSession())!;
   const sp = await searchParams;
+
+  // the old tabs now open the new pages
+  const old = strParam(sp.view) ?? "";
+  const runs = session.staffRole === "office" || session.accessTypes.includes("librarian");
+  if (runs && DESK_VIEW[old]) redirect(`/dashboard/library/desk?view=${DESK_VIEW[old]}`);
+  const head = session.staffRole === "principal" || session.staffRole === "management";
+  if (!runs && head && old === "usage") redirect("/dashboard/library/desk?view=usage");
+  if (!runs && MEMBER_PAGE[old] && !(head && old === "catalogue")) redirect(MEMBER_PAGE[old]);
 
   // the library desk (office, librarian, principal, management) works in Eternity Operations where it has the library;
   // students and teachers keep their own books, the catalogue and reservations here
@@ -75,8 +88,11 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   const isOffice = session.staffRole === "office" || session.accessTypes.includes("librarian");
   // the head of the institution (Management) reads the library the way the principal does: read-only
   const isPrincipal = session.staffRole === "principal" || session.staffRole === "management";
+  // a parent (schools) follows the child's books; the child is chosen as on the other pages
+  const family = session.role === "guardian" ? await libraryChild(session, sp) : null;
   const member: MemberRef | null = session.studentId
     ? { kind: "student", id: session.studentId }
+    : family ? (family.child ? { kind: "student", id: family.child } : null)
     : session.staffId ? { kind: "staff", id: session.staffId } : null;
 
   if (!isOffice && !isPrincipal && !member) {
@@ -94,21 +110,16 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   else if (view === "return") body = await ReturnView({ sp, settings });
   else if (view === "overdue") body = await OverdueView({ settings });
   else if (view === "settings") body = <SettingsForm settings={settings} />;
-  else if (view === "digital") { const { data } = await (await createLibClient()).schema("ops").from("library_link" as never).select("id, kind, title, url, note").order("title"); body = <DigitalLibrary links={(data ?? []) as unknown as LinkRow[]} canEdit={isOffice} />; }
-  else if (view === "holds") {
-    // holds are in ops; the student (public) is attached after the read, not embedded
-    const lib = await createLibClient();
-    const { data: raw } = await lib.schema("ops").from("library_hold" as never).select("id, status, created_at, ready_at, student_id, book:library_book!book_id(title, author)").in("status", ["waiting", "ready"]).order("created_at").limit(300);
-    const data = await attachPeople(lib, (raw ?? []) as Record<string, unknown>[], [{ col: "student_id", as: "student", table: "student", cols: "full_name" }]);
-    body = <HoldsDesk holds={data as unknown as HoldRow[]} />;
-  }
-  else if (view === "reserve") { const { data } = await (await createLibClient()).schema("ops").from("library_hold" as never).select("id, status, created_at, ready_at, book:library_book!book_id(title, author)").order("created_at", { ascending: false }).limit(30); body = session.studentId ? <MyHolds holds={(data ?? []) as unknown as HoldRow[]} /> : <p className="text-[13px] text-ink-500">Reservations are for students.</p>; }
   else body = await MineView({ member: member as MemberRef, settings });
 
+  const memberView = !isOffice && !isPrincipal;
   return (
     <div>
       <PageHeader title={TITLE} />
-      <ViewTabs view={view} items={views} />
+      {memberView ? <LibTabs active="mine" child={family?.child ?? null} /> : <ViewTabs view={view} items={views} />}
+      {family && family.children.length > 1 && (
+        <Choice label="Choose a child" items={family.children.map((c) => ({ href: `/dashboard/library?child=${c.id}`, label: c.full_name, active: c.id === family.child }))} />
+      )}
       {body}
     </div>
   );

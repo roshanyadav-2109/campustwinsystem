@@ -62,7 +62,7 @@ export async function getSettings(): Promise<LibrarySettings | null> {
 // Catalogue (with availability, from the library_book_stock view)
 // ---------------------------------------------------------------------------
 export const STOCK_COLS =
-  "id, accession_no, title, author, publisher, isbn, category, language, shelf, copies_total, is_active, copies_out, copies_available";
+  "id, accession_no, title, author, publisher, isbn, category, language, shelf, copies_total, is_active, copies_out, copies_available, subject, material_type, publication_year, rack, summary";
 
 export const CATALOGUE_PAGE_SIZE = 50;
 

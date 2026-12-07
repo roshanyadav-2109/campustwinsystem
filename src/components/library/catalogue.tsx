@@ -3,13 +3,13 @@ import { readSpreadsheet, SpreadsheetError } from "@/lib/xlsx-read";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Textarea } from "@/components/ui/field";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Dialog } from "@/components/students/student-form";
 import { cn } from "@/lib/utils";
 import { parseCsv } from "@/app/dashboard/students/manage/rules";
 import { importBooks, saveBook, setBookActive } from "@/app/dashboard/library/actions";
 import {
-  BULK_HEADERS, CATEGORY_SUGGESTIONS, availabilityText, cleanBook, tdCls, thCls,
+  BULK_HEADERS, CATEGORY_SUGGESTIONS, MATERIAL_TYPES, availabilityText, cleanBook, tdCls, thCls,
   type BookInput, type BookStock,
 } from "./shared";
 
@@ -121,10 +121,15 @@ function BookForm({ book, categories, onDone }: { book: BookStock | null; catego
     language: book?.language ?? "",
     shelf: book?.shelf ?? "",
     copies: String(book?.copies_total ?? 1),
+    subject: book?.subject ?? "",
+    materialType: book?.material_type ?? "book",
+    year: book?.publication_year ? String(book.publication_year) : "",
+    rack: book?.rack ?? "",
+    summary: book?.summary ?? "",
   });
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((p) => ({ ...p, [k]: e.target.value }));
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((p) => ({ ...p, [k]: e.target.value }));
   const options = [...new Set([...categories, ...CATEGORY_SUGGESTIONS])];
 
   function submit(e: React.FormEvent) {
@@ -159,7 +164,18 @@ function BookForm({ book, categories, onDone }: { book: BookStock | null; catego
         <Field label="Language (optional)"><Input value={f.language} onChange={set("language")} maxLength={40} /></Field>
         <Field label="ISBN (optional)"><Input value={f.isbn} onChange={set("isbn")} maxLength={20} /></Field>
         <Field label="Shelf (optional)"><Input value={f.shelf} onChange={set("shelf")} maxLength={40} /></Field>
+        <Field label="Rack (optional)"><Input value={f.rack} onChange={set("rack")} maxLength={40} /></Field>
+        <Field label="Subject (optional)" hint="Members can search and filter by it."><Input value={f.subject} onChange={set("subject")} maxLength={120} /></Field>
+        <Field label="Type">
+          <Select value={f.materialType} onChange={set("materialType")}>
+            {Object.entries(MATERIAL_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </Select>
+        </Field>
+        <Field label="Year of publication (optional)"><Input type="number" min={1000} max={2200} step={1} value={f.year} onChange={set("year")} /></Field>
       </div>
+      <Field label="About the book (optional)" hint="A line or two shown on the book's page in the catalogue.">
+        <Textarea rows={2} value={f.summary} maxLength={600} onChange={(e) => setF((p) => ({ ...p, summary: e.target.value }))} />
+      </Field>
       {problem && <p role="alert" className="text-[13px] font-medium text-down">{problem}</p>}
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="ghost" onClick={onDone} disabled={pending}>Cancel</Button>
@@ -184,7 +200,7 @@ function readBulk(text: string): BulkRow[] {
   return cells.slice(hasHeader ? 1 : 0).map((c, i) => {
     const { book, errors } = cleanBook({
       accessionNo: c[0], title: c[1], author: c[2], publisher: c[3], isbn: c[4],
-      category: c[5], language: c[6], shelf: c[7], copies: c[8],
+      category: c[5], language: c[6], shelf: c[7], copies: c[8], subject: c[9], materialType: c[10], year: c[11], rack: c[12],
     });
     if (book.accessionNo) {
       if (seen.has(book.accessionNo)) errors.push("Accession number appears twice");

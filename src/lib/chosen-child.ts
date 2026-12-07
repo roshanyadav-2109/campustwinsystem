@@ -10,7 +10,7 @@ const EVENT = "ct-child";
 /** Pages that open on one child when the link says ?child=<id>. */
 export const CHILD_PAGES = [
   "/dashboard/attendance", "/dashboard/fees", "/dashboard/homework", "/dashboard/schedule", "/dashboard/progress",
-  "/dashboard/reports", "/dashboard/health", "/dashboard/transport", "/dashboard/portfolio", "/dashboard/hostel", "/dashboard/scholarships",
+  "/dashboard/reports", "/dashboard/health", "/dashboard/transport", "/dashboard/portfolio", "/dashboard/hostel", "/dashboard/scholarships", "/dashboard/library",
 ];
 
 function read(): number | null {

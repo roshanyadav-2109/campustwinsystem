@@ -13,6 +13,12 @@ export type Book = {
   shelf: string | null;
   copies_total: number;
   is_active: boolean;
+  // 0847 (for searching and the item page); absent on rows read before the migration
+  subject?: string | null;
+  material_type?: string | null;
+  publication_year?: number | null;
+  rack?: string | null;
+  summary?: string | null;
 };
 
 export type BookStock = Book & { copies_out: number; copies_available: number };
@@ -126,6 +132,19 @@ export type BookInput = {
   language: string;
   shelf: string;
   copies: number;
+  subject: string;
+  materialType: string;
+  year: number | null;
+  rack: string;
+  summary: string;
+};
+
+export const MATERIAL_TYPES: Record<string, string> = { book: "Book", reference: "Reference", journal: "Journal", thesis: "Thesis", audio_visual: "Audio or video", other: "Other" };
+// "Reference", "audio or video", "Audio_Visual" all read as the type
+const typeKey = (v: unknown): string | null => {
+  const t = String(v ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (!t) return "book";
+  return Object.keys(MATERIAL_TYPES).find((k) => k === t || MATERIAL_TYPES[k].toLowerCase().replace(/\s+/g, "_") === t) ?? null;
 };
 
 const tidy = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -143,8 +162,15 @@ export function cleanBook(raw: Partial<Record<keyof BookInput, unknown>>): { boo
     language: tidy(raw.language, 40),
     shelf: tidy(raw.shelf, 40),
     copies,
+    subject: tidy(raw.subject, 120),
+    materialType: typeKey(raw.materialType) ?? "book",
+    year: String(raw.year ?? "").trim() === "" ? null : Number(String(raw.year).trim()),
+    rack: tidy(raw.rack, 40),
+    summary: tidy(raw.summary, 600),
   };
   const errors: string[] = [];
+  if (typeKey(raw.materialType) === null) errors.push("Type must be Book, Reference, Journal, Thesis, Audio or video, or Other");
+  if (book.year !== null && (!Number.isInteger(book.year) || book.year < 1000 || book.year > 2200)) errors.push("Year must be a four digit year");
   if (!book.accessionNo) errors.push("Accession number is missing");
   if (!book.title) errors.push("Title is missing");
   if (!book.author) errors.push("Author is missing");
@@ -153,7 +179,7 @@ export function cleanBook(raw: Partial<Record<keyof BookInput, unknown>>): { boo
   return { book, errors };
 }
 
-export const BULK_HEADERS = ["Accession no", "Title", "Author", "Publisher", "ISBN", "Category", "Language", "Shelf", "Copies"];
+export const BULK_HEADERS = ["Accession no", "Title", "Author", "Publisher", "ISBN", "Category", "Language", "Shelf", "Copies", "Subject", "Type", "Year", "Rack"];
 
 // ---------------------------------------------------------------------------
 // Shared look
