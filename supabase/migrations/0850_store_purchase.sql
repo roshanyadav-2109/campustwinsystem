@@ -135,20 +135,19 @@ language sql immutable set search_path = '' as $$
   select case when extract(month from p_day) >= 4 then extract(year from p_day)::int || '-' || right((extract(year from p_day)::int + 1)::text, 2)
               else (extract(year from p_day)::int - 1) || '-' || right(extract(year from p_day)::int::text, 2) end;
 $$;
--- pre-filled slabs for the edition: [{up_to, chain}], the last has no limit. A store request starts at the store head (skipped when the
--- store has none); a department request at the head of department (skipped when there is none, and always so in a school with none).
+-- pre-filled slabs for the edition: [{up_to, chain}], the last has no limit. Purchases are office work (owner, 7 Dec): academic heads
+-- (HoD, dean) only RAISE requests for their department; they are not in the default approval chains (an institution may still add them).
 create or replace function ops._pur_default_slabs(p_school bigint) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select case ops._pur_edition(p_school)
     when 'university' then jsonb_build_array(
-      jsonb_build_object('up_to', 25000,   'chain', jsonb_build_array('store_head', 'dept_head', 'dean')),
-      jsonb_build_object('up_to', 200000,  'chain', jsonb_build_array('store_head', 'dept_head', 'dean', 'registrar')),
-      jsonb_build_object('up_to', 1000000, 'chain', jsonb_build_array('store_head', 'dept_head', 'dean', 'registrar', 'finance_head')),
-      jsonb_build_object('up_to', null,    'chain', jsonb_build_array('store_head', 'dept_head', 'dean', 'registrar', 'finance_head', 'head')))
+      jsonb_build_object('up_to', 25000,   'chain', jsonb_build_array('store_head', 'registrar')),
+      jsonb_build_object('up_to', 1000000, 'chain', jsonb_build_array('store_head', 'registrar', 'finance_head')),
+      jsonb_build_object('up_to', null,    'chain', jsonb_build_array('store_head', 'registrar', 'finance_head', 'head')))
     when 'college' then jsonb_build_array(
-      jsonb_build_object('up_to', 25000,   'chain', jsonb_build_array('store_head', 'dept_head')),
-      jsonb_build_object('up_to', 200000,  'chain', jsonb_build_array('store_head', 'dept_head', 'head')),
-      jsonb_build_object('up_to', null,    'chain', jsonb_build_array('store_head', 'dept_head', 'finance_head', 'head', 'management')))
+      jsonb_build_object('up_to', 25000,   'chain', jsonb_build_array('store_head')),
+      jsonb_build_object('up_to', 200000,  'chain', jsonb_build_array('store_head', 'head')),
+      jsonb_build_object('up_to', null,    'chain', jsonb_build_array('store_head', 'finance_head', 'head', 'management')))
     else jsonb_build_array(
       jsonb_build_object('up_to', 50000,   'chain', jsonb_build_array('store_head', 'head')),
       jsonb_build_object('up_to', null,    'chain', jsonb_build_array('store_head', 'head', 'management'))) end;

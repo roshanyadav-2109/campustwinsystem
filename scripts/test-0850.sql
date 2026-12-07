@@ -387,15 +387,17 @@ begin
     raise exception 'FAIL school default chain: % / %', ops._pur_chain(s2, 100), ops._pur_chain(s2, 60000); end if;
   if exists (select 1 from jsonb_array_elements(ops._pur_default_slabs(s2)) x, jsonb_array_elements_text(x -> 'chain') c where c in ('dept_head', 'dean', 'registrar', 'finance_head')) then
     raise exception 'FAIL a school default has a HoD, dean, registrar or finance step'; end if;
+  if exists (select 1 from unnest(array['college', 'university']) e, jsonb_array_elements(ops._pur_default_slabs(s2)) x, jsonb_array_elements_text(x -> 'chain') c where c in ('dept_head', 'dean')) then
+    raise exception 'FAIL a default chain has an academic head'; end if;
   if ops._pur_title(s2, 'head') <> 'Principal' or ops._pur_title(s2, 'management') <> 'Management or trust' then raise exception 'FAIL school titles'; end if;
   update public.school set institution_type = 'college' where id = s2;
-  if ops._pur_edition(s2) <> 'college' or ops._pur_chain(s2, 100) <> array['store_head', 'dept_head'] or ops._pur_chain(s2, 100000) <> array['store_head', 'dept_head', 'head']
-     or ops._pur_chain(s2, 900000) <> array['store_head', 'dept_head', 'finance_head', 'head', 'management'] then raise exception 'FAIL college default chain'; end if;
+  if ops._pur_edition(s2) <> 'college' or ops._pur_chain(s2, 100) <> array['store_head'] or ops._pur_chain(s2, 100000) <> array['store_head', 'head']
+     or ops._pur_chain(s2, 900000) <> array['store_head', 'finance_head', 'head', 'management'] then raise exception 'FAIL college default chain'; end if;
   if (ops._pur_rules(s2) ->> 'quote_min')::int <> 3 or (ops._pur_rules(s1) ->> 'quote_min')::int <> 2 then raise exception 'FAIL quotation rule per edition'; end if;
   begin
     insert into public.university (name, slug) values ('Sample - QA 0850 University', 'sample-qa-0850-uni') returning id into uni;
     update public.school set university_id = uni where id = s2;
-    if ops._pur_edition(s2) <> 'university' or ops._pur_chain(s2, 2000000) <> array['store_head', 'dept_head', 'dean', 'registrar', 'finance_head', 'head']
+    if ops._pur_edition(s2) <> 'university' or ops._pur_chain(s2, 2000000) <> array['store_head', 'registrar', 'finance_head', 'head']
        or ops._pur_title(s2, 'head') <> 'Vice-Chancellor' then raise exception 'FAIL university default chain or titles'; end if;
   exception when undefined_table or undefined_column or not_null_violation or check_violation then raise notice 'university part skipped (no university row could be made here)'; end;
   -- the institution's own title wins; its own slabs win over the edition's

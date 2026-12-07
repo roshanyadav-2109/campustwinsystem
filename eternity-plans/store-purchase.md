@@ -50,6 +50,9 @@ The approval chain, the default slabs, the quotation rule and the labels follow 
 | | School | College | University (each campus is its own school row) |
 |---|---|---|---|
 | Who requests | Any teacher or staff member, for a section, subject or office ("department" is just a name here) | Faculty and staff for their department | Faculty and staff for their department or centre; store staff for their store |
-| Approval chain (default slabs) | Store head (store requests), then the principal; above Rs 50,000 also Management or the trust. No HoD, registrar or dean step | Up to Rs 25,000: store head, HoD. Up to Rs 2,00,000: plus the principal or director. Above: plus the finance officer (where there is one) and Management | Up to Rs 25,000: store head, HoD, dean or director of the campus. Up to Rs 2,00,000: plus the registrar. Up to Rs 10,00,000: plus the finance officer. Above: plus the Vice-Chancellor |
+| Approval chain (default slabs) | Store head (store requests), then the principal; above Rs 50,000 also Management or the trust. No HoD, registrar or dean step | Up to Rs 25,000: store head. Up to Rs 2,00,000: plus the principal or director. Above: plus the finance officer (where there is one) and Management | Up to Rs 25,000: store head, registrar. Up to Rs 10,00,000: plus the finance officer. Above: plus the Vice-Chancellor |
 | Quotation rule | Above Rs 25,000, two quotations (L1 or a reason) | Above Rs 25,000, three | Above Rs 25,000, three |
 | What is shown | Section or office instead of department; Principal and Management or trust labels; no dean or registrar anywhere | Department, HoD, Principal or Director, Management | Department, dean, registrar, finance officer and Vice-Chancellor under the university's own titles; campus scope comes from the campus the staff member works at |
+
+
+**Owner, 7 Dec:** purchases are office work. HoDs and deans only raise requests for their department (CampusTwin); they are not in the default approval chains. An institution can still add them in its own purchase rules.
