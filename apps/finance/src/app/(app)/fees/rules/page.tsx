@@ -1,42 +1,58 @@
-import { feeCtx } from "@/lib/fees";
+import { feeCtx, campusCatalog, siblingAllowed, ruleValue } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { amt, todayIST } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary } from "@/components/ui";
+import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { addConcessionRule, addFineRule, runFines, saveFeeSettings } from "../actions";
+import { addConcessionRule, addFineRule, runFines, saveFeeSettings, applyAutoConcessions } from "../actions";
 
 export const metadata = { title: "Concessions and fines" };
 
 export default async function Rules() {
   const { db, org, fs, caps, books } = await feeCtx("setup");
   const l = loose(db);
-  const [conc, fines, heads, cash] = await Promise.all([
-    l.from("concession_rule").select("id, name, kind, pct, flat, approval_needed, head:fee_head!concession_rule_org_id_head_id_fkey(name)").eq("org_id", org.id).order("name"),
+  const [conc, fines, heads, cash, campuses] = await Promise.all([
+    l.from("concession_rule").select("id, name, kind, pct, flat, per_year, head_ids, auto_rule, active, approval_needed, head:fee_head!concession_rule_org_id_head_id_fkey(name)").eq("org_id", org.id).order("name"),
     l.from("fine_rule").select("id, name, mode, amount, grace_days, cap, head:fee_head!fine_rule_org_id_head_id_fkey(name)").eq("org_id", org.id).order("name"),
     l.from("fee_head").select("id, name, kind").eq("org_id", org.id).eq("active", true).order("name"),
     db.from("account").select("id, code, name, account_type").eq("org_id", org.id).eq("is_group", false).eq("active", true).in("account_type", ["bank", "cash"]).order("code"),
+    campusCatalog(org.id),
   ]);
+  const sibling = siblingAllowed(campuses);
   const hs = (heads.data ?? []) as { id: number; name: string; kind: string }[];
-  const cr = (conc.data ?? []) as { id: number; name: string; kind: string; pct: number | null; flat: number | null; approval_needed: boolean; head: { name: string } | null }[];
+  const cr = (conc.data ?? []) as { id: number; name: string; kind: string; pct: number | null; flat: number | null; per_year: number | null; head_ids: number[] | null;
+    auto_rule: string | null; active: boolean; approval_needed: boolean; head: { name: string } | null }[];
+  const headName = new Map(hs.map((h) => [h.id, h.name]));
+  const headsOf = (r: (typeof cr)[number]) => r.head?.name ?? (r.head_ids ?? []).map((x) => headName.get(x) ?? "").filter(Boolean).join(", ");
+  const AUTO: Record<string, string> = { sibling: "Second child or later", staff_ward: "Ward of a staff member" };
   const fr = (fines.data ?? []) as { id: number; name: string; mode: string; amount: number; grace_days: number; cap: number | null; head: { name: string } | null }[];
   return (
     <div>
       <PageHeader title="Concessions and fines" sub="Rules applied when demands are raised and when fines are assessed" />
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title="Concession rules" desc="Give a rule to a payer from their page. A percent rule with no head applies to every fee head (not deposits); a flat amount comes off each instalment of one head.">
+        <Section title="Concession rules" desc="Give a rule to a payer from their page, or let it be given automatically. With no head ticked it applies to every fee head (not deposits). An amount a year is spread over the instalments.">
           {cr.length ? (
-            <Table head={[{ label: "Rule" }, { label: "Value" }, { label: "Approval" }]}>
-              {cr.map((r) => <tr key={r.id}><td className={td}>{r.name}</td><td className={td}>{r.pct != null ? `${Number(r.pct)}%` : `${amt(r.flat)} off ${r.head?.name ?? ""}`}</td><td className={td}>{r.approval_needed ? "Needed" : "Not needed"}</td></tr>)}
+            <Table head={[{ label: "Rule" }, { label: "Value" }, { label: "Given" }, { label: "Approval" }]}>
+              {cr.map((r) => <tr key={r.id}><td className={td}>{r.name}{r.active ? "" : " (off)"}</td><td className={td}>{ruleValue(r, headsOf(r))}</td>
+                <td className={td}>{r.auto_rule ? `Automatically: ${AUTO[r.auto_rule] ?? r.auto_rule}` : "By the office"}</td><td className={td}>{r.auto_rule ? "" : r.approval_needed ? "Needed" : "Not needed"}</td></tr>)}
             </Table>
           ) : <Empty>No concession rules yet.</Empty>}
+          {cr.some((r) => r.auto_rule && r.active) && (
+            <ActionForm action={applyAutoConcessions} className="mt-3"><Submit className={btnGhost} pending="Giving">Give automatic concessions now</Submit></ActionForm>
+          )}
           <ActionForm action={addConcessionRule} reset className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div><label className={labelCls} htmlFor="c-name">Name</label><input id="c-name" name="name" className={inputCls} placeholder="Sibling discount" required /></div>
+            <div><label className={labelCls} htmlFor="c-name">Name</label><input id="c-name" name="name" className={inputCls} placeholder={sibling ? "Sibling discount" : "Merit concession"} required /></div>
             <div><label className={labelCls} htmlFor="c-kind">Kind</label>
-              <select id="c-kind" name="kind" className={inputCls}><option value="sibling">Sibling</option><option value="staff_ward">Staff ward</option><option value="scholarship">Scholarship</option><option value="merit">Merit</option><option value="other">Other</option></select></div>
-            <div><label className={labelCls} htmlFor="c-pct">Percent</label><input id="c-pct" name="pct" inputMode="decimal" className={inputCls} placeholder="10" /></div>
-            <div><label className={labelCls} htmlFor="c-flat">or flat amount per instalment</label><input id="c-flat" name="flat" inputMode="decimal" className={inputCls} /></div>
-            <div><label className={labelCls} htmlFor="c-head">Head (needed for flat)</label><select id="c-head" name="head_id" className={inputCls}><option value="">Every fee head</option>{hs.filter((h) => h.kind === "fee").map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select></div>
-            <label className="flex items-end gap-2 pb-2 text-[13px] text-cx-text-2"><input type="checkbox" name="approval_needed" defaultChecked /> Needs a second person&apos;s approval</label>
+              <select id="c-kind" name="kind" className={inputCls}>{sibling && <option value="sibling">Sibling</option>}<option value="staff_ward">Staff ward</option><option value="scholarship">Scholarship</option><option value="merit">Merit</option><option value="other">Other</option></select></div>
+            <div><label className={labelCls} htmlFor="c-how">Counted as</label>
+              <select id="c-how" name="how" className={inputCls}><option value="pct">Percent of the fee</option><option value="per_year">Amount a year</option><option value="flat">Amount off each instalment</option></select></div>
+            <div><label className={labelCls} htmlFor="c-val">Value</label><input id="c-val" name="value" inputMode="decimal" className={inputCls} placeholder="10" required /></div>
+            <fieldset className="sm:col-span-2"><legend className={labelCls}>Heads (none ticked: every fee head; a flat amount needs at least one)</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">{hs.filter((h) => h.kind === "fee" || h.kind === "deposit").map((h) => (
+                <label key={h.id} className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="head" value={h.id} />{h.name}</label>))}</div>
+            </fieldset>
+            <div><label className={labelCls} htmlFor="c-auto">Given</label>
+              <select id="c-auto" name="auto_rule" className={inputCls}><option value="">By the office, payer by payer</option>{sibling && <option value="sibling">Automatically to the second child or later</option>}<option value="staff_ward">Automatically to wards of staff</option></select></div>
+            <label className="flex items-end gap-2 pb-2 text-[13px] text-cx-text-2"><input type="checkbox" name="approval_needed" defaultChecked /> Needs a second person&apos;s approval (when given by the office)</label>
             <div><Submit className={btnPrimary} pending="Adding">Add rule</Submit></div>
           </ActionForm>
         </Section>

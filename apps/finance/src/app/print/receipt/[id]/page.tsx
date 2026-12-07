@@ -13,7 +13,7 @@ export default async function ReceiptPrint({ params }: { params: Promise<{ id: s
   const { id: raw } = await params;
   if (!/^\d+$/.test(raw)) notFound();
   const id = Number(raw), l = loose(db);
-  const { data: r } = await l.from("fee_receipt").select("id, number, receipt_date, amount, mode, reference, status, advance, counter, narration, cancel_reason, payer:payer!fee_receipt_org_id_payer_id_fkey(id, name, admission_no, class_key, section, guardian_name)").eq("org_id", org.id).eq("id", id).maybeSingle();
+  const { data: r } = await l.from("fee_receipt").select("id, number, receipt_date, amount, mode, reference, lender, loan_no, status, advance, counter, narration, cancel_reason, payer:payer!fee_receipt_org_id_payer_id_fkey(id, name, admission_no, class_key, section, guardian_name)").eq("org_id", org.id).eq("id", id).maybeSingle();
   if (!r) notFound();
   const [alloc, st, chq] = await Promise.all([
     l.from("fee_receipt_alloc").select("amount, reversed, line:fee_demand_line!fee_receipt_alloc_line_id_fkey(head:fee_head!fee_demand_line_org_id_head_id_fkey(name), demand:fee_demand!fee_demand_line_org_id_demand_id_fkey(label))").eq("receipt_id", id).eq("reversed", false),
@@ -54,7 +54,7 @@ export default async function ReceiptPrint({ params }: { params: Promise<{ id: s
           <tfoot><tr className="border-t border-black"><td className="py-1 font-semibold">Total received</td><td className="py-1 text-right font-semibold tabular-nums">{amt(r.amount)}</td></tr></tfoot>
         </table>
         <p className="mt-2 text-[13px]">{inWords(Number(r.amount))}</p>
-        <p className="mt-1 text-[13px]">Mode: {MODE_LABEL[r.mode] ?? r.mode}{r.reference ? `, ref ${r.reference}` : ""}{chq.data ? `, cheque ${chq.data.cheque_no}${chq.data.bank ? " " + chq.data.bank : ""}${chq.data.cheque_date ? " dated " + fmtDate(chq.data.cheque_date) : ""} (subject to realisation)` : ""}</p>
+        <p className="mt-1 text-[13px]">Mode: {MODE_LABEL[r.mode] ?? r.mode}{r.mode === "loan" && r.lender ? `, ${r.lender}, loan ${r.loan_no ?? r.reference}` : r.reference ? `, ref ${r.reference}` : ""}{chq.data ? `, cheque ${chq.data.cheque_no}${chq.data.bank ? " " + chq.data.bank : ""}${chq.data.cheque_date ? " dated " + fmtDate(chq.data.cheque_date) : ""} (subject to realisation)` : ""}</p>
         {r.cancel_reason && <p className="mt-1 text-[12px]">Cancelled: {r.cancel_reason}</p>}
         <div className="mt-8 flex justify-between text-[12px]"><span>{r.counter ? `Counter: ${r.counter}` : ""}</span><span>Authorised signatory</span></div>
         {fs?.receipt_footer && <p className="mt-3 border-t border-neutral-400 pt-2 text-[11.5px]">{fs.receipt_footer}</p>}

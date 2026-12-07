@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { feeCtx, MODE_LABEL } from "@/lib/fees";
+import { feeCtx, MODE_LABEL, campusCatalog, ruleValue } from "@/lib/fees";
 import { loose } from "@/lib/loose";
-import { amt, fmtDate, inr, todayIST } from "@/lib/format";
-import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls, Kpi, kpiStrip } from "@/components/ui";
+import { amt, fmtDate, inr, todayIST, fyOf } from "@/lib/format";
+import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls, Kpi, kpiStrip } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { assignConcession, endConcession, addCharge, waive, refund, cancelReceipt, applyAdvance } from "../../actions";
+import { assignConcession, endConcession, addCharge, waive, refund, cancelReceipt, applyAdvance, billJoiner, setFamily } from "../../actions";
 import { PayerLastSections } from "./last-sections";
 
 export const metadata = { title: "Payer" };
@@ -24,7 +24,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
     l.from("fee_demand_line").select("id, due_date, balance, paid, refunded, demand:fee_demand!fee_demand_line_org_id_demand_id_fkey(id, label, kind, status), head:fee_head!fee_demand_line_org_id_head_id_fkey(name, kind)").eq("payer_id", id).order("due_date").limit(400),
     caps.all ? l.rpc("fee_payer_statement", { p_org: org.id, p_payer: id }) : Promise.resolve({ data: [] }),
     l.from("fee_receipt").select("id, number, receipt_date, amount, mode, status, advance").eq("payer_id", id).order("id", { ascending: false }).limit(30),
-    l.from("payer_concession").select("id, status, rule:concession_rule!payer_concession_org_id_rule_id_fkey(name, pct, flat)").eq("payer_id", id),
+    l.from("payer_concession").select("id, status, is_auto, rule:concession_rule!payer_concession_org_id_rule_id_fkey(name, pct, flat, per_year)").eq("payer_id", id),
     caps.setup ? l.from("concession_rule").select("id, name").eq("org_id", org.id).eq("active", true).order("name") : Promise.resolve({ data: [] }),
     caps.setup ? l.from("fee_head").select("id, name, kind").eq("org_id", org.id).eq("active", true).order("name") : Promise.resolve({ data: [] }),
     db.from("account").select("id, code, name").eq("org_id", org.id).eq("is_group", false).eq("active", true).in("account_type", ["bank", "cash"]).order("code"),
@@ -40,11 +40,14 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
   const deposits = all.filter((x) => x.head.kind === "deposit" && Number(x.paid) - Number(x.refunded) > 0);
   const demandIds = [...new Map(open.map((x) => [x.demand.id, x.demand.label])).entries()];
   const accts = (cash.data ?? []) as { id: number; code: string; name: string }[];
+  const campus = p.campus_school_id ? (await campusCatalog(org.id)).find((c) => c.id === p.campus_school_id) ?? null : null;
+  const today = todayIST(), fyNow = fyOf(today).label;
+  const fyChoices = [0, 1, 2].map((k) => { const y = Number(fyNow.slice(0, 4)) - k; return `${y}-${String((y + 1) % 100).padStart(2, "0")}`; });
   const stmtRows = (stmt.data ?? []) as { date: string; voucher: string; narration: string; debit: number; credit: number; balance: number }[];
 
   return (
     <div>
-      <PageHeader title={p.name} sub={`${p.status === "left" ? "Left. " : ""}${p.admission_no}${p.class_key ? `, class ${p.class_key}${p.section ? " " + p.section : ""}` : ""}${p.guardian_name ? `, ${p.guardian_name}` : ""}${p.phone ? `, ${p.phone}` : ""}`}>
+      <PageHeader title={p.name} sub={`${p.status === "left" ? "Left. " : ""}${p.admission_no}${p.class_key ? `, ${campus?.higher_ed ? "batch" : "class"} ${p.class_key}${p.section ? " " + p.section : ""}` : ""}${campus ? `, ${campus.name}` : ""}${p.guardian_name ? `, ${p.guardian_name}` : ""}${p.phone ? `, ${p.phone}` : ""}`}>
         <Link href="/fees/payers" className={btnGhost}>All payers</Link>
         {caps.all && <Link href={`/print/fee-statement/${id}`} className={btnGhost}>Print statement</Link>}
         {caps.collect && <Link href={`/fees/collect?payer=${id}`} className={btnPrimary}>Collect</Link>}
@@ -87,8 +90,8 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
           {caps.setup && (
             <Section title="Concessions">
               <ul className="mb-3 space-y-1 text-[13.5px]">
-                {((pcs.data ?? []) as { id: number; status: string; rule: { name: string; pct: number | null; flat: number | null } }[]).map((c) => (
-                  <li key={c.id} className="flex items-center justify-between gap-2"><span>{c.rule.name} {c.rule.pct != null ? `(${Number(c.rule.pct)}%)` : `(${amt(c.rule.flat)} per instalment)`}{c.status === "ended" ? ", ended" : ""}</span>
+                {((pcs.data ?? []) as { id: number; status: string; is_auto: boolean; rule: { name: string; pct: number | null; flat: number | null; per_year: number | null } }[]).map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-2"><span>{c.rule.name} ({ruleValue(c.rule, "")}){c.is_auto ? ", automatic" : ""}{c.status === "ended" ? ", ended" : ""}</span>
                     {c.status === "approved" && <ActionForm action={endConcession}><input type="hidden" name="id" value={c.id} /><Submit className={btnQuiet} pending="Ending">End</Submit></ActionForm>}</li>
                 ))}
                 {!(pcs.data ?? []).length && <li className="text-cx-muted">None.</li>}
@@ -141,9 +144,41 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
         </div>
       )}
 
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-3">
+        <Section title="Tuition fee certificate" desc="Tuition paid in a financial year, for income tax (section 80C).">
+          <form action={`/print/tuition-certificate/${id}`} className="flex flex-wrap items-center gap-2">
+            <select name="fy" defaultValue={fyNow} aria-label="Financial year" className={`${inputBase} w-auto`}>{fyChoices.map((y) => <option key={y} value={y}>{y}</option>)}</select>
+            <button className={btnGhost}>Open certificate</button>
+          </form>
+        </Section>
+        {caps.setup && p.status === "active" && (
+          <Section title="Joined mid-year" desc="Bills the instalments already raised this year. Instalments over before the joining day are left out; one-time fees are billed once.">
+            <ActionForm action={billJoiner} className="grid gap-2">
+              <input type="hidden" name="payer_id" value={id} />
+              <div className="grid grid-cols-2 gap-2">
+                <div><label className={labelCls} htmlFor="j-on">Joining day</label><input id="j-on" name="joined_on" type="date" defaultValue={p.joined_on ?? today} max={today} required className={inputCls} /></div>
+                <div><label className={labelCls} htmlFor="j-gr">Days to pay</label><input id="j-gr" name="grace" inputMode="numeric" defaultValue="15" className={inputCls} /></div>
+              </div>
+              <select name="mode" aria-label="Joining instalment" className={inputCls}><option value="prorata">Joining instalment pro-rata (days left in it)</option><option value="full">Joining instalment in full</option></select>
+              <div><Submit className={btnPrimary} pending="Billing">Bill</Submit></div>
+            </ActionForm>
+          </Section>
+        )}
+        {caps.setup && !p.campus_student_id && (
+          <Section title="Family" desc="For automatic sibling and staff-ward concessions.">
+            <ActionForm action={setFamily} className="grid gap-2">
+              <input type="hidden" name="payer_id" value={id} />
+              <div><label className={labelCls} htmlFor="f-rank">Sibling order (1 for the eldest)</label><input id="f-rank" name="sibling_rank" inputMode="numeric" defaultValue={p.sibling_rank ?? ""} className={inputCls} /></div>
+              <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="staff_ward" defaultChecked={!!p.staff_ward} /> Ward of a staff member</label>
+              <div><Submit className={btnGhost} pending="Saving">Save</Submit></div>
+            </ActionForm>
+          </Section>
+        )}
+      </div>
+
       {caps.setup && (
         <PayerLastSections books={ctx.books} p={p} structures={(structs.data ?? []) as { id: number; name: string; fy: string; class_key: string }[]} accts={accts} summary={(sumr.data ?? null) as { due: number; advance: number; deposits: number } | null}
-          transfers={(trs.data ?? []) as never[]} today={todayIST()} billed={((billedR.data ?? []) as unknown[]).length > 0} />
+          transfers={(trs.data ?? []) as never[]} today={today} billed={((billedR.data ?? []) as unknown[]).length > 0} fromCampus={!!p.campus_student_id} />
       )}
 
       {caps.all && (

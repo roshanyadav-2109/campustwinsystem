@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { feeCtx, parseCsv, isDay, type FeeCaps } from "@/lib/fees";
+import { feeCtx, parseCsv, isDay, campusCatalog, type FeeCaps } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { friendly } from "@/lib/format";
 import type { ActionResult } from "@/components/action-form";
@@ -59,7 +59,16 @@ export async function addHead(_: ActionResult, f: FormData): Promise<ActionResul
   if (!str(f, "name") || (ctx.books && !account)) return { error: ctx.books ? "Enter a name and choose the account the money is credited to." : "Enter a name." };
   const kind = str(f, "kind");
   if (!["fee", "deposit", "fine", "charge"].includes(kind)) return { error: "Choose the kind of head." };
-  return table("setup", "fee_head", "insert", { name: str(f, "name"), kind, account_id: account }, "Head added.");
+  return table("setup", "fee_head", "insert", { name: str(f, "name"), kind, account_id: account, is_tuition: f.get("is_tuition") === "on" }, "Head added.");
+}
+
+// A head counts towards the tuition (80C) certificate, or stops counting.
+export async function toggleTuition(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await feeCtx("setup");
+  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  const { error } = await loose(ctx.db).from("fee_head").update({ is_tuition: str(f, "on") === "1" }).match({ org_id: ctx.org.id, id: intOrNull(str(f, "id")) });
+  if (error) return { error: friendly(error.message) };
+  return done(str(f, "on") === "1" ? "This head now counts as tuition." : "This head no longer counts as tuition.");
 }
 
 export async function addStructure(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -86,13 +95,29 @@ export async function deleteInstalment(_: ActionResult, f: FormData): Promise<Ac
 }
 
 export async function addConcessionRule(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const pct = str(f, "pct") ? num(str(f, "pct")) : null, flat = str(f, "flat") ? num(str(f, "flat")) : null;
-  if (!str(f, "name") || (pct === null) === (flat === null)) return { error: "Enter a name and either a percent or a flat amount." };
-  if (pct !== null && !(pct > 0 && pct <= 100)) return { error: "Percent must be between 0 and 100." };
-  if (flat !== null && (!(flat > 0) || !intOrNull(str(f, "head_id")))) return { error: "A flat amount needs the head it comes off." };
+  // 0862: a percent, a flat amount off each instalment, or an amount per year; one or several heads; or given automatically
+  const how = str(f, "how") || (str(f, "pct") ? "pct" : str(f, "flat") ? "flat" : "");
+  const value = num(str(f, "value") || str(f, "pct") || str(f, "flat"));
+  const heads = [...new Set(f.getAll("head").map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0))];
+  const one = intOrNull(str(f, "head_id"));
+  if (one && !heads.includes(one)) heads.push(one);
+  if (!str(f, "name") || !["pct", "flat", "per_year"].includes(how) || !(value > 0)) return { error: "Enter a name, how the concession is counted and its value." };
+  if (how === "pct" && value > 100) return { error: "Percent must be between 0 and 100." };
+  if (how === "flat" && !heads.length) return { error: "A flat amount needs the head or heads it comes off." };
+  const auto = str(f, "auto_rule");
+  if (auto && !["sibling", "staff_ward"].includes(auto)) return { error: "Choose who gets it automatically." };
   return table("setup", "concession_rule", "insert", {
-    name: str(f, "name"), kind: str(f, "kind") || "other", pct, flat, head_id: intOrNull(str(f, "head_id")), approval_needed: f.get("approval_needed") === "on",
-  }, "Concession added.");
+    name: str(f, "name"), kind: str(f, "kind") || "other",
+    pct: how === "pct" ? value : null, flat: how === "flat" ? value : null, per_year: how === "per_year" ? value : null,
+    head_ids: heads.length ? heads : null, auto_rule: auto || null, approval_needed: f.get("approval_needed") === "on",
+  }, auto ? "Concession added. It is given automatically from the next demand run." : "Concession added.");
+}
+
+export async function applyAutoConcessions(): Promise<ActionResult> {
+  const ctx = await feeCtx("setup");
+  const { data, error } = await loose(ctx.db).rpc("fee_apply_auto_concessions", { p_org: ctx.org.id });
+  if (error) return { error: friendly(error.message) };
+  return done(Number(data) ? `${data} automatic concession${Number(data) === 1 ? "" : "s"} given.` : "Nothing new to give.");
 }
 
 export async function addFineRule(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -206,6 +231,18 @@ export async function collect(_: ActionResult, f: FormData): Promise<ActionResul
   const lines = f.getAll("line").map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0);
   const ctx = await feeCtx("collect");
   if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  if (str(f, "mode") === "loan") {
+    // 0862: the bank or fee-finance company pays; the lender and loan number go on the receipt
+    if (!str(f, "lender") || !str(f, "loan_no")) return { error: "Enter the lender and the loan number." };
+    const { data, error } = await loose(ctx.db).rpc("collect_fee_loan", {
+      p_org: ctx.org.id, p_payer: intOrNull(str(f, "payer_id")), p_amount: amount, p_lender: str(f, "lender"), p_loan_no: str(f, "loan_no"),
+      p_date: date || null, p_account: ctx.books ? intOrNull(str(f, "account_id")) : null, p_counter: str(f, "counter") || null,
+      p_lines: lines.length ? lines : null, p_narration: str(f, "narration") || null,
+    });
+    if (error) return { error: friendly(error.message) };
+    revalidatePath("/", "layout");
+    return { ok: "Receipt saved.", go: `/print/receipt/${data}` };
+  }
   const { data, error } = await loose(ctx.db).rpc("collect_fee", {
     p_org: ctx.org.id, p_payer: intOrNull(str(f, "payer_id")), p_amount: amount, p_mode: str(f, "mode"), p_date: date || null,
     p_reference: str(f, "reference") || null, p_account: ctx.books ? intOrNull(str(f, "account_id")) : null, p_cheque_no: str(f, "cheque_no") || null,
@@ -299,4 +336,144 @@ export async function chequeMoveMany(_: ActionResult, f: FormData): Promise<Acti
   revalidatePath("/", "layout");
   if (failed.length) return { error: `${ok} marked ${status}. ${failed.length} not: ${[...new Set(failed)].join("; ")}` };
   return { ok: `${ok} cheque${ok === 1 ? "" : "s"} marked ${status}.` };
+}
+
+// ------------------------------------------------------------ 0862: payers from CampusTwin
+// Brings in (or refreshes) the students of one campus, 500 per database call, until the campus is done.
+export async function syncPayers(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const campus = intOrNull(str(f, "campus"));
+  if (!campus) return { error: "Choose the campus." };
+  const ctx = await feeCtx("setup");
+  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  let after = 0, added = 0, updated = 0, left = 0;
+  for (let i = 0; i < 60; i++) {
+    const { data, error } = await loose(ctx.db).rpc("payer_sync_campus", { p_org: ctx.org.id, p_school: campus, p_after: after, p_limit: 500 });
+    if (error) return { error: friendly(error.message) };
+    const d = (data ?? {}) as { done?: boolean; next?: number | null; added?: number; adopted?: number; updated?: number; left?: number };
+    added += Number(d.added ?? 0) + Number(d.adopted ?? 0); updated += Number(d.updated ?? 0); left += Number(d.left ?? 0);
+    if (d.done || !d.next) return done(`Synced. ${added} new, ${updated} updated, ${left} marked left.`);
+    after = Number(d.next);
+  }
+  return done(`Synced the first part (${added} new). Press again for the rest.`);
+}
+
+// Sibling order and staff ward for payers typed in Finance (CampusTwin keeps them for its students).
+export async function setFamily(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const rank = str(f, "sibling_rank");
+  if (rank && !/^\d+$/.test(rank)) return { error: "Sibling order is a number: 1 for the eldest, 2 for the next." };
+  return run("setup", "payer_set_family", { p_payer: intOrNull(str(f, "payer_id")), p_sibling_rank: rank ? Number(rank) : null, p_staff_ward: f.get("staff_ward") === "on" }, "Saved. Automatic concessions follow.");
+}
+
+// ------------------------------------------------------------ 0862: academic years, plans and structures
+function addMonths(day: string, m: number): string {
+  const d = new Date(day + "T00:00:00Z");
+  const want = d.getUTCMonth() + m;
+  const t = new Date(Date.UTC(d.getUTCFullYear(), want, 1));
+  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  t.setUTCDate(Math.min(d.getUTCDate(), last));
+  return t.toISOString().slice(0, 10);
+}
+// n shares of 100 in thousandths that add up exactly.
+function shares(n: number): number[] {
+  const each = Math.floor(100000 / n), extra = 100000 - each * n;
+  return Array.from({ length: n }, (_, i) => (each + (i < extra ? 1 : 0)) / 1000);
+}
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+type PlanRow = { no: number; label: string; due_date: string; percent: number };
+async function savePlan(campus: number, year: number, rows: PlanRow[], ok: string): Promise<ActionResult> {
+  const ctx = await feeCtx("setup");
+  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  const { data, error } = await loose(ctx.db).rpc("fee_year_plan_set", { p_org: ctx.org.id, p_school: campus, p_year: year, p_rows: rows });
+  if (error) return { error: friendly(error.message) };
+  return done(`${ok}${Number(data) ? ` ${data} structure${Number(data) === 1 ? "" : "s"} follow it.` : ""}`);
+}
+
+export async function setYearPlan(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const campus = intOrNull(str(f, "campus")), year = intOrNull(str(f, "year"));
+  if (!campus || !year) return { error: "Choose the campus and the year." };
+  const rows: PlanRow[] = [];
+  for (let i = 0; i < 24; i++) {
+    const label = str(f, `label_${i}`), due = str(f, `due_${i}`), pct = str(f, `pct_${i}`);
+    if (!label && !due && !pct) continue;
+    if (!label || !isDay(due) || !(num(pct) > 0)) return { error: `Instalment ${rows.length + 1} needs a name, a due date and a share.` };
+    rows.push({ no: rows.length + 1, label, due_date: due, percent: num(pct) });
+  }
+  if (!rows.length) return { error: "Add at least one instalment." };
+  return savePlan(campus, year, rows, "Plan saved.");
+}
+
+// Fills the plan from a pattern: one payment, terms, quarters, months, or the semesters of the year (colleges and universities).
+export async function presetYearPlan(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const campus = intOrNull(str(f, "campus")), year = intOrNull(str(f, "year")), preset = str(f, "preset");
+  if (!campus || !year) return { error: "Choose the campus and the year." };
+  const ctx = await feeCtx("setup");
+  const cs = await campusCatalog(ctx.org.id);
+  const c = cs.find((x) => x.id === campus), y = c?.years.find((x) => x.id === year);
+  if (!c || !y) return { error: "That year is not at this campus." };
+  let rows: { label: string; due_date: string }[];
+  if (preset === "annual") rows = [{ label: "Annual fees", due_date: y.start }];
+  else if (preset === "terms2") rows = [0, 6].map((m, i) => ({ label: `Term ${i + 1}`, due_date: addMonths(y.start, m) }));
+  else if (preset === "terms3") rows = [0, 4, 8].map((m, i) => ({ label: `Term ${i + 1}`, due_date: addMonths(y.start, m) }));
+  else if (preset === "quarters") rows = [0, 3, 6, 9].map((m, i) => ({ label: `Quarter ${i + 1}`, due_date: addMonths(y.start, m) }));
+  else if (preset === "months") rows = Array.from({ length: 12 }, (_, i) => { const d = addMonths(y.start, i); return { label: MONTHS[Number(d.slice(5, 7)) - 1], due_date: d }; });
+  else if (preset === "semesters") {
+    if (!c.higher_ed) return { error: "Semester plans are for colleges and universities." };
+    const sem = y.semesters.filter((s) => s.kind !== "summer");
+    rows = sem.length ? sem.map((s) => ({ label: s.kind === "odd" ? "Odd semester" : "Even semester", due_date: s.starts_on }))
+      : [0, 6].map((m, i) => ({ label: `Semester ${i + 1}`, due_date: addMonths(y.start, m) }));
+  } else return { error: "Choose a pattern." };
+  const sh = shares(rows.length);
+  return savePlan(campus, year, rows.map((r, i) => ({ no: i + 1, label: r.label, due_date: r.due_date, percent: sh[i] })), "Plan filled in.");
+}
+
+export async function addCampusStructures(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const campus = intOrNull(str(f, "campus")), year = intOrNull(str(f, "year"));
+  const classes = [...new Set(f.getAll("cls").map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0))];
+  if (!campus || !year) return { error: "Choose the campus and the year." };
+  if (!classes.length) return { error: "Tick the classes that need a fee structure." };
+  const ctx = await feeCtx("setup");
+  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  const { data, error } = await loose(ctx.db).rpc("fee_structures_add", { p_org: ctx.org.id, p_school: campus, p_year: year, p_classes: classes });
+  if (error) return { error: friendly(error.message) };
+  return done(`${data} structure${Number(data) === 1 ? "" : "s"} made. Add the fee heads and amounts to each.`);
+}
+
+export async function copyYear(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const campus = intOrNull(str(f, "campus")), from = intOrNull(str(f, "from")), to = intOrNull(str(f, "year"));
+  const rise = str(f, "rise") ? num(str(f, "rise")) : 0, round = intOrNull(str(f, "round")) ?? 1;
+  if (!campus || !from || !to) return { error: "Choose the year to copy from." };
+  if (!Number.isFinite(rise)) return { error: "Enter the rise as a percent, like 8." };
+  const ctx = await feeCtx("setup");
+  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  const { data, error } = await loose(ctx.db).rpc("fee_year_copy", { p_org: ctx.org.id, p_school: campus, p_from_year: from, p_to_year: to, p_uplift: rise, p_round: round });
+  if (error) return { error: friendly(error.message) };
+  const d = (data ?? {}) as { structures?: number; plan_instalments?: number };
+  return done(`Copied ${d.structures ?? 0} structure${d.structures === 1 ? "" : "s"}${d.plan_instalments ? ` and the ${d.plan_instalments}-instalment plan` : ""}.`);
+}
+
+export async function copyYearFy(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const from = str(f, "from"), to = str(f, "to");
+  const rise = str(f, "rise") ? num(str(f, "rise")) : 0, round = intOrNull(str(f, "round")) ?? 1;
+  if (!/^\d{4}-\d{2}$/.test(from) || !/^\d{4}-\d{2}$/.test(to)) return { error: "Enter both years like 2026-27." };
+  if (!Number.isFinite(rise)) return { error: "Enter the rise as a percent, like 8." };
+  const ctx = await feeCtx("setup");
+  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  const { data, error } = await loose(ctx.db).rpc("fee_year_copy_fy", { p_org: ctx.org.id, p_from: from, p_to: to, p_uplift: rise, p_round: round });
+  if (error) return { error: friendly(error.message) };
+  const d = (data ?? {}) as { structures?: number };
+  return done(`Copied ${d.structures ?? 0} structure${d.structures === 1 ? "" : "s"} to ${to}.`);
+}
+
+// A student who joins mid-year: instalments over before joining are left out, one-time fees are billed once.
+export async function billJoiner(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const joined = str(f, "joined_on"), mode = str(f, "mode"), grace = intOrNull(str(f, "grace")) ?? 15;
+  if (!isDay(joined)) return { error: "Enter the joining day." };
+  if (mode !== "full" && mode !== "prorata") return { error: "Choose full or pro-rata." };
+  const ctx = await feeCtx("setup");
+  if (ctx.readOnly) return { error: "Your plan has ended; the books are read only." };
+  const { data, error } = await loose(ctx.db).rpc("fee_bill_joiner", { p_org: ctx.org.id, p_payer: intOrNull(str(f, "payer_id")), p_join: joined, p_mode: mode, p_grace: grace });
+  if (error) return { error: friendly(error.message) };
+  const d = (data ?? {}) as { billed?: number; left_out?: number };
+  return done(d.billed ? `${d.billed} instalment${d.billed === 1 ? "" : "s"} billed${d.left_out ? `, ${d.left_out} left out (over before joining)` : ""}.` : "Nothing to bill yet: the next demand run bills this payer.");
 }

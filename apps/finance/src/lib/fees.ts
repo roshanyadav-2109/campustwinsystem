@@ -14,6 +14,7 @@ export type FeeCtx = Ctx & { caps: FeeCaps; fs: FeeSettings };
 
 export const MODES: [string, string][] = [
   ["cash", "Cash"], ["cheque", "Cheque"], ["dd", "Demand draft"], ["upi", "UPI"], ["neft", "Bank transfer (NEFT, RTGS, IMPS)"], ["card", "Card"], ["gateway", "Online gateway reference"],
+  ["loan", "Education loan (paid by the lender)"],
 ];
 export const MODE_LABEL: Record<string, string> = Object.fromEntries(MODES);
 export const HEAD_KINDS: [string, string][] = [["fee", "Fee"], ["deposit", "Refundable deposit"], ["fine", "Fine"], ["charge", "Other charge"]];
@@ -33,6 +34,34 @@ export async function feeCtx(need: keyof FeeCaps = "read"): Promise<FeeCtx> {
   const c = await feeBase();
   if (!c.caps[need]) redirect("/home");
   return c;
+}
+
+// 0862: the CampusTwin campuses whose fees these books keep, with their academic years, classes and sections. Colleges and
+// universities call a class a batch (programme and year) and a section a division; schools keep class and section.
+export type CampusYear = { id: number; name: string; fy: string; start: string; end: string; current: boolean; semesters: { kind: string; starts_on: string; ends_on: string }[] };
+export type CampusClass = { id: number; name: string; level: number; programme: string | null; year_no: number | null };
+export type Campus = { id: number; name: string; higher_ed: boolean; years: CampusYear[]; classes: CampusClass[]; sections: { id: number; class_id: number; name: string }[] };
+export const campusCatalog = cache(async (orgId: string): Promise<Campus[]> => {
+  const c = await feeBase();
+  const { data } = await loose(c.db).rpc("fee_campus_catalog", { p_org: orgId });
+  return (data ?? []) as Campus[];
+});
+export const classWord = (higherEd: boolean) => (higherEd ? "Batch" : "Class");
+export const sectionWord = (higherEd: boolean) => (higherEd ? "Division" : "Section");
+// Education loans and sibling concessions are fitted to the edition: loans for colleges and universities (and Finance-only books),
+// sibling concessions for schools (and Finance-only books).
+export const loanAllowed = (cs: Campus[]) => cs.length === 0 || cs.some((c) => c.higher_ed);
+export const siblingAllowed = (cs: Campus[]) => cs.length === 0 || cs.some((c) => !c.higher_ed);
+export const yearOf = (cs: Campus[], campusId: number | null, yearId: number | null) => {
+  const c = cs.find((x) => x.id === campusId);
+  return c?.years.find((y) => y.id === yearId) ?? null;
+};
+// The concession value as people read it.
+export function ruleValue(r: { pct: number | null; flat: number | null; per_year?: number | null }, heads: string): string {
+  const fmt = (v: number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(v);
+  if (r.pct != null) return `${fmt(Number(r.pct))}%${heads ? ` of ${heads}` : ""}`;
+  if (r.per_year != null) return `${fmt(Number(r.per_year))} a year${heads ? ` off ${heads}` : ""}`;
+  return `${fmt(Number(r.flat))} per instalment${heads ? ` off ${heads}` : ""}`;
 }
 
 // Whole rupees and paise in words, Indian style: "Rupees Twelve Thousand Three Hundred and Fifty Paise Fifty Only".

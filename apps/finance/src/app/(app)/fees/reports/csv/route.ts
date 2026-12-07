@@ -16,6 +16,16 @@ export async function GET(req: NextRequest) {
   let fn: string, args: Record<string, unknown>, cols: string[];
   if (r === "head") { fn = "fee_by_head"; args = { p_from: from, p_to: to }; cols = ["head", "kind", "demanded", "concession", "waived", "collected", "outstanding"]; }
   else if (r === "ageing") { fn = "fee_ageing"; args = { p_as_of: to }; cols = ["class_key", "payers", "not_yet_due", "age_0_30", "age_31_60", "age_61_90", "age_over_90", "total"]; }
+  else if (r === "classes") {
+    const sch = sp.get("campus"), yr = sp.get("year");
+    if (!/^\d+$/.test(sch ?? "") || !/^\d+$/.test(yr ?? "")) return new NextResponse("Choose the campus and the academic year.", { status: 400 });
+    fn = "fee_campus_classes"; args = { p_school: Number(sch), p_year: Number(yr), p_by: sp.get("cby") === "section" ? "section" : "class", p_as_of: to };
+    cols = ["class_name", "section_name", "payers", "demanded", "concession", "waived", "collected", "outstanding", "overdue", "defaulters"];
+  } else if (r === "classcollect") {
+    const sch = sp.get("campus");
+    fn = "fee_campus_collection"; args = { p_from: from, p_to: to, p_school: /^\d+$/.test(sch ?? "") ? Number(sch) : null, p_by: ["campus", "class", "section"].includes(sp.get("cby") ?? "") ? sp.get("cby") : "class" };
+    cols = ["campus", "class_name", "section_name", "receipts", "amount"];
+  }
   else if (r === "concessions") { fn = "fee_concessions"; args = { p_from: from, p_to: to }; cols = ["admission_no", "name", "class_key", "category", "gross", "concession", "waived"]; }
   else { fn = "fee_collection"; args = { p_from: from, p_to: to, p_by: by }; cols = ["bucket", "receipts", "amount"]; }
   const { data, error } = await l.rpc(fn, { p_org: org.id, ...args });

@@ -9,18 +9,18 @@ type Tr = { id: number; effective: string; from_class: string | null; to_class: 
 type Summary = { due: number; advance: number; deposits: number } | null;
 
 // Edit, move to another structure mid-year, mark as left and settle (0341d). The database refuses what the role may not do; this only decides what to show.
-export function PayerLastSections({ p, structures, accts, books, summary, transfers, today, billed }: { books: boolean; p: P; structures: St[]; accts: { id: number; code: string; name: string }[]; summary: Summary; transfers: Tr[]; today: string; billed: boolean }) {
+export function PayerLastSections({ p, structures, accts, books, summary, transfers, today, billed, fromCampus = false }: { books: boolean; p: P; structures: St[]; accts: { id: number; code: string; name: string }[]; summary: Summary; transfers: Tr[]; today: string; billed: boolean; fromCampus?: boolean }) {
   const left = p.status === "left";
   return (
     <div className="mt-4 space-y-4">
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title="Edit details" desc={billed ? "Class and course cannot be edited once fees are billed; use the move below." : undefined}>
+        <Section title="Edit details" desc={fromCampus ? "Name, admission number, class and section come from CampusTwin." : billed ? "Class and course cannot be edited once fees are billed; use the move below." : undefined}>
           <ActionForm action={updatePayer} className="grid gap-2 md:grid-cols-2">
             <input type="hidden" name="payer_id" value={p.id} />
-            <div><label className={labelCls} htmlFor="e-name">Name</label><input id="e-name" name="name" defaultValue={p.name} required className={inputCls} /></div>
-            <div><label className={labelCls} htmlFor="e-adm">Admission number</label><input id="e-adm" name="admission_no" defaultValue={p.admission_no} required className={inputCls} /></div>
-            <div><label className={labelCls} htmlFor="e-cls">Class or course</label><input id="e-cls" name="class_key" defaultValue={p.class_key ?? ""} readOnly={billed} className={inputCls} /></div>
-            <div><label className={labelCls} htmlFor="e-sec">Section</label><input id="e-sec" name="section" defaultValue={p.section ?? ""} className={inputCls} /></div>
+            <div><label className={labelCls} htmlFor="e-name">Name</label><input id="e-name" name="name" defaultValue={p.name} required readOnly={fromCampus} className={inputCls} /></div>
+            <div><label className={labelCls} htmlFor="e-adm">Admission number</label><input id="e-adm" name="admission_no" defaultValue={p.admission_no} required readOnly={fromCampus} className={inputCls} /></div>
+            <div><label className={labelCls} htmlFor="e-cls">Class or course</label><input id="e-cls" name="class_key" defaultValue={p.class_key ?? ""} readOnly={billed || fromCampus} className={inputCls} /></div>
+            <div><label className={labelCls} htmlFor="e-sec">Section</label><input id="e-sec" name="section" defaultValue={p.section ?? ""} readOnly={fromCampus} className={inputCls} /></div>
             <div><label className={labelCls} htmlFor="e-cat">Category</label><input id="e-cat" name="category" defaultValue={p.category ?? ""} className={inputCls} /></div>
             <div><label className={labelCls} htmlFor="e-gd">Guardian</label><input id="e-gd" name="guardian_name" defaultValue={p.guardian_name ?? ""} className={inputCls} /></div>
             <div><label className={labelCls} htmlFor="e-ph">Phone</label><input id="e-ph" name="phone" defaultValue={p.phone ?? ""} className={inputCls} /></div>

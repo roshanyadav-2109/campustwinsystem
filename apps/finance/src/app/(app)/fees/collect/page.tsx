@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { feeCtx, MODES } from "@/lib/fees";
+import { feeCtx, MODES, campusCatalog, loanAllowed } from "@/lib/fees";
 import { loose } from "@/lib/loose";
 import { amt, fmtDate, inr, todayIST } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
@@ -24,7 +24,13 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
     const exact = found.filter((f) => f.admission_no.toLowerCase() === q.toLowerCase());
     if (found.length === 1 || exact.length === 1) payerId = (found.length === 1 ? found[0] : exact[0]).id;
   }
-  const accts = (await db.from("account").select("id, code, name, account_type").eq("org_id", org.id).eq("is_group", false).eq("active", true).in("account_type", ["bank", "cash"]).order("code")).data ?? [];
+  const [{ data: acctData }, campuses] = await Promise.all([
+    db.from("account").select("id, code, name, account_type").eq("org_id", org.id).eq("is_group", false).eq("active", true).in("account_type", ["bank", "cash"]).order("code"),
+    campusCatalog(org.id),
+  ]);
+  const accts = acctData ?? [];
+  // education loans: colleges and universities (and Finance-only books)
+  const modes = loanAllowed(campuses) ? MODES : MODES.filter(([v]) => v !== "loan");
 
   let payer: { id: number; name: string; admission_no: string; class_key: string | null } | null = null;
   let open: { id: number; due_date: string; balance: number; demand: { label: string }; head: { name: string } }[] = [];
@@ -82,8 +88,14 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
                 <div><label className={labelCls} htmlFor="c-amt">Amount</label><input id="c-amt" name="amount" inputMode="decimal" defaultValue={due > 0 ? due.toFixed(2) : ""} className={inputCls} required /></div>
                 <div><label className={labelCls} htmlFor="c-date">Date</label><input id="c-date" type="date" name="date" defaultValue={today} max={today} className={inputCls} /></div>
               </div>
-              <div><label className={labelCls} htmlFor="c-mode">Mode</label><select id="c-mode" name="mode" className={inputCls}>{MODES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
+              <div><label className={labelCls} htmlFor="c-mode">Mode</label><select id="c-mode" name="mode" className={inputCls}>{modes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="c-ref">Reference (UPI, bank, card)</label><input id="c-ref" name="reference" className={inputCls} /></div>
+              <ShowWhen field="mode" values={["loan"]}>
+                <div className="grid grid-cols-2 gap-3">
+                  <div><label className={labelCls} htmlFor="c-lender">Lender</label><input id="c-lender" name="lender" className={inputCls} placeholder="Bank or fee-finance company" /></div>
+                  <div><label className={labelCls} htmlFor="c-loan">Loan number</label><input id="c-loan" name="loan_no" className={inputCls} /></div>
+                </div>
+              </ShowWhen>
               <ShowWhen field="mode" values={["cheque", "dd"]}>
                 <div className="grid grid-cols-3 gap-3">
                   <div><label className={labelCls} htmlFor="c-chq">Cheque or draft no</label><input id="c-chq" name="cheque_no" className={inputCls} /></div>
