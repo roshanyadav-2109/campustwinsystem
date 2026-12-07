@@ -7,6 +7,7 @@ import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { assignConcession, endConcession, addCharge, waive, refund, cancelReceipt, applyAdvance, billJoiner, setFamily } from "../../actions";
 import { PayerLastSections } from "./last-sections";
+import { PayerExtraSections } from "./extra-sections";
 
 export const metadata = { title: "Payer" };
 
@@ -180,6 +181,8 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
         <PayerLastSections books={ctx.books} p={p} structures={(structs.data ?? []) as { id: number; name: string; fy: string; class_key: string }[]} accts={accts} summary={(sumr.data ?? null) as { due: number; advance: number; deposits: number } | null}
           transfers={(trs.data ?? []) as never[]} today={today} billed={((billedR.data ?? []) as unknown[]).length > 0} fromCampus={!!p.campus_student_id} />
       )}
+
+      <PayerExtraSections payerId={id} higherEdCampus={campus ? campus.higher_ed : null} fromCampus={!!p.campus_student_id} openDemands={demandIds} />
 
       {caps.all && (
         <div className="mt-4">

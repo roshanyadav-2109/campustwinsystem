@@ -45,7 +45,7 @@ export type Application = {
   classKey: string | null; byFamily: boolean; statement: string | null; docsNote: string | null; docsRequired: string[]; docsVerified: boolean; status: string; awarded: number | null;
   reason: string | null; createdAt: string; decidedAt: string | null; paid: number;
 };
-export type Payout = { id: number; applicationId: number; schemeName: string; applicant: string; admissionNo: string | null; amount: number; mode: string; reference: string | null; paidOn: string | null; note: string | null; booked: boolean; createdAt: string };
+export type Payout = { id: number; applicationId: number; schemeName: string; applicant: string; admissionNo: string | null; amount: number; mode: string; reference: string | null; paidOn: string | null; note: string | null; booked: boolean; createdAt: string; sponsorStatus: string | null; claimRef: string | null };
 export type Govt = {
   id: number; payerId: number | null; campusStudentId: number | null; name: string; admissionNo: string | null; fy: string | null; portal: string; schemeName: string | null; portalAppId: string | null;
   status: string; sanctioned: number | null; creditedOn: string | null; note: string | null; trail: { status: string; on: string; by: string | null; note: string | null }[]; updatedAt: string;
@@ -68,6 +68,7 @@ export async function loadDesk(ctx: ScholarCtx): Promise<Desk> {
   const schemeById = new Map(schemeRows.map((x) => [n(x.id), x]));
   const paidByApp = new Map<number, number>(), paidByScheme = new Map<number, number>();
   for (const d of disRows) {
+    if (d.mode === "sponsor" && d.sponsor_status === "rejected") continue;   // 0863: a rejected sponsor share no longer counts against the award
     paidByApp.set(n(d.application_id), (paidByApp.get(n(d.application_id)) ?? 0) + n(d.amount));
     paidByScheme.set(n(d.scheme_id), (paidByScheme.get(n(d.scheme_id)) ?? 0) + n(d.amount));
   }
@@ -103,7 +104,7 @@ export async function loadDesk(ctx: ScholarCtx): Promise<Desk> {
   const payouts: Payout[] = disRows.map((d) => ({
     id: n(d.id), applicationId: n(d.application_id), schemeName: String(schemeById.get(n(d.scheme_id))?.name ?? "Scheme"), applicant: appById.get(n(d.application_id))?.name ?? "Student",
     admissionNo: appById.get(n(d.application_id))?.admissionNo ?? null, amount: n(d.amount), mode: String(d.mode), reference: s(d.reference), paidOn: s(d.paid_on), note: s(d.note),
-    booked: d.voucher_id != null, createdAt: String(d.created_at),
+    booked: d.voucher_id != null, createdAt: String(d.created_at), sponsorStatus: s(d.sponsor_status), claimRef: s(d.claim_ref),
   }));
   const govt: Govt[] = govRows.map((g) => ({
     id: n(g.id), payerId: g.payer_id == null ? null : n(g.payer_id), campusStudentId: g.campus_student_id == null ? null : n(g.campus_student_id), name: String(g.applicant_name), admissionNo: s(g.admission_no),

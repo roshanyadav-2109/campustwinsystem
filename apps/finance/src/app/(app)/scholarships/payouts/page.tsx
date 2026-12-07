@@ -6,6 +6,8 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { disburse } from "../actions";
 
 export const metadata = { title: "Scholarship payouts" };
+// 0863: a sponsor's share of a fee bill (a scholarship paid by the sponsor straight to the institution)
+const SPONSOR_STEP: Record<string, string> = { expected: "expected", claimed: "claimed", received: "received", rejected: "rejected" };
 type Bill = { kind: string; id: number; title: string; balance: number };
 
 function Pay({ a, left, bills, accounts, booksOn }: { a: Application; left: number; bills: Bill[]; accounts: { id: number; code: string; name: string }[]; booksOn: boolean }) {
@@ -68,7 +70,7 @@ export default async function Payouts() {
             <Table head={[{ label: "Date" }, { label: "Student" }, { label: "Scholarship" }, { label: "How" }, { label: "Amount", right: true }]}>
               {desk.payouts.slice(0, 300).map((p) => (
                 <tr key={p.id}><td className={td}>{fmtDate((p.paidOn ?? p.createdAt).slice(0, 10))}</td><td className={td}>{p.applicant} <span className="text-cx-faint">{p.admissionNo}</span></td><td className={td}>{p.schemeName}</td>
-                  <td className={td}>{p.mode === "fee_credit" ? "Taken off a fee bill" : `Paid by bank, ref ${p.reference}`}{p.booked ? ", in the books" : ""}</td><td className={`${td} text-right tabular-nums`}>{amt(p.amount)}</td></tr>
+                  <td className={td}>{p.mode === "fee_credit" ? "Taken off a fee bill" : p.mode === "sponsor" ? `Sponsor pays the fee bill, ${SPONSOR_STEP[p.sponsorStatus ?? ""] ?? p.sponsorStatus}${p.claimRef ? `, claim ${p.claimRef}` : ""}` : `Paid by bank, ref ${p.reference}`}{p.booked ? ", in the books" : ""}</td><td className={`${td} text-right tabular-nums`}>{amt(p.amount)}</td></tr>
               ))}
             </Table>
           ) : <Empty>No payout yet.</Empty>}

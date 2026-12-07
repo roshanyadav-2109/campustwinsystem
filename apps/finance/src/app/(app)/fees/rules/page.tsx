@@ -4,11 +4,12 @@ import { amt, todayIST } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { addConcessionRule, addFineRule, runFines, saveFeeSettings, applyAutoConcessions } from "../actions";
+import { setNightlyFines } from "../extras-actions";
 
 export const metadata = { title: "Concessions and fines" };
 
 export default async function Rules() {
-  const { db, org, fs, caps, books } = await feeCtx("setup");
+  const { db, org, fs, caps, books, basic } = await feeCtx("setup");
   const l = loose(db);
   const [conc, fines, heads, cash, campuses] = await Promise.all([
     l.from("concession_rule").select("id, name, kind, pct, flat, per_year, head_ids, auto_rule, active, approval_needed, head:fee_head!concession_rule_org_id_head_id_fkey(name)").eq("org_id", org.id).order("name"),
@@ -72,6 +73,14 @@ export default async function Rules() {
               ))}
             </Table>
           ) : <Empty>No fine rules yet. Add a head of kind fine first.</Empty>}
+          {fs && (
+            <ActionForm action={setNightlyFines} className="mt-3 flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-[13px] text-cx-text-2">
+                <input type="checkbox" name="on" defaultChecked={fs.fines_nightly ?? basic} /> Assess fines by themselves every night at 2 am
+              </label>
+              <Submit className={btnGhost} pending="Saving">Save</Submit>
+            </ActionForm>
+          )}
           <ActionForm action={addFineRule} reset className="mt-4 grid gap-3 sm:grid-cols-2">
             <div><label className={labelCls} htmlFor="f-name">Name</label><input id="f-name" name="name" className={inputCls} placeholder="Late fee" required /></div>
             <div><label className={labelCls} htmlFor="f-head">Fine head</label><select id="f-head" name="head_id" className={inputCls} required><option value="">Choose</option>{hs.filter((h) => h.kind === "fine").map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select></div>

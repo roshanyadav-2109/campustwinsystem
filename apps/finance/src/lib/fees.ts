@@ -9,6 +9,7 @@ export type FeeCaps = { read: boolean; all: boolean; setup: boolean; collect: bo
 export type FeeSettings = {
   org_id: string; receipt_title: string | null; receipt_footer: string | null; reg_text: string | null;
   fine_account: number | null; concession_account: number | null; default_cash_account: number | null; default_bank_account: number | null;
+  fines_nightly?: boolean | null;
 } | null;
 export type FeeCtx = Ctx & { caps: FeeCaps; fs: FeeSettings };
 
@@ -45,6 +46,13 @@ export const campusCatalog = cache(async (orgId: string): Promise<Campus[]> => {
   const c = await feeBase();
   const { data } = await loose(c.db).rpc("fee_campus_catalog", { p_org: orgId });
   return (data ?? []) as Campus[];
+});
+// 0863: which edition features these books show (fee letters and refund policies: colleges, universities, Finance-only books).
+export type FeeEdition = { campuses: number; higher_ed: boolean; school: boolean };
+export const feeEdition = cache(async (orgId: string): Promise<FeeEdition> => {
+  const c = await feeBase();
+  const { data } = await loose(c.db).rpc("fee_edition", { p_org: orgId });
+  return (data ?? { campuses: 0, higher_ed: false, school: false }) as FeeEdition;
 });
 export const classWord = (higherEd: boolean) => (higherEd ? "Batch" : "Class");
 export const sectionWord = (higherEd: boolean) => (higherEd ? "Division" : "Section");
