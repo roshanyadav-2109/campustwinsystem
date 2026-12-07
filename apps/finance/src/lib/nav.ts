@@ -10,6 +10,7 @@ import { navH } from "@/lib/nav-h";
 import { navI } from "@/lib/nav-i";
 import { navL } from "@/lib/nav-l";
 import { navLinkD } from "@/lib/nav-linkd";
+import { navS } from "@/lib/nav-s";
 import { isCashierOnly } from "@/lib/roles";
 
 // The sidebar. Package A owns this file; every other package puts its own lines in src/lib/nav-<pkg>.ts (an array of
@@ -49,7 +50,7 @@ const cashierLines: NavEntry[] = [
 
 export const NAV: NavEntry[] = (() => {
   const seen = new Set<string>();
-  return [...coreNav, ...navB, ...navC, ...cashierLines, ...navD, ...navE, ...navF, ...navG, ...navH, ...navI, ...navLinkD, ...navL, ...tailNav]
+  return [...coreNav, ...navB, ...navC, ...cashierLines, ...navD, ...navE, ...navF, ...navG, ...navH, ...navI, ...navLinkD, ...navS, ...navL, ...tailNav]
     .filter((e) => !seen.has(e.href) && !!seen.add(e.href))
     .map((e) => ({ ...e, show: (c: Ctx) => (isCashierOnly(c) ? CASHIER_MENU.has(e.href) && e.show(c) : e.show(c)) }));
 })();
