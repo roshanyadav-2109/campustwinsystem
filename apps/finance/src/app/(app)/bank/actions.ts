@@ -174,7 +174,7 @@ export async function cancelBatch(_: ActionResult, f: FormData) {
 // ------------------------------------------------------------ Razorpay (the customer's own account)
 export async function saveGateway(_: ActionResult, f: FormData) {
   const ctx = await bankCtx("secret");
-  return rpc("secret", "gateway_save", { p_org: ctx.org.id, p_key_id: str(f, "key_id"), p_key_secret: str(f, "key_secret"), p_webhook_secret: str(f, "webhook_secret"),
+  return rpc("secret", "gateway_save", { p_org: ctx.org.id, p_key_id: str(f, "key_id"), p_key_secret: str(f, "key_secret"), p_webhook_secret: null,   // 0866: made by Finance (Webhook secret), shared with online fee payments
     p_receipt_account: idOf(str(f, "receipt_account")), p_enabled: str(f, "enabled") === "on", p_confirm: str(f, "confirm") || null }, "Saved. Press Test connection.");
 }
 export async function removeGateway() {

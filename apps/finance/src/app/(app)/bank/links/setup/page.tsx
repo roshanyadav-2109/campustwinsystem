@@ -4,6 +4,7 @@ import { loose } from "@/lib/loose";
 import { PageHeader, Section, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { saveGateway, removeGateway, testGateway } from "../../actions";
+import { WebhookSecret } from "../../../fees/gateways/webhook-secret";
 
 export const metadata = { title: "Razorpay settings" };
 
@@ -25,7 +26,6 @@ export default async function Page() {
           <ActionForm action={saveGateway} className="grid gap-3">
             <div><label className={labelCls} htmlFor="g-k">Key id</label><input id="g-k" name="key_id" defaultValue={g.key_id ?? ""} className={inputCls} placeholder="rzp_test_..." required /></div>
             <div><label className={labelCls} htmlFor="g-s">Key secret</label><input id="g-s" name="key_secret" type="password" autoComplete="off" className={inputCls} placeholder={g.hints?.key_secret ? `saved, ends ${g.hints.key_secret} (leave blank to keep)` : ""} /></div>
-            <div><label className={labelCls} htmlFor="g-w">Webhook secret</label><input id="g-w" name="webhook_secret" type="password" autoComplete="off" className={inputCls} placeholder={g.hints?.webhook_secret ? `saved, ends ${g.hints.webhook_secret} (leave blank to keep)` : ""} /></div>
             {ctx.books && (   // Finance Basic (0864) keeps no ledger accounts
               <div><label className={labelCls} htmlFor="g-a">Payments settle into</label>
                 <select id="g-a" name="receipt_account" defaultValue={g.receipt_account ?? ""} className={inputCls}><option value="">Choose when making a receipt</option>{((accts ?? []) as { id: number; code: string; name: string }[]).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>
@@ -46,8 +46,9 @@ export default async function Page() {
           <ol className="list-decimal space-y-2 pl-5 text-[13.5px] text-cx-text-2">
             <li>In the Razorpay dashboard open Settings, Webhooks, Add new webhook.</li>
             <li>URL: <code className="break-all rounded bg-cx-raised px-1">{url}</code></li>
-            <li>Pick the payment link events (paid, partially paid, expired, cancelled) and set a secret. Type the same secret here as the webhook secret.</li>
+            <li>Pick the payment link events (paid, partially paid, expired, cancelled) and paste the webhook secret made here. Online fee payments use the same secret.</li>
           </ol>
+          {g.connected && g.id ? <WebhookSecret id={g.id} saved={!!g.hints?.webhook_secret} hint={g.hints?.webhook_secret} /> : <p className="mt-3 text-[12.5px] text-cx-muted">Connect first; then make the webhook secret here.</p>}
           <p className="mt-3 text-[12.5px] text-cx-muted">Without the webhook, press Check status next to a link.</p>
         </Section>
       </div>

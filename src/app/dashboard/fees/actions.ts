@@ -119,6 +119,9 @@ export async function raiseFees(input: { classId: number; sectionId?: number | n
 
   const supabase = await createClient();
   const db = await untyped();
+  // 0866: a school whose fees moved to Eternity Finance raises them there (its CampusTwin bills are read only)
+  const { data: source } = await db.schema("fees").rpc("school_source", { p_school: session.schoolId });
+  if (source === "fin") return fail("Fees for this school are raised in Eternity Finance (Fees, Demand runs).");
 
   const { data: secs } = await supabase.from("section").select("id").eq("class_id", input.classId);
   let sectionIds = (secs ?? []).map((s) => s.id);

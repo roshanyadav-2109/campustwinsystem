@@ -13,7 +13,9 @@ type B = { id: number; student_id: number; name: string; admission_no: string; m
   detail: any; status: string; fee_invoice_id: number | null; invoice_status: string | null; paid: number | null; cancel_reason: string | null };
 
 // Monthly bills: close the month (draft bills from the plans, meals, passes and guests), check them, then post them to
-// Fees (one invoice per student with a "Mess" line). Posting is once per student and month.
+// Fees (one invoice per student with a "Mess" line). Posting is once per student and month. fee_invoice_id is the CampusTwin bill
+// id: a fees.fee_invoice, or, for a school whose fees moved to Eternity Finance, the ct_bill_id of the Finance charge (0866); its
+// status and the amount paid come from either side through mess_bills.
 export default async function Bills({ searchParams }: { searchParams: Promise<{ m?: string; month?: string }> }) {
   const sp = await searchParams;
   const s = await messScope(sp);
