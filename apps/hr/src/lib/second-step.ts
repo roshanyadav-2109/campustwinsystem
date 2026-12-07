@@ -3,7 +3,6 @@
 // HR has no fingerprint or passkey (logins are often shared office accounts). A session may open HR when any of these holds:
 //   1. aal2: it passed a Supabase authenticator-app check (6-digit code);
 //   2. it was opened by Google or Microsoft (amr method oauth / id_token / sso): the provider's own 2-step applies;
-//   3. it is a demo login (app_metadata.demo = true, written only by the server).
 // Anything else, above all a plain password session, is NOT strong. The database applies a looser version of this in
 // app.second_step_pending() (0291: it also accepts a passkey mark); HR's own check here is the strict one.
 
@@ -21,12 +20,11 @@ export function claimInfo(claims: Claims) {
     sessionId: typeof c.session_id === "string" ? c.session_id : "",
     aal2: c.aal === "aal2",
     oauth: methods.length > 0 && !methods.includes("password") && methods.some((m) => OAUTH_METHODS.includes(m)),
-    demo: ((c.app_metadata ?? {}) as Record<string, unknown>).demo === true,
   };
 }
 
 /** True when this session may open HR. A passkey proof (from CampusTwin, same login) is deliberately not accepted here. */
 export function secondStepDone(claims: Claims): boolean {
   const i = claimInfo(claims);
-  return !!i.userId && (i.aal2 || i.oauth || i.demo);
+  return !!i.userId && (i.aal2 || i.oauth);
 }

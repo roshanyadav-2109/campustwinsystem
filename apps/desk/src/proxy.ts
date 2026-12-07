@@ -93,9 +93,9 @@ async function inner(request: NextRequest, devKey: string) {
     if (path !== "/" && !path.startsWith("/_next")) url.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
-  // Named devices: every new computer is named once before the desk opens (demo logins are exempt).
-  const claims = data?.claims as { sub?: string; session_id?: string; app_metadata?: { demo?: boolean } | null } | undefined;
-  if (signedIn && !isPublic && !path.startsWith("/api/") && !SECOND_STEP.includes(path) && path !== "/" && claims?.app_metadata?.demo !== true && claims?.sub && claims.session_id) {
+  // Named devices: every new computer is named once before the desk opens.
+  const claims = data?.claims as { sub?: string; session_id?: string } | undefined;
+  if (signedIn && !isPublic && !path.startsWith("/api/") && !SECOND_STEP.includes(path) && path !== "/" && claims?.sub && claims.session_id) {
     const hash = await deviceHash(devKey);
     if (!(await deviceOkValid(request.cookies.get(DEVICE_OK_COOKIE)?.value, claims.session_id, hash))) {
       const named = await registerDevice(request, claims.sub, claims.session_id, hash);

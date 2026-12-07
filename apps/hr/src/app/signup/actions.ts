@@ -61,7 +61,6 @@ async function signupWithPassword(f: FormData, email: string, v: { name: string;
   const problem = passwordProblem(pw, email);
   if (problem) return { error: problem };
   if (pw !== String(f.get("again") ?? "")) return { error: "The two passwords are not the same." };
-  if (/@hr-demo\.example\.test$/i.test(email)) return { error: "Enter your work email." };
   const ip = await clientIp();
   // five sign-ups from one address lock it for 15 minutes, doubling each time
   if ((await lockedFor("signup:" + ip)) > 0) return { error: "Too many sign-ups from here. Please try again later." };

@@ -14,7 +14,6 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   const s = await stepSession();
   const m = await methodsFor(s.userId);
   if (m.totp > 0 && !s.strong) redirect(`/verify-2step?next=${encodeURIComponent(next)}`);
-  if (s.demo) redirect(next);
   // A passkey made in CampusTwin on this same login: HR does not use it, and the database will not let a new
   // authenticator be added next to it until an HR Head resets the login.
   if (m.totp === 0 && m.passkeys > 0 && !s.strong) {

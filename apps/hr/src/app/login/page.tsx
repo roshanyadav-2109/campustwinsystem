@@ -1,7 +1,5 @@
 import Link from "next/link";
 import { LoginForm } from "./login-form";
-import { DemoButtons } from "./demo-buttons";
-import { demoOn } from "@/lib/demo";
 import { serviceClient } from "@/lib/service";
 
 export const metadata = { title: "Sign in" };
@@ -91,7 +89,6 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             )}
             <LoginForm next={next} />
           </div>
-          {demoOn() && <DemoButtons />}
           <p className="mt-2 text-[12.5px] leading-5 text-cx-muted">New here? <Link href="/signup" className="font-medium text-cx-link hover:underline">Start a free 14-day trial</Link> for your organisation.</p>
           {brand && <p className="mt-6 text-[12px] text-cx-faint">Powered by Eternity</p>}
         </div>

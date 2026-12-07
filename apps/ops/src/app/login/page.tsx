@@ -1,6 +1,4 @@
 import { LoginForm } from "./login-form";
-import { DemoButtons } from "./demo-buttons";
-import { demoOn } from "@/lib/demo";
 import { serviceClient, GOOGLE_ON, MICROSOFT_ON } from "@/lib/service";
 import { SLUG_RE } from "@/lib/supabase-names";
 
@@ -101,7 +99,6 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             )}
             <LoginForm next={next} />
           </div>
-          {demoOn() && <DemoButtons />}
           <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">Signed in to another Eternity product on this browser? You are signed in here too.</p>
           <p className="mt-2 text-[12.5px] leading-5 text-cx-muted">Your login is your CampusTwin staff login. No login yet? Ask your office.</p>
           {brand && <p className="mt-6 text-[12px] text-cx-faint">Powered by Eternity</p>}

@@ -7,7 +7,6 @@ import { adminAuth, coreService } from "@/lib/auth/service";
 import { serviceClient } from "@/lib/service";
 import { friendly } from "@/lib/format";
 import { ROLE_INFO } from "@/lib/roles";
-import { DEMO_SUFFIX } from "@/lib/demo";
 import type { ActionResult } from "@/components/action-form";
 
 // Every action runs with the signed-in person's own session, so plc.grant_role / plc.revoke_role / plc.person_access decide
@@ -22,7 +21,6 @@ export async function grantRole(_: ActionResult, f: FormData): Promise<ActionRes
   const ctx = await getCtx();
   const email = str(f, "email").toLowerCase();
   const role = str(f, "role");
-  if (ctx.email?.toLowerCase().endsWith(DEMO_SUFFIX)) return { error: "This is a demo login, so this change is switched off." };
   if (!EMAIL.test(email)) return { error: "Enter the person's email address." };
   if (!ROLES.includes(role)) return { error: "Choose a role." };
   if (!(ctx.isOwner || (ctx.isHead && role !== "tpo_head"))) return { error: role === "tpo_head" ? "Only the account owner can make a TPO head." : "Only a TPO head can give roles." };

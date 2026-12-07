@@ -99,7 +99,7 @@ async function inner(request: NextRequest, devKey: string) {
   // Named devices: every HR login is an office or position login, so each new computer must be named before anything opens.
   if (signedIn && !path.startsWith("/api/") && !BEFORE_SECOND_STEP.some((p) => path === p || path.startsWith(p + "/")) && path !== "/robots.txt" && path !== "/") {
     const i = claimInfo(data?.claims as Record<string, unknown>);
-    if (!i.demo && i.sessionId) {
+    if (i.sessionId) {
       const hash = await deviceHash(devKey);
       if (!(await deviceOkValid(request.cookies.get(DEVICE_OK_COOKIE)?.value, i.sessionId, hash))) {
         const named = await registerDevice(request, i.userId, i.sessionId, hash);

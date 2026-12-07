@@ -2,14 +2,12 @@
 //   * a session that signed in with email + password must pass a second step: an authenticator code (Supabase aal2),
 //     or a backup code (which resets the authenticator so a new one is set up);
 //   * Google / Microsoft sessions (amr "oauth") rely on the provider's own 2-step and are not asked;
-//   * demo logins (app_metadata.demo = true, written only by the server) are not asked.
-export type Claims = { aal?: string; amr?: { method?: string }[] | unknown; session_id?: string; app_metadata?: { demo?: boolean } | null } | null | undefined;
+export type Claims = { aal?: string; amr?: { method?: string }[] | unknown; session_id?: string } | null | undefined;
 
 /** True when the token alone says a second step is still owed (the session is not yet aal2). */
 export function maybePending(c: Claims): boolean {
   if (!c) return false;
   if (c.aal === "aal2") return false;
-  if (c.app_metadata?.demo === true) return false;
   if (!Array.isArray(c.amr)) return false;
   return c.amr.some((a) => a && typeof a === "object" && (a as { method?: string }).method === "password");
 }

@@ -1,8 +1,8 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
-// Server-only client with the service key, for the few things a signed-in person's own session may not do: the demo
-// sign-in, the sign-in page's institution name and colour, device records. Never used to read an institution's
+// Server-only client with the service key, for the few things a signed-in person's own session may not do: the
+// sign-in page's institution name and colour, device records. Never used to read an institution's
 // Operations data on someone's behalf (that always goes through the person's own session and row security).
 export function serviceClient(schema: "public" | "core" = "public") {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
