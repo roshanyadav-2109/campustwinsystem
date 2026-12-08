@@ -42,13 +42,18 @@
 -- 0846, 0860-0864. Idempotent. No data is created; campus demands made since 0862 get their bill id.
 begin;
 
+create temp table _patched (sig regprocedure primary key) on commit drop;
 create function pg_temp._patch(p_sig regprocedure, p_find text, p_repl text) returns void language plpgsql as $$
 declare d text := replace(pg_get_functiondef(p_sig), E'\r', ''); n int;
 begin
   if position(p_repl in d) > 0 then return; end if;                       -- already patched
   n := (length(d) - length(replace(d, p_find, ''))) / length(p_find);
   if n <> 1 then raise exception 'patch anchor for % found % times', p_sig, n; end if;
+  -- a function edited in several steps is only whole after the last: each step is stored unchecked and all are checked at the end
+  perform set_config('check_function_bodies', 'off', true);
   execute replace(d, p_find, p_repl);
+  perform set_config('check_function_bodies', 'on', true);
+  insert into pg_temp._patched values (p_sig) on conflict do nothing;
 end $$;
 
 -- the live CampusTwin function, kept unchanged under fees.<name>_ct (stops when neither is there)
@@ -233,7 +238,7 @@ begin
                              where d.id in (select x.id from fin.fee_demand x where x.payer_id = v_payer order by x.due_date desc, x.id desc limit 500)), '[]'::jsonb),
       'payments', coalesce((select jsonb_agg(x.j order by x.day desc, x.ord desc) from (
                     select * from (
-                      select fees._fin_receipt(r.id) j, r.receipt_date day, r.id ord from fin.fee_receipt r where r.payer_id = v_payer
+                      select fees._fin_receipt(r.id) j, r.receipt_date as day, r.id as ord from fin.fee_receipt r where r.payer_id = v_payer
                       union all
                       select fees._fin_refund(a.id), (a.created_at at time zone 'Asia/Kolkata')::date, a.id from fin.fee_adjustment a
                        where a.payer_id = v_payer and a.kind in ('refund', 'deposit_refund')) u
@@ -727,6 +732,14 @@ grant execute on function public.fee_year_totals(bigint) to authenticated, servi
 
 revoke all on function fin.fee_gw_webhook_secret(uuid, bigint, boolean) from public, anon;
 grant execute on function fin.fee_gw_webhook_secret(uuid, bigint, boolean) to authenticated;
+
+-- every edited function, checked whole (a body that does not parse stops the migration here)
+do $chk$
+declare r record;
+begin
+  perform set_config('check_function_bodies', 'on', true);
+  for r in select sig from pg_temp._patched loop execute pg_get_functiondef(r.sig); end loop;
+end $chk$;
 
 commit;
 notify pgrst, 'reload schema';

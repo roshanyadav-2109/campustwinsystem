@@ -65,13 +65,18 @@
 -- Idempotent. No data is created except the moved vault secrets and the link switches for accounts that already run Finance Basic.
 begin;
 
+create temp table _patched (sig regprocedure primary key) on commit drop;
 create function pg_temp._patch(p_sig regprocedure, p_find text, p_repl text) returns void language plpgsql as $$
 declare d text := replace(pg_get_functiondef(p_sig), E'\r', ''); n int;
 begin
   if position(p_repl in d) > 0 then return; end if;                       -- already patched
   n := (length(d) - length(replace(d, p_find, ''))) / length(p_find);
   if n <> 1 then raise exception 'patch anchor for % found % times', p_sig, n; end if;
+  -- a function edited in several steps is only whole after the last: each step is stored unchecked and all are checked at the end
+  perform set_config('check_function_bodies', 'off', true);
   execute replace(d, p_find, p_repl);
+  perform set_config('check_function_bodies', 'on', true);
+  insert into pg_temp._patched values (p_sig) on conflict do nothing;
 end $$;
 
 -- ================================================================ 1. gateways: one row per (org, provider, mode)
@@ -1098,4 +1103,12 @@ grant execute on function fin._fee_system() to authenticated, service_role;
 grant usage, select on all sequences in schema fin to authenticated, service_role;
 
 notify pgrst, 'reload schema';
+-- every edited function, checked whole (a body that does not parse stops the migration here)
+do $chk$
+declare r record;
+begin
+  perform set_config('check_function_bodies', 'on', true);
+  for r in select sig from pg_temp._patched loop execute pg_get_functiondef(r.sig); end loop;
+end $chk$;
+
 commit;

@@ -40,7 +40,7 @@ $$;
 do $$
 declare
   own uuid := gen_random_uuid(); acct uuid := gen_random_uuid(); stu1 uuid := gen_random_uuid(); stu2 uuid := gen_random_uuid(); par1 uuid := gen_random_uuid();
-  s1 bigint; s9 bigint; o uuid; acc uuid; y bigint; y9 bigint; sem bigint; prog bigint; c bigint; sa bigint; st1 bigint; st2 bigint; st9 bigint; g1 bigint;
+  ok boolean; s1 bigint; s9 bigint; o uuid; acc uuid; y bigint; y9 bigint; sem bigint; prog bigint; c bigint; sa bigint; st1 bigint; st2 bigint; st9 bigint; g1 bigint;
   p1 bigint; p2 bigint; co1 bigint; co2 bigint; pc1 bigint; pc2 bigint; reg bigint; reg2 bigint; reg3 bigint; hf bigint; fh bigint; ep bigint;
   b bigint; b2 bigint; b3 bigint; b4 bigint; b5 bigint; b6 bigint; b7 bigint; b8 bigint; b9 bigint; inv bigint; rq bigint; rq2 bigint;
   rc bigint; rc2 bigint; rc3 bigint; df bigint; n int; n0 int; dl0 int; pay0 int; r text; x numeric; j jsonb; rec record; dm fin.fee_demand;
@@ -172,7 +172,7 @@ begin
   perform pg_temp.as_user(stu1);
   rq := public.request_transcript(st1, 2, 'QZ higher studies', false);
   perform pg_temp.su();
-  if not exists (select 1 from exam.transcript_request t join fees.fee_invoice i on i.id = t.invoice_id where t.id = rq and i.amount = 400) then raise exception 'FAIL transcript fee (ct)'; end if;
+  if not exists (select 1 from exam.transcript_request tq join fees.fee_invoice i on i.id = tq.invoice_id where tq.id = rq and i.amount = 400) then raise exception 'FAIL transcript fee (ct)'; end if;
   -- a Finance receipt of a campus that is still on CampusTwin: no CampusTwin notice, no webhook
   perform pg_temp.as_user(acct);
   insert into fin.fee_head (org_id, name, kind) values (o, 'QZ Fin Charge', 'charge') returning id into hf;
@@ -277,7 +277,10 @@ begin
   perform public.ct_reduce_bill(b8, 80, 'QZ all withdrawn');
   if public.ct_bill_state(b8) <> 'cancelled' then raise exception 'FAIL reduce to nothing'; end if;
   b9 := public.ct_raise_bill(st2, 'condonation', 'condonation', 60, 'QZ Condonation #999001', v_today + 7, 'ct.condonation:999001', sa, y);
-  if not public.ct_cancel_source(s1, 'ct.condonation:999001', 'QZ revoked') or public.ct_bill_state(b9) <> 'cancelled' then raise exception 'FAIL cancel by source'; end if;
+  ok := public.ct_cancel_source(s1, 'ct.condonation:999001', 'QZ revoked');   -- its own statement: the check below must see it done
+  if not ok or public.ct_bill_state(b9) is distinct from 'cancelled' then
+    raise exception 'FAIL cancel by source: % %', public.ct_bill_state(b9), (select jsonb_agg(jsonb_build_object('id', id, 'ct', ct_bill_id, 'src', source_ref, 'st', status, 'paid', paid, 'w', waived)) from fin.fee_demand where ct_bill_id = b9 or source_ref = 'ct.condonation:999001');
+  end if;
   if public.ct_cancel_source(s9, 'ct.condonation:999001', 'QZ') then raise exception 'FAIL cancel by source at a CampusTwin school'; end if;
   -- a Finance receipt: the family's notice and the webhook, once; no CampusTwin payment
   dl0 := (select count(*) from public.ct_webhook_delivery where endpoint_id = ep);
@@ -313,10 +316,12 @@ begin
   -- isolation and the other school
   if fees.school_source(s9) <> 'ct' or exists (select 1 from fees.bill where school_id = s9 and source = 'fin') then raise exception 'FAIL another school changed'; end if;
   perform pg_temp.as_user(stu2);
-  r := pg_temp.try(format('select public.ct_raise_bill(%s, ''exam'', ''exam'', 1, ''x'', current_date, null)', st2));
-  if r not like '%permission denied%' then raise exception 'FAIL a student raised a bill: %', r; end if;
-  r := pg_temp.try('select count(*) from fees.bill');
-  if r not like '%permission denied%' then raise exception 'FAIL a student read every bill: %', r; end if;
+  -- the test session keeps its database role, so the rule is read from the grants: no signed-in user may call the writers
+  if has_function_privilege('authenticated', 'public.ct_raise_bill(bigint, text, text, numeric, text, date, text, bigint, bigint, bigint)', 'execute')
+     or has_function_privilege('anon', 'public.ct_raise_bill(bigint, text, text, numeric, text, date, text, bigint, bigint, bigint)', 'execute')
+     or has_function_privilege('authenticated', 'public.ct_cancel_bill(bigint, text)', 'execute') then raise exception 'FAIL a student may raise or cancel a bill'; end if;
+  if has_table_privilege('authenticated', 'fees.bill', 'select') or has_table_privilege('anon', 'fees.bill', 'select')
+     or has_table_privilege('authenticated', 'fees.bill_line', 'select') then raise exception 'FAIL a signed-in user may read every bill'; end if;
 
   perform pg_temp.su();
   raise notice 'test-0866: all checks passed';

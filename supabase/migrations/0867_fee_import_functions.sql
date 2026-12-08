@@ -908,10 +908,10 @@ begin
     update fin.fee_demand_line l set paid = a.s
       from (select a.line_id, sum(a.amount) s from fin.fee_receipt_alloc a where a.receipt_id in (select rc.receipt_id from _rc rc) group by a.line_id) a
      where l.id = a.line_id;
-    update fin.fee_receipt r set allocated = coalesce(a.s, 0), adv_refunded = rc.advref
+    update fin.fee_receipt fr set allocated = coalesce(a.s, 0), adv_refunded = rc.advref
       from _rc rc left join (select a.receipt_id, sum(a.amount) s from fin.fee_receipt_alloc a where a.receipt_id in (select x.receipt_id from _rc x) group by a.receipt_id) a
         on a.receipt_id = rc.receipt_id
-     where r.id = rc.receipt_id;
+     where fr.id = rc.receipt_id;
     update fin.fee_demand d set paid = coalesce(x.p, 0),
            status = case when b.status = 'cancelled' then 'cancelled' when b.status = 'paid' and d.gross - d.concession - d.waived - coalesce(x.p, 0) <= 0 then 'paid'
                          else 'open' end
@@ -1134,10 +1134,10 @@ begin
                             where l.org_id = v_org and dd.status = 'open'
                               and exists (select 1 from fin.fee_ct_map m where m.org_id = v_org and m.kind = 'invoice' and m.fin_id = dd.id and m.school_id = p_school)
                             group by l.payer_id) d on d.payer_id = p.id
-                left join (select r.payer_id, sum(r.advance) v from fin.fee_receipt r
-                            where r.org_id = v_org and r.status = 'posted'
-                              and exists (select 1 from fin.fee_ct_map m where m.org_id = v_org and m.kind = 'payment' and m.fin_id = r.id and m.school_id = p_school)
-                            group by r.payer_id) a on a.payer_id = p.id
+                left join (select rr.payer_id, sum(rr.advance) v from fin.fee_receipt rr
+                            where rr.org_id = v_org and rr.status = 'posted'
+                              and exists (select 1 from fin.fee_ct_map m where m.org_id = v_org and m.kind = 'payment' and m.fin_id = rr.id and m.school_id = p_school)
+                            group by rr.payer_id) a on a.payer_id = p.id
                where p.org_id = v_org and p.campus_school_id = p_school) x
        where x.amt <> 0;
       select coalesce(max(chunk), -1) into v_last from _ob;
@@ -1232,7 +1232,7 @@ begin
                from fin.fee_demand_line l join fin.fee_demand d on d.id = l.demand_id join fin.payer p on p.id = d.payer_id
                left join fees.fee_invoice i on i.id = d.ct_bill_id and i.school_id = p_school
               where d.org_id = v_org and p.campus_school_id = p_school and d.ct_bill_id is not null group by 1, 2)
-  select count(*) into n from e full join a on a.head_id is not distinct from e.head_id and a.y is not distinct from e.y
+  select count(*) into n from e full join a on coalesce(a.head_id, -1) = coalesce(e.head_id, -1) and coalesce(a.y, -1) = coalesce(e.y, -1)
    where e.head_id is null or coalesce(e.g, 0) <> coalesce(a.g, 0);
   with src as (select s.*, i.academic_year_id y from fin._fee_ct_src_lines(p_school) s join fees.fee_invoice i on i.id = s.invoice_id),
        e as (select src.y, sum(src.concession) c, sum(src.waived) w from src group by 1),
@@ -1240,7 +1240,7 @@ begin
                from fin.fee_demand_line l join fin.fee_demand d on d.id = l.demand_id join fin.payer p on p.id = d.payer_id
                left join fees.fee_invoice i on i.id = d.ct_bill_id and i.school_id = p_school
               where d.org_id = v_org and p.campus_school_id = p_school and d.ct_bill_id is not null group by 1)
-  select count(*) into n2 from e full join a on a.y is not distinct from e.y where coalesce(e.c, 0) <> coalesce(a.c, 0) or coalesce(e.w, 0) <> coalesce(a.w, 0);
+  select count(*) into n2 from e full join a on coalesce(a.y, -1) = coalesce(e.y, -1) where coalesce(e.c, 0) <> coalesce(a.c, 0) or coalesce(e.w, 0) <> coalesce(a.w, 0);
   c := c || jsonb_build_object('head_year', n, 'concession_waived_year', n2);
   -- money per day and mode (receipts less cancels and bounces); refunds per day
   with ct as (select x.d, x.m, sum(x.a) a from (
@@ -1381,7 +1381,7 @@ end $$;
 create or replace function fin.fee_ct_rollback(p_school bigint, p_clear boolean default true, p_force boolean default false) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_run fin.fee_ct_run; v_org uuid; v_ctx jsonb; v_rec jsonb; v_year bigint; r record; v bigint; v_out jsonb := '{}'::jsonb; n int;
+  v_run fin.fee_ct_run; v_org uuid; v_ctx jsonb; v_rec jsonb; v_year bigint; hr record; v bigint; v_out jsonb := '{}'::jsonb; n int;
   sq_p regclass := pg_get_serial_sequence('fees.fee_payment', 'id')::regclass;
 begin
   select * into v_run from fin.fee_ct_run where school_id = p_school for update;
@@ -1432,14 +1432,14 @@ begin
     from _rb_d t join fin.fee_demand d on d.id = t.demand_id join fin.payer p on p.id = d.payer_id left join fin.fee_structure s on s.id = d.structure_id
    where t.is_new;
   -- a CampusTwin head for each Finance head the written lines use (an existing one when the head came from CampusTwin)
-  for r in select distinct l.head_id, h.name, h.kind from _rb_d t join fin.fee_demand_line l on l.demand_id = t.demand_id join fin.fee_head h on h.id = l.head_id
+  for hr in select distinct l.head_id, h.name, h.kind from _rb_d t join fin.fee_demand_line l on l.demand_id = t.demand_id join fin.fee_head h on h.id = l.head_id
             where (t.is_new or t.rewrite)
               and l.head_id is distinct from fin._fee_ct_key_head_ro(v_org, 'late_fee')
               and not exists (select 1 from fin.fee_ops_head o where o.org_id = v_org and o.head_id = l.head_id and o.kind in ('transport', 'hostel'))
               and not exists (select 1 from fin.fee_ct_map m join fees.fee_head ch on ch.id = m.ct_id and ch.school_id = p_school
                                where m.org_id = v_org and m.kind = 'head' and m.fin_id = l.head_id) loop
-    insert into fees.fee_head (school_id, name, is_active, is_deposit) values (p_school, left(r.name, 60), false, r.kind = 'deposit') returning id into v;
-    insert into fin.fee_ct_map (org_id, school_id, kind, ct_id, fin_id) values (v_org, p_school, 'head', v, r.head_id);
+    insert into fees.fee_head (school_id, name, is_active, is_deposit) values (p_school, left(hr.name, 60), false, hr.kind = 'deposit') returning id into v;
+    insert into fin.fee_ct_map (org_id, school_id, kind, ct_id, fin_id) values (v_org, p_school, 'head', v, hr.head_id);
   end loop;
   -- the lines of those bills, as Finance holds them: each head (fully waived: a waived line), the concession, a part waived
   delete from fees.fee_invoice_line l using _rb_d t where l.invoice_id = t.bill and t.rewrite;

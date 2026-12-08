@@ -332,7 +332,7 @@ begin
   end if;
   select * into rec from public.complete_payment_order(pid, 'test_qz1', 3000, 'qz_ref_1', null, 'test');
   if not rec.ok or rec.receipt_no is null or (select status from fin.fee_demand where id = df2) <> 'paid'
-     or (select mode from fin.fee_receipt r join fin.fee_pay_order x on x.receipt_id = r.id where x.public_id = pid) <> 'gateway' then
+     or (select r.mode from fin.fee_receipt r join fin.fee_pay_order x on x.receipt_id = r.id where x.public_id = pid) <> 'gateway' then
     raise exception 'FAIL Finance completion: %', to_jsonb(rec);
   end if;
   select * into rec from public.complete_payment_order(pid, 'test_qz1', 3000);

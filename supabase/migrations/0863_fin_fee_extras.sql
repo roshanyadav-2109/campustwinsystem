@@ -67,13 +67,18 @@
 --   0560-0581, 0846, 0860-0862. Idempotent. No data is created except the links switched on for accounts that already run Finance Basic.
 begin;
 
+create temp table _patched (sig regprocedure primary key) on commit drop;
 create function pg_temp._patch(p_sig regprocedure, p_find text, p_repl text) returns void language plpgsql as $$
 declare d text := replace(pg_get_functiondef(p_sig), E'\r', ''); n int;
 begin
   if position(p_repl in d) > 0 then return; end if;                       -- already patched
   n := (length(d) - length(replace(d, p_find, ''))) / length(p_find);
   if n <> 1 then raise exception 'patch anchor for % found % times', p_sig, n; end if;
+  -- a function edited in several steps is only whole after the last: each step is stored unchecked and all are checked at the end
+  perform set_config('check_function_bodies', 'off', true);
   execute replace(d, p_find, p_repl);
+  perform set_config('check_function_bodies', 'on', true);
+  insert into pg_temp._patched values (p_sig) on conflict do nothing;
 end $$;
 
 -- ================================================================ 1. tables and columns
@@ -1102,7 +1107,7 @@ begin
     begin
       select array_agg(p.campus_student_id) into v_ids from fin.payer p where p.org_id = r.org_id and p.campus_school_id = r.campus_school_id
          and p.campus_student_id is not null and p.status = 'active';
-      with x as (select f.student_id, least(f.sibling_rank, 20) rk, coalesce(f.staff_ward, false) sw from public.link_fin_payer_rows(r.campus_school_id, v_ids) f),
+      with x as (select f.student_id, case when f.sibling_rank is not null then least(f.sibling_rank, 20) end rk, coalesce(f.staff_ward, false) sw from public.link_fin_payer_rows(r.campus_school_id, v_ids) f),
       u as (update fin.payer p set sibling_rank = x.rk, staff_ward = x.sw, campus_synced_at = now()
               from x where p.org_id = r.org_id and p.campus_student_id = x.student_id
                and (p.sibling_rank, p.staff_ward) is distinct from (x.rk, x.sw)
@@ -1170,4 +1175,12 @@ grant execute on function fin.fee_sponsor_pending(bigint), fin.fee_student_part(
 grant usage, select on all sequences in schema fin to authenticated, service_role;
 
 notify pgrst, 'reload schema';
+-- every edited function, checked whole (a body that does not parse stops the migration here)
+do $chk$
+declare r record;
+begin
+  perform set_config('check_function_bodies', 'on', true);
+  for r in select sig from pg_temp._patched loop execute pg_get_functiondef(r.sig); end loop;
+end $chk$;
+
 commit;

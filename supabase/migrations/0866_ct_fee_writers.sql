@@ -56,13 +56,18 @@
 -- Self-test: scripts/test-0866.sql. Needs 0041-0865. Idempotent. No data is created.
 begin;
 
+-- a function edited in several steps is only whole after the last: each step is stored unchecked and all are checked at the end
+create temp table _patched (sig regprocedure primary key) on commit drop;
 create function pg_temp._patch(p_sig regprocedure, p_find text, p_repl text) returns void language plpgsql as $$
 declare d text := replace(pg_get_functiondef(p_sig), E'\r', ''); n int;
 begin
   if position(p_repl in d) > 0 then return; end if;                       -- already patched
   n := (length(d) - length(replace(d, p_find, ''))) / length(p_find);
   if n <> 1 then raise exception 'patch anchor for % found % times', p_sig, n; end if;
+  perform set_config('check_function_bodies', 'off', true);
   execute replace(d, p_find, p_repl);
+  perform set_config('check_function_bodies', 'on', true);
+  insert into pg_temp._patched values (p_sig) on conflict do nothing;
 end $$;
 
 -- every occurrence of p_find (exactly p_n of them, or none when already swapped)
@@ -72,7 +77,10 @@ begin
   n := (length(d) - length(replace(d, p_find, ''))) / length(p_find);
   if n = 0 and position(p_repl in d) > 0 then return; end if;             -- already swapped
   if n <> p_n then raise exception 'swap of % in % found % times, expected %', p_find, p_sig, n, p_n; end if;
+  perform set_config('check_function_bodies', 'off', true);
   execute replace(d, p_find, p_repl);
+  perform set_config('check_function_bodies', 'on', true);
+  insert into pg_temp._patched values (p_sig) on conflict do nothing;
 end $$;
 
 -- ================================================================ 1. columns, indexes, the head map
@@ -957,6 +965,14 @@ grant execute on function fees.console_bills(bigint, bigint), fees.console_pay_m
 -- unchanged grants of the replaced functions (create or replace keeps them; restated for a fresh database)
 revoke all on function public.overdue_fees(bigint, date) from public, anon, authenticated;
 revoke all on function public.queue_fee_due_reminders() from public, anon, authenticated;
+
+-- every edited function, checked whole (a body that does not parse stops the migration here)
+do $chk$
+declare r record;
+begin
+  perform set_config('check_function_bodies', 'on', true);
+  for r in select sig from pg_temp._patched loop execute pg_get_functiondef(r.sig); end loop;
+end $chk$;
 
 commit;
 notify pgrst, 'reload schema';

@@ -47,13 +47,18 @@
 -- 0861. Idempotent.
 begin;
 
+create temp table _patched (sig regprocedure primary key) on commit drop;
 create function pg_temp._patch(p_sig regprocedure, p_find text, p_repl text) returns void language plpgsql as $$
 declare d text := replace(pg_get_functiondef(p_sig), E'\r', ''); n int;
 begin
   if position(p_repl in d) > 0 then return; end if;                       -- already patched
   n := (length(d) - length(replace(d, p_find, ''))) / length(p_find);
   if n <> 1 then raise exception 'patch anchor for % found % times', p_sig, n; end if;
+  -- a function edited in several steps is only whole after the last: each step is stored unchecked and all are checked at the end
+  perform set_config('check_function_bodies', 'off', true);
   execute replace(d, p_find, p_repl);
+  perform set_config('check_function_bodies', 'on', true);
+  insert into pg_temp._patched values (p_sig) on conflict do nothing;
 end $$;
 
 -- ================================================================ 1. tables and columns
@@ -409,7 +414,7 @@ begin
          x.on_roll, x.left_on, x.class_id, left(x.class_name, 80), x.section_id, left(x.section_name, 40), x.academic_year_id, left(x.guardian_name, 120),
          case when char_length(x.phone) <= 20 then x.phone end,
          case when x.email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then x.email end,
-         least(x.sibling_rank, 20), coalesce(x.staff_ward, false), null, null, false
+         case when x.sibling_rank is not null then least(x.sibling_rank, 20) end, coalesce(x.staff_ward, false), null, null, false
     from public.link_fin_payer_rows(p_school, p_ids) x;
 
   -- payers already linked to these students
@@ -1236,4 +1241,12 @@ grant execute on function fin.fee_year_label(text, date), fin.fee_campus_catalog
 grant usage, select on all sequences in schema fin to authenticated, service_role;
 
 notify pgrst, 'reload schema';
+-- every edited function, checked whole (a body that does not parse stops the migration here)
+do $chk$
+declare r record;
+begin
+  perform set_config('check_function_bodies', 'on', true);
+  for r in select sig from pg_temp._patched loop execute pg_get_functiondef(r.sig); end loop;
+end $chk$;
+
 commit;

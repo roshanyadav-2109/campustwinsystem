@@ -25,7 +25,7 @@ declare
   t2 bigint; ut2 uuid := gen_random_uuid(); l_head bigint; l_all bigint; l_staff bigint; l_prog bigint; l_off bigint; h1 bigint; h2 bigint; res jsonb; r text; n int; u text; v jsonb;
 begin
   -- two schools; school one has an office person, a teacher, two students (one with a parent) and a programme
-  insert into public.school (name, slug, is_sample) values ('Sample - QA 0847 One', 'sample-qa-0847-one', true) returning id into s1;
+  insert into public.school (name, slug, is_sample, institution_type) values ('Sample - QA 0847 One', 'sample-qa-0847-one', true, 'college') returning id into s1;  -- programmes need a college
   insert into public.school (name, slug, is_sample) values ('Sample - QA 0847 Two', 'sample-qa-0847-two', true) returning id into s2;
   insert into public.academic_year (school_id, name, start_date, end_date, is_current) values (s1, 'QA 0847', current_date - 100, current_date + 250, true) returning id into y1;
   insert into public.student (school_id, admission_no, full_name) values (s1, 'QA-847-1', 'QA Reader One') returning id into st1;
@@ -265,7 +265,7 @@ begin
   r := pg_temp.try(format('select public.library_resource_remove(%s)', l_off));
   if r not like '%Only the library%' then raise exception 'FAIL a teacher removed an e-resource: %', r; end if;
   perform pg_temp.su();
-  insert into public.ops_role_grant (school_id, staff_id, role) values (s1, t2, 'library_head');
+  insert into ops.ops_role_grant (school_id, staff_id, role) values (s1, t2, 'library_head');
   perform pg_temp.act(ut2);
   l_head := public.library_resource_save('{"kind":"ebook","title":"QA Head Added","url":"https://example.com/h"}');
   perform public.library_opac_settings_save(true, 'Open from nine');

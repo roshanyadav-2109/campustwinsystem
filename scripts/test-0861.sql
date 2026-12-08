@@ -161,7 +161,7 @@ begin
   perform pg_temp.as_user(ownA); jA := pg_temp.position(a);
   perform pg_temp.as_user(ownB); jB := pg_temp.position(bo);
   perform set_config('request.jwt.claims', '{}', true);
-  if jA is distinct from jB then raise exception 'FAIL fee results differ between books on and off:% A %% B %', chr(10), jA, jB; end if;
+  if jA is distinct from jB then raise exception 'FAIL fee results differ between books on and off:% A % B %', chr(10), jA, jB; end if;
   if jsonb_array_length(jA) <> 4 then raise exception 'FAIL payers %', jA; end if;
 
   -- A: the ledger agrees with the fee books, as before

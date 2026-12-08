@@ -37,9 +37,10 @@
 -- the store desk: manages the inventory area (office, principal, Operations Head, Stores Officer) or works in a store unit
 create or replace function app.is_store_desk() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select app.my_staff_id() is not null and (
-    -- owner, 7 Dec: the principal is not the store desk (a school principal only reads purchases, a college principal has none)
-    coalesce(app.ops_manages('inventory'), false) and not coalesce(app.is_principal(), false)
+  -- owner, 7 Dec: the principal is not the store desk (a school principal only reads purchases, a college principal has none).
+  -- Both ways in are closed to the principal: heading every Operations area also makes the principal staff of every store unit.
+  select app.my_staff_id() is not null and not coalesce(app.is_principal(), false) and (
+    coalesce(app.ops_manages('inventory'), false)
     or exists (select 1 from ops.ops_unit u where u.kind = 'store' and u.id = any (app.my_ops_unit_ids('staff'))));
 $$;
 -- may work on a request of this store (or, for a department request, anywhere at the store desk)
@@ -1457,6 +1458,8 @@ begin
     if vo.id is null or vo.kind <> 'purchase_bill' or vo.status <> 'posted' then raise exception 'Link a posted purchase bill'; end if;
     if vo.party_id is distinct from v_party then raise exception 'This bill is of another vendor than the order''s'; end if;
     v_no := coalesce(nullif(btrim(vo.reference), ''), vo.number); v_date := vo.date; v_amt := vo.total;
+    -- the same bill twice says so (before the over-the-order check would give a misleading reason)
+    if exists (select 1 from fin.po_bill x where x.org_id = p_org and x.voucher_id = v_vch) then raise exception 'This bill is already recorded'; end if;
   else
     if v_vch is not null then raise exception 'These books are not set up: record the bill number and amount'; end if;
     if char_length(v_no) < 1 then raise exception 'Enter the bill number'; end if;

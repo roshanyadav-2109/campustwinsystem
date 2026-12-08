@@ -177,7 +177,7 @@ begin
      or exists (select 1 from fin.fee_demand_line l join fin.fee_demand d on d.id = l.demand_id where d.payer_id = p3 and l.head_id = h_a and l.concession > 0) then
     raise exception 'FAIL staff ward 6,000 a year on tuition: %', (select jsonb_agg(jsonb_build_array(instalment_no, concession)) from fin.fee_demand where payer_id = p3);
   end if;
-  if (select concession from fin.fee_demand where payer_id = p4 and structure_id = sc6) <> 1200 then raise exception 'FAIL merit per year on class 6'; end if;
+  if (select concession from fin.fee_demand where payer_id = p4 and structure_id = sc6) <> 1200 then raise exception 'FAIL merit per year on class 6: %', (select jsonb_agg(jsonb_build_array(instalment_no, gross, concession)) from fin.fee_demand where payer_id = p4); end if;
   if (select sum(gross) from fin.fee_demand where payer_id = p1 and structure_id = sc5) <> 35000 then raise exception 'FAIL the year does not add up'; end if;
   if exists (select 1 from fin.fee_demand where org_id = o and voucher_id is not null) or exists (select 1 from fin.voucher where org_id = o) then raise exception 'FAIL Basic posted'; end if;
   -- the share of a billed instalment cannot change; its due date can

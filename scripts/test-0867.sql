@@ -116,8 +116,8 @@ begin
   -- set-up
   insert into fees.fee_head (school_id, name, is_tuition) values (s, 'QZ Tuition', true) returning id into h1;
   insert into fees.fee_head (school_id, name, is_deposit, charge) values (s, 'QZ Caution', true, 'once') returning id into h2;
-  insert into fees.fee_head (school_id, name) values (s, 'QZ Lab', false) returning id into h3;
-  insert into fees.fee_head (school_id, name) values (s, 'QZ Lab', false) returning id into h4;
+  insert into fees.fee_head (school_id, name, is_tuition) values (s, 'QZ Lab', false) returning id into h3;
+  insert into fees.fee_head (school_id, name, is_tuition) values (s, 'QZ Lab Kit', false) returning id into h4;
   insert into fees.fee_structure (school_id, academic_year_id, class_id, fee_head_id, amount) values (s, y, c, h1, 30000), (s, y, c, h2, 2000), (s, y, c, h3, 1000);
   insert into fees.fee_instalment (school_id, academic_year_id, seq, name, due_date, share_pct) values (s, y, 1, 'Term 1', v_today - 40, 50) returning id into i1;
   insert into fees.fee_instalment (school_id, academic_year_id, seq, name, due_date, share_pct) values (s, y, 2, 'Term 2', v_today + 60, 50) returning id into i2;
@@ -187,8 +187,10 @@ begin
   values (s, b11, 200, v_today - 6, 'credit', 'Credit from bill ' || b7, 'QZ credit', false, 'credit_in', p, stf);
   insert into fees.fee_payment (school_id, invoice_id, amount, paid_on, mode, received_by) values (s, b14, 1000, v_today - 50, 'cash', stf);
   insert into fees.invoice_sponsor (school_id, invoice_id, student_id, sponsor, scheme, amount, status) values (s, b12, st1, 'QZ Foundation', 'Merit grant', 1000, 'expected');
-  insert into fees.fee_letter_request (school_id, student_id, academic_year_id, purpose, addressed_to, status, letter_no, content, decided_at)
-  values (s, st2, y, 'visa', 'QZ Embassy', 'issued', 'FL-QZ-' || p_state || '-1', '{"total": 2000}'::jsonb, now());
+  -- a request always starts pending (fees.fee_letter_before_insert); the office then issues it
+  insert into fees.fee_letter_request (school_id, student_id, academic_year_id, purpose, addressed_to) values (s, st2, y, 'visa', 'QZ Embassy');
+  update fees.fee_letter_request set status = 'issued', content = '{"total": 2000}'::jsonb, decided_at = now()
+   where school_id = s and student_id = st2 and addressed_to = 'QZ Embassy';
   insert into fees.cash_day (school_id, staff_id, day, system_cash, system_other, receipts, counted_cash) values (s, stf, v_today - 35, 10000, 0, 1, 10000);
   insert into fees.payment_order (school_id, invoice_id, student_id, gateway_id, provider, mode, created_by, amount, status, failure_reason)
   values (s, b13, st2, gw, 'test', 'test', stu, 2000, 'failed', 'QZ cancelled at the bank') returning id into po;
@@ -301,7 +303,7 @@ begin
      or (select count(*) from fin.fee_head h where h.org_id = o and h.name like 'QZ Lab%') <> 2 then
     raise exception 'FAIL (%) heads, structures and rules', p_state;
   end if;
-  if not exists (select 1 from fin.fee_letter_request l where l.org_id = o and l.campus_student_id = st2 and l.status = 'issued' and l.letter_no = 'FL-QZ-' || p_state || '-1' and l.content ->> 'total' = '2000')
+  if not exists (select 1 from fin.fee_letter_request l where l.org_id = o and l.campus_student_id = st2 and l.status = 'issued' and l.letter_no = (select c2.letter_no from fees.fee_letter_request c2 where c2.school_id = s and c2.student_id = st2 and c2.addressed_to = 'QZ Embassy') and l.content ->> 'total' = '2000')
      or not exists (select 1 from fin.fee_pay_order f join fees.payment_order c2 on c2.public_id = f.public_id
                      where c2.id = po and f.status = 'failed' and f.kind = 'fees' and (select count(*) from fin.fee_pay_event e where e.order_id = f.id) = 2)
      or not exists (select 1 from fin.fee_pay_order f join fin.fee_applicant_receipt ar on ar.id = f.applicant_receipt_id
@@ -312,7 +314,10 @@ begin
      or not exists (select 1 from fin.scholarship_application a where a.id = app and a.payer_id is not null and a.campus_student_id = st2)
      or not exists (select 1 from fin.scholarship_disbursement x join fin.fee_demand d on d.id = x.demand_id where x.application_id = app and d.ct_bill_id = b13 and x.campus_invoice_id = b13)
      or (select count(*) from fin.fee_day_close dc where dc.org_id = o and dc.cashier_id = cashu) <> 2 then
-    raise exception 'FAIL (%) letters, orders, gateway, sponsors, scholarships or day closes', p_state;
+    raise exception 'FAIL (%) letters, orders, gateway, sponsors, scholarships or day closes: % %', p_state, (select jsonb_agg(jsonb_build_object('st', l.status, 'no', l.letter_no, 'stu', l.campus_student_id = st2, 'total', l.content -> 'total', 'keys', (select jsonb_agg(k) from jsonb_object_keys(l.content) k))) from fin.fee_letter_request l where l.org_id = o), jsonb_build_object('0', (not exists (select 1 from fin.fee_letter_request l where l.org_id = o and l.campus_student_id = st2 and l.status = 'issued' and l.letter_no = (select c2.letter_no from fees.fee_letter_request c2 where c2.school_id = s and c2.student_id = st2 and c2.addressed_to = 'QZ Embassy') and l.content ->> 'total' = '2000')), '1', (not exists (select 1 from fin.fee_pay_order f join fees.payment_order c2 on c2.public_id = f.public_id
+                     where c2.id = po and f.status = 'failed' and f.kind = 'fees' and (select count(*) from fin.fee_pay_event e where e.order_id = f.id) = 2)), '2', (not exists (select 1 from fin.fee_pay_order f join fin.fee_applicant_receipt ar on ar.id = f.applicant_receipt_id
+                     where f.org_id = o and f.kind = 'application' and f.enquiry_id = enq and f.status = 'paid' and ar.amount = 500 and ar.is_test)), '3', (not exists (select 1 from fin.gateway_setting g where g.org_id = o and g.provider = 'test' and g.secret_id is not null and g.active and g.hints ? 'secret_key')), '4', (not exists (select 1 from fin.scholarship_disbursement x join fin.fee_demand d on d.id = x.demand_id
+                     where x.org_id = o and x.mode = 'sponsor' and x.sponsor_status = 'expected' and x.amount = 1000 and d.ct_bill_id = b12)), '5', (not exists (select 1 from fin.scholarship_application a where a.id = app and a.payer_id is not null and a.campus_student_id = st2)), '6', (not exists (select 1 from fin.scholarship_disbursement x join fin.fee_demand d on d.id = x.demand_id where x.application_id = app and d.ct_bill_id = b13 and x.campus_invoice_id = b13)), '7', ((select count(*) from fin.fee_day_close dc where dc.org_id = o and dc.cashier_id = cashu) <> 2));
   end if;
   if (select ctr.last_no from fin.fee_receipt_counter ctr where ctr.org_id = o and ctr.scope = '' and ctr.period_key = fin.fy(v_today))
      < (select max(substring(p2.receipt_no from '([0-9]+)$')::bigint) from fees.fee_payment p2 where p2.school_id = s and p2.receipt_no like 'R-' || fin.fy(v_today) || '-%') then
@@ -329,7 +334,7 @@ begin
     end if;
     if exists (select 1 from fin.gl_entry where org_id = o group by voucher_id having sum(debit) <> sum(credit)) then raise exception 'FAIL (N) unbalanced entry'; end if;
     if (select sum(g.debit - g.credit) from fin.gl_entry g join fin.settings st on st.org_id = g.org_id and st.receivable_account = g.account_id
-         where g.org_id = o and g.voucher_id = any ((select opening_vouchers from fin.fee_ct_run where school_id = s)))
+         where g.org_id = o and g.voucher_id = any (coalesce((select opening_vouchers from fin.fee_ct_run where school_id = s), '{}'::bigint[])))
        <> (select coalesce(sum(l.balance), 0) from fin.fee_demand_line l join fin.fee_demand d on d.id = l.demand_id where d.org_id = o and d.status = 'open')
           - (select coalesce(sum(r2.advance), 0) from fin.fee_receipt r2 where r2.org_id = o and r2.status = 'posted') then
       raise exception 'FAIL (N) the opening receivable is not dues less advance';

@@ -23,7 +23,7 @@ declare
   v1 bigint; v2 bigint; v3 bigint; v4 bigint; it_paper bigint; it_pens bigint; req bigint; req2 bigint; req3 bigint; req4 bigint; req5 bigint; q1 bigint; q2 bigint; q3 bigint;
   rl1 bigint; rl2 bigint; po bigint; pol1 bigint; pol2 bigint; g1 bigint; g2 bigint; iss bigint; r text; n int; v numeric; st text; vno text;
 begin
-  insert into public.school (name, slug, is_sample) values ('Sample - QA 0850 One', 'sample-qa-0850-one', true) returning id into s1;
+  insert into public.school (name, slug, is_sample, institution_type) values ('Sample - QA 0850 One', 'sample-qa-0850-one', true, 'college') returning id into s1;  -- part 1 runs as a college (departments, HoD positions); part 2 makes it a school
   insert into public.school (name, slug, is_sample) values ('Sample - QA 0850 Two', 'sample-qa-0850-two', true) returning id into s2;
   insert into public.department (school_id, code, name) values (s1, 'QA50', 'QA Science 0850') returning id into d1;
   insert into auth.users (id, email, aud, role) values
@@ -50,10 +50,10 @@ begin
   insert into ops.inventory_item (school_id, name, category, unit, min_stock) values (s1, 'QA Paper 0850', 'Stationery', 'ream', 10) returning id into it_paper;
   insert into ops.inventory_move (school_id, item_id, kind, qty, note) values (s1, it_paper, 'received', 5, 'QA opening');
 
-  -- ---- approval slabs: Management sets them; the office (with Management present) and a teacher cannot
+  -- ---- approval slabs: the office (an Operations admin, app.ops_admin) and Management set them; a teacher cannot
   perform pg_temp.act(uo1);
   r := pg_temp.try($q$select public.pur_slabs_save('[{"chain":["head"]}]')$q$);
-  if r not like '%Only the Operations head, the office, the principal or Management%' then raise exception 'FAIL office set slabs while Management exists: %', r; end if;
+  if r <> 'ok' then raise exception 'FAIL the office could not set the slabs: %', r; end if;
   perform pg_temp.su(); perform pg_temp.act(ut1);
   r := pg_temp.try($q$select public.pur_slabs_save('[{"chain":["head"]}]')$q$);
   if r not like '%Only the Operations head, the office, the principal or Management%' then raise exception 'FAIL teacher set slabs: %', r; end if;
@@ -67,6 +67,7 @@ begin
   r := pg_temp.try($q$select public.pur_slabs_save('[{"chain":["janitor"]}]')$q$);
   if r not like '%Check the slabs%' then raise exception 'FAIL an unknown approver level: %', r; end if;
   perform public.pur_slabs_save('[{"up_to":10000,"chain":["dept_head"]},{"up_to":100000,"chain":["dept_head","head"]},{"chain":["dept_head","head","management"]}]'::jsonb);
+  perform public.pur_setting_save(25000, 2, 10);  -- the rules part 1 checks (two quotations above Rs 25,000), not the college standard
   perform pg_temp.su();
   select count(*) into n from ops.pur_slab where school_id = s1; if n <> 3 then raise exception 'FAIL % slabs saved', n; end if;
 
@@ -326,13 +327,20 @@ begin
   perform public.pur_request_cancel(req4, 'Not needed');
   perform pg_temp.su();
 
-  -- ---- the principal reads everything, changes nothing
+  -- ---- a college principal has no purchase screens (owner, 7 Dec); a school principal reads everything and changes nothing
   perform pg_temp.act(upr);
-  select count(*) into n from ops.pur_vendor; if n <> 4 then raise exception 'FAIL the principal sees % vendors', n; end if;
-  select count(*) into n from ops.pur_po; if n <> 2 then raise exception 'FAIL the principal sees % orders (one cancelled, one received)', n; end if;
+  if exists (select 1 from ops.pur_vendor) or exists (select 1 from ops.pur_po) then raise exception 'FAIL a college principal reads purchases'; end if;
   r := pg_temp.try($q$select public.pur_vendor_save('{"name":"QA Principal Vendor"}')$q$);
-  if r not like '%Only the store desk%' then raise exception 'FAIL the principal saved a vendor: %', r; end if;
+  if r not like '%Only the store desk%' then raise exception 'FAIL a college principal saved a vendor: %', r; end if;
   perform pg_temp.su();
+  update public.school set institution_type = 'school' where id = s1;
+  perform pg_temp.act(upr);
+  select count(*) into n from ops.pur_vendor; if n <> 4 then raise exception 'FAIL the school principal sees % vendors', n; end if;
+  select count(*) into n from ops.pur_po; if n <> 2 then raise exception 'FAIL the school principal sees % orders (one cancelled, one received)', n; end if;
+  r := pg_temp.try($q$select public.pur_vendor_save('{"name":"QA Principal Vendor"}')$q$);
+  if r not like '%Only the store desk%' then raise exception 'FAIL the school principal saved a vendor: %', r; end if;
+  perform pg_temp.su();
+  update public.school set institution_type = 'college' where id = s1;
 
   -- ---- the other school sees and touches nothing of school one
   perform pg_temp.act(uo2);
@@ -382,6 +390,9 @@ begin
   select id into t2 from public.staff where email = 'qa-0850-t2@example.com'; select id into d1 from public.department where school_id = s1 and code = 'QA50';
 
   -- ---- editions: the chain and the titles follow the institution
+  update public.school set institution_type = 'school' where id = s1;  -- part 1 ran it as a college
+  -- in a school, positions carry no access: the store keeper holds the Operations inventory grant instead
+  insert into ops.ops_role_grant (school_id, staff_id, role) select s1, id, 'inventory_head' from public.staff where email = 'qa-0850-k@example.com';
   if ops._pur_edition(s1) <> 'school' then raise exception 'FAIL edition of a school: %', ops._pur_edition(s1); end if;
   if ops._pur_chain(s2, 100) <> '{}'::text[] then raise exception 'FAIL approval must be off by default'; end if;
   insert into ops.pur_setting (school_id, approvals_on) values (s2, true) on conflict (school_id) do update set approvals_on = true;
