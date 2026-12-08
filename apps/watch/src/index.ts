@@ -22,7 +22,9 @@ export interface Env {
 
 const SITES: { name: string; label: string; url: string }[] = [
   { name: "home", label: "campustwin.org", url: "https://campustwin.org/" },
-  { name: "campustwin", label: "CampusTwin", url: "https://demo.campustwin.org/login" },
+  // Real users reach CampusTwin on their own institution's subdomain (any *.campustwin.org goes to the CampusTwin Worker); the
+  // main domain is the marketing site. The check opens a neutral subdomain's sign-in page, the same path every school's takes.
+  { name: "campustwin", label: "CampusTwin", url: "https://app.campustwin.org/login" },
   { name: "hrms", label: "HRMS", url: "https://hrms.campustwin.org/login" },
   { name: "finance", label: "Finance", url: "https://finance.campustwin.org/login" },
   { name: "alumni", label: "Alumni", url: "https://alumni.campustwin.org/login" },
