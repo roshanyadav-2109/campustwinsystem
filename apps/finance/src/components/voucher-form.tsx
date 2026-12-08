@@ -133,22 +133,22 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
             <table className="w-full text-[13.5px] sm:min-w-[760px]">
               <thead className={lineHead}>
                 <tr className="border-b border-cx-line bg-cx-raised text-left text-[12.5px] text-cx-muted">
-                  <th className="px-2 py-2 font-medium">Description</th><th className="px-2 py-2 font-medium">Account</th>
-                  <th className="w-20 px-2 py-2 text-right font-medium">Qty</th><th className="w-32 px-2 py-2 text-right font-medium">Rate (₹)</th>
+                  <th className="px-2 py-2 font-medium">Description <span className="text-cx-bad" aria-hidden="true">*</span></th><th className="px-2 py-2 font-medium">Account <span className="text-cx-bad" aria-hidden="true">*</span></th>
+                  <th className="w-20 px-2 py-2 text-right font-medium">Qty</th><th className="w-32 px-2 py-2 text-right font-medium">Rate (₹) <span className="text-cx-bad" aria-hidden="true">*</span></th>
                   <th className="w-24 px-2 py-2 font-medium">GST</th>{costCentres.length > 0 && <th className="w-36 px-2 py-2 font-medium">Cost centre</th>}<th className="w-32 px-2 py-2 text-right font-medium">Amount</th><th className="w-10" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-cx-line">
                 {items.map((it, i) => (
                   <tr key={i} className={lineRow}>
-                    <td data-label="Description" className={`${lineCell} max-sm:col-span-2`}><input aria-label={`Line ${i + 1} description`} name="item_description" value={it.description} onChange={(e) => setItem(i, "description", e.target.value)} maxLength={300} className={inputCls} /></td>
+                    <td data-label="Description" className={`${lineCell} max-sm:col-span-2`}><input aria-label={`Line ${i + 1} description`} name="item_description" required={i === 0} value={it.description} onChange={(e) => setItem(i, "description", e.target.value)} maxLength={300} className={inputCls} /></td>
                     <td data-label="Account" className={`${lineCell} max-sm:col-span-2`}>
-                      <select aria-label={`Line ${i + 1} account`} name="item_account" value={it.account} onChange={(e) => setItem(i, "account", e.target.value)} className={inputCls}>
+                      <select aria-label={`Line ${i + 1} account`} name="item_account" required={i === 0} value={it.account} onChange={(e) => setItem(i, "account", e.target.value)} className={inputCls}>
                         <option value="">Choose</option>{accountOpts}
                       </select>
                     </td>
                     <td data-label="Qty" className={`${lineCell}`}><input aria-label={`Line ${i + 1} quantity`} name="item_qty" inputMode="decimal" value={it.qty} onChange={(e) => setItem(i, "qty", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
-                    <td data-label="Rate (₹)" className={`${lineCell}`}><input aria-label={`Line ${i + 1} rate`} name="item_rate" inputMode="decimal" value={it.rate} onChange={(e) => setItem(i, "rate", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
+                    <td data-label="Rate (₹)" className={`${lineCell}`}><input aria-label={`Line ${i + 1} rate`} name="item_rate" required={i === 0} inputMode="decimal" value={it.rate} onChange={(e) => setItem(i, "rate", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
                     <td data-label="GST" className={`${lineCell}`}>
                       <select aria-label={`Line ${i + 1} GST`} name="item_tax" value={it.tax} onChange={(e) => setItem(i, "tax", e.target.value)} className={inputCls}>
                         {RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
@@ -220,7 +220,7 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
             <table className="w-full text-[13.5px] sm:min-w-[760px]">
               <thead className={lineHead}>
                 <tr className="border-b border-cx-line bg-cx-raised text-left text-[12.5px] text-cx-muted">
-                  <th className="px-2 py-2 font-medium">Account</th><th className="px-2 py-2 font-medium">Customer or vendor</th>
+                  <th className="px-2 py-2 font-medium">Account <span className="text-cx-bad" aria-hidden="true">*</span></th><th className="px-2 py-2 font-medium">Customer or vendor</th>
                   <th className="w-32 px-2 py-2 text-right font-medium">Debit (₹)</th><th className="w-32 px-2 py-2 text-right font-medium">Credit (₹)</th>
                   {costCentres.length > 0 && <th className="w-36 px-2 py-2 font-medium">Cost centre</th>}{funds.length > 0 && <th className="w-36 px-2 py-2 font-medium">Fund</th>}<th className="px-2 py-2 font-medium">Note</th><th className="w-10" />
                 </tr>
@@ -228,7 +228,7 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
               <tbody className="divide-y divide-cx-line">
                 {lines.map((l, i) => (
                   <tr key={i} className={lineRow}>
-                    <td data-label="Account" className={`${lineCell} max-sm:col-span-2`}><select aria-label={`Line ${i + 1} account`} name="line_account" value={l.account} onChange={(e) => setLine(i, "account", e.target.value)} className={inputCls}><option value="">Choose</option>{accountOpts}</select></td>
+                    <td data-label="Account" className={`${lineCell} max-sm:col-span-2`}><select aria-label={`Line ${i + 1} account`} name="line_account" required={i < 2} value={l.account} onChange={(e) => setLine(i, "account", e.target.value)} className={inputCls}><option value="">Choose</option>{accountOpts}</select></td>
                     <td data-label="Customer or vendor" className={`${lineCell} max-sm:col-span-2`}><select aria-label={`Line ${i + 1} party`} name="line_party" value={l.party} onChange={(e) => setLine(i, "party", e.target.value)} className={inputCls}><option value="">None</option>{partyOpts}</select></td>
                     <td data-label="Debit (₹)" className={`${lineCell}`}><input aria-label={`Line ${i + 1} debit`} name="line_debit" inputMode="decimal" value={l.debit} onChange={(e) => setLine(i, "debit", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
                     <td data-label="Credit (₹)" className={`${lineCell}`}><input aria-label={`Line ${i + 1} credit`} name="line_credit" inputMode="decimal" value={l.credit} onChange={(e) => setLine(i, "credit", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>

@@ -66,7 +66,7 @@ export function GateScanner() {
             </>
           )}
           <div className="flex gap-2 border-t border-hair pt-3">
-            <Input aria-label="Card code" placeholder="Code or link from the card" value={manual} onChange={(e) => setManual(e.target.value)} />
+            <Input required aria-label="Card code" placeholder="Code or link from the card" value={manual} onChange={(e) => setManual(e.target.value)} />
             <Button variant="subtle" disabled={pending || !manual.trim()} onClick={() => { handle(manual.trim()); setManual(""); }}>Mark</Button>
           </div>
         </CardBody>

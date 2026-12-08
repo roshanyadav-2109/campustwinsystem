@@ -407,7 +407,7 @@ function Make({ data, canEdit }: { data: GenData; canEdit: boolean }) {
                   onClick={() => click(view, d.n, per.no)} aria-label={`${d.long} ${per.label || per.no}: ${label(c) || "free"}`}>
                   {c ? <><div className="font-medium">{label(c)}{isLocked ? " (locked)" : ""}</div><div className="truncate text-ink-500">{teachers(c).map((t) => tName.get(t) ?? "").join(", ") || "no teacher"}</div>{c.room && <div className="truncate text-ink-400">{c.room}</div>}</> : null}</td>; })}</tr>); })}</tbody></table></div>}
           {canEdit && <div className="flex flex-wrap items-center gap-2">
-            <Input className="h-8 w-48" aria-label="Draft name" placeholder="Draft name" value={draftName} onChange={(e) => setDraftName(e.target.value)} />
+            <Input required className="h-8 w-48" aria-label="Draft name" placeholder="Draft name" value={draftName} onChange={(e) => setDraftName(e.target.value)} />
             <Button size="sm" variant="subtle" disabled={pending || !draftName.trim()} onClick={() => start(async () => { const r = await saveDraft(data.yearId, draftName, result.sectionIds, rows()); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); if (r.ok) { setDraftName(""); router.refresh(); } })}>Keep as a draft</Button>
           </div>}
           {canEdit && (confirm ? <div className="flex flex-wrap items-center gap-2 rounded-sm border border-down bg-white px-3 py-2">

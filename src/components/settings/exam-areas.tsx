@@ -45,7 +45,7 @@ export function ExamAreas({ zones, canEdit }: { zones: Zone[]; canEdit: boolean 
         <CardHeader title={f.id ? "Change the area" : "Add an area"} />
         <CardBody className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-3">
-            <label>Name<Input className="mt-1" aria-label="Area name" placeholder="Main campus, or Block C exam hall" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+            <label>Name<Input required className="mt-1" aria-label="Area name" placeholder="Main campus, or Block C exam hall" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
             <label>Centre (latitude, longitude)<Input className="mt-1" aria-label="Area centre" placeholder="28.613900, 77.209000" value={f.at} onChange={(e) => setF({ ...f, at: e.target.value })} /></label>
             <label>Radius in metres<Input className="mt-1" inputMode="numeric" aria-label="Area radius in metres" value={f.radius} onChange={(e) => setF({ ...f, radius: e.target.value })} /></label>
           </div>

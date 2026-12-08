@@ -117,7 +117,7 @@ export function ProctorPanel({ testId }: { testId: number }) {
               {r.first && r.first.device_name !== r.here?.device_name && placeLine("Started on", r.first)}
               {r.waiting && placeLine("Waiting", r.waiting)}
               {v.can_act && <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                <Input className="h-8 w-72" aria-label="Warning, reason or note" placeholder="Warning, reason or review note" value={text} onChange={(e) => setText(e.target.value)} />
+                <Input required className="h-8 w-72" aria-label="Warning, reason or note" placeholder="Warning, reason or review note" value={text} onChange={(e) => setText(e.target.value)} />
                 {r.status === "in_progress" && <>
                   <Button size="sm" variant="subtle" disabled={pending || !text.trim()} onClick={() => act(r.attempt_id!, "warn")}>Send warning</Button>
                   <Input className="h-8 w-14" inputMode="numeric" aria-label="Minutes to add" value={mins} onChange={(e) => setMins(e.target.value)} />

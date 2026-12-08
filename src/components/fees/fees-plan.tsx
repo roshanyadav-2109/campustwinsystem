@@ -190,14 +190,14 @@ export function ConcessionTypesManager({ types, heads }: { types: ConcessionType
         {draft && (
           <div className="space-y-3 rounded-sm border border-hair p-3">
             <div className="grid gap-3 sm:grid-cols-[1fr_150px_130px]">
-              <Field label="Name" htmlFor={`${uid}-f1`}><Input id={`${uid}-f1`} value={draft.name} maxLength={60} placeholder="For example, Sibling discount" onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Field>
+              <Field label="Name" htmlFor={`${uid}-f1`}><Input required id={`${uid}-f1`} value={draft.name} maxLength={60} placeholder="For example, Sibling discount" onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Field>
               <Field label="Type" htmlFor={`${uid}-f2`}>
                 <Select id={`${uid}-f2`} value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as Draft["kind"] })}>
                   <option value="percent">Percentage off</option>
                   <option value="amount">Amount off a year</option>
                 </Select>
               </Field>
-              <Field label={draft.kind === "percent" ? "Percent" : "Rupees a year"} htmlFor={`${uid}-f3`}><Input id={`${uid}-f3`} inputMode="decimal" value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} /></Field>
+              <Field label={draft.kind === "percent" ? "Percent" : "Rupees a year"} htmlFor={`${uid}-f3`}><Input required id={`${uid}-f3`} inputMode="decimal" value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} /></Field>
             </div>
             <fieldset>
               <legend className="mb-1 text-[13px] font-medium text-ink-700">Applies to</legend>
@@ -273,7 +273,7 @@ export function InstalmentRaise({ instalments, classes, sections, enrolled }: { 
       </ul>
       <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-[var(--ct-line)] pt-4">
         <Fld label="Instalment" htmlFor={`${uid}-f4`} className="w-44">
-          <select id={`${uid}-f4`} className="ct-select w-full" value={insId} onChange={(e) => setInsId(Number(e.target.value) || "")}>{instalments.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select>
+          <select required id={`${uid}-f4`} className="ct-select w-full" value={insId} onChange={(e) => setInsId(Number(e.target.value) || "")}>{instalments.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select>
         </Fld>
         <Fld label="For" htmlFor={`${uid}-f5`} className="w-40">
           <select id={`${uid}-f5`} className="ct-select w-full" value={classId} onChange={(e) => { setClassId(Number(e.target.value) || ""); setSectionId(""); }}>
@@ -329,7 +329,7 @@ export function StudentConcessions({ studentId, granted, types }: { studentId: n
       {available.length > 0 && (
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <Fld label="Give a concession" htmlFor={`${uid}-f7`} className="w-52">
-            <select id={`${uid}-f7`} className="ct-select w-full" value={typeId} onChange={(e) => setTypeId(Number(e.target.value) || "")}>{available.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+            <select required id={`${uid}-f7`} className="ct-select w-full" value={typeId} onChange={(e) => setTypeId(Number(e.target.value) || "")}>{available.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
           </Fld>
           <Fld label="Reason (optional)" htmlFor={`${uid}-f8`} className="min-w-[160px] flex-1"><input id={`${uid}-f8`} className="ct-input w-full" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} /></Fld>
           <button type="button" className={`ct-btn ${OFF}`} disabled={pending || !typeId} onClick={() => typeId && run(() => grantConcession({ studentId, typeId, note }), () => setNote(""))}>Give</button>
@@ -392,7 +392,7 @@ export function LateFeeCard({ rule }: { rule: LateRule | null }) {
               <option value="once">Once</option>
             </Select>
           </Field>
-          <Field label="Amount (₹)" htmlFor={`${uid}-a`}><Input id={`${uid}-a`} inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); touch(); }} /></Field>
+          <Field label="Amount (₹)" htmlFor={`${uid}-a`}><Input required id={`${uid}-a`} inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); touch(); }} /></Field>
           <Field label="At most (₹, optional)" htmlFor={`${uid}-m`}><Input id={`${uid}-m`} inputMode="decimal" value={max} onChange={(e) => { setMax(e.target.value); touch(); }} /></Field>
           <Field label="Days of grace" htmlFor={`${uid}-g`}><Input id={`${uid}-g`} inputMode="numeric" value={grace} onChange={(e) => { setGrace(e.target.value); touch(); }} /></Field>
         </div>

@@ -33,7 +33,10 @@ export type Ctx = {
   /** True once the trial or plan has ended: everything can be read, nothing changed. */
   readOnly: boolean;
   onboardingDone: boolean;
+  /** Finance trust groups this person may see group-wide HR figures for (0877); empty for almost everyone. */
+  groups: GroupRef[];
 };
+export type GroupRef = { id: number; name: string; owner: string };
 
 export class LookupFailed extends Error {
   constructor() { super("The organisation lookup failed. Please try again."); this.name = "LookupFailed"; }
@@ -87,6 +90,10 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     trialDaysLeft: c.billing?.trial_days_left ?? null,
     platformOwner: !!c.billing?.platform_owner,
   };
+  // Group view (0877): only HR office people can qualify, so nobody else pays for the lookup. A failure just hides it.
+  const groups: GroupRef[] = roles.some((r) => ["owner", "hr_head", "hr_exec", "payroll"].includes(r))
+    ? (((await loose(db).rpc("group_mine", { p_org: org.id }).then((r) => r.data, () => null)) ?? []) as GroupRef[])
+    : [];
 
   return {
     db,
@@ -112,6 +119,7 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     billing,
     readOnly: !billing.writable,
     onboardingDone: c.onboarding_done !== false,
+    groups,
   };
 });
 

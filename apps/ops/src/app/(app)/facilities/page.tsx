@@ -67,7 +67,7 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
                   <div><label htmlFor="kind" className={labelCls}>Kind</label><select id="kind" name="kind" defaultValue={editing?.kind ?? "classroom"} className={inputCls}>{FACILITY_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
                   <div><label htmlFor="capacity" className={labelCls}>Seats</label><input id="capacity" name="capacity" inputMode="numeric" defaultValue={editing?.capacity ?? ""} className={inputCls} /></div>
                 </div>
-                <div><label htmlFor="zone" className={labelCls}>Zone</label><select id="zone" name="zone" defaultValue={editing?.zone_unit_id ?? headZones[0].id} className={inputCls}>{headZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></div>
+                <div><label htmlFor="zone" className={labelCls}>Zone</label><select required id="zone" name="zone" defaultValue={editing?.zone_unit_id ?? headZones[0].id} className={inputCls}>{headZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></div>
                 <div className="grid grid-cols-[1fr_80px] gap-2">
                   <div><label htmlFor="building" className={labelCls}>Building</label><input id="building" name="building" maxLength={120} defaultValue={editing?.building ?? ""} className={inputCls} /></div>
                   <div><label htmlFor="floor" className={labelCls}>Floor</label><input id="floor" name="floor" maxLength={30} defaultValue={editing?.floor ?? ""} className={inputCls} /></div>
@@ -82,7 +82,7 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
             </Section>
             <Section title="Exam rooms" desc="Add rooms set up for exam seating in one step.">
               <ActionForm action={importExamRooms} className="flex gap-2">
-                <select name="zone" aria-label="Zone" className={inputCls} defaultValue={headZones[0].id}>{headZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select>
+                <select required name="zone" aria-label="Zone" className={inputCls} defaultValue={headZones[0].id}>{headZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select>
                 <Submit className={btnGhost} pending="Adding">Add them</Submit>
               </ActionForm>
             </Section>

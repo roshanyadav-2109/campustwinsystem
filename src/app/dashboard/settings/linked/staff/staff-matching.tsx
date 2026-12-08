@@ -30,7 +30,7 @@ function OfferRow({ o, free, busy, run }: { o: Offer; free: Free[]; busy: boolea
             Rehire: link to {o.rehire_staff_name ?? "earlier record"}
           </Button>
         ) : null}
-        <select className={sel} value={staff} onChange={(e) => setStaff(e.target.value)} aria-label="Existing staff member">
+        <select required className={sel} value={staff} onChange={(e) => setStaff(e.target.value)} aria-label="Existing staff member">
           <option value="">Link to existing staff…</option>
           {free.map((f) => <option key={f.id} value={f.id}>{f.name}{f.code ? ` (${f.code})` : ""}</option>)}
         </select>

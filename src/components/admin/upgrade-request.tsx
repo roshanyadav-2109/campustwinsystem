@@ -16,7 +16,7 @@ export function UpgradeRequest({ plans, current, pending: alreadyPending }: { pl
   return (
     <div className="space-y-3">
       <Field label="Move to" htmlFor={`${id}-p`}>
-        <Select id={`${id}-p`} value={plan} onChange={(e) => setPlan(e.target.value)}>
+        <Select required id={`${id}-p`} value={plan} onChange={(e) => setPlan(e.target.value)}>
           {others.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
         </Select>
       </Field>

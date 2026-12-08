@@ -84,7 +84,7 @@ export function SessionQuestionPapers({ rows, staff }: { rows: SessionPaper[]; s
               <td className="px-2 py-2">{r.status ? <span className={r.status === "approved" ? "text-up" : r.status === "returned" ? "text-down" : ""}>{STATUS[r.status]}</span> : <span className="text-ink-500">No setter yet</span>}
                 {r.setter && <span className="block text-[12px] text-ink-500">Setter {r.setter}{r.moderator ? `, moderator ${r.moderator}` : ""}</span>}</td>
               <td className="px-2 py-2">{r.can_manage && staff.length > 0 && <span className="flex flex-wrap items-center gap-1">
-                <Select className="h-8 w-44 text-[12px]" aria-label={`Setter for ${r.subject}`} value={e.setter} onChange={(x) => setEdit({ ...edit, [r.paper_id]: { ...e, setter: x.target.value } })}>
+                <Select required className="h-8 w-44 text-[12px]" aria-label={`Setter for ${r.subject}`} value={e.setter} onChange={(x) => setEdit({ ...edit, [r.paper_id]: { ...e, setter: x.target.value } })}>
                   <option value="">Setter</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
                 <Select className="h-8 w-44 text-[12px]" aria-label={`Moderator for ${r.subject}`} value={e.moderator} onChange={(x) => setEdit({ ...edit, [r.paper_id]: { ...e, moderator: x.target.value } })}>
                   <option value="">Moderator</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>

@@ -63,7 +63,7 @@ export default async function Sick({ searchParams }: { searchParams: Promise<{ m
               <div><label className={labelCls} htmlFor="student">Student</label>
                 <select id="student" name="student" className={inputCls} required>{members.map((p) => <option key={p.student_id} value={p.student_id}>{p.name}</option>)}</select></div>
               <div className="grid grid-cols-2 gap-2">
-                <div><label className={labelCls} htmlFor="from">From</label><input id="from" name="from" type="date" defaultValue={today} className={inputCls} /></div>
+                <div><label className={labelCls} htmlFor="from">From</label><input required id="from" name="from" type="date" defaultValue={today} className={inputCls} /></div>
                 <div><label className={labelCls} htmlFor="to">To</label><input id="to" name="to" type="date" defaultValue={today} className={inputCls} /></div>
               </div>
               <div className="flex flex-wrap gap-3 text-[13px]">{MEALS.map(([k, l, b]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" name="meals" value={b} defaultChecked />{l}</label>)}</div>

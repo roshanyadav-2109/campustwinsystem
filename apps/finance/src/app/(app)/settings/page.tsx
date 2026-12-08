@@ -44,7 +44,7 @@ export default async function Settings() {
             <ActionForm action={supportAccess} className="space-y-3">
               {grant ? <p className="text-[13.5px] text-cx-text">Support can change your books until {fmtDate(String(grant.until).slice(0, 10))}: {String(grant.reason)}.</p> : <p className="text-[13.5px] text-cx-muted">Support access is off.</p>}
               <div className="grid gap-3 sm:grid-cols-[120px_1fr]">
-                <div><label htmlFor="days" className={labelCls}>Days (0 = off)</label><input id="days" name="days" type="number" min={0} max={14} defaultValue={0} className={inputCls} /></div>
+                <div><label htmlFor="days" className={labelCls}>Days (0 = off)</label><input required id="days" name="days" type="number" min={0} max={14} defaultValue={0} className={inputCls} /></div>
                 <div><label htmlFor="reason" className={labelCls}>What is the help for</label><input id="reason" name="reason" maxLength={300} className={inputCls} /></div>
               </div>
               <Submit className={btnPrimary}>Save</Submit>

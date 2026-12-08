@@ -512,7 +512,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   if (askCode && !t) return (
     <Card><CardBody className="space-y-2 text-[14px]">
       <p className="font-medium text-ink-900">This test needs the access code from your teacher.</p>
-      <div className="flex gap-2"><Input className="w-48" aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && code.trim()) open(code); }} />
+      <div className="flex gap-2"><Input required className="w-48" aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && code.trim()) open(code); }} />
         <Button disabled={pending || !code.trim()} onClick={() => open(code)}>Start the test</Button></div>
       {err && <p role="alert" className="text-[13px] text-down">{err}</p>}
       <Link href="/dashboard/tests" className="text-[13px] text-[#2a5ee0] underline">Back</Link>

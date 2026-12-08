@@ -41,7 +41,7 @@ function Row({ r, classes, dup }: { r: IntakeRow; classes: { id: number; name: s
       {open && (
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           {!dup && (
-            <select value={cls} onChange={(e) => setCls(e.target.value ? Number(e.target.value) : "")} className="ct-select w-56" aria-label="Class or programme">
+            <select required value={cls} onChange={(e) => setCls(e.target.value ? Number(e.target.value) : "")} className="ct-select w-56" aria-label="Class or programme">
               <option value="">Choose class or programme</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           )}

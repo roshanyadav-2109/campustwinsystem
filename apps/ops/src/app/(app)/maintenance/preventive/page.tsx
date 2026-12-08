@@ -65,7 +65,7 @@ export default async function Preventive({ searchParams }: { searchParams: Promi
             <ActionForm action={savePm} className="space-y-3" reset={!edit} key={edit?.id ?? "new"}>
               {edit && <input type="hidden" name="id" value={edit.id} />}
               <div><label htmlFor="title" className={labelCls}>Job</label><input id="title" name="title" required maxLength={160} defaultValue={edit?.title} className={inputCls} placeholder="Clean AC filters" /></div>
-              <div><label htmlFor="category" className={labelCls}>Kind</label><select id="category" name="category" defaultValue={edit?.category ?? "ac"} className={inputCls}>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+              <div><label htmlFor="category" className={labelCls}>Kind</label><select required id="category" name="category" defaultValue={edit?.category ?? "ac"} className={inputCls}>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
               <div className="grid grid-cols-[70px_1fr] gap-2">
                 <div><label htmlFor="every_n" className={labelCls}>Every</label><input id="every_n" name="every_n" inputMode="numeric" required defaultValue={edit?.every_n ?? 1} className={inputCls} /></div>
                 <div><label htmlFor="every_unit" className={labelCls}>&nbsp;</label><select id="every_unit" name="every_unit" defaultValue={edit?.every_unit ?? "month"} className={inputCls}>

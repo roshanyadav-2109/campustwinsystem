@@ -49,7 +49,7 @@ export function FeeHeadsManager({ heads }: { heads: FeeHead[] }) {
           {heads.map((h) => (
             <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-hair py-2">
               {editing?.id === h.id ? (
-                <Input className="h-8 max-w-56" value={editing.name} maxLength={60} aria-label="Fee head name"
+                <Input required className="h-8 max-w-56" value={editing.name} maxLength={60} aria-label="Fee head name"
                   onChange={(e) => setEditing({ id: h.id, name: e.target.value })} />
               ) : (
                 <span className={`text-[14px] ${h.is_active ? "text-ink-900" : "text-muted line-through"}`}>{h.name}</span>
@@ -75,7 +75,7 @@ export function FeeHeadsManager({ heads }: { heads: FeeHead[] }) {
         <div className="flex items-end gap-2">
           <div className="min-w-0 flex-1">
             <Field label="New fee head">
-              <Input value={name} maxLength={60} placeholder="For example, Library" onChange={(e) => setName(e.target.value)} />
+              <Input required value={name} maxLength={60} placeholder="For example, Library" onChange={(e) => setName(e.target.value)} />
             </Field>
           </div>
           <Button disabled={pending || !name.trim()} onClick={() => run({ name, isActive: true }, () => setName(""))}>Add</Button>
@@ -235,7 +235,7 @@ export function RaiseFeesForm({ classes, sections, classTotals }: { classes: Cla
     <Card title="One bill for the year" meta="Without instalments" className="flex flex-col">
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Fld label="Class" htmlFor={`${uid}-c`}>
-          <select id={`${uid}-c`} className="ct-select w-full" value={classId} onChange={(e) => { const v = e.target.value; setClassId(v === "all" ? "all" : v ? Number(v) : ""); setSectionId(""); setResult(null); }}>
+          <select required id={`${uid}-c`} className="ct-select w-full" value={classId} onChange={(e) => { const v = e.target.value; setClassId(v === "all" ? "all" : v ? Number(v) : ""); setSectionId(""); setResult(null); }}>
             <option value="">Choose a class</option>
             {billable.length > 1 && <option value="all">Every class with amounts ({billable.length})</option>}
             {classes.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
@@ -248,10 +248,10 @@ export function RaiseFeesForm({ classes, sections, classTotals }: { classes: Cla
           </select>
         </Fld>
         <Fld label="Bill name" htmlFor={`${uid}-t`}>
-          <input id={`${uid}-t`} className="ct-input w-full" value={title} maxLength={80} placeholder="Term 1 fees" onChange={(e) => setTitle(e.target.value)} />
+          <input required id={`${uid}-t`} className="ct-input w-full" value={title} maxLength={80} placeholder="Term 1 fees" onChange={(e) => setTitle(e.target.value)} />
         </Fld>
         <Fld label="Due date" htmlFor={`${uid}-d`}>
-          <input id={`${uid}-d`} className="ct-input w-full" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          <input required id={`${uid}-d`} className="ct-input w-full" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
         </Fld>
       </div>
       <div className="mt-3 min-h-5 text-[13px] text-[var(--ct-text-2)]">
@@ -324,7 +324,7 @@ export function InvoiceActions({ invoice, loans = false, student = null }: { inv
             <input className="ct-input h-7! w-24 text-[13px]! tabular-nums" type="number" min={0} max={invoice.balance} step="0.01" inputMode="decimal" aria-label="Amount to waive"
               placeholder="Amount" value={waiveAmt} onChange={(e) => setWaiveAmt(e.target.value)} />
           )}
-          <input className="ct-input h-7! w-48 text-[13px]!" aria-label={waiving === "late" ? "Reason for waiving the late fee" : "Reason for the waiver"} placeholder="Reason" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <input required className="ct-input h-7! w-48 text-[13px]!" aria-label={waiving === "late" ? "Reason for waiving the late fee" : "Reason for the waiver"} placeholder="Reason" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
           <button type="button" className="ct-btn ct-btn-28" disabled={pending || !reason.trim() || (waiving === "part" && !(Number(waiveAmt) > 0))} onClick={waive}>{waiving === "late" ? "Waive late fee" : "Waive"}</button>
           <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" disabled={pending} onClick={() => setWaiving(null)}>Back</button>
         </div>
@@ -688,7 +688,7 @@ export function ReceiptActions({ payment }: { payment: PaymentView }) {
       )}
       {mode && (
         <div className="flex flex-wrap items-center justify-end gap-1.5">
-          <input className="ct-input h-7! w-48 text-[13px]!" aria-label={mode === "bounce" ? "Reason the bank gave" : "Why the receipt is cancelled"}
+          <input required className="ct-input h-7! w-48 text-[13px]!" aria-label={mode === "bounce" ? "Reason the bank gave" : "Why the receipt is cancelled"}
             placeholder={mode === "bounce" ? "Reason the bank gave" : "Why it is cancelled"} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
           {mode === "bounce" && (
             <input className="ct-input h-7! w-24 text-[13px]! tabular-nums" type="number" min={0} step="0.01" inputMode="decimal" aria-label="Bounce charge (optional)" placeholder="Charge"

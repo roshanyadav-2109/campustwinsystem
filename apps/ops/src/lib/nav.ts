@@ -9,6 +9,8 @@ const CORE: NavEntry[] = [
   { href: "/home", icon: "home", label: "Home", group: "Overview", order: 0, exact: true, show: () => true },
   // university-level heads (0421 opsg_university_overview; the page explains when it is not for them)
   { href: "/university", icon: "campuses", label: "All campuses", group: "Overview", order: 5, show: (c) => !!c.school.universityId && (c.universityAdmin || c.readAreas.length > 0) },
+  // head office group view (0879): only people who may see a trust group's figures
+  { href: "/group", icon: "institution", label: "Group", group: "Overview", order: 6, show: (c) => c.trustGroups.length > 0 },
   { href: "/units", icon: "campuses", label: "Units", group: "Administration", order: 10, show: (c) => c.admin || c.writeAreas.length > 0 || c.roles.includes("management") || (!c.readOnly && c.units.some((u) => u.myRole === "head")) },
   { href: "/people", icon: "admins", label: "Heads and staff", group: "Administration", order: 20, show: (c) => c.admin || c.roles.includes("management") },
   // 0424: areas on / off for the institution

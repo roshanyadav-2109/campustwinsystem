@@ -40,7 +40,7 @@ function GatewayCard({ g, webhookBase }: { g: GatewayRow; webhookBase: string })
       {g.provider !== "test" && g.provider !== "razorpay" && !GATEWAY_FIELDS[g.provider] && (
         <div className="mt-2 space-y-2">
           <Field label={g.hasKeys ? "Keys (saved; enter new ones to replace them)" : "Keys from your gateway"} htmlFor={`${uid}-k`} hint="As JSON, for example {&quot;key_id&quot;: &quot;...&quot;, &quot;key_secret&quot;: &quot;...&quot;}. Stored securely and never shown again.">
-            <Textarea id={`${uid}-k`} rows={2} value={keys} autoComplete="off" spellCheck={false} onChange={(e) => setKeys(e.target.value)} />
+            <Textarea required id={`${uid}-k`} rows={2} value={keys} autoComplete="off" spellCheck={false} onChange={(e) => setKeys(e.target.value)} />
           </Field>
           <Button size="sm" variant="subtle" disabled={pending || !keys.trim()} onClick={() => start(async () => { const r = await saveGatewayKeys(g.id, keys); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) setKeys(""); router.refresh(); })}>Save keys</Button>
         </div>
@@ -99,7 +99,7 @@ export function ResolvePayment({ orderId }: { orderId: number }) {
   if (!open) return <Button size="sm" variant="ghost" className="ml-2" onClick={() => setOpen(true)}>Resolve</Button>;
   return (
     <div className="mt-1 flex flex-wrap items-center gap-2">
-      <Input className="h-8 w-80 text-[13px]" aria-label="What was done" placeholder="For example: refunded by bank transfer on 2 Dec" value={note} onChange={(e) => setNote(e.target.value)} />
+      <Input required className="h-8 w-80 text-[13px]" aria-label="What was done" placeholder="For example: refunded by bank transfer on 2 Dec" value={note} onChange={(e) => setNote(e.target.value)} />
       <Button size="sm" disabled={pending || !note.trim()} onClick={() => start(async () => { const r = await resolvePayment(orderId, note); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); router.refresh(); })}>Save</Button>
       <Msg m={msg} />
     </div>
@@ -119,8 +119,8 @@ function RazorpayKeys({ g, webhookBase, onMsg }: { g: GatewayRow; webhookBase: s
   return (
     <div className="mt-2 space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Key ID" htmlFor={`${uid}-id`} hint={g.mode === "test" ? "Starts with rzp_test_" : "Starts with rzp_live_"}><Input id={`${uid}-id`} autoComplete="off" spellCheck={false} value={f.keyId} onChange={(e) => setF({ ...f, keyId: e.target.value })} /></Field>
-        <Field label={g.hasKeys ? "Key Secret (saved; enter to replace)" : "Key Secret"} htmlFor={`${uid}-ks`}><Input id={`${uid}-ks`} type="password" autoComplete="new-password" spellCheck={false} value={f.keySecret} onChange={(e) => setF({ ...f, keySecret: e.target.value })} /></Field>
+        <Field label="Key ID" htmlFor={`${uid}-id`} hint={g.mode === "test" ? "Starts with rzp_test_" : "Starts with rzp_live_"}><Input required id={`${uid}-id`} autoComplete="off" spellCheck={false} value={f.keyId} onChange={(e) => setF({ ...f, keyId: e.target.value })} /></Field>
+        <Field label={g.hasKeys ? "Key Secret (saved; enter to replace)" : "Key Secret"} htmlFor={`${uid}-ks`}><Input required id={`${uid}-ks`} type="password" autoComplete="new-password" spellCheck={false} value={f.keySecret} onChange={(e) => setF({ ...f, keySecret: e.target.value })} /></Field>
       </div>
       {g.hasKeys && <label className="flex items-center gap-2 text-[12px] text-ink-700"><input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />Also make a new webhook secret (then update it in Razorpay)</label>}
       <div className="flex flex-wrap gap-2">

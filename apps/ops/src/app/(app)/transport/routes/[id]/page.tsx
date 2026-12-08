@@ -39,7 +39,7 @@ export default async function RoutePage({ params }: { params: Promise<{ id: stri
             <div><label className={labelCls} htmlFor="code">Code</label><input id="code" name="code" defaultValue={r.code} required className={inputCls} /></div>
             <div className="lg:col-span-2"><label className={labelCls} htmlFor="name">Name</label><input id="name" name="name" defaultValue={r.name} required className={inputCls} /></div>
             <div><label className={labelCls} htmlFor="group">Route group</label>
-              <select id="group" name="group" defaultValue={r.ops_unit_id ?? undefined} className={inputCls}>{t.writeGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
+              <select required id="group" name="group" defaultValue={r.ops_unit_id ?? undefined} className={inputCls}>{t.writeGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
             <div><label className={labelCls} htmlFor="annual_fee">Fee a year (₹)</label><input id="annual_fee" name="annual_fee" defaultValue={r.annual_fee ?? ""} className={inputCls} /></div>
             <div><label className={labelCls} htmlFor="active">Status</label>
               <select id="active" name="active" defaultValue={r.is_active ? "on" : "off"} className={inputCls}><option value="on">Running</option><option value="off">Switched off</option></select></div>

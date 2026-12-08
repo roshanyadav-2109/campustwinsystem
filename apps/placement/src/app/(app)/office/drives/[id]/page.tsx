@@ -176,7 +176,7 @@ export default async function DrivePage({ params }: { params: Promise<{ id: stri
                                 <div className="flex flex-wrap items-center gap-2">
                                   <ActionForm action={moveSlot} className="flex items-center gap-1.5">
                                     <input type="hidden" name="id" value={z.id} /><input type="hidden" name="round" value={r.id} /><input type="hidden" name="drive" value={id} />
-                                    <input type="datetime-local" name="start" defaultValue={istValue(z.starts_at)} className={inputBase + " w-44"} aria-label="New start" />
+                                    <input required type="datetime-local" name="start" defaultValue={istValue(z.starts_at)} className={inputBase + " w-44"} aria-label="New start" />
                                     <input type="number" name="minutes" min={5} max={480} defaultValue={Math.round((Date.parse(z.ends_at) - Date.parse(z.starts_at)) / 60000)} className={inputBase + " w-16"} aria-label="Minutes" />
                                     <Submit className={btnGhost} pending="Moving">{z.approved ? "Move" : "Approve"}</Submit>
                                   </ActionForm>

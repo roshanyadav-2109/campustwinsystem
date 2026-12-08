@@ -71,8 +71,8 @@ export default async function WorkOrders({ searchParams }: { searchParams: Promi
             <ActionForm action={createWork} className="space-y-3">
               <div><label htmlFor="title" className={labelCls}>Work</label><input id="title" name="title" required maxLength={200} className={inputCls} /></div>
               <div className="grid grid-cols-2 gap-2">
-                <div><label htmlFor="category" className={labelCls}>Kind</label><select id="category" name="category" className={inputCls}>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-                <div><label htmlFor="priority" className={labelCls}>Priority</label><select id="priority" name="priority" defaultValue="normal" className={inputCls}>{PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+                <div><label htmlFor="category" className={labelCls}>Kind</label><select required id="category" name="category" className={inputCls}>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+                <div><label htmlFor="priority" className={labelCls}>Priority</label><select required id="priority" name="priority" defaultValue="normal" className={inputCls}>{PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
               </div>
               {deskZones.length > 1 && <div><label htmlFor="zone" className={labelCls}>Zone</label><select id="zone" name="zone" className={inputCls}>{deskZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></div>}
               {deskZones.length === 1 && <input type="hidden" name="zone" value={deskZones[0].id} />}

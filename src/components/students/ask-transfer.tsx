@@ -18,7 +18,7 @@ export function AskTransfer({ studentId }: { studentId: number }) {
     <Card>
       <CardHeader title="Transfer to another campus" />
       <CardBody className="flex flex-wrap items-end gap-2 text-[13px]">
-        <label>Campus<Select className="mt-1 h-8" aria-label="Campus to transfer to" value={to} onChange={(e) => setTo(Number(e.target.value))}>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></label>
+        <label>Campus<Select required className="mt-1 h-8" aria-label="Campus to transfer to" value={to} onChange={(e) => setTo(Number(e.target.value))}>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></label>
         <label>Reason<Input className="mt-1 h-8 w-64" aria-label="Reason for the transfer" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} /></label>
         <Button size="sm" disabled={pending || !to} onClick={() => start(async () => { const r = await askTransfer(studentId, to, reason); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); })}>Ask for the transfer</Button>
         {msg && <p role={msg.ok ? "status" : "alert"} className={`w-full font-medium ${msg.ok ? "text-up" : "text-down"}`}>{msg.text}</p>}

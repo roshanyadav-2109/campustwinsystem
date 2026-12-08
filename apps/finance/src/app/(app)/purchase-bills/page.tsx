@@ -105,7 +105,7 @@ export default async function PurchaseBills() {
                       <ActionForm action={markPaid} className="inline-flex flex-wrap items-end justify-end gap-1">
                         <input type="hidden" name="id" value={b.id} />
                         <input name="reference" placeholder="Cheque, UTR or voucher no" aria-label="Payment reference" maxLength={80} className={`${inputCls} !w-44`} required />
-                        <input type="date" name="paid_on" defaultValue={todayIST()} max={todayIST()} aria-label="Paid on" className={`${inputCls} !w-36`} />
+                        <input required type="date" name="paid_on" defaultValue={todayIST()} max={todayIST()} aria-label="Paid on" className={`${inputCls} !w-36`} />
                         <Submit className={btnGhost} pending="Saving">Mark paid</Submit>
                       </ActionForm>
                     )}

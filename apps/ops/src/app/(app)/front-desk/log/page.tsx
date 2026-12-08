@@ -38,7 +38,7 @@ export default async function DeskLog({ searchParams }: { searchParams: Promise<
               <input type="hidden" name="unit" value={s.unit.id} />
               <div><label className={labelCls} htmlFor="l-kind">What</label>
                 <select id="l-kind" name="kind" className={inputCls}>{Object.entries(LOG_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-              <div><label className={labelCls} htmlFor="l-name">Name (caller, courier firm, who took the key)</label><input id="l-name" name="name" maxLength={80} className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="l-name">Name (caller, courier firm, who took the key)</label><input required id="l-name" name="name" maxLength={80} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="l-phone">Phone</label><input id="l-phone" name="phone" maxLength={16} inputMode="tel" className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="l-sub">About (parcel, key name, question)</label><input id="l-sub" name="subject" maxLength={160} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="l-for">For whom</label><input id="l-for" name="for_person" maxLength={80} className={inputCls} /></div>

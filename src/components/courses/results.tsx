@@ -55,7 +55,7 @@ export function ResultsDesk({ semesterId, sectionId, rows, published, canPublish
         {revise !== null && (
           <div className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px]">
             <span>Revising recalculates published results from current marks. Earlier results are kept.</span>
-            <Input className="h-8 w-72 text-[13px]" aria-label="Reason for revising" placeholder="Reason, for example revaluation" value={revise} onChange={(e) => setRevise(e.target.value)} />
+            <Input required className="h-8 w-72 text-[13px]" aria-label="Reason for revising" placeholder="Reason, for example revaluation" value={revise} onChange={(e) => setRevise(e.target.value)} />
             <Button size="sm" disabled={pending || !revise.trim()} onClick={() => act(async () => { const r = await publishResults(semesterId, sectionId, revise); if (r.ok) setRevise(null); return r; })}>Revise</Button>
             <Button size="sm" variant="ghost" onClick={() => setRevise(null)}>Cancel</Button>
           </div>

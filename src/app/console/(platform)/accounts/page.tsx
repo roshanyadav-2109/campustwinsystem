@@ -6,7 +6,7 @@ import { getOwnerEmail } from "@/lib/owner";
 import { ZoneHeader, SearchForm } from "@/components/console/table";
 import { Section, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/console/ui";
 import { ActForm } from "@/components/console/link-forms";
-import { mergeAccounts, moveOrg, detachOrg, addProduct } from "@/app/console/link-actions";
+import { mergeAccounts, moveOrg, detachOrg, addProduct, renameAccount } from "@/app/console/link-actions";
 
 export const metadata = { title: "Accounts" };
 
@@ -80,6 +80,15 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                   </p>
                 )}
                 <div className="border-t border-cx-line px-5 py-3">
+                  <ActForm action={renameAccount} submit="Rename" btn={btnGhost}>
+                    <input type="hidden" name="account" value={acc.id} />
+                    <div className="min-w-[220px] flex-1">
+                      <label className={labelCls} htmlFor={`n-${acc.id}`}>Account name <span aria-hidden="true">*</span></label>
+                      <input id={`n-${acc.id}`} name="name" required maxLength={200} defaultValue={acc.name} className={inputCls} />
+                    </div>
+                  </ActForm>
+                </div>
+                <div className="border-t border-cx-line px-5 py-3">
                   <ActForm action={addProduct} submit="Add product" btn={btnGhost}>
                     <input type="hidden" name="account" value={acc.id} />
                     <div>
@@ -106,7 +115,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
             <ActForm action={mergeAccounts} submit="Merge" btn={btnPrimary} className="space-y-3">
               <div>
                 <label className={labelCls} htmlFor="m-keep">Keep</label>
-                <select id="m-keep" name="keep" className={inputCls} defaultValue="">
+                <select required id="m-keep" name="keep" className={inputCls} defaultValue="">
                   <option value="" disabled>Choose</option>
                   {accounts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </select>
@@ -124,7 +133,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
             <ActForm action={moveOrg} submit="Move" btn={btnPrimary} className="space-y-3">
               <div>
                 <label className={labelCls} htmlFor="mv-org">Organisation</label>
-                <select id="mv-org" name="org" className={inputCls} defaultValue="">
+                <select required id="mv-org" name="org" className={inputCls} defaultValue="">
                   <option value="" disabled>Choose</option>
                   {orgs.map((x) => <option key={x.id} value={x.id}>{x.name} ({(subsOf.get(x.id) ?? []).map((y) => PRODUCT[y.product_code] ?? y.product_code).join(", ") || x.kind})</option>)}
                 </select>

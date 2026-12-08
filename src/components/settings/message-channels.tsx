@@ -170,7 +170,7 @@ function ChannelCard({ state }: { state: ChannelState }) {
         {needsKeys && (
           <div className="space-y-2 border-t border-hair pt-3">
             <Field label={state.hasKeys ? "Keys (saved; enter new ones to replace them)" : "Keys"} htmlFor={`${uid}-k`} hint={`Stored securely and never shown again. Format: ${PROVIDER_KEY_HINT[provider] ?? KEY_HINT[c]}`}>
-              <Textarea id={`${uid}-k`} rows={2} value={keys} autoComplete="off" spellCheck={false} onChange={(e) => setKeys(e.target.value)} />
+              <Textarea required id={`${uid}-k`} rows={2} value={keys} autoComplete="off" spellCheck={false} onChange={(e) => setKeys(e.target.value)} />
             </Field>
             <Button variant="subtle" disabled={pending || !keys.trim()} onClick={() => start(async () => {
               const r = await saveChannelKeys(c, keys);

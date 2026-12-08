@@ -16,7 +16,7 @@ export function YearSwitchUndo({ switchId, label }: { switchId: number; label: s
       <div className="text-[14px] font-semibold text-ink-900">Undo the year switch</div>
       <p className="text-[13px] text-ink-700">{label} Undo puts the old year back. Today only.</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Input className="h-9 w-72" aria-label="Why it is undone" placeholder="Why it is undone" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <Input required className="h-9 w-72" aria-label="Why it is undone" placeholder="Why it is undone" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
         <Button size="sm" variant="danger" disabled={pending || reason.trim().length < 5}
           onClick={() => start(async () => {
             const r = await undoYearSwitch({ switchId, reason });

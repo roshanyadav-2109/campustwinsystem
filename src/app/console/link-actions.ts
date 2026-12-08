@@ -63,3 +63,27 @@ export async function discardEvent(_: LinkResult, f: FormData): Promise<LinkResu
   if (!Number.isInteger(id) || id <= 0) return { ok: false, message: "Unknown event." };
   return call("link_event_discard", { p_event: id }, "Discarded.", ["/console/links"]);
 }
+
+// Settings that had no screen (0875): rename an account, mark an institution as test data, one Finance per university campus.
+export async function renameAccount(_: LinkResult, f: FormData): Promise<LinkResult> {
+  const account = String(f.get("account") ?? ""), name = String(f.get("name") ?? "").trim();
+  if (!UUID.test(account)) return { ok: false, message: "Unknown account." };
+  if (name.length < 1 || name.length > 200) return { ok: false, message: "Give the account a name (up to 200 characters)." };
+  return call("account_rename", { p_account: account, p_name: name }, "Account renamed.", ["/console/accounts"]);
+}
+
+export async function markTestData(_: LinkResult, f: FormData): Promise<LinkResult> {
+  const id = Number(f.get("id")), test = String(f.get("test") ?? "") === "yes";
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, message: "Unknown institution." };
+  return call("school_mark_test", { p_school: id, p_test: test }, test ? "Marked as test data." : "No longer test data.", [`/console/school/${id}/settings`]);
+}
+
+export async function setFinanceLayout(_: LinkResult, f: FormData): Promise<LinkResult> {
+  const id = Number(f.get("id")), perCampus = String(f.get("layout") ?? "") === "per_campus";
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, message: "Unknown university." };
+  const { db } = await core();
+  const { error } = await db.rpc("set_finance_layout", { p_university: id, p_per_campus: perCampus });
+  if (error) return { ok: false, message: plain(error.message) };
+  revalidatePath(`/console/university/${id}/settings`);
+  return { ok: true, message: perCampus ? "Each campus now keeps its own Finance books." : "The whole university keeps one set of Finance books." };
+}

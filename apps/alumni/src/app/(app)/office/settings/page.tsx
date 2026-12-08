@@ -34,7 +34,7 @@ export default async function Settings() {
           <Section title="Name and colour" desc="Shown at the top of every page for everyone in your network.">
             <ActionForm action={saveBranding} className="space-y-3">
               <div><label htmlFor="brand_name" className={labelCls}>Name to show</label><input id="brand_name" name="brand_name" required maxLength={120} defaultValue={s?.brand_name ?? s?.display_name ?? org.name} className={inputCls} /></div>
-              <div><label htmlFor="colour" className={labelCls}>Colour</label><input id="colour" name="colour" type="color" defaultValue={s?.colour ?? "#1f2937"} className="h-9 w-16 cursor-pointer rounded-md border border-cx-line bg-cx-card p-1" /></div>
+              <div><label htmlFor="colour" className={labelCls}>Colour</label><input required id="colour" name="colour" type="color" defaultValue={s?.colour ?? "#1f2937"} className="h-9 w-16 cursor-pointer rounded-md border border-cx-line bg-cx-card p-1" /></div>
               <Submit className={btnGhost} pending="Saving">Save</Submit>
             </ActionForm>
           </Section>

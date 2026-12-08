@@ -73,9 +73,9 @@ export function VoucherUpload({ accounts }: { accounts: Acc[] }) {
             <p className="text-[12.5px] text-cx-muted">Filled in from the header names in {fileName}. Change any that look wrong; leave a field on &ldquo;not in the file&rdquo; when there is no such column. Fields marked * are needed.</p>
             <div className="mt-3 grid gap-3 md:grid-cols-3">
               {FIELDS.map((f) => (
-                <div key={f.key}><label htmlFor={`m-${f.key}`} className={labelCls}>{f.label}{f.need?.includes(layout) ? " *" : ""}</label>
-                  <select id={`m-${f.key}`} value={map[f.key] ?? -1} onChange={(e) => setMap({ ...map, [f.key]: Number(e.target.value) })} className={inputCls}>
-                    <option value={-1}>not in the file</option>{headers.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}</select></div>
+                <div key={f.key}><label htmlFor={`m-${f.key}`} className={labelCls}>{f.label}</label>
+                  <select id={`m-${f.key}`} required={!!f.need?.includes(layout)} value={(map[f.key] ?? -1) < 0 && f.need?.includes(layout) ? "" : (map[f.key] ?? -1)} onChange={(e) => setMap({ ...map, [f.key]: e.target.value === "" ? -1 : Number(e.target.value) })} className={inputCls}>
+                    <option value={f.need?.includes(layout) ? "" : -1}>not in the file</option>{headers.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}</select></div>
               ))}
             </div>
           </div>

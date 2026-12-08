@@ -29,7 +29,7 @@ export default async function LibraryDoor({ searchParams }: { searchParams: Prom
           <Section title="Guest">
             <ActionForm action={doorGuest} reset className="flex flex-wrap items-end gap-2">
               <input type="hidden" name="branch" value={s.branch.id} />
-              <div className="min-w-0 flex-1"><label className={labelCls} htmlFor="guest">Name</label><input id="guest" name="guest" maxLength={80} className={inputCls} /></div>
+              <div className="min-w-0 flex-1"><label className={labelCls} htmlFor="guest">Name</label><input required id="guest" name="guest" maxLength={80} className={inputCls} /></div>
               <Submit className={btnPrimary}>Sign in</Submit>
             </ActionForm>
           </Section>

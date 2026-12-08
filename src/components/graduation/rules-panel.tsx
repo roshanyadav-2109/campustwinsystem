@@ -112,7 +112,7 @@ function CoursePicker({ courses, pending, onAdd }: { courses: Opt[]; pending: bo
   return (
     <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-3">
       <label className="block"><span className="t-label mb-1.5 block">Find a course</span><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Code or name" /></label>
-      <Select className="w-72" value={id} onChange={(e) => setId(Number(e.target.value))}><option value={0}>Choose</option>{list.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select>
+      <Select required className="w-72" value={id} onChange={(e) => setId(Number(e.target.value))}><option value={0}>Choose</option>{list.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select>
       <Button size="sm" variant="subtle" disabled={pending || !id} onClick={() => onAdd(id)}>Add course</Button>
     </div>
   );
@@ -122,7 +122,7 @@ function ExtraAdd({ pending, onAdd }: { pending: boolean; onAdd: (label: string)
   const [label, setLabel] = useState("");
   return (
     <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-3">
-      <label className="block"><span className="t-label mb-1.5 block">Condition</span><Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Internship" /></label>
+      <label className="block"><span className="t-label mb-1.5 block">Condition</span><Input required value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Internship" /></label>
       <Button size="sm" variant="subtle" disabled={pending || !label.trim()} onClick={() => { onAdd(label); setLabel(""); }}>Add condition</Button>
     </div>
   );

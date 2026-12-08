@@ -62,7 +62,7 @@ function OwnerAbsence({ notices }: { notices: AbsenceNotice[] }) {
             })}
           </div>
           <div className="mt-4">
-            <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder={t("leave.absenceReason")} />
+            <Textarea required value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder={t("leave.absenceReason")} />
           </div>
           <div className="mt-3">
             <Button size="sm" disabled={busy || !reason || selected.size === 0} onClick={apply}>

@@ -7,6 +7,7 @@ const STUDENT: [string, string][] = [
   ["Withdraw", "A withdrawn course shows W on the grade card: no credit, not in your SGPA or CGPA."],
   ["Retake", "Retake a course you have not passed with a junior section. The new result replaces the old one in your CGPA."],
   ["Outside credits", "Add a SWAYAM, NPTEL or other online course with its certificate. The office approves it."],
+  ["Outside courses", "If your institution lists outside courses, register for them here like other courses. Compulsory ones are added for you. When you finish, report it under Outside credits."],
 ];
 const STAFF: [string, string][] = [
   ["Opening", "Opening adds every student of a programme. Running it again adds only new students. Students can't register with overdue fees (unless extended), an overdue library book, or a hold."],
@@ -17,6 +18,7 @@ const STAFF: [string, string][] = [
   ["Overrides", "Only the rules you tick are set aside. Each override is saved with your name and reason. Prerequisites are added in Settings, Programmes; an empty minimum grade means any pass."],
   ["Withdraw and retake", "Both are off until set in Setup. Withdrawn courses show W: no credit, not in SGPA or CGPA. A retake's new result replaces the old one."],
   ["Outside credits", "Record a course for a certificate you have seen; students add their own on My courses. The ABC list has one line per course by APAAR ID; add missing IDs on the student's details."],
+  ["Outside courses", "Setup sets the rule: report after finishing only, choose from the list, all compulsory, or free choice. A programme can have its own rule. Students link their report to the registered course."],
 ];
 
 export function HowRegistrationWorks({ who }: { who: "student" | "staff" }) {

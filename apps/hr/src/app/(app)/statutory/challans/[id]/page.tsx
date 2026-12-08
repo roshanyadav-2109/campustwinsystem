@@ -90,7 +90,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
           <ActionForm action={allocateMonth} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="id" value={c.id} />
             <div><label className={labelCls} htmlFor="a_month">Everyone&apos;s tax for</label>
-              <select id="a_month" name="month" className={inputCls} defaultValue={months[0]}>{months.map((m) => <option key={m} value={m}>{mon(m + "-01")}</option>)}</select></div>
+              <select required id="a_month" name="month" className={inputCls} defaultValue={months[0]}>{months.map((m) => <option key={m} value={m}>{mon(m + "-01")}</option>)}</select></div>
             <Submit className={btnPrimary} pending="Putting on">Put the whole month on this challan</Submit>
           </ActionForm>
           <p className="mt-2 text-[12.5px] text-cx-muted">Takes the tax of that month that is not on any challan yet. If the challan cannot hold all of it, nothing is changed.</p>
@@ -98,7 +98,7 @@ export default async function ChallanPage({ params }: { params: Promise<{ id: st
             <input type="hidden" name="id" value={c.id} />
             <div><label className={labelCls} htmlFor="s_code">Employee number</label><input id="s_code" name="code" required className={inputCls} /></div>
             <div><label className={labelCls} htmlFor="s_month">Month</label>
-              <select id="s_month" name="month" className={inputCls} defaultValue={months[0]}>{months.map((m) => <option key={m} value={m}>{mon(m + "-01")}</option>)}</select></div>
+              <select required id="s_month" name="month" className={inputCls} defaultValue={months[0]}>{months.map((m) => <option key={m} value={m}>{mon(m + "-01")}</option>)}</select></div>
             <div><label className={labelCls} htmlFor="s_amt">Tax on this challan</label><input id="s_amt" name="amount" type="number" min={0} step="0.01" required className={inputCls} /></div>
             <div><label className={labelCls} htmlFor="s_ded">Date of deduction (optional)</label><input id="s_ded" name="deducted_on" type="date" className={inputCls} /></div>
             <Submit className={btnGhost} pending="Saving">Put one person</Submit>

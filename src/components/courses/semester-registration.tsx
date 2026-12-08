@@ -170,7 +170,7 @@ function BoardLine({ r, semesterId, runs, override, can, on, busy, flip, act }: 
       </td>
       {runs && <td className="px-2 py-1.5"><span className="flex flex-wrap items-center justify-end gap-1">
         {mode ? <>
-          <Input autoFocus className="h-7 w-40 text-[12px]" aria-label={`${mode === "hold" ? "Hold" : "Waiver"} reason for ${r.student_name}`} placeholder="Reason" value={why} onChange={(e) => setWhy(e.target.value)} />
+          <Input required autoFocus className="h-7 w-40 text-[12px]" aria-label={`${mode === "hold" ? "Hold" : "Waiver"} reason for ${r.student_name}`} placeholder="Reason" value={why} onChange={(e) => setWhy(e.target.value)} />
           <Button size="sm" disabled={busy || why.trim().length < 3} onClick={() => act(() => (mode === "hold" ? setHold(semesterId, r.student_id, why) : waivePrerequisites(semesterId, r.student_id, why)), () => { setMode(null); setWhy(""); })}>{mode === "hold" ? "Hold" : "Waive"}</Button>
           <Button size="sm" variant="ghost" onClick={() => { setMode(null); setWhy(""); }}>Cancel</Button></>
           : <>
@@ -194,7 +194,7 @@ export function RegistrationDates({ semesterId, opened, semester }: { semesterId
     <Card><CardHeader title="Registration dates" action={<Note m={msg} />} /><CardBody className="space-y-3 text-[13px]">
       <div className="grid gap-3 sm:grid-cols-4">
         <label>Opens<Input type="date" className="mt-1" aria-label="Registration opens" value={f.opens} onChange={(e) => setF({ ...f, opens: e.target.value })} /></label>
-        <label>Closes<Input type="date" className="mt-1" aria-label="Registration closes" value={f.closes} onChange={(e) => setF({ ...f, closes: e.target.value })} /></label>
+        <label>Closes<Input required type="date" className="mt-1" aria-label="Registration closes" value={f.closes} onChange={(e) => setF({ ...f, closes: e.target.value })} /></label>
         <label>Late until<Input type="date" className="mt-1" aria-label="Late registration until" value={f.late} onChange={(e) => setF({ ...f, late: e.target.value })} /></label>
         <label>Late fee (Rs)<Input className="mt-1" inputMode="decimal" aria-label="Late fee" value={f.fine} onChange={(e) => setF({ ...f, fine: e.target.value })} /></label>
       </div>

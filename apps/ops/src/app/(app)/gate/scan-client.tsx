@@ -48,7 +48,7 @@ export function ScanClient({ unit, school }: { unit: number; school: boolean }) 
       {ask && (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (reason.trim().length >= 3) go(ask, reason.trim()); }}>
           <div className="min-w-56 flex-1"><label className={labelCls} htmlFor="gate-why">Why no card?</label>
-            <input id="gate-why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={150} autoFocus className={inputCls} placeholder="Card left at home" /></div>
+            <input required id="gate-why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={150} autoFocus className={inputCls} placeholder="Card left at home" /></div>
           <button className="h-10 rounded-md border border-cx-line-strong bg-cx-card px-3 text-[14px]" disabled={pending || reason.trim().length < 3}>Write it down</button>
         </form>
       )}

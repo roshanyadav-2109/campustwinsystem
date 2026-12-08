@@ -46,14 +46,14 @@ function HomeworkFields({
   return (
     <>
       <Field label="Title" htmlFor={`${idPrefix}-title`}>
-        <Input id={`${idPrefix}-title`} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
+        <Input required id={`${idPrefix}-title`} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
       </Field>
       <Field label="Instructions" htmlFor={`${idPrefix}-instructions`} hint={`${instructions.length} of ${INSTRUCTIONS_MAX} characters`}>
         <Textarea id={`${idPrefix}-instructions`} rows={4} value={instructions} maxLength={INSTRUCTIONS_MAX} onChange={(e) => setInstructions(e.target.value)} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Due date" htmlFor={`${idPrefix}-due`}>
-          <Input id={`${idPrefix}-due`} type="date" value={due} min={minDue} onChange={(e) => setDue(e.target.value)} />
+          <Input required id={`${idPrefix}-due`} type="date" value={due} min={minDue} onChange={(e) => setDue(e.target.value)} />
           {chips.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {chips.map(([label, d]) => (
@@ -165,12 +165,12 @@ export function HomeworkForm({
         <UnsavedGuard dirty={!done && !pending && !!(title.trim() || instructions.trim() || files.length)} what="homework details" />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Section" htmlFor="hw-new-section">
-            <Select id="hw-new-section" value={sectionId} onChange={(e) => changeSection(Number(e.target.value))}>
+            <Select required id="hw-new-section" value={sectionId} onChange={(e) => changeSection(Number(e.target.value))}>
               {sections.map((s) => (<option key={s.id} value={s.id}>{s.label}</option>))}
             </Select>
           </Field>
           <Field label="Subject" htmlFor="hw-new-subject">
-            <Select id="hw-new-subject" value={subjectId} onChange={(e) => setSubjectId(Number(e.target.value))}>
+            <Select required id="hw-new-subject" value={subjectId} onChange={(e) => setSubjectId(Number(e.target.value))}>
               {subjects.map((s) => (<option key={s.id} value={s.id}>{s.name}</option>))}
             </Select>
           </Field>

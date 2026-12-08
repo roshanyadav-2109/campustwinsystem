@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { updateBranding, setPlan, setUniversityStatus } from "@/app/console/actions";
 import { ZoneHeader } from "@/components/console/table";
+import { ActForm } from "@/components/console/link-forms";
+import { setFinanceLayout } from "@/app/console/link-actions";
 import { Section, StatusBadge, inputCls, labelCls, btnPrimary, btnGhost, btnDanger } from "@/components/console/ui";
 
 export default async function UniversitySettingsZone({ params }: { params: Promise<{ id: string }> }) {
@@ -12,6 +14,8 @@ export default async function UniversitySettingsZone({ params }: { params: Promi
   if (!u) notFound();
   const { data: planRows } = await admin.schema("core" as never).from("plan" as never).select("code, name, active").eq("product_code", "campustwin").order("price_paise");
   const plans = (planRows ?? []) as { code: string; name: string; active: boolean }[];
+  const { data: lay } = await admin.schema("core" as never).from("fin_layout" as never).select("per_campus").eq("university_id", uid).maybeSingle();
+  const perCampus = !!(lay as { per_campus?: boolean } | null)?.per_campus;
 
   return (
     <div className="max-w-4xl">
@@ -46,12 +50,24 @@ export default async function UniversitySettingsZone({ params }: { params: Promi
             <input type="hidden" name="id" value={u.id} /><input type="hidden" name="kind" value="university" />
             <div className="min-w-[200px] flex-1">
               <label className={labelCls} htmlFor="u-plan">Plan</label>
-              <select id="u-plan" name="plan" defaultValue={u.plan ?? "standard"} className={inputCls}>
+              <select required id="u-plan" name="plan" defaultValue={u.plan ?? "standard"} className={inputCls}>
                 {plans.filter((p) => p.active || p.code === u.plan).map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
               </select>
             </div>
             <button className={btnGhost}>Change plan</button>
           </form>
+        </Section>
+        <Section title="Finance books" desc="Free Finance Basic: one set of books for the whole university, or one per campus. It cannot change once fees are kept in Finance, or when the university pays for Finance.">
+          <ActForm action={setFinanceLayout} submit="Save" btn={btnGhost}>
+            <input type="hidden" name="id" value={u.id} />
+            <div className="min-w-[240px] flex-1">
+              <label className={labelCls} htmlFor="u-layout">Books <span aria-hidden="true">*</span></label>
+              <select required id="u-layout" name="layout" defaultValue={perCampus ? "per_campus" : "one"} className={inputCls}>
+                <option value="one">One set for the whole university</option>
+                <option value="per_campus">One set for each campus</option>
+              </select>
+            </div>
+          </ActForm>
         </Section>
       </div>
     </div>

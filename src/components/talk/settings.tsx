@@ -115,7 +115,7 @@ function Categories({ s, onSaved }: { s: Settings; onSaved: () => Promise<void> 
           <tbody>{s.categories.map((c) => <CategoryRow key={c.id} c={c} busy={busy} run={run} />)}</tbody>
         </table>
         <div className="flex items-center gap-2 border-t border-hair px-4 py-3">
-          <Input className="h-9 w-64 text-[13px]" aria-label="New category" placeholder="New category" value={newName} maxLength={40} onChange={(e) => setNewName(e.target.value)} />
+          <Input required className="h-9 w-64 text-[13px]" aria-label="New category" placeholder="New category" value={newName} maxLength={40} onChange={(e) => setNewName(e.target.value)} />
           <Button size="sm" disabled={busy || newName.trim().length < 2} onClick={async () => {
             if (await run(() => saveCategory({ id: null, name: newName, sort: (s.categories.at(-1)?.sort ?? 100) + 10, staffOnly: false, answers: false, archived: false }), "Category added.")) setNewName("");
           }}>Add</Button>

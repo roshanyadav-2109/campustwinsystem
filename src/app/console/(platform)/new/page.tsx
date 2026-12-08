@@ -18,7 +18,7 @@ export default function NewInstitutionPage() {
             </div>
             <div>
               <label className={labelCls} htmlFor="s-slug">Web address</label>
-              <input id="s-slug" name="slug" className={inputCls} placeholder="greenwood" />
+              <input required id="s-slug" name="slug" className={inputCls} placeholder="greenwood" />
               <p className={hint}>Its portal opens at greenwood.{BASE}</p>
             </div>
             <div>
@@ -39,7 +39,7 @@ export default function NewInstitutionPage() {
               </div>
               <div>
                 <label className={labelCls} htmlFor="u-slug">Web address</label>
-                <input id="u-slug" name="slug" className={inputCls} placeholder="srm" />
+                <input required id="u-slug" name="slug" className={inputCls} placeholder="srm" />
                 <p className={hint}>Landing page at srm.{BASE}</p>
               </div>
             </div>

@@ -20,7 +20,7 @@ export function CommonExam({ campuses }: { campuses: { id: number; name: string 
       <CardBody className="space-y-2 text-[13px]">
         <div className="flex flex-wrap items-end gap-2">
           <label>From<Select className="mt-1 h-8" aria-label="Exam from campus" value={from} onChange={(e) => { setFrom(Number(e.target.value)); setExams(null); setExam(0); }}>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></label>
-          {exams ? <label>Exam<Select className="mt-1 h-8 w-64" aria-label="Exam to copy" value={exam} onChange={(e) => setExam(Number(e.target.value))}>{exams.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.papers} papers)</option>)}</Select></label>
+          {exams ? <label>Exam<Select required className="mt-1 h-8 w-64" aria-label="Exam to copy" value={exam} onChange={(e) => setExam(Number(e.target.value))}>{exams.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.papers} papers)</option>)}</Select></label>
             : <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const x = await campusExams(from); setExams(x); setExam(x[0]?.id ?? 0); })}>Choose the exam</Button>}
         </div>
         <div className="flex flex-wrap gap-1"><span className="mr-1 text-ink-700">To</span>{campuses.filter((c) => c.id !== from).map((c) => (

@@ -116,3 +116,21 @@ export async function removePrerequisite(id: number): Promise<R> {
   if (error) return { ok: false, error: msg(error, "Could not remove.") };
   revalidatePath(PATH); return { ok: true, message: "Removed." };
 }
+
+// A class (a year of a programme, for example "B.Com Year 1") and the programme and year it stands for.
+export async function setClassProgramme(classId: number, programmeId: number | null, yearNo: number | null): Promise<R> {
+  if (!(await office())) return { ok: false, error: "Only the office can change programmes." };
+  if (!Number.isInteger(classId)) return { ok: false, error: "Unknown class." };
+  if ((programmeId == null) !== (yearNo == null)) return { ok: false, error: "Choose both the programme and the year, or neither." };
+  const supabase = await createClient();
+  if (programmeId != null) {
+    const { data: prog } = await supabase.from("programme" as never).select("years").eq("id", programmeId).maybeSingle();
+    const years = (prog as { years?: number } | null)?.years;
+    if (!years) return { ok: false, error: "Unknown programme." };
+    if (!yearNo || yearNo < 1 || yearNo > years) return { ok: false, error: `This programme has ${years} year${years === 1 ? "" : "s"}.` };
+  }
+  const { error } = await supabase.from("class").update({ programme_id: programmeId, year_no: yearNo } as never).eq("id", classId);
+  if (error) return { ok: false, error: msg(error, "Could not save.") };
+  revalidatePath(PATH);
+  return { ok: true, message: "Saved." };
+}

@@ -111,7 +111,7 @@ export function InventoryDesk({ items, moves, canEdit }: { items: ItemRow[]; mov
         <Card>
           <CardHeader title="Record a movement" action={<Msg m={msg} />} />
           <CardBody className="flex flex-wrap items-end gap-2">
-            <Field label="Item" htmlFor={`${uid}-i`}><Select id={`${uid}-i`} value={mv.item} onChange={(e) => setMv({ ...mv, item: Number(e.target.value) })}>{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</Select></Field>
+            <Field label="Item" htmlFor={`${uid}-i`}><Select required id={`${uid}-i`} value={mv.item} onChange={(e) => setMv({ ...mv, item: Number(e.target.value) })}>{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</Select></Field>
             <Field label="What" htmlFor={`${uid}-k`}><Select id={`${uid}-k`} value={mv.kind} onChange={(e) => setMv({ ...mv, kind: e.target.value })}><option value="received">Received</option><option value="issued">Issued</option><option value="returned">Returned</option><option value="adjusted">Correction (+/-)</option></Select></Field>
             <Field label="How many" htmlFor={`${uid}-q`}><Input id={`${uid}-q`} className="w-24" inputMode="decimal" value={mv.qty} onChange={(e) => setMv({ ...mv, qty: e.target.value })} /></Field>
             <Field label="To / from" htmlFor={`${uid}-p`}><Input id={`${uid}-p`} value={mv.person} onChange={(e) => setMv({ ...mv, person: e.target.value })} /></Field>

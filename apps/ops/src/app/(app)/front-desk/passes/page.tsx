@@ -79,11 +79,11 @@ export default async function Passes({ searchParams }: { searchParams: Promise<{
             <ActionForm action={passRaise} reset className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">
               <input type="hidden" name="unit" value={s.unit.id} />
               <div className="sm:col-span-2"><StudentPick /></div>
-              <div><label className={labelCls} htmlFor="p-leave">Leaves at</label><input id="p-leave" name="leave_at" type="datetime-local" className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor="p-pick">Picked up by</label><input id="p-pick" name="pickup" maxLength={80} className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="p-leave">Leaves at</label><input required id="p-leave" name="leave_at" type="datetime-local" className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="p-pick">Picked up by</label><input required id="p-pick" name="pickup" maxLength={80} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="p-rel">Relation</label><input id="p-rel" name="relation" maxLength={40} placeholder="Mother" className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="p-ph">Phone</label><input id="p-ph" name="phone" maxLength={16} className={inputCls} /></div>
-              <div className="sm:col-span-2"><label className={labelCls} htmlFor="p-why">Reason</label><input id="p-why" name="reason" maxLength={200} className={inputCls} /></div>
+              <div className="sm:col-span-2"><label className={labelCls} htmlFor="p-why">Reason</label><input required id="p-why" name="reason" maxLength={200} className={inputCls} /></div>
               <div className="flex items-end"><Submit className={btnPrimary}>Raise</Submit></div>
             </ActionForm>
           </Section>

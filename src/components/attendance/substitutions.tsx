@@ -31,7 +31,7 @@ function Lesson({ n, date }: { n: Need; date: string }) {
         <span className="text-down">No teacher is free in this period.</span>
       ) : (
         <>
-          <Select className="h-8 w-72 text-[13px]" aria-label={`Substitute for ${n.section_label} ${when}`} value={pick} onChange={(e) => setPick(e.target.value ? Number(e.target.value) : "")}>
+          <Select required className="h-8 w-72 text-[13px]" aria-label={`Substitute for ${n.section_label} ${when}`} value={pick} onChange={(e) => setPick(e.target.value ? Number(e.target.value) : "")}>
             <option value="">Choose a free teacher</option>
             {list.map((c) => <option key={c.staff_id} value={c.staff_id}>{c.full_name}{c.teaches_subject ? " teaches the subject" : ""}{c.teaches_section ? " teaches this class" : ""} {c.lessons_today} lessons today</option>)}
           </Select>

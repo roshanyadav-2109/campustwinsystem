@@ -370,13 +370,16 @@ export function AppShell({
                   <span>{areaName(g)}</span>
                 </>
               );
-              return g === "home"
-                ? <Link key={g} href={hrefFor("/dashboard")} aria-current={isDashboard ? "page" : undefined} className={cls}>{inner}</Link>
+              // every area opens on the first tab of its own panel; Home always opens the role's home (and clears a picked area)
+              if (g === "home") return <Link key={g} href={hrefFor("/dashboard")} onClick={() => { setPicked(null); setFolded(false); }} aria-current={isDashboard ? "page" : undefined} className={cls}>{inner}</Link>;
+              const first = bySub(items.filter((i) => i.group === g && !(i.labelKey === "nav.talk" && talkHref)))[0]?.items[0];   // the panel's top entry
+              return first
+                ? <Link key={g} href={hrefFor(first.href)} onClick={() => { setPicked(g); setFolded(false); }} aria-current={on ? "page" : undefined} className={cls}>{inner}</Link>
                 : <button key={g} type="button" aria-pressed={on} onClick={() => { setPicked(g); setFolded(false); }} className={cls}>{inner}</button>;
             })}
             {/* TALK last on the black bar (owner, 5 Dec), only where this person has TALK */}
             {talkHref && items.some((i) => i.labelKey === "nav.talk") && (
-              <Link href={talkHref} className="relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-[6px] px-0.5 py-2.5 text-[12px] font-medium leading-4 text-[#9d9da6] transition-colors hover:text-white">
+              <Link href={talkHref} target="_blank" rel="noopener" className="relative flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-[6px] px-0.5 py-2.5 text-[12px] font-medium leading-4 text-[#9d9da6] transition-colors hover:text-white">
                 <SetIcon name="talk" size={20} />
                 <span>TALK</span>
                 <TalkUnreadBadge />

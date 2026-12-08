@@ -158,7 +158,7 @@ export function TimetableEditor({ sectionId, sectionLabel, yearId, periods, slot
         {otherSections.length > 0 && (
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <span className="text-[13px] text-ink-700">Copy from another class:</span>
-            <Select aria-label="Copy from class" className="sm:w-48" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)}>
+            <Select required aria-label="Copy from class" className="sm:w-48" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)}>
               <option value="">Choose a class</option>
               {otherSections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Select>

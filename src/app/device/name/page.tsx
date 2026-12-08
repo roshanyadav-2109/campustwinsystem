@@ -13,6 +13,7 @@ export default async function NameDevicePage({ searchParams }: { searchParams: P
   if (!p) redirect(`/login?next=${encodeURIComponent(to)}`);
   if (!p.done) redirect(`/verify-2step?next=${encodeURIComponent(to)}`);
   const plain = await plainPerson(p.id);
+  if (plain) redirect(`/device/check?next=${encodeURIComponent(to)}`);   // students, parents and teachers never name a device
   return (
     <AuthShell title="New device" email={p.email}>
       <p className="mt-2 text-[14px] leading-6 text-cx-text-2">{plain

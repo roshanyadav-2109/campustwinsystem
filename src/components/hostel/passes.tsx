@@ -26,9 +26,9 @@ export function FamilyPasses({ kids, passes, isParent = false }: { kids: { id: n
       <Card><CardHeader title="Ask for a hostel pass" /><CardBody className="flex flex-wrap items-end gap-2">
         {kids.length > 1 && <label>Student<Select className="mt-1 h-8" aria-label="Student" value={f.child} onChange={(e) => setF({ ...f, child: Number(e.target.value) })}>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select></label>}
         <label>Kind<Select className="mt-1 h-8" aria-label="Kind of pass" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="outing">Outing (same day)</option><option value="home">Going home</option></Select></label>
-        <label>Leaving<Input type="datetime-local" className="mt-1 h-8" aria-label="Leaving at" value={f.out} onChange={(e) => setF({ ...f, out: e.target.value })} /></label>
-        <label>Back by<Input type="datetime-local" className="mt-1 h-8" aria-label="Back by" value={f.back} onChange={(e) => setF({ ...f, back: e.target.value })} /></label>
-        <label className="flex-1">Reason<Input className="mt-1 h-8" aria-label="Reason for the pass" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></label>
+        <label>Leaving<Input required type="datetime-local" className="mt-1 h-8" aria-label="Leaving at" value={f.out} onChange={(e) => setF({ ...f, out: e.target.value })} /></label>
+        <label>Back by<Input required type="datetime-local" className="mt-1 h-8" aria-label="Back by" value={f.back} onChange={(e) => setF({ ...f, back: e.target.value })} /></label>
+        <label className="flex-1">Reason<Input required className="mt-1 h-8" aria-label="Reason for the pass" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></label>
         {f.kind === "outing" && f.out && f.back && f.out.slice(0, 10) !== f.back.slice(0, 10) && <p role="alert" className="w-full text-[12px] text-down">An outing returns the same day. For a night away, choose Going home.</p>}
         <Button size="sm" disabled={pending || !f.out || !f.back || f.reason.trim().length < 3 || (f.kind === "outing" && f.out.slice(0, 10) !== f.back.slice(0, 10))} onClick={() => start(async () => { const r = await askPass(f.child, f.kind, f.reason, fromLocal(f.out), fromLocal(f.back)); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) { setF({ ...f, reason: "", out: "", back: "" }); router.refresh(); } })}>Send to the warden</Button>
       </CardBody></Card>

@@ -75,8 +75,8 @@ export function Returns({ stats, semesters, sections, canImport, collegeCode }: 
       <Card>
         <CardHeader title="Internal marks for the university" />
         <CardBody className="flex flex-wrap items-end gap-2 text-[13px]">
-          <label>Semester<Select className="mt-1" value={sem} onChange={(e) => setSem(Number(e.target.value))}>{semesters.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select></label>
-          <label>Section<Select className="mt-1" value={sec} onChange={(e) => setSec(Number(e.target.value))}>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select></label>
+          <label>Semester<Select required className="mt-1" value={sem} onChange={(e) => setSem(Number(e.target.value))}>{semesters.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select></label>
+          <label>Section<Select required className="mt-1" value={sec} onChange={(e) => setSec(Number(e.target.value))}>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select></label>
           <Button size="sm" disabled={pending || !sem || !sec} onClick={() => start(async () => {
             const r = await internalMarks(sem, sec); if (!r.ok) { show(r); return; }
             if (!r.rows.length) { setMsg({ ok: false, text: "No internal marks for this section yet." }); return; }

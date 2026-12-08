@@ -56,7 +56,7 @@ function Row({ r, canAct, me, canRevoke, labels }: { r: RelaxRow; canAct: boolea
       </ol>
       {canRevoke && r.status === "approved" && (
         <div className="flex flex-wrap items-center gap-2">
-          <Input className="h-8 w-64 text-[12px]" aria-label={`Reason to withdraw request ${r.id}`} placeholder="Reason to withdraw" value={why} onChange={(e) => setWhy(e.target.value)} />
+          <Input required className="h-8 w-64 text-[12px]" aria-label={`Reason to withdraw request ${r.id}`} placeholder="Reason to withdraw" value={why} onChange={(e) => setWhy(e.target.value)} />
           <Button size="sm" variant="ghost" disabled={pending || why.trim().length < 3} onClick={() => run(() => revokeRelaxation(r.id, why))}>Withdraw</Button>
           <Msg m={msg} />
         </div>

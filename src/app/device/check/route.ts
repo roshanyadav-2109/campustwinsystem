@@ -6,7 +6,7 @@ import { markDeviceOk, noticeNewDevice, parseUa, registerDevice, sessionAlive } 
 
 // Every signed-in page load first passes here once per session (the proxy sends it): this browser is registered as a
 // device (IP, browser, OS, city). A device with no name yet is sent to /device/name: required for office / position
-// logins, optional ("Skip") for students, parents and teachers. A new device on a position login also raises a notice.
+// logins; students, parents and teachers skip it entirely (owner, 8 Dec). A new device on a position login also raises a notice.
 export async function GET(request: NextRequest) {
   const next = safeNext(request.nextUrl.searchParams.get("next"));
   const go = (path: string) => NextResponse.redirect(new URL(path, request.nextUrl.origin));
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   if (!reg) { await markDeviceOk(p.sessionId); return go(next); }   // never lock anyone out because of this
   const plain = await plainPerson(p.id);
   if (reg.isNew && !plain) await noticeNewDevice(p.id, reg.deviceId, parseUa(request.headers.get("user-agent")));
-  if (!reg.name && (!plain || !reg.prompted)) return go(`/device/name?next=${encodeURIComponent(next)}`);
+  if (!reg.name && !plain) return go(`/device/name?next=${encodeURIComponent(next)}`);
   await markDeviceOk(p.sessionId);
   return go(next);
 }

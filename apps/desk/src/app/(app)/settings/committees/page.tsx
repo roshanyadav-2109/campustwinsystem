@@ -36,8 +36,8 @@ export default async function Page() {
               <input type="hidden" name="committee" value={c.id} />
               <div><label className={labelCls} htmlFor={`u${c.id}`}>Person with a sign-in</label>
                 <select id={`u${c.id}`} name="user" className={inputCls}><option value="">External (no sign-in)</option>{ppl.map((p) => <option key={p.user_id} value={p.user_id}>{p.email}</option>)}</select></div>
-              <div><label className={labelCls} htmlFor={`r${c.id}`}>Role</label><select id={`r${c.id}`} name="role" className={inputCls}>{Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-              <div><label className={labelCls} htmlFor={`n${c.id}`}>Name</label><input id={`n${c.id}`} name="name" className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor={`r${c.id}`}>Role</label><select required id={`r${c.id}`} name="role" className={inputCls}>{Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+              <div><label className={labelCls} htmlFor={`n${c.id}`}>Name</label><input required id={`n${c.id}`} name="name" className={inputCls} /></div>
               <div><label className={labelCls} htmlFor={`e${c.id}`}>Email</label><input id={`e${c.id}`} name="email" type="email" className={inputCls} /></div>
               <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="show_public" className="h-4 w-4 accent-cx-text" />Show on the public page</label>
               <div><Submit className={btnGhost}>Add member</Submit></div>

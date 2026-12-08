@@ -75,7 +75,7 @@ function NewBatch({ programmes, classes, years, currentYear }: { programmes: Opt
               {programmes.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
             </Select></label>
           <label className="block"><span className="t-label mb-1.5 block">Final-year class</span>
-            <Select value={cls} onChange={(e) => setCls(Number(e.target.value))}>
+            <Select required value={cls} onChange={(e) => setCls(Number(e.target.value))}>
               {!progClasses.length && <option value={0}>No class for this programme</option>}
               {progClasses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </Select></label>

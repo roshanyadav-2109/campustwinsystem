@@ -69,7 +69,7 @@ export default async function DevicesPage() {
           <Section title="Add a tracker">
             <SecretForm action={addTracker} button="Add tracker" className={btnPrimary} url={url}>
               <div><label className={labelCls} htmlFor="dn">Name</label><input id="dn" name="name" required maxLength={80} placeholder="Teltonika in B3" className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor="db">Bus</label><select id="db" name="bus_id" className={inputCls}>{busOpts}</select></div>
+              <div><label className={labelCls} htmlFor="db">Bus</label><select required id="db" name="bus_id" className={inputCls}>{busOpts}</select></div>
               <label className="flex items-center gap-1.5 pb-1.5 text-[13px]"><input type="checkbox" name="auto_trip" /> Starts the trip itself</label>
             </SecretForm>
           </Section>

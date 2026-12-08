@@ -98,8 +98,8 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
                 <ActionForm action={triage} className="space-y-3">
                   <input type="hidden" name="id" value={r.id} />
                   <div className="grid grid-cols-2 gap-2">
-                    <div><label htmlFor="priority" className={labelCls}>Priority</label><select id="priority" name="priority" defaultValue={r.priority} className={inputCls}>{PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-                    <div><label htmlFor="category" className={labelCls}>Kind</label><select id="category" name="category" defaultValue={r.category} className={inputCls}>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+                    <div><label htmlFor="priority" className={labelCls}>Priority</label><select required id="priority" name="priority" defaultValue={r.priority} className={inputCls}>{PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+                    <div><label htmlFor="category" className={labelCls}>Kind</label><select required id="category" name="category" defaultValue={r.category} className={inputCls}>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
                   </div>
                   {zones.length > 1 && <div><label htmlFor="zone" className={labelCls}>Zone</label><select id="zone" name="zone" defaultValue={r.unit_id} className={inputCls}>{zones.filter((z) => z.myRole !== "viewer").map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></div>}
                   <Submit className={btnGhost} pending="Saving">Save</Submit>

@@ -126,7 +126,7 @@ function SurveyDetail({ s, onChange }: { s: SurveyRow; onChange: () => Promise<v
             </div>
           </div> : <p className="text-ink-500">Open the survey to get its public link and QR.</p>}
           <label className="block">Single-use links: one name or address per line (kept only to know who was sent which link)
-            <Textarea className="mt-1" rows={3} value={labels} onChange={(e) => setLabels(e.target.value)} placeholder={"Alumnus, batch 2022\nHR, Acme Ltd"} /></label>
+            <Textarea required className="mt-1" rows={3} value={labels} onChange={(e) => setLabels(e.target.value)} placeholder={"Alumnus, batch 2022\nHR, Acme Ltd"} /></label>
           <Button size="sm" variant="subtle" disabled={pending || !labels.trim()} onClick={makeLinks}>Make links (CSV)</Button>
           {s.kind === "alumni" && <AlumniSend survey={s.id} open={s.status === "open"} />}
         </div>}
@@ -134,7 +134,7 @@ function SurveyDetail({ s, onChange }: { s: SurveyRow; onChange: () => Promise<v
           <div className="mt-2 space-y-2">
             <p className="text-ink-500">A CSV with a header row: optional Name and Organisation columns, then one column per outcome code ({items.map((i) => code(i.prompt)).join(", ")}) with ratings 1 to {s.scale_max}. Blank cells are skipped.</p>
             <Button size="sm" variant="ghost" onClick={() => saveCsv(`Template - ${s.title}.csv`, ["Name", "Organisation", ...items.map((i) => code(i.prompt))], [])}>Download template</Button>
-            <Textarea rows={4} value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={`Name,Organisation,${items.slice(0, 3).map((i) => code(i.prompt)).join(",")}`} />
+            <Textarea required rows={4} value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={`Name,Organisation,${items.slice(0, 3).map((i) => code(i.prompt)).join(",")}`} />
             <input type="file" accept=".csv,text/csv" className="text-[12px]" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCsv(await f.text()); }} />
             <div><Button size="sm" disabled={pending || !csv.trim()} onClick={doImport}>Import</Button></div>
           </div></details>}

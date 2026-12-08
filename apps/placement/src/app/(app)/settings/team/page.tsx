@@ -65,7 +65,7 @@ export default async function Team() {
               <div><label htmlFor="role-email" className={labelCls}>Email</label>
                 <input id="role-email" name="email" type="email" required maxLength={200} placeholder="name@yourcollege.edu" className={inputCls} /></div>
               <div><label htmlFor="role-role" className={labelCls}>Role</label>
-                <select id="role-role" name="role" className={inputCls} defaultValue="coordinator">
+                <select required id="role-role" name="role" className={inputCls} defaultValue="coordinator">
                   {ROLE_INFO.filter((r) => r.code !== "owner" && (ctx.isOwner || r.code !== "tpo_head")).map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
                 </select></div>
               {ctx.departments.length > 0 && (

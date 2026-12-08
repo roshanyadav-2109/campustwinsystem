@@ -208,7 +208,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
                   <ActionForm action={issueOffer} className="space-y-3">
                     <input type="hidden" name="application_id" value={a.id} />
                     <div className="grid gap-3 sm:grid-cols-3">
-                      <div><label htmlFor="o-t" className={labelCls}>Letter</label><select id="o-t" name="template_id" className={inputCls}>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
+                      <div><label htmlFor="o-t" className={labelCls}>Letter</label><select required id="o-t" name="template_id" className={inputCls}>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
                       <div><label htmlFor="o-j" className={labelCls}>Joining date</label><input id="o-j" name="joining_on" type="date" required className={inputCls} /></div>
                       <div><label htmlFor="o-v" className={labelCls}>Accept by</label><input id="o-v" name="valid_till" type="date" className={inputCls} /></div>
                       <div><label htmlFor="o-d" className={labelCls}>Designation</label>

@@ -72,7 +72,7 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
         <Section title="Decide" desc="Accepting sets the last working day. Payroll stops after that day.">
           <ActionForm action={acceptSeparation} className="grid gap-3 sm:grid-cols-3">
             <input type="hidden" name="id" value={s.id} />
-            <div><label className={labelCls}>Last working day</label><input name="last_day" type="date" min={s.resignation_date} defaultValue={s.requested_last_day ?? ""} className={inputCls} /></div>
+            <div><label className={labelCls}>Last working day</label><input required name="last_day" type="date" min={s.resignation_date} defaultValue={s.requested_last_day ?? ""} className={inputCls} /></div>
             <NoticeFields short />
             <div className="sm:col-span-3"><label className={labelCls}>Note</label><input name="note" maxLength={500} className={inputCls} /></div>
             <div className="sm:col-span-3"><Submit className={btnPrimary} pending="Accepting">Accept</Submit></div>
@@ -127,7 +127,7 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
         <Section title="Last working day">
           <ActionForm action={changeLastDay} className="grid gap-3 sm:grid-cols-4">
             <input type="hidden" name="id" value={s.id} />
-            <div><label className={labelCls}>Last working day</label><input name="last_day" type="date" defaultValue={s.last_working_day ?? ""} min={s.resignation_date} className={inputCls} /></div>
+            <div><label className={labelCls}>Last working day</label><input required name="last_day" type="date" defaultValue={s.last_working_day ?? ""} min={s.resignation_date} className={inputCls} /></div>
             <NoticeFields short={s.notice_action === "recover"} waivedFor={s.waiver_reason} />
             <div className="flex items-end"><Submit className={btnGhost} pending="Saving">Change</Submit></div>
           </ActionForm>

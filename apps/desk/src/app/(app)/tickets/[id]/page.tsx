@@ -130,7 +130,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
               <ActionForm action={saveFields} className="space-y-3">
                 <input type="hidden" name="id" value={id} />
                 <div><label htmlFor="status" className={labelCls}>Status</label>
-                  <select id="status" name="status" defaultValue={t.status} className={inputCls}>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+                  <select required id="status" name="status" defaultValue={t.status} className={inputCls}>{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
                 <div className="grid grid-cols-2 gap-3">
                   <div><label htmlFor="priority" className={labelCls}>Priority</label>
                     <select id="priority" name="priority" defaultValue={t.priority} className={inputCls}><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select></div>

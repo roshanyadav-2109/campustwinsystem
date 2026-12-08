@@ -122,7 +122,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
             {(tpl ?? []).length ? (
               <ActionForm action={issueAppraisalLetters} className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="cycle_id" value={c.id} />
-                <div><label htmlFor="al-t" className={labelCls}>Letter</label><select id="al-t" name="template_id" className={inputCls}>{(tpl ?? []).map((t: { id: number; name: string }) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
+                <div><label htmlFor="al-t" className={labelCls}>Letter</label><select required id="al-t" name="template_id" className={inputCls}>{(tpl ?? []).map((t: { id: number; name: string }) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
                 <Submit className={btnPrimary} pending="Making letters">Make the letters</Submit>
                 <span className="pb-2 text-[13px] text-cx-muted">{rows.filter((r) => r.letter_id).length} made so far</span>
               </ActionForm>

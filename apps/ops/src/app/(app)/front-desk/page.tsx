@@ -31,7 +31,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   const k = (sum.data ?? {}) as Record<string, number>;
   const rows = s.canAct ? [...((still.data ?? []) as any[]), ...((today.data ?? []) as any[])] : ((brief.data ?? []) as any[]);
   const field = (n: string, l: string, p = "", max = 80, extra: { list?: string; inputMode?: "tel"; required?: boolean } = {}) => (
-    <div><label className={labelCls} htmlFor={`v-${n}`}>{l}{extra.required && <span className="text-cx-bad" aria-hidden="true"> *</span>}</label>
+    <div><label className={labelCls} htmlFor={`v-${n}`}>{l}</label>
       <input id={`v-${n}`} name={n} placeholder={p} maxLength={max} autoComplete="off" {...extra} className={inputCls} /></div>
   );
   // suggestions from the visitors already on screen: the same purposes and people come up all day
@@ -61,7 +61,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
             <ActionForm action={visitorOutByBadge} reset className="mt-4 flex flex-wrap items-end gap-2 border-t border-cx-line pt-3">
               <input type="hidden" name="unit" value={s.unit.id} />
               <div className="min-w-48 flex-1 sm:max-w-xs"><label className={labelCls} htmlFor="v-out">Sign out: scan or type the badge number</label>
-                <input id="v-out" name="badge" maxLength={20} autoComplete="off" className={inputCls} /></div>
+                <input required id="v-out" name="badge" maxLength={20} autoComplete="off" className={inputCls} /></div>
               <Submit className={btnGhost}>Sign out</Submit>
             </ActionForm>
           </Section>

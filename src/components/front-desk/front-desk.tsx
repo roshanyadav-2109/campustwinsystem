@@ -248,7 +248,7 @@ function PickupList({ kids, rows }: { kids: { id: number; name: string }[]; rows
           </li>))}</ul>}
         <div className="flex flex-wrap items-end gap-2">
           {kids.length > 1 && <label>Child<Select className="mt-1 h-8" aria-label="Child" value={f.child} onChange={(e) => setF({ ...f, child: Number(e.target.value) })}>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select></label>}
-          <label>Full name<Input className="mt-1 h-8" aria-label="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+          <label>Full name<Input required className="mt-1 h-8" aria-label="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           <label>Relation<Input className="mt-1 h-8 w-28" aria-label="Relation" value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} /></label>
           <label>Phone<Input className="mt-1 h-8 w-32" aria-label="Phone" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
           <Button size="sm" disabled={pending || f.name.trim().length < 2} onClick={() => run(() => savePickup(f.child, f.name, f.relation, f.phone), () => setF({ ...f, name: "", relation: "", phone: "" }))}>Add</Button>

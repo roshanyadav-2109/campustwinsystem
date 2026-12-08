@@ -33,7 +33,10 @@ export type Ctx = {
   billing: BillingState;
   /** True once the trial or plan has ended: everything can be read, nothing changed. */
   readOnly: boolean;
+  /** Finance trust groups this person may see group-wide Desk figures for (0878); empty for almost everyone. */
+  groups: GroupRef[];
 };
+export type GroupRef = { id: number; name: string; owner: string };
 
 // Who is signed in, which organisation's help desk is open, and what they may do. Two database calls.
 export const getCtx = cache(async (): Promise<Ctx> => {
@@ -63,6 +66,10 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     trialDaysLeft: bill.trial_days_left ?? null, platformOwner: !!bill.platform_owner,
   };
   const works = r === "admin" || roles.some((x) => ["agent", "team_lead", "desk_admin", "owner"].includes(x));
+  // Group view (0878): asked only for admins, leads and viewers (head-office people); a failure just hides it.
+  const groups: GroupRef[] = r === "admin" || roles.some((x) => ["owner", "desk_admin", "team_lead", "viewer"].includes(x))
+    ? (((await loose(db).rpc("group_mine", { p_org: org.id }).then((x) => x.data, () => null)) ?? []) as GroupRef[])
+    : [];
   return {
     db, userId, email: (claims?.claims?.email as string | undefined) ?? null, org, orgs,
     role: r, isAdmin: r === "admin", setUp: !!c.set_up, publicCode: c.public_code ?? null,
@@ -70,7 +77,7 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     isOwner: roles.includes("owner"), isDeskAdmin: roles.includes("desk_admin") || roles.includes("owner"),
     isLead: roles.includes("team_lead") || roles.includes("desk_admin") || roles.includes("owner"),
     canWork: works && billing.writable,
-    billing, readOnly: !billing.writable,
+    billing, readOnly: !billing.writable, groups,
   };
 });
 

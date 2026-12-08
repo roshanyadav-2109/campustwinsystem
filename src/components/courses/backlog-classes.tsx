@@ -80,9 +80,9 @@ export function BacklogDesk({ semesterId, batches, waiting, staff, courses, type
         <Card>
           <CardHeader title="New backlog class" action={<Msg m={msg} />} />
           <CardBody className="flex flex-wrap items-end gap-2 text-[13px]">
-            <Select className="h-9 text-[13px]" aria-label="Course" value={course} onChange={(e) => setCourse(Number(e.target.value))}>
+            <Select required className="h-9 text-[13px]" aria-label="Course" value={course} onChange={(e) => setCourse(Number(e.target.value))}>
               {courses.map((c) => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</Select>
-            <Input className="h-9 w-48 text-[13px]" aria-label="Class name" placeholder="Name, for example Evening batch" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input required className="h-9 w-48 text-[13px]" aria-label="Class name" placeholder="Name, for example Evening batch" value={name} onChange={(e) => setName(e.target.value)} />
             <Select className="h-9 text-[13px]" aria-label="Teacher" value={teacher} onChange={(e) => setTeacher(Number(e.target.value))}>
               <option value={0}>Teacher</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
             <Button size="sm" disabled={pending || !course || !name.trim()} onClick={() => run(() => saveBatch({ id: null, semesterId, courseId: course, name, teachers: teacher ? [teacher] : [], note: "" }), () => setName(""))}>Create</Button>
@@ -172,8 +172,8 @@ function BatchPanel({ b, waiting, staff, types, semesterId }: { b: Batch; waitin
           <div className="space-y-1">
             <p className="font-medium">Marks</p>
             <div className="flex flex-wrap items-end gap-2">
-              <Input className="h-9 w-44 text-[13px]" aria-label="Test name" placeholder="Test name" value={test.name} onChange={(e) => setTest({ ...test, name: e.target.value })} />
-              <Select className="h-9 text-[13px]" aria-label="Kind of test" value={test.type} onChange={(e) => setTest({ ...test, type: Number(e.target.value) })}>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
+              <Input required className="h-9 w-44 text-[13px]" aria-label="Test name" placeholder="Test name" value={test.name} onChange={(e) => setTest({ ...test, name: e.target.value })} />
+              <Select required className="h-9 text-[13px]" aria-label="Kind of test" value={test.type} onChange={(e) => setTest({ ...test, type: Number(e.target.value) })}>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
               <label className="text-[12px] text-ink-700">Out of<Input className="mt-0.5 h-9 w-20 text-[13px]" value={test.max} onChange={(e) => setTest({ ...test, max: e.target.value })} /></label>
               <Input type="date" className="h-9 text-[13px]" aria-label="Test date" value={test.date} onChange={(e) => setTest({ ...test, date: e.target.value })} />
             </div>

@@ -47,7 +47,7 @@ export default async function Moves({ searchParams }: { searchParams: Promise<{ 
             {!list.length ? <p className="text-[13.5px] text-cx-text-2">Add items to this store first.</p> : (
               <ActionForm action={moveStock} reset className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
                 <div className="sm:col-span-2"><label className={labelCls} htmlFor="mv-item">Item</label>
-                  <select id="mv-item" name="item" defaultValue={itemId ?? ""} className={inputCls}><option value="">Choose…</option>
+                  <select required id="mv-item" name="item" defaultValue={itemId ?? ""} className={inputCls}><option value="">Choose…</option>
                     {list.map((i) => <option key={i.id} value={i.id}>{i.name} ({qty(i.stock)} {i.unit})</option>)}</select></div>
                 <div><label className={labelCls} htmlFor="mv-kind">What happened</label>
                   <select id="mv-kind" name="kind" defaultValue={pre.kind} className={inputCls}>

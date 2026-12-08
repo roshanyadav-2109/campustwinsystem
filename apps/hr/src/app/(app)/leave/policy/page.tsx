@@ -164,7 +164,7 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
           <p className="mb-3 text-[13.5px] text-cx-text-2">Gives every employee the days of each paid yearly type, once. New joiners get a share. Safe to run again.</p>
           <ActionForm action={allocateYear} className="mb-4 flex items-center gap-2">
             <label htmlFor="year" className="sr-only">Year</label>
-            <select id="year" name="year" defaultValue={year} className={`${inputBase} w-auto`}>
+            <select required id="year" name="year" defaultValue={year} className={`${inputBase} w-auto`}>
               <option value={year - 1}>{year - 1}</option><option value={year}>{year}</option><option value={year + 1}>{year + 1}</option>
             </select>
             <Submit className={btnPrimary} pending="Allocating">Allocate yearly leave</Submit>
@@ -179,7 +179,7 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
           <p className="mb-3 text-[13.5px] text-cx-text-2">Unused days lapse or carry forward up to each type&apos;s limit. Choose the year it started in. Running it again changes nothing.</p>
           <ActionForm action={closeLeaveYear} className="flex items-center gap-2">
             <label htmlFor="cy" className="sr-only">Year</label>
-            <select id="cy" name="year" defaultValue={year - 1} className={`${inputBase} w-auto`}>
+            <select required id="cy" name="year" defaultValue={year - 1} className={`${inputBase} w-auto`}>
               <option value={year - 2}>{year - 2}</option><option value={year - 1}>{year - 1}</option><option value={year}>{year}</option>
             </select>
             <Submit className={btnPrimary} pending="Closing">Close the year</Submit>
@@ -211,7 +211,7 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
                     {encashable.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}
                   </select>
                 </div>
-                <div><label htmlFor="en-year" className={labelCls}>Year</label><input id="en-year" name="year" type="number" defaultValue={year} className={inputCls} /></div>
+                <div><label htmlFor="en-year" className={labelCls}>Year</label><input required id="en-year" name="year" type="number" defaultValue={year} className={inputCls} /></div>
                 <div><label htmlFor="en-days" className={labelCls}>Days</label><input id="en-days" name="days" type="number" min={0.5} step="0.5" required className={inputCls} /></div>
               </div>
               <div><label htmlFor="en-note" className={labelCls}>Note</label><input id="en-note" name="note" maxLength={300} className={inputCls} /></div>

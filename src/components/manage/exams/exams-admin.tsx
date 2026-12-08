@@ -277,7 +277,7 @@ function CreateForm({
         </Field>
         <div className="lg:col-span-2">
           <Field label="Exam name">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Periodic Test 1" maxLength={60} />
+            <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Periodic Test 1" maxLength={60} />
           </Field>
         </div>
         <Field label="Term">
@@ -363,7 +363,7 @@ function EditForm({
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Exam name">
-          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+          <Input required value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
         </Field>
         <Field label="Date" hint={oneDate ? undefined : "Subjects have different dates. Leave empty to keep them."}>
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />

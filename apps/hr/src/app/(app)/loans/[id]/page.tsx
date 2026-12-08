@@ -52,7 +52,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
             {l.kind === "loan" && <div><label className={labelCls}>Interest (% a year)</label><input name="rate" inputMode="decimal" defaultValue={0} className={inputCls} /></div>}
             {l.kind === "loan" && <div><label className={labelCls}>Method</label><select name="method" className={inputCls}><option value="reducing">Reducing balance</option><option value="flat">Flat</option></select></div>}
             <div><label className={labelCls}>Instalments</label><input name="tenure" inputMode="numeric" defaultValue={l.tenure} className={inputCls} /></div>
-            <div><label className={labelCls}>First deduction</label><input name="start" type="month" defaultValue={month} className={inputCls} /></div>
+            <div><label className={labelCls}>First deduction</label><input required name="start" type="month" defaultValue={month} className={inputCls} /></div>
             <div><label className={labelCls}>Paid to the employee on</label><input name="disbursed" type="date" defaultValue={today} className={inputCls} /></div>
             <div className="sm:col-span-2"><label className={labelCls}>Note</label><input name="note" maxLength={300} className={inputCls} /></div>
             <div className="flex items-end"><Submit className={btnPrimary} pending="Sanctioning">Sanction</Submit></div>
@@ -91,7 +91,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
             <ActionForm action={rescheduleLoan} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="id" value={l.id} />
               <div><label className={labelCls}>Instalments</label><input name="tenure" inputMode="numeric" className={inputCls} /></div>
-              <div><label className={labelCls}>First deduction</label><input name="start" type="month" defaultValue={month} min={month} className={inputCls} /></div>
+              <div><label className={labelCls}>First deduction</label><input required name="start" type="month" defaultValue={month} min={month} className={inputCls} /></div>
               <div className="sm:col-span-2"><label className={labelCls}>Note</label><input name="note" maxLength={300} className={inputCls} /></div>
               <div><Submit className={btnGhost} pending="Working">Reschedule</Submit></div>
             </ActionForm>
@@ -99,7 +99,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
           <Section title="Foreclose" desc={l.due_now ? `To clear it today: Rs ${inr(l.due_now.total)} (instalments due with interest, plus the principal still to come).` : undefined}>
             <ActionForm action={forecloseLoan} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="id" value={l.id} />
-              <div><label className={labelCls}>Paid on</label><input name="on" type="date" defaultValue={today} className={inputCls} /></div>
+              <div><label className={labelCls}>Paid on</label><input required name="on" type="date" defaultValue={today} className={inputCls} /></div>
               <div><label className={labelCls}>Receipt or reference</label><input name="ref" maxLength={100} className={inputCls} /></div>
               <div className="sm:col-span-2"><label className={labelCls}>Note</label><input name="note" maxLength={300} className={inputCls} /></div>
               <div><Submit className={btnDanger} pending="Working">Record payment and close</Submit></div>

@@ -41,7 +41,7 @@ export function BrandForm({ s, canEdit }: { s: SettingsRow; canEdit: boolean }) 
             </div>
             <div>
               <label htmlFor="colour" className={labelCls}>Accent colour</label>
-              <input id="colour" name="colour" type="color" defaultValue={s.colour} className="h-9 w-20 cursor-pointer rounded-md border border-cx-line-strong bg-cx-card p-1" />
+              <input required id="colour" name="colour" type="color" defaultValue={s.colour} className="h-9 w-20 cursor-pointer rounded-md border border-cx-line-strong bg-cx-card p-1" />
             </div>
           </div>
           <LogoField current={preview} />
@@ -68,7 +68,7 @@ export function CalendarForm({ s, canEdit }: { s: SettingsRow; canEdit: boolean 
             </div>
             <div>
               <label htmlFor="fy_start_month" className={labelCls}>Financial year starts in</label>
-              <select id="fy_start_month" name="fy_start_month" defaultValue={String(s.fy_start_month)} className={inputCls}>
+              <select required id="fy_start_month" name="fy_start_month" defaultValue={String(s.fy_start_month)} className={inputCls}>
                 {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
               </select>
             </div>

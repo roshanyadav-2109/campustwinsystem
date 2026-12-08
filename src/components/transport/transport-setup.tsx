@@ -72,7 +72,7 @@ function BusesCard({ buses }: { buses: BusRow[] }) {
           </ul>
         )}
         <div className="grid gap-3 sm:grid-cols-[120px_1fr_110px_auto] sm:items-end">
-          <Field label="Bus number" htmlFor={`${id}-c`}><Input id={`${id}-c`} value={f.code} maxLength={12} placeholder="B3" onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
+          <Field label="Bus number" htmlFor={`${id}-c`}><Input required id={`${id}-c`} value={f.code} maxLength={12} placeholder="B3" onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
           <Field label="Registration (optional)" htmlFor={`${id}-r`}><Input id={`${id}-r`} value={f.reg} maxLength={20} placeholder="MH12 AB 1234" onChange={(e) => setF({ ...f, reg: e.target.value })} /></Field>
           <Field label="Seats" htmlFor={`${id}-s`}><Input id={`${id}-s`} type="number" min={1} max={120} value={f.cap} onChange={(e) => setF({ ...f, cap: e.target.value })} /></Field>
           <div className="flex items-center gap-2 pb-0.5">
@@ -128,8 +128,8 @@ function RoutesCard({ routes }: { routes: RouteRow[] }) {
             <div className="mt-4 space-y-2 border-t border-hair pt-3">
               <div className="text-[13px] font-semibold text-ink-900">{f.id ? "Change route" : "New route"}</div>
               <div className="grid grid-cols-[80px_1fr] gap-2">
-                <Field label="Code" htmlFor={`${id}-rc`}><Input id={`${id}-rc`} value={f.code} maxLength={12} placeholder="R3" onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
-                <Field label="Route name" htmlFor={`${id}-rn`}><Input id={`${id}-rn`} value={f.name} maxLength={80} placeholder="Baner and Aundh" onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+                <Field label="Code" htmlFor={`${id}-rc`}><Input required id={`${id}-rc`} value={f.code} maxLength={12} placeholder="R3" onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
+                <Field label="Route name" htmlFor={`${id}-rn`}><Input required id={`${id}-rn`} value={f.name} maxLength={80} placeholder="Baner and Aundh" onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
               </div>
               <Field label="Transport fee for the year (₹)" htmlFor={`${id}-rf`} hint="Added to the fee instalments of every student on this route. 0 for none.">
                 <Input id={`${id}-rf`} inputMode="decimal" value={f.fee} placeholder="0" onChange={(e) => setF({ ...f, fee: e.target.value })} />
@@ -269,13 +269,13 @@ function RunsCard({ runs, buses, routes, staff }: { runs: RunRow[]; buses: BusRo
         )}
         <div className="grid gap-3 sm:grid-cols-4 sm:items-end">
           <Field label="Bus" htmlFor={`${id}-b`}>
-            <Select id={`${id}-b`} value={f.bus} onChange={(e) => setF({ ...f, bus: e.target.value })}>
+            <Select required id={`${id}-b`} value={f.bus} onChange={(e) => setF({ ...f, bus: e.target.value })}>
               <option value="">Choose</option>
               {buses.filter((b) => b.active || String(b.id) === f.bus).map((b) => <option key={b.id} value={b.id}>Bus {b.code}</option>)}
             </Select>
           </Field>
           <Field label="Route" htmlFor={`${id}-r`}>
-            <Select id={`${id}-r`} value={f.route} onChange={(e) => setF({ ...f, route: e.target.value })}>
+            <Select required id={`${id}-r`} value={f.route} onChange={(e) => setF({ ...f, route: e.target.value })}>
               <option value="">Choose</option>
               {routes.filter((r) => r.active || String(r.id) === f.route).map((r) => <option key={r.id} value={r.id}>{r.code} {r.name}</option>)}
             </Select>

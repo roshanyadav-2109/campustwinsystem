@@ -20,7 +20,7 @@ export function IdCardsForSection({ sections }: { sections: { id: number; label:
         <p className="text-[13px] text-ink-700">Eight cards to an A4 sheet, with photo, class, blood group, a phone to call and a QR code to check the card.</p>
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-48"><Field label="Section" htmlFor={`${uid}-s`}>
-            <Select id={`${uid}-s`} value={sectionId} onChange={(e) => setSectionId(Number(e.target.value) || "")}>
+            <Select required id={`${uid}-s`} value={sectionId} onChange={(e) => setSectionId(Number(e.target.value) || "")}>
               {sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </Select>
           </Field></div>

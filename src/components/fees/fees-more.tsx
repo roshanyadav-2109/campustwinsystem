@@ -35,7 +35,7 @@ export function JoinerBilling({ studentId }: { studentId: number }) {
   return (
     <Card title="Joined mid-year" meta="Bills for instalments already raised">
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <Fld label="Joining day" htmlFor={`${uid}-d`} className="w-40"><input id={`${uid}-d`} className="ct-input w-full" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></Fld>
+        <Fld label="Joining day" htmlFor={`${uid}-d`} className="w-40"><input required id={`${uid}-d`} className="ct-input w-full" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></Fld>
         <Fld label="Instalments already over" htmlFor={`${uid}-m`} className="w-56">
           <select id={`${uid}-m`} className="ct-select w-full" value={mode} onChange={(e) => setMode(e.target.value as "full" | "prorata")}>
             <option value="prorata">Leave them out</option><option value="full">Bill them in full</option>
@@ -91,9 +91,9 @@ export function SponsorShares({ shares, invoices }: { shares: SponsorShare[]; in
       )}
       {open.length > 0 && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Fld label="Bill" htmlFor={`${uid}-i`}><select id={`${uid}-i`} className="ct-select w-full" value={invoiceId} onChange={(e) => setInvoiceId(Number(e.target.value) || "")}>
+          <Fld label="Bill" htmlFor={`${uid}-i`}><select required id={`${uid}-i`} className="ct-select w-full" value={invoiceId} onChange={(e) => setInvoiceId(Number(e.target.value) || "")}>
             {open.map((i) => <option key={i.id} value={i.id}>{i.title} ({fmtMoney(i.balance)})</option>)}</select></Fld>
-          <Fld label="Sponsor or scheme" htmlFor={`${uid}-s`}><input id={`${uid}-s`} className="ct-input w-full" value={sponsor} maxLength={120} placeholder="Post-matric scholarship" onChange={(e) => setSponsor(e.target.value)} /></Fld>
+          <Fld label="Sponsor or scheme" htmlFor={`${uid}-s`}><input required id={`${uid}-s`} className="ct-input w-full" value={sponsor} maxLength={120} placeholder="Post-matric scholarship" onChange={(e) => setSponsor(e.target.value)} /></Fld>
           <Fld label="Amount" htmlFor={`${uid}-a`}><input id={`${uid}-a`} className={`ct-input w-full tabular-nums`} type="number" min={0} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Fld>
           <Fld label="Claim reference" htmlFor={`${uid}-r`}><input id={`${uid}-r`} className="ct-input w-full" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} /></Fld>
           <div><button type="button" className="ct-btn" disabled={pending || !invoiceId || !sponsor.trim() || !(Number(amount) > 0)}
@@ -118,7 +118,7 @@ export function RefundQuoteCard({ studentId }: { studentId: number }) {
   return (
     <Card title="Refund on withdrawal" meta="By the refund policy">
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <Fld label="Withdrawal day" htmlFor={`${uid}-d`} className="w-40"><input id={`${uid}-d`} className="ct-input w-full" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></Fld>
+        <Fld label="Withdrawal day" htmlFor={`${uid}-d`} className="w-40"><input required id={`${uid}-d`} className="ct-input w-full" type="date" value={day} onChange={(e) => setDay(e.target.value)} /></Fld>
         <button type="button" className="ct-btn" disabled={pending || !day} onClick={() => { setError(null); start(async () => { const r = await refundQuote({ studentId, on: day }); if (r.ok) setQuote(r.data); else { setQuote(null); setError(r.error); } }); }}>Work out</button>
       </div>
       {quote && (
@@ -173,7 +173,7 @@ export function DayCloseCard({ mine, closes, canReopen }: { mine: MyDay | null; 
             <div><div className="ct-mlabel">Your entries</div><div className="mt-1.5"><Fig value={mine.receipts} text={String(mine.receipts)} size={18} /></div></div>
           </div>
           <div className="mt-4 flex flex-wrap items-end gap-3">
-            <Fld label="Cash counted in the box" htmlFor={`${uid}-c`} className="w-48"><input id={`${uid}-c`} className={`ct-input w-full tabular-nums`} type="number" min={0} step="0.01" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} /></Fld>
+            <Fld label="Cash counted in the box" htmlFor={`${uid}-c`} className="w-48"><input required id={`${uid}-c`} className={`ct-input w-full tabular-nums`} type="number" min={0} step="0.01" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} /></Fld>
             {diff !== null && Number.isFinite(diff) && (
               <span className={`mb-2 ${diff === 0 ? "ct-status ct-ok" : "ct-needs"}`}>{diff === 0 ? "Matches" : `Differs by ${fmtMoney(diff)}`}</span>
             )}
@@ -232,11 +232,11 @@ export function HostelRentCard({ controls }: { controls: FeeControls }) {
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <Fld label="Hostel" htmlFor={`${uid}-h`} className="w-44"><select id={`${uid}-h`} className="ct-select w-full" value={hostel} onChange={(e) => setHostel(Number(e.target.value) || "")}>
           <option value="">Every hostel</option>{controls.hostels.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select></Fld>
-        <Fld label="Rent a month" htmlFor={`${uid}-r`} className="w-32"><input id={`${uid}-r`} className={`ct-input w-full tabular-nums`} type="number" min={0} step="0.01" inputMode="decimal" value={monthly} onChange={(e) => setMonthly(e.target.value)} /></Fld>
+        <Fld label="Rent a month" htmlFor={`${uid}-r`} className="w-32"><input required id={`${uid}-r`} className={`ct-input w-full tabular-nums`} type="number" min={0} step="0.01" inputMode="decimal" value={monthly} onChange={(e) => setMonthly(e.target.value)} /></Fld>
         <button type="button" className="ct-btn" disabled={pending || monthly === ""} onClick={() => run(() => setHostelRent({ hostelId: hostel === "" ? null : hostel, monthly: Number(monthly) }), "Rate saved")}>Save rate</button>
       </div>
       <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-[var(--ct-line)] pt-4">
-        <Fld label="Month" htmlFor={`${uid}-m`} className="w-44"><input id={`${uid}-m`} className="ct-input w-full" type="month" value={month} onChange={(e) => setMonth(e.target.value)} /></Fld>
+        <Fld label="Month" htmlFor={`${uid}-m`} className="w-44"><input required id={`${uid}-m`} className="ct-input w-full" type="month" value={month} onChange={(e) => setMonth(e.target.value)} /></Fld>
         <button type="button" className="ct-btn ct-btn-primary" disabled={pending || !month} onClick={() => run(() => billHostelRent(month), "Hostel rent billed for the month")}>Bill the month</button>
       </div>
       {note}
@@ -258,7 +258,7 @@ export function FeeControlsCard({ controls, higherEd }: { controls: FeeControls;
       {higherEd && (
         <div className="mt-4">
           <div className="flex flex-wrap items-end gap-3">
-            <Fld label="Last date of admission" htmlFor={`${uid}-l`} className="w-48"><input id={`${uid}-l`} className="ct-input w-full" type="date" value={last} onChange={(e) => setLast(e.target.value)} /></Fld>
+            <Fld label="Last date of admission" htmlFor={`${uid}-l`} className="w-48"><input required id={`${uid}-l`} className="ct-input w-full" type="date" value={last} onChange={(e) => setLast(e.target.value)} /></Fld>
             <button type="button" className="ct-btn" disabled={pending || !last} onClick={() => run(() => setRefundPolicy(last), "Refund policy saved")}>Save</button>
           </div>
           <p className="ct-meta mt-2">UGC refund slabs from this date: 15+ days before 100% (less up to 5% processing, at most Rs 5,000), up to the date 90%, 15 days after 80%, 30 days after 50%, later nothing.</p>

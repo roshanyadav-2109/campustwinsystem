@@ -53,6 +53,8 @@ export const NAV: NavEntry[] = [
   { href: "/archive", icon: "exams", label: "Earlier payslips", show: (c) => c.canSeePay },
   // Phase 7
   { href: "/reports", icon: "overview", label: "Reports", show: (c) => hrEditor(c) || c.canSeePay || c.isOwner },
+  // Head office group view (0877): only people who may see a trust group's figures
+  { href: "/group", icon: "campuses", label: "Group", show: (c) => c.groups.length > 0 },
   // Eternity Desk link (0590): the office's Requests inbox and everyone's own requests; the pages explain when the link is off
   { href: "/requests", icon: "announcements", label: "Requests", show: (c) => c.isAdmin },
   { href: "/my-requests", icon: "exams", label: "My requests", show: (c) => !!c.employeeId },

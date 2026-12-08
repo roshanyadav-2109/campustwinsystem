@@ -62,8 +62,8 @@ export default async function Loans({ searchParams }: { searchParams: Promise<{ 
               </select></div>
           )}
           <div><label className={labelCls}>Kind</label><select name="kind" className={inputCls}><option value="advance">Salary advance</option><option value="loan">Loan</option></select></div>
-          <div><label className={labelCls}>Amount (whole rupees)</label><input name="principal" inputMode="numeric" className={inputCls} /></div>
-          <div><label className={labelCls}>Instalments (months)</label><input name="tenure" inputMode="numeric" className={inputCls} /></div>
+          <div><label className={labelCls}>Amount (whole rupees)</label><input required name="principal" inputMode="numeric" className={inputCls} /></div>
+          <div><label className={labelCls}>Instalments (months)</label><input required name="tenure" inputMode="numeric" className={inputCls} /></div>
           <div><label className={labelCls}>Reason</label><input name="reason" maxLength={300} className={inputCls} /></div>
           <div className="sm:col-span-4"><Submit className={btnPrimary} pending="Sending">Send request</Submit></div>
         </ActionForm>

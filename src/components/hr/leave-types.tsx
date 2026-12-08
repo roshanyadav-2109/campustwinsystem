@@ -69,9 +69,9 @@ export function LeaveTypesEditor({ types, canEdit }: { types: LeaveTypeRow[]; ca
         <Card>
           <CardHeader title={editing ? "Change leave type" : "Add a leave type"} />
           <CardBody className="space-y-3 pt-1">
-            <Field label="Name" htmlFor={`${id}-n`}><Input id={`${id}-n`} value={f.name} maxLength={60} placeholder="Maternity leave" onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+            <Field label="Name" htmlFor={`${id}-n`}><Input required id={`${id}-n`} value={f.name} maxLength={60} placeholder="Maternity leave" onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Short code" htmlFor={`${id}-c`}><Input id={`${id}-c`} value={f.code} maxLength={8} placeholder="ML" onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
+              <Field label="Short code" htmlFor={`${id}-c`}><Input required id={`${id}-c`} value={f.code} maxLength={8} placeholder="ML" onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
               <Field label="Paid?" htmlFor={`${id}-p`}>
                 <Select id={`${id}-p`} value={f.paid} onChange={(e) => setF({ ...f, paid: e.target.value })}>
                   <option value="yes">Paid</option><option value="no">Unpaid</option>

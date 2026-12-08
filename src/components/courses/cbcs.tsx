@@ -53,13 +53,20 @@ export function MyWaitlists({ waits }: { waits: MyWait[] }) {
   );
 }
 
-export function MyExternalCredits({ studentId, rows, summary }: { studentId: number; rows: MyExternal[]; summary: CreditSummary }) {
+// registered outside courses not yet reported (0870): a report can be linked to one
+export type ReportableOutside = { id: number; platform: string; course_name: string; provider: string | null; course_code: string | null; credits: number | null };
+export function MyExternalCredits({ studentId, rows, summary, registered = [] }: { studentId: number; rows: MyExternal[]; summary: CreditSummary; registered?: ReportableOutside[] }) {
   const { msg, setMsg, pending, run, start } = useAct();
   const router = useRouter();
   const blank = { platform: "SWAYAM", courseName: "", provider: "", courseCode: "", credits: "", grade: "", completedOn: "" };
   const [f, setF] = useState(blank);
   const [file, setFile] = useState<File | null>(null);
   const [open, setOpen] = useState(false);
+  const [regId, setRegId] = useState<number | null>(null);
+  const pickReg = (id: number | null) => {
+    setRegId(id); const g = registered.find((x) => x.id === id);
+    if (g) setF((x) => ({ ...x, platform: g.platform, courseName: g.course_name, provider: g.provider ?? "", courseCode: g.course_code ?? "", credits: g.credits == null ? x.credits : String(Number(g.credits)) }));
+  };
   return (
     <Card>
       <CardHeader title="Outside credits" action={<span className="flex items-center gap-3"><Note m={msg} />{!open && <Button size="sm" variant="subtle" onClick={() => setOpen(true)}>Add a course</Button>}</span>} />
@@ -76,23 +83,25 @@ export function MyExternalCredits({ studentId, rows, summary }: { studentId: num
         {!rows.length && !open && <p className="text-ink-500">SWAYAM, NPTEL or other online courses you have finished.</p>}
         {open && (
           <div className="grid gap-2 sm:grid-cols-3">
-            <label>Platform<Select className="mt-1" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })}>{PLATFORMS.map((p) => <option key={p}>{p}</option>)}</Select></label>
-            <label className="sm:col-span-2">Course name<Input className="mt-1" value={f.courseName} onChange={(e) => setF({ ...f, courseName: e.target.value })} /></label>
+            {registered.length > 0 && <label className="sm:col-span-3">Registered course<Select className="mt-1" value={regId ?? ""} onChange={(e) => pickReg(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">Not one I registered</option>{registered.map((g) => <option key={g.id} value={g.id}>{g.course_name} ({g.platform})</option>)}</Select></label>}
+            <label>Platform<Select className="mt-1" required value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })}>{PLATFORMS.map((p) => <option key={p}>{p}</option>)}</Select></label>
+            <label className="sm:col-span-2">Course name<Input className="mt-1" required value={f.courseName} onChange={(e) => setF({ ...f, courseName: e.target.value })} /></label>
             <label>Offered by<Input className="mt-1" placeholder="For example IIT Madras" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} /></label>
             <label>Course code<Input className="mt-1" value={f.courseCode} onChange={(e) => setF({ ...f, courseCode: e.target.value })} /></label>
-            <label>Credits<Input className="mt-1" inputMode="decimal" value={f.credits} onChange={(e) => setF({ ...f, credits: e.target.value })} /></label>
+            <label>Credits<Input className="mt-1" required inputMode="decimal" value={f.credits} onChange={(e) => setF({ ...f, credits: e.target.value })} /></label>
             <label>Grade<Input className="mt-1" value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value })} /></label>
-            <label>Completed on<Input className="mt-1" type="date" value={f.completedOn} onChange={(e) => setF({ ...f, completedOn: e.target.value })} /></label>
-            <label>Certificate (PDF, JPG or PNG)<input className="mt-1 block text-[12px]" type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+            <label>Completed on<Input className="mt-1" required type="date" value={f.completedOn} onChange={(e) => setF({ ...f, completedOn: e.target.value })} /></label>
+            <label>Certificate (PDF, JPG or PNG)<input className="mt-1 block text-[12px]" required type="file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
             <div className="flex items-end gap-2 sm:col-span-3">
               <Button size="sm" disabled={pending || !file || !f.courseName.trim() || !f.credits || !f.completedOn} onClick={() => start(async () => {
                 const s = await signCreditCertificate(studentId, file!.type, file!.size);
                 if (!s.ok) { setMsg({ ok: false, text: s.error }); return; }
                 const put = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file!.type } });
                 if (!put.ok) { setMsg({ ok: false, text: "The upload failed. Try again." }); return; }
-                const r = await submitExternalCredit(studentId, { ...f, fileKey: s.key });
+                const r = await submitExternalCredit(studentId, { ...f, fileKey: s.key, registrationId: regId });
                 setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
-                if (r.ok) { setF(blank); setFile(null); setOpen(false); router.refresh(); }
+                if (r.ok) { setF(blank); setFile(null); setRegId(null); setOpen(false); router.refresh(); }
               })}>{pending ? "Sending…" : "Send for approval"}</Button>
               <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             </div>

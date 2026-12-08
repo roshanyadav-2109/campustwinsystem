@@ -86,7 +86,7 @@ export default async function Settlement({ params }: { params: Promise<{ sep: st
                 <ActionForm action={addFfLine} className="grid gap-3 sm:grid-cols-2" reset>
                   <input type="hidden" name="ff" value={f.id} />
                   <div><label className={labelCls}>Kind</label><select name="kind" className={inputCls}><option value="earning">Addition</option><option value="deduction">Deduction</option></select></div>
-                  <div><label className={labelCls}>Amount (Rs)</label><input name="amount" inputMode="decimal" className={inputCls} /></div>
+                  <div><label className={labelCls}>Amount (Rs)</label><input required name="amount" inputMode="decimal" className={inputCls} /></div>
                   <div className="sm:col-span-2"><label className={labelCls}>Description</label><input name="label" maxLength={200} className={inputCls} /></div>
                   <div className="sm:col-span-2"><label className={labelCls}>Why</label><input name="reason" maxLength={200} className={inputCls} /></div>
                   <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="taxable" /> Taxable (additions only)</label>

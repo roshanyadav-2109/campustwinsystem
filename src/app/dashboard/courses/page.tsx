@@ -16,6 +16,7 @@ import { RepeatAndWithdraw, ChangeRulesCard, type CourseChanges, type ChangeRule
 import { MyWaitlists, MyExternalCredits, WaitlistDesk, CbcsRules, ExternalCreditDesk, type MyWait, type MyExternal, type CreditSummary, type BoardWait,
   type CbcsSettings, type WindowChange, type OpenRow, type DeskExternal } from "@/components/courses/cbcs";
 import { HowRegistrationWorks } from "@/components/courses/how-registration-works";
+import { MyOutsideCourses, OutsideCoursesSetup, OutsideRegistrationBoard, type MyOutside, type OutsideSetup, type OutsideBoardRow } from "@/components/courses/outside-courses";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -67,7 +68,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
       const onSlip: MyCourse[] = pcRows.filter((x) => reg.get(x.id)).map((x) => ({ id: x.id, group: x.elective_group, seats: null, used: 0, status: reg.get(x.id) ?? null, code: x.course.code, name: x.course.name, kind: x.course.kind, credits: x.course.credits }));
       return <RegistrationSlip school={session.school.name} student={{ name: session.fullName, id: sid }} semester={{ kind: s.kind, starts_on: s.starts_on, ends_on: s.ends_on, no: st.semester_no }} reg={semReg} courses={onSlip} />;
     }
-    const [rej, prefData, { data: used }, { data: chData }, { data: waitData }, { data: clashData }, { data: payData }, { data: extData }, { data: sumData }, { data: pq }] = await Promise.all([
+    const [rej, prefData, { data: used }, { data: chData }, { data: waitData }, { data: clashData }, { data: payData }, { data: extData }, { data: sumData }, { data: pq }, { data: outData }] = await Promise.all([
       acad().from("course_registration" as never).select("drop_reason, pc:programme_course_id(course:course_id(code, name))").eq("semester_id", s.id).eq("student_id", sid).eq("status", "dropped").not("drop_reason", "is", null),
       acad().from("elective_preference" as never).select("programme_course_id, elective_group, rank").eq("semester_id", s.id).eq("student_id", sid).order("rank"),
       supabase.rpc("course_seat_usage" as never, { p_semester: s.id } as never),
@@ -79,7 +80,10 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
       acad().from("external_credit" as never).select("id, platform, course_name, provider, credits, grade, completed_on, status, note, file_key").eq("student_id", sid).order("created_at", { ascending: false }).limit(50),
       supabase.rpc("student_credit_summary" as never, { p_student: sid } as never),
       acad().from("course_prerequisite" as never).select("course_id, kind, needs:needs_course_id(code)").in("course_id", pcRows.length ? pcRows.map((x) => x.course.id) : [0]),
+      // 0870: outside courses at registration (under "all compulsory" this also puts the prescribed ones on it)
+      session.school.higherEd ? supabase.rpc("my_outside_courses" as never, { p_semester: s.id, p_student: sid } as never) : Promise.resolve({ data: null }),
     ]);
+    const outside = (outData ?? null) as unknown as MyOutside | null;
     const prefs: Record<string, number[]> = {};
     for (const x of (prefData.data ?? []) as unknown as { programme_course_id: number; elective_group: string }[]) (prefs[x.elective_group] ??= []).push(x.programme_course_id);
     const rejected = ((rej.data ?? []) as unknown as { drop_reason: string | null; pc: { course: { code: string; name: string } } }[]).map((r) => ({ course: `${r.pc.course.code} ${r.pc.course.name}`, reason: r.drop_reason }));
@@ -121,7 +125,9 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
         {!needsReg && <MyCourses semesterId={s.id} studentId={sid} courses={courses} locked={semReg?.status === "approved"} mode={mode} prefs={prefs} allotted={!!s.electives_allotted_at} showCredits={!semReg} />}
         {!needsReg && changes && <RepeatAndWithdraw semesterId={s.id} studentId={sid} data={changes} />}
         <MyWaitlists waits={waits} />
-        <MyExternalCredits studentId={sid} rows={external} summary={creditSummary} />
+        {outside && <MyOutsideCourses semesterId={s.id} studentId={sid} data={outside} />}
+        <MyExternalCredits studentId={sid} rows={external} summary={creditSummary}
+          registered={(outside?.mine ?? []).filter((m) => !m.report || m.report === "rejected")} />
       </div>
     );
   }
@@ -161,8 +167,11 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     return frame(<WaitlistDesk semesterId={s.id} rows={(board ?? []) as unknown as BoardWait[]} provisional={prov ?? 0} />);
   }
   if (tab === "credits") {
-    const { data } = await supabase.rpc("external_credit_desk" as never, { p_status: "pending" } as never);
-    return frame(<ExternalCreditDesk rows={(data ?? []) as unknown as DeskExternal[]} />);
+    const [{ data }, { data: ob }] = await Promise.all([
+      supabase.rpc("external_credit_desk" as never, { p_status: "pending" } as never),
+      supabase.rpc("outside_registration_board" as never, { p_semester: s.id } as never),   // 0870
+    ]);
+    return frame(<><ExternalCreditDesk rows={(data ?? []) as unknown as DeskExternal[]} /><OutsideRegistrationBoard rows={(ob ?? []) as unknown as OutsideBoardRow[]} /></>);
   }
   if (tab === "reports") {
     const [{ data: rep }, { data: cc }] = await Promise.all([
@@ -173,7 +182,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     return frame(<RegistrationReports rows={(rep ?? []) as unknown as ReportRow[]} courses={(cc ?? []) as unknown as CourseCount[]} semesterId={s.id} scoped={scoped} />);
   }
   if (tab === "setup") {
-    const [{ data: st }, { data: win }, { data: hist }, { data: pcs }, { data: open }, { data: crs }, { data: progs }, { data: pq }, { data: rules }] = await Promise.all([
+    const [{ data: st }, { data: win }, { data: hist }, { data: pcs }, { data: open }, { data: crs }, { data: progs }, { data: pq }, { data: rules }, { data: outSetup }] = await Promise.all([
       supabase.rpc("cbcs_settings" as never),
       supabase.from("semester" as never).select("add_drop_opens, add_drop_until, registration_opens, registration_closes, late_until, late_fine").eq("id", s.id).maybeSingle(),
       supabase.rpc("semester_window_history" as never, { p_semester: s.id } as never),
@@ -183,11 +192,12 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
       supabase.from("programme" as never).select("id, code, name").order("code").limit(500),
       supabase.schema("acad" as never).from("course_prerequisite" as never).select("course_id, needs_course_id, kind, min_point, course:course_id(code), needs:needs_course_id(code)").limit(3000),
       supabase.rpc("course_change_rules" as never),
+      supabase.rpc("outside_course_setup" as never),   // 0870
     ]);
     const w = (win ?? {}) as unknown as { add_drop_opens: string | null; add_drop_until: string | null; registration_opens: string | null; registration_closes: string | null; late_until: string | null; late_fine: number | null };
     // programme codes come from the programme list read above (programme stays in public, programme_course is in acad)
     const progCode = new Map(((progs ?? []) as unknown as { id: number; code: string }[]).map((p) => [p.id, p.code]));
-    const any = (runs && !summer) || office || !!st || !!rules;
+    const any = (runs && !summer) || office || !!st || !!rules || !!outSetup;
     return frame(<>
         {runs && !summer && <RegistrationDates semesterId={s.id} opened={sectionCounts.length > 0}
           semester={{ registration_opens: w.registration_opens ?? null, registration_closes: w.registration_closes ?? null, late_until: w.late_until ?? null, late_fine: w.late_fine ?? null }} />}
@@ -202,6 +212,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
             .map((p) => ({ course_id: p.course_id, needs_course_id: p.needs_course_id, kind: p.kind, min_point: p.min_point, course: p.course.code, needs: p.needs.code }))} /> : null}
         {runs && !summer && <ElectiveAllotment semesterId={s.id} mode={s.elective_mode ?? "choose"} allottedAt={s.electives_allotted_at} />}
         {office && <CoreCourses semesterId={s.id} />}
+        {outSetup ? <OutsideCoursesSetup data={outSetup as unknown as OutsideSetup} /> : null}
         {rules ? <ChangeRulesCard rules={rules as unknown as ChangeRules} /> : null}
         {!any && <EmptyState art="nothing-yet" title="Nothing to set here" />}
       </>);

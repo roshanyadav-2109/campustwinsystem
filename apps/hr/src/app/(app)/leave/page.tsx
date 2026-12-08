@@ -104,7 +104,7 @@ export default async function MyLeave() {
                 </div>
                 <div>
                   <label htmlFor="to_date" className={labelCls}>Last day <span className="font-normal text-cx-faint">(empty: one day)</span></label>
-                  <input id="to_date" name="to_date" type="date" className={inputCls} min={`${Number(today.slice(0, 4)) - 1}-01-01`} />
+                  <input required id="to_date" name="to_date" type="date" className={inputCls} min={`${Number(today.slice(0, 4)) - 1}-01-01`} />
                 </div>
               </div>
               <label className="flex items-center gap-2 text-[13.5px] text-cx-text-2">

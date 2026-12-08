@@ -43,7 +43,7 @@ export default async function GatePage({ searchParams }: { searchParams: Promise
               <input type="hidden" name="unit" value={s.unit.id} />
               <div><label className={labelCls} htmlFor="m-dir">Way</label><select id="m-dir" name="direction" className={inputCls}><option value="in">In</option><option value="out">Out</option></select></div>
               <div><label className={labelCls} htmlFor="m-sub">Who</label><select id="m-sub" name="subject" className={inputCls}><option value="vehicle">Vehicle</option><option value="visitor">Visitor</option><option value="other">Other</option></select></div>
-              <div><label className={labelCls} htmlFor="m-lab">Name or what</label><input id="m-lab" name="label" maxLength={120} placeholder="Water tanker" className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="m-lab">Name or what</label><input required id="m-lab" name="label" maxLength={120} placeholder="Water tanker" className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="m-veh">Vehicle number</label><input id="m-veh" name="vehicle" maxLength={20} className={inputCls} /></div>
               <div className="sm:col-span-2"><label className={labelCls} htmlFor="m-note">Note</label><input id="m-note" name="note" maxLength={200} className={inputCls} /></div>
               <div><Submit className={btnPrimary}>Record</Submit></div>

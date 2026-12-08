@@ -126,7 +126,7 @@ export function ReportProblem({ facilities, room }: { facilities: FacilityOpt[];
           <label className="min-w-48 flex-1">Where exactly<Input className="mt-1 h-8" aria-label="Where exactly" maxLength={200} placeholder={f.facilityId ? "Optional, e.g. near the door" : "e.g. Block B, 2nd floor corridor"} value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} /></label>
         </>}
       </div>
-      <label className="block">In a few words<Input className="mt-1 h-8" aria-label="Problem in a few words" maxLength={160} placeholder="e.g. Ceiling fan not working" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+      <label className="block">In a few words<Input required className="mt-1 h-8" aria-label="Problem in a few words" maxLength={160} placeholder="e.g. Ceiling fan not working" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
       <label className="block">More detail (optional)<Textarea className="mt-1" rows={2} aria-label="More detail" maxLength={2000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
       <label className="block">Photo (optional)
         <input key={photoKey} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="Photo of the problem" className="mt-1 block text-[12px]"

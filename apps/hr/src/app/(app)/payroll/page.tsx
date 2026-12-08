@@ -42,7 +42,7 @@ export default async function Payroll() {
             </div>
             <div>
               <label htmlFor="run-start" className={labelCls}>First day (other runs)</label>
-              <input id="run-start" name="start" type="date" className={inputCls} />
+              <input required id="run-start" name="start" type="date" className={inputCls} />
               <p className="mt-1 max-w-[220px] text-[12px] text-cx-faint">Semi-monthly: the 1st or the 16th. A period counts in the month it ends.</p>
             </div>
             <div>

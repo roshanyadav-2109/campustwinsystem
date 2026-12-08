@@ -57,7 +57,7 @@ export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveS
       <CardBody className="space-y-3">
         <UnsavedGuard dirty={absent.size > 0 || !!reason.trim()} what="lecture marks" />
         <div className="flex flex-wrap items-end gap-2">
-          <Field label="Course" htmlFor={`${uid}-s`}><Select id={`${uid}-s`} value={subjectId} onChange={(e) => setSubjectId(Number(e.target.value))}>{subjects.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
+          <Field label="Course" htmlFor={`${uid}-s`}><Select required id={`${uid}-s`} value={subjectId} onChange={(e) => setSubjectId(Number(e.target.value))}>{subjects.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
           {partChoices.length > 1 || partNow !== "theory" ? <Field label="Part" htmlFor={`${uid}-pt`}><Select id={`${uid}-pt`} value={partNow} onChange={(e) => { setPart(e.target.value); setAbsent(new Set()); }}>{partChoices.map((x) => <option key={x} value={x}>{PART[x]}</option>)}</Select></Field> : null}
           {batchChoices.length > 0 && <Field label="Batch" htmlFor={`${uid}-b`}><Select id={`${uid}-b`} value={batchNow} onChange={(e) => { setBatch(e.target.value); setAbsent(new Set()); }}>
             {wholeAllowed && <option value="">Whole section</option>}{batchChoices.map((b) => <option key={b.label} value={b.label}>Batch {b.label}</option>)}</Select></Field>}

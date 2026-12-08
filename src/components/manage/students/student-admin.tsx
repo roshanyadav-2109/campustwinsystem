@@ -231,7 +231,7 @@ export function StudentAdmin({
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="t-label mb-1 block" htmlFor="lv-reason">Why</label>
-              <Select id="lv-reason" value={leave.reason} onChange={(e) => setLeave({ ...leave, reason: e.target.value as LeaveReason, dues: null, confirm: false })}>
+              <Select required id="lv-reason" value={leave.reason} onChange={(e) => setLeave({ ...leave, reason: e.target.value as LeaveReason, dues: null, confirm: false })}>
                 <option value="">Choose…</option>
                 {LEAVE_REASONS.map((r) => <option key={r} value={r}>{LEAVE_LABEL[r]}</option>)}
               </Select>

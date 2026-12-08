@@ -81,10 +81,10 @@ export default async function Exits() {
         <Section title="Record a separation" desc="For paper resignations, termination, retirement, end of contract or death.">
           <ActionForm action={startSeparation} className="grid gap-3 sm:grid-cols-3" reset>
             <div><label className={labelCls}>Person</label>
-              <select name="employee" className={inputCls}><option value="">Choose</option>{((people.data ?? []) as { id: number; full_name: string; code: string }[]).map((p) => <option key={p.id} value={p.id}>{p.full_name} ({p.code})</option>)}</select></div>
+              <select required name="employee" className={inputCls}><option value="">Choose</option>{((people.data ?? []) as { id: number; full_name: string; code: string }[]).map((p) => <option key={p.id} value={p.id}>{p.full_name} ({p.code})</option>)}</select></div>
             <div><label className={labelCls}>Kind</label><select name="kind" className={inputCls}>{SEP_KIND.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-            <div><label className={labelCls}>Notice given on</label><input name="notice_date" type="date" max={today} defaultValue={today} className={inputCls} /></div>
-            <div><label className={labelCls}>Last working day</label><input name="last_day" type="date" className={inputCls} /></div>
+            <div><label className={labelCls}>Notice given on</label><input required name="notice_date" type="date" max={today} defaultValue={today} className={inputCls} /></div>
+            <div><label className={labelCls}>Last working day</label><input required name="last_day" type="date" className={inputCls} /></div>
             <div><label className={labelCls}>If the notice is short</label><select name="notice_action" className={inputCls}><option value="">Not applicable</option><option value="recover">Recover the notice pay</option><option value="waive">Waive it (HR Head)</option></select></div>
             <div><label className={labelCls}>Reason for waiving</label><input name="waiver_reason" maxLength={300} className={inputCls} /></div>
             <div className="sm:col-span-3"><label className={labelCls}>Reason</label><input name="reason" maxLength={500} className={inputCls} /></div>

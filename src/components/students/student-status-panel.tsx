@@ -45,16 +45,16 @@ export function StudentStatusPanel(p: Props) {
           </div>
         ) : (
           <div className="grid gap-2 sm:grid-cols-3">
-            <label>Provisional until<Input type="date" className="mt-1" value={pUntil} onChange={(e) => setPUntil(e.target.value)} /></label>
-            <label className="sm:col-span-2">Papers pending<Input className="mt-1" maxLength={200} value={pNote} onChange={(e) => setPNote(e.target.value)} placeholder="Class 12 marksheet, migration certificate" /></label>
+            <label>Provisional until<Input required type="date" className="mt-1" value={pUntil} onChange={(e) => setPUntil(e.target.value)} /></label>
+            <label className="sm:col-span-2">Papers pending<Input required className="mt-1" maxLength={200} value={pNote} onChange={(e) => setPNote(e.target.value)} placeholder="Class 12 marksheet, migration certificate" /></label>
             <div className="sm:col-span-3"><Button size="sm" variant="subtle" disabled={pending || !pUntil || !pNote.trim()} onClick={() => run(() => setProvisional(p.studentId, pUntil, pNote), "Marked provisional.")}>Mark admission provisional</Button></div>
           </div>
         ))}
         {(p.status === "active" || p.status === "suspended") && !p.suspendedFrom && (
           <div className="grid gap-2 sm:grid-cols-3">
-            <label>First day<Input type="date" className="mt-1" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-            <label>Last day<Input type="date" className="mt-1" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
-            <label>Reason or order no<Input className="mt-1" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+            <label>First day<Input required type="date" className="mt-1" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label>Last day<Input required type="date" className="mt-1" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+            <label>Reason or order no<Input required className="mt-1" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
             <div className="sm:col-span-3"><Button size="sm" variant="subtle" disabled={pending || !from || !until || !note.trim()} onClick={() => run(() => suspendStudent(p.studentId, from, until, note), "Suspension saved.")}>Suspend</Button></div>
           </div>
         )}
@@ -63,7 +63,7 @@ export function StudentStatusPanel(p: Props) {
         )}
         {p.higherEd && (p.status === "active" || p.status === "suspended") && (
           <div className="flex flex-wrap items-end gap-2">
-            <label className="min-w-[220px] flex-1">Studies over, backlogs pending (note)<Input className="mt-1" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+            <label className="min-w-[220px] flex-1">Studies over, backlogs pending (note)<Input required className="mt-1" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></label>
             <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => markStudiesOver(p.studentId, note), "Marked: studies over, backlogs pending.")}>Mark studies over</Button>
           </div>
         )}
@@ -74,7 +74,7 @@ export function StudentStatusPanel(p: Props) {
           <div className="grid gap-2 sm:grid-cols-3">
             <label>Withdraw graduation<Select className="mt-1" value={mode} onChange={(e) => setMode(e.target.value as "undo" | "revoke")}>
               <option value="undo">Undo (a mistake, within 30 days)</option><option value="revoke">Revoke the degree (by order)</option></Select></label>
-            <label>Reason<Input className="mt-1" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+            <label>Reason<Input required className="mt-1" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></label>
             <label>Order no{mode === "undo" ? " (optional)" : ""}<Input className="mt-1" maxLength={80} value={order} onChange={(e) => setOrder(e.target.value)} /></label>
             <div className="sm:col-span-3"><Button size="sm" variant="danger" disabled={pending || !note.trim() || (mode === "revoke" && !order.trim())} onClick={() => run(() => withdrawGraduation(p.studentId, mode, note, order), "Graduation withdrawn.")}>Withdraw graduation</Button></div>
           </div>

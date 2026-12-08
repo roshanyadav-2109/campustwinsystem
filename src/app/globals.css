@@ -220,3 +220,17 @@ main .overflow-x-auto {
 @media (max-width: 1023px) {
   main[data-phonebar] .sticky.bottom-0 { bottom: calc(56px + env(safe-area-inset-bottom)); }
 }
+
+/* Open dropdown lists (owner, 9 Dec): the browser draws the list of a native <select> itself, and in a dark system
+   theme it came out black with dark text. These screens are light, so say so, and give its options their own colours. */
+:root { color-scheme: light; }
+html:not(:has(.tk)) :is(option, optgroup) { background-color: var(--color-cx-card); color: var(--color-cx-text); }
+
+/* Required fields (owner, 9 Dec): a red asterisk after the label of any control that carries the required attribute.
+   Covers a label followed by its control, a label around its control, and a label followed by a wrapper around it. */
+label:has(+ :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
+label:has(+ * > :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
+label:has(:is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after {
+  content: " *";
+  color: var(--color-cx-bad);
+}

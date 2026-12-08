@@ -36,7 +36,7 @@ export function AnswerForm({ sub, token, candidate }: { sub: string; token: stri
     <form onSubmit={(e) => e.preventDefault()} className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
       <div>
         <label htmlFor="of-name" className={labelCls}>Type your full name as it is written on the letter ({candidate})</label>
-        <input id="of-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} autoComplete="off" className={inputCls} />
+        <input required id="of-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} autoComplete="off" className={inputCls} />
         <p className="mt-1 text-[12.5px] text-cx-muted">Typing your name is your signature. You can answer only once.</p>
       </div>
       {error && <p role="alert" className="text-[13px] text-cx-bad">{error}</p>}

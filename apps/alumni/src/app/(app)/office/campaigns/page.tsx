@@ -73,7 +73,7 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
                   <div><label htmlFor="min_amount" className={labelCls}>Smallest gift (₹)</label><input id="min_amount" name="min_amount" inputMode="decimal" defaultValue={selected?.min_amount ?? 100} className={inputCls} /></div>
                 </div>
                 <div><label htmlFor="suggested" className={labelCls}>Suggested amounts (₹, comma separated)</label><input id="suggested" name="suggested" defaultValue={(selected?.suggested_amounts ?? [500, 1000, 5000]).join(", ")} className={inputCls} /></div>
-                <div><label htmlFor="slug" className={labelCls}>Public page address</label><div className="flex items-center gap-1 text-[13px] text-cx-muted">/give/<input id="slug" name="slug" defaultValue={selected?.slug ?? ""} placeholder="library-wing" className={inputCls} /></div></div>
+                <div><label htmlFor="slug" className={labelCls}>Public page address</label><div className="flex items-center gap-1 text-[13px] text-cx-muted">/give/<input required id="slug" name="slug" defaultValue={selected?.slug ?? ""} placeholder="library-wing" className={inputCls} /></div></div>
                 <div><label htmlFor="matching_note" className={labelCls}>Matching gift note (optional)</label><input id="matching_note" name="matching_note" maxLength={300} defaultValue={selected?.matching_note ?? ""} placeholder="Every rupee is matched by the 1995 batch up to ₹5 lakh" className={inputCls} /></div>
                 <div>
                   <label htmlFor="issuing_entity_id" className={labelCls}>Receipts are issued by</label>

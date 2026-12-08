@@ -25,7 +25,7 @@ export default async function Cheques() {
       {ctx.manage && (bl.length === 0 ? <Empty>Add a bank account first.</Empty> : (
         <Section title="New cheque" desc="Recording the cheque keeps a register of numbers used. It does not post a payment: record the payment in Payments as usual.">
           <ActionForm action={recordCheque} className="grid max-w-[720px] gap-3 sm:grid-cols-2">
-            <div><label className={labelCls} htmlFor="bank">Bank account</label><select id="bank" name="bank" className={`${inputBase} w-full`}>{bl.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></div>
+            <div><label className={labelCls} htmlFor="bank">Bank account</label><select required id="bank" name="bank" className={`${inputBase} w-full`}>{bl.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></div>
             <div><label className={labelCls} htmlFor="no">Cheque number</label><input id="no" name="no" required inputMode="numeric" defaultValue={lastNo(bl[0].id) ? String(lastNo(bl[0].id) + 1).padStart(6, "0") : ""} className={`${inputBase} w-full`} /></div>
             <div className="sm:col-span-2"><label className={labelCls} htmlFor="payee">Pay to</label><input id="payee" name="payee" required maxLength={120} className={`${inputBase} w-full`} /></div>
             <div><label className={labelCls} htmlFor="amount">Amount (rupees)</label><input id="amount" name="amount" required inputMode="decimal" className={`${inputBase} w-full`} /></div>

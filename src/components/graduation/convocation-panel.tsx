@@ -60,7 +60,7 @@ export function ConvocationPanel({ convocations, batches, admin }: { convocation
               {conv.status === "draft" && (
                 <div className="flex flex-wrap items-end gap-3">
                   <label className="block min-w-64"><span className="t-label mb-1.5 block">Batch</span>
-                    <Select value={batchId} onChange={(e) => setBatchId(Number(e.target.value))}>{batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></label>
+                    <Select required value={batchId} onChange={(e) => setBatchId(Number(e.target.value))}>{batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></label>
                   <Button size="sm" disabled={pending || !batchId} onClick={() => act(() => buildRoll(conv.id, batchId))}>Add eligible and cleared students</Button>
                 </div>
               )}

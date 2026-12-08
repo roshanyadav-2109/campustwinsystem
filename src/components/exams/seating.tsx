@@ -87,7 +87,7 @@ export function SeatingDesk({ rooms, sessionId, sessionName, seated, duties, sch
               {[a.scribe ? `Scribe${a.scribe_name ? `: ${a.scribe_name}` : ""}` : null, a.extra_minutes ? `${a.extra_minutes} min extra` : null, a.note, a.session_id ? "this exam" : "every exam"].filter(Boolean).join(", ")}
               <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => removeAccommodation(a.id))}>Remove</Button></li>))}</ul>}
           <div className="flex flex-wrap items-end gap-2">
-            <Input className="h-8 w-36" aria-label="Admission number for a scribe or extra time" placeholder="Admission no." value={acc.adm} onChange={(e) => setAcc({ ...acc, adm: e.target.value })} />
+            <Input required className="h-8 w-36" aria-label="Admission number for a scribe or extra time" placeholder="Admission no." value={acc.adm} onChange={(e) => setAcc({ ...acc, adm: e.target.value })} />
             <label className="flex items-center gap-1"><input type="checkbox" checked={acc.scribe} onChange={(e) => setAcc({ ...acc, scribe: e.target.checked })} />Scribe</label>
             <Input className="h-8 w-40" aria-label="Scribe's name" placeholder="Scribe's name" value={acc.scribeName} onChange={(e) => setAcc({ ...acc, scribeName: e.target.value })} />
             <label className="flex items-center gap-1">Extra minutes<Input className="h-8 w-16" aria-label="Extra minutes" inputMode="numeric" value={acc.extra} onChange={(e) => setAcc({ ...acc, extra: e.target.value })} /></label>

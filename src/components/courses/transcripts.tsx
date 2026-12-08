@@ -36,7 +36,7 @@ export function Transcripts({ issued, signers, verifyBase, requests = [], fee = 
             </li>))}</ul>}
           <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-2">
             <span className="w-full text-ink-700">Student or former student, by admission number:</span>
-            <Input className="h-8 w-36" aria-label="Admission number for a transcript request" placeholder="Admission no." value={onBehalf.adm} onChange={(e) => setOnBehalf({ ...onBehalf, adm: e.target.value })} />
+            <Input required className="h-8 w-36" aria-label="Admission number for a transcript request" placeholder="Admission no." value={onBehalf.adm} onChange={(e) => setOnBehalf({ ...onBehalf, adm: e.target.value })} />
             <Input className="h-8 w-16" aria-label="Copies requested" inputMode="numeric" value={onBehalf.copies} onChange={(e) => setOnBehalf({ ...onBehalf, copies: e.target.value })} />
             <Input className="h-8 w-40" aria-label="Purpose of the transcript" placeholder="Purpose" value={onBehalf.purpose} onChange={(e) => setOnBehalf({ ...onBehalf, purpose: e.target.value })} />
             <select className="h-8 rounded-sm border border-hair text-[12px]" aria-label="How the transcript is sent" value={onBehalf.delivery} onChange={(e) => setOnBehalf({ ...onBehalf, delivery: e.target.value })}>
@@ -52,7 +52,7 @@ export function Transcripts({ issued, signers, verifyBase, requests = [], fee = 
       <Card>
         <CardHeader title="Issue a transcript" />
         <CardBody className="flex flex-wrap items-end gap-2">
-          <label className="text-[13px]">Admission number<Input className="mt-1 w-56" value={adm} onChange={(e) => setAdm(e.target.value)} aria-label="Admission number" /></label>
+          <label className="text-[13px]">Admission number<Input required className="mt-1 w-56" value={adm} onChange={(e) => setAdm(e.target.value)} aria-label="Admission number" /></label>
           <Button disabled={pending || !adm.trim()} onClick={() => start(async () => {
             const r = await issueTranscript(adm);
             if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }

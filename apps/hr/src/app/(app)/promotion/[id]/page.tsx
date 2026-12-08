@@ -162,7 +162,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                   {hr && ["submitted", "committee"].includes(c.status) && i + 1 >= Math.max(1, c.current_stage) && (
                     <ActionForm action={assignCommittee} reset className="mt-2 flex flex-wrap items-center gap-2">
                       <input type="hidden" name="case_id" value={c.id} /><input type="hidden" name="stage" value={i + 1} />
-                      <select name="reviewer_id" aria-label="Member" className={`${inputCls} max-w-[260px]`}><option value="">Add a member</option>{people.filter((p) => p.id !== c.employee_id).map((p) => <option key={p.id} value={p.id}>{p.full_name} ({p.code})</option>)}</select>
+                      <select required name="reviewer_id" aria-label="Member" className={`${inputCls} max-w-[260px]`}><option value="">Add a member</option>{people.filter((p) => p.id !== c.employee_id).map((p) => <option key={p.id} value={p.id}>{p.full_name} ({p.code})</option>)}</select>
                       <Submit className={btnGhost} pending="Adding">Add</Submit>
                     </ActionForm>
                   )}

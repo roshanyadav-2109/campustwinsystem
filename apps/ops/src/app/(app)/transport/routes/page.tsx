@@ -48,7 +48,7 @@ export default async function RoutesPage() {
               <div><label className={labelCls} htmlFor="code">Code</label><input id="code" name="code" required maxLength={12} placeholder="R5" className={inputCls} /></div>
               <div className="lg:col-span-2"><label className={labelCls} htmlFor="name">Name</label><input id="name" name="name" required maxLength={80} placeholder="Baner and Aundh" className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="group">Route group</label>
-                <select id="group" name="group" className={inputCls}>{t.writeGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
+                <select required id="group" name="group" className={inputCls}>{t.writeGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="annual_fee">Fee a year (₹)</label><input id="annual_fee" name="annual_fee" inputMode="decimal" className={inputCls} /></div>
               <div className="sm:col-span-2 lg:col-span-5"><Submit className={btnPrimary}>Add route</Submit></div>
             </ActionForm>

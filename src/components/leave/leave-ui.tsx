@@ -39,10 +39,10 @@ export function LeaveForm({ students }: { students: { id: number; full_name: str
           </Field>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t("leave.from")}><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-          <Field label={t("leave.to")}><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+          <Field label={t("leave.from")}><Input required type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+          <Field label={t("leave.to")}><Input required type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
         </div>
-        <Field label={t("leave.reason")}><Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} /></Field>
+        <Field label={t("leave.reason")}><Textarea required value={reason} onChange={(e) => setReason(e.target.value)} rows={2} /></Field>
         <div className="flex items-center gap-3">
           <Button onClick={submit} disabled={pending || !from || !to || !reason}>{pending ? t("common.saving") : t("leave.apply")}</Button>
           {done && <span className="text-[13px] font-medium text-up">{t("common.saved")}</span>}
@@ -68,7 +68,7 @@ export function LeaveDecision({ id }: { id: number }) {
     <div className="space-y-2">
       {declining ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Input autoFocus aria-label="Why is this leave declined?" placeholder="Why is it declined? (the family sees this)" className="h-10 min-w-0 flex-1 text-[14px]"
+          <Input required autoFocus aria-label="Why is this leave declined?" placeholder="Why is it declined? (the family sees this)" className="h-10 min-w-0 flex-1 text-[14px]"
             maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && note.trim().length >= 2) decide("rejected"); }} />
           <Button size="md" variant="danger" disabled={pending || note.trim().length < 2} onClick={() => decide("rejected")}>{t("leave.reject")}</Button>
           <Button size="md" variant="ghost" disabled={pending} onClick={() => { setDeclining(false); setNote(""); }}>Back</Button>
@@ -101,10 +101,10 @@ export function StudentLeaveForm({ students }: { students: { id: number; full_na
         <Field label="Kind"><Select aria-label="Kind of request" value={kind} onChange={(e) => setKind(e.target.value as "leave" | "medical" | "on_duty")}>
           <option value="leave">Leave</option><option value="medical">Medical leave (with a certificate)</option><option value="on_duty">Event or sports (with proof)</option></Select></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="From"><Input type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-          <Field label="To"><Input type="date" aria-label="To date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+          <Field label="From"><Input required type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+          <Field label="To"><Input required type="date" aria-label="To date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
         </div>
-        <Field label={kind === "on_duty" ? "The event and your part in it" : "Reason"}><Textarea aria-label="Reason for the request" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} /></Field>
+        <Field label={kind === "on_duty" ? "The event and your part in it" : "Reason"}><Textarea required aria-label="Reason for the request" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} /></Field>
         {needsProof && <Field label={kind === "medical" ? "Medical certificate (PDF, JPG or PNG)" : "Proof: certificate or letter from the event"}>
           <input type="file" aria-label="Proof file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>}
         <div className="flex items-center gap-3">

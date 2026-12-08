@@ -51,7 +51,7 @@ function TitleEditor({ t, canEdit }: { t: TitleRow | null; canEdit: boolean }) {
   const dirty = !t || name !== t.name || type !== t.access_type || level !== t.scope_level || active !== t.active;
   return (
     <tr className="border-t border-hair">
-      <td className="px-4 py-1.5"><Input className="h-8 text-[13px]" aria-label={t ? `Title ${t.name}` : "New title"} placeholder="New title, for example Dean of Research" disabled={!canEdit} value={name} onChange={(e) => setName(e.target.value)} /></td>
+      <td className="px-4 py-1.5"><Input required className="h-8 text-[13px]" aria-label={t ? `Title ${t.name}` : "New title"} placeholder="New title, for example Dean of Research" disabled={!canEdit} value={name} onChange={(e) => setName(e.target.value)} /></td>
       <td className="px-2 py-1.5"><Select className="h-8 text-[13px]" aria-label={`Type of ${t?.name ?? "new title"}`} disabled={!canEdit} value={type} onChange={(e) => setType(e.target.value)}>
         {Object.entries(TYPE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></td>
       <td className="px-2 py-1.5"><Select className="h-8 text-[13px]" aria-label={`Where ${t?.name ?? "new title"} applies`} disabled={!canEdit} value={level} onChange={(e) => setLevel(e.target.value)}>
@@ -80,7 +80,7 @@ function Units({ units, departments, canEdit }: { units: UnitRow[]; departments:
         {canEdit && (
           <div className="flex flex-wrap items-end gap-2">
             <Input className="h-8 w-24 text-[13px]" aria-label="Faculty code" placeholder="Code" value={code} onChange={(e) => setCode(e.target.value)} />
-            <Input className="h-8 w-72 text-[13px]" aria-label="Faculty name" placeholder="Name, for example Faculty of Science" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input required className="h-8 w-72 text-[13px]" aria-label="Faculty name" placeholder="Name, for example Faculty of Science" value={name} onChange={(e) => setName(e.target.value)} />
             <Select className="h-8 text-[13px]" aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value)}>{Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
             <Button size="sm" disabled={pending} onClick={() => run(() => saveUnit({ code, name, kind }), () => { setCode(""); setName(""); })}>Add</Button>
           </div>
@@ -128,7 +128,7 @@ export function PositionsAdmin({ titles, units, departments, programmes, staff, 
               <Select className="h-9 text-[13px]" aria-label="Person" value={who} onChange={(e) => setWho(Number(e.target.value))}><option value={0}>Person…</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
               <Select className="h-9 text-[13px]" aria-label="Title" value={titleId} onChange={(e) => { setTitleId(Number(e.target.value)); setPlace(0); }}><option value={0}>Title…</option>{titles.filter((t) => t.active && grantable(t.access_type, grant)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
               {places.length > 0 || (title && ["faculty", "department", "programme"].includes(title.scope_level)) ? (
-                <Select className="h-9 text-[13px]" aria-label="Where" value={place} onChange={(e) => setPlace(Number(e.target.value))}><option value={0}>{LEVEL_LABEL[title?.scope_level ?? ""]}…</option>{places.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
+                <Select className="h-9 text-[13px]" aria-label="Where" value={place} onChange={(e) => setPlace(Number(e.target.value))}><option value={0}>{title?.scope_level === "faculty" && units.length === 0 ? "This college (its one faculty)" : `${LEVEL_LABEL[title?.scope_level ?? ""]}…`}</option>{places.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
               ) : null}
               <label className="text-[12px] text-ink-700">From<Input type="date" className="mt-0.5 h-9 text-[13px]" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
               <label className="text-[12px] text-ink-700">Until (optional)<Input type="date" className="mt-0.5 h-9 text-[13px]" value={to} onChange={(e) => setTo(e.target.value)} /></label>

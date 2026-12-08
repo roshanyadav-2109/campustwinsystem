@@ -32,8 +32,8 @@ export default async function CampusesZone({ params }: { params: Promise<{ id: s
         <Section title="Add a campus" desc="Creates a new tenant under this university with its own subdomain.">
           <form action={addCampus} className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="universityId" value={uid} />
-            <div className="min-w-[180px] flex-1"><label className={labelCls}>Campus name</label><input name="name" className={inputCls} placeholder="SRM Delhi-NCR" /></div>
-            <div><label className={labelCls}>Subdomain slug</label><input name="slug" className={inputCls} placeholder="srmncr" /></div>
+            <div className="min-w-[180px] flex-1"><label className={labelCls}>Campus name</label><input required name="name" className={inputCls} placeholder="SRM Delhi-NCR" /></div>
+            <div><label className={labelCls}>Subdomain slug</label><input required name="slug" className={inputCls} placeholder="srmncr" /></div>
             <button className={btnPrimary}>Add campus</button>
           </form>
         </Section>

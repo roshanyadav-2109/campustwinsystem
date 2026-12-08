@@ -153,7 +153,7 @@ function DeptSettings({ depts, onChanged }: { depts: Dept[]; onChanged: () => vo
         {!depts.length && <div className="flex items-center gap-3"><span className="text-ink-500">No departments yet.</span><Button size="sm" disabled={pending} onClick={() => run(ensureDepts)}>Add the usual six</Button></div>}
         {depts.map((d) => <DeptRow key={d.id} d={d} pending={pending} onSave={(x) => run(() => saveDept(x))} />)}
         <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-3">
-          <label className="block"><span className="t-label mb-1.5 block">New department</span><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Training and placement" /></label>
+          <label className="block"><span className="t-label mb-1.5 block">New department</span><Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Training and placement" /></label>
           <Button size="sm" variant="subtle" disabled={pending || !name.trim()} onClick={() => run(async () => { const r = await saveDept({ id: null, name, code: name, source: "none", accessTypes: [], active: true }); if (r.ok) setName(""); return r; })}>Add</Button>
         </div>
         <p className="text-[12px] text-muted">Ticked positions mark a department. The Registrar, the Controller of Examinations and the head mark all. Changes apply to rows added after a new check.</p>
@@ -169,7 +169,7 @@ function DeptRow({ d, pending, onSave }: { d: Dept; pending: boolean; onSave: (x
   const [active, setActive] = useState(d.active);
   return (
     <div className="grid gap-2 border-t border-hair pt-3 sm:grid-cols-[220px_1fr_auto]">
-      <div><Input value={name} onChange={(e) => setName(e.target.value)} /><div className="mt-1 text-[12px] text-muted">{SOURCE[d.source] ?? d.source}</div></div>
+      <div><Input required value={name} onChange={(e) => setName(e.target.value)} /><div className="mt-1 text-[12px] text-muted">{SOURCE[d.source] ?? d.source}</div></div>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
         {TYPES.map((t) => <label key={t} className="flex items-center gap-1"><input type="checkbox" checked={types.includes(t)} onChange={(e) => setTypes(e.target.checked ? [...types, t] : types.filter((x) => x !== t))} />{t.replace(/_/g, " ")}</label>)}
         <label className="flex items-center gap-1 font-medium"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />In use</label>

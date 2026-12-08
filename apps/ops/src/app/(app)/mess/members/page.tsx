@@ -64,14 +64,14 @@ export default async function Members({ searchParams }: { searchParams: Promise<
                         {!p.to_date && (
                           <ActionForm action={changePlan} className="flex flex-wrap items-center gap-2">
                             <Hidden name="plan" value={p.plan_id} />{mealBoxes(p.meals)}
-                            <input type="date" name="from" defaultValue={today} aria-label="From" className={`${inputBase} w-36`} />
+                            <input required type="date" name="from" defaultValue={today} aria-label="From" className={`${inputBase} w-36`} />
                             <Submit className={btnGhost} pending="Saving">Change meals</Submit>
                           </ActionForm>
                         )}
                         <ActionForm action={endPlan} className="flex flex-wrap items-center gap-2">
                           <Hidden name="plan" value={p.plan_id} />
                           <span className="text-[13px] text-cx-text-2">Last day</span>
-                          <input type="date" name="to" defaultValue={today} aria-label="Last day" className={`${inputBase} w-36`} />
+                          <input required type="date" name="to" defaultValue={today} aria-label="Last day" className={`${inputBase} w-36`} />
                           <Submit className={btnGhost} pending="Saving">End plan</Submit>
                         </ActionForm>
                       </div>

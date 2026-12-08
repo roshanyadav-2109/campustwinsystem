@@ -50,7 +50,10 @@ export type OpsCtx = {
   universityAdmin: boolean;
   campuses: { id: number; name: string; slug: string }[];
   institutions: Institution[];
+  /** Finance trust groups this person may see group-wide Operations figures for (0879); empty for almost everyone. */
+  trustGroups: GroupRef[];
 };
+export type GroupRef = { id: number; name: string; owner: string };
 
 export class LookupFailed extends Error {
   constructor() { super("The institution lookup failed. Try again."); this.name = "LookupFailed"; }
@@ -99,6 +102,10 @@ export const getOpsCtx = cache(async (): Promise<OpsCtx> => {
     id: Number(u.id), kind: u.kind, area: u.area, name: u.name, code: u.code ?? null, parentId: u.parent_id ?? null, active: !!u.active, myRole: u.my_role ?? "viewer",
   }));
   const modules = Object.fromEntries(AREAS.map((a) => [a, nav.modules?.[a] !== false])) as Record<OpsArea, boolean>;
+  // Group view (0879): asked only for admins, management and area heads (head-office people); a failure just hides it.
+  const trustGroups: GroupRef[] = nav.admin || nav.university_admin || roles.includes("management") || (nav.read_areas ?? []).length > 0
+    ? (((await loose(db).rpc("ops_group_mine").then((x) => x.data, () => null)) ?? []) as GroupRef[])
+    : [];
   return {
     db,
     userId,
@@ -121,6 +128,7 @@ export const getOpsCtx = cache(async (): Promise<OpsCtx> => {
     universityAdmin: !!nav.university_admin,
     campuses: ((nav.campuses ?? []) as any[]).map((c) => ({ id: Number(c.id), name: c.name, slug: c.slug })),
     institutions,
+    trustGroups,
   };
 });
 

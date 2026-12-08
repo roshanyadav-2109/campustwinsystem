@@ -2,6 +2,8 @@ import { loadSchool, modulesOf } from "@/lib/console/tenant";
 import { updateBranding, setPlan, toggleModule, resetModules, setSchoolStatus } from "@/app/console/actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ZoneHeader } from "@/components/console/table";
+import { ActForm } from "@/components/console/link-forms";
+import { markTestData } from "@/app/console/link-actions";
 import { Section, StatusBadge, inputCls, labelCls, btnPrimary, btnGhost, btnDanger } from "@/components/console/ui";
 
 const MODULES: { key: string; label: string; desc: string }[] = [
@@ -20,6 +22,8 @@ export default async function SettingsZone({ params }: { params: Promise<{ id: s
   const mods = modulesOf(s.modules);
   const active = s.status === "active";
   const admin = createAdminClient();
+  const { data: smp } = await admin.from("school").select("is_sample" as never).eq("id", s.id).maybeSingle();
+  const isTest = !!(smp as { is_sample?: boolean } | null)?.is_sample;
   const { data: planRows } = await admin.schema("core" as never).from("plan" as never).select("code, name, active, features").eq("product_code", "campustwin").order("price_paise");
   const plans = (planRows ?? []) as { code: string; name: string; active: boolean; features: { modules?: Record<string, boolean> } | null }[];
   const planMods = plans.find((p) => p.code === s.plan)?.features?.modules ?? {};
@@ -72,13 +76,21 @@ export default async function SettingsZone({ params }: { params: Promise<{ id: s
                 <input type="hidden" name="id" value={s.id} /><input type="hidden" name="kind" value="school" />
                 <div className="min-w-[220px] flex-1">
                   <label className={labelCls} htmlFor="p-plan">Plan</label>
-                  <select id="p-plan" name="plan" defaultValue={s.plan ?? "standard"} className={inputCls}>
+                  <select required id="p-plan" name="plan" defaultValue={s.plan ?? "standard"} className={inputCls}>
                     {plans.filter((p) => p.active || p.code === s.plan).map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
                   </select>
                 </div>
                 <button className={btnGhost}>Change plan</button>
               </form>
             )}
+          </Section>
+
+          <Section title="Test data" desc="Marks this institution as made for testing. It also allows the test payment gateway.">
+            <ActForm action={markTestData} submit={isTest ? "Unmark" : "Mark as test data"} btn={btnGhost}>
+              <input type="hidden" name="id" value={s.id} />
+              <input type="hidden" name="test" value={isTest ? "no" : "yes"} />
+              <p className="text-[13px] text-cx-text-2">Now: <span className="font-medium text-cx-text">{isTest ? "Test data" : "Real institution"}</span></p>
+            </ActForm>
           </Section>
 
           <section className="rounded-lg border border-cx-bad/30 bg-cx-card">

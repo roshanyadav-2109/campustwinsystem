@@ -132,7 +132,7 @@ export default async function Employees({ searchParams }: { searchParams: Promis
         <ActionForm action={saveView} reset className="mb-3 flex flex-wrap items-center gap-2">
           <input type="hidden" name="query" value={filters.toString()} />
           <label htmlFor="view-name" className="sr-only">Name for this view</label>
-          <input id="view-name" name="name" maxLength={60} placeholder="Save these filters as a view" className={`${inputBase} w-64`} />
+          <input required id="view-name" name="name" maxLength={60} placeholder="Save these filters as a view" className={`${inputBase} w-64`} />
           <Submit className={btnGhost}>Save view</Submit>
         </ActionForm>
       )}

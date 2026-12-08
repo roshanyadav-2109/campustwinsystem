@@ -87,8 +87,8 @@ export default async function Rooms({ searchParams }: { searchParams: Promise<{ 
                         <div className="mt-2 flex flex-wrap items-end gap-2">
                           <ActionForm action={saveRoom} className="flex flex-wrap items-end gap-2">
                             <Hidden name="id" value={r.room_id} /><Hidden name="hostel" value={s.hostel!.hostel_id} />
-                            <div><label className={labelCls}>Name</label><input name="name" defaultValue={r.name} maxLength={30} className={`${inputBase} w-28`} /></div>
-                            <div><label className={labelCls}>Beds</label><input name="beds" type="number" min={1} max={40} defaultValue={r.beds} className={`${inputBase} w-20`} /></div>
+                            <div><label className={labelCls}>Name</label><input required name="name" defaultValue={r.name} maxLength={30} className={`${inputBase} w-28`} /></div>
+                            <div><label className={labelCls}>Beds</label><input required name="beds" type="number" min={1} max={40} defaultValue={r.beds} className={`${inputBase} w-20`} /></div>
                             <div><label className={labelCls}>Floor</label><input name="floor" type="number" min={-2} max={60} defaultValue={r.floor ?? ""} className={`${inputBase} w-20`} /></div>
                             {s.blocks.length > 0 && <div><label className={labelCls}>Block</label>
                               <select name="block" defaultValue={r.block_unit_id ?? ""} className={`${inputBase} w-36`}><option value="">None</option>{s.blocks.map((b) => <option key={b.unit_id} value={b.unit_id}>{b.name}</option>)}</select></div>}
@@ -134,7 +134,7 @@ export default async function Rooms({ searchParams }: { searchParams: Promise<{ 
                 <Hidden name="hostel" value={s.hostel.hostel_id} />
                 <div><label className={labelCls} htmlFor="rname">Room</label><input id="rname" name="name" maxLength={30} required className={inputCls} placeholder="G-12" /></div>
                 <div className="grid grid-cols-2 gap-2">
-                  <div><label className={labelCls} htmlFor="rbeds">Beds</label><input id="rbeds" name="beds" type="number" min={1} max={40} defaultValue={2} className={inputCls} /></div>
+                  <div><label className={labelCls} htmlFor="rbeds">Beds</label><input required id="rbeds" name="beds" type="number" min={1} max={40} defaultValue={2} className={inputCls} /></div>
                   <div><label className={labelCls} htmlFor="rfloor">Floor</label><input id="rfloor" name="floor" type="number" min={-2} max={60} className={inputCls} /></div>
                 </div>
                 {s.blocks.length > 0 && <div><label className={labelCls} htmlFor="rblock">Block</label>

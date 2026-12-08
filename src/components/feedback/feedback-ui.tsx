@@ -33,8 +33,8 @@ export function FeedbackForm({ kids }: { kids: { id: number; full_name: string }
             </Select>
           </Field>
         )}
-        <Field label={t("feedback.subject")}><Input value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
-        <Field label={t("feedback.message")}><Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} /></Field>
+        <Field label={t("feedback.subject")}><Input required value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
+        <Field label={t("feedback.message")}><Textarea required value={body} onChange={(e) => setBody(e.target.value)} rows={3} /></Field>
         <div className="flex items-center gap-3">
           <Button onClick={submit} disabled={pending || !subject || !body}>{pending ? t("common.saving") : t("feedback.send")}</Button>
           {done && <span className="text-[13px] font-medium text-up">{t("feedback.sent")}</span>}
@@ -52,7 +52,7 @@ export function RespondForm({ id }: { id: number }) {
   if (!open) return <Button size="sm" variant="subtle" onClick={() => setOpen(true)}>{t("feedback.respond")}</Button>;
   return (
     <div className="space-y-2">
-      <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={t("feedback.respond")} />
+      <Textarea required value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={t("feedback.respond")} />
       <div className="flex gap-2">
         <Button size="sm" disabled={pending || !text} onClick={() => start(async () => { await respondFeedback(id, text); setOpen(false); })}>{t("common.submit")}</Button>
         <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>{t("common.cancel")}</Button>

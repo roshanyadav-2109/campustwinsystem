@@ -116,7 +116,7 @@ export function EventManager({ events, classes }: { events: ManagedEvent[]; clas
         <CardHeader title={editing ? "Change this day" : "Add to the calendar"} />
         <CardBody className="space-y-3 pt-1">
           <Field label="Name" htmlFor={`${id}-t`}>
-            <Input id={`${id}-t`} value={f.title} maxLength={160} placeholder="Diwali holidays" onChange={(e) => setF({ ...f, title: e.target.value })} />
+            <Input required id={`${id}-t`} value={f.title} maxLength={160} placeholder="Diwali holidays" onChange={(e) => setF({ ...f, title: e.target.value })} />
           </Field>
           <Field label="What kind of day" htmlFor={`${id}-k`}>
             <Select id={`${id}-k`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as EventKind })}>
@@ -124,7 +124,7 @@ export function EventManager({ events, classes }: { events: ManagedEvent[]; clas
             </Select>
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="From" htmlFor={`${id}-f`}><Input id={`${id}-f`} type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value, to: f.to && f.to < e.target.value ? e.target.value : f.to })} /></Field>
+            <Field label="From" htmlFor={`${id}-f`}><Input required id={`${id}-f`} type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value, to: f.to && f.to < e.target.value ? e.target.value : f.to })} /></Field>
             <Field label="To (if more than a day)" htmlFor={`${id}-to`}><Input id={`${id}-to`} type="date" min={f.from || undefined} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></Field>
           </div>
           <Field label="Applies to" htmlFor={`${id}-a`}>

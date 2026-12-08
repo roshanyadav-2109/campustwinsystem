@@ -29,7 +29,7 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
         <Section title="Copy a year's structures forward" desc="Every structure of the year, with its heads, amounts and instalments, is copied to the new year. Structures that already exist there are left alone.">
           {fys.length ? (
             <ActionForm action={copyYearFy} className="grid gap-3 sm:grid-cols-5">
-              <div><label className={labelCls} htmlFor="y-from">From</label><select id="y-from" name="from" className={inputCls}>{fys.map((y) => <option key={y} value={y}>{y}</option>)}</select></div>
+              <div><label className={labelCls} htmlFor="y-from">From</label><select required id="y-from" name="from" className={inputCls}>{fys.map((y) => <option key={y} value={y}>{y}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="y-to">To</label><input id="y-to" name="to" className={inputCls} placeholder="2027-28" required /></div>
               <div><label className={labelCls} htmlFor="y-rise">Rise, percent</label><input id="y-rise" name="rise" inputMode="decimal" defaultValue="0" className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="y-round">Round to</label><select id="y-round" name="round" className={inputCls}><option value="1">1 rupee</option><option value="10">10 rupees</option><option value="100">100 rupees</option></select></div>

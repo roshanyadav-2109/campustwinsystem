@@ -72,7 +72,7 @@ export default async function Claims() {
               </Table>
               <div className="flex flex-wrap items-center gap-2 border-t border-cx-line px-5 py-3">
                 <label htmlFor="q-month" className="text-[13px] text-cx-text-2">Pay in</label>
-                <input id="q-month" name="month" type="month" defaultValue={today.slice(0, 7)} max={today.slice(0, 7)} className={inputBase} />
+                <input required id="q-month" name="month" type="month" defaultValue={today.slice(0, 7)} max={today.slice(0, 7)} className={inputBase} />
                 <Submit className={btnPrimary} pending="Adding">Add ticked claims to payroll</Submit>
               </div>
             </ActionForm>

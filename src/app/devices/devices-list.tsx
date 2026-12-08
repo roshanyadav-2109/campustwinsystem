@@ -44,7 +44,7 @@ export function DevicesList({ initial }: { initial: DeviceRow[] }) {
             <div className="flex flex-wrap items-center gap-2">
               {editing === d.id ? (
                 <>
-                  <input autoFocus maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className="h-8 min-w-0 flex-1 rounded-md border border-cx-line-strong px-2 text-[13.5px]" />
+                  <input required autoFocus maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className="h-8 min-w-0 flex-1 rounded-md border border-cx-line-strong px-2 text-[13.5px]" />
                   <button type="button" className={btn} disabled={busy || name.trim().length < 2} onClick={() => save(d.id)}>Save</button>
                   <button type="button" className={btn} onClick={() => setEditing(null)}>Cancel</button>
                 </>

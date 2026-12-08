@@ -45,8 +45,8 @@ export function CourseAnnouncement({ courses, isAdmin, parents }: { courses: Ann
             )}
           </fieldset>
         )}
-        <Input className="h-9 text-[13px]" aria-label="Course announcement title" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <Textarea className="text-[13px]" rows={4} aria-label="Course announcement text" placeholder="What the course should know" value={body} onChange={(e) => setBody(e.target.value)} />
+        <Input required className="h-9 text-[13px]" aria-label="Course announcement title" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <Textarea required className="text-[13px]" rows={4} aria-label="Course announcement text" placeholder="What the course should know" value={body} onChange={(e) => setBody(e.target.value)} />
         <p className="text-[12px] text-ink-500">Only the students registered for this course this semester, its teachers{parents ? " and their parents" : ""} see it.</p>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" disabled={pending || !cur || !title.trim() || !body.trim()} onClick={() => start(async () => {

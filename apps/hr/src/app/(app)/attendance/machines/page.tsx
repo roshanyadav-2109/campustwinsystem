@@ -91,7 +91,7 @@ export default async function Machines({ searchParams }: { searchParams: Promise
       <Section title="Add a machine">
         <ActionForm action={addMachine} reset className="grid gap-3 px-5 pb-4 sm:grid-cols-2">
           <div><label className={labelCls}>Name</label><input name="name" required maxLength={80} className={inputCls} placeholder="Main gate" /></div>
-          <div><label className={labelCls}>Make</label><select name="vendor" className={inputCls}>{MAKES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+          <div><label className={labelCls}>Make</label><select required name="vendor" className={inputCls}>{MAKES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
           <div><label className={labelCls}>Serial number (needed for ZKTeco and similar)</label><input name="serial" maxLength={60} className={inputCls} placeholder="On the machine label, or Menu, System Info" /></div>
           <div><label className={labelCls}>Model</label><input name="model" maxLength={60} className={inputCls} /></div>
           <div><label className={labelCls}>Place</label><input name="location" maxLength={80} className={inputCls} /></div>
@@ -112,7 +112,7 @@ export default async function Machines({ searchParams }: { searchParams: Promise
                 <td className={td}>
                   <ActionForm action={mapCode} className="flex items-center gap-2">
                     <input type="hidden" name="code" value={u.code} />
-                    <select name="employee" className={inputBase} defaultValue=""><option value="" disabled>Choose</option>{staff.map((p) => <option key={p.id} value={p.id}>{p.code} {p.full_name}</option>)}</select>
+                    <select required name="employee" className={inputBase} defaultValue=""><option value="" disabled>Choose</option>{staff.map((p) => <option key={p.id} value={p.id}>{p.code} {p.full_name}</option>)}</select>
                     <Submit className={btnGhost} pending="Linking">Link</Submit>
                   </ActionForm>
                 </td>

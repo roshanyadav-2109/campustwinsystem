@@ -17,7 +17,7 @@ function TypeForm({ t }: { t?: ClaimType }) {
     <ActionForm action={saveClaimType} className="grid gap-3 sm:grid-cols-6" reset={!t}>
       {t && <input type="hidden" name="id" value={t.id} />}
       {!t && <div><label className={labelCls}>Code</label><input name="code" maxLength={20} placeholder="TRAVEL" className={inputCls} /></div>}
-      <div className={t ? "sm:col-span-2" : "sm:col-span-2"}><label className={labelCls}>Name</label><input name="name" defaultValue={t?.name} maxLength={80} className={inputCls} /></div>
+      <div className={t ? "sm:col-span-2" : "sm:col-span-2"}><label className={labelCls}>Name</label><input required name="name" defaultValue={t?.name} maxLength={80} className={inputCls} /></div>
       <div><label className={labelCls}>Limit per claim</label><input name="limit_per_claim" inputMode="decimal" defaultValue={t?.limit_per_claim ?? ""} className={inputCls} /></div>
       <div><label className={labelCls}>Limit per month</label><input name="limit_per_month" inputMode="decimal" defaultValue={t?.limit_per_month ?? ""} className={inputCls} /></div>
       <div><label className={labelCls}>Limit per year</label><input name="limit_per_year" inputMode="decimal" defaultValue={t?.limit_per_year ?? ""} className={inputCls} /></div>

@@ -59,7 +59,7 @@ export default async function Sla() {
           <Section title="Add or change a rule">
             <ActionForm action={saveSla} className="space-y-3" reset>
               <div><label htmlFor="category" className={labelCls}>Kind of work</label><select id="category" name="category" className={inputCls}><option value="any">Any</option>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-              <div><label htmlFor="priority" className={labelCls}>Priority</label><select id="priority" name="priority" defaultValue="normal" className={inputCls}>{PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+              <div><label htmlFor="priority" className={labelCls}>Priority</label><select required id="priority" name="priority" defaultValue="normal" className={inputCls}>{PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
               <div className="grid grid-cols-2 gap-2">
                 <div><label htmlFor="respond" className={labelCls}>Respond (hours)</label><input id="respond" name="respond" inputMode="decimal" className={inputCls} /></div>
                 <div><label htmlFor="hours" className={labelCls}>Fix (hours)</label><input id="hours" name="hours" inputMode="decimal" required className={inputCls} /></div>

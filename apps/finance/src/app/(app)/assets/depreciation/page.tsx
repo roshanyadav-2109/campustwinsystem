@@ -86,7 +86,7 @@ export default async function Depreciation({ searchParams }: { searchParams: Pro
             </Table>
             {canWrite && (
               <div className="flex flex-wrap items-end gap-3 px-5 py-3">
-                <div><label htmlFor="vdate" className={labelCls}>Date of check</label><input id="vdate" name="date" type="date" defaultValue={today} className={inputCls} /></div>
+                <div><label htmlFor="vdate" className={labelCls}>Date of check</label><input required id="vdate" name="date" type="date" defaultValue={today} className={inputCls} /></div>
                 <div><label htmlFor="vnote" className={labelCls}>Note</label><input id="vnote" name="note" maxLength={200} className={inputCls} /></div>
                 <Submit className={btnPrimary} pending="Saving">Mark verified</Submit>
               </div>

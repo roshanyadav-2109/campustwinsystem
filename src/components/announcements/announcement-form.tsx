@@ -114,10 +114,10 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel }: { sec
     <Card className={cn(!shown && "hidden lg:block")}>
       <CardBody className="space-y-3">
         <Field label={t("common.subject")}>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("x.announceTitle")} />
+          <Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("x.announceTitle")} />
         </Field>
         <Field label={t("feedback.message")}>
-          <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} />
+          <Textarea required value={body} onChange={(e) => setBody(e.target.value)} rows={3} />
         </Field>
 
         {/* Who it is for */}

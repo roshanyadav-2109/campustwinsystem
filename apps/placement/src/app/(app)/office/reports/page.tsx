@@ -279,7 +279,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
               <div><label className={labelCls} htmlFor="xr">Roll number</label><input id="xr" name="roll" required maxLength={40} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="xe">Exam</label><select id="xe" name="exam" className={inputCls}>{EXAMS.map((e) => <option key={e} value={e}>{e}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="xo">If other, which</label><input id="xo" name="exam_other" maxLength={100} className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor="xy">Year</label><input id="xy" name="year" defaultValue={year} inputMode="numeric" className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="xy">Year</label><input required id="xy" name="year" defaultValue={year} inputMode="numeric" className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="xg">Registration / roll no.</label><input id="xg" name="reg" maxLength={60} className={inputCls} /></div>
               <label className="flex items-end gap-2 pb-2 text-[13.5px] text-cx-text-2"><input type="checkbox" name="verified" /> Proof seen</label>
               <div><Submit className={btnPrimary}>Add</Submit></div>

@@ -55,7 +55,7 @@ export default async function Gateway() {
           <Section title="Keys" keep desc="Stored in a vault, never shown again and never sent to the browser. Saving new keys replaces the old ones.">
             <p className="mb-3"><Status tone={gw?.secret_set ? "ok" : "off"}>{gw?.secret_set ? "Keys are saved" : "No keys saved yet"}</Status></p>
             <ActionForm action={saveGatewaySecret} reset className="space-y-3">
-              <div><label htmlFor="key_secret" className={labelCls}>{choice?.secretLabel ?? "Key secret"}</label><input id="key_secret" name="key_secret" type="password" autoComplete="new-password" className={inputCls} /></div>
+              <div><label htmlFor="key_secret" className={labelCls}>{choice?.secretLabel ?? "Key secret"}</label><input required id="key_secret" name="key_secret" type="password" autoComplete="new-password" className={inputCls} /></div>
               <div><label htmlFor="webhook_secret" className={labelCls}>Webhook secret (Razorpay)</label><input id="webhook_secret" name="webhook_secret" type="password" autoComplete="new-password" className={inputCls} /></div>
               <Submit className={btnGhost} pending="Saving">Save keys</Submit>
             </ActionForm>

@@ -50,13 +50,14 @@ export async function signCreditCertificate(studentId: number, contentType: stri
   const key = `${await tenantPrefixForSchool(session.schoolId)}/students/${studentId}/credits/${crypto.randomUUID()}.${ext}`;
   return { ok: true, key, uploadUrl: await presignPrivatePut(key) };
 }
-export type ExternalInput = { platform: string; courseName: string; provider: string; courseCode: string; credits: string; grade: string; completedOn: string; fileKey: string | null };
+export type ExternalInput = { platform: string; courseName: string; provider: string; courseCode: string; credits: string; grade: string; completedOn: string; fileKey: string | null;
+  registrationId?: number | null };   // 0870: the registered outside course this reports (the 10-argument function links it)
 export async function submitExternalCredit(studentId: number, f: ExternalInput): Promise<R> {
   const credits = Number(f.credits);
   if (!Number.isFinite(credits) || credits <= 0) return { ok: false, error: "Give the credits." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.completedOn)) return { ok: false, error: "Give the date the course was completed." };
   const { error } = await rpc("submit_external_credit", { p_student: studentId, p_platform: f.platform, p_course_name: f.courseName, p_provider: f.provider, p_course_code: f.courseCode,
-    p_credits: credits, p_grade: f.grade, p_completed_on: f.completedOn, p_file_key: f.fileKey });
+    p_credits: credits, p_grade: f.grade, p_completed_on: f.completedOn, p_file_key: f.fileKey, ...(f.registrationId ? { p_registration: f.registrationId } : {}) });
   if (error) return { ok: false, error: clean(error, "Could not send the credits.") };
   revalidatePath(PATH);
   return { ok: true, message: "Sent to the office for approval." };

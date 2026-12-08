@@ -23,7 +23,7 @@ export default async function AdminsZone({ params }: { params: Promise<{ id: str
         </ul>
         <form action={assignCentralAdmin} className="mt-4 flex flex-wrap items-end gap-2">
           <input type="hidden" name="universityId" value={uid} />
-          <div className="min-w-[220px] flex-1"><label className={labelCls}>Assign by account email</label><input name="email" type="email" className={inputCls} placeholder="admin@srm.edu" /></div>
+          <div className="min-w-[220px] flex-1"><label className={labelCls}>Assign by account email</label><input required name="email" type="email" className={inputCls} placeholder="admin@srm.edu" /></div>
           <button className={btnPrimary}>Assign</button>
         </form>
         <p className="mt-2 text-[12px] text-cx-muted">The person must already have a login on one of this university&apos;s campuses.</p>

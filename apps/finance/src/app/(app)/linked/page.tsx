@@ -135,7 +135,7 @@ function OverviewView({ ov }: { ov: Overview }) {
                 <input type="hidden" name="link" value={l.key} />
                 <span className="min-w-[180px] text-[13.5px] text-cx-text">{SHORT[l.key] ?? l.name}</span>
                 <label htmlFor={`bf-${l.key}`} className="sr-only">From</label>
-                <input id={`bf-${l.key}`} type="date" name="from" defaultValue={addDays(todayIST(), -30)} className={`${inputBase} w-auto`} />
+                <input required id={`bf-${l.key}`} type="date" name="from" defaultValue={addDays(todayIST(), -30)} className={`${inputBase} w-auto`} />
                 <Submit className={btnGhost} pending="Sending">Bring in</Submit>
               </ActionForm>
             ))}

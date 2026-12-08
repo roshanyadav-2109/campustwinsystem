@@ -39,10 +39,10 @@ function Holder({ p, staff, canEdit }: { p: Pos; staff: { id: number; name: stri
       </>}
       {open === "acting" && (
         <span className="inline-flex flex-wrap items-center gap-1.5">
-          <Select className="h-8 text-[12px]" aria-label={`Acting ${p.title}`} value={to} onChange={(e) => setTo(Number(e.target.value))}>
+          <Select required className="h-8 text-[12px]" aria-label={`Acting ${p.title}`} value={to} onChange={(e) => setTo(Number(e.target.value))}>
             <option value={0}>Who covers…</option>{staff.filter((s) => s.id !== p.staff_id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
           <Input type="date" className="h-8 text-[12px]" aria-label="From" value={on} onChange={(e) => setOn(e.target.value)} />
-          <Input type="date" className="h-8 text-[12px]" aria-label="Until" value={until} onChange={(e) => setUntil(e.target.value)} />
+          <Input required type="date" className="h-8 text-[12px]" aria-label="Until" value={until} onChange={(e) => setUntil(e.target.value)} />
           <Button size="sm" disabled={pending || !to || !until} onClick={() => start(async () => {
             const r = await assignPosition({ staffId: to, titleId: p.title_id, unitId: p.unit_id, departmentId: p.department_id, programmeId: p.programme_id, from: on, to: until, acting: true });
             setMsg(r.ok ? { ok: true, text: "Acting cover set. The holder keeps the position." } : { ok: false, text: r.error ?? "" }); if (r.ok) { setOpen(""); router.refresh(); }
@@ -52,7 +52,7 @@ function Holder({ p, staff, canEdit }: { p: Pos; staff: { id: number; name: stri
       )}
       {open === "transfer" && (
         <span className="inline-flex flex-wrap items-center gap-1.5">
-          <Select className="h-8 text-[12px]" aria-label={`New holder of ${p.title}`} value={to} onChange={(e) => setTo(Number(e.target.value))}>
+          <Select required className="h-8 text-[12px]" aria-label={`New holder of ${p.title}`} value={to} onChange={(e) => setTo(Number(e.target.value))}>
             <option value={0}>Hand over to…</option>{staff.filter((s) => s.id !== p.staff_id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
           <Input type="date" className="h-8 text-[12px]" aria-label="From" value={on} onChange={(e) => setOn(e.target.value)} />
           <Button size="sm" disabled={pending || !to} onClick={() => start(async () => {
@@ -76,7 +76,7 @@ function Vacant({ title, place, staff, canEdit }: { title: Chart["titles"][numbe
     <div className="flex flex-wrap items-center gap-2 rounded-sm border border-dashed border-hair bg-white px-2.5 py-1.5 text-[13px]">
       <span className="font-semibold text-ink-900">{title.name}</span><span className="text-ink-500">Vacant</span>
       {canEdit && <>
-        <Select className="h-8 text-[12px]" aria-label={`Assign ${title.name}`} value={to} onChange={(e) => setTo(Number(e.target.value))}>
+        <Select required className="h-8 text-[12px]" aria-label={`Assign ${title.name}`} value={to} onChange={(e) => setTo(Number(e.target.value))}>
           <option value={0}>Assign…</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
         <Button size="sm" disabled={pending || !to} onClick={() => start(async () => {
           const r = await assignPosition({ staffId: to, titleId: title.id, unitId: place.unitId ?? null, departmentId: place.departmentId ?? null, programmeId: null, from: today(), to: "", acting: false });

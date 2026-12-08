@@ -152,14 +152,14 @@ async function Overview({ e, canEdit, orgId }: TabProps) {
             <ActionForm action={adjustLeave} reset className="space-y-2.5">
               <input type="hidden" name="employee_id" value={e.id} />
               <label htmlFor="adj-type" className="sr-only">Leave type</label>
-              <select id="adj-type" name="leave_type_id" className={inputCls} defaultValue="">
+              <select required id="adj-type" name="leave_type_id" className={inputCls} defaultValue="">
                 <option value="" disabled>Leave type</option>
                 {types.data.filter((t) => t.is_paid).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
               <label htmlFor="adj-days" className="sr-only">Days</label>
-              <input id="adj-days" name="days" type="number" step="0.5" placeholder="Days, e.g. 2 or -1" className={inputCls} />
+              <input required id="adj-days" name="days" type="number" step="0.5" placeholder="Days, e.g. 2 or -1" className={inputCls} />
               <label htmlFor="adj-note" className="sr-only">Reason</label>
-              <input id="adj-note" name="note" maxLength={300} placeholder="Reason" className={inputCls} />
+              <input required id="adj-note" name="note" maxLength={300} placeholder="Reason" className={inputCls} />
               <Submit className={btnGhost}>Adjust</Submit>
             </ActionForm>
           </div>

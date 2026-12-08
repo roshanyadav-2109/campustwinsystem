@@ -25,7 +25,7 @@ export function MenteeNote({ studentId, last }: { studentId: number; last: strin
           });
         }}>
           <label htmlFor={id} className="sr-only">Counselling note</label>
-          <textarea id={id} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} rows={2}
+          <textarea required id={id} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} rows={2}
             className="w-full rounded-sm border border-hair px-2 py-1 text-[13px]" placeholder="What you discussed" />
           <div className="flex gap-2">
             <button type="submit" disabled={pending || !text.trim()} className="rounded-sm bg-[#c8102e] px-2 py-0.5 text-[12px] font-medium text-white disabled:opacity-50">Save note</button>

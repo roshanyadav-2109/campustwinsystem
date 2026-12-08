@@ -63,7 +63,7 @@ export default async function Roles() {
               </div>
               <div>
                 <label htmlFor="role-role" className={labelCls}>Role</label>
-                <select id="role-role" name="role" className={inputCls} defaultValue="accountant">
+                <select required id="role-role" name="role" className={inputCls} defaultValue="accountant">
                   {ROLE_INFO.filter((r) => r.code !== "owner" && (ctx.isOwner || r.code !== "finance_head")).map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
                 </select>
               </div>

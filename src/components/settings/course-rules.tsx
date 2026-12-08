@@ -46,10 +46,10 @@ export function CourseRules({ courses, prereqs, canEdit }: { courses: CourseOpt[
             </li>))}</ul>}
           {canEdit && (
             <div className="flex flex-wrap items-center gap-2">
-              <Select className="h-9 w-56 text-[13px]" aria-label="Course" value={course} onChange={(e) => setCourse(Number(e.target.value))}>
+              <Select required className="h-9 w-56 text-[13px]" aria-label="Course" value={course} onChange={(e) => setCourse(Number(e.target.value))}>
                 <option value={0}>Course</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</Select>
               <span>needs</span>
-              <Select className="h-9 w-56 text-[13px]" aria-label="Needs course" value={needs} onChange={(e) => setNeeds(Number(e.target.value))}>
+              <Select required className="h-9 w-56 text-[13px]" aria-label="Needs course" value={needs} onChange={(e) => setNeeds(Number(e.target.value))}>
                 <option value={0}>Course needed</option>{courses.filter((c) => c.id !== course).map((c) => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</Select>
               <Select className="h-9 w-32 text-[13px]" aria-label="Passed or taken" value={kind} onChange={(e) => setKind(e.target.value as "passed" | "taken")}>
                 <option value="passed">passed</option><option value="taken">taken</option></Select>

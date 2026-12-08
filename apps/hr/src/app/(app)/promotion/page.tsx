@@ -56,10 +56,10 @@ export default async function Promotion() {
               <ActionForm action={openCase} className="grid gap-3 sm:grid-cols-2">
                 {hr && (
                   <div><label htmlFor="oc-e" className={labelCls}>Person</label>
-                    <select id="oc-e" name="employee_id" defaultValue={ctx.employeeId ?? ""} className={inputCls}>{everyone.map((e) => <option key={e.id} value={e.id}>{e.full_name} ({e.code})</option>)}</select></div>
+                    <select required id="oc-e" name="employee_id" defaultValue={ctx.employeeId ?? ""} className={inputCls}>{everyone.map((e) => <option key={e.id} value={e.id}>{e.full_name} ({e.code})</option>)}</select></div>
                 )}
                 <div><label htmlFor="oc-t" className={labelCls}>Template</label>
-                  <select id="oc-t" name="template_id" className={inputCls}>{(tpl ?? []).map((t: { id: number; name: string; min_years: number }) => <option key={t.id} value={t.id}>{t.name} ({t.min_years} years)</option>)}</select></div>
+                  <select required id="oc-t" name="template_id" className={inputCls}>{(tpl ?? []).map((t: { id: number; name: string; min_years: number }) => <option key={t.id} value={t.id}>{t.name} ({t.min_years} years)</option>)}</select></div>
                 {hr && <div className="sm:col-span-2"><label htmlFor="oc-o" className={labelCls}>If not yet eligible: why this file is allowed</label><input id="oc-o" name="override_note" maxLength={500} className={inputCls} /></div>}
                 <div className="sm:col-span-2"><Submit className={btnPrimary} pending="Opening">Open a promotion file</Submit></div>
               </ActionForm>

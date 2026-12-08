@@ -87,8 +87,8 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
               {asset && <input type="hidden" name="asset" value={asset.id} />}
               <div><label htmlFor="title" className={labelCls}>Problem</label><input id="title" name="title" required maxLength={160} className={inputCls} placeholder="Water leaking from the ceiling" /></div>
               <div className="grid grid-cols-2 gap-2">
-                <div><label htmlFor="category" className={labelCls}>Kind</label><select id="category" name="category" className={inputCls}>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-                <div><label htmlFor="priority" className={labelCls}>Priority</label><select id="priority" name="priority" defaultValue="normal" className={inputCls}>{PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+                <div><label htmlFor="category" className={labelCls}>Kind</label><select required id="category" name="category" className={inputCls}>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+                <div><label htmlFor="priority" className={labelCls}>Priority</label><select required id="priority" name="priority" defaultValue="normal" className={inputCls}>{PRIORITIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
               </div>
               <div><label htmlFor="facility" className={labelCls}>Room</label><select id="facility" name="facility" className={inputCls} defaultValue=""><option value="">Not in the list</option>{((facs ?? []) as { id: number; name: string }[]).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></div>
               <div><label htmlFor="location" className={labelCls}>Where exactly{asset ? " (optional)" : ""}</label><input id="location" name="location" maxLength={200} className={inputCls} /></div>

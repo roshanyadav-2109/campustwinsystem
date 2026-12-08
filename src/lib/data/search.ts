@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getSession, getCurrentYear } from "@/lib/session";
-import { navFor, type NavRole } from "@/lib/nav";
+import { navFor, canOpen, type NavRole } from "@/lib/nav";
 import { getT } from "@/i18n/server";
 import { untyped } from "@/lib/comms-db";
 
@@ -49,6 +49,8 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
   const role = session.navRole as NavRole;
   const isStaff = STAFF_ROLES.includes(role);
   const lower = q.toLowerCase();
+  // a result only links to a page this role can open (the same rule the page itself applies), never to a refusal
+  const can = (href: string) => canOpen(role, href, session.school.modules, session.school.edition, session.accessTypes);
 
   // Pages: the person's own menu, matched on its label.
   const pages: SearchHit[] = navFor(role, session.school.modules, session.school.edition, session.accessTypes)
@@ -59,7 +61,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
 
   const [studentsRes, staffRes, sectionsRes, noticesRes] = await Promise.all([
     supabase.from("student").select("id, full_name, admission_no")
-      .or(`full_name.ilike.%${q}%,admission_no.ilike.%${q}%`).order("full_name").limit(perGroup),
+      .or(`full_name.ilike.%${q}%,admission_no.ilike.%${q}%,university_reg_no.ilike.%${q}%`).order("full_name").limit(perGroup),
     isStaff
       ? supabase.from("staff").select("id, full_name, role, employee_code")
           .or(`full_name.ilike.%${q}%,employee_code.ilike.%${q}%`).order("full_name").limit(perGroup)
@@ -72,7 +74,17 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
   ]);
 
   // Students, with this year's class, section and roll number.
-  const studentRows = studentsRes.data ?? [];
+  const studentRows = [...(studentsRes.data ?? [])];
+  // a roll number typed on its own (staff only): this year's students with that roll number in any section
+  if (isStaff && year && /^\d{1,4}$/.test(q) && studentRows.length < perGroup) {
+    const { data: byRoll } = await supabase.from("student_enrollment").select("student_id")
+      .eq("academic_year_id", year.id).eq("roll_no", Number(q)).limit(perGroup);
+    const extra = (byRoll ?? []).map((r) => r.student_id).filter((id) => !studentRows.some((s) => s.id === id));
+    if (extra.length) {
+      const { data: more } = await supabase.from("student").select("id, full_name, admission_no").in("id", extra).order("full_name");
+      studentRows.push(...(more ?? []).slice(0, perGroup - studentRows.length));
+    }
+  }
   let enrolment = new Map<number, { section_id: number; roll_no: number | null; label: string }>();
   if (studentRows.length && year) {
     const { data } = await supabase.from("student_enrollment")
@@ -86,9 +98,11 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
   const students: SearchHit[] = studentRows.map((s) => {
     const e = enrolment.get(s.id);
     const bits = [s.admission_no, e?.label, e?.roll_no != null ? `${t("dashboard.rollNo")} ${e.roll_no}` : null].filter(Boolean);
-    const href = isStaff
-      ? (e && year ? `/dashboard/progress?studentId=${s.id}&section=${e.section_id}&year=${year.id}` : `/dashboard/progress?studentId=${s.id}`)
-      : `/dashboard/progress?child=${s.id}`;
+    const href = !isStaff
+      ? `/dashboard/progress?child=${s.id}`
+      : can("/dashboard/progress")
+        ? (e && year ? `/dashboard/progress?studentId=${s.id}&section=${e.section_id}&year=${year.id}` : `/dashboard/progress?studentId=${s.id}`)
+        : can("/dashboard/students") ? `/dashboard/students/${s.id}` : null;   // the office has no Progress page: its student record
     return { href, title: s.full_name, detail: bits.join(" ") };
   });
 
@@ -114,7 +128,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
     const list = teaches.get(s.id) ?? [];
     const role = t(`roles.${s.role}`);
     const detail = list.length ? `${role} ${list.slice(0, 3).join(", ")}${list.length > 3 ? ` +${list.length - 3}` : ""}` : role;
-    return { href: session.seesAll ? `/dashboard/allotments?teacher=${encodeURIComponent(s.full_name)}` : null, title: s.full_name, detail };
+    return { href: session.seesAll && can("/dashboard/allotments") ? `/dashboard/allotments?teacher=${encodeURIComponent(s.full_name)}` : null, title: s.full_name, detail };
   });
 
   // Classes and sections: "VIII", "viii-b", "XI-Sci".
@@ -124,7 +138,7 @@ export async function searchEverything(rawQuery: string, perGroup = 6): Promise<
     .filter((s) => norm(s.label).startsWith(norm(q)))
     .sort((a, b) => a.level - b.level || a.label.localeCompare(b.label))
     .slice(0, perGroup)
-    .map((s) => ({ href: `/dashboard/students?section=${s.id}`, title: s.label, detail: t("x.searchSection") }));
+    .map((s) => ({ href: can("/dashboard/students") ? `/dashboard/students?section=${s.id}` : null, title: s.label, detail: t("x.searchSection") }));
 
   const notices: SearchHit[] = ((noticesRes.data ?? []) as { title: string }[]).map((a) => ({ href: "/dashboard/announcements", title: a.title, detail: t("announce.title") }));
 

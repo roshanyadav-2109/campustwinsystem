@@ -89,7 +89,7 @@ export default async function Interest({ searchParams }: { searchParams: Promise
           {canWrite && (
             <Section title="Rate for one party" desc="Leave empty to use the default.">
               <ActionForm action={savePartyInterest} reset className="space-y-3">
-                <select name="party_id" aria-label="Customer or vendor" defaultValue="" className={inputCls}>
+                <select required name="party_id" aria-label="Customer or vendor" defaultValue="" className={inputCls}>
                   <option value="">Choose</option>
                   {((parties ?? []) as { id: number; name: string; interest_rate: string | null; interest_grace: number | null }[]).map((p) => <option key={p.id} value={p.id}>{p.name}{p.interest_rate != null ? ` (${Number(p.interest_rate)}%)` : ""}</option>)}
                 </select>

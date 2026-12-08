@@ -57,7 +57,7 @@ export function DriveInviteCard({ invites, connected }: { invites: DriveInvite[]
         </div>
         {connected[provider] && <p className="text-ink-500">{NAME[provider]} is already connected. An invite would replace it with the account that accepts.</p>}
         <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (email.trim()) send(email); }}>
-          <Input type="email" className="h-9 w-72" placeholder="office@yourschool.edu.in" value={email} disabled={pending}
+          <Input required type="email" className="h-9 w-72" placeholder="office@yourschool.edu.in" value={email} disabled={pending}
             onChange={(e) => setEmail(e.target.value)} aria-label="Email of the person who looks after the account" />
           <Button type="submit" size="sm" disabled={pending || !email.trim()}>{pending ? "Sending" : "Send invite"}</Button>
         </form>
