@@ -8,10 +8,12 @@ import { fmtTime } from "@/lib/format";
 import Link from "next/link";
 import { wordsFor } from "@/lib/words";
 import { visitorIn, visitorOut, visitorOutByBadge } from "./actions";
+import { PhotoCapture } from "./photo-capture";
+import { photoStoreReady } from "@/lib/frontdesk/photo";
 
 export const metadata = { title: "Front desk" };
 
-const COLS = "id, name, phone, purpose, meeting, badge_no, vehicle, in_at, out_at";
+const COLS = "id, name, phone, purpose, meeting, badge_no, vehicle, in_at, out_at, photo_key";
 
 // Visitors in and out at the chosen desk or gate. The health room and medicines stay in CampusTwin (school nurse).
 export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ u?: string }> }) {
@@ -19,16 +21,18 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   if (!s.unit) return (<><PageHeader title="Front desk" /><Section><Empty>No desk yet. Ask the office to add you under Units.</Empty></Section></>);
   const t0 = startOfTodayIso();
   // Visitor phone, ID and vehicle are for the desk's own staff (0423, owner's decision); read-only heads get names and times.
-  const [today, still, sum, brief] = await Promise.all([
+  const [today, still, sum, brief, camera] = await Promise.all([
     s.canAct ? s.ldb.schema("ops").from("visitor").select(COLS).eq("ops_unit_id", s.unit.id).gte("in_at", t0).order("in_at", { ascending: false }).limit(500) : Promise.resolve({ data: [] }),
     s.canAct ? s.ldb.schema("ops").from("visitor").select(COLS).eq("ops_unit_id", s.unit.id).is("out_at", null).lt("in_at", t0).order("in_at", { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
     s.ldb.rpc("ops_fd_summary", { p_unit: s.unit.id }),
     s.canAct ? Promise.resolve({ data: [] }) : s.ldb.rpc("opsg_visitors_brief", { p_unit: s.unit.id, p_from: t0 }),
+    s.canAct ? photoStoreReady() : Promise.resolve(false),
   ]);
   const k = (sum.data ?? {}) as Record<string, number>;
   const rows = s.canAct ? [...((still.data ?? []) as any[]), ...((today.data ?? []) as any[])] : ((brief.data ?? []) as any[]);
-  const field = (n: string, l: string, p = "", max = 80, extra: { list?: string; inputMode?: "tel" } = {}) => (
-    <div><label className={labelCls} htmlFor={`v-${n}`}>{l}</label><input id={`v-${n}`} name={n} placeholder={p} maxLength={max} autoComplete="off" {...extra} className={inputCls} /></div>
+  const field = (n: string, l: string, p = "", max = 80, extra: { list?: string; inputMode?: "tel"; required?: boolean } = {}) => (
+    <div><label className={labelCls} htmlFor={`v-${n}`}>{l}{extra.required && <span className="text-cx-bad" aria-hidden="true"> *</span>}</label>
+      <input id={`v-${n}`} name={n} placeholder={p} maxLength={max} autoComplete="off" {...extra} className={inputCls} /></div>
   );
   // suggestions from the visitors already on screen: the same purposes and people come up all day
   const uniq = (k: "purpose" | "meeting") => [...new Set(rows.map((v) => (v[k] ?? "").trim()).filter(Boolean))].slice(0, 30);
@@ -47,10 +51,11 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
           <Section title="Sign a visitor in">
             <ActionForm action={visitorIn} reset className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
               <input type="hidden" name="unit" value={s.unit.id} />
-              {field("name", "Name")}{field("phone", "Phone", "", 16, { inputMode: "tel" })}{field("purpose", "Purpose", "Admission enquiry", 120, { list: "fd-purpose" })}{field("meeting", "To meet", "Principal", 80, { list: "fd-meeting" })}
+              {field("name", "Name", "", 80, { required: true })}{field("phone", "Phone", "", 16, { inputMode: "tel" })}{field("purpose", "Purpose", "Admission enquiry", 120, { list: "fd-purpose" })}{field("meeting", "To meet", "Principal", 80, { list: "fd-meeting" })}
               <datalist id="fd-purpose">{uniq("purpose").map((x) => <option key={x} value={x} />)}</datalist>
               <datalist id="fd-meeting">{uniq("meeting").map((x) => <option key={x} value={x} />)}</datalist>
               {field("id_proof", "ID seen", "Driving licence", 60)}{field("vehicle", "Vehicle number", "", 20)}{field("badge", "Badge number", "V-12", 20)}
+              {camera && <PhotoCapture />}
               <div className="flex items-end"><Submit className={btnPrimary}>Sign in</Submit></div>
             </ActionForm>
             <ActionForm action={visitorOutByBadge} reset className="mt-4 flex flex-wrap items-end gap-2 border-t border-cx-line pt-3">
@@ -62,12 +67,15 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
           </Section>
         </div>
       )}
-      <Section flush title="Visitors" desc="Phone and ID are deleted after 180 days.">
+      <Section flush title="Visitors" desc="Photos are deleted after 90 days; phone and ID after 180 days.">
         {!rows.length ? <Empty>No visitors today.</Empty> : (
           <Table head={[{ label: "Visitor" }, { label: "Purpose" }, { label: "Badge" }, { label: "In" }, { label: "Out" }, { label: "" }]}>
             {rows.map((v) => (
               <tr key={v.id}>
-                <td className={td}><span className="font-medium text-cx-text">{v.name}</span> <span className="text-[12.5px] text-cx-muted">{[v.phone, v.vehicle].filter(Boolean).join(" · ")}</span></td>
+                <td className={td}>{v.photo_key && <a href={`/api/visitor-photo/${v.id}`} target="_blank" rel="noopener" className="mr-2 inline-block align-middle">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/visitor-photo/${v.id}`} alt={`Photo of ${v.name}`} loading="lazy" className="h-9 w-9 rounded object-cover" /></a>}
+                  <span className="font-medium text-cx-text">{v.name}</span> <span className="text-[12.5px] text-cx-muted">{[v.phone, v.vehicle].filter(Boolean).join(" · ")}</span></td>
                 <td className={td}>{[v.purpose, v.meeting ? `to meet ${v.meeting}` : null].filter(Boolean).join(", ") || "—"}</td>
                 <td className={td}>{v.badge_no ?? "—"}{!v.out_at && <Link href={`/front-desk/badge/${v.id}`} className="ml-2 text-[12.5px] text-cx-link hover:underline">Print</Link>}</td>
                 <td className={td}>{v.in_at < t0 ? new Date(v.in_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) + " " : ""}{fmtTime(v.in_at)}</td>

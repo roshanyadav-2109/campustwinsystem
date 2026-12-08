@@ -23,5 +23,10 @@
     { "name": "RL_API", "namespace_id": "1003", "simple": { "limit": 600, "period": 60 } },
     { "name": "RL_DEVICE", "namespace_id": "1004", "simple": { "limit": 240, "period": 60 } }
   ],
+  // Visitor photos taken at the front desk / gate (0868): the existing private bucket, its own visitor-photos/ folder, deleted
+  // after 90 days by the bucket's lifecycle rule. No public address; the app hands a photo out only after the database allows it.
+  "r2_buckets": [
+    { "binding": "VISITOR_PHOTOS", "bucket_name": "eternity-desk-private" }
+  ],
   "observability": { "enabled": true }
 }

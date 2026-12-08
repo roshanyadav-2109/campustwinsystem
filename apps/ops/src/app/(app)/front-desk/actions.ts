@@ -5,6 +5,7 @@ import { getOpsCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { dbError, intOrNull, str } from "@/lib/act";
 import type { ActionResult } from "@/components/action-form";
+import { decodeJpeg, dropPhoto, photoKey, putPhoto } from "@/lib/frontdesk/photo";
 
 // Front desk actions (package D). Rows are written in the person's own session; 0319's row security allows only the
 // staff of the gate or desk named on the row (heads: every one), and the gate pass rules decide each step.
@@ -23,13 +24,27 @@ export async function visitorIn(_: ActionResult, f: FormData): Promise<ActionRes
   if (!str(f, "name")) return { error: "Write the visitor's name." };
   const phone = t(f, "phone", 16);
   if (phone && !/^[0-9+ -]{6,16}$/.test(phone)) return { error: "The phone number looks wrong." };
+  const unit = id(f, "unit");
+  // the guard's photo (0868): stored first, then the visit row points at it; removed again if the row is refused
+  const shot = str(f, "photo");
+  let key: string | null = null;
+  if (shot) {
+    const bytes = decodeJpeg(shot);
+    if (!bytes || !unit) return { error: "The photo could not be read. Take it again." };
+    key = photoKey(ctx.school.id, unit);
+    if (!(await putPhoto(key, bytes))) return { error: "The photo could not be saved. Try again, or remove the photo and sign the visitor in." };
+  }
   const { error } = await ldb.schema("ops").from("visitor").insert({
-    ops_unit_id: id(f, "unit"), name: t(f, "name", 80), phone: phone || null, purpose: t(f, "purpose", 120) || null, meeting: t(f, "meeting", 80) || null,
+    ops_unit_id: unit, name: t(f, "name", 80), phone: phone || null, purpose: t(f, "purpose", 120) || null, meeting: t(f, "meeting", 80) || null,
     id_proof: t(f, "id_proof", 60) || null, vehicle: t(f, "vehicle", 20).toUpperCase() || null, badge_no: t(f, "badge", 20) || null, created_by: ctx.staff.id,
+    ...(key ? { photo_key: key } : {}),
   });
-  if (error) return { error: dbError(error, "Could not sign the visitor in.") };
+  if (error) {
+    if (key) await dropPhoto(key);
+    return { error: dbError(error, "Could not sign the visitor in.") };
+  }
   refresh();
-  return { ok: "Signed in." };
+  return { ok: key ? "Signed in with photo." : "Signed in." };
 }
 
 export async function visitorOut(_: ActionResult, f: FormData): Promise<ActionResult> {

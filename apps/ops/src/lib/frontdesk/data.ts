@@ -20,6 +20,7 @@ export const DESK_TABS = (higherEd: boolean) => [
   { href: "/front-desk", label: "Visitors" },
   ...(higherEd ? [] : [{ href: "/front-desk/passes", label: "Early pick-up passes" }]),
   { href: "/front-desk/log", label: "Calls, couriers, keys" },
+  { href: "/front-desk/day", label: "Day report" },
 ];
 export const GATE_TABS = [{ href: "/gate", label: "Scan" }, { href: "/gate/log", label: "Gate log" }];
 

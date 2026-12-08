@@ -14,8 +14,8 @@ export default async function Badge({ params }: { params: Promise<{ id: string }
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const ctx = await getOpsCtx();
-  const { data } = await loose(ctx.db).schema("ops").from("visitor").select("id, name, purpose, meeting, badge_no, vehicle, in_at, out_at").eq("id", id).maybeSingle();
-  const v = data as { id: number; name: string; purpose: string | null; meeting: string | null; badge_no: string | null; vehicle: string | null; in_at: string; out_at: string | null } | null;
+  const { data } = await loose(ctx.db).schema("ops").from("visitor").select("id, name, purpose, meeting, badge_no, vehicle, in_at, out_at, photo_key").eq("id", id).maybeSingle();
+  const v = data as { id: number; name: string; purpose: string | null; meeting: string | null; badge_no: string | null; vehicle: string | null; in_at: string; out_at: string | null; photo_key: string | null } | null;
   if (!v) notFound();
   const day = new Date(v.in_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   return (
@@ -23,9 +23,16 @@ export default async function Badge({ params }: { params: Promise<{ id: string }
       <div className="print:hidden"><PageHeader title="Visitor badge" sub="Use the browser's Print. The gate scans the code when the visitor leaves."><Link href="/front-desk" className={btnGhost}>Front desk</Link></PageHeader></div>
       <div className="break-inside-avoid rounded-md border-2 border-black bg-white p-4 text-black">
         <p className="text-[12px] uppercase tracking-wide">{ctx.school.shortName ?? ctx.school.name} · Visitor</p>
-        <p className="mt-1 text-[22px] font-semibold leading-tight">{v.name}</p>
-        <p className="text-[13px]">{[v.purpose, v.meeting ? `to meet ${v.meeting}` : null].filter(Boolean).join(", ")}</p>
-        <p className="text-[13px]">{day}, in at {fmtTime(v.in_at)}{v.vehicle ? ` · ${v.vehicle}` : ""}</p>
+        <div className="mt-1 flex items-start gap-3">
+          {/* the guard's photo (0868), so the gate can match the face to the badge */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {v.photo_key && <img src={`/api/visitor-photo/${v.id}`} alt={`Photo of ${v.name}`} className="h-24 w-20 shrink-0 rounded border border-black object-cover" />}
+          <div>
+            <p className="text-[22px] font-semibold leading-tight">{v.name}</p>
+            <p className="text-[13px]">{[v.purpose, v.meeting ? `to meet ${v.meeting}` : null].filter(Boolean).join(", ")}</p>
+            <p className="text-[13px]">{day}, in at {fmtTime(v.in_at)}{v.vehicle ? ` · ${v.vehicle}` : ""}</p>
+          </div>
+        </div>
         {v.badge_no ? (
           <div className="mt-3 flex items-center gap-4">
             <span dangerouslySetInnerHTML={{ __html: qrSvg(v.badge_no, 110, "Visitor badge code") }} />
