@@ -1,7 +1,7 @@
 // English — source of truth for translation keys.
 const en = {
   common: {
-    appName: "Suman Nirmal Minda School",
+    appName: "CampusTwin",
     appTagline: "Student Progress & School Portal",
     loading: "Loading…",
     save: "Save",

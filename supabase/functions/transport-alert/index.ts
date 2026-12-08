@@ -10,7 +10,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, sendEmail } from "../_shared/cors.ts";
 
-const SCHOOL = Deno.env.get("SCHOOL_NAME") ?? "The Suman Nirmal Minda School";
+const SCHOOL = Deno.env.get("SCHOOL_NAME") ?? "your institution";
 const BATCH = 200;
 
 Deno.serve(async (req) => {

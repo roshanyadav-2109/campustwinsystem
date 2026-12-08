@@ -1,9 +1,8 @@
 # Brand assets
 
-Drop the school's official emblem here as **`school-logo.png`** (square, transparent
-background, ≥ 256 px). It appears in the sidebar, the mobile drawer, the sign-in
-page and the report-card letterhead. Until the file exists, the app falls back to a
-typographic monogram (`SM`) — no invented logo.
+Each institution's emblem comes from its own record (logo URL set in onboarding / settings), never from a file
+here. With no logo set, the app shows the institution's typographic monogram. No real institution's emblem is kept
+in this folder as a default.
 
 Optionally add a sign-in hero photograph to `public/` (e.g. `school-login.webp`) and
 point `NEXT_PUBLIC_SCHOOL_LOGIN_IMAGE` at it. With no photo set, the sign-in page

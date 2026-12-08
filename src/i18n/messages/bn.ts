@@ -2,7 +2,7 @@ import type { PartialMessages } from "../index";
 // Bengali
 const bn: PartialMessages = {
   common: {
-    appName: "সুমন নির্মল মিন্ডা স্কুল",
+    appName: "CampusTwin",
     appTagline: "ছাত্র অগ্রগতি ও বিদ্যালয় পোর্টাল",
     loading: "লোড হচ্ছে…",
     save: "সংরক্ষণ",

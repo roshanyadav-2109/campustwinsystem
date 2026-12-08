@@ -2,7 +2,7 @@ import type { PartialMessages } from "../index";
 // Gujarati
 const gu: PartialMessages = {
   common: {
-    appName: "સુમન નિર્મલ મિંડા સ્કૂલ",
+    appName: "CampusTwin",
     appTagline: "વિદ્યાર્થી પ્રગતિ અને સ્કૂલ પોર્ટલ",
     loading: "લોડ થાય છે…",
     save: "સેવ કરો",

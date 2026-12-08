@@ -2,7 +2,7 @@ import type { PartialMessages } from "../index";
 // Punjabi (Gurmukhi)
 const pa: PartialMessages = {
   common: {
-    appName: "ਸੁਮਨ ਨਿਰਮਲ ਮਿੰਡਾ ਸਕੂਲ",
+    appName: "CampusTwin",
     appTagline: "ਵਿਦਿਆਰਥੀ ਤਰੱਕੀ ਅਤੇ ਸਕੂਲ ਪੋਰਟਲ",
     loading: "ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…",
     save: "ਸੇਵ ਕਰੋ",

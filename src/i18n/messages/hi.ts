@@ -2,7 +2,7 @@ import type { PartialMessages } from "../index";
 // Hindi
 const hi: PartialMessages = {
   common: {
-    appName: "सुमन निर्मल मिंडा स्कूल",
+    appName: "CampusTwin",
     appTagline: "छात्र प्रगति एवं विद्यालय पोर्टल",
     loading: "लोड हो रहा है…",
     save: "सहेजें",
