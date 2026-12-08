@@ -87,3 +87,6 @@ swap-db.log
 .make-demo-card.mjs
 .rotate-demo.mjs
 .dbg-demo.mjs
+
+# QA test group logins (scripts/qa-group): passwords, never committed
+/qa-logins.local.*
