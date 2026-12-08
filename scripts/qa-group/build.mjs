@@ -117,7 +117,8 @@ select core.set_finance_layout(u.id, true, null) from public.university u
 async function makeLogins(list) {
   const S = loadSecrets(target);
   S.passwords ??= {};
-  const have = new Set(psql(target, `select lower(email) from auth.users where email like ${q("%." + MAIL)};`).split("\n").filter(Boolean));
+  // QA logins, and the owner's own logins on VNU Jaipur (owner.mjs: made by owner-logins.mjs, never here)
+  const have = new Set(psql(target, `select lower(email) from auth.users where email like ${q("%." + MAIL)} or raw_app_meta_data ->> 'qa_owner' = 'true';`).split("\n").filter(Boolean));
   const todo = list.filter((x) => !have.has(x.email.toLowerCase()));
   log(`logins: ${list.length} wanted, ${todo.length} to create`);
   if (!todo.length) return;

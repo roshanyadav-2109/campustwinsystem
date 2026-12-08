@@ -3,6 +3,9 @@
 //   node scripts/qa-group/remove.mjs live --yes [--dry]
 // Guarded: it stops, changing nothing, if the group's account holds an organisation not named "(QA)", if a qa- institution
 // is not named "(QA)", or if a login it would remove is on any record outside the QA campuses.
+// Logins removed: every .test QA login, and the owner's own logins the QA scripts made or took over (owner.mjs, app_metadata
+// qa_group + qa_owner). Any other login linked to the group (e.g. an owner's login that existed before) is only unlinked: its
+// QA memberships, roles and CampusTwin profile at a QA campus go with the group; the login itself stays.
 import { GROUP, UNIVERSITY, MAIL } from "./spec.mjs";
 import { psql } from "./lib.mjs";
 
@@ -25,7 +28,14 @@ create temp table qa_acct on commit drop as select id from core.institution_acco
 create temp table qa_org on commit drop as
   select id from core.organisation where account_id in (select id from qa_acct)
   union select org_id from qa_school where org_id is not null union select org_id from qa_uni where org_id is not null;
-create temp table qa_user on commit drop as select id from auth.users where email like ${MAILLIKE};
+create temp table qa_user on commit drop as select u.id from auth.users u
+ where (u.email like ${MAILLIKE} or (u.raw_app_meta_data ->> 'qa_group' = 'true' and u.raw_app_meta_data ->> 'qa_owner' = 'true'))
+   and not exists (select 1 from public.platform_owner p where lower(p.email) = lower(u.email))
+   and not exists (select 1 from public.support_officer p where lower(p.email) = lower(u.email));
+-- other logins linked to the group: unlinked only, never removed
+create temp table qa_keep on commit drop as select distinct m.user_id id from public.person_membership m where m.school_id in (select id from qa_school)
+  union select m.user_id from core.membership m where m.org_id in (select id from qa_org);
+delete from qa_keep where id in (select id from qa_user);
 do $$ begin
   if (select count(*) from qa_acct) > 1 then raise exception 'STOPPED: more than one account named %', ${q(GROUP.name)}; end if;
   if exists (select 1 from core.organisation o join qa_org q on q.id = o.id where o.name not like '%(QA)%') then
@@ -42,7 +52,9 @@ do $$ begin
     raise exception 'STOPPED: a QA login belongs to something outside the QA group';
   end if;
 end $$;
-select 'removing', (select count(*) from qa_school) campuses, (select count(*) from qa_org) organisations, (select count(*) from qa_user) logins;
+select 'removing', (select count(*) from qa_school) campuses, (select count(*) from qa_org) organisations, (select count(*) from qa_user) logins,
+  (select count(*) from qa_user q join auth.users u on u.id = q.id where u.email not like ${MAILLIKE}) owner_logins_made_by_qa,
+  (select count(*) from qa_keep) other_logins_unlinked_only;
 -- Many tables point at a campus, an organisation or a login without "on delete cascade" (on purpose: a real institution is
 -- never deleted by accident). For each row to remove, the rows that point at it are removed first, following every foreign
 -- key down (rows reached through a cascading key are only searched for their own blockers; the cascade removes them).
@@ -81,11 +93,13 @@ delete from core.account_pin where org in (select id from qa_org);
 select pg_temp.purge('core.institution_account', 'id in (select id from qa_acct)');
 select pg_temp.purge('auth.users', 'id in (select id from qa_user)');
 -- the sign-in server's own log of creating and removing these logins
-delete from auth.audit_log_entries where payload::text like ${q(`%@%.${MAIL}"%`)};
+delete from auth.audit_log_entries where payload::text like ${q(`%@%.${MAIL}"%`)} or payload ->> 'actor_id' in (select id::text from qa_user);
 select 'left', (select count(*) from public.school where slug like 'qa-%') campuses,
   (select count(*) from core.organisation where name like '%(QA)%') organisations,
   (select count(*) from core.institution_account where name like '%(QA)%') accounts,
-  (select count(*) from auth.users where email like ${MAILLIKE}) logins;
+  (select count(*) from auth.users where email like ${MAILLIKE}) logins,
+  (select count(*) from auth.users where raw_app_meta_data ->> 'qa_owner' = 'true') owner_logins,
+  (select count(*) from qa_keep k join auth.users u on u.id = k.id) other_logins_kept;
 ${dry ? "rollback" : "commit"};
 `;
 console.log(psql(target, sql, { quiet: false }));

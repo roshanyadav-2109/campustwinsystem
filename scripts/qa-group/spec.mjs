@@ -1,7 +1,9 @@
 // QA group: what is built. Deterministic (same names, numbers and emails on every run), so the builder can be re-run.
 // One customer (institution account) with 3 schools, 2 colleges and 1 university of 3 campuses; 100 students per campus in
 // sections of 10. Every name ends in "(QA)", every slug starts with "qa-", every login is on a .test address (RFC 2606: it
-// can never reach a real mailbox).
+// can never reach a real mailbox), except the owner's own logins on VNU Jaipur (owner.mjs).
+
+import { applyOwner } from "./owner.mjs";
 
 export const MAIL = "qa.campustwin.test";
 export const GROUP = {
@@ -171,5 +173,6 @@ export function buildCampus(c) {
 }
 
 export function buildAll() {
-  return { group: GROUP, university: UNIVERSITY, campuses: CAMPUSES.map(buildCampus) };
+  // VNU Jaipur carries the owner's own logins where they took over QA people (owner.mjs; only with the local email file)
+  return { group: GROUP, university: UNIVERSITY, campuses: CAMPUSES.map((c) => applyOwner(buildCampus(c))) };
 }
