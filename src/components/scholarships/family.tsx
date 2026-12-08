@@ -2,7 +2,7 @@
 import { useId, useState, useTransition } from "react";
 import { Btn, Card, Fld, Input, Note, Textarea } from "@/ui/parts";
 import { fmtDay, fmtMoney } from "@/components/fees/shared";
-import { APP_STATUS, GOVT_STATUS, SCHEME_KIND, type FamilyView, type OpenScheme } from "@/lib/data/scholarships";
+import { APP_STATUS, GOVT_STATUS, SCHEME_KIND, type FamilyView, type OpenScheme } from "@/lib/scholarships-shared";
 import { applyScholarship, withdrawApplication } from "@/app/dashboard/scholarships/actions";
 
 const amountText = (s: Pick<OpenScheme, "amountKind" | "amount">) => (s.amountKind === "percent" ? `${s.amount}% of the fee` : fmtMoney(s.amount));
