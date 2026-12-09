@@ -58,12 +58,14 @@ export async function saveLinks(_: ActionResult, f: FormData): Promise<ActionRes
   if (!g || !UUID.test(m)) return { error: "Unknown campus." };
   const fors = f.getAll("for").map(String).filter((p) => (p === "hr" || p === "desk" || p === "ops") && s(f, `t_${p}`) !== s(f, `o_${p}`));
   if (!fors.length) return { ok: "Nothing changed." };
+  let sent = false;
   for (const p of fors) {
     const r = await call("group_link_set", { p_group: g, p_member: m, p_for: p, p_target: s(f, `t_${p}`) });
     if (r.error) return { error: r.error };
+    if (r.data?.pending) sent = true;
   }
   revalidatePath(back(f));
-  return { ok: "Links saved." };
+  return { ok: sent ? "Sent to the main admin for approval." : "Links saved." };
 }
 
 export async function giveAccess(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -90,10 +92,23 @@ export async function saveCampusLinks(_: ActionResult, f: FormData): Promise<Act
   if (!Number.isSafeInteger(school) || school <= 0) return { error: "Unknown campus." };
   const changed = ["hr", "desk", "alumni", "placement", "finance"].filter((p) => f.has(`t_${p}`) && s(f, `t_${p}`) !== s(f, `o_${p}`));
   if (!changed.length) return { ok: "Nothing changed." };
+  let sent = false;
   for (const p of changed) {
     const r = await call("campus_link_set", { p_school: school, p_for: p, p_target: s(f, `t_${p}`) });
     if (r.error) return { error: r.error };
+    if (r.data?.pending) sent = true;
   }
   revalidatePath(back(f));
-  return { ok: "Campus links saved." };
+  return { ok: sent ? "Sent to the main admin for approval." : "Campus links saved." };
+}
+
+// The main admin approves or rejects a proposed link (0882); the database checks who is asking.
+export async function decideLinkRequest(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const id = Number(s(f, "request"));
+  if (!Number.isSafeInteger(id) || id <= 0) return { error: "Unknown request." };
+  const approve = s(f, "approve") === "1";
+  const r = await call("campus_link_decide", { p_request: id, p_approve: approve });
+  if (r.error) return { error: r.error };
+  revalidatePath(back(f));
+  return { ok: approve ? "Approved." : "Rejected." };
 }

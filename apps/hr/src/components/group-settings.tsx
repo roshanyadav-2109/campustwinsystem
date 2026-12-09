@@ -2,7 +2,8 @@
 // A trust group is a head office and its campuses. Here the head office's admins create the group, add and remove
 // campuses and say who may see group figures. A member that is a campus takes its HR / Desk / Operations links from the
 // institution's Campus links list (shown read only here); only a member that is no campus (a trust office) is linked
-// here, by picking from a list. Names are never matched. Finance shows only the links part.
+// here, by picking from a list. Names are never matched. Only the institution's main admin applies links; other admins'
+// changes wait for approval on the Campus links screen (0882). Finance shows only the links part.
 import Link from "next/link";
 import { Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -10,10 +11,10 @@ import { newGroup, addCampus, removeCampus, saveLinks, giveAccess, removeAccess 
 
 type Opt = { id: string | number; name: string };
 type Link1 = { saved: string | number | null; from_campus?: boolean };
-type Member = { org: string; name: string; label: string | null; head_office: boolean; campus?: string | null; links: { hr: Link1; desk: Link1; ops: Link1 } };
+type Member = { org: string; name: string; label: string | null; head_office: boolean; campus?: string | null; links: { hr: Link1; desk: Link1; ops: Link1 }; pending?: Record<string, string> | null };
 type Person = { user_id: string; email: string | null; role: string };
 export type GroupSettingsData = {
-  product: string; org_name: string;
+  product: string; org_name: string; main_admin?: boolean;
   groups: { id: number; name: string; owner: string; manage: boolean }[];
   group: null | {
     id: number; name: string; owner_org: string; members: Member[];
@@ -107,10 +108,13 @@ export function GroupSettings({ data, base, campusHref, linksOnly = false }: { d
                               {g.choices[p].map((o) => <option key={o.id} value={String(o.id)}>{o.name}</option>)}
                             </select>
                             <p className={`mt-1 text-[12px] ${l.saved != null ? "text-cx-muted" : "text-cx-warn"}`}>{l.saved != null ? "Linked" : "Not linked yet"}</p>
+                            {m.pending?.[p] !== undefined && (
+                              <p className="text-[12px] text-cx-warn">Waiting for approval: {m.pending[p] ? nameOf(p, m.pending[p]) ?? "another one" : "remove the link"}</p>
+                            )}
                           </div>
                         );
                       })}
-                      <div className="pt-0.5">{own.length > 0 && <Submit className={btnGhost} pending="Saving">Save</Submit>}</div>
+                      <div className="pt-0.5">{own.length > 0 && <Submit className={btnGhost} pending="Saving">{data.main_admin ? "Save" : "Propose"}</Submit>}</div>
                     </div>
                   </ActionForm>
                   {!linksOnly && !m.head_office && (
