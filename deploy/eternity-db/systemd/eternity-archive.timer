@@ -1,0 +1,7 @@
+[Unit]
+Description=Eternity Suite: nightly archive of closed institutions (03:40 IST, clear of the :20 backup)
+[Timer]
+OnCalendar=*-*-* 22:10:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target

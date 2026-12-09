@@ -17,6 +17,10 @@ export async function generateMetadata(): Promise<Metadata> {
 // reference copy) and nothing about any person.
 export default async function ApplyPage() {
   const brand = await getBrand();
+  if (brand.slug && (brand.status === "closed" || brand.status === "archived")) {
+    const { Closed } = await import("@/components/closed");
+    return <Closed name={brand.name} archived={brand.status === "archived"} />;
+  }
   let classes: ClassRef[] = [];
   try {
     const ref = await getReference(brand.schoolId ?? undefined);

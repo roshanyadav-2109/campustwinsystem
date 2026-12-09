@@ -16,7 +16,7 @@ const GROUP_OF: Record<string, string> = {
   teachers: "People and access", access: "People and access", "sign-in": "People and access", "access-log": "People and access",
   admin: "People and access", support: "People and access", fees: "Money", payments: "Money", transport: "Institution",
   messages: "Integrations", meritto: "Integrations", files: "Integrations", talk: "Integrations",
-  import: "Institution", "web-address": "Institution", "parent-codes": "People and access", developer: "Integrations", linked: "Integrations",
+  import: "Institution", "web-address": "Institution", "parent-codes": "People and access", "close-institution": "People and access", developer: "Integrations", linked: "Integrations",
 };
 export function settingsGroup(href: string): string {
   const key = href.replace("/dashboard/settings/", "").split("/")[0];
@@ -32,6 +32,12 @@ export async function visibleSettingsSections(session: Session) {
     const { createClient } = await import("@/lib/supabase/server");
     const { data } = await (await createClient()).rpc("web_address_get" as never, { p_product: "campustwin", p_org: null } as never);
     if (!(data as { allowed?: boolean } | null)?.allowed) all = all.filter((r) => r.href !== "/dashboard/settings/web-address");
+  }
+  // closing the institution: the account's main admin only (0930)
+  if (all.some((r) => r.href === "/dashboard/settings/close-institution")) {
+    const { createClient } = await import("@/lib/supabase/server");
+    const { data } = await (await createClient()).rpc("closure_mine" as never);
+    if (!((data as unknown[] | null)?.length)) all = all.filter((r) => r.href !== "/dashboard/settings/close-institution");
   }
   const isAdmin = session.staffRole === "office" || session.staffRole === "principal" || session.navRole === "management";
   if (!session.erpCoordinator || isAdmin) return all;

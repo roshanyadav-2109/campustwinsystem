@@ -57,8 +57,11 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
             const links = settings.filter((x) => x.account_id === acc.id);
             const products = [...new Set(list.flatMap((g) => (subsOf.get(g.id) ?? []).filter((x) => LIVE.has(x.status)).map((x) => x.product_code)))];
             return (
-              <Section key={acc.id} title={acc.name} desc={`${products.map((p) => PRODUCT[p] ?? p).join(", ") || "No live products"}${acc.status !== "active" ? " · closed" : ""}`} flush
-                right={products.length > 0 ? <Link href={`/console/accounts/overview?id=${acc.id}`} className="text-[13px] font-medium text-[#0b57d0] hover:underline">Overview</Link> : undefined}>
+              <Section key={acc.id} title={acc.name} desc={`${products.map((p) => PRODUCT[p] ?? p).join(", ") || "No live products"}${acc.status !== "active" ? ` · ${acc.status}` : ""}`} flush
+                right={<span className="flex items-center gap-4">
+                  {products.length > 0 && <Link href={`/console/accounts/overview?id=${acc.id}`} className="text-[13px] font-medium text-[#0b57d0] hover:underline">Overview</Link>}
+                  {acc.status === "active" && <Link href={`/console/closures/new?account=${acc.id}`} className="text-[13px] font-medium text-cx-bad hover:underline">Close account</Link>}
+                </span>}>
                 <ul className="divide-y divide-cx-line">
                   {list.map((g) => (
                     <li key={g.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5">

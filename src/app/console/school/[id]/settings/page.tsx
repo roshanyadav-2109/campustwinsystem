@@ -93,6 +93,12 @@ export default async function SettingsZone({ params }: { params: Promise<{ id: s
             </ActForm>
           </Section>
 
+          {(s.status === "closed" || s.status === "archived") ? (
+            <section className="rounded-lg border border-cx-line bg-cx-card px-5 py-3.5">
+              <h2 className="text-[14px] font-semibold text-cx-text">This institution is {s.status}</h2>
+              <p className="text-[12.5px] text-cx-muted">It is read-only. Restore, export or put it on legal hold under <a href="/console/closures" className="text-[#0b57d0] hover:underline">Closures</a>.</p>
+            </section>
+          ) : (<>
           <section className="rounded-lg border border-cx-bad/30 bg-cx-card">
             <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
               <div className="min-w-0">
@@ -106,6 +112,16 @@ export default async function SettingsZone({ params }: { params: Promise<{ id: s
               </form>
             </div>
           </section>
+          <section className="rounded-lg border border-cx-bad/30 bg-cx-card">
+            <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
+              <div className="min-w-0">
+                <h2 className="text-[14px] font-semibold text-cx-text">Close {campus ? "this campus" : "this institution"}</h2>
+                <p className="text-[12.5px] text-cx-muted">For an institution that leaves: blocked and read-only at once, restorable for the grace period, then archived. Nothing is deleted.</p>
+              </div>
+              <a href={`/console/closures/new?school=${s.id}`} className={btnDanger}>Close</a>
+            </div>
+          </section>
+          </>)}
         </div>
 
         <Section title="Modules" desc="From the plan, plus any exceptions for this institution" flush

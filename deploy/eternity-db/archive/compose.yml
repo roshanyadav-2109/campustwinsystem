@@ -1,0 +1,47 @@
+# Eternity's ARCHIVE database (Docker project "eternity-archive"): where a closed institution's rows go after their grace
+# period (migrations 0930/0931, archive.sh). Cold on purpose:
+#  - no network at all (network_mode: none): no app, no Supabase service and no other container can reach it; only root on
+#    this server, through `docker exec`, by archive.sh;
+#  - plain PostgreSQL 17 (same major version as live, so the row checksums agree), no Supabase roles, extensions or services;
+#  - small (256 MB, inside eternity.slice) and started only while archive.sh works (restart: "no"; archive.sh stops it);
+#  - its data on Eternity's own disk (/srv/eternity/data/archive-db); every batch it receives is also packed, encrypted and
+#    kept in R2 eternity-db-backups/archive/ (never pruned) before anything is deleted from live.
+# Two databases inside: "archive" (live's closures) and "archive_sandbox" (the sandbox's, for tests; may be emptied any time).
+name: eternity-archive
+
+services:
+  db:
+    container_name: eternity-archive
+    image: postgres:17-alpine
+    restart: "no"
+    network_mode: none
+    cgroup_parent: eternity.slice
+    mem_limit: 256m
+    shm_size: 64m
+    volumes:
+      - ../data/archive-db:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: archive
+      # No password: with no network and no TCP listener (listen_addresses empty) the only way in is the container's own
+      # socket, i.e. `docker exec` by root on this server. A password would add nothing but a secret to keep.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "archive"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=10
+      - -c
+      - default_toast_compression=lz4
+      - -c
+      - listen_addresses=

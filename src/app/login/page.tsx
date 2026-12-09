@@ -8,11 +8,16 @@ import { signInOptions } from "@/app/auth/complete-sign-in";
 
 // Public sign-in, branded from the subdomain. The console host gets a plain
 // sign-in.
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ admin?: string }> }) {
   const host = (await headers()).get("host");
   const owner = slugFromHost(host) === "console";
   const brand = await getBrand();
   if (brand.slug && brand.status === "suspended") return <Suspended name={brand.name} />;
+  // a closed institution (0930): the notice; its account's main admin may still sign in to restore it or download its records
+  if (brand.slug && (brand.status === "archived" || (brand.status === "closed" && (await searchParams).admin !== "1"))) {
+    const { Closed } = await import("@/components/closed");
+    return <Closed name={brand.name} archived={brand.status === "archived"} adminSignIn={brand.status === "closed"} />;
+  }
   // a university's own address has no sign-in of its own: people sign in on their campus (the landing page lists them)
   if (!owner && !brand.schoolId && (await getUniversityLanding())) redirect("/");
   // who adds people: a school's office, or (college, university, the apex) the institution's office

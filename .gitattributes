@@ -1,0 +1,4 @@
+# Server scripts and SQL run on Linux: always LF (a CRLF copy broke the restore check, 10 Dec 2026)
+deploy/eternity-db/** text eol=lf
+supabase/migrations/*.sql text eol=lf
+scripts/*.sql text eol=lf

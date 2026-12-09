@@ -44,6 +44,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const { Suspended } = await import("@/components/suspended");
     return <Suspended name={session.school.name} />;
   }
+  // A closed institution (0930): only its account's main admin gets this far; they can restore it or download its records.
+  if (session.school.status === "closed" || session.school.status === "archived") {
+    const { Closed } = await import("@/components/closed");
+    const { getMine } = await import("@/app/dashboard/settings/close-institution/actions");
+    const mine = await getMine();
+    if (!mine.length) return <Closed name={session.school.name} archived={session.school.status === "archived"} />;
+    const { exportsOf } = await import("@/app/dashboard/settings/close-institution/load");
+    const { ClosePanel } = await import("@/app/dashboard/settings/close-institution/close-panel");
+    return <Closed name={session.school.name} archived={session.school.status === "archived"}><ClosePanel mine={mine} exports={await exportsOf(mine)} /></Closed>;
+  }
   const { t, locale } = await getT(session.school.edition);
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();

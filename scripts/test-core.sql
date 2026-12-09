@@ -94,43 +94,78 @@ begin
   reset role;
   if v_n < 1 then raise exception 'FAIL 10: service role sees no organisations'; end if;
 
-  -- 11. deleting a standalone school that only had CampusTwin removes its organisation
-  declare v_s2 bigint; v_o2 uuid;
+  -- 11-14 (0930): a school is never deleted (the database refuses it: staff_leave_type and other keys); an institution is
+  -- CLOSED, restored within its grace period, or archived by the server's archive job (test-0931 covers archive -> restore).
+  -- 11. closing a standalone school closes its organisation, blocks it and makes its rows read-only; restore puts it back
+  declare v_s2 bigint; v_o2 uuid; v_r jsonb; v_c bigint;
   begin
     insert into public.school (name, code, slug, status) values ('Core Test Two', 'CT2', 'core-test-two', 'active')
       returning id, org_id into v_s2, v_o2;
-    delete from public.school where id = v_s2;
-    select count(*) into v_n from core.organisation where id = v_o2;
-    if v_n <> 0 then raise exception 'FAIL 11: organisation left after school deleted'; end if;
+    v_r := core.close_institution('campus', v_s2, null, 'core test', 'script', null, 'core test');
+    if v_r ? 'error' then raise exception 'FAIL 11: close refused: %', v_r; end if;
+    v_c := (v_r ->> 'id')::bigint;
+    select s.status || '|' || o.status into v_txt from public.school s join core.organisation o on o.id = s.org_id where s.id = v_s2;
+    if v_txt <> 'closed|closed' then raise exception 'FAIL 11: statuses after close %', v_txt; end if;
+    if (select count(*) from core.closure_block where closure_id = v_c) <> 2 then raise exception 'FAIL 11: blocks not set'; end if;
+    begin
+      update public.school set name = 'Core Test Two Renamed' where id = v_s2;
+      raise exception 'FAIL 11: closed school accepted a change';
+    exception when raise_exception then
+      if sqlerrm not like '%read-only%' then raise; end if;
+    end;
+    if (core.close_institution('campus', v_s2, null, 'again', 'script', null, 'core test')) ->> 'error' is null then
+      raise exception 'FAIL 11: closed twice'; end if;
+    v_r := core.restore_closure(v_c, 'script', 'core test');
+    if v_r ? 'error' then raise exception 'FAIL 11: restore refused: %', v_r; end if;
+    select s.status || '|' || o.status into v_txt from public.school s join core.organisation o on o.id = s.org_id where s.id = v_s2;
+    if v_txt <> 'active|active' then raise exception 'FAIL 11: statuses after restore %', v_txt; end if;
+    update public.school set name = 'Core Test Two Renamed' where id = v_s2;
+    if (select count(*) from core.closure_event where closure_id = v_c) <> 2 then raise exception 'FAIL 11: closure log incomplete'; end if;
   end;
 
-  -- 12. a customer that also has another product survives; only CampusTwin is cancelled
-  declare v_s3 bigint; v_o3 uuid;
+  -- 12. closing a whole account closes every organisation (HR too) and the account; restore puts every status back
+  declare v_s3 bigint; v_o3 uuid; v_a3 uuid; v_r jsonb; v_c bigint;
   begin
     insert into public.school (name, code, slug, status) values ('Core Test Three', 'CT3', 'core-test-three', 'active')
       returning id, org_id into v_s3, v_o3;
     insert into core.subscription (org_id, product_code, status) values (v_o3, 'hr', 'active');
-    delete from public.school where id = v_s3;
-    select count(*) into v_n from core.organisation where id = v_o3;
-    if v_n <> 1 then raise exception 'FAIL 12: customer with HR was deleted'; end if;
-    select status into v_txt from core.subscription where org_id = v_o3 and product_code = 'campustwin';
-    if v_txt <> 'cancelled' then raise exception 'FAIL 12: CampusTwin subscription is %', v_txt; end if;
+    select account_id into v_a3 from core.organisation where id = v_o3;
+    v_r := core.close_institution('account', null, v_a3, 'core test', 'script', null, 'core test');
+    if v_r ? 'error' then raise exception 'FAIL 12: close refused: %', v_r; end if;
+    v_c := (v_r ->> 'id')::bigint;
+    select a.status || '|' || o.status || '|' || s.status into v_txt from core.institution_account a, core.organisation o, public.school s
+     where a.id = v_a3 and o.id = v_o3 and s.id = v_s3;
+    if v_txt <> 'closed|closed|closed' then raise exception 'FAIL 12: statuses after close %', v_txt; end if;
+    begin
+      insert into core.subscription (org_id, product_code, status) values (v_o3, 'desk', 'trial');
+      raise exception 'FAIL 12: closed organisation accepted a new subscription';
+    exception when raise_exception then
+      if sqlerrm not like '%read-only%' then raise; end if;
+    end;
+    perform core.restore_closure(v_c, 'script', 'core test');
+    select a.status || '|' || o.status || '|' || s.status into v_txt from core.institution_account a, core.organisation o, public.school s
+     where a.id = v_a3 and o.id = v_o3 and s.id = v_s3;
+    if v_txt <> 'active|active|active' then raise exception 'FAIL 12: statuses after restore %', v_txt; end if;
+    select status into v_txt from core.subscription where org_id = v_o3 and product_code = 'hr';
+    if v_txt <> 'active' then raise exception 'FAIL 12: HR subscription is %', v_txt; end if;
   end;
 
-  -- 13. deleting one campus keeps the university's organisation
-  delete from public.school where id = v_campus;
-  select count(*) into v_n from core.organisation where id = v_uni_org;
-  if v_n <> 1 then raise exception 'FAIL 13: university organisation removed with a campus'; end if;
-
-  -- 14. a school whose organisation has audit events can still be deleted; the events stay
-  declare v_s4 bigint; v_o4 uuid; v_ev bigint;
+  -- 13. closing one campus keeps its university's organisation open
+  declare v_r jsonb;
   begin
-    insert into public.school (name, code, slug, status) values ('Core Test Four', 'CT4', 'core-test-four', 'active')
-      returning id, org_id into v_s4, v_o4;
-    insert into core.audit_event (org_id, action) values (v_o4, 'test.kept') returning id into v_ev;
-    delete from public.school where id = v_s4;
-    select count(*) into v_n from core.audit_event where id = v_ev and org_id is null;
-    if v_n <> 1 then raise exception 'FAIL 14: audit event lost or still linked'; end if;
+    v_r := core.close_institution('campus', v_campus, null, 'core test', 'script', null, 'core test');
+    if v_r ? 'error' then raise exception 'FAIL 13: close refused: %', v_r; end if;
+    select status into v_txt from core.organisation where id = v_uni_org;
+    if v_txt <> 'active' then raise exception 'FAIL 13: university organisation is % after a campus closed', v_txt; end if;
+    if jsonb_array_length((select scope -> 'orgs' from core.closure where id = (v_r ->> 'id')::bigint)) <> 0 then
+      raise exception 'FAIL 13: campus closure took the university organisation'; end if;
+  end;
+
+  -- 14. a school is never deleted directly: the database still refuses it
+  begin
+    delete from public.school where id = v_solo;
+    raise exception 'FAIL 14: a school was deleted directly';
+  exception when foreign_key_violation then null;
   end;
 
   -- 15. reserved addresses cannot be taken by a school or university

@@ -19,8 +19,8 @@ export function StatusBadge({ status }: { status: string }) {
   const on = status === "active";
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-cx-text-2">
-      <Dot tone={on ? "ok" : "warn"} />
-      {on ? "Active" : "Suspended"}
+      <Dot tone={on ? "ok" : status === "suspended" ? "warn" : "off"} />
+      {on ? "Active" : status === "closed" ? "Closed" : status === "archived" ? "Archived" : "Suspended"}
     </span>
   );
 }

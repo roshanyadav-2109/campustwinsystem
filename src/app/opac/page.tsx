@@ -21,6 +21,10 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function PublicCataloguePage({ searchParams }: { searchParams: SP }) {
   const [brand, sp] = await Promise.all([getBrand(), searchParams]);
+  if (brand.slug && (brand.status === "closed" || brand.status === "archived")) {
+    const { Closed } = await import("@/components/closed");
+    return <Closed name={brand.name} archived={brand.status === "archived"} />;
+  }
   const info = brand.schoolId ? await getPublicInfo(brand.schoolId) : { enabled: false };
   const f = readQuery(sp);
   let list: OpacPage = { total: 0, rows: [] };

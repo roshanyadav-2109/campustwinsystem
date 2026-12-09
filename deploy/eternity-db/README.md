@@ -55,6 +55,7 @@ apps (Cloudflare Workers) / browsers ──► uiakimzaixtfcklqlwqz.campustwin.o
 | `heartbeat.sh` + `systemd/eternity-heartbeat.*` | every minute, the server's health to the watch (apps/watch, status.campustwin.org) |
 | `sandbox/` | the throwaway copy: `sandbox.sh` (rebuild from a backup = restore drill), `run-tests.py` (SQL self-tests) |
 | laptop | `switch.py` (the move), `undo.py`, `vault-copy.py` (vault values are encrypted with each server's own key, so they are re-created, not copied) |
+| `archive/` | `compose.yml` (the cold archive database `eternity-archive`), `archive.sh` (archive / restore a closed institution); `systemd/eternity-archive.*` (the nightly job) |
 
 ## Restore a backup
 Every backup carries everything needed to rebuild Eternity on a new machine: the database (one snapshot, with its
@@ -99,6 +100,37 @@ the SQL self-tests (`sandbox/run-tests.py`, refuses to run on live) and trying e
 The self-tests need the demo institutions removed from live on 8 Dec: every refresh adds them back on the sandbox only
 (`sandbox/fixtures.sh`: the last backup before the removal, kept in `data/fixtures/`, with every later migration replayed from
 `data/migrations/applied/`, where migrate.sh keeps each file it applies; rebuilt by itself when live has a newer migration).
+
+## Closed institutions and the archive (`archive/`, migrations 0930-0932)
+Nothing is deleted when an institution leaves. Our team (console > Closures, or an institution's page > Close; Accounts >
+Close account) or the account's main admin (CampusTwin Settings > Close the institution, typing its name) **closes** one
+campus or a whole account: its logins are blocked there at once (`current_school_id()`, closed organisations drop out of the
+products), its sign-in page says the account is closed, queued notifications / emails / webhooks / link events are cancelled,
+scheduled jobs skip it and every row it owns is read-only (`core.closure_guard`, a trigger on every table with a school_id,
+org_id or account_id; new tables get it from the event trigger `closure_autoattach`). Every step is in `core.closure_event`.
+For the **grace period** (`core.closure_setting`, 30 days) one click restores it, and the console and the main admin can
+download everything, table by table, as CSV or JSON lines, made on demand and streamed (no storage bucket).
+
+After grace the nightly job **archives** it (`eternity-archive.timer` -> `archive/archive.sh run`; never instant, never on
+legal hold, never while another institution's rows still point at its rows with a key that forbids deleting):
+1. `core.archive_begin`, then every row as JSON streamed into the **archive database** `eternity-archive`: plain
+   PostgreSQL 17 in its own container with **no network at all** (only `docker exec` by root reaches it), 256 MB, inside
+   eternity.slice, started only while archive.sh works. Two databases inside: `archive` (live's) and `archive_sandbox`.
+   Chosen over a second database in the live cluster: no role of the apps can reach it even by mistake, its disk use and
+   any load stay apart from live's, and it costs memory only while a job runs.
+2. per table: rows and checksum on both sides must be equal;
+3. the batch, packed and encrypted with the backups' passphrase, kept in R2 `eternity-db-backups/archive/` (never pruned:
+   these are the only copy of records the law makes institutions keep: vouchers, invoices, receipts, payroll, tax);
+4. `core.archive_purge`: in one transaction, recomputes the checksums on live and deletes only if they still match; the
+   school / university / organisation / account rows stay as tombstones (status `archived`), so names stay reserved and
+   the keys that refuse a direct delete of a school stay as they are.
+
+**Restore from the archive** (our team): `archive/archive.sh restore <closure> --by <name>`: the batch back into live with the
+same ids, in one transaction, checked against the archive's checksums before the institution opens again.
+Try it on the sandbox only: `archive/archive.sh archive <closure> --sandbox --force` (forcing works only where no scheduled job
+runs) then `... restore <closure> --sandbox`; refresh the sandbox afterwards. Drill on 10 Dec 2026: Lakeview (sample
+college, 22,419 rows, 54 tables) archived in 16 s and restored in 10 s, every table equal.
+The timer is installed but **not enabled** until the owner approves: `systemctl enable --now eternity-archive.timer`.
 
 ## When Eternity needs its own server
 Any one of: the slice above 1.8 CPUs for 15 minutes at peak on three days; CPU or disk pressure above 10 %; an out-of-memory

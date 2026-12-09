@@ -592,6 +592,7 @@ const en = {
     developer: "API and webhooks",
     linked: "Linked products",
     webAddress: "Web address",
+    closeInstitution: "Close the institution",
   },
   todo: {
     title: "Today's work",

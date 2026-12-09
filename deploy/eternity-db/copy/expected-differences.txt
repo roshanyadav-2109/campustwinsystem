@@ -32,3 +32,8 @@
 > constraint fin.fee_receipt_series.fee_receipt_series_prefix_check 1ac1651df1c8768aff21cbcfff876de2
 < constraint ops.pur_slab.pur_slab_chain_check 98388d692497f9944a0e490b5b3ba2e9
 > constraint ops.pur_slab.pur_slab_chain_check 920a3c67ce9ed11ab1ae260eb698aaea
+
+# The same rule, bracketed differently (0905, desk grievance ticket types): live keeps (a AND b) AND c as typed, a restore
+# re-reads it flat (found by the 10 Dec sandbox refresh; both definitions printed side by side).
+< constraint desk.ticket_type.ticket_type_grv_ck d1edbe73d81d47883c0b27825c8c6adb
+> constraint desk.ticket_type.ticket_type_grv_ck d290103fffc8be2ecf9b37bd848881ce

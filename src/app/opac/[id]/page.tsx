@@ -12,6 +12,10 @@ export const metadata: Metadata = { title: "Library catalogue", robots: { index:
 
 export default async function PublicBookPage({ params }: { params: Promise<{ id: string }> }) {
   const [brand, { id }] = await Promise.all([getBrand(), params]);
+  if (brand.slug && (brand.status === "closed" || brand.status === "archived")) {
+    const { Closed } = await import("@/components/closed");
+    return <Closed name={brand.name} archived={brand.status === "archived"} />;
+  }
   const n = Number(id);
   if (!brand.schoolId || !Number.isInteger(n) || n <= 0) notFound();
   const info = await getPublicInfo(brand.schoolId);
