@@ -96,6 +96,9 @@ A throwaway copy of live, rebuilt from a backup: Docker project `eternity-sandbo
 eternity.slice), on its own network with no internet and no link to live; the scheduled jobs stay off. For the restore drill,
 the SQL self-tests (`sandbox/run-tests.py`, refuses to run on live) and trying every database change before it goes live.
 `sandbox.sh stop` frees its memory.
+The self-tests need the demo institutions removed from live on 8 Dec: every refresh adds them back on the sandbox only
+(`sandbox/fixtures.sh`: the last backup before the removal, kept in `data/fixtures/`, with every later migration replayed from
+`data/migrations/applied/`, where migrate.sh keeps each file it applies; rebuilt by itself when live has a newer migration).
 
 ## When Eternity needs its own server
 Any one of: the slice above 1.8 CPUs for 15 minutes at peak on three days; CPU or disk pressure above 10 %; an out-of-memory

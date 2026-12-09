@@ -25,3 +25,10 @@
 # A policy on storage.objects (public read of a "brand" bucket). The storage API is not run here (0 files on the cloud; no app
 # calls Supabase storage: files are in R2 and Cloudinary), so its tables do not exist.
 < policy storage.objects.brand_public_read r ca734d299c857b43bb14a8c04084c343
+
+# Two checks written as a AND b AND c (0850, 0861): live keeps the AND nesting as typed, a restore re-reads it flat; the same
+# rule, only the brackets in its text differ (found by the 9 Dec sandbox refresh).
+< constraint fin.fee_receipt_series.fee_receipt_series_prefix_check b24fa2e18f53d124c5e83e0037466e5e
+> constraint fin.fee_receipt_series.fee_receipt_series_prefix_check 1ac1651df1c8768aff21cbcfff876de2
+< constraint ops.pur_slab.pur_slab_chain_check 98388d692497f9944a0e490b5b3ba2e9
+> constraint ops.pur_slab.pur_slab_chain_check 920a3c67ce9ed11ab1ae260eb698aaea

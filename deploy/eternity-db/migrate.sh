@@ -61,6 +61,8 @@ same=$(psql_on $LIVE -At -c "select string_agg(name, ', ') from app.migration_le
 [ -n "$same" ] && { echo "$b: number ${b%%_*} is already used by $same: take the next free number (./migrate.sh --list)"; exit 1; }
 mode=(-1); grep -qiE '^\s*begin\s*;' "$f" && mode=(); grep -q -- '-- migrate: no-transaction' "$f" && mode=()
 
+# One sandbox user at a time (sandbox.sh refresh and its fixtures take the same lock).
+exec 9> "$S/data/.sandbox.lock"; flock -w 7200 9 || { echo "the sandbox is busy (lock held for 2 h)"; exit 1; }
 echo "== sandbox"
 [ "$(docker inspect -f '{{.State.Running}}' $SBX 2>/dev/null)" = true ] || "$S/sandbox/sandbox.sh" start >/dev/null
 t=$(date +%s%3N)
@@ -120,6 +122,8 @@ if [ -n "$bad" ]; then echo "STOPPED: invalid indexes on live after $b (drop the
 note=null; [ $quick = 1 ] && note="'quick: own tests only ($tests); whole suite to run after'"
 psql_on $LIVE -q -c "insert into app.migration_ledger (name, sha256, by, ms, note) values ('$b', '$h', '${MIGRATE_BY:-$(logname 2>/dev/null || echo root)}', $ms, $note)"
 echo "$b applied to live in $ms ms and recorded"
+# The file as applied, kept: sandbox/fixtures.sh replays every change since 8 Dec on the self-tests' sample data.
+mkdir -p "$S/data/migrations/applied"; cp "$f" "$S/data/migrations/applied/$b"
 # Tests that pass now join the comparison baseline (a test the change fixed is guarded from here on); the previous baseline
 # is kept beside it.
 if [ $quick = 0 ] && [ -s "$S/data/tests/last-$b.tsv" ]; then

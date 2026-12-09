@@ -3,8 +3,12 @@
 # keeps it apart from live). Every rebuild is also the restore drill: the backup is downloaded, decrypted, loaded into a fresh
 # database, checked line by line against the fingerprint taken with it, and vault is re-created and checked.
 #
-#   sandbox.sh refresh [<backup file name in R2 hourly/ or daily/>]   (default: the newest hourly one)
-#   sandbox.sh stop                                                    (frees its memory; the files stay)
+#   sandbox.sh refresh [<backup file name in R2 hourly/ or daily/, or /path/to/local/backup.tar.zst.enc>]   (default: the newest
+#                                                                      hourly one); then the self-tests' sample data is added
+#                                                                      (fixtures.sh: rebuilt first when live has newer migrations;
+#                                                                      NO_FIXTURES=1 leaves it out)
+#   sandbox.sh fixtures                                                (add the sample data again, after a refresh without it)
+#   sandbox.sh stop                                                   (frees its memory; the files stay)
 #   sandbox.sh start
 #   sandbox.sh psql [psql arguments]
 #   sandbox.sh rig-up | rig-token [role] | rig-down             (test rig: data API on the server's 127.0.0.1:8301)
@@ -42,9 +46,17 @@ print(f'{h}.{p}.{s}')
 PY
     exit 0 ;;
   rig-down) dc stop rest; dc rm -f rest; exit 0 ;;
+  fixtures) exec "$S/sandbox/fixtures.sh" load ;;
   refresh) ;;
-  *) sed -n '2,10p' "$0"; exit 1 ;;
+  *) sed -n '2,14p' "$0"; exit 1 ;;
 esac
+# One sandbox user at a time: migrate.sh, a refresh and the fixtures take this lock (a child run marks SANDBOX_LOCKED).
+if [ -z "${SANDBOX_LOCKED:-}" ]; then
+  exec 9> "$S/data/.sandbox.lock"; flock -w 7200 9 || { echo "the sandbox is busy (lock held for 2 h)"; exit 1; }
+  export SANDBOX_LOCKED=1
+fi
+# The sample data's own source is the 8 Dec copy with every later migration replayed: rebuilt first when live has a newer one.
+if [ "${NO_FIXTURES:-}" != 1 ] && ! "$S/sandbox/fixtures.sh" current > /dev/null; then "$S/sandbox/fixtures.sh" build; fi
 set -a; . "$S/secrets/r2-backup.env"; set +a
 export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" \
   RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" RCLONE_CONFIG_R2_ENDPOINT="$R2_ENDPOINT" RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
@@ -53,7 +65,10 @@ where=hourly; case "$file" in daily/*) where=daily; file=${file#daily/} ;; hourl
 work=$(mktemp -d "$S/data/sandbox-work.XXXXXX"); chmod 700 "$work"
 trap 'rm -rf "$work"' EXIT
 t0=$(date +%s)
-rclone copyto "r2:$R2_BUCKET/$where/$file" "$work/$file"
+case "$file" in
+  /*) where=local; cp "$file" "$work/"; file=$(basename "$file") ;;   # a copy kept on this server (fixtures.sh's source)
+  *) rclone copyto "r2:$R2_BUCKET/$where/$file" "$work/$file" ;;
+esac
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:"$S/secrets/backup-passphrase" -in "$work/$file" | zstd -dq | tar -C "$work" -x
 dir=$(find "$work" -mindepth 1 -maxdepth 1 -type d -name 'eternity-*' | head -1)
 [ -n "$dir" ] || { echo "the backup holds no eternity-* folder"; exit 1; }
@@ -73,3 +88,4 @@ on=$(docker exec eternity-sbx-db psql -U supabase_admin -d postgres -Atc 'select
 [ "$on" = 0 ] || { echo "SANDBOX HAS $on JOBS ON: switching them off"; docker exec eternity-sbx-db psql -U supabase_admin -d postgres -qc 'select cron.alter_job(jobid, active := false) from cron.job'; }
 dc stop auth realtime >/dev/null 2>&1
 echo "sandbox ready from $where/$file in $(( $(date +%s) - t0 )) s (restore drill passed); jobs off; no internet"
+[ "${NO_FIXTURES:-}" = 1 ] || "$S/sandbox/fixtures.sh" load
