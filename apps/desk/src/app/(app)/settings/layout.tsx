@@ -16,6 +16,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
         { href: "/settings/billing", label: "Billing" },
         { href: "/settings/access-log", label: "Access log" },
         { href: "/settings/linked", label: "Linked products" },
+        { href: "/settings/group", label: "Group" },
       ]} />
       {children}
     </div>

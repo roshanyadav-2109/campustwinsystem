@@ -18,6 +18,7 @@ export default async function Settings() {
     <>
       <PageHeader title="Settings" sub="Areas this institution uses.">
         <Link href="/settings/linked" className={btnGhost}>Linked products</Link>
+        <Link href="/settings/group" className={btnGhost}>Group</Link>
       </PageHeader>
       <Section flush title="Areas" phone desc="Switching hostel, transport or library off here also hides it in CampusTwin. To add one, ask Eternity.">
         <ul className="divide-y divide-cx-line">

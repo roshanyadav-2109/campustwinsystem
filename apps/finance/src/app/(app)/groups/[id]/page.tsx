@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireBooks } from "@/lib/context";
@@ -6,6 +7,7 @@ import { todayIST, fyOf, amt } from "@/lib/format";
 import { PageHeader, Section, Empty, Table, td, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { addMember, removeMember, grantGroup, revokeGroup, tagAccount, pushChart } from "../actions";
+import { GroupSettings, type GroupSettingsData } from "@/components/group-settings";
 
 export const metadata = { title: "Group" };
 type M = { member_org_id: string; name: string; label: string | null; mine: boolean };
@@ -51,13 +53,18 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   const ic = view === "ic" ? await load<Ic>("rpt_group_ic", { p_group: gid, p_as_on: to }) : [];
   const sm = view === "summary" ? await load<Sm>("rpt_group_summary", { p_group: gid, p_from: from, p_to: to }) : [];
   let roles: Role[] = [], accts: Acc[] = [], tags: Tag[] = [];
+  let links: GroupSettingsData | null = null;
   if (view === "people" || view === "ic") {
-    const [r, a, t] = await Promise.all([
+    // links of each entity to HR / Desk / Operations (0880): only the owner's finance head gets them
+    const wantLinks = view === "people" && (isHead || isOwner) && group.org_id === org.id;
+    const [r, a, t, k] = await Promise.all([
       l.from("group_role").select("user_id, role").eq("group_id", gid),
       l.from("account").select("id, code, name").eq("org_id", org.id).eq("active", true).eq("is_group", false).order("code").limit(1000),
       l.from("ic_account").select("account_id, counterparty_org").eq("org_id", org.id),
+      wantLinks ? (db as any).schema("public").rpc("group_settings", { p_product: "finance", p_org: org.id, p_group: gid }) : Promise.resolve({ data: null }),
     ]);
     roles = (r.data ?? []) as Role[]; accts = (a.data ?? []) as Acc[]; tags = (t.data ?? []) as Tag[];
+    links = (k.data ?? null) as GroupSettingsData | null;
   }
   const err = errs.length ? errs[errs.length - 1] : null;
   const mname = new Map(members.map((m) => [m.member_org_id, m.name]));
@@ -188,6 +195,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
           </div>
         </div>
       )}
+      {view === "people" && links?.group && <GroupSettings data={links} base={`/groups/${gid}`} linksOnly />}
       {(view === "ic" || view === "people") && inMember && (
         <Section title={`Intercompany accounts of ${org.name}`} desc="Tag the accounts that hold balances with another entity of this group (for example Due from the school). Their balances are eliminated on consolidation. Open each entity to tag its own.">
           <ul className="mb-3 space-y-1 text-[13.5px]">{tags.map((t) => <li key={t.account_id}>{aname.get(t.account_id)} with {mname.get(t.counterparty_org)}</li>)}</ul>

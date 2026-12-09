@@ -50,7 +50,7 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
     return (
       <>
         <PageHeader title="Group" />
-        <Section><Empty>This group&apos;s figures are not open to you. Ask the head office to give you a group role in Eternity Finance.</Empty></Section>
+        <Section><Empty>This group&apos;s figures are not open to you. Ask the head office to give you access in its Group settings.</Empty></Section>
       </>
     );
   }
@@ -112,7 +112,10 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
         })}
 
         {missing.length > 0 && (
-          <p className="text-[13px] text-cx-muted">Not on CampusTwin or Operations yet: {missing.map((c) => c.label).join(", ")}.</p>
+          <p className="text-[13px] text-cx-muted">
+            Not linked yet: {missing.map((c) => c.label).join(", ")}.
+            {ctx.admin && <> <Link href={`/settings/group?g=${group.id}`} className={linkCls}>Link them in Group settings</Link></>}
+          </p>
         )}
       </div>
     </>

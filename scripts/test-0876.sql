@@ -23,6 +23,9 @@ begin
 
   insert into fin.entity_group (org_id, name) values (ho, 'QZ group') returning id into g;
   insert into fin.entity_group_member (org_id, group_id, member_org_id, label) values (ho, g, c1, 'One'), (ho, g, c2, 'Two');
+  -- since 0880 only saved links count (the same-name organisation d1 / h1 is never picked on its own)
+  if exists (select 1 from core.group_product_orgs(g, 'hr') x where x.org_id is not null) then raise exception '0876: matched by name without a saved link'; end if;
+  insert into core.group_member_link (group_id, member_org_id, product, target_org) values (g, ho, 'hr', h_ho), (g, c1, 'hr', h1), (g, c1, 'desk', d1);
 
   select count(*) into n from core.group_product_orgs(g, 'hr');
   if n <> 3 then raise exception '0876: expected 3 rows (head office + 2 campuses), got %', n; end if;
@@ -36,14 +39,5 @@ begin
   if r.org_id is distinct from d1 then raise exception '0876: campus one Desk organisation wrong'; end if;
   if exists (select 1 from core.group_product_orgs(g, 'ops') x where x.org_id is not null) then raise exception '0876: ops rows carry organisations'; end if;
 
-  -- the live QA group, when this copy has it: every campus maps to a CampusTwin campus
-  select eg.id into g from fin.entity_group eg join core.organisation o on o.id = eg.org_id
-   where o.name = 'Vidyanidhi Education Group (QA)' limit 1;
-  if g is not null then
-    select count(*) into n from core.group_product_orgs(g, 'ops') x where not x.head_office and x.school_id is null;
-    if n <> 0 then raise exception '0876: % QA campuses without a CampusTwin campus', n; end if;
-    select count(*) into n from core.group_product_orgs(g, 'hr') x where x.org_id is null;
-    if n <> 0 then raise exception '0876: % QA rows without an HR organisation', n; end if;
-  end if;
   raise notice '0876: ok';
 end $t$;
