@@ -5,6 +5,7 @@ import { getOwnerEmail, isOwnerEmail, isSupportOfficerEmail } from "@/lib/owner"
 import { createAdminClient } from "@/lib/supabase/admin";
 import { coreClient } from "@/lib/auth/core-client";
 import { findRecords, resolveLogin } from "@/lib/auth/resolve-login";
+import { customHost } from "@/lib/web-address";
 
 // Sign-in help for a person on the institution's records (no email is ever sent):
 //   * a one-time "set your password" link for a NEW person who has no password yet (24 hours, single use), and
@@ -87,7 +88,11 @@ export async function makePasswordLink(kind: Kind, id: number, via: Via = "schoo
   const { data, error } = await coreClient().rpc("password_set_issue", { p_user: login.userId, p_by: who.actor, p_school: t.schoolId });
   if (error || !data) return { ok: false, error: /already has a password/.test(error?.message ?? "") ? "This person already has a password. If they lost their device, reset their 2-step instead." : "The link couldn't be made. Try again." };
   const h = await headers();
-  const host = h.get("host") ?? "campustwin.org";
+  let host = h.get("host") ?? "campustwin.org";
+  // made on an institution's own address (0901): the link still goes through our fixed address, which sends the person
+  // back to the institution's main address once the password is set
+  const slug = (school as { slug: string } | null)?.slug;
+  if (slug && (await customHost(host))) host = `${slug}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
   const url = `${/^localhost/.test(host) ? "http" : "https"}://${host}/set-password/${data as string}`;
   await note(t, who.actor, "password link made", `Set-your-password link made for ${t.name} (valid 24 hours)`);
   return { ok: true, url, name: t.name };

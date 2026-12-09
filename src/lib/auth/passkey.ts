@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { coreClient } from "@/lib/auth/core-client";
 import { CHALLENGE_COOKIE, SECOND_STEP_COOKIE, makeProof, openValue, sealValue } from "@/lib/auth/two-step";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
+import { customHost } from "@/lib/web-address";
 
 // Passkeys (WebAuthn) as the second step and for "Sign in with fingerprint" (the UI never says "passkey"). Hosted Supabase cannot do WebAuthn MFA, so credentials are ours:
 // core.passkey holds them; a passed check is recorded for the Supabase session in core.second_step_done (what the
@@ -23,6 +24,8 @@ async function where(): Promise<Where | null> {
   const origin = h.get("origin");
   if (host === BASE || host.endsWith("." + BASE)) return origin === `https://${h.get("host")}` ? { rpID: BASE, origin } : null;
   if (host === "localhost") return origin === `http://${h.get("host")}` ? { rpID: "localhost", origin } : null;
+  // an institution's own address (0901): its passkeys belong to that address (ones made on campustwin.org do not work there)
+  if ((await customHost(host))?.product === "campustwin") return origin === `https://${host}` ? { rpID: host, origin } : null;
   return null;
 }
 

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
 import { safeNext } from "@/lib/safe-next";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
-import { signInOptions } from "@/app/auth/complete-sign-in";
+import { signInOptions, ownAddressHop, backFromOwnAddress, notReady } from "@/app/auth/complete-sign-in";
 import { cleanParentCode } from "@/lib/auth/parent-code";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
@@ -25,6 +25,12 @@ export async function GET(request: NextRequest) {
   const next = safeNext(request.nextUrl.searchParams.get("next"));
 
   const host = (request.headers.get("host") || request.nextUrl.host).split(":")[0].toLowerCase();
+  // On an institution's own address (erp.youruni.ac.in, 0901) the whole handshake runs on our fixed address, which hands
+  // the session back with a one-time code (src/app/auth/handoff). Google then needs no address of theirs.
+  const hop = await ownAddressHop(request, host, "google");
+  if (hop) return hop;
+  const back = await backFromOwnAddress(request);
+  if (back === false) return notReady();
   const isCampusSubdomain = host !== BASE && host.endsWith("." + BASE);
   const callbackOrigin = isCampusSubdomain ? `https://${BASE}` : request.nextUrl.origin;
   const redirectUri = new URL("/auth/google/callback", callbackOrigin).toString();
@@ -35,7 +41,7 @@ export async function GET(request: NextRequest) {
   google.searchParams.set("response_type", "code");
   // Where the institution's files follow sign-in, the same step also asks to keep the person's homework in their own
   // Drive (only files CampusTwin makes). Unticking it still signs them in; their files then go to school storage.
-  const opts = await signInOptions(host);
+  const opts = await signInOptions(back ?? host);
   if (opts && !opts.methods.includes("google")) return NextResponse.redirect(new URL("/login?error=google_off", request.url));
   // asked only once Google Cloud has the Drive API and the drive.file scope set up (GOOGLE_DRIVE_READY=1); until then sign-in asks for nothing extra
   const files = !!opts?.storageFollows && process.env.GOOGLE_DRIVE_READY === "1";
@@ -54,7 +60,7 @@ export async function GET(request: NextRequest) {
   const res = NextResponse.redirect(google);
   // a parent sign-up code (0511) rides along and is used in the callback once the provider has proven the email
   const parent = cleanParentCode(request.nextUrl.searchParams.get("parent"));
-  res.cookies.set("g_oauth", JSON.stringify({ state, nonce, next, origin: request.nextUrl.origin, files, ...(parent ? { parent } : {}) }), {
+  res.cookies.set("g_oauth", JSON.stringify({ state, nonce, next, origin: back ? `https://${back}` : request.nextUrl.origin, files, ...(parent ? { parent } : {}) }), {
     httpOnly: true,
     secure: request.nextUrl.protocol === "https:",
     sameSite: "lax",

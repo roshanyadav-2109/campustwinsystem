@@ -590,6 +590,7 @@ const en = {
     parentCodes: "Parent sign-up codes",
     developer: "API and webhooks",
     linked: "Linked products",
+    webAddress: "Web address",
   },
   todo: {
     title: "Today's work",

@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getUniversityLanding, getBrand, slugFromHost } from "@/lib/brand-server";
 import { SchoolEmblem } from "@/components/brand";
+import { knownHost } from "@/core/custom-hosts";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
@@ -22,6 +23,8 @@ export default async function Home() {
 
   const uni = await getUniversityLanding();
   if (uni) {
+    // on the university's own address (0901) everyone signs in right here; the session opens their own campus
+    const own = !!knownHost((await headers()).get("host"));
     return (
       <div className="min-h-dvh bg-paper">
         <header className="border-b border-hair">
@@ -44,13 +47,13 @@ export default async function Home() {
               {uni.campuses.map((c) => (
                 <a
                   key={c.id}
-                  href={`https://${c.slug}.${BASE}/login`}
+                  href={own ? "/login" : `https://${c.slug}.${BASE}/login`}
                   className="group flex items-center justify-between rounded-lg border border-hair bg-surface p-4 transition-colors hover:border-ink-300"
                 >
                   <div className="min-w-0">
                     <div className="truncate text-[15px] font-semibold text-ink-900">{c.name}</div>
                     {c.place && <div className="truncate text-[13px] text-ink-500">{c.place}</div>}
-                    <div className="mt-1 text-[12px] text-muted">{c.slug}.{BASE}</div>
+                    {!own && <div className="mt-1 text-[12px] text-muted">{c.slug}.{BASE}</div>}
                   </div>
                   <span className="ml-3 shrink-0 text-ink-500 transition-colors group-hover:text-[#2a5ee0]" aria-hidden>→</span>
                 </a>

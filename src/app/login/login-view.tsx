@@ -33,6 +33,9 @@ function MicrosoftMark({ size = 16 }: { size?: number }) {
 // What went wrong, in plain words. `office` is who adds people: "school office", "institution's office", or, on the
 // console, the CampusTwin team.
 function errorText(code: string, office: string, owner: boolean): string | null {
+  // the hand-back from our sign-in address to the institution's own address (0901) failed or came too late
+  if (code === "handoff") return "That sign-in took too long or was opened in another browser. Try again.";
+  if (code === "own_address") return "Sign-in isn't ready on this address yet. Use your institution's campustwin.org address for now.";
   const [p, ...rest] = code.split("_");
   const kind = rest.join("_");
   const who = p === "google" ? "Google" : p === "microsoft" ? "Microsoft" : null;

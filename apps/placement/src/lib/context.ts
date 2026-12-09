@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { isPending } from "@/lib/auth/gate";
 import { loose } from "@/lib/loose";
+import { hostOrg } from "@/lib/web-address";
 
 export const ORG_COOKIE = "plc_org";
 
@@ -57,14 +58,17 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   if (!userId) redirect("/login");
   if (await isPending(claims?.claims as never)) redirect("/verify-2step");
 
-  const cookieOrg = (await cookies()).get(ORG_COOKIE)?.value;
+  // On an organisation's own address (0901) that organisation is the one open, whatever the cookie says.
+  const own = await hostOrg();
+  const cookieOrg = own ?? (await cookies()).get(ORG_COOKIE)?.value;
   // Group view (0898) is asked alongside, so it adds no wait; a failure just hides it.
   const [{ data: list }, guess, groupList] = await Promise.all([
     loose(db).rpc("my_org_list"),
     cookieOrg && /^[0-9a-f-]{36}$/i.test(cookieOrg) ? loose(db).rpc("my_context", { p_org: cookieOrg }) : Promise.resolve({ data: null }),
     loose(db).rpc("group_mine").then((r) => r.data, () => null),
   ]);
-  const orgs: Org[] = ((list ?? []) as { id: string; name: string }[]).map((r) => ({ id: r.id, name: r.name }));
+  const all: Org[] = ((list ?? []) as { id: string; name: string }[]).map((r) => ({ id: r.id, name: r.name }));
+  const orgs = own ? all.filter((o) => o.id === own) : all;
   if (!orgs.length) redirect("/no-access");
   const org = orgs.find((o) => o.id === cookieOrg) ?? orgs[0];
   const c = org.id === cookieOrg && guess.data ? guess.data : (await loose(db).rpc("my_context", { p_org: org.id })).data;

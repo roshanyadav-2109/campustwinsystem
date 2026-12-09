@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
 import { safeNext } from "@/lib/safe-next";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
-import { signInOptions } from "@/app/auth/complete-sign-in";
+import { signInOptions, ownAddressHop, backFromOwnAddress, notReady } from "@/app/auth/complete-sign-in";
 import { cleanParentCode } from "@/lib/auth/parent-code";
 import { MS_AUTHORITY, MS_FILES_SCOPE } from "../ms";
 
@@ -25,7 +25,12 @@ export async function GET(request: NextRequest) {
   const next = safeNext(request.nextUrl.searchParams.get("next"));
 
   const host = (request.headers.get("host") || request.nextUrl.host).split(":")[0].toLowerCase();
-  const opts = await signInOptions(host);
+  // On an institution's own address (0901) the handshake runs on our fixed address, which hands the session back.
+  const hop = await ownAddressHop(request, host, "microsoft");
+  if (hop) return hop;
+  const back = await backFromOwnAddress(request);
+  if (back === false) return notReady();
+  const opts = await signInOptions(back ?? host);
   if (opts && !opts.methods.includes("microsoft")) return NextResponse.redirect(new URL("/login?error=microsoft_off", request.url));
   const files = !!opts?.storageFollows;
 
@@ -48,7 +53,7 @@ export async function GET(request: NextRequest) {
   const res = NextResponse.redirect(ms);
   // a parent sign-up code (0511) rides along and is used in the callback once the provider has proven the email
   const parent = cleanParentCode(request.nextUrl.searchParams.get("parent"));
-  res.cookies.set("ms_oauth", JSON.stringify({ state, nonce, next, origin: request.nextUrl.origin, files, ...(parent ? { parent } : {}) }), {
+  res.cookies.set("ms_oauth", JSON.stringify({ state, nonce, next, origin: back ? `https://${back}` : request.nextUrl.origin, files, ...(parent ? { parent } : {}) }), {
     httpOnly: true,
     secure: request.nextUrl.protocol === "https:",
     sameSite: "lax",

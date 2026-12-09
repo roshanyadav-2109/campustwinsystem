@@ -8,6 +8,7 @@ import { serviceClient } from "@/lib/service";
 import { friendly } from "@/lib/format";
 import { ROLE_INFO } from "@/lib/roles";
 import type { ActionResult } from "@/components/action-form";
+import { customHost } from "@/lib/web-address";
 
 // Every action runs with the signed-in person's own session, so plc.grant_role / plc.revoke_role / plc.person_access decide
 // who may do what; the checks here only give clearer messages.
@@ -73,8 +74,11 @@ export async function personAccess(_: AccessResult, f: FormData): Promise<Access
     if (pe || !(prep as { user_id?: string } | null)?.user_id) return { error: why === "elsewhere" ? "This email or login is also used outside this institution. The person should sign in with Google or Microsoft." : why === "provider" ? "This person signs in with Google or Microsoft, so there is nothing to set up here." : "The link could not be made." };
     const { data: token, error: e } = await svc.rpc("password_set_issue", { p_user: target, p_by: userId });
     if (e || !token) return { error: "The link could not be made." };
-    const host = (await headers()).get("host") ?? "";
-    return { ok: "Link made. It works once, for 24 hours.", link: `${host.startsWith("localhost") ? "http" : "https"}://${host}/set-password/${token}` };
+    let host = (await headers()).get("host") ?? "";
+    // made on the organisation's own address (0901): the link still goes through our fixed address, which sends the person
+    // back to the organisation's main address once the password is set
+    if (await customHost(host)) host = `placement.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
+    return { ok: "Link made. It works once, for 24 hours.", link: `${host.startsWith("localhost") ? "http" : "https"}://${host}/set-password/${token}?org=${org.id}` };
   }
   const { error: e2 } = await svc.rpc("mfa_reset", { p_user: target, p_keep: null });
   if (e2) return { error: "The reset could not be done." };

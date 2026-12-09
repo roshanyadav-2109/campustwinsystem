@@ -4,12 +4,14 @@ import { useState } from "react";
 // Eternity product switcher (shared: the same file is copied into every product's top bar).
 // Lists only the products this person can open at this institution (public.link_switcher, 0563). It loads when opened,
 // so pages where nobody opens it cost nothing extra.
-type Item = { product: string; name: string; org: string; place: string };
+// url: the institution's own address for CampusTwin / Placement when it chose it and it is live (0901)
+type Item = { product: string; name: string; org: string; place: string; url?: string | null };
 
 const HOST: Record<string, string> = { hr: "hrms", finance: "finance", desk: "desk", alumni: "alumni", placement: "placement", ops: "ops" };
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
 function href(i: Item) {
+  if (i.url && (i.product === "campustwin" || i.product === "placement")) return `https://${i.url}${i.product === "campustwin" ? "/dashboard" : "/home"}`;
   if (i.product === "campustwin") return `https://${i.org}.${BASE}/dashboard`;
   const host = HOST[i.product];
   return host ? `https://${host}.${BASE}/go?org=${encodeURIComponent(i.org)}` : "#";

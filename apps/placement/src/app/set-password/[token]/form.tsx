@@ -3,7 +3,8 @@ import { useState } from "react";
 import { setPasswordWithLink } from "@/lib/auth/actions";
 import { inputCls, labelCls, btnPrimary } from "@/components/ui";
 
-export function SetPasswordForm({ token }: { token: string }) {
+// after: the sign-in page at the organisation's main address (0901); otherwise this address's own
+export function SetPasswordForm({ token, after }: { token: string; after?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -12,7 +13,7 @@ export function SetPasswordForm({ token }: { token: string }) {
     setBusy(true); setError(null);
     const r = await setPasswordWithLink(token, String(f.get("password") ?? ""), String(f.get("again") ?? ""));
     if (r.error) { setBusy(false); return setError(r.error); }
-    if (r.go) window.location.assign(r.go);
+    if (r.go) window.location.assign(after ?? r.go);
   }
   return (
     <form onSubmit={onSubmit} className="space-y-4">

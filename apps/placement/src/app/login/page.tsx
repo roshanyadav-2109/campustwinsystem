@@ -12,6 +12,7 @@ const ERRORS: Record<string, string> = {
   microsoft_expired: "That sign-in took too long. Try again.",
   microsoft_unverified: "Microsoft could not confirm this email is yours. Use your work or school account on that address, or sign in another way.",
   microsoft_not_registered: "This Microsoft account is not linked yet. Ask your administrator to add your email.",
+  handoff: "That sign-in took too long or was opened in another browser. Try again.",
   google_not_registered: "This Google account is not linked yet. Students: claim your record first. Recruiters: use the invitation link from the placement office.",
 };
 

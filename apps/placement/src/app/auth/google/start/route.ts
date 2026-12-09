@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
+import { customHost, liveCustomHost } from "@/lib/web-address";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
@@ -14,6 +15,18 @@ export async function GET(request: NextRequest) {
   if (!clientId) return NextResponse.redirect(new URL("/login?error=google_off", request.url));
 
   const host = (request.headers.get("host") ?? "").split(":")[0].toLowerCase();
+  // On an organisation's own address (0901) the handshake runs on placement.<base>, and the session comes back with a
+  // one-time code (src/app/auth/handoff). Arriving here with ?back=: return there, only to a live Placement address.
+  if (await customHost(host)) {
+    const u = new URL(`https://placement.${BASE}/auth/google/start`);
+    const nx = request.nextUrl.searchParams.get("next");
+    if (nx) u.searchParams.set("next", nx);
+    u.searchParams.set("back", host);
+    return NextResponse.redirect(u);
+  }
+  const askedBack = request.nextUrl.searchParams.get("back");
+  const back = askedBack ? await liveCustomHost(askedBack, "placement") : null;
+  if (askedBack && !back) return new NextResponse("Sign-in isn't ready on this address yet. Use placement.campustwin.org for now.", { status: 400, headers: { "content-type": "text/plain; charset=utf-8" } });
   if (!host.endsWith("." + BASE)) return NextResponse.redirect(new URL("/login?error=google_off", request.url));
 
   const asked = request.nextUrl.searchParams.get("next") ?? "/home";
@@ -31,7 +44,7 @@ export async function GET(request: NextRequest) {
   google.searchParams.set("prompt", "select_account");
 
   const res = NextResponse.redirect(google);
-  res.cookies.set("g_oauth", JSON.stringify({ state, nonce, next, origin: `https://${host}` }), {
+  res.cookies.set("g_oauth", JSON.stringify({ state, nonce, next, origin: `https://${back ?? host}` }), {
     httpOnly: true,
     secure: true,
     sameSite: "lax",

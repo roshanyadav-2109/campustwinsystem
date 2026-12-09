@@ -1,6 +1,9 @@
 import { coreClient } from "@/lib/auth/core-client";
 import { AuthShell } from "@/components/auth/shell";
 import { SetPasswordForm } from "./set-password-form";
+import { headers } from "next/headers";
+import { slugFromHost } from "@/lib/host-slug";
+import { campusOrigin } from "@/lib/web-address";
 
 // The one-time link an institution gives a new person: choose a password. Then sign in and set up your fingerprint.
 export default async function SetPassword({ params }: { params: Promise<{ token: string }> }) {
@@ -17,7 +20,15 @@ export default async function SetPassword({ params }: { params: Promise<{ token:
   return (
     <AuthShell title="Set your password">
       <p className="mt-2 text-[14px] leading-6 text-cx-text-2">Choose a password of at least 10 characters. Next you will sign in and set up your fingerprint (or an authenticator app) as your second step.</p>
-      <SetPasswordForm token={token} />
+      <SetPasswordForm token={token} after={await signInAfter()} />
     </AuthShell>
   );
+}
+
+// The link is always on our address; once the password is set the person signs in at the institution's main address
+// (its own address when it chose one and it is live, 0901).
+async function signInAfter(): Promise<string> {
+  const slug = slugFromHost((await headers()).get("host"));
+  if (!slug || slug === "console") return "/login?password=set";
+  return `${await campusOrigin(slug)}/login?password=set`;
 }

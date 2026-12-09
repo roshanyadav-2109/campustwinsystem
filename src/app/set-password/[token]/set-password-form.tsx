@@ -3,7 +3,8 @@ import { useState } from "react";
 import { setPasswordWithLink } from "@/app/set-password/actions";
 import { inputCls, primaryCls } from "@/components/auth/shell";
 
-export function SetPasswordForm({ token }: { token: string }) {
+// after: the sign-in page to go to once the password is saved (the institution's main address, 0901)
+export function SetPasswordForm({ token, after = "/login?password=set" }: { token: string; after?: string }) {
   const [pw, setPw] = useState("");
   const [again, setAgain] = useState("");
   const [busy, setBusy] = useState(false);
@@ -14,7 +15,7 @@ export function SetPasswordForm({ token }: { token: string }) {
     setBusy(true); setError(null);
     const r = await setPasswordWithLink(token, pw);
     if (!r.ok) { setError(r.error); setBusy(false); return; }
-    window.location.assign("/login?password=set"); // eslint-disable-line @next/next/no-location-assign-relative-destination
+    window.location.assign(after);
   }
   return (
     <form onSubmit={submit} className="mt-6 space-y-2">

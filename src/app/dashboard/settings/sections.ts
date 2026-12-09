@@ -16,7 +16,7 @@ const GROUP_OF: Record<string, string> = {
   teachers: "People and access", access: "People and access", "sign-in": "People and access", "access-log": "People and access",
   admin: "People and access", support: "People and access", fees: "Money", payments: "Money", transport: "Institution",
   messages: "Integrations", meritto: "Integrations", files: "Integrations", talk: "Integrations",
-  import: "Institution", "parent-codes": "People and access", developer: "Integrations", linked: "Integrations",
+  import: "Institution", "web-address": "Institution", "parent-codes": "People and access", developer: "Integrations", linked: "Integrations",
 };
 export function settingsGroup(href: string): string {
   const key = href.replace("/dashboard/settings/", "").split("/")[0];
@@ -26,7 +26,13 @@ export function settingsGroup(href: string): string {
 // The sections this person sees in the Settings list. The ERP coordinator doesn't see Sign-in once
 // the institution has a Head (the Head owns sign-in methods then).
 export async function visibleSettingsSections(session: Session) {
-  const all = settingsSections(session);
+  let all = settingsSections(session);
+  // a school has its own web address only once the CampusTwin team switches it on (0901)
+  if (session.school.edition === "school" && all.some((r) => r.href === "/dashboard/settings/web-address")) {
+    const { createClient } = await import("@/lib/supabase/server");
+    const { data } = await (await createClient()).rpc("web_address_get" as never, { p_product: "campustwin", p_org: null } as never);
+    if (!(data as { allowed?: boolean } | null)?.allowed) all = all.filter((r) => r.href !== "/dashboard/settings/web-address");
+  }
   const isAdmin = session.staffRole === "office" || session.staffRole === "principal" || session.navRole === "management";
   if (!session.erpCoordinator || isAdmin) return all;
   const { getOwnerSettings } = await import("@/lib/data/management");

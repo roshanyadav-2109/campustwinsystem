@@ -8,6 +8,11 @@ import { resolveLogin } from "@/lib/auth/resolve-login";
 import { slugFromHost } from "@/lib/host-slug";
 import { logSignInAttempt } from "@/lib/access-log";
 import { cleanParentCode, redeemForProvider } from "@/lib/auth/parent-code";
+import { createClient as createJsClient } from "@supabase/supabase-js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/config";
+import { coreClient } from "@/lib/auth/core-client";
+import { customHost, liveCustomHost } from "@/lib/web-address";
+import { sealHandoff, type Product } from "@/core/custom-hosts";
 
 // The last part of "Continue with Google" and "Continue with Microsoft", shared so
 // both match a person to their CampusTwin records in exactly the same way:
@@ -20,6 +25,43 @@ import { cleanParentCode, redeemForProvider } from "@/lib/auth/parent-code";
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
 export type SavedSignIn = { state: string; nonce: string; next: string; origin?: string; files?: boolean; parent?: string };
+
+// ------------------------------------------------------------------ an institution's own address (0901)
+// Google and Microsoft only know our fixed address. On an institution's own address (erp.youruni.ac.in) "Continue with
+// Google" first hops to campustwin.org/auth/<provider>/start?back=<that address>; the callback there opens the session
+// without keeping it, seals it under a one-time code (60 s, single use, bound to that address, only to an address that is
+// registered AND live) and sends the person to <that address>/auth/handoff, which turns the code into the session.
+
+/** On an institution's own address: the redirect to our fixed address that starts the handshake (else null). */
+export async function ownAddressHop(request: NextRequest, host: string, provider: "google" | "microsoft"): Promise<NextResponse | null> {
+  if (!(await customHost(host))) return null;
+  const u = new URL(`https://${BASE}/auth/${provider}/start`);
+  for (const k of ["next", "parent"]) { const v = request.nextUrl.searchParams.get(k); if (v) u.searchParams.set(k, v); }
+  u.searchParams.set("back", host);
+  return NextResponse.redirect(u);
+}
+
+/** On our fixed address: the institution's own address to return to (null: none asked; false: not a live CampusTwin address). */
+export async function backFromOwnAddress(request: NextRequest): Promise<string | false | null> {
+  const asked = request.nextUrl.searchParams.get("back");
+  if (!asked) return null;
+  return (await liveCustomHost(asked, "campustwin")) ?? false;
+}
+
+/** The answer when sign-in is asked for an address that is not (yet) a live one. No redirect: it could point anywhere. */
+export function notReady(): NextResponse {
+  return new NextResponse("Sign-in isn't ready on this address yet. Use your institution's campustwin.org address for now.", {
+    status: 400, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+/** The live own address (CampusTwin or Placement) the sign-in started from, if it did. */
+async function ownOrigin(saved: SavedSignIn): Promise<{ host: string; product: Product } | null> {
+  let h = "";
+  try { h = new URL(saved.origin ?? "").hostname.toLowerCase(); } catch { return null; }
+  const info = await customHost(h, true);
+  return info && info.status === "live" ? { host: h, product: info.product } : null;
+}
 export type SignedIn = { userId: string; kind: "staff" | "guardian" | "student"; schoolId: number };
 
 // Where to send the person back to: the site they started from (saved in the start cookie). Only the base domain and
@@ -66,7 +108,10 @@ type Opts = {
 
 export async function completeSignIn(o: Opts): Promise<NextResponse> {
   const { saved, request } = o;
-  const back = returnOrigin(saved, request);
+  const own = await ownOrigin(saved);
+  const back = own ? `https://${own.host}` : returnOrigin(saved, request);
+  // for an own address: the session opened here, handed back with a one-time code instead of a cookie on our address
+  let opened: { access_token: string; refresh_token: string } | null = null;
   const fail = async (code: string, detail?: string) => {
     if (detail) console.error(`[${o.code}-cb]`, code, detail);
     await logSignInAttempt(request, { ok: false, email: o.email, reason: `${o.code}_${code}`, provider: o.code, origin: saved.origin });
@@ -74,12 +119,28 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
     res.cookies.delete(o.cookie);
     return res;
   };
-  const done = (to: string) => {
+  const done = async (to: string) => {
+    if (own) {
+      if (!opened) return fail("failed", "no session to hand back");
+      const h = await sealHandoff({ ...opened, next: to });
+      const { data: put } = await coreClient().rpc("web_handoff_put", { p_id: h.id, p_host: own.host, p_product: own.product, p_sealed: h.sealed });
+      if (put !== true) return fail("failed", "hand-back refused");
+      const res = NextResponse.redirect(`${back}/auth/handoff?code=${h.code}`);
+      res.cookies.delete(o.cookie);
+      return res;
+    }
     const res = NextResponse.redirect(new URL(to, back));
     res.cookies.delete(o.cookie);
     return res;
   };
   const signIn = async () => {
+    if (own) {
+      // not kept on our address: a second copy of the session would be refreshed twice and end both
+      const supabase = createJsClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+      const r = await supabase.auth.signInWithIdToken({ provider: o.provider, token: o.idToken, nonce: saved.nonce });
+      opened = r.data.session ? { access_token: r.data.session.access_token, refresh_token: r.data.session.refresh_token } : null;
+      return { supabase, ...r };
+    }
     const supabase = await createAuthClient();
     const r = await supabase.auth.signInWithIdToken({ provider: o.provider, token: o.idToken, nonce: saved.nonce });
     return { supabase, ...r };
