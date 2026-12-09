@@ -85,6 +85,6 @@ certificate issue and no-dues marking (owner to decide), exam pay (moving to HR,
 
 ## Decisions waiting on the owner
 
-1. Admissions office home: Desk or a separate CRM product.
+1. ~~Admissions office home~~ — decided 10 Dec: a separate Eternity admissions CRM product.
 2. Certificate register and no-dues marking: stay in CampusTwin or move to Desk.
 3. Which of the ranked gaps to build first (suggested: 1, 2, 3 — they produce wrong results or wrong screens today; then 5, 6, 7).
