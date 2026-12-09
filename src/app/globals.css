@@ -230,7 +230,8 @@ html:not(:has(.tk)) :is(option, optgroup) { background-color: var(--color-cx-car
    Covers a label followed by its control, a label around its control, and a label followed by a wrapper around it. */
 label:has(+ :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
 label:has(+ * > :is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
-label:has(:is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after {
+label:has(:is(input, select, textarea):required:not([type="radio"], [type="hidden"]))::after,
+.ct-req .astryx-field-label::after {
   content: " *";
   color: var(--color-cx-bad);
 }

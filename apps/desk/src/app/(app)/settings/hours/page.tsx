@@ -51,8 +51,8 @@ function HoursForm({ h }: { h?: Hours }) {
               <tr key={d}>
                 <td className="py-1 text-cx-text">{label}</td>
                 <td className="py-1"><label className="sr-only" htmlFor={`on${d}${k}`}>{label} is a working day</label><input id={`on${d}${k}`} type="checkbox" name={`on_${d}`} value="1" defaultChecked={!!win} className="h-4 w-4 accent-cx-text" /></td>
-                <td className="py-1 pr-2"><label className="sr-only" htmlFor={`f${d}${k}`}>{label} from</label><input id={`f${d}${k}`} type="time" name={`from_${d}`} defaultValue={win?.[0] ?? "09:00"} className={inputCls} /><span className="req-day ml-1 text-cx-bad" aria-hidden="true">*</span></td>
-                <td className="py-1"><label className="sr-only" htmlFor={`t${d}${k}`}>{label} to</label><input id={`t${d}${k}`} type="time" name={`to_${d}`} defaultValue={win?.[1] ?? "17:00"} className={inputCls} /><span className="req-day ml-1 text-cx-bad" aria-hidden="true">*</span></td>
+                <td className="py-1 pr-2"><label className="sr-only" htmlFor={`f${d}${k}`}>{label} from</label><input id={`f${d}${k}`} type="time" name={`from_${d}`} data-req-if={`on_${d}=1`} defaultValue={win?.[0] ?? "09:00"} className={inputCls} /><span className="req-day ml-1 text-cx-bad" aria-hidden="true">*</span></td>
+                <td className="py-1"><label className="sr-only" htmlFor={`t${d}${k}`}>{label} to</label><input id={`t${d}${k}`} type="time" name={`to_${d}`} data-req-if={`on_${d}=1`} defaultValue={win?.[1] ?? "17:00"} className={inputCls} /><span className="req-day ml-1 text-cx-bad" aria-hidden="true">*</span></td>
               </tr>
             );
           })}

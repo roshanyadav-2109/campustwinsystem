@@ -31,8 +31,8 @@ export default async function Rules() {
           <div><label htmlFor="campus" className={labelCls}>If the campus is</label><input id="campus" name="campus" maxLength={100} className={inputCls} /></div>
           <div><label htmlFor="keywords" className={labelCls}>If it mentions (comma separated)</label><input id="keywords" name="keywords" className={inputCls} /></div>
           <div><label htmlFor="action" className={labelCls}>Then</label><select id="action" name="action" className={inputCls}>{Object.entries(ACTION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-          <div><label htmlFor="team_id" className={labelCls}>Team</label><select id="team_id" name="team_id" className={inputCls}><option value="">Choose</option>{lk.teams.filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
-          <div><label htmlFor="user_id" className={labelCls}>Person (for assign to a person)</label><select id="user_id" name="user_id" className={inputCls}><option value="">None</option>{lk.agents.list.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
+          <div><label htmlFor="team_id" className={labelCls}>Team</label><select id="team_id" name="team_id" data-req-if="action!=user" className={inputCls}><option value="">Choose</option>{lk.teams.filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
+          <div><label htmlFor="user_id" className={labelCls}>Person (for assign to a person)</label><select id="user_id" name="user_id" data-req-if="action=user" className={inputCls}><option value="">None</option>{lk.agents.list.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
           <div className="flex items-end"><Submit className={btnPrimary}>Add rule</Submit></div>
         </ActionForm>
       </Section>

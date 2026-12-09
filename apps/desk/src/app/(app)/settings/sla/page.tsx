@@ -75,7 +75,7 @@ export default async function Sla() {
                 <div><label className={labelCls} htmlFor={`lv${p.id}`}>Level</label><input id={`lv${p.id}`} name="level" type="number" min={1} max={5} defaultValue={1} className={inputCls} /></div>
                 <div><label className={labelCls} htmlFor={`ck${p.id}`}>Clock</label><select id={`ck${p.id}`} name="clock" className={inputCls}><option value="resolve">Resolution</option><option value="respond">First reply</option></select></div>
                 <div><label className={labelCls} htmlFor={`tg${p.id}`}>When</label><select id={`tg${p.id}`} name="trigger" className={inputCls}><option value="pct_elapsed">Percent of time used</option><option value="breached">Deadline missed</option></select></div>
-                <div><label className={labelCls} htmlFor={`pc${p.id}`}>Percent</label><input id={`pc${p.id}`} name="pct" type="number" min={1} max={200} placeholder="75" className={inputCls} /></div>
+                <div><label className={labelCls} htmlFor={`pc${p.id}`}>Percent</label><input id={`pc${p.id}`} name="pct" data-req-if="trigger=pct_elapsed" type="number" min={1} max={200} placeholder="75" className={inputCls} /></div>
                 <div><label className={labelCls} htmlFor={`ac${p.id}`}>Do</label><select id={`ac${p.id}`} name="action" className={inputCls}><option value="notify">Tell</option><option value="raise_priority">Raise priority and tell</option><option value="reassign">Hand over to</option></select></div>
                 <div><label className={labelCls} htmlFor={`to${p.id}`}>Who</label>
                   <select id={`to${p.id}`} name="to" className={inputCls} defaultValue="team_lead">

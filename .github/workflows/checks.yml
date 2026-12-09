@@ -75,6 +75,11 @@ jobs:
           cache: npm
           cache-dependency-path: apps/${{ matrix.worker }}/package-lock.json
       - run: npm ci
+      - name: Shared code finds the Worker's packages
+        # The jobs Worker imports src/core/notifications (aws4fetch); without the
+        # root install, Node and the bundler look for it in the repo root.
+        if: matrix.worker == 'jobs'
+        run: mkdir -p ../../node_modules && ln -sfn "$PWD/node_modules/aws4fetch" ../../node_modules/aws4fetch
       - name: Tests
         run: npm test
       - name: Types

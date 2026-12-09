@@ -83,9 +83,12 @@ export const getOpsCtx = cache(async (): Promise<OpsCtx> => {
   await requireStrong(claims?.claims);
 
   const chosen = ((await cookies()).get(ORG_COOKIE)?.value ?? "").toLowerCase();
-  const [nav, instRaw] = await Promise.all([
+  // Group view (0879): asked for everyone alongside the menu (no extra wait), so a head-office
+  // person whose only link is a trust-group role still sees Group; a failure just hides it.
+  const [nav, instRaw, groupsRaw] = await Promise.all([
     lookup(() => loose(db).rpc("ops_nav")),
     lookup(() => loose(db).rpc("ops_my_institutions")),
+    loose(db).rpc("ops_group_mine").then((x) => x.data, () => null),
   ]);
   const institutions: Institution[] = ((instRaw ?? []) as any[]).map((r) => ({ schoolId: Number(r.school_id), slug: String(r.slug), name: String(r.name) }));
   // Several institutions and none chosen yet: ask which one (university central admins switch campus instead).
@@ -102,10 +105,7 @@ export const getOpsCtx = cache(async (): Promise<OpsCtx> => {
     id: Number(u.id), kind: u.kind, area: u.area, name: u.name, code: u.code ?? null, parentId: u.parent_id ?? null, active: !!u.active, myRole: u.my_role ?? "viewer",
   }));
   const modules = Object.fromEntries(AREAS.map((a) => [a, nav.modules?.[a] !== false])) as Record<OpsArea, boolean>;
-  // Group view (0879): asked only for admins, management and area heads (head-office people); a failure just hides it.
-  const trustGroups: GroupRef[] = nav.admin || nav.university_admin || roles.includes("management") || (nav.read_areas ?? []).length > 0
-    ? (((await loose(db).rpc("ops_group_mine").then((x) => x.data, () => null)) ?? []) as GroupRef[])
-    : [];
+  const trustGroups: GroupRef[] = Array.isArray(groupsRaw) ? (groupsRaw as GroupRef[]) : [];
   return {
     db,
     userId,

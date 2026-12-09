@@ -123,7 +123,7 @@ export function RequestView({ t, reply, idem }: { t: ReqTicket; reply: Act; idem
             <input type="hidden" name="idem" value={idem} />
             <div>
               <label className={labelCls} htmlFor="req-body">Message</label>
-              <textarea id="req-body" name="body" rows={5} maxLength={8000} className={inputCls} />
+              <textarea id="req-body" name="body" data-req-if="then=" rows={5} maxLength={8000} className={inputCls} />
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <div>

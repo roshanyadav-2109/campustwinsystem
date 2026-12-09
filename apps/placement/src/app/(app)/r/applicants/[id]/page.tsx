@@ -53,7 +53,7 @@ export default async function RecruiterApplicant({ params }: { params: Promise<{
           <ActionForm action={recordOffer} className="grid gap-3 md:grid-cols-3">
             <input type="hidden" name="app" value={id} />
             <div><label htmlFor="ot" className={labelCls}>Role</label><input id="ot" name="title" defaultValue={a.job} maxLength={150} className={inputCls} /></div>
-            <div><label htmlFor="oc" className={labelCls}>CTC (₹ a year; stipend a month for internships)</label><input id="oc" name="ctc" inputMode="numeric" className={inputCls} /></div>
+            <div><label htmlFor="oc" className={labelCls}>CTC (₹ a year; stipend a month for internships)</label><input id="oc" name="ctc" inputMode="numeric" required className={inputCls} /></div>
             <div><label htmlFor="ol" className={labelCls}>Location</label><input id="ol" name="location" maxLength={150} className={inputCls} /></div>
             <div><label htmlFor="oj" className={labelCls}>Joining date</label><input id="oj" name="joining" type="date" className={inputCls} /></div>
             <div><label htmlFor="oa" className={labelCls}>Answer by</label><input id="oa" name="accept_by" type="date" className={inputCls} /></div>
