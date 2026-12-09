@@ -25,7 +25,7 @@ export default async function GateLog({ searchParams }: { searchParams: Promise<
   const unitName = new Map(s.units.map((u) => [u.id, u.name]));
   return (
     <>
-      <PageHeader title="Gate log" sub="Every scan and hand entry. Students who went out without an approved pass are flagged." />
+      <PageHeader title="Gate log" sub="Every scan, machine punch and hand entry. Students who went out without an approved pass are flagged." />
       <UnitSwitch units={s.units} current={allGates ? null : s.unit?.id ?? null} base="/gate/log" label="Gate" />
       <SectionTabs items={GATE_TABS} at="/gate/log" qs={s.qs} />
       <form action="/gate/log" className="mb-3 flex flex-wrap items-center gap-2">
@@ -44,7 +44,7 @@ export default async function GateLog({ searchParams }: { searchParams: Promise<
                 <td className={td}>{fmtTime(r.at)}</td>
                 {allGates && <td className={td}>{unitName.get(r.ops_unit_id) ?? ""}</td>}
                 <td className={td}>{r.direction === "in" ? "In" : "Out"}</td>
-                <td className={td}>{SUBJECT[r.subject] ?? r.subject}{r.source === "manual" ? <span className="ml-1 text-[12px] text-cx-muted">by hand</span> : null}</td>
+                <td className={td}>{SUBJECT[r.subject] ?? r.subject}{r.source === "manual" ? <span className="ml-1 text-[12px] text-cx-muted">by hand</span> : r.source === "machine" ? <span className="ml-1 text-[12px] text-cx-muted">machine</span> : null}</td>
                 <td className={td}>{r.label}{r.vehicle_no ? <span className="ml-1 text-[12.5px] text-cx-muted">{r.vehicle_no}</span> : null}</td>
                 <td className={td}>{r.result === "flagged" ? <Status tone="bad">{r.note ?? "Flagged"}</Status> : (r.note ?? "")}</td>
                 <td className={td}>{r.by?.full_name ?? ""}</td>

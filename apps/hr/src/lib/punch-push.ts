@@ -18,7 +18,7 @@
 //    (https://support.supremainc.com/en/support/solutions/articles/24000022040). We accept the events/search JSON shape if a relay posts it.
 //  Matrix COSEC, Realtime, Mantra and others: no public push spec found; a generic JSON / form shape is accepted (best effort).
 
-export type Row = { u: string; t: string };
+export type Row = { u: string; t: string; d?: "in" | "out" };
 export const MAX_BODY = 262144;
 export const MAX_ROWS = 1000;
 
@@ -56,10 +56,21 @@ export function normaliseStamp(raw: unknown): string | null {
   return null;
 }
 
-function push(out: Row[], u: unknown, t: unknown) {
+// Which way a punch went, from what the machine sends: ADMS status (0 check-in, 1 check-out, 2 break-out, 3 break-in,
+// 4 overtime-in, 5 overtime-out), Hikvision attendanceStatus (checkIn, checkOut, breakIn, breakOut), or a generic word.
+export function direction(v: unknown): "in" | "out" | undefined {
+  const s = (typeof v === "number" ? String(v) : typeof v === "string" ? v : "").trim().toLowerCase().replace(/[\s_-]/g, "");
+  if (["0", "3", "4", "in", "checkin", "breakin", "overtimein", "entry", "enter"].includes(s)) return "in";
+  if (["1", "2", "5", "out", "checkout", "breakout", "overtimeout", "exit", "leave"].includes(s)) return "out";
+  return undefined;
+}
+
+function push(out: Row[], u: unknown, t: unknown, d?: unknown) {
   const code = (typeof u === "number" ? String(u) : typeof u === "string" ? u : "").trim();
   const at = normaliseStamp(t);
-  if (code && code.length <= 40 && at && out.length < MAX_ROWS) out.push({ u: code, t: at });
+  if (!code || code.length > 40 || !at || out.length >= MAX_ROWS) return;
+  const dir = direction(d);
+  out.push(dir ? { u: code, t: at, d: dir } : { u: code, t: at });
 }
 
 // ZKTeco ADMS: ATTLOG body.
@@ -68,10 +79,10 @@ export function parseAdms(body: string): Row[] {
   for (const line of body.split(/\r?\n/)) {
     if (!line.trim()) continue;
     const f = line.split("\t");
-    if (f.length >= 2) push(out, f[0], f[1]);
+    if (f.length >= 2) push(out, f[0], f[1], f[2]);
     else {
-      const w = line.trim().split(/\s+/); // some firmwares separate by spaces: PIN date time ...
-      if (w.length >= 3) push(out, w[0], w[1] + " " + w[2]);
+      const w = line.trim().split(/\s+/); // some firmwares separate by spaces: PIN date time status ...
+      if (w.length >= 3) push(out, w[0], w[1] + " " + w[2], w[3]);
     }
   }
   return out;
@@ -105,12 +116,13 @@ export function parseHikvision(text: string): Row[] {
     const ace = isObj(ev.AccessControllerEvent) ? ev.AccessControllerEvent : null;
     if (!ace) continue;
     const who = ace.employeeNoString ?? ace.employeeNo;
-    push(out, who, ev.dateTime);
+    push(out, who, ev.dateTime, ace.attendanceStatus);
   }
   return out;
 }
 
 const USER_KEYS = ["user", "userid", "user_id", "userId", "uid", "pin", "empcode", "emp_code", "employee", "employee_code", "code", "id"];
+const DIR_KEYS = ["direction", "inout", "in_out", "io", "punch_type", "punchType", "attendanceStatus"];
 const TIME_KEYS = ["time", "timestamp", "datetime", "dateTime", "punch_time", "punchTime", "at", "date_time", "eventtime", "event_time"];
 
 function pickUser(o: Obj): unknown {
@@ -119,6 +131,10 @@ function pickUser(o: Obj): unknown {
     if (typeof v === "string" || typeof v === "number") return v;
     if (isObj(v)) { const inner = pickUser(v); if (inner !== undefined) return inner; } // BioStar: user_id: { user_id: "1" }
   }
+  return undefined;
+}
+function pickDir(o: Obj): unknown {
+  for (const k of DIR_KEYS) if (typeof o[k] === "string" || typeof o[k] === "number") return o[k];
   return undefined;
 }
 function pickTime(o: Obj): unknown {
@@ -139,7 +155,7 @@ export function parseGeneric(j: unknown): Row[] {
     const arr = [j.punches, j.logs, j.events, j.data, j.rows, ec].find((x) => Array.isArray(x));
     list = Array.isArray(arr) ? arr : [j];
   }
-  for (const it of list) if (isObj(it)) push(out, pickUser(it), pickTime(it));
+  for (const it of list) if (isObj(it)) push(out, pickUser(it), pickTime(it), pickDir(it));
   return out;
 }
 
@@ -148,7 +164,7 @@ export function parseForm(params: URLSearchParams): Row[] {
   const o: Obj = {};
   params.forEach((v, k) => { o[k] = v; });
   const out: Row[] = [];
-  push(out, pickUser(o), pickTime(o));
+  push(out, pickUser(o), pickTime(o), pickDir(o));
   return out;
 }
 

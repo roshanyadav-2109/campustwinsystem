@@ -63,7 +63,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
     if (!studentId || !year) return <Message title={t("attendance.title")} heading={t("common.noData")} line={higherWords("Ask the class teacher or the office.", session.school.edition)} />;
     const since = daysAgoIST(15);
     const supabase = await createClient();
-    const [att, { data: absData }, { data: corrData }] = await Promise.all([
+    const [att, { data: absData }, { data: corrData }, { data: punchData }] = await Promise.all([
       getStudentAttendance(studentId, year.id),
       // students raise lecture corrections on Lectures; here the whole days (and, for families, lectures too)
       (session.role === "guardian"
@@ -71,7 +71,10 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
         : acad(supabase).from("attendance_record").select("on_date, period, subject_id, component" as "on_date").eq("student_id", studentId).eq("status", "absent").is("period", null).gte("on_date", since))
         .order("on_date", { ascending: false }).limit(60),
       acad(supabase).from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note").eq("student_id", studentId).order("created_at", { ascending: false }).limit(30),
+      // 0910: punches on the campus's attendance machines (time and machine); school parents see them too, college parents do not
+      supabase.rpc("my_machine_punches" as never, { p_student: studentId, p_days: 15 } as never),
     ]);
+    const punches = ((punchData ?? []) as unknown as { at: string; direction: string | null; machine: string; place_kind: string; outcome: string | null }[]).slice(0, 40);
     await Promise.all([attach(supabase, absData ?? [], "subject_id", "subject", "subject", "name"), attach(supabase, corrData ?? [], "subject_id", "subject", "subject", "name")]);
     const absences = ((absData ?? []) as unknown as (Omit<Absence, "subject"> & { subject: { name: string } | null })[]).map((a) => ({ ...a, subject: a.subject?.name ?? null }));
     const sent = ((corrData ?? []) as unknown as (Omit<Correction, "subject"> & { subject: { name: string } | null })[]).map((c) => ({ ...c, subject: c.subject?.name ?? null }));
@@ -125,6 +128,19 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
             )}
           </Card>
         </div>
+        {punches.length > 0 && (
+          <Card icon="attendance" title="Machine punches" className="mt-4" right={<span className="ct-meta">Last 15 days</span>}>
+            <ul className="mt-3 border-t border-[var(--ct-line)]">
+              {punches.map((p, i) => (
+                <li key={i} className="flex flex-wrap items-center justify-between gap-x-4 border-b border-[var(--ct-line)] py-2 text-[14px]">
+                  <span className="tabular-nums text-[var(--ct-text)]">{fmtDate(locale, new Date(p.at), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}</span>
+                  <span className="text-[var(--ct-text)]">{p.direction === "out" ? "Out" : "In"} · {p.machine}</span>
+                  <span className="ct-meta">{p.outcome ?? ""}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
         {(absences.length > 0 || sent.length > 0) && <div className="mt-4"><MyCorrections key={studentId} studentId={studentId} absences={absences} sent={sent} parent={session.role === "guardian"} /></div>}
       </div>
     );

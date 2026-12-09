@@ -55,6 +55,19 @@ export async function setMachineAddresses(_: ActionResult, f: FormData): Promise
   return { ok: ips.length ? "Allowed addresses saved." : "Any address may push for this machine." };
 }
 
+// 0910: the campus the machine stands at, and whether students punch on it too (the campus office then sets the place in Operations).
+export async function setMachineUse(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const { db, org, isAdmin } = await getCtx();
+  if (!isAdmin) return { error: "Only HR admins can change machines." };
+  const school = /^\d+$/.test(str(f, "school")) ? Number(str(f, "school")) : null;
+  const students = str(f, "students") === "1";
+  if (students && !school) return { error: "Choose the campus the machine stands at." };
+  const { error } = await loose(db).rpc("punch_device_use", { p_org: org.id, p_id: Number(str(f, "id")), p_school: school, p_students: students });
+  if (error) return fail(error);
+  revalidatePath("/attendance/machines");
+  return { ok: students ? "Saved. The campus office can now set the machine's place and student settings in Eternity Operations." : "Saved." };
+}
+
 export async function removeMachine(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db, org, isAdmin } = await getCtx();
   if (!isAdmin) return { error: "Only HR admins can remove machines." };
