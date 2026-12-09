@@ -6,4 +6,6 @@ export const navD: NavEntry[] = [
   { href: "/committees", icon: "access", label: "Committees", group: "Cases", show: (c) => c.setUp && c.hasAny(["owner", "desk_admin", "team_lead", "agent", "committee_member", "ombudsperson", "viewer"]) },
   { href: "/settings/statutory", icon: "settings", label: "Statutory workflows", group: "Organisation", show: (c) => c.setUp && (c.isAdmin || c.isOwner) },
   { href: "/settings/committees", icon: "settings", label: "Committee setup", group: "Organisation", show: (c) => c.setUp && (c.isAdmin || c.isOwner) },
+  // student and parent grievances from CampusTwin (0905)
+  { href: "/settings/grievances", icon: "settings", label: "Grievances", group: "Organisation", show: (c) => c.setUp && (c.isAdmin || c.isOwner) },
 ];

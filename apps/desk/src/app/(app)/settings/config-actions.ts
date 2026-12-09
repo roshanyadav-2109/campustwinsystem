@@ -45,6 +45,8 @@ export async function saveType(_: ActionResult, f: FormData): Promise<ActionResu
       confidential: f.get("confidential") === "on", anonymous_allowed: f.get("anonymous_allowed") === "on", allow_media: f.get("allow_media") === "on",
       form_id: num(str(f, "form_id")), default_team_id: num(str(f, "default_team_id")), default_priority: str(f, "default_priority") || "normal",
       public: f.get("public") === "on", active: f.get("active") === "on" || !id, workflow_id: num(str(f, "workflow_id")), sort: Number(str(f, "sort")) || 0,
+      // grievances (0905): days before an unresolved case moves up, and the committee confidential cases go to
+      stage_days: Math.min(90, Math.max(1, Number(str(f, "stage_days")) || 7)), committee_id: num(str(f, "committee_id")),
     };
     if (!row.name) return { error: "Give the request type a name." };
     const q = id ? db.from("ticket_type").update(row).eq("org_id", ctx.org.id).eq("id", id) : db.from("ticket_type").insert({ org_id: ctx.org.id, ...row });

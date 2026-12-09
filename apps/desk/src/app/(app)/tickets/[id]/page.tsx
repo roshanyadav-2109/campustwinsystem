@@ -40,7 +40,7 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
   // a person with the right to this ticket may be reading a confidential case: the reading is logged
   if (t.confidential) await db.rpc("access_event", { p_org: ctx.org.id, p_action: "view", p_entity: "ticket", p_entity_id: String(id), p_label: t.ref });
 
-  const [lk, msgs, evs, atts, links, watch, canned, macros, cats, merged, formFields] = await Promise.all([
+  const [lk, msgs, evs, atts, links, watch, canned, macros, cats, merged, formFields, grvRow] = await Promise.all([
     lookups(ctx),
     db.from("message").select("id, ticket_id, author_kind, author_name, body, internal, formal, via, created_at").in("ticket_id", [id]).order("id"),
     db.from("ticket_event").select("id, kind, actor_user, data, reason, created_at").eq("ticket_id", id).order("id"),
@@ -52,7 +52,10 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
     db.from("category").select("id, name, active").eq("org_id", ctx.org.id).order("name"),
     db.from("ticket").select("id, ref, subject").eq("merged_into", id),
     t.type_id ? db.from("ticket_type").select("form_id").eq("org_id", ctx.org.id).eq("id", t.type_id).maybeSingle().then(async (r: { data: { form_id: number | null } | null }) => r.data?.form_id ? (await db.from("form_field").select("key, label").eq("form_id", r.data.form_id).order("sort")).data : []) : Promise.resolve([]),
+    // grievances (0905): the level it has reached and when it moves up
+    t.kind === "grievance" ? db.from("grievance_case").select("level, stage_due, paused_at, overdue_at, filed_by").eq("ticket_id", id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const grv = (grvRow as { data: { level: number; stage_due: string | null; paused_at: string | null; overdue_at: string | null; filed_by: string } | null }).data;
   const messages = (msgs.data ?? []) as Msg[];
   const events = ((evs.data ?? []) as Ev[]).filter((e) => !["created"].includes(e.kind));
   const files = (atts.data ?? []) as Att[];
@@ -170,6 +173,12 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
             <dl className="space-y-2 text-[13.5px]">
               <div><dt className="text-cx-muted">First reply</dt><dd className={reply?.late ? "font-medium text-cx-bad" : "text-cx-text"}>{t.first_response_at ? `Replied ${fmtWhen(t.first_response_at)}` : reply ? `By ${fmtWhen(t.respond_due ?? t.respond_by)}, ${reply.text}` : ""}</dd></div>
               <div><dt className="text-cx-muted">Resolution</dt><dd className={resolve?.late ? "font-medium text-cx-bad" : "text-cx-text"}>{t.resolved_at ? `Resolved ${fmtWhen(t.resolved_at)}` : resolve ? `By ${fmtWhen(t.resolve_due ?? t.resolve_by)}, ${resolve.text}` : ""}</dd></div>
+              {grv && !done && (
+                <div><dt className="text-cx-muted">Grievance, level {grv.level}</dt>
+                  <dd className={grv.overdue_at ? "font-medium text-cx-bad" : "text-cx-text"}>
+                    {grv.paused_at ? "Clock stopped while waiting on the requester" : grv.overdue_at ? `Overdue since ${fmtWhen(grv.overdue_at)}` : grv.stage_due ? `${t.confidential || t.committee_id ? (grv.level <= 1 ? "Committee chair told" : "Head of the institution told (no details)") : "Moves up"} on ${fmtWhen(grv.stage_due)} if not resolved` : ""}
+                  </dd></div>
+              )}
             </dl>
           </Section>
           <Section title="Requester">
