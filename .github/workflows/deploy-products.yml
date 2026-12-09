@@ -82,14 +82,13 @@ jobs:
           APP: ${{ matrix.app }}
           SUPA_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPA_ANON: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPA_SERVICE: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           MS_ID: ${{ secrets.ETERNITY_MS_CLIENT_ID }}
         run: |
+          # The database service key is NOT built in: each product reads it at
+          # run time from its own Cloudflare secret (wrangler secret put).
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=$SUPA_URL"
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$SUPA_ANON"
-            # Operations never had the service key in its build.
-            if [ "$APP" != "ops" ]; then echo "SUPABASE_SERVICE_ROLE_KEY=$SUPA_SERVICE"; fi
             echo "MS_CLIENT_ID=$MS_ID"
             case "$APP" in
               hr)  echo "HR_GOOGLE_SIGNIN=1";  echo "HR_MICROSOFT_SIGNIN=1" ;;
