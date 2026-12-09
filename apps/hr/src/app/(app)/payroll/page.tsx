@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loose } from "@/lib/loose";
-import { requirePayOrOwner, canManagePay, inr, periodLabel, FREQ, RUN_STATUS } from "@/lib/payroll";
+import { requirePayOrOwner, canManagePay, inr, periodLabel, FREQ, RUN_STATUS, withCampusTotals, type CampusTotals } from "@/lib/payroll";
 import { todayIST } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnGhost, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -8,13 +8,17 @@ import { createRun } from "./actions";
 
 export const metadata = { title: "Payroll" };
 
-type Run = { id: number; month: string; frequency: string; period_start: string; period_end: string; status: string; employee_count: number; total_gross: number; total_deduction: number; total_net: number; created_at: string };
+type Run = { id: number; month: string; frequency: string; period_start: string; period_end: string; status: string; employee_count: number; total_gross: number | null; total_deduction: number | null; total_net: number | null; created_at: string };
 
 export default async function Payroll() {
   const ctx = await requirePayOrOwner();
-  const { data } = await loose(ctx.db).from("payroll_run").select("id, month, frequency, period_start, period_end, status, employee_count, total_gross, total_deduction, total_net, created_at")
-    .eq("org_id", ctx.org.id).order("month", { ascending: false }).order("id", { ascending: false });
-  const runs = (data ?? []) as Run[];
+  const [{ data }, { data: ct }] = await Promise.all([
+    loose(ctx.db).from("payroll_run").select("id, month, frequency, period_start, period_end, status, employee_count, total_gross, total_deduction, total_net, created_at")
+      .eq("org_id", ctx.org.id).order("month", { ascending: false }).order("id", { ascending: false }),
+    loose(ctx.db).rpc("run_campus_totals", { p_org: ctx.org.id }),
+  ]);
+  // 0900: someone limited to some campuses sees the totals of their campuses only
+  const runs = ((data ?? []) as Run[]).map((r) => withCampusTotals(r, (ct ?? null) as CampusTotals));
   const manage = canManagePay(ctx);
   const lastMonth = new Date(todayIST() + "T00:00:00Z");
   lastMonth.setUTCDate(1); lastMonth.setUTCMonth(lastMonth.getUTCMonth() - 1);

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loose } from "@/lib/loose";
-import { requirePayOrOwner, canManagePay, inr, monthLabel, periodLabel, money, FREQ, RUN_STATUS } from "@/lib/payroll";
+import { requirePayOrOwner, canManagePay, inr, monthLabel, periodLabel, money, FREQ, RUN_STATUS, withCampusTotals, type CampusTotals } from "@/lib/payroll";
 import { PageHeader, Section, Table, td, Empty, Kpi, kpiStrip, inputCls, labelCls, btnGhost, btnPrimary, btnDanger } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { CalculateChunked } from "@/components/payroll/calculate-chunked";
@@ -12,8 +12,8 @@ export const metadata = { title: "Payroll run" };
 export const dynamic = "force-dynamic";
 
 type Run = {
-  id: number; month: string; frequency: string; period_start: string; period_end: string; status: string; employee_count: number; total_gross: number; total_deduction: number; total_net: number;
-  employer_cost_amount: number; prepared_by: string | null; calculated_by: string | null; submitted_by: string | null; approved_by: string | null; note: string | null;
+  id: number; month: string; frequency: string; period_start: string; period_end: string; status: string; employee_count: number; total_gross: number | null; total_deduction: number | null; total_net: number | null;
+  employer_cost_amount: number | null; prepared_by: string | null; calculated_by: string | null; submitted_by: string | null; approved_by: string | null; note: string | null;
 };
 type Check = { severity: string; kind: string; employee_id: number; employee: string; message: string };
 type Slip = { payslip_id: number; code: string; full_name: string; department: string | null; paid_days: number; lop_days: number; gross: number; deduction: number; net: number; held: boolean };
@@ -33,9 +33,13 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   if (!/^\d+$/.test(id)) notFound();
   const ctx = await requirePayOrOwner();
   const db = loose(ctx.db);
-  const { data: run } = await db.from("payroll_run").select("*").eq("id", Number(id)).eq("org_id", ctx.org.id).maybeSingle();
+  const [{ data: run }, { data: ct }] = await Promise.all([
+    db.from("payroll_run").select("*").eq("id", Number(id)).eq("org_id", ctx.org.id).maybeSingle(),
+    db.rpc("run_campus_totals", { p_org: ctx.org.id }),
+  ]);
   if (!run) notFound();
-  const r = run as Run;
+  // 0900: someone limited to some campuses sees the totals of their campuses only
+  const r = withCampusTotals(run as Run, (ct ?? null) as CampusTotals);
   const manage = canManagePay(ctx);
   const detail = ctx.canSeePay;
   const isHead = ctx.roles.includes("hr_head");

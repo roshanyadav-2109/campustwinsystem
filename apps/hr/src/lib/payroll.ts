@@ -12,6 +12,19 @@ export const RUN_STATUS: Record<string, string> = {
   draft: "Draft", calculated: "Calculated", submitted: "Waiting for approval", approved: "Approved", paid: "Paid", reversed: "Reversed",
 };
 
+// 0900: a person whose role is limited to some campuses sees run totals of their campuses' payslips only.
+// hr.run_campus_totals gives null for everyone else (use the run's own totals); a run missing from it has none of theirs.
+// Money is null when it is hidden (fewer than 3 people, for people who see totals only).
+type RunTotals = { id: number; employee_count: number; total_gross: number | null; total_deduction: number | null; total_net: number | null; employer_cost_amount?: number | null };
+type CampusTotal = { employees: number; gross: number | null; deduction: number | null; net: number | null; employer_cost: number | null };
+export type CampusTotals = Record<string, CampusTotal> | null;
+export function withCampusTotals<R extends RunTotals>(r: R, ct: CampusTotals): R {
+  if (!ct) return r;
+  const t = ct[String(r.id)];
+  return { ...r, employee_count: t?.employees ?? 0, total_gross: t ? t.gross : 0, total_deduction: t ? t.deduction : 0, total_net: t ? t.net : 0,
+    employer_cost_amount: t ? t.employer_cost : 0 };
+}
+
 export const canManagePay = (c: Ctx) => c.roles.includes("payroll") || c.roles.includes("hr_head");
 export const canViewPay = (c: Ctx) => c.canSeePay;
 

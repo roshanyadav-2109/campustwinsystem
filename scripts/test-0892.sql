@@ -42,12 +42,8 @@ begin
   if v is distinct from array[p1] then raise exception '0892: limited cashier sees payers %', v; end if;
   j := fin.fee_campus_catalog(f);
   if j is null or jsonb_array_length(j) <> 1 or (j -> 0 ->> 'id')::bigint <> s1 then raise exception '0892: catalogue not limited: %', j; end if;
-  begin
-    perform * from fin.fee_ageing(f, null);
-    raise exception '0892: limited cashier got the whole ageing';
-  exception when raise_exception then
-    if sqlerrm like '0892:%' then raise; end if;
-  end;
+  -- 0900: the whole-organisation totals now show the person's campuses instead of refusing (checked in test-0900)
+  perform * from fin.fee_ageing(f, null);
   begin
     perform * from fin.fee_payer_statement(f, p2);
     raise exception '0892: other campus payer statement opened';
