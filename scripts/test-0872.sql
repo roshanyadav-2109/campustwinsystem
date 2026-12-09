@@ -22,6 +22,10 @@ begin
   update core.organisation set created_at = now() - interval '2 days' where id = d2;
   update core.organisation set created_at = now() - interval '1 day' where id = d1;
 
+  -- since 0881 only saved (confirmed) campus links count
+  if core.campus_org_pref(a1, 'desk', s1) is not null then raise exception 'FAIL pref by name without a saved link'; end if;
+  insert into core.campus_link (account_id, school_id, product, target_org, confirmed) values (a1, s1, 'desk', d1, true), (a1, s2, 'desk', d2, true), (a1, s1, 'hr', h1, true)
+  on conflict (school_id, product) do update set target_org = excluded.target_org, confirmed = true;
   if core.campus_org_pref(a1, 'desk', s1) is distinct from d1 then raise exception 'FAIL pref campus 1'; end if;
   if core.campus_org_pref(a1, 'desk', s2) is distinct from d2 then raise exception 'FAIL pref campus 2'; end if;
   if core.campus_org_pref(a1, 'alumni', s1) is not null then raise exception 'FAIL pref for a product without an org'; end if;

@@ -1,16 +1,16 @@
-// Group settings (0880): the same screen in HR, Desk, Operations and Finance (copied as is into each app).
+// Group settings (0880, 0881): the same screen in HR, Desk, Operations and Finance (copied as is into each app).
 // A trust group is a head office and its campuses. Here the head office's admins create the group, add and remove
-// campuses, link every campus to its HR / Desk organisation and Operations campus by picking it from a list (a name
-// match is only pre-selected as a suggestion; nothing counts until saved) and say who may see group figures.
-// Finance shows only the links part (it keeps its own screen for entities and access).
+// campuses and say who may see group figures. A member that is a campus takes its HR / Desk / Operations links from the
+// institution's Campus links list (shown read only here); only a member that is no campus (a trust office) is linked
+// here, by picking from a list. Names are never matched. Finance shows only the links part.
 import Link from "next/link";
 import { Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { newGroup, addCampus, removeCampus, saveLinks, giveAccess, removeAccess } from "@/lib/group-actions";
 
 type Opt = { id: string | number; name: string };
-type Link1 = { saved: string | number | null; suggest: string | number | null };
-type Member = { org: string; name: string; label: string | null; head_office: boolean; links: { hr: Link1; desk: Link1; ops: Link1 } };
+type Link1 = { saved: string | number | null; from_campus?: boolean };
+type Member = { org: string; name: string; label: string | null; head_office: boolean; campus?: string | null; links: { hr: Link1; desk: Link1; ops: Link1 } };
 type Person = { user_id: string; email: string | null; role: string };
 export type GroupSettingsData = {
   product: string; org_name: string;
@@ -23,8 +23,8 @@ export type GroupSettingsData = {
 
 const PRODUCTS = [["hr", "HR"], ["desk", "Desk"], ["ops", "Operations campus"]] as const;
 
-/** `base`: the page this screen lives on (its ?g= switches group). `linksOnly`: Finance. */
-export function GroupSettings({ data, base, linksOnly = false }: { data: GroupSettingsData | null; base: string; linksOnly?: boolean }) {
+/** `base`: the page this screen lives on (its ?g= switches group). `campusHref`: the Campus links screen. `linksOnly`: Finance. */
+export function GroupSettings({ data, base, campusHref, linksOnly = false }: { data: GroupSettingsData | null; base: string; campusHref: string; linksOnly?: boolean }) {
   if (!data) return <Section><Empty>Only an admin of the head office can change group settings.</Empty></Section>;
   const mine = data.groups.filter((g) => g.manage);
   const others = data.groups.filter((g) => !g.manage);
@@ -67,19 +67,21 @@ export function GroupSettings({ data, base, linksOnly = false }: { data: GroupSe
         </div>
       )}
       <Section flush title={linksOnly ? "Links to HR, Desk and Operations" : g.name}
-        desc={unlinked ? `${unlinked} not fully linked yet. Pick each one from the list and save; a suggested match is not used until you save it.` : "Every campus is linked."}>
+        desc={unlinked ? `${unlinked} not fully linked yet. Campuses are linked in Campus links; a member that is no campus is linked here.` : "Every campus is linked."}>
         {shown.length === 0 ? <Empty>This institution has no HR, Desk or Operations yet.</Empty> : (
           <div className="overflow-x-auto">
             <div className="min-w-[640px]">
               <div className="grid gap-3 border-b border-cx-line px-5 py-2.5 text-[12.5px] font-medium text-cx-muted" style={{ gridTemplateColumns: cols }}>
                 <span>Campus</span>{shown.map(([p, t]) => <span key={p}>{t}</span>)}<span />
               </div>
-              {g.members.map((m) => (
+              {g.members.map((m) => {
+                const own = shown.filter(([p]) => !m.links[p].from_campus);
+                const nameOf = (p: "hr" | "desk" | "ops", id: string | number | null) => g.choices[p].find((o) => String(o.id) === String(id))?.name ?? null;
+                return (
                 <div key={m.org} className="flex items-start gap-2 border-b border-cx-line px-5 py-3 last:border-b-0">
                   <ActionForm action={saveLinks} className="flex-1">
                     <div className="grid items-start gap-3" style={{ gridTemplateColumns: cols }}>
                       <input type="hidden" name="group_id" value={g.id} /><input type="hidden" name="member" value={m.org} /><input type="hidden" name="back" value={base} />
-                      {shown.map(([p]) => <input key={p} type="hidden" name="for" value={p} />)}
                       <div className="pt-2 text-[13.5px] text-cx-text">
                         {m.label || m.name}
                         {m.head_office && <span className="ml-1.5 text-[12px] text-cx-muted">head office</span>}
@@ -87,21 +89,28 @@ export function GroupSettings({ data, base, linksOnly = false }: { data: GroupSe
                       </div>
                       {shown.map(([p, t]) => {
                         const l = m.links[p];
-                        const pick = l.saved ?? l.suggest ?? "";
+                        if (l.from_campus) {
+                          const n = nameOf(p, l.saved);
+                          return (
+                            <div key={p} className="pt-2 text-[13.5px]">
+                              {n ? <span className="text-cx-text">{n}</span> : <span className="text-cx-warn">Not linked yet</span>}
+                              <div className="text-[12px]"><Link href={campusHref} className={linkCls}>Change in Campus links</Link></div>
+                            </div>
+                          );
+                        }
                         return (
                           <div key={p}>
+                            <input type="hidden" name="for" value={p} /><input type="hidden" name={`o_${p}`} value={l.saved == null ? "" : String(l.saved)} />
                             <label htmlFor={`gs-${m.org}-${p}`} className="sr-only">{t} for {m.label || m.name}</label>
-                            <select id={`gs-${m.org}-${p}`} name={`t_${p}`} defaultValue={String(pick)} className={inputCls}>
+                            <select id={`gs-${m.org}-${p}`} name={`t_${p}`} defaultValue={l.saved == null ? "" : String(l.saved)} className={inputCls}>
                               <option value="">Not linked</option>
-                              {g.choices[p].map((o) => <option key={o.id} value={String(o.id)}>{o.name}{l.saved == null && String(o.id) === String(l.suggest) ? " (suggested)" : ""}</option>)}
+                              {g.choices[p].map((o) => <option key={o.id} value={String(o.id)}>{o.name}</option>)}
                             </select>
-                            <p className={`mt-1 text-[12px] ${l.saved != null ? "text-cx-muted" : "text-cx-warn"}`}>
-                              {l.saved != null ? "Linked" : l.suggest != null ? "Suggested, not saved" : "Not linked yet"}
-                            </p>
+                            <p className={`mt-1 text-[12px] ${l.saved != null ? "text-cx-muted" : "text-cx-warn"}`}>{l.saved != null ? "Linked" : "Not linked yet"}</p>
                           </div>
                         );
                       })}
-                      <div className="pt-0.5"><Submit className={btnGhost} pending="Saving">Save</Submit></div>
+                      <div className="pt-0.5">{own.length > 0 && <Submit className={btnGhost} pending="Saving">Save</Submit>}</div>
                     </div>
                   </ActionForm>
                   {!linksOnly && !m.head_office && (
@@ -111,7 +120,8 @@ export function GroupSettings({ data, base, linksOnly = false }: { data: GroupSe
                     </ActionForm>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

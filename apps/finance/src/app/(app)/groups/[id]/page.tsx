@@ -195,7 +195,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
           </div>
         </div>
       )}
-      {view === "people" && links?.group && <GroupSettings data={links} base={`/groups/${gid}`} linksOnly />}
+      {view === "people" && links?.group && <GroupSettings data={links} base={`/groups/${gid}`} campusHref="/settings/campuses" linksOnly />}
       {(view === "ic" || view === "people") && inMember && (
         <Section title={`Intercompany accounts of ${org.name}`} desc="Tag the accounts that hold balances with another entity of this group (for example Due from the school). Their balances are eliminated on consolidation. Open each entity to tag its own.">
           <ul className="mb-3 space-y-1 text-[13.5px]">{tags.map((t) => <li key={t.account_id}>{aname.get(t.account_id)} with {mname.get(t.counterparty_org)}</li>)}</ul>

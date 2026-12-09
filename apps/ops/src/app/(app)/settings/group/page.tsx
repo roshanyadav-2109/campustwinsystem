@@ -18,7 +18,7 @@ export default async function GroupSettingsPage({ searchParams }: { searchParams
       <PageHeader title="Group settings" sub="A head office and its campuses.">
         <Link href="/settings" className={btnGhost}>Settings</Link>
       </PageHeader>
-      <GroupSettings data={(data ?? null) as GroupSettingsData | null} base="/settings/group" />
+      <GroupSettings data={(data ?? null) as GroupSettingsData | null} base="/settings/group" campusHref="/settings/campuses" />
     </>
   );
 }

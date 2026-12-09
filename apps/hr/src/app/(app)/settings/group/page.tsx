@@ -9,5 +9,5 @@ export default async function GroupSettingsPage({ searchParams }: { searchParams
   const { db, org } = await getCtx();
   const g = Number((await searchParams).g);
   const { data } = await (db as any).schema("public").rpc("group_settings", { p_product: "hr", p_org: org.id, p_group: Number.isSafeInteger(g) && g > 0 ? g : null });
-  return <GroupSettings data={(data ?? null) as GroupSettingsData | null} base="/settings/group" />;
+  return <GroupSettings data={(data ?? null) as GroupSettingsData | null} base="/settings/group" campusHref="/settings/campuses" />;
 }

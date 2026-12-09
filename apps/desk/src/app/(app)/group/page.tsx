@@ -102,7 +102,7 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
         {missing.length > 0 && (
           <p className="text-[13px] text-cx-muted">
             Not linked yet: {missing.map((c) => c.label).join(", ")}.
-            {(ctx.isAdmin || ctx.isOwner) && <> <Link href={`/settings/group?g=${group.id}`} className={linkCls}>Link them in Group settings</Link></>}
+            {(ctx.isAdmin || ctx.isOwner) && <> <Link href="/settings/campuses" className={linkCls}>Link them in Campus links</Link></>}
           </p>
         )}
       </div>

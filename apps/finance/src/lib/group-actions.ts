@@ -52,11 +52,12 @@ export async function removeCampus(_: ActionResult, f: FormData): Promise<Action
   return { ok: "Campus removed from the group." };
 }
 
-// One row: the HR, Desk and Operations links of one campus, saved one after the other.
+// One row: the HR, Desk and Operations links of a member that is no campus; only the changed ones are saved.
 export async function saveLinks(_: ActionResult, f: FormData): Promise<ActionResult> {
   const g = gid(f), m = s(f, "member");
   if (!g || !UUID.test(m)) return { error: "Unknown campus." };
-  const fors = f.getAll("for").map(String).filter((p) => p === "hr" || p === "desk" || p === "ops");
+  const fors = f.getAll("for").map(String).filter((p) => (p === "hr" || p === "desk" || p === "ops") && s(f, `t_${p}`) !== s(f, `o_${p}`));
+  if (!fors.length) return { ok: "Nothing changed." };
   for (const p of fors) {
     const r = await call("group_link_set", { p_group: g, p_member: m, p_for: p, p_target: s(f, `t_${p}`) });
     if (r.error) return { error: r.error };
@@ -81,4 +82,18 @@ export async function removeAccess(_: ActionResult, f: FormData): Promise<Action
   if (r.error) return { error: r.error };
   revalidatePath(back(f));
   return { ok: "Access removed." };
+}
+
+// Campus links (0881): one campus row; only the lists the person changed are saved (a suggestion is never saved unpicked).
+export async function saveCampusLinks(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const school = Number(s(f, "school"));
+  if (!Number.isSafeInteger(school) || school <= 0) return { error: "Unknown campus." };
+  const changed = ["hr", "desk", "alumni", "placement", "finance"].filter((p) => f.has(`t_${p}`) && s(f, `t_${p}`) !== s(f, `o_${p}`));
+  if (!changed.length) return { ok: "Nothing changed." };
+  for (const p of changed) {
+    const r = await call("campus_link_set", { p_school: school, p_for: p, p_target: s(f, `t_${p}`) });
+    if (r.error) return { error: r.error };
+  }
+  revalidatePath(back(f));
+  return { ok: "Campus links saved." };
 }

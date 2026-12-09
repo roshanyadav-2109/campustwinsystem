@@ -68,7 +68,8 @@ begin
   r := public.group_settings('hr', ho, g);
   if jsonb_typeof(r -> 'group') is distinct from 'object' then raise exception '0880: settings show no group'; end if;
   select e into x from jsonb_array_elements(r -> 'group' -> 'members') e where (e ->> 'org')::uuid = c1;
-  if (x.e -> 'links' -> 'desk' ->> 'suggest')::uuid is distinct from d1 or (x.e -> 'links' -> 'desk' ->> 'saved') is not null then
+  -- since 0881 no name suggestions at all
+  if (x.e -> 'links' -> 'desk' ->> 'suggest') is not null or (x.e -> 'links' -> 'desk' ->> 'saved') is not null then
     raise exception '0880: Desk suggestion wrong: %', x.e; end if;
   if jsonb_array_length(r -> 'group' -> 'choices' -> 'desk') <> 2 then raise exception '0880: Desk choices should be the account''s two'; end if;
 
