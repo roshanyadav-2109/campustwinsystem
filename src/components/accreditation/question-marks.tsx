@@ -66,7 +66,7 @@ export function QuestionMarks({ tests }: { tests: Test[] }) {
   return (
     <div className="space-y-4">
       <label className="block max-w-md text-[13px]">Test
-        <Select className="mt-1" value={testId} onChange={(e) => { setMsg(null); setTestId(Number(e.target.value)); }}>
+        <Select required className="mt-1" value={testId} onChange={(e) => { setMsg(null); setTestId(Number(e.target.value)); }}>
           {tests.map((t) => <option key={t.id} value={t.id}>{t.name} {t.section} (out of {t.max_marks})</option>)}
         </Select>
       </label>
@@ -98,7 +98,7 @@ export function QuestionMarks({ tests }: { tests: Test[] }) {
             {sheet.can_edit && <details><summary className="cursor-pointer text-[#2a5ee0]">Paste from a spreadsheet</summary>
               <div className="mt-2 space-y-2">
                 <p className="text-ink-500">Copy the rows from Excel or Sheets: admission number (or roll number) first, then one column per question in the order above ({saved.map((p) => p.label).join(", ")}).</p>
-                <Textarea required rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={"ADM001\t5\t3\t4"} />
+                <Textarea rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={"ADM001\t5\t3\t4"} />
                 <Button size="sm" variant="subtle" onClick={applyPaste} disabled={!paste.trim()}>Fill the grid</Button>
               </div></details>}
             <div className="overflow-x-auto"><table className="w-full text-[12.5px]"><thead><tr className="text-ink-500"><th className={th}>Roll</th><th className={th}>Student</th><th className={`${th} text-right`}>Total entered</th>

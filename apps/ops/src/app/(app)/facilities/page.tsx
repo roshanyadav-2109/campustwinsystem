@@ -82,7 +82,7 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
             </Section>
             <Section title="Exam rooms" desc="Add rooms set up for exam seating in one step.">
               <ActionForm action={importExamRooms} className="flex gap-2">
-                <select required name="zone" aria-label="Zone" className={inputCls} defaultValue={headZones[0].id}>{headZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select>
+                <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Zone <select required name="zone" aria-label="Zone" className={inputCls} defaultValue={headZones[0].id}>{headZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select></label>
                 <Submit className={btnGhost} pending="Adding">Add them</Submit>
               </ActionForm>
             </Section>

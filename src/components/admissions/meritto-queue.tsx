@@ -41,9 +41,9 @@ function Row({ r, classes, dup }: { r: IntakeRow; classes: { id: number; name: s
       {open && (
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           {!dup && (
-            <select required value={cls} onChange={(e) => setCls(e.target.value ? Number(e.target.value) : "")} className="ct-select w-56" aria-label="Class or programme">
-              <option value="">Choose class or programme</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            <label className="text-[12px] text-ink-700">Class or programme<select required value={cls} onChange={(e) => setCls(e.target.value ? Number(e.target.value) : "")} className="ct-select w-56" aria-label="Class or programme">
+              <option value="">Choose</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select></label>
           )}
           {dup && <button type="button" className="ct-btn ct-btn-primary" disabled={pending} onClick={() => start(async () => done(await acceptMeritto(r.id, null, dup.id)))}>Merge into that enquiry</button>}
           <button type="button" className={`ct-btn${dup ? "" : " ct-btn-primary"}`} disabled={pending || !cls} onClick={() => start(async () => done(await acceptMeritto(r.id, Number(cls), null)))}>{dup ? "Add as a new enquiry" : "Accept"}</button>
@@ -52,7 +52,7 @@ function Row({ r, classes, dup }: { r: IntakeRow; classes: { id: number; name: s
       )}
       {open && rejecting && (
         <div className="mt-2 flex max-w-[520px] items-end gap-2">
-          <div className="flex-1"><TextField label="Reason" value={why} max={300} onChange={setWhy} hidden placeholder="Reason" /></div>
+          <div className="flex-1"><TextField label="Reason" value={why} max={300} onChange={setWhy} /></div>
           <button type="button" className="ct-btn" disabled={pending || !why.trim()} onClick={() => start(async () => done(await rejectMeritto(r.id, why)))}>Reject</button>
         </div>
       )}

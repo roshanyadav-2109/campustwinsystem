@@ -72,7 +72,7 @@ export async function PayerExtraSections({ payerId, higherEdCampus, fromCampus, 
                     )}
                     <details><summary className={`${btnQuiet} cursor-pointer`}>Received</summary>
                       <ActionForm action={sponsorStep} className="mt-2 grid gap-2"><input type="hidden" name="id" value={s.id} /><input type="hidden" name="status" value="received" />
-                        <select name="mode" aria-label="How it came" className={inputCls}>{MODES.filter(([v]) => ["neft", "dd", "upi", "card"].includes(v)).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+                        <select required name="mode" aria-label="How it came" className={inputCls}>{MODES.filter(([v]) => ["neft", "dd", "upi", "card"].includes(v)).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
                         <input name="reference" placeholder="Transaction reference" className={inputCls} required />
                         <input name="date" type="date" defaultValue={today} max={today} aria-label="Received on" className={inputCls} />
                         <div><Submit className={btnPrimary} pending="Recording">Record the receipt</Submit></div></ActionForm>

@@ -53,3 +53,9 @@ label:has(:is(input, select, textarea):required:not([type="radio"], [type="hidde
   content: " *";
   color: var(--color-cx-bad);
 }
+
+/* Mode-only required fields (owner, 9 Dec): the reply body is needed unless a new status is chosen. */
+form:has(select[name="then"] option[value=""]:checked) label[for="req-body"]::after {
+  content: " *";
+  color: var(--color-cx-bad);
+}

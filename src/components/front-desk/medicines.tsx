@@ -21,13 +21,13 @@ function MedicineForm({ kids, onDone }: { kids: { id: number; name: string }[] |
   const [pending, start] = useTransition();
   return (
     <div className="flex flex-wrap items-end gap-2 text-[13px]">
-      {kids ? (kids.length > 1 && <label>Child<Select className="mt-1 h-8" aria-label="Child" value={f.child} onChange={(e) => setF({ ...f, child: Number(e.target.value) })}>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select></label>)
-        : <label>Admission no.<Input className="mt-1 h-8 w-32" aria-label="Admission number for the medicine" value={f.adm} onChange={(e) => setF({ ...f, adm: e.target.value })} /></label>}
-      <label>Medicine<Input className="mt-1 h-8 w-40" aria-label="Medicine" value={f.medicine} onChange={(e) => setF({ ...f, medicine: e.target.value })} /></label>
-      <label>Dose<Input className="mt-1 h-8 w-24" aria-label="Dose" placeholder="5 ml" value={f.dose} onChange={(e) => setF({ ...f, dose: e.target.value })} /></label>
-      <label>Times<Input className="mt-1 h-8 w-32" aria-label="Times of day" placeholder="10:30, 13:00" value={f.times} onChange={(e) => setF({ ...f, times: e.target.value })} /></label>
-      <label>From<Input type="date" className="mt-1 h-8" aria-label="First day" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
-      <label>To<Input type="date" className="mt-1 h-8" aria-label="Last day" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
+      {kids ? (kids.length > 1 && <label>Child<Select required className="mt-1 h-8" aria-label="Child" value={f.child} onChange={(e) => setF({ ...f, child: Number(e.target.value) })}>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select></label>)
+        : <label>Admission no.<Input required className="mt-1 h-8 w-32" aria-label="Admission number for the medicine" value={f.adm} onChange={(e) => setF({ ...f, adm: e.target.value })} /></label>}
+      <label>Medicine<Input required className="mt-1 h-8 w-40" aria-label="Medicine" value={f.medicine} onChange={(e) => setF({ ...f, medicine: e.target.value })} /></label>
+      <label>Dose<Input required className="mt-1 h-8 w-24" aria-label="Dose" placeholder="5 ml" value={f.dose} onChange={(e) => setF({ ...f, dose: e.target.value })} /></label>
+      <label>Times<Input required className="mt-1 h-8 w-32" aria-label="Times of day" placeholder="10:30, 13:00" value={f.times} onChange={(e) => setF({ ...f, times: e.target.value })} /></label>
+      <label>From<Input required type="date" className="mt-1 h-8" aria-label="First day" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
+      <label>To<Input required type="date" className="mt-1 h-8" aria-label="Last day" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
       <label>Instructions<Input className="mt-1 h-8 w-48" aria-label="Instructions" placeholder="After lunch" value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} /></label>
       <label>Doctor<Input className="mt-1 h-8 w-36" aria-label="Doctor" value={f.doctor} onChange={(e) => setF({ ...f, doctor: e.target.value })} /></label>
       <label className="flex items-center gap-1"><input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} />{kids ? "I ask the school to give this medicine" : "The parent has given written consent"}</label>

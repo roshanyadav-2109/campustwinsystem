@@ -108,9 +108,9 @@ export function CampusCopySettings({ testId, from, opens, closes, uniOpens, uniC
       <CardBody className="space-y-3 text-[13px]">
         <p className="text-ink-700">The university sets questions and marking. This campus sets when (between {fmt(uniOpens)} and {fmt(uniCloses)}), where, and who invigilates.</p>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="text-[12px] text-ink-700">Opens<Input type="datetime-local" className="mt-0.5 h-9 text-[13px]" value={o} onChange={(e) => setO(e.target.value)} /></label>
-          <label className="text-[12px] text-ink-700">Closes<Input type="datetime-local" className="mt-0.5 h-9 text-[13px]" value={c} onChange={(e) => setC(e.target.value)} /></label>
-          <label className="text-[12px] text-ink-700">Location<Select className="mt-0.5 h-9 text-[13px]" value={loc} onChange={(e) => setLoc(e.target.value)}>
+          <label className="text-[12px] text-ink-700">Opens<Input required type="datetime-local" className="mt-0.5 h-9 text-[13px]" value={o} onChange={(e) => setO(e.target.value)} /></label>
+          <label className="text-[12px] text-ink-700">Closes<Input required type="datetime-local" className="mt-0.5 h-9 text-[13px]" value={c} onChange={(e) => setC(e.target.value)} /></label>
+          <label className="text-[12px] text-ink-700">Location<Select required className="mt-0.5 h-9 text-[13px]" value={loc} onChange={(e) => setLoc(e.target.value)}>
             {allowed.map((v) => <option key={v} value={v}>{v === "off" ? "Not asked" : v === "record" ? "Recorded" : "Must be inside the exam areas"}</option>)}</Select></label>
         </div>
         {loc === "inside" && (zones.length ? (

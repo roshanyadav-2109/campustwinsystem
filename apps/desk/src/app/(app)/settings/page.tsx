@@ -24,13 +24,13 @@ export default async function Settings() {
             <div>
               <p className="mb-1 text-[12.5px] font-medium text-cx-text-2">Deadlines in hours</p>
               <table className="w-full text-[13.5px]">
-                <thead><tr className="text-left text-[12.5px] text-cx-muted"><th className="py-1 font-medium">Priority</th><th className="py-1 font-medium">First reply within</th><th className="py-1 font-medium">Resolve within</th></tr></thead>
+                <thead><tr className="text-left text-[12.5px] text-cx-muted"><th className="py-1 font-medium">Priority</th><th className="py-1 font-medium">First reply within <span className="text-cx-bad" aria-hidden="true">*</span></th><th className="py-1 font-medium">Resolve within <span className="text-cx-bad" aria-hidden="true">*</span></th></tr></thead>
                 <tbody>
                   {P.map(([k, label]) => (
                     <tr key={k}>
                       <td className="py-1 text-cx-text">{label}</td>
-                      <td className="py-1 pr-2"><label htmlFor={`respond_${k}`} className="sr-only">{label}: first reply within (hours)</label><input id={`respond_${k}`} name={`respond_${k}`} type="number" min={1} max={720} defaultValue={s[`respond_${k}` as keyof typeof s] as number} className={inputCls} /></td>
-                      <td className="py-1"><label htmlFor={`resolve_${k}`} className="sr-only">{label}: resolve within (hours)</label><input id={`resolve_${k}`} name={`resolve_${k}`} type="number" min={1} max={2160} defaultValue={s[`resolve_${k}` as keyof typeof s] as number} className={inputCls} /></td>
+                      <td className="py-1 pr-2"><label htmlFor={`respond_${k}`} className="text-[12.5px] text-cx-muted">{label}: first reply within (hours)</label><input id={`respond_${k}`} name={`respond_${k}`} required type="number" min={1} max={720} defaultValue={s[`respond_${k}` as keyof typeof s] as number} className={inputCls} /></td>
+                      <td className="py-1"><label htmlFor={`resolve_${k}`} className="text-[12.5px] text-cx-muted">{label}: resolve within (hours)</label><input id={`resolve_${k}`} name={`resolve_${k}`} required type="number" min={1} max={2160} defaultValue={s[`resolve_${k}` as keyof typeof s] as number} className={inputCls} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -50,7 +50,7 @@ export default async function Settings() {
               ))}
             </ul>
             <ActionForm action={addCategory} reset className="flex gap-2 border-t border-cx-line p-4">
-              <label htmlFor="cat-name" className="sr-only">New subject</label>
+              <label htmlFor="cat-name" className="text-[12.5px] text-cx-muted">New subject</label>
               <input id="cat-name" name="name" required maxLength={80} placeholder="e.g. Hostel" className={inputCls} />
               <Submit className={btnGhost} pending="Adding">Add</Submit>
             </ActionForm>

@@ -63,7 +63,7 @@ export function StudentStatusPanel(p: Props) {
         )}
         {p.higherEd && (p.status === "active" || p.status === "suspended") && (
           <div className="flex flex-wrap items-end gap-2">
-            <label className="min-w-[220px] flex-1">Studies over, backlogs pending (note)<Input required className="mt-1" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+            <label className="min-w-[220px] flex-1">Studies over, backlogs pending (note)<Input className="mt-1" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></label>
             <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => markStudiesOver(p.studentId, note), "Marked: studies over, backlogs pending.")}>Mark studies over</Button>
           </div>
         )}
@@ -75,7 +75,7 @@ export function StudentStatusPanel(p: Props) {
             <label>Withdraw graduation<Select className="mt-1" value={mode} onChange={(e) => setMode(e.target.value as "undo" | "revoke")}>
               <option value="undo">Undo (a mistake, within 30 days)</option><option value="revoke">Revoke the degree (by order)</option></Select></label>
             <label>Reason<Input required className="mt-1" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-            <label>Order no{mode === "undo" ? " (optional)" : ""}<Input className="mt-1" maxLength={80} value={order} onChange={(e) => setOrder(e.target.value)} /></label>
+            <label>Order no{mode === "undo" ? " (optional)" : ""}<Input required={mode === "revoke"} className="mt-1" maxLength={80} value={order} onChange={(e) => setOrder(e.target.value)} /></label>
             <div className="sm:col-span-3"><Button size="sm" variant="danger" disabled={pending || !note.trim() || (mode === "revoke" && !order.trim())} onClick={() => run(() => withdrawGraduation(p.studentId, mode, note, order), "Graduation withdrawn.")}>Withdraw graduation</Button></div>
           </div>
         )}

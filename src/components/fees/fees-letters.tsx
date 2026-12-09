@@ -53,12 +53,12 @@ export function FamilyFeeLetters({ studentId, letters }: { studentId: number; le
         <div className="mt-4 rounded-[8px] border border-[var(--ct-line)] p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <Fld label="What is it for" htmlFor={`${uid}-p`}>
-              <select id={`${uid}-p`} className="ct-select w-full" value={purpose} onChange={(e) => setPurpose(e.target.value as FeeLetterPurpose)}>
+              <select required id={`${uid}-p`} className="ct-select w-full" value={purpose} onChange={(e) => setPurpose(e.target.value as FeeLetterPurpose)}>
                 {(Object.keys(PURPOSE_LABEL) as FeeLetterPurpose[]).map((k) => <option key={k} value={k}>{PURPOSE_LABEL[k]}</option>)}
               </select>
             </Fld>
             <Fld label={purpose === "education_loan" ? "Bank or loan company" : "Addressed to (optional)"} htmlFor={`${uid}-t`}>
-              <input id={`${uid}-t`} className="ct-input w-full" value={to} maxLength={120} placeholder={purpose === "education_loan" ? "State Bank of India, Baner branch" : ""} onChange={(e) => setTo(e.target.value)} />
+              <input required={purpose === "education_loan"} id={`${uid}-t`} className="ct-input w-full" value={to} maxLength={120} placeholder={purpose === "education_loan" ? "State Bank of India, Baner branch" : ""} onChange={(e) => setTo(e.target.value)} />
             </Fld>
           </div>
           <Fld label="Anything the office should know (optional)" htmlFor={`${uid}-n`} className="mt-3">

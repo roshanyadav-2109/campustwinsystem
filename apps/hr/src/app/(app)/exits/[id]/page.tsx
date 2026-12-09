@@ -8,6 +8,7 @@ import { inr } from "@/lib/payroll";
 import { EXIT_QUESTIONS, EXIT_REASONS, FF_STATUS, SEP_STATUS, sepKindLabel, type SepRow } from "@/lib/flow";
 import { PageHeader, Section, Status, inputCls, labelCls, btnPrimary, btnGhost, btnDanger, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { RequireWhen } from "@/components/require-when";
 import { acceptSeparation, addClearanceItem, changeLastDay, clearItem, completeSeparation, issueLetters, rejectSeparation, saveInterview, withdrawSeparation } from "../actions";
 
 export const metadata = { title: "Separation" };
@@ -24,7 +25,7 @@ function NoticeFields({ short, waivedFor }: { short?: boolean; waivedFor?: strin
     <>
       <div><label className={labelCls}>If the notice is short</label>
         <select name="notice_action" defaultValue={short ? "recover" : ""} className={inputCls}><option value="">Not applicable</option><option value="recover">Recover the notice pay</option><option value="waive">Waive it (HR Head)</option></select></div>
-      <div><label className={labelCls}>Reason for waiving</label><input name="waiver_reason" defaultValue={waivedFor ?? ""} maxLength={300} className={inputCls} /></div>
+      <RequireWhen field="notice_action" values={["waive"]}><label className={labelCls}>Reason for waiving</label><input name="waiver_reason" data-req defaultValue={waivedFor ?? ""} maxLength={300} className={inputCls} /></RequireWhen>
     </>
   );
 }
@@ -79,7 +80,7 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
           </ActionForm>
           <ActionForm action={rejectSeparation} className="mt-4 flex flex-wrap items-end gap-2">
             <input type="hidden" name="id" value={s.id} />
-            <div className="min-w-[240px] flex-1"><label className={labelCls}>Do not accept, with a reason</label><input name="note" maxLength={500} className={inputCls} /></div>
+            <div className="min-w-[240px] flex-1"><label className={labelCls}>Do not accept, with a reason</label><input name="note" required minLength={3} maxLength={500} className={inputCls} /></div>
             <Submit className={btnDanger} pending="Working">Do not accept</Submit>
           </ActionForm>
         </Section>
@@ -101,10 +102,10 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
                     <ActionForm action={clearItem} className="flex flex-wrap items-center gap-1.5">
                       <input type="hidden" name="item" value={c.id} />
                       <input name="recovery" inputMode="decimal" placeholder="Recovery Rs" aria-label="Recovery amount" className={inputCls + " !w-28"} />
-                      <input name="note" placeholder="Note" aria-label="Note" maxLength={300} className={inputCls + " !w-36"} />
-                      <button name="status" value="cleared" className={btnGhost}>Sign off</button>
+                      <input name="note" required placeholder="Note" aria-label="Note" maxLength={300} className={inputCls + " !w-36"} />
+                      <button name="status" value="cleared" formNoValidate className={btnGhost}>Sign off</button>
                       <button name="status" value="not_applicable" className={btnGhost}>Not applicable</button>
-                      {c.status !== "pending" && <button name="status" value="pending" className={btnGhost}>Reopen</button>}
+                      {c.status !== "pending" && <button name="status" value="pending" formNoValidate className={btnGhost}>Reopen</button>}
                     </ActionForm>
                   )}
                 </div>
@@ -114,8 +115,8 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
           {hr && (
             <ActionForm action={addClearanceItem} className="grid gap-2 border-t border-cx-line px-5 py-3 sm:grid-cols-4" reset>
               <input type="hidden" name="id" value={s.id} />
-              <input name="department" placeholder="Department" aria-label="Department" maxLength={80} className={inputCls} />
-              <input name="item" placeholder="What has to be cleared" aria-label="Item" maxLength={200} className={inputCls} />
+              <input name="department" required placeholder="Department" aria-label="Department" maxLength={80} className={inputCls} />
+              <input name="item" required placeholder="What has to be cleared" aria-label="Item" maxLength={200} className={inputCls} />
               <select name="owner" aria-label="Signs off" className={inputCls}><option value="">HR signs off</option>{((people ?? []) as { id: number; full_name: string }[]).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
               <Submit className={btnGhost} pending="Adding">Add an item</Submit>
             </ActionForm>
@@ -146,7 +147,7 @@ export default async function SeparationPage({ params }: { params: Promise<{ id:
         <Section title="Gratuity" desc="A termination for misconduct can forfeit gratuity (section 4(6)) by a written order. Decide before the final settlement is approved.">
           <ActionForm action={setGratuityForfeit} className="grid gap-3 sm:grid-cols-[200px_minmax(0,1fr)_auto] sm:items-end">
             <input type="hidden" name="id" value={s.id} />
-            <div><label className={labelCls}>Gratuity</label><select name="forfeit" defaultValue={gf.gratuity_forfeit ? "yes" : "no"} className={inputCls}><option value="no">Paid as due</option><option value="yes">Forfeited by order</option></select></div>
+            <div><label className={labelCls}>Gratuity</label><select required name="forfeit" defaultValue={gf.gratuity_forfeit ? "yes" : "no"} className={inputCls}><option value="no">Paid as due</option><option value="yes">Forfeited by order</option></select></div>
             <div><label className={labelCls}>Order reference</label><input name="order_ref" defaultValue={gf.gratuity_forfeit_ref ?? ""} maxLength={100} className={inputCls} /></div>
             <Submit className={btnGhost} pending="Saving">Save</Submit>
           </ActionForm>

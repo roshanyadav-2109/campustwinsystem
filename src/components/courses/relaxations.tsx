@@ -56,7 +56,7 @@ function Row({ r, canAct, me, canRevoke, labels }: { r: RelaxRow; canAct: boolea
       </ol>
       {canRevoke && r.status === "approved" && (
         <div className="flex flex-wrap items-center gap-2">
-          <Input required className="h-8 w-64 text-[12px]" aria-label={`Reason to withdraw request ${r.id}`} placeholder="Reason to withdraw" value={why} onChange={(e) => setWhy(e.target.value)} />
+          <label className="text-[12px] text-ink-700">Reason<Input required className="h-8 w-64 text-[12px]" aria-label={`Reason to withdraw request ${r.id}`} value={why} onChange={(e) => setWhy(e.target.value)} /></label>
           <Button size="sm" variant="ghost" disabled={pending || why.trim().length < 3} onClick={() => run(() => revokeRelaxation(r.id, why))}>Withdraw</Button>
           <Msg m={msg} />
         </div>
@@ -99,9 +99,9 @@ export function FeeExtensionForm() {
       <CardHeader title="Ask for a fee extension" action={<Msg m={msg} />} />
       <CardBody className="flex flex-wrap items-end gap-2">
         <p className="hidden w-full text-[12px] text-ink-500 sm:block">Overdue fees hold back the hall ticket and results. An extension releases them until the date.</p>
-        <Input className="h-9 w-40 text-[13px]" aria-label="Admission number" placeholder="Admission no." value={adm} onChange={(e) => setAdm(e.target.value)} />
-        <label className="text-[12px] text-ink-700">Will pay by<Input type="date" className="mt-0.5 h-9 text-[13px]" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
-        <Input className="h-9 w-72 text-[13px]" aria-label="Reason for the extension" placeholder="Reason, for example scholarship pending" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <label className="text-[12px] text-ink-700">Admission no.<Input required className="h-9 w-40 text-[13px]" aria-label="Admission number" value={adm} onChange={(e) => setAdm(e.target.value)} /></label>
+        <label className="text-[12px] text-ink-700">Will pay by<Input required type="date" className="mt-0.5 h-9 text-[13px]" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+        <label className="text-[12px] text-ink-700">Reason<Input required className="h-9 w-72 text-[13px]" aria-label="Reason for the extension" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
         <label className="flex items-center gap-1.5 pb-2 text-[12px] text-ink-700"><input type="checkbox" checked={direct} onChange={(e) => setDirect(e.target.checked)} />Approve directly (recorded)</label>
         <Button disabled={pending} onClick={() => run(() => askFeeExtension(adm, until, reason, direct), () => { setReason(""); setAdm(""); setDirect(false); })}>{direct ? "Approve" : "Send"}</Button>
       </CardBody>

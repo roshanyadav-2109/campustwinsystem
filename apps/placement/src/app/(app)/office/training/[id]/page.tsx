@@ -98,7 +98,7 @@ export default async function OfficeTrainingOne({ params }: { params: Promise<{ 
         {edit && (
           <ActionForm action={enrolRolls} reset className="flex flex-wrap items-end gap-3 border-t border-cx-line p-4">
             <input type="hidden" name="training" value={t.id} />
-            <div className="min-w-[280px] flex-1"><label htmlFor="er" className={labelCls}>Enrol by roll number (comma or one per line)</label><textarea id="er" name="rolls" rows={2} className={inputCls} /></div>
+            <div className="min-w-[280px] flex-1"><label htmlFor="er" className={labelCls}>Enrol by roll number (comma or one per line)</label><textarea id="er" name="rolls" required rows={2} className={inputCls} /></div>
             <Submit className={btnGhost}>Enrol</Submit>
           </ActionForm>
         )}
@@ -110,7 +110,7 @@ export default async function OfficeTrainingOne({ params }: { params: Promise<{ 
               <tr key={x.id}><td className={td}>{who.get(x.student_id) ?? "Student"}</td><td className={td + " text-right"}>{x.attendance_pct ?? ""}%</td>
                 <td className={td + " font-mono text-[12px]"}>/t/{x.token}</td>
                 <td className={td}>{x.revoked_at ? <Status tone="bad">Revoked</Status> : c.isStaff && (
-                  <ActionForm action={revokeCertificate} className="flex gap-2"><input type="hidden" name="id" value={x.id} /><input name="reason" required placeholder="Reason" aria-label="Reason" className={inputBase + " w-32"} /><Submit className={btnQuiet}>Revoke</Submit></ActionForm>)}</td></tr>
+                  <ActionForm action={revokeCertificate} className="flex gap-2"><input type="hidden" name="id" value={x.id} /><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required placeholder="Reason" aria-label="Reason" className={inputBase + " w-32"} /></label><Submit className={btnQuiet}>Revoke</Submit></ActionForm>)}</td></tr>
             ))}
           </Table>
         </Section>

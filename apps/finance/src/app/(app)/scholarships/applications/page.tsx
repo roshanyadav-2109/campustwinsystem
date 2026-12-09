@@ -15,13 +15,13 @@ function Decide({ a }: { a: Application }) {
     <div className="flex flex-col gap-2">
       <ActionForm action={decideApplication} className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="id" value={a.id} /><input type="hidden" name="status" value="approved" />
-        <input name="amount" inputMode="decimal" defaultValue={suggest} aria-label={`Amount awarded to ${a.name}`} placeholder="Amount" className={`${inputCls} w-28`} />
+        <input name="amount" inputMode="decimal" defaultValue={suggest} aria-label={`Amount awarded to ${a.name}`} required placeholder="Amount" className={`${inputCls} w-28`} />
         <label className="flex items-center gap-1 text-[12.5px] text-cx-text-2"><input type="checkbox" name="docs_ok" defaultChecked={a.docsVerified} /> Documents seen</label>
         <Submit className={btnPrimary} pending="Saving">Approve</Submit>
       </ActionForm>
       <ActionForm action={decideApplication} className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="id" value={a.id} /><input type="hidden" name="status" value="rejected" />
-        <input name="reason" aria-label={`Why ${a.name} is not selected`} placeholder="Reason" className={`${inputCls} w-52`} />
+        <input name="reason" aria-label={`Why ${a.name} is not selected`} required minLength={3} placeholder="Reason" className={`${inputCls} w-52`} />
         <Submit className={btnGhost} pending="Saving">Not selected</Submit>
       </ActionForm>
       {a.status === "submitted" && (

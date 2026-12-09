@@ -45,3 +45,13 @@ label:has(:is(input, select, textarea):required:not([type="radio"], [type="hidde
   content: " *";
   color: var(--color-cx-bad);
 }
+
+/* Mode-only required fields (owner, 9 Dec): the red star shows only while the choice that needs the field is selected. */
+form:has(select[name="trigger"] option[value="pct_elapsed"]:checked) label[for^="pc"]::after,
+form:has(select[name="action"] option[value="user"]:checked) label[for="user_id"]::after,
+form:has(select[name="action"]):not(:has(select[name="action"] option[value="user"]:checked)) label[for="team_id"]::after {
+  content: " *";
+  color: var(--color-cx-bad);
+}
+.req-day { display: none; }
+tr:has(input[type="checkbox"][name^="on_"]:checked) .req-day { display: inline; }

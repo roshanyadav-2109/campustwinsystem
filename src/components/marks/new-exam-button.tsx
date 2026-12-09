@@ -45,20 +45,20 @@ export function NewExamButton({ classId, subjectId, yearId, className }: {
           </div>
           <div className="grid grid-cols-2 gap-4 p-5">
             <Fld label={t("x.examName")} htmlFor="new-exam-name" className="col-span-2">
-              <Input id="new-exam-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("x.examNamePh")} maxLength={60}
+              <Input id="new-exam-name" required autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("x.examNamePh")} maxLength={60}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }} />
             </Fld>
             <Fld label={t("common.term")} htmlFor="new-exam-term">
-              <Select id="new-exam-term" value={term} onChange={(e) => setTerm(e.target.value)}>
+              <Select id="new-exam-term" required value={term} onChange={(e) => setTerm(e.target.value)}>
                 <option value="1">{t("x.term1")}</option>
                 <option value="2">{t("x.term2")}</option>
               </Select>
             </Fld>
             <Fld label={t("x.maxMarks")} htmlFor="new-exam-max">
-              <Input id="new-exam-max" type="number" min={1} max={100} value={max} onChange={(e) => setMax(e.target.value)} />
+              <Input id="new-exam-max" required type="number" min={1} max={100} value={max} onChange={(e) => setMax(e.target.value)} />
             </Fld>
             <Fld label={t("attendance.date")} htmlFor="new-exam-date" className="col-span-2">
-              <Input id="new-exam-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Input id="new-exam-date" required type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </Fld>
             {(msg || err) && <div className="col-span-2"><Note ok={!!msg}>{msg ?? err}</Note></div>}
             <BtnRow className="col-span-2">

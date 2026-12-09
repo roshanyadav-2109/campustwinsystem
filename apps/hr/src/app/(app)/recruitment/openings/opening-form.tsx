@@ -30,7 +30,7 @@ export function OpeningForm({ lk, reqs, o }: { lk: Lk; reqs: { id: number; title
         <div><label htmlFor={`l-${k}`} className={labelCls}>Location</label>
           <select id={`l-${k}`} name="location_id" defaultValue={o?.location_id ?? ""} className={inputCls}><option value="">Any</option>{lk.locations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
         <div><label htmlFor={`e-${k}`} className={labelCls}>Type</label>
-          <select id={`e-${k}`} name="employment_type" defaultValue={o?.employment_type ?? "permanent"} className={inputCls}>{EMPLOYMENT_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+          <select required id={`e-${k}`} name="employment_type" defaultValue={o?.employment_type ?? "permanent"} className={inputCls}>{EMPLOYMENT_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
         <div><label htmlFor={`c-${k}`} className={labelCls}>Category</label>
           <select id={`c-${k}`} name="staff_category" defaultValue={o?.staff_category ?? ""} className={inputCls}><option value="">Not set</option>{STAFF_CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
         <div><label htmlFor={`p-${k}`} className={labelCls}>Post type</label>

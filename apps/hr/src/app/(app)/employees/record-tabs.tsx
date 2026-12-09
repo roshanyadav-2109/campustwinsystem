@@ -161,9 +161,9 @@ export async function FamilyTab({ e, orgId }: TabProps) {
         <ActionForm action={addFamily} reset className="grid gap-4 sm:grid-cols-3">
           <input type="hidden" name="employee_id" value={e.id} />
           <Field id="f-name" label="Name"><input id="f-name" name="name" required maxLength={150} className={inputCls} /></Field>
-          <Field id="f-rel" label="Relation"><select id="f-rel" name="relation" className={inputCls}>{RELATIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <Field id="f-rel" label="Relation"><select required id="f-rel" name="relation" className={inputCls}>{RELATIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field id="f-dob" label="Date of birth"><input id="f-dob" name="date_of_birth" type="date" className={inputCls} /></Field>
-          <Field id="f-for" label="Nominee for"><select id="f-for" name="nominee_for" className={inputCls}>{NOMINEE_FOR.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <Field id="f-for" label="Nominee for"><select required id="f-for" name="nominee_for" className={inputCls}>{NOMINEE_FOR.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <Field id="f-share" label="Share (percent)" hint="0 if not a nominee. Shares for one purpose add up to 100 at most."><input id="f-share" name="nominee_share" type="number" min={0} max={100} step="0.01" defaultValue={0} className={inputCls} /></Field>
           <div className="flex items-end"><Submit className={btnPrimary} pending="Adding">Add</Submit></div>
         </ActionForm>
@@ -201,7 +201,7 @@ export async function QualificationsTab({ e, canEdit, orgId }: TabProps) {
           <div className="border-t border-cx-line p-5">
             <ActionForm action={addQualification} reset className="grid gap-4 sm:grid-cols-3">
               <input type="hidden" name="employee_id" value={e.id} />
-              <Field id="q-level" label="Level"><select id="q-level" name="level" defaultValue="graduate" className={inputCls}>{QUAL_LEVELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+              <Field id="q-level" label="Level"><select required id="q-level" name="level" defaultValue="graduate" className={inputCls}>{QUAL_LEVELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
               <Field id="q-title" label="Qualification and subject"><input id="q-title" name="title" required maxLength={200} className={inputCls} /></Field>
               <Field id="q-inst" label="Institution or university"><input id="q-inst" name="institution" maxLength={200} className={inputCls} /></Field>
               <Field id="q-year" label="Year passed"><input id="q-year" name="year_passed" inputMode="numeric" maxLength={4} className={inputCls} /></Field>
@@ -287,7 +287,7 @@ export async function ServiceTab({ e, canEdit, orgId }: TabProps) {
           {head && canEdit && (
             <ActionForm action={setServiceContinuity} className="grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-end">
               <input type="hidden" name="employee_id" value={e.id} />
-              <div><label className={labelCls}>Service</label><select name="continuous" defaultValue={svc.service_from ? "yes" : "no"} className={inputCls}><option value="yes">Continuous</option><option value="no">Counted afresh</option></select></div>
+              <div><label className={labelCls}>Service</label><select required name="continuous" defaultValue={svc.service_from ? "yes" : "no"} className={inputCls}><option value="yes">Continuous</option><option value="no">Counted afresh</option></select></div>
               <div><label className={labelCls}>Order or reason</label><input name="reason" required maxLength={300} className={inputCls} /></div>
               <Submit className={btnGhost} pending="Saving">Save</Submit>
             </ActionForm>
@@ -303,7 +303,7 @@ export async function ServiceTab({ e, canEdit, orgId }: TabProps) {
               {head && canEdit && x.to_date && (
                 <ActionForm action={setSuspensionBackPay} className="mt-2 grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-end">
                   <input type="hidden" name="id" value={x.id} />
-                  <div><label className={labelCls}>Back pay</label><select name="full" defaultValue={x.back_pay ? "yes" : "no"} className={inputCls}><option value="yes">Full back pay</option><option value="no">No back pay</option></select></div>
+                  <div><label className={labelCls}>Back pay</label><select required name="full" defaultValue={x.back_pay ? "yes" : "no"} className={inputCls}><option value="yes">Full back pay</option><option value="no">No back pay</option></select></div>
                   <div><label className={labelCls}>Reinstatement order</label><input name="order_ref" defaultValue={x.back_pay_ref ?? ""} maxLength={100} className={inputCls} /></div>
                   <Submit className={btnGhost} pending="Saving">Save</Submit>
                 </ActionForm>
@@ -317,7 +317,7 @@ export async function ServiceTab({ e, canEdit, orgId }: TabProps) {
         <Section title="Add an entry" desc="A promotion changes the designation, a transfer the department or location, a confirmation the confirmation date, all together with the entry.">
           <ActionForm action={addServiceEvent} reset className="grid gap-4 sm:grid-cols-3">
             <input type="hidden" name="employee_id" value={e.id} />
-            <Field id="sv-kind" label="Entry"><select id="sv-kind" name="kind" defaultValue="increment" className={inputCls}>{SERVICE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field id="sv-kind" label="Entry"><select required id="sv-kind" name="kind" defaultValue="increment" className={inputCls}>{SERVICE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
             <Field id="sv-on" label="Takes effect on"><input id="sv-on" name="effective_on" type="date" required defaultValue={todayIST()} className={inputCls} /></Field>
             <Field id="sv-until" label="Until" hint="For leave without pay, suspension, or the new probation end."><input id="sv-until" name="until_on" type="date" className={inputCls} /></Field>
             <Field id="sv-title" label="Title"><input id="sv-title" name="title" maxLength={200} className={inputCls} /></Field>

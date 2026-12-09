@@ -1,4 +1,5 @@
 "use client";
+import { markUnlabelled } from "./mark-required";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -29,6 +30,7 @@ export function ActionForm({ action, children, className, reset, id }: { action:
   useEffect(() => {
     if (state?.error && sent.current && ref.current) restore(ref.current, sent.current);
   }, [state]);
+  useEffect(() => { if (ref.current) markUnlabelled(ref.current); }, []);
   return (
     <form ref={ref} id={id} action={run} className={className}>
       {children}

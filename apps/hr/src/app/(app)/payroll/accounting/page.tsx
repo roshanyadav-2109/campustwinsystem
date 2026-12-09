@@ -58,13 +58,13 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         <ActionForm action={saveAccounting} className="space-y-4 px-5 pb-5">
           <div className="grid gap-3 md:grid-cols-3">
             <div><label className={labelCls} htmlFor="target">Where the entries go</label>
-              <select id="target" name="target" defaultValue={s.target} className={inputCls}>{TARGETS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+              <select required id="target" name="target" defaultValue={s.target} className={inputCls}>{TARGETS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
             <div><label className={labelCls} htmlFor="company">Company name in Tally</label>
               <input id="company" name="company" defaultValue={s.company_name ?? ""} maxLength={150} className={inputCls} placeholder="As shown in Tally" /></div>
             <div><label className={labelCls} htmlFor="voucher_type">Tally voucher type</label>
-              <select id="voucher_type" name="voucher_type" defaultValue={s.voucher_type} className={inputCls}><option>Journal</option><option>Payroll</option></select></div>
+              <select required id="voucher_type" name="voucher_type" defaultValue={s.voucher_type} className={inputCls}><option>Journal</option><option>Payroll</option></select></div>
             <div><label className={labelCls} htmlFor="cost_centre_by">Cost centre</label>
-              <select id="cost_centre_by" name="cost_centre_by" defaultValue={s.cost_centre_by} className={inputCls}><option value="none">None</option><option value="department">By department</option><option value="location">By location</option></select></div>
+              <select required id="cost_centre_by" name="cost_centre_by" defaultValue={s.cost_centre_by} className={inputCls}><option value="none">None</option><option value="department">By department</option><option value="location">By location</option></select></div>
             <label className="flex items-center gap-2 pt-6 text-[13.5px] text-cx-text-2"><input type="checkbox" name="create_masters" defaultChecked={s.create_masters} /> Tally: also create missing ledgers and cost centres</label>
             <label className="flex items-center gap-2 pt-6 text-[13.5px] text-cx-text-2"><input type="checkbox" name="post_payment" defaultChecked={s.post_payment} /> Also make the payment entry (net salary payable to bank) once a run is paid</label>
           </div>

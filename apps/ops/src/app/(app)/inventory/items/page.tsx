@@ -10,7 +10,7 @@ export const metadata = { title: "Items and stock" };
 
 function ItemFields({ i }: { i?: Item }) {
   const f = (n: string, l: string, v: string | number | null | undefined, ph = "") => (
-    <div><label className={labelCls} htmlFor={`${n}-${i?.id ?? "new"}`}>{l}</label><input id={`${n}-${i?.id ?? "new"}`} name={n} defaultValue={v ?? ""} placeholder={ph} className={inputCls} /></div>
+    <div><label className={labelCls} htmlFor={`${n}-${i?.id ?? "new"}`}>{l}</label><input id={`${n}-${i?.id ?? "new"}`} name={n} required={n === "name"} defaultValue={v ?? ""} placeholder={ph} className={inputCls} /></div>
   );
   return (
     <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(130px,1fr))]">

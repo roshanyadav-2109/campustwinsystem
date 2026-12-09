@@ -26,7 +26,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
         {ctx.isFinance && r.status !== "cancelled" && (
           <ActionForm action={cancelDonationAction} className="flex items-center gap-2">
             <input type="hidden" name="id" value={r.id} />
-            <input name="reason" required minLength={3} maxLength={300} placeholder="Reason for cancelling" aria-label="Reason for cancelling" className={`${inputCls} w-56`} />
+            <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason for cancelling <input name="reason" required minLength={3} maxLength={300} placeholder="Reason for cancelling" aria-label="Reason for cancelling" className={`${inputCls} w-56`} /></label>
             <Submit className={btnDanger} pending="Cancelling">Cancel donation</Submit>
           </ActionForm>
         )}

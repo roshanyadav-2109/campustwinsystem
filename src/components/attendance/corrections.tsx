@@ -49,10 +49,9 @@ export function MyCorrections({ studentId, absences, sent, parent = false }: { s
                   <Chip>Waiting</Chip>
                 ) : open === key(a) ? (
                   <span className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                    <Input className="w-64! max-w-full" autoFocus
-                      aria-label={`Why ${parent ? "your child was" : "you were"} present on ${a.on_date}`}
-                      placeholder="What happened"
-                      value={reason} onChange={(e) => setReason(e.target.value)} />
+                    <label className="text-[12px] text-ink-700">What happened<Input required className="w-64! max-w-full" autoFocus
+                      aria-label={`Why ${parent ? "your child was" : "you were"} present on ${a.on_date}`}
+                      value={reason} onChange={(e) => setReason(e.target.value)} /></label>
                     <BtnRow>
                       <Btn size={28} kind="quiet" onClick={() => setOpen(null)}>Cancel</Btn>
                       <Btn size={28} kind="primary" disabled={pending || reason.trim().length < 3} onClick={() => send(a)}>Send</Btn>

@@ -67,7 +67,7 @@ export function ChatThread({ thread, initial, send, report, block, canBlockId }:
       {reporting && (
         <form action={rrun} className="flex flex-wrap items-center gap-2 border-t border-cx-line bg-cx-bg px-4 py-2">
           <input type="hidden" name="message" value={reporting} />
-          <input name="reason" required maxLength={300} placeholder="What is wrong with this message?" className="min-w-[200px] flex-1 rounded-md border border-cx-line px-3 py-1.5 text-[13.5px]" />
+          <label className="flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] text-cx-muted">What is wrong with this message? <input name="reason" required maxLength={300} placeholder="What is wrong with this message?" className="min-w-[200px] flex-1 rounded-md border border-cx-line px-3 py-1.5 text-[13.5px]" /></label>
           <button className="rounded-md border border-cx-line px-3 py-1.5 text-[13px]">Report to the office</button>
           <button type="button" onClick={() => setReporting(null)} className="text-[13px] text-cx-muted">Cancel</button>
           {rstate?.error && <p className="w-full text-[13px] text-cx-bad">{rstate.error}</p>}
@@ -75,7 +75,7 @@ export function ChatThread({ thread, initial, send, report, block, canBlockId }:
       )}
       <form ref={form} action={run} className="flex items-end gap-2 border-t border-cx-line p-3">
         <input type="hidden" name="thread" value={thread} />
-        <textarea name="body" rows={2} required maxLength={2000} placeholder="Write a message" className="flex-1 rounded-md border border-cx-line px-3 py-2 text-[14px]" />
+        <label className="block text-[12.5px] text-cx-muted">Write a message <textarea name="body" rows={2} required maxLength={2000} placeholder="Write a message" className="flex-1 rounded-md border border-cx-line px-3 py-2 text-[14px]" /></label>
         <SendButton />
       </form>
       {state?.error && <p role="alert" className="px-4 pb-2 text-[13px] text-cx-bad">{state.error}</p>}

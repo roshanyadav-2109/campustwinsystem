@@ -60,8 +60,8 @@ export function ExamShortage({ sessionId, rule }: { sessionId: number; rule: Rul
                         <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(() => revokeShort(sessionId, x.student_id))}>Revoke</Button></span>
                     ) : (
                       <span className="inline-flex flex-wrap items-center gap-2">
-                        <Input className="h-8 w-56 text-[12px]" aria-label={`Reason to allow ${x.student_name}`} placeholder="Reason" value={reasons[x.student_id] ?? ""}
-                          onChange={(e) => setReasons({ ...reasons, [x.student_id]: e.target.value })} />
+                        <label className="text-[12px] text-ink-700">Reason<Input required className="h-8 w-56 text-[12px]" aria-label={`Reason to allow ${x.student_name}`} value={reasons[x.student_id] ?? ""}
+                          onChange={(e) => setReasons({ ...reasons, [x.student_id]: e.target.value })} /></label>
                         <Button size="sm" variant="subtle" disabled={pending || (reasons[x.student_id] ?? "").trim().length < 3} onClick={() => act(() => allowShort(sessionId, x.student_id, reasons[x.student_id] ?? ""))}>Allow</Button>
                       </span>
                     )}

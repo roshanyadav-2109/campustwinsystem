@@ -52,9 +52,9 @@ function TitleEditor({ t, canEdit }: { t: TitleRow | null; canEdit: boolean }) {
   return (
     <tr className="border-t border-hair">
       <td className="px-4 py-1.5"><Input required className="h-8 text-[13px]" aria-label={t ? `Title ${t.name}` : "New title"} placeholder="New title, for example Dean of Research" disabled={!canEdit} value={name} onChange={(e) => setName(e.target.value)} /></td>
-      <td className="px-2 py-1.5"><Select className="h-8 text-[13px]" aria-label={`Type of ${t?.name ?? "new title"}`} disabled={!canEdit} value={type} onChange={(e) => setType(e.target.value)}>
+      <td className="px-2 py-1.5"><Select required className="h-8 text-[13px]" aria-label={`Type of ${t?.name ?? "new title"}`} disabled={!canEdit} value={type} onChange={(e) => setType(e.target.value)}>
         {Object.entries(TYPE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></td>
-      <td className="px-2 py-1.5"><Select className="h-8 text-[13px]" aria-label={`Where ${t?.name ?? "new title"} applies`} disabled={!canEdit} value={level} onChange={(e) => setLevel(e.target.value)}>
+      <td className="px-2 py-1.5"><Select required className="h-8 text-[13px]" aria-label={`Where ${t?.name ?? "new title"} applies`} disabled={!canEdit} value={level} onChange={(e) => setLevel(e.target.value)}>
         {Object.entries(LEVEL_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></td>
       <td className="px-2 py-1.5 text-center">{t && <input type="checkbox" aria-label={`${t.name} in use`} disabled={!canEdit} checked={active} onChange={(e) => setActive(e.target.checked)} />}</td>
       <td className="px-4 py-1.5 text-right">{canEdit && dirty && <Button size="sm" disabled={pending || name.trim().length < 2} onClick={() => run(() => saveTitle({ id: t?.id, name, accessType: type, scopeLevel: level, active }), () => { if (!t) setName(""); })}>{t ? "Save" : "Add"}</Button>} <Msg m={msg} /></td>
@@ -125,12 +125,12 @@ export function PositionsAdmin({ titles, units, departments, programmes, staff, 
         <CardBody className="space-y-3 p-0">
           {canEdit && titles.length > 0 && (
             <div className="flex flex-wrap items-end gap-2 border-b border-hair px-4 py-3">
-              <Select className="h-9 text-[13px]" aria-label="Person" value={who} onChange={(e) => setWho(Number(e.target.value))}><option value={0}>Person…</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
-              <Select className="h-9 text-[13px]" aria-label="Title" value={titleId} onChange={(e) => { setTitleId(Number(e.target.value)); setPlace(0); }}><option value={0}>Title…</option>{titles.filter((t) => t.active && grantable(t.access_type, grant)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
+              <Select required className="h-9 text-[13px]" aria-label="Person" value={who} onChange={(e) => setWho(Number(e.target.value))}><option value={0}>Person…</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
+              <Select required className="h-9 text-[13px]" aria-label="Title" value={titleId} onChange={(e) => { setTitleId(Number(e.target.value)); setPlace(0); }}><option value={0}>Title…</option>{titles.filter((t) => t.active && grantable(t.access_type, grant)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
               {places.length > 0 || (title && ["faculty", "department", "programme"].includes(title.scope_level)) ? (
                 <Select className="h-9 text-[13px]" aria-label="Where" value={place} onChange={(e) => setPlace(Number(e.target.value))}><option value={0}>{title?.scope_level === "faculty" && units.length === 0 ? "This college (its one faculty)" : `${LEVEL_LABEL[title?.scope_level ?? ""]}…`}</option>{places.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
               ) : null}
-              <label className="text-[12px] text-ink-700">From<Input type="date" className="mt-0.5 h-9 text-[13px]" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+              <label className="text-[12px] text-ink-700">From<Input required type="date" className="mt-0.5 h-9 text-[13px]" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
               <label className="text-[12px] text-ink-700">Until (optional)<Input type="date" className="mt-0.5 h-9 text-[13px]" value={to} onChange={(e) => setTo(e.target.value)} /></label>
               <label className="flex items-center gap-1.5 pb-2 text-[12px] text-ink-700"><input type="checkbox" checked={acting} onChange={(e) => setActing(e.target.checked)} />Acting / in charge</label>
               <Button disabled={assign.pending} onClick={() => assign.run(() => assignPosition({ staffId: who, titleId, from, to, acting,
@@ -168,7 +168,7 @@ export function PositionsAdmin({ titles, units, departments, programmes, staff, 
           )}
           <p className="px-4 pt-3 text-[12px] text-ink-500">You choose the name. The type sets what the person can do. Where it applies limits it to the whole university, this campus, a faculty, a department or a programme.</p>
           <table className="w-full text-[13px]">
-            <thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Title</th><th className="px-2 py-2 font-medium">Type</th><th className="px-2 py-2 font-medium">Applies to</th><th className="px-2 py-2 text-center font-medium">In use</th><th /></tr></thead>
+            <thead className="bg-[#fafafa] text-left text-ink-500"><tr><th className="px-4 py-2 font-medium">Title <span className="text-cx-bad">*</span></th><th className="px-2 py-2 font-medium">Type <span className="text-cx-bad">*</span></th><th className="px-2 py-2 font-medium">Applies to <span className="text-cx-bad">*</span></th><th className="px-2 py-2 text-center font-medium">In use</th><th /></tr></thead>
             <tbody>{titles.map((t) => <TitleEditor key={`${t.id}-${t.name}-${t.access_type}-${t.scope_level}-${t.active}`} t={t} canEdit={canTitles} />)}{canTitles && <TitleEditor key="new" t={null} canEdit />}</tbody>
           </table>
         </CardBody>

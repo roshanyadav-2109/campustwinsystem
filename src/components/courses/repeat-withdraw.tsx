@@ -37,7 +37,7 @@ function WithdrawButton({ semesterId, studentId, pc, label }: { semesterId: numb
   if (!open) return <><Button size="sm" variant="ghost" aria-label={`Withdraw from ${label}`} onClick={() => setOpen(true)}>Withdraw</Button><Msg m={msg} /></>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <Input required className="h-8 w-56 text-[12px]" aria-label="Reason for withdrawing" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <label className="text-[12px] text-ink-700">Reason<Input required className="h-8 w-56 text-[12px]" aria-label="Reason for withdrawing" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
       <Button size="sm" disabled={pending || reason.trim().length < 3} onClick={() => run(() => withdrawCourse(semesterId, studentId, pc, reason), () => setOpen(false))}>Withdraw</Button>
       <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
       <Msg m={msg} />

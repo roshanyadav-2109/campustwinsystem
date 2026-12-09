@@ -121,7 +121,7 @@ export function ClearancePanel({ batch, admin }: { batch: Batch; admin: boolean 
         <Card><CardHeader title="Mark ticked students" /><CardBody className="space-y-3">
           <div className="flex flex-wrap items-end gap-3">
             <label className="block"><span className="t-label mb-1.5 block">Department</span>
-              <Select value={dept ?? ""} onChange={(e) => setDept(Number(e.target.value))}>{markable.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></label>
+              <Select required value={dept ?? ""} onChange={(e) => setDept(Number(e.target.value))}>{markable.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></label>
             <label className="block w-36"><span className="t-label mb-1.5 block">Amount due (₹)</span><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
             <label className="block min-w-64 flex-1"><span className="t-label mb-1.5 block">Note</span><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Lab coat not returned" /></label>
           </div>

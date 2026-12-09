@@ -33,7 +33,7 @@ export function PeopleLinks({ links, calendars }: { links: PLink[]; calendars: C
           <ActionForm action={saveHolidayCalendar} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="keys" value={hol.map((l) => l.key).join(",")} />
             <label htmlFor="hol-cal" className="text-[13.5px] text-cx-text">Calendar</label>
-            <select id="hol-cal" name="calendar" defaultValue={chosen} className={inputBase}>
+            <select required id="hol-cal" name="calendar" defaultValue={chosen} className={inputBase}>
               <option value="default">The default calendar</option>
               {calendars.map((c) => <option key={c.id} value={c.id}>{c.name}{c.is_default ? " (default)" : ""}</option>)}
             </select>

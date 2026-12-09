@@ -76,7 +76,7 @@ export default async function Requisitions() {
                 <select id="rq-loc" name="location_id" className={inputCls}><option value="">Any</option>{lk.locations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
               <div><label htmlFor="rq-pos" className={labelCls}>Positions</label><input id="rq-pos" name="positions" type="number" min={1} max={500} defaultValue={1} className={inputCls} /></div>
               <div><label htmlFor="rq-type" className={labelCls}>Type</label>
-                <select id="rq-type" name="employment_type" className={inputCls}>{EMPLOYMENT_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+                <select required id="rq-type" name="employment_type" className={inputCls}>{EMPLOYMENT_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
               <div><label htmlFor="rq-cat" className={labelCls}>Category</label>
                 <select id="rq-cat" name="staff_category" className={inputCls}><option value="">Not set</option>{STAFF_CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
             </div>

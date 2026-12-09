@@ -71,7 +71,7 @@ export default async function OfficeRecruiters() {
               <tr key={u.id}><td className={td}>{u.name ?? ""}</td><td className={td}>{u.company}</td><td className={td}>{u.email ?? ""}</td><td className={td}>{RECRUITER_ROLE[u.role] ?? u.role}</td>
                 <td className={td}>{u.active ? (
                   <ActionForm action={setRecruiterActive} className="flex gap-2"><input type="hidden" name="id" value={u.id} /><input type="hidden" name="on" value="0" />
-                    <input name="reason" required placeholder="Reason" aria-label="Reason" className={inputBase + " w-36"} /><Submit className={btnQuiet}>Remove access</Submit></ActionForm>
+                    <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required placeholder="Reason" aria-label="Reason" className={inputBase + " w-36"} /></label><Submit className={btnQuiet}>Remove access</Submit></ActionForm>
                 ) : (
                   <ActionForm action={setRecruiterActive} className="flex items-center gap-2"><input type="hidden" name="id" value={u.id} /><input type="hidden" name="on" value="1" />
                     <Status tone="off">No access</Status><Submit className={btnQuiet}>Give back</Submit></ActionForm>

@@ -69,7 +69,7 @@ export default async function Bills({ searchParams }: { searchParams: Promise<{ 
                   {head && r.status !== "cancelled" && !Number(r.paid) && (
                     <details><summary className="cursor-pointer text-[13px] text-cx-muted">Cancel</summary>
                       <ActionForm action={cancelBill} className="mt-1.5 flex gap-1.5"><Hidden name="id" value={r.id} />
-                        <input name="reason" required maxLength={200} placeholder="Why" aria-label="Why" className={`${inputBase} w-36`} /><Submit className={btnGhost} pending="Saving">Cancel bill</Submit></ActionForm></details>
+                        <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Why <input name="reason" required maxLength={200} placeholder="Why" aria-label="Why" className={`${inputBase} w-36`} /></label><Submit className={btnGhost} pending="Saving">Cancel bill</Submit></ActionForm></details>
                   )}
                 </td>
               </tr>

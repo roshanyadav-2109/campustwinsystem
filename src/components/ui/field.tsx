@@ -11,7 +11,7 @@ export function Label({ className, children, ...props }: React.LabelHTMLAttribut
   );
 }
 
-export function Field({ label, htmlFor, hint, children }: { label?: string; htmlFor?: string; hint?: string; children: React.ReactNode }) {
+export function Field({ label, htmlFor, hint, children }: { label?: React.ReactNode; htmlFor?: string; hint?: string; children: React.ReactNode }) {
   return (
     <div>
       {label && <Label htmlFor={htmlFor}>{label}</Label>}

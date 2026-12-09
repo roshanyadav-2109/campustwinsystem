@@ -15,8 +15,8 @@ export function ImportForm() {
         <label htmlFor="file" className={labelCls}>Choose a CSV file, or paste rows below</label>
         <input id="file" type="file" accept=".csv,.tsv,.txt,text/csv" className="text-[13px]" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(await f.text()); }} />
       </div>
-      <textarea name="rows" value={text} onChange={(e) => setText(e.target.value)} rows={8} required aria-label="Rows" className={`${inputCls} font-mono text-[12.5px]`}
-        placeholder={"Name,Email,Batch,Course\nRiya Shah,riya@example.com,2018,B.Com"} />
+      <label className="block text-[12.5px] text-cx-muted">Rows <textarea name="rows" value={text} onChange={(e) => setText(e.target.value)} rows={8} required aria-label="Rows" className={`${inputCls} font-mono text-[12.5px]`}
+        placeholder={"Name,Email,Batch,Course\nRiya Shah,riya@example.com,2018,B.Com"} /></label>
       <div>
         <label htmlFor="product" className={labelCls}>Graduates from another product? Its name (leave empty for an ordinary list)</label>
         <input id="product" name="product" maxLength={40} placeholder="campustwin" className={`${inputCls} max-w-xs`} />

@@ -75,6 +75,7 @@ export function TopicScreen({ id }: { id: number }) {
         <button className="btn danger" onClick={async () => { if (reason.trim().length < 3) { toast("Give the reason (the writer sees it).", { type: "warn" }); return; } layer.close(); await act(moderate(t.id, reply, "hide", { reason }), "Removed."); }}>
           <Ic k="trash" s={16} />Remove</button></>}>
         <p className="sec" style={{ margin: "0 0 10px" }}>The writer sees the reason. Moderators can still read it and show it again.</p>
+        <label className="lbl2" style={{ marginTop: 0 }}>Reason <span style={{ color: "var(--danger)" }}>*</span></label>
         <input className="field" placeholder="Reason" onChange={(e) => { reason = e.target.value; }} autoFocus />
       </Modal>);
   };

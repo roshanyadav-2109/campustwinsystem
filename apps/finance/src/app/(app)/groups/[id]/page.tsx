@@ -172,7 +172,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
                 <ActionForm action={grantGroup} reset className="space-y-3">
                   <input type="hidden" name="group_id" value={gid} />
                   <div><label htmlFor="email" className={labelCls}>Email</label><input id="email" name="email" type="email" required className={inputCls} /></div>
-                  <div><label htmlFor="role" className={labelCls}>Access</label><select id="role" name="role" className={inputCls}><option value="viewer">View consolidated figures</option><option value="head">Group head</option></select></div>
+                  <div><label htmlFor="role" className={labelCls}>Access</label><select required id="role" name="role" className={inputCls}><option value="viewer">View consolidated figures</option><option value="head">Group head</option></select></div>
                   <Submit className={btnPrimary} pending="Saving">Give access</Submit>
                 </ActionForm>
               )}

@@ -170,7 +170,7 @@ function BoardLine({ r, semesterId, runs, override, can, on, busy, flip, act }: 
       </td>
       {runs && <td className="px-2 py-1.5"><span className="flex flex-wrap items-center justify-end gap-1">
         {mode ? <>
-          <Input required autoFocus className="h-7 w-40 text-[12px]" aria-label={`${mode === "hold" ? "Hold" : "Waiver"} reason for ${r.student_name}`} placeholder="Reason" value={why} onChange={(e) => setWhy(e.target.value)} />
+          <label className="text-[12px] text-ink-700">Reason<Input required autoFocus className="h-7 w-40 text-[12px]" aria-label={`${mode === "hold" ? "Hold" : "Waiver"} reason for ${r.student_name}`} value={why} onChange={(e) => setWhy(e.target.value)} /></label>
           <Button size="sm" disabled={busy || why.trim().length < 3} onClick={() => act(() => (mode === "hold" ? setHold(semesterId, r.student_id, why) : waivePrerequisites(semesterId, r.student_id, why)), () => { setMode(null); setWhy(""); })}>{mode === "hold" ? "Hold" : "Waive"}</Button>
           <Button size="sm" variant="ghost" onClick={() => { setMode(null); setWhy(""); }}>Cancel</Button></>
           : <>

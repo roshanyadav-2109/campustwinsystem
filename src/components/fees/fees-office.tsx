@@ -49,8 +49,8 @@ export function FeeHeadsManager({ heads }: { heads: FeeHead[] }) {
           {heads.map((h) => (
             <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-hair py-2">
               {editing?.id === h.id ? (
-                <Input required className="h-8 max-w-56" value={editing.name} maxLength={60} aria-label="Fee head name"
-                  onChange={(e) => setEditing({ id: h.id, name: e.target.value })} />
+                <label className="text-[12px] text-ink-700">Name<Input required className="h-8 max-w-56" value={editing.name} maxLength={60} aria-label="Fee head name"
+                  onChange={(e) => setEditing({ id: h.id, name: e.target.value })} /></label>
               ) : (
                 <span className={`text-[14px] ${h.is_active ? "text-ink-900" : "text-muted line-through"}`}>{h.name}</span>
               )}
@@ -321,10 +321,9 @@ export function InvoiceActions({ invoice, loans = false, student = null }: { inv
       {waiving && (
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           {waiving === "part" && (
-            <input className="ct-input h-7! w-24 text-[13px]! tabular-nums" type="number" min={0} max={invoice.balance} step="0.01" inputMode="decimal" aria-label="Amount to waive"
-              placeholder="Amount" value={waiveAmt} onChange={(e) => setWaiveAmt(e.target.value)} />
+            <label className="text-[12px] text-ink-700">Amount<input required className="ct-input h-7! w-24 text-[13px]! tabular-nums" type="number" min={0} max={invoice.balance} step="0.01" inputMode="decimal" aria-label="Amount to waive" value={waiveAmt} onChange={(e) => setWaiveAmt(e.target.value)} /></label>
           )}
-          <input required className="ct-input h-7! w-48 text-[13px]!" aria-label={waiving === "late" ? "Reason for waiving the late fee" : "Reason for the waiver"} placeholder="Reason" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <label className="text-[12px] text-ink-700">Reason<input required className="ct-input h-7! w-48 text-[13px]!" aria-label={waiving === "late" ? "Reason for waiving the late fee" : "Reason for the waiver"} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
           <button type="button" className="ct-btn ct-btn-28" disabled={pending || !reason.trim() || (waiving === "part" && !(Number(waiveAmt) > 0))} onClick={waive}>{waiving === "late" ? "Waive late fee" : "Waive"}</button>
           <button type="button" className="ct-btn ct-btn-quiet ct-btn-28" disabled={pending} onClick={() => setWaiving(null)}>Back</button>
         </div>
@@ -445,7 +444,7 @@ function PaymentDialog({ invoice, refund, loans, student, onClose }: { invoice: 
             <span className="ct-fig text-[22px]">{fmtMoney(limit)}</span>
           </div>
           <Fld label={refund ? "Refund amount" : "Amount received"} htmlFor={`${uid}-a`}>
-            <input id={`${uid}-a`} className="ct-input h-11! w-full text-[18px]! font-semibold tabular-nums" type="number" min={0} max={limit} step="0.01" inputMode="decimal" value={amount} autoFocus onChange={(e) => setAmount(e.target.value)} />
+            <input required id={`${uid}-a`} className="ct-input h-11! w-full text-[18px]! font-semibold tabular-nums" type="number" min={0} max={limit} step="0.01" inputMode="decimal" value={amount} autoFocus onChange={(e) => setAmount(e.target.value)} />
           </Fld>
           <div>
             <div className="ct-label mb-1.5">{refund ? "Paid back by" : "Paid by"}</div>
@@ -455,19 +454,19 @@ function PaymentDialog({ invoice, refund, loans, student, onClose }: { invoice: 
             {needsRef && (
               <Fld label={mode === "loan" ? "Lender and loan number" : mode === "upi" ? "UPI reference" : mode === "cheque" || mode === "dd" ? "Cheque or DD number" : "Reference"} htmlFor={`${uid}-r`}
                 hint={mode === "loan" ? "For example, SBI 12345678" : undefined}>
-                <input id={`${uid}-r`} className="ct-input w-full" value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
+                <input required={mode === "loan"} id={`${uid}-r`} className="ct-input w-full" value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
               </Fld>
             )}
             <Fld label="Date" htmlFor={`${uid}-d`}>
-              <input id={`${uid}-d`} className="ct-input w-full" type="date" value={paidOn} max={todayIST()} onChange={(e) => setPaidOn(e.target.value)} />
+              <input required id={`${uid}-d`} className="ct-input w-full" type="date" value={paidOn} max={todayIST()} onChange={(e) => setPaidOn(e.target.value)} />
             </Fld>
             {refund && (
               <Fld label="Paid to" htmlFor={`${uid}-p`} hint="For a minor, the parent">
-                <input id={`${uid}-p`} className="ct-input w-full" value={payee} maxLength={120} onChange={(e) => setPayee(e.target.value)} />
+                <input required id={`${uid}-p`} className="ct-input w-full" value={payee} maxLength={120} onChange={(e) => setPayee(e.target.value)} />
               </Fld>
             )}
             <Fld label={refund ? "Reason" : "Note (optional)"} htmlFor={`${uid}-n`} hint={refund ? "Needs the principal's or finance head's approval" : undefined}>
-              <input id={`${uid}-n`} className="ct-input w-full" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
+              <input required={refund} id={`${uid}-n`} className="ct-input w-full" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
             </Fld>
           </div>
           {amount.trim() !== "" && Number.isFinite(value) && value > limit && <span className="ct-needs">At most {fmtMoney(limit)}</span>}
@@ -601,7 +600,7 @@ function CollectForm({ bills, student, loans, onSaved }: { bills: InvoiceView[];
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (valid && !pending) submit(); }}>
       <Fld label="Amount" htmlFor={`${uid}-a`}>
-        <input id={`${uid}-a`} className="ct-input h-11! w-full text-[20px]! font-semibold tabular-nums" type="number" min={0} max={total} step="0.01" inputMode="decimal"
+        <input required id={`${uid}-a`} className="ct-input h-11! w-full text-[20px]! font-semibold tabular-nums" type="number" min={0} max={total} step="0.01" inputMode="decimal"
           value={amount} autoFocus onChange={(e) => changeAmount(e.target.value)} />
       </Fld>
       {one && amount.trim() !== "" && Number.isFinite(value) && value > total && <span className="ct-needs -mt-2">At most {fmtMoney(total)}</span>}
@@ -612,12 +611,12 @@ function CollectForm({ bills, student, loans, onSaved }: { bills: InvoiceView[];
       {needsRef && (
         <Fld label={mode === "loan" ? "Lender and loan number" : mode === "upi" ? "UPI reference" : mode === "cheque" || mode === "dd" ? "Cheque or DD number" : "Reference"} htmlFor={`${uid}-r`}
           hint={mode === "loan" ? "For example, SBI 12345678" : undefined}>
-          <input id={`${uid}-r`} className="ct-input w-full" value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
+          <input required={mode === "loan"} id={`${uid}-r`} className="ct-input w-full" value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} />
         </Fld>
       )}
       <div className="grid grid-cols-2 gap-3">
         <Fld label="Date" htmlFor={`${uid}-d`}>
-          <input id={`${uid}-d`} className="ct-input w-full" type="date" value={paidOn} max={todayIST()} onChange={(e) => setPaidOn(e.target.value)} />
+          <input required id={`${uid}-d`} className="ct-input w-full" type="date" value={paidOn} max={todayIST()} onChange={(e) => setPaidOn(e.target.value)} />
         </Fld>
         <Fld label="Note" htmlFor={`${uid}-n`}>
           <input id={`${uid}-n`} className="ct-input w-full" value={note} maxLength={300} placeholder="Optional" onChange={(e) => setNote(e.target.value)} />
@@ -688,8 +687,7 @@ export function ReceiptActions({ payment }: { payment: PaymentView }) {
       )}
       {mode && (
         <div className="flex flex-wrap items-center justify-end gap-1.5">
-          <input required className="ct-input h-7! w-48 text-[13px]!" aria-label={mode === "bounce" ? "Reason the bank gave" : "Why the receipt is cancelled"}
-            placeholder={mode === "bounce" ? "Reason the bank gave" : "Why it is cancelled"} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <label className="text-[12px] text-ink-700">Reason<input required className="ct-input h-7! w-48 text-[13px]!" aria-label={mode === "bounce" ? "Reason the bank gave" : "Why the receipt is cancelled"} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
           {mode === "bounce" && (
             <input className="ct-input h-7! w-24 text-[13px]! tabular-nums" type="number" min={0} step="0.01" inputMode="decimal" aria-label="Bounce charge (optional)" placeholder="Charge"
               value={charge} onChange={(e) => setCharge(e.target.value)} />

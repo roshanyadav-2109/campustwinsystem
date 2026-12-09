@@ -50,7 +50,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
           <ActionForm action={sanctionLoan} className="grid gap-3 sm:grid-cols-4">
             <input type="hidden" name="id" value={l.id} />
             {l.kind === "loan" && <div><label className={labelCls}>Interest (% a year)</label><input name="rate" inputMode="decimal" defaultValue={0} className={inputCls} /></div>}
-            {l.kind === "loan" && <div><label className={labelCls}>Method</label><select name="method" className={inputCls}><option value="reducing">Reducing balance</option><option value="flat">Flat</option></select></div>}
+            {l.kind === "loan" && <div><label className={labelCls}>Method</label><select required name="method" className={inputCls}><option value="reducing">Reducing balance</option><option value="flat">Flat</option></select></div>}
             <div><label className={labelCls}>Instalments</label><input name="tenure" inputMode="numeric" defaultValue={l.tenure} className={inputCls} /></div>
             <div><label className={labelCls}>First deduction</label><input required name="start" type="month" defaultValue={month} className={inputCls} /></div>
             <div><label className={labelCls}>Paid to the employee on</label><input name="disbursed" type="date" defaultValue={today} className={inputCls} /></div>
@@ -59,7 +59,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
           </ActionForm>
           <ActionForm action={rejectLoan} className="mt-4 flex flex-wrap items-end gap-2">
             <input type="hidden" name="id" value={l.id} />
-            <div className="min-w-[240px] flex-1"><label className={labelCls}>Refuse, with a reason</label><input name="note" maxLength={300} className={inputCls} /></div>
+            <div className="min-w-[240px] flex-1"><label className={labelCls}>Refuse, with a reason</label><input name="note" required minLength={3} maxLength={300} className={inputCls} /></div>
             <Submit className={btnDanger} pending="Working">Refuse</Submit>
           </ActionForm>
         </Section>

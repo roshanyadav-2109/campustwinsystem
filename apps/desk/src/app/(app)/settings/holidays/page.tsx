@@ -61,7 +61,7 @@ export default async function Holidays() {
           </Section>
           <Section title="Paste a list" desc="One per line: 2026-01-26, Republic Day (or 26/01/2026, Republic Day)">
             <ActionForm action={importHolidays} reset className="space-y-3">
-              <textarea name="list" rows={6} required className={inputCls} aria-label="Holiday list" />
+              <label className="block text-[12.5px] text-cx-muted">Holiday list <textarea name="list" rows={6} required className={inputCls} aria-label="Holiday list" /></label>
               <CalPick id="hcal2" cals={cals} />
               <Submit className={btnGhost}>Import</Submit>
             </ActionForm>

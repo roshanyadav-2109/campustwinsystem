@@ -57,7 +57,7 @@ export default async function Moderation() {
                       </>
                     ) : (
                       <ActionForm action={moderateItem} className="flex items-end gap-2"><input type="hidden" name="kind" value={it.kind} /><input type="hidden" name="id" value={it.id} /><input type="hidden" name="ref" value={it.ref ?? ""} /><input type="hidden" name="decision" value="reject" />
-                        <input name="reason" placeholder="Reason" required maxLength={300} className={inputCls} /><Submit className={btnGhost}>Decline or hide</Submit></ActionForm>
+                        <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" placeholder="Reason" required maxLength={300} className={inputCls} /></label><Submit className={btnGhost}>Decline or hide</Submit></ActionForm>
                     )}
                   </div>
                 </li>

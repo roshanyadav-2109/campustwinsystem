@@ -42,6 +42,8 @@ export function ShowWhen({ field, values, children }: { field: string; values: s
       box.hidden = !el || !values.includes(el.value);
       // hidden fields are not sent with stale values
       if (box.hidden) for (const i of Array.from(box.querySelectorAll("input"))) i.value = "";
+      // fields marked data-req are needed only while this part is shown
+      for (const i of Array.from(box.querySelectorAll<HTMLInputElement>("[data-req]"))) i.required = !box.hidden;
     };
     sync();
     form.addEventListener("change", sync);
@@ -49,4 +51,27 @@ export function ShowWhen({ field, values, children }: { field: string; values: s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [field, values.join(",")]);
   return <div ref={ref} hidden>{children}</div>;
+}
+
+// Marks the controls inside that carry data-req as required only while the select named `field` has one of the values
+// (the red asterisk follows the required attribute).
+export function RequireWhen({ field, values, unless, children, className }: { field: string; values?: string[]; unless?: string[]; children: React.ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = ref.current, form = box?.closest("form");
+    if (!box || !form) return;
+    const sync = () => {
+      const el = form.elements.namedItem(field) as HTMLSelectElement | HTMLInputElement | null;
+      const v = el ? el.value.trim().toUpperCase() : "";
+      // `values`: needed when the field has one of them; `unless`: needed when it is filled and is none of them
+      const on = !!el && (values ? values.map((x) => x.toUpperCase()).includes(v) : v !== "" && !(unless ?? []).includes(v));
+      for (const i of Array.from(box.querySelectorAll<HTMLInputElement>("[data-req]"))) i.required = on;
+    };
+    sync();
+    form.addEventListener("change", sync);
+    form.addEventListener("input", sync);
+    return () => { form.removeEventListener("change", sync); form.removeEventListener("input", sync); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [field, (values ?? []).join(","), (unless ?? []).join(",")]);
+  return <div ref={ref} className={className}>{children}</div>;
 }

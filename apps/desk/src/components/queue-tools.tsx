@@ -125,10 +125,10 @@ export function RefPicker({ name, placeholder, not, className }: { name: string;
     }, 250);
   };
   return (
-    <>
-      <input name={name} list={list} placeholder={placeholder} autoComplete="off" aria-label={placeholder} onChange={(e) => look(e.target.value)} className={className} />
+    <label className="flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] text-cx-muted">Request
+      <input name={name} required list={list} placeholder={placeholder} autoComplete="off" aria-label={placeholder} onChange={(e) => look(e.target.value)} className={className} />
       <datalist id={list}>{opts.map((o) => <option key={o.id} value={o.ref} label={`${o.subject}${o.status === "resolved" || o.status === "closed" ? " (done)" : ""}`} />)}</datalist>
-    </>
+    </label>
   );
 }
 

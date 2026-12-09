@@ -17,7 +17,7 @@ export function GiveForm({ action, c, defaults, guest }: { action: Action; c: Gi
       {c.slug && <input type="hidden" name="slug" value={c.slug} />}
       {c.instalmentId ? <input type="hidden" name="instalment_id" value={c.instalmentId} /> : null}
       <fieldset>
-        <legend className={labelCls}>Amount (₹)</legend>
+        <legend className={labelCls}>Amount (₹) <span className="text-cx-bad" aria-hidden="true">*</span></legend>
         {!c.instalmentAmount && c.suggested.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-2">
             {c.suggested.map((a) => (

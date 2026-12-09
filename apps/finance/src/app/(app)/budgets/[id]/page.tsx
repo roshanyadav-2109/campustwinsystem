@@ -61,7 +61,7 @@ export default async function BudgetPage({ params, searchParams }: { params: Pro
             <ActionForm action={setBudgetStop} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="id" value={budget.id} />
               <div><label htmlFor="stop-mode" className={labelCls}>Rule</label>
-                <select id="stop-mode" name="mode" defaultValue={budget.hard_stop} className={inputCls}>
+                <select required id="stop-mode" name="mode" defaultValue={budget.hard_stop} className={inputCls}>
                   <option value="off">Warn only (the posting screen shows a warning)</option>
                   <option value="approval">Ask a second person to approve the overspend</option>
                   <option value="block">Refuse the posting</option>

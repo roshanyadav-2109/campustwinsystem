@@ -61,9 +61,9 @@ export function ActionPlans({ kind, outcomes, canPlan, canDelete, title }: { kin
                 {canDelete && <button type="button" className="ml-2 text-[12px] text-down hover:underline" onClick={() => { if (confirm("Remove this action plan?")) run(deleteAction(r.id), "Removed."); }}>Remove</button>}
               </td></tr>)}</tbody></table></div>}
         {canPlan && outcomes.length > 0 && <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-3">
-          <label>{kind.toUpperCase()}<Select className="mt-1" value={form.outcome} onChange={(e) => setForm({ ...form, outcome: e.target.value })}><option value="">-</option>
+          <label>{kind.toUpperCase()}<Select required className="mt-1" value={form.outcome} onChange={(e) => setForm({ ...form, outcome: e.target.value })}><option value="">-</option>
             {outcomes.map((o) => <option key={o.id} value={o.id}>{o.code}{o.met === false ? " (below target)" : ""}</option>)}</Select></label>
-          <label className="min-w-[14rem] flex-1">What will be done<Input className="mt-1" value={form.action} maxLength={1000} placeholder="Remedial classes on unit 2; more problem sets" onChange={(e) => setForm({ ...form, action: e.target.value })} /></label>
+          <label className="min-w-[14rem] flex-1">What will be done<Input required className="mt-1" value={form.action} maxLength={1000} placeholder="Remedial classes on unit 2; more problem sets" onChange={(e) => setForm({ ...form, action: e.target.value })} /></label>
           <label>Who<Select className="mt-1 max-w-[12rem]" value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })}><option value="">-</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></label>
           <label>By<Input className="mt-1" type="date" value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} /></label>
           <Button size="sm" disabled={pending} onClick={add}>Plan action</Button>

@@ -102,7 +102,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
                         <ActionForm action={moveCopy} className="mb-1 inline-flex gap-1">
                           <input type="hidden" name="copy" value={c.id} />
                           <select name="to" aria-label="Move this copy to" className={inputBase}>{others.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
-                          <input name="reason" placeholder="Why" required maxLength={200} aria-label="Why the copy moves" className={`${inputCls} !w-28`} />
+                          <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Why the copy moves <input name="reason" placeholder="Why" required maxLength={200} aria-label="Why the copy moves" className={`${inputCls} !w-28`} /></label>
                           <Submit className={btnGhost}>Move copy</Submit>
                         </ActionForm>
                       )}
@@ -144,8 +144,8 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
             {s.canAct && (
               <ActionForm action={addCopy} reset className="mt-3 flex flex-wrap items-end gap-2">
                 <input type="hidden" name="book" value={open.id} />
-                <div><label className={labelCls} htmlFor="nb">Barcode</label><input id="nb" name="barcode" className={inputCls} /></div>
-                <div><label className={labelCls} htmlFor="nt">RFID tag</label><input id="nt" name="tag" className={inputCls} /></div>
+                <div><label className={labelCls} htmlFor="nb">Barcode (one of these two) <span className="text-cx-bad" aria-hidden="true">*</span></label><input id="nb" name="barcode" className={inputCls} /></div>
+                <div><label className={labelCls} htmlFor="nt">RFID tag (one of these two) <span className="text-cx-bad" aria-hidden="true">*</span></label><input id="nt" name="tag" className={inputCls} /></div>
                 <div><label className={labelCls} htmlFor="nn">Copy number</label><input id="nn" name="copy_no" placeholder="next" inputMode="numeric" className={`${inputCls} !w-24`} /></div>
                 <Submit className={btnPrimary}>Add copy</Submit>
               </ActionForm>

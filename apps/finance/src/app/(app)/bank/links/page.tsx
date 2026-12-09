@@ -64,7 +64,7 @@ export default async function Page() {
                 <div><label className={labelCls} htmlFor="l-a">Amount</label><input id="l-a" name="amount" inputMode="decimal" className={inputCls} required /></div>
                 <div><label className={labelCls} htmlFor="l-x">Valid for (days)</label><input id="l-x" name="days" inputMode="numeric" defaultValue={15} className={inputCls} /></div>
               </div>
-              <div><label className={labelCls} htmlFor="l-d">Description</label><input id="l-d" name="desc" className={inputCls} defaultValue="Fee payment" required /></div>
+              <div><label className={labelCls} htmlFor="l-d">Description</label><input id="l-d" name="desc" className={inputCls} defaultValue="Fee payment" /></div>
               <div><Submit className={btnPrimary} pending="Making the link">Make the link</Submit></div>
               <p className="text-[12.5px] text-cx-muted">Razorpay sends the link by SMS or email if you give them. Payment status updates by itself when the webhook is set up, or press Check status.</p>
             </ActionForm>

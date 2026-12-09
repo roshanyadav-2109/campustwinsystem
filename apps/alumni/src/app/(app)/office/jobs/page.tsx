@@ -29,7 +29,7 @@ export default async function OfficeJobs() {
             {j.apply_url && <p className="mt-1 break-all text-[13px] text-cx-muted">Apply: {j.apply_url}</p>}
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <ActionForm action={moderateJob}><input type="hidden" name="id" value={j.id} /><input type="hidden" name="approve" value="1" /><Submit className={btnPrimary} pending="…">Approve</Submit></ActionForm>
-              <ActionForm action={moderateJob} className="flex gap-2"><input type="hidden" name="id" value={j.id} /><input type="hidden" name="approve" value="0" /><input name="reason" required placeholder="Reason" maxLength={300} className={`${inputCls} w-56`} /><Submit className={btnGhost} pending="…">Reject</Submit></ActionForm>
+              <ActionForm action={moderateJob} className="flex gap-2"><input type="hidden" name="id" value={j.id} /><input type="hidden" name="approve" value="0" /><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required placeholder="Reason" maxLength={300} className={`${inputCls} w-56`} /></label><Submit className={btnGhost} pending="…">Reject</Submit></ActionForm>
             </div>
           </li>))}</ul> : <Empty>Nothing waiting.</Empty>}
       </Section>

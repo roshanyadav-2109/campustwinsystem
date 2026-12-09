@@ -58,8 +58,9 @@ function AskModal({ presetRoom }: { presetRoom: number | null }) {
     <div className="modal wide" role="dialog" aria-label="Ask a question">
       <div className="mh"><h2>Ask a question</h2><button className="ib" onClick={close} aria-label="Close"><Ic k="close" /></button></div>
       <div className="mb">
+        <label className="lbl2" style={{ marginTop: 0 }}>Title <span style={{ color: "var(--danger)" }}>*</span></label>
         <input className="field" style={{ fontSize: 17, fontWeight: 600, minHeight: 48 }} placeholder="Title: what is it about?" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
-        <label className="lbl2">Space</label>
+        <label className="lbl2">Space <span style={{ color: "var(--danger)" }}>*</span></label>
         <button className="field" style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "left" }} onClick={() => setPick(!pick)} aria-expanded={pick}>
           {target && <><Sq c={target.color} s={12} />{target.name}<span className="ter" style={{ marginLeft: 4 }}>· {target.detail}</span></>}
           <span style={{ marginLeft: "auto" }}><Ic k="down" s={18} /></span>
@@ -84,6 +85,7 @@ function AskModal({ presetRoom }: { presetRoom: number | null }) {
           <button className={tab === 0 ? "sel" : ""} onClick={() => setTab(0)}>Write</button>
           <button className={tab === 1 ? "sel" : ""} onClick={() => setTab(1)}>Preview</button>
         </div>
+        <label className="lbl2">Details <span style={{ color: "var(--danger)" }}>*</span></label>
         <div className={tab === 1 ? "hide" : ""}>
           <Composer room={target?.room ?? null} placeholder="Say what you need. Type @ to mention someone, # for a tag." minHeight={140} hideSend actionRef={action} onText={setBody}
             style={{ margin: "10px 0 0" }}

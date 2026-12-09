@@ -239,7 +239,7 @@ function StaffForm({
           <Input value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} required readOnly={!!initial?.fromHr} title={initial?.fromHr ? "From Eternity HR. Change it there." : undefined} />
         </Field>
         <Field label="Role">
-          <Select value={role} disabled={!canGrantManagement && initial?.role === "management"} onChange={(e) => setRole(e.target.value as StaffRole)}>
+          <Select required value={role} disabled={!canGrantManagement && initial?.role === "management"} onChange={(e) => setRole(e.target.value as StaffRole)}>
             {(Object.keys(ROLE_LABEL) as StaffRole[]).filter((r) => r !== "management" || canGrantManagement || initial?.role === "management").map((r) => (
               <option key={r} value={r}>{ROLE_LABEL[r]}</option>
             ))}

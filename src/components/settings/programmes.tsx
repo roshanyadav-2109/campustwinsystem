@@ -63,14 +63,14 @@ function Programme({ p, canEdit }: { p: ProgrammeView; canEdit: boolean }) {
         })}
         {canEdit && (open ? (
           <div className="grid items-end gap-2 border-t border-hair pt-3 sm:grid-cols-5 xl:grid-cols-10">
-            <Field label="Semester" htmlFor={`${uid}-s`}><Select id={`${uid}-s`} value={c.semester} onChange={(e) => setC({ ...c, semester: e.target.value })}>{Array.from({ length: p.semesters }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</Select></Field>
-            <Field label="Code" htmlFor={`${uid}-c`}><Input id={`${uid}-c`} value={c.code} onChange={(e) => setC({ ...c, code: e.target.value })} /></Field>
-            <Field label="Course name" htmlFor={`${uid}-n`}><Input id={`${uid}-n`} value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} /></Field>
-            <Field label="Type" htmlFor={`${uid}-k`}><Select id={`${uid}-k`} value={c.kind} onChange={(e) => setC({ ...c, kind: e.target.value })}>{["core", "elective", "lab", "project", "aec", "sec", "vac"].map((k) => <option key={k}>{k}</option>)}</Select></Field>
+            <Field label="Semester" htmlFor={`${uid}-s`}><Select required id={`${uid}-s`} value={c.semester} onChange={(e) => setC({ ...c, semester: e.target.value })}>{Array.from({ length: p.semesters }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</Select></Field>
+            <Field label="Code" htmlFor={`${uid}-c`}><Input required id={`${uid}-c`} value={c.code} onChange={(e) => setC({ ...c, code: e.target.value })} /></Field>
+            <Field label="Course name" htmlFor={`${uid}-n`}><Input required id={`${uid}-n`} value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} /></Field>
+            <Field label="Type" htmlFor={`${uid}-k`}><Select required id={`${uid}-k`} value={c.kind} onChange={(e) => setC({ ...c, kind: e.target.value })}>{["core", "elective", "lab", "project", "aec", "sec", "vac"].map((k) => <option key={k}>{k}</option>)}</Select></Field>
             <Field label="L" htmlFor={`${uid}-l`}><Input id={`${uid}-l`} inputMode="numeric" value={c.l} onChange={(e) => setC({ ...c, l: e.target.value })} /></Field>
             <Field label="T" htmlFor={`${uid}-t`}><Input id={`${uid}-t`} inputMode="numeric" value={c.t} onChange={(e) => setC({ ...c, t: e.target.value })} /></Field>
             <Field label="P" htmlFor={`${uid}-p`}><Input id={`${uid}-p`} inputMode="numeric" value={c.p} onChange={(e) => setC({ ...c, p: e.target.value })} /></Field>
-            <Field label="Credits" htmlFor={`${uid}-cr`}><Input id={`${uid}-cr`} inputMode="decimal" value={c.credits} onChange={(e) => setC({ ...c, credits: e.target.value })} /></Field>
+            <Field label="Credits" htmlFor={`${uid}-cr`}><Input required id={`${uid}-cr`} inputMode="decimal" value={c.credits} onChange={(e) => setC({ ...c, credits: e.target.value })} /></Field>
             <Field label="Choice group" htmlFor={`${uid}-g`}><Input id={`${uid}-g`} placeholder="for electives" value={c.group} onChange={(e) => setC({ ...c, group: e.target.value })} /></Field>
             <Field label="Seats" htmlFor={`${uid}-st`}><Input id={`${uid}-st`} inputMode="numeric" placeholder="no limit" value={c.seats} onChange={(e) => setC({ ...c, seats: e.target.value })} /></Field>
             <Button disabled={pending} onClick={() => run(() => addCourse({ programmeId: p.id, ...c }), () => setC({ ...blank, semester: c.semester }))}>Add course</Button>
@@ -100,18 +100,18 @@ export function ProgrammesAdmin({ departments, programmes, canEdit }: { departme
           <CardHeader title="Add a department or programme" action={<Msg m={msg} />} />
           <CardBody className="space-y-3">
             <div className="flex flex-wrap items-end gap-2">
-              <Field label="Department code" htmlFor={`${uid}-dc`}><Input id={`${uid}-dc`} className="w-28" value={d.code} onChange={(e) => setD({ ...d, code: e.target.value })} /></Field>
-              <Field label="Department name" htmlFor={`${uid}-dn`}><Input id={`${uid}-dn`} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} /></Field>
+              <Field label="Department code" htmlFor={`${uid}-dc`}><Input required id={`${uid}-dc`} className="w-28" value={d.code} onChange={(e) => setD({ ...d, code: e.target.value })} /></Field>
+              <Field label="Department name" htmlFor={`${uid}-dn`}><Input required id={`${uid}-dn`} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} /></Field>
               <Button variant="subtle" disabled={pending} onClick={() => run(() => addDepartment(d.code, d.name), () => setD({ code: "", name: "" }))}>Add department</Button>
             </div>
             <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-3">
               <Field label="Department" htmlFor={`${uid}-pd`}><Select id={`${uid}-pd`} value={p.departmentId ?? ""} onChange={(e) => setP({ ...p, departmentId: e.target.value ? Number(e.target.value) : null })}><option value="">None</option>{departments.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
-              <Field label="Programme code" htmlFor={`${uid}-pc`}><Input id={`${uid}-pc`} className="w-28" value={p.code} onChange={(e) => setP({ ...p, code: e.target.value })} /></Field>
-              <Field label="Programme name" htmlFor={`${uid}-pn`}><Input id={`${uid}-pn`} value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></Field>
-              <Field label="Level" htmlFor={`${uid}-pl`}><Select id={`${uid}-pl`} value={p.level} onChange={(e) => setP({ ...p, level: e.target.value })}><option value="diploma">Diploma</option><option value="ug">UG</option><option value="pg">PG</option><option value="phd">PhD</option></Select></Field>
+              <Field label="Programme code" htmlFor={`${uid}-pc`}><Input required id={`${uid}-pc`} className="w-28" value={p.code} onChange={(e) => setP({ ...p, code: e.target.value })} /></Field>
+              <Field label="Programme name" htmlFor={`${uid}-pn`}><Input required id={`${uid}-pn`} value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></Field>
+              <Field label="Level" htmlFor={`${uid}-pl`}><Select required id={`${uid}-pl`} value={p.level} onChange={(e) => setP({ ...p, level: e.target.value })}><option value="diploma">Diploma</option><option value="ug">UG</option><option value="pg">PG</option><option value="phd">PhD</option></Select></Field>
               <Field label="Regulation" htmlFor={`${uid}-pr`}><Input id={`${uid}-pr`} className="w-24" value={p.regulation} onChange={(e) => setP({ ...p, regulation: e.target.value })} /></Field>
-              <Field label="Years" htmlFor={`${uid}-py`}><Input id={`${uid}-py`} className="w-16" value={p.years} onChange={(e) => setP({ ...p, years: e.target.value })} /></Field>
-              <Field label="Semesters" htmlFor={`${uid}-ps`}><Input id={`${uid}-ps`} className="w-16" value={p.semesters} onChange={(e) => setP({ ...p, semesters: e.target.value })} /></Field>
+              <Field label="Years" htmlFor={`${uid}-py`}><Input required id={`${uid}-py`} className="w-16" value={p.years} onChange={(e) => setP({ ...p, years: e.target.value })} /></Field>
+              <Field label="Semesters" htmlFor={`${uid}-ps`}><Input required id={`${uid}-ps`} className="w-16" value={p.semesters} onChange={(e) => setP({ ...p, semesters: e.target.value })} /></Field>
               <Field label="Total credits" htmlFor={`${uid}-pt`}><Input id={`${uid}-pt`} className="w-20" value={p.credits} onChange={(e) => setP({ ...p, credits: e.target.value })} /></Field>
               <Field label="Min credits a semester" htmlFor={`${uid}-pn`}><Input id={`${uid}-pn`} className="w-20" value={p.minPerSem ?? ""} onChange={(e) => setP({ ...p, minPerSem: e.target.value })} /></Field>
               <Field label="Max credits a semester" htmlFor={`${uid}-pm`}><Input id={`${uid}-pm`} className="w-20" value={p.maxPerSem} onChange={(e) => setP({ ...p, maxPerSem: e.target.value })} /></Field>
@@ -143,9 +143,9 @@ export function Semesters({ semesters, canEdit }: { semesters: SemesterView[]; c
         </ul>
         {canEdit && (
           <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-2">
-            <Field label="Kind" htmlFor={`${uid}-k`}><Select id={`${uid}-k`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="odd">Odd</option><option value="even">Even</option><option value="summer">Summer</option></Select></Field>
-            <Field label="Starts" htmlFor={`${uid}-s`}><Input id={`${uid}-s`} type="date" value={f.startsOn} onChange={(e) => setF({ ...f, startsOn: e.target.value })} /></Field>
-            <Field label="Ends" htmlFor={`${uid}-e`}><Input id={`${uid}-e`} type="date" value={f.endsOn} onChange={(e) => setF({ ...f, endsOn: e.target.value })} /></Field>
+            <Field label="Kind" htmlFor={`${uid}-k`}><Select required id={`${uid}-k`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="odd">Odd</option><option value="even">Even</option><option value="summer">Summer</option></Select></Field>
+            <Field label="Starts" htmlFor={`${uid}-s`}><Input required id={`${uid}-s`} type="date" value={f.startsOn} onChange={(e) => setF({ ...f, startsOn: e.target.value })} /></Field>
+            <Field label="Ends" htmlFor={`${uid}-e`}><Input required id={`${uid}-e`} type="date" value={f.endsOn} onChange={(e) => setF({ ...f, endsOn: e.target.value })} /></Field>
             <Field label="Registration closes" htmlFor={`${uid}-c`}><Input id={`${uid}-c`} type="date" value={f.closes} onChange={(e) => setF({ ...f, closes: e.target.value })} /></Field>
             <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => addSemester(f.kind, f.startsOn, f.endsOn, f.closes))}>Add semester</Button>
           </div>

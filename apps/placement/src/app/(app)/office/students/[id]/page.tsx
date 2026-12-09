@@ -191,7 +191,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
             {staff && st.user_id && (
               <ActionForm action={unlinkStudent} className="flex gap-2">
                 <input type="hidden" name="id" value={sid} />
-                <input name="reason" required minLength={3} maxLength={280} placeholder="Reason" aria-label="Reason" className={`${inputBase} flex-1`} />
+                <label className="flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required minLength={3} maxLength={280} placeholder="Reason" aria-label="Reason" className={`${inputBase} flex-1`} /></label>
                 <Submit className={btnGhost}>Unlink</Submit>
               </ActionForm>
             )}
@@ -219,7 +219,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
             <Section title="Remove record">
               <ActionForm action={deleteStudent} className="flex gap-2">
                 <input type="hidden" name="id" value={sid} />
-                <input name="confirm" placeholder="Type remove" aria-label="Type remove to confirm" className={`${inputBase} flex-1`} />
+                <label className="flex min-w-0 flex-1 items-center gap-1.5 text-[12.5px] text-cx-muted">Type remove to confirm <input name="confirm" required placeholder="Type remove" aria-label="Type remove to confirm" className={`${inputBase} flex-1`} /></label>
                 <Submit className={btnDanger} pending="Removing">Remove</Submit>
               </ActionForm>
               <p className="mt-2 text-[12px] text-cx-muted">Students with applications or offers cannot be removed; mark them graduated or opted out instead.</p>

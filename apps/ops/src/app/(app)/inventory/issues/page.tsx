@@ -41,12 +41,12 @@ export default async function Issues() {
                 <select id="is-it" name="o_item_id" required className={inputCls}><option value="">Choose</option>
                   {((it.data ?? []) as any[]).map((i) => <option key={i.id} value={i.id}>{i.name} ({stores.get(num(i.store_unit_id)) ?? "store"}, {qty(i.stock)} {i.unit})</option>)}</select></div>
               <div><label className={labelCls} htmlFor="is-q">Quantity</label><input id="is-q" name="o_qty" inputMode="decimal" required className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor="is-d">Department or section</label>
+              <div><label className={labelCls} htmlFor="is-d">Department or section (or write the name) <span className="text-cx-bad" aria-hidden="true">*</span></label>
                 <select id="is-d" name="o_department_id" className={inputCls}><option value="">Other (write it)</option>{((dp.data ?? []) as any[]).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
-              <div><label className={labelCls} htmlFor="is-dn">Or write the name</label><input id="is-dn" name="o_dept_name" maxLength={80} className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor="is-p">Given to</label>
+              <div><label className={labelCls} htmlFor="is-dn">Or write the name <span className="text-cx-bad" aria-hidden="true">*</span></label><input id="is-dn" name="o_dept_name" maxLength={80} className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="is-p">Given to (or write the name) <span className="text-cx-bad" aria-hidden="true">*</span></label>
                 <select id="is-p" name="o_to_staff_id" className={inputCls}><option value="">Someone without a login (write the name)</option>{((st.data ?? []) as any[]).map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}</select></div>
-              <div><label className={labelCls} htmlFor="is-pn">Name, if not in the list</label><input id="is-pn" name="o_to_name" maxLength={80} className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="is-pn">Name, if not in the list <span className="text-cx-bad" aria-hidden="true">*</span></label><input id="is-pn" name="o_to_name" maxLength={80} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="is-w">For</label><input id="is-w" name="o_purpose" maxLength={200} className={inputCls} /></div>
             </CallForm>
           </Section>
@@ -68,7 +68,7 @@ export default async function Issues() {
                         {desk && r.status === "issued" && r.to_staff_id == null && <CallForm fn="pur_issue_ack" fields={{ a_p_id: r.id, a_p_note: "Signed for on paper" }} ok="Recorded." submit="Signed on paper" />}
                         {desk && out > 0 && (
                           <CallForm fn="pur_issue_return" fields={{ a_p_id: r.id }} ok="Return recorded." submit="Take back" className="inline-flex flex-wrap items-end justify-end gap-1">
-                            <input name="a_p_qty" inputMode="decimal" defaultValue={String(out)} aria-label="Quantity returned" className={`${inputCls} !w-16`} />
+                            <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Quantity returned <input name="a_p_qty" required inputMode="decimal" defaultValue={String(out)} aria-label="Quantity returned" className={`${inputCls} !w-16`} /></label>
                             <select name="a_p_condition" aria-label="Condition" className={`${inputCls} !w-24`}><option value="good">Good</option><option value="damaged">Damaged</option></select>
                             <input name="a_p_note" placeholder="Note (damaged)" aria-label="Note" maxLength={200} className={`${inputCls} !w-28`} />
                           </CallForm>

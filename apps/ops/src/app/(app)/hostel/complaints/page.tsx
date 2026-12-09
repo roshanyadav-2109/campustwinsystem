@@ -66,7 +66,7 @@ export default async function Complaints({ searchParams }: { searchParams: Promi
                               {people.length ? people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>) : <option value={s.ctx.staff.id}>Me</option>}
                             </select><Submit className={btnGhost} pending="Saving">Assign</Submit></ActionForm>
                           <ActionForm action={complaintStep} className="flex gap-1.5"><Hidden name="id" value={c.id} /><Hidden name="step" value="resolve" />
-                            <input name="note" required maxLength={500} placeholder="What was done" aria-label="What was done" className={`${inputBase} w-48`} /><Submit className={btnPrimary} pending="Saving">Resolve</Submit></ActionForm>
+                            <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">What was done <input name="note" required maxLength={500} placeholder="What was done" aria-label="What was done" className={`${inputBase} w-48`} /></label><Submit className={btnPrimary} pending="Saving">Resolve</Submit></ActionForm>
                           {c.kind === "room_change" && c.student_id && <Link href={`/hostel/rooms${s.qs}`} className="text-[13px] font-medium text-cx-link hover:underline">Move in Rooms and beds</Link>}
                         </>
                       )}

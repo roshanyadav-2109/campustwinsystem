@@ -82,7 +82,7 @@ export default async function Structure({ params }: { params: Promise<{ id: stri
           <Section title="Raise demands" desc={`Bills ${who} who have not been billed for the instalment. Running it again bills nobody twice. Approved and automatic concessions are applied; mid-year joiners are not billed for instalments that were over before they joined.`}>
             <ActionForm action={runDemands} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="structure_id" value={id} />
-              <div><label className={labelCls} htmlFor="r-no">Instalment</label><select id="r-no" name="instalment" className={inputCls}>{instRows.map((i) => <option key={i.no} value={i.no}>{i.no}. {i.label}</option>)}</select></div>
+              <div><label className={labelCls} htmlFor="r-no">Instalment</label><select required id="r-no" name="instalment" className={inputCls}>{instRows.map((i) => <option key={i.no} value={i.no}>{i.no}. {i.label}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="r-date">Demand date</label><input id="r-date" type="date" name="date" defaultValue={todayIST()} className={inputCls} /></div>
               <Submit className={btnPrimary} pending="Raising demands">Raise demands</Submit>
               <span className="pb-2 text-[12.5px] text-cx-muted">{cnt.count ?? 0} active payers in the organisation</span>

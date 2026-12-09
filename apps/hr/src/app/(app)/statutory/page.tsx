@@ -117,9 +117,9 @@ export default async function Statutory() {
         {edit && (
           <ActionForm action={saveRegistration} className="flex flex-wrap items-end gap-3" reset>
             <div><label className={labelCls} htmlFor="kind">For</label>
-              <select id="kind" name="kind" className={inputCls} defaultValue="pt"><option value="pt">Professional Tax</option><option value="lwf">Labour Welfare Fund</option></select></div>
+              <select required id="kind" name="kind" className={inputCls} defaultValue="pt"><option value="pt">Professional Tax</option><option value="lwf">Labour Welfare Fund</option></select></div>
             <div><label className={labelCls} htmlFor="state">State</label>
-              <select id="state" name="state" className={inputCls} defaultValue=""><option value="" disabled>Choose</option>{STATES.map((st) => <option key={st}>{st}</option>)}</select></div>
+              <select id="state" name="state" required className={inputCls} defaultValue=""><option value="" disabled>Choose</option>{STATES.map((st) => <option key={st}>{st}</option>)}</select></div>
             <div><label className={labelCls} htmlFor="number">Number</label><input id="number" name="number" className={inputCls} maxLength={40} /></div>
             <Submit className={btnGhost} pending="Saving">Save</Submit>
           </ActionForm>

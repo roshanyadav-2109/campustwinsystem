@@ -133,9 +133,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                     ))}
                   </div>
                 )}
-                <div><label htmlFor="vd-c" className={labelCls}>Comment (needed if you do not recommend)</label><textarea id="vd-c" name="comment" rows={3} maxLength={2000} className={inputCls} /></div>
+                <div><label htmlFor="vd-c" className={labelCls}>Comment (needed if you do not recommend)</label><textarea id="vd-c" name="comment" rows={3} required maxLength={2000} className={inputCls} /></div>
                 <div className="flex gap-2">
-                  <button name="decision" value="recommend" className={btnPrimary}>Recommend</button>
+                  <button name="decision" value="recommend" formNoValidate className={btnPrimary}>Recommend</button>
                   <button name="decision" value="not_recommend" className={btnDanger}>Do not recommend</button>
                 </div>
               </ActionForm>

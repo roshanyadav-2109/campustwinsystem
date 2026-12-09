@@ -84,9 +84,9 @@ export default async function Setup() {
       <Section title="Settings">
         <ActionForm action={saveSetting} className="grid gap-3 sm:grid-cols-3">
           <div><label htmlFor="s-basis" className={labelCls}>Pay days in a month</label>
-            <select id="s-basis" name="days_basis" defaultValue={set.days_basis} className={inputCls}><option value="calendar">Calendar days of the month</option><option value="30">Always 30</option></select></div>
+            <select required id="s-basis" name="days_basis" defaultValue={set.days_basis} className={inputCls}><option value="calendar">Calendar days of the month</option><option value="30">Always 30</option></select></div>
           <div><label htmlFor="s-att" className={labelCls}>Loss of pay comes from</label>
-            <select id="s-att" name="attendance_mode" defaultValue={set.attendance_mode} className={inputCls}><option value="attendance">Attendance (unmarked days count as absent)</option><option value="leave_only">Approved unpaid leave only</option></select></div>
+            <select required id="s-att" name="attendance_mode" defaultValue={set.attendance_mode} className={inputCls}><option value="attendance">Attendance (unmarked days count as absent)</option><option value="leave_only">Approved unpaid leave only</option></select></div>
           <div><label htmlFor="s-floor" className={labelCls}>Wage test, percent of pay</label>
             <input id="s-floor" name="wage_floor_percent" type="number" step="0.01" min="0" max="100" defaultValue={set.wage_floor_percent} className={inputCls} /></div>
           <div><label htmlFor="s-early" className={labelCls}>Calculate early from day (15 to 28, empty = after the month ends)</label>
@@ -123,7 +123,7 @@ export default async function Setup() {
           <ActionForm action={saveComponent} reset className="grid gap-3 sm:grid-cols-4">
             <div><label htmlFor="c-code" className={labelCls}>Code</label><input id="c-code" name="code" required pattern="[A-Za-z][A-Za-z0-9_]{0,19}" maxLength={20} className={inputCls} /></div>
             <div><label htmlFor="c-name" className={labelCls}>Name</label><input id="c-name" name="name" required maxLength={80} className={inputCls} /></div>
-            <div><label htmlFor="c-kind" className={labelCls}>Kind</label><select id="c-kind" name="kind" className={inputCls}><option value="earning">Earning</option><option value="deduction">Deduction</option></select></div>
+            <div><label htmlFor="c-kind" className={labelCls}>Kind</label><select required id="c-kind" name="kind" className={inputCls}><option value="earning">Earning</option><option value="deduction">Deduction</option></select></div>
             <div><label htmlFor="c-role" className={labelCls}>Counts as</label>
               <select id="c-role" name="role" className={inputCls}><option value="">Ordinary</option><option value="basic">Basic</option><option value="da">DA</option><option value="retaining">Retaining allowance</option><option value="hra">House rent allowance</option><option value="nps_er">Employer NPS contribution</option></select></div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] sm:col-span-3">
@@ -148,7 +148,7 @@ export default async function Setup() {
                 <ActionForm action={saveStructureFrequency} className="mt-1 flex items-center gap-2">
                   <input type="hidden" name="structure" value={x.id} />
                   <label htmlFor={`sf-${x.id}`} className="text-[12.5px] text-cx-muted">Paid</label>
-                  <select id={`sf-${x.id}`} name="frequency" defaultValue={x.pay_frequency} className={inputCls}>
+                  <select required id={`sf-${x.id}`} name="frequency" defaultValue={x.pay_frequency} className={inputCls}>
                     {Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
                   <Submit className={btnGhost} pending="Saving">Save</Submit>
@@ -169,8 +169,8 @@ export default async function Setup() {
             {slots.map((i) => (
               <div key={i} className="grid gap-2 sm:grid-cols-[1.2fr_1.2fr_1fr_0.8fr]">
                 <select name="component" aria-label={`Line ${i + 1} component`} className={inputCls} defaultValue=""><option value="">{i === 0 ? "Component" : "(none)"}</option>{comps.filter((x) => x.active).map((x) => <option key={x.id} value={x.id}>{x.code}, {x.name}</option>)}</select>
-                <select name="calc" aria-label={`Line ${i + 1} how`} className={inputCls} defaultValue="fixed">{Object.entries(CALC).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-                <select name="percent_of" aria-label={`Line ${i + 1} percent of`} className={inputCls} defaultValue="basic">{Object.entries(BASE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                <select required name="calc" aria-label={`Line ${i + 1} how`} className={inputCls} defaultValue="fixed">{Object.entries(CALC).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                <select required name="percent_of" aria-label={`Line ${i + 1} percent of`} className={inputCls} defaultValue="basic">{Object.entries(BASE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                 <input name="value" type="number" step="0.01" min="0" placeholder="Amount or %" aria-label={`Line ${i + 1} value`} className={inputCls} />
               </div>
             ))}

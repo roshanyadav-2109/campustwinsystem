@@ -43,10 +43,10 @@ export default async function ChapterPage({ params, searchParams }: { params: Pr
         {!thread && <Link href={`/chapters/${id}?post=${p.id}`} className="text-cx-link hover:underline">{p.replies ? `${p.replies} comment${p.replies > 1 ? "s" : ""}` : "Comment"}</Link>}
         {p.mine && <ActionForm action={wallAction}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="action" value="delete" /><Submit className={btnQuiet} pending="…">Remove</Submit></ActionForm>}
         {!p.mine && p.status === "visible" && (
-          <ActionForm action={wallAction} className="flex items-center gap-1.5"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="action" value="report" /><input name="reason" required maxLength={300} placeholder="Report: what is wrong?" className={`${inputCls} w-44`} /><Submit className={btnQuiet} pending="…">Report</Submit></ActionForm>
+          <ActionForm action={wallAction} className="flex items-center gap-1.5"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="action" value="report" /><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Report: what is wrong? <input name="reason" required maxLength={300} placeholder="Report: what is wrong?" className={`${inputCls} w-44`} /></label><Submit className={btnQuiet} pending="…">Report</Submit></ActionForm>
         )}
         {isAdmin && !thread && p.kind !== "announcement" && <ActionForm action={wallAction}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="action" value={p.pinned ? "unpin" : "pin"} /><Submit className={btnQuiet} pending="…">{p.pinned ? "Unpin" : "Pin"}</Submit></ActionForm>}
-        {isAdmin && p.status === "visible" && <ActionForm action={wallAction} className="flex items-center gap-1.5"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="action" value="hide" /><input name="reason" required maxLength={300} placeholder="Reason to hide" className={`${inputCls} w-40`} /><Submit className={btnQuiet} pending="…">Hide</Submit></ActionForm>}
+        {isAdmin && p.status === "visible" && <ActionForm action={wallAction} className="flex items-center gap-1.5"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="action" value="hide" /><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason to hide <input name="reason" required maxLength={300} placeholder="Reason to hide" className={`${inputCls} w-40`} /></label><Submit className={btnQuiet} pending="…">Hide</Submit></ActionForm>}
         {isAdmin && p.status !== "visible" && p.status !== "removed" && <ActionForm action={wallAction}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="action" value="restore" /><Submit className={btnQuiet} pending="…">Restore</Submit></ActionForm>}
       </div>
     </li>
@@ -69,7 +69,7 @@ export default async function ChapterPage({ params, searchParams }: { params: Pr
               <div className="border-t border-cx-line px-5 py-4">
                 <ActionForm action={postToWall} reset>
                   <input type="hidden" name="chapter_id" value={id} />{parent && <input type="hidden" name="parent_id" value={parent} />}
-                  <textarea name="body" required rows={3} maxLength={2000} placeholder={parent ? "Write a comment" : "Share something with the group"} className={inputCls} />
+                  <label className="block text-[12.5px] text-cx-muted">{parent ? "Comment" : "Post"} <textarea name="body" required rows={3} maxLength={2000} placeholder={parent ? "Write a comment" : "Share something with the group"} className={inputCls} /></label>
                   <div className="mt-2 flex items-center gap-3">
                     <Submit className={btnPrimary} pending="Posting">{parent ? "Comment" : "Post"}</Submit>
                     {isAdmin && !parent && <label className="flex items-center gap-1.5 text-[13px] text-cx-text-2"><input type="checkbox" name="kind" value="announcement" /> Post as an announcement (pinned)</label>}

@@ -24,7 +24,7 @@ export async function Csat({ token }: { token: string }) {
       <ActionForm action={submitCsat} className="mt-3 space-y-3">
         <input type="hidden" name="token" value={token} />
         <fieldset>
-          <legend className={labelCls}>Rate our help (5 is best)</legend>
+          <legend className={labelCls}>Rate our help (5 is best)<span className="text-cx-bad" aria-hidden="true"> *</span></legend>
           <div className="flex gap-2">
             {[1, 2, 3, 4, 5].map((n) => (
               <label key={n} className="cursor-pointer">

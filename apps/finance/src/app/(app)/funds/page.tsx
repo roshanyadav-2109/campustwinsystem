@@ -65,7 +65,7 @@ export default async function Funds() {
               </div>
               <div>
                 <label htmlFor="kind" className={labelCls}>Kind</label>
-                <select id="kind" name="kind" defaultValue="restricted" className={inputCls}>
+                <select required id="kind" name="kind" defaultValue="restricted" className={inputCls}>
                   {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
               </div>

@@ -59,7 +59,7 @@ function CommitteeForm({ c }: { c?: C }) {
       {c && <input type="hidden" name="id" value={c.id} />}
       <div><label className={labelCls} htmlFor={`cn${k}`}>Name</label><input id={`cn${k}`} name="name" required maxLength={150} defaultValue={c?.name ?? ""} className={inputCls} /></div>
       <div><label className={labelCls} htmlFor={`ck${k}`}>Type</label><select id={`ck${k}`} name="kind" defaultValue={c?.kind ?? "sgrc"} className={inputCls}>{Object.entries(KIND_LABEL).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
-      <div><label className={labelCls} htmlFor={`cq${k}`}>Quorum</label><input id={`cq${k}`} name="quorum" type="number" min={1} max={25} defaultValue={c?.quorum ?? 3} className={inputCls} /></div>
+      <div><label className={labelCls} htmlFor={`cq${k}`}>Quorum</label><input id={`cq${k}`} name="quorum" type="number" required min={1} max={25} defaultValue={c?.quorum ?? 3} className={inputCls} /></div>
       <div><label className={labelCls} htmlFor={`cm${k}`}>Contact email</label><input id={`cm${k}`} name="contact_email" defaultValue={c?.contact_email ?? ""} className={inputCls} /></div>
       <div><label className={labelCls} htmlFor={`cf${k}`}>Term from</label><input id={`cf${k}`} name="term_from" type="date" defaultValue={c?.term_from ?? ""} className={inputCls} /></div>
       <div><label className={labelCls} htmlFor={`ct${k}`}>Term to</label><input id={`ct${k}`} name="term_to" type="date" defaultValue={c?.term_to ?? ""} className={inputCls} /></div>

@@ -37,7 +37,7 @@ export function OfferLink({ offerId }: { offerId: number }) {
       </div>
       {link && (
         <div className="mt-2">
-          <input required readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Candidate link" className={inputCls} />
+          <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Candidate link" className={inputCls} />
           <p className="mt-1 text-cx-muted">Shown only now. <button type="button" onClick={copy} className="text-cx-link underline">{copied ? "Copied" : "Copy"}</button></p>
         </div>
       )}

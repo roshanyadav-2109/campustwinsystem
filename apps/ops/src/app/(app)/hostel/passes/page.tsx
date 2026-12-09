@@ -116,7 +116,7 @@ function PassButtons({ p }: { p: Pass }) {
   const withNote = (step: string, label: string) => (
     <details className="text-left"><summary className="cursor-pointer text-[13px] text-cx-muted">{label}</summary>
       <ActionForm action={passStep} className="mt-1.5 flex gap-1.5"><Hidden name="id" value={p.id} /><Hidden name="step" value={step} />
-        <input name="note" required maxLength={300} placeholder="Why" aria-label="Why" className={`${inputBase} w-36`} /><Submit className={btnGhost} pending="Saving">{label}</Submit></ActionForm></details>
+        <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Why <input name="note" required maxLength={300} placeholder="Why" aria-label="Why" className={`${inputBase} w-36`} /></label><Submit className={btnGhost} pending="Saving">{label}</Submit></ActionForm></details>
   );
   return (
     <div className="flex flex-col items-end gap-1.5">

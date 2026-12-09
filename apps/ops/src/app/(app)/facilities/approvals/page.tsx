@@ -54,7 +54,7 @@ export default async function Approvals() {
                     <ActionForm action={decideBooking} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="decline" />
                       {n > 1 && <input type="hidden" name="series" value="on" />}
-                      <input name="note" required minLength={3} maxLength={300} placeholder="Why it is declined" aria-label="Reason for declining" className={`${inputBase} w-64`} />
+                      <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason for declining <input name="note" required minLength={3} maxLength={300} placeholder="Why it is declined" aria-label="Reason for declining" className={`${inputBase} w-64`} /></label>
                       <Submit className={btnGhost} pending="Saving">Decline</Submit>
                     </ActionForm>
                   </div>

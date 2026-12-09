@@ -28,9 +28,9 @@ export function FamilyComplaints({ studentId, rows }: { studentId: number; rows:
       <Card>
         <CardHeader title="Tell the warden" />
         <CardBody className="flex flex-wrap items-end gap-2">
-          <label>Kind<Select className="mt-1 h-8" aria-label="Kind" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+          <label>Kind<Select required className="mt-1 h-8" aria-label="Kind" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
             <option value="complaint">A problem</option><option value="room_change">Room change</option></Select></label>
-          <label>About<Select className="mt-1 h-8" aria-label="What it is about" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+          <label>About<Select required className="mt-1 h-8" aria-label="What it is about" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
             {CATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
           <label className="min-w-[200px] flex-1">Title<Input required className="mt-1 h-8" aria-label="Title" maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
           {["roommate", "security", "other"].includes(f.category) && <p className="w-full text-[12px] text-ink-700">For ragging, bullying, harassment or anything you do not want hostel staff to read, raise it confidentially under <Link href="/dashboard/my-requests" className="underline">My requests</Link>. Only the committee sees it.</p>}

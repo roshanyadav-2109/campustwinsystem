@@ -52,7 +52,7 @@ function General({ s, onSaved }: { s: Settings; onSaved: () => Promise<void> }) 
       <CardHeader title="Name and who takes part" />
       <CardBody className="space-y-3 pt-3 text-[14px]">
         <label className="block"><span className="text-[13px] font-medium text-ink-700">Name</span>
-          <Input className="mt-1 h-9 max-w-xs" aria-label="TALK name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+          <Input required className="mt-1 h-9 max-w-xs" aria-label="TALK name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           <span className="mt-1 block text-[12px] text-ink-500">Shown in the menu and at the top of the forum. Suggested: {s.space.default_name}</span>
         </label>
         <label className="block"><span className="text-[13px] font-medium text-ink-700">Address</span>
@@ -110,12 +110,12 @@ function Categories({ s, onSaved }: { s: Settings; onSaved: () => Promise<void> 
       <CardHeader title="Categories" action={<Note m={msg} />} />
       <CardBody className="p-0">
         <table className="w-full text-[13px]">
-          <thead><tr className="text-left text-[12px] text-ink-500"><th className="px-4 py-2 font-medium">Name</th><th className="px-2 py-2 font-medium">Order</th>
+          <thead><tr className="text-left text-[12px] text-ink-500"><th className="px-4 py-2 font-medium">Name <span className="text-cx-bad">*</span></th><th className="px-2 py-2 font-medium">Order</th>
             <th className="px-2 py-2 font-medium">Staff and moderators post only</th><th className="px-2 py-2 font-medium">Takes an accepted answer</th><th className="px-2 py-2 font-medium">Threads</th><th className="px-2 py-2" /></tr></thead>
           <tbody>{s.categories.map((c) => <CategoryRow key={c.id} c={c} busy={busy} run={run} />)}</tbody>
         </table>
         <div className="flex items-center gap-2 border-t border-hair px-4 py-3">
-          <Input required className="h-9 w-64 text-[13px]" aria-label="New category" placeholder="New category" value={newName} maxLength={40} onChange={(e) => setNewName(e.target.value)} />
+          <Input required className="h-9 w-64 text-[13px]" aria-label="New category" placeholder="New category *" value={newName} maxLength={40} onChange={(e) => setNewName(e.target.value)} />
           <Button size="sm" disabled={busy || newName.trim().length < 2} onClick={async () => {
             if (await run(() => saveCategory({ id: null, name: newName, sort: (s.categories.at(-1)?.sort ?? 100) + 10, staffOnly: false, answers: false, archived: false }), "Category added.")) setNewName("");
           }}>Add</Button>

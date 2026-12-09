@@ -53,8 +53,8 @@ export function TransferRequests({ rows, campuses, university }: { rows: Transfe
                   <td className="py-1"><Select className="h-8 w-72 text-[12px]" aria-label={`Equivalent of ${x.code}`} value={map[x.from_course_id] ?? ""} onChange={(e) => setMap({ ...map, [x.from_course_id]: e.target.value ? Number(e.target.value) : "" })}>
                     <option value="">No equivalent</option>{data.courses.map((c) => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</Select></td></tr>))}</tbody></table>
               <div className="flex flex-wrap items-end gap-2">
-                <label>Section<Select className="mt-1 h-8 w-48" aria-label="Section at the new campus" value={sec} onChange={(e) => setSec(Number(e.target.value))}>{data.sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select></label>
-                <label>Note<Input className="mt-1 h-8 w-56" aria-label="Decision note" value={note} onChange={(e) => setNote(e.target.value)} /></label>
+                <label>Section <span className="text-cx-bad">*</span><Select className="mt-1 h-8 w-48" aria-label="Section at the new campus" value={sec} onChange={(e) => setSec(Number(e.target.value))}>{data.sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select></label>
+                <label>Note (needed to decline) <span className="text-cx-bad">*</span><Input className="mt-1 h-8 w-56" aria-label="Decision note" value={note} onChange={(e) => setNote(e.target.value)} /></label>
                 <label className="flex items-center gap-1"><input type="checkbox" checked={partial} onChange={(e) => setPartial(e.target.checked)} />Approve even if some results are not carried</label>
                 <Button size="sm" disabled={pending} onClick={() => start(async () => {
                   const m = Object.entries(map).filter(([, v]) => v !== "").map(([k, v]) => ({ from_course_id: Number(k), to_course_id: Number(v) }));

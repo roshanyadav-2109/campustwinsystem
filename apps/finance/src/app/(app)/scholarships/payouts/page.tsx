@@ -3,6 +3,7 @@ import { loose } from "@/lib/loose";
 import { todayIST, amt, fmtDate } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { RequireWhen } from "@/components/remember";
 import { disburse } from "../actions";
 
 export const metadata = { title: "Scholarship payouts" };
@@ -15,12 +16,12 @@ function Pay({ a, left, bills, accounts, booksOn }: { a: Application; left: numb
     <ActionForm action={disburse} reset className="grid gap-2 sm:grid-cols-6">
       <input type="hidden" name="application_id" value={a.id} />
       <div><label className={labelCls} htmlFor={`m-${a.id}`}>How</label>
-        <select id={`m-${a.id}`} name="mode" className={inputCls}><option value="fee_credit">Take off a fee bill</option><option value="paid_out">Paid by bank</option></select></div>
-      <div><label className={labelCls} htmlFor={`b-${a.id}`}>Fee bill</label>
-        <select id={`b-${a.id}`} name="bill_id" className={inputCls}><option value="">{bills.length ? "Choose" : "No open bill"}</option>{bills.map((b) => <option key={b.id} value={b.id}>{b.title}, due {amt(b.balance)}</option>)}</select></div>
+        <select required id={`m-${a.id}`} name="mode" className={inputCls}><option value="fee_credit">Take off a fee bill</option><option value="paid_out">Paid by bank</option></select></div>
+      <RequireWhen field="mode" values={["fee_credit"]}><label className={labelCls} htmlFor={`b-${a.id}`}>Fee bill</label>
+        <select id={`b-${a.id}`} name="bill_id" data-req className={inputCls}><option value="">{bills.length ? "Choose" : "No open bill"}</option>{bills.map((b) => <option key={b.id} value={b.id}>{b.title}, due {amt(b.balance)}</option>)}</select></RequireWhen>
       <div><label className={labelCls} htmlFor={`a-${a.id}`}>Amount</label><input id={`a-${a.id}`} name="amount" inputMode="decimal" defaultValue={left} className={inputCls} required /></div>
       <div><label className={labelCls} htmlFor={`r-${a.id}`}>Bank reference</label><input id={`r-${a.id}`} name="reference" maxLength={80} className={inputCls} placeholder="UTR or cheque no" /></div>
-      <div><label className={labelCls} htmlFor={`d-${a.id}`}>Paid on</label><input id={`d-${a.id}`} type="date" name="paid_on" defaultValue={todayIST()} max={todayIST()} className={inputCls} /></div>
+      <RequireWhen field="mode" values={["paid_out"]}><label className={labelCls} htmlFor={`d-${a.id}`}>Paid on</label><input id={`d-${a.id}`} type="date" name="paid_on" data-req defaultValue={todayIST()} max={todayIST()} className={inputCls} /></RequireWhen>
       {booksOn && (
         <div><label className={labelCls} htmlFor={`k-${a.id}`}>Paid from</label>
           <select id={`k-${a.id}`} name="account_id" className={inputCls}><option value="">Choose</option>{accounts.map((x) => <option key={x.id} value={x.id}>{x.code} {x.name}</option>)}</select></div>

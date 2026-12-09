@@ -46,8 +46,8 @@ export function ExamAreas({ zones, canEdit }: { zones: Zone[]; canEdit: boolean 
         <CardBody className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <label>Name<Input required className="mt-1" aria-label="Area name" placeholder="Main campus, or Block C exam hall" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-            <label>Centre (latitude, longitude)<Input className="mt-1" aria-label="Area centre" placeholder="28.613900, 77.209000" value={f.at} onChange={(e) => setF({ ...f, at: e.target.value })} /></label>
-            <label>Radius in metres<Input className="mt-1" inputMode="numeric" aria-label="Area radius in metres" value={f.radius} onChange={(e) => setF({ ...f, radius: e.target.value })} /></label>
+            <label>Centre (latitude, longitude)<Input required className="mt-1" aria-label="Area centre" placeholder="28.613900, 77.209000" value={f.at} onChange={(e) => setF({ ...f, at: e.target.value })} /></label>
+            <label>Radius in metres<Input required className="mt-1" inputMode="numeric" aria-label="Area radius in metres" value={f.radius} onChange={(e) => setF({ ...f, radius: e.target.value })} /></label>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="ghost" disabled={locating} onClick={here}>{locating ? "Finding where you are…" : "Use my location here"}</Button>

@@ -154,6 +154,7 @@ function DeclineBox({ verb, onSend, onCancel }: { verb: string; onSend: (note: s
   const [v, setV] = useState("");
   return (
     <>
+      <label className="lbl2" style={{ margin: 0 }}>Reason <span style={{ color: "var(--danger)" }}>*</span></label>
       <input className="field" style={{ width: 220 }} placeholder="Why? They see this." autoFocus value={v} onChange={(e) => setV(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Escape") onCancel(); if (e.key === "Enter" && v.trim()) onSend(v.trim()); }} />
       <button className="btn sm danger" disabled={!v.trim()} onClick={() => onSend(v.trim())}>{verb}</button>
@@ -164,6 +165,7 @@ function AnswerBox({ desk, who, onSend, onCancel }: { desk: boolean; who: string
   const [v, setV] = useState("");
   return (
     <div className="expand">
+      <label className="lbl2" style={{ marginTop: 0 }}>{desk ? "Reply" : "Answer"} <span style={{ color: "var(--danger)" }}>*</span></label>
       <textarea className="field" style={{ minHeight: 90 }} placeholder={desk ? `Reply to ${who.split(" ")[0] || "them"}` : "Your answer"} autoFocus value={v} onChange={(e) => setV(e.target.value)} />
       <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
         <button className="btn pri sm" disabled={!v.trim()} onClick={() => onSend(v.trim())}><Ic k="send" s={16} />{desk ? "Reply and resolve" : "Send answer"}</button>

@@ -46,7 +46,7 @@ export default async function Classes() {
               <div><label htmlFor="name" className={labelCls}>Name</label><input id="name" name="name" required maxLength={80} list="class-names" className={inputCls} />
                 <datalist id="class-names">{list.map((c) => <option key={c.id} value={c.name} />)}</datalist></div>
               <div className="grid grid-cols-2 gap-3">
-                <div><label htmlFor="method" className={labelCls}>Method</label><select id="method" name="method" className={inputCls}><option value="slm">Straight line</option><option value="wdv">Written down value</option></select></div>
+                <div><label htmlFor="method" className={labelCls}>Method</label><select required id="method" name="method" className={inputCls}><option value="slm">Straight line</option><option value="wdv">Written down value</option></select></div>
                 <div><label htmlFor="life_years" className={labelCls}>Life (years)</label><input id="life_years" name="life_years" inputMode="decimal" className={inputCls} /></div>
                 <div><label htmlFor="book_rate" className={labelCls}>WDV rate % a year</label><input id="book_rate" name="book_rate" inputMode="decimal" className={inputCls} /></div>
                 <div><label htmlFor="residual_pct" className={labelCls}>Residual %</label><input id="residual_pct" name="residual_pct" inputMode="decimal" defaultValue="5" className={inputCls} /></div>

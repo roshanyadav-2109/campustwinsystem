@@ -75,8 +75,8 @@ export function HostelDesk({ hostels, canEdit }: { hostels: HostelView[]; canEdi
             ))}
             {canEdit && (
               <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-3">
-                <Field label="Room" htmlFor={`${uid}-r${x.id}`}><Input id={`${uid}-r${x.id}`} className="w-28" value={room[x.id]?.name ?? ""} onChange={(e) => setRoom({ ...room, [x.id]: { name: e.target.value, beds: room[x.id]?.beds ?? "4" } })} /></Field>
-                <Field label="Beds" htmlFor={`${uid}-b${x.id}`}><Input id={`${uid}-b${x.id}`} className="w-20" inputMode="numeric" value={room[x.id]?.beds ?? "4"} onChange={(e) => setRoom({ ...room, [x.id]: { name: room[x.id]?.name ?? "", beds: e.target.value } })} /></Field>
+                <Field label="Room" htmlFor={`${uid}-r${x.id}`}><Input required id={`${uid}-r${x.id}`} className="w-28" value={room[x.id]?.name ?? ""} onChange={(e) => setRoom({ ...room, [x.id]: { name: e.target.value, beds: room[x.id]?.beds ?? "4" } })} /></Field>
+                <Field label="Beds" htmlFor={`${uid}-b${x.id}`}><Input required id={`${uid}-b${x.id}`} className="w-20" inputMode="numeric" value={room[x.id]?.beds ?? "4"} onChange={(e) => setRoom({ ...room, [x.id]: { name: room[x.id]?.name ?? "", beds: e.target.value } })} /></Field>
                 <Button size="sm" disabled={pending} onClick={() => run(() => addRoom(x.id, room[x.id]?.name ?? "", room[x.id]?.beds ?? "4"), () => setRoom({ ...room, [x.id]: { name: "", beds: "4" } }))}>Add room</Button>
               </div>
             )}
@@ -87,7 +87,7 @@ export function HostelDesk({ hostels, canEdit }: { hostels: HostelView[]; canEdi
         <Card>
           <CardHeader title="Add a hostel" action={<Msg m={msg} />} />
           <CardBody className="flex flex-wrap items-end gap-2">
-            <Field label="Name" htmlFor={`${uid}-n`}><Input id={`${uid}-n`} value={h.name} onChange={(e) => setH({ ...h, name: e.target.value })} /></Field>
+            <Field label="Name" htmlFor={`${uid}-n`}><Input required id={`${uid}-n`} value={h.name} onChange={(e) => setH({ ...h, name: e.target.value })} /></Field>
             <Field label="For" htmlFor={`${uid}-k`}><Select id={`${uid}-k`} value={h.kind} onChange={(e) => setH({ ...h, kind: e.target.value })}><option value="boys">Boys</option><option value="girls">Girls</option><option value="mixed">Mixed</option></Select></Field>
             <Field label="Warden" htmlFor={`${uid}-w`}><Input id={`${uid}-w`} value={h.warden} onChange={(e) => setH({ ...h, warden: e.target.value })} /></Field>
             <Button disabled={pending} onClick={() => run(() => addHostel(h.name, h.kind, h.warden), () => setH({ name: "", kind: "mixed", warden: "" }))}>Add hostel</Button>
@@ -113,7 +113,7 @@ export function InventoryDesk({ items, moves, canEdit }: { items: ItemRow[]; mov
           <CardBody className="flex flex-wrap items-end gap-2">
             <Field label="Item" htmlFor={`${uid}-i`}><Select required id={`${uid}-i`} value={mv.item} onChange={(e) => setMv({ ...mv, item: Number(e.target.value) })}>{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</Select></Field>
             <Field label="What" htmlFor={`${uid}-k`}><Select id={`${uid}-k`} value={mv.kind} onChange={(e) => setMv({ ...mv, kind: e.target.value })}><option value="received">Received</option><option value="issued">Issued</option><option value="returned">Returned</option><option value="adjusted">Correction (+/-)</option></Select></Field>
-            <Field label="How many" htmlFor={`${uid}-q`}><Input id={`${uid}-q`} className="w-24" inputMode="decimal" value={mv.qty} onChange={(e) => setMv({ ...mv, qty: e.target.value })} /></Field>
+            <Field label="How many" htmlFor={`${uid}-q`}><Input required id={`${uid}-q`} className="w-24" inputMode="decimal" value={mv.qty} onChange={(e) => setMv({ ...mv, qty: e.target.value })} /></Field>
             <Field label="To / from" htmlFor={`${uid}-p`}><Input id={`${uid}-p`} value={mv.person} onChange={(e) => setMv({ ...mv, person: e.target.value })} /></Field>
             <Field label="Note" htmlFor={`${uid}-n`}><Input id={`${uid}-n`} value={mv.note} onChange={(e) => setMv({ ...mv, note: e.target.value })} /></Field>
             <Button disabled={pending || !mv.item} onClick={() => run(() => moveStock(mv.item, mv.kind, mv.qty, mv.person, mv.note), () => setMv({ ...mv, qty: "", person: "", note: "" }))}>Save</Button>
@@ -129,7 +129,7 @@ export function InventoryDesk({ items, moves, canEdit }: { items: ItemRow[]; mov
           </tbody></table>
           {canEdit && (
             <div className="flex flex-wrap items-end gap-2 border-t border-hair px-4 py-3">
-              <Field label="New item" htmlFor={`${uid}-in`}><Input id={`${uid}-in`} value={it.name} onChange={(e) => setIt({ ...it, name: e.target.value })} /></Field>
+              <Field label="New item" htmlFor={`${uid}-in`}><Input required id={`${uid}-in`} value={it.name} onChange={(e) => setIt({ ...it, name: e.target.value })} /></Field>
               <Field label="Category" htmlFor={`${uid}-ic`}><Input id={`${uid}-ic`} value={it.category} onChange={(e) => setIt({ ...it, category: e.target.value })} /></Field>
               <Field label="Unit" htmlFor={`${uid}-iu`}><Input id={`${uid}-iu`} className="w-24" value={it.unit} onChange={(e) => setIt({ ...it, unit: e.target.value })} /></Field>
               <Field label="Warn below" htmlFor={`${uid}-im`}><Input id={`${uid}-im`} className="w-20" inputMode="numeric" value={it.min} onChange={(e) => setIt({ ...it, min: e.target.value })} /></Field>

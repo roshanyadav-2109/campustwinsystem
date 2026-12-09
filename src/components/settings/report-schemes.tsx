@@ -59,7 +59,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
       <CardHeader title={s.id ? `Edit: ${initial.name}` : "New scheme"} action={<Button size="sm" variant="ghost" onClick={onDone}>Close</Button>} />
       <CardBody className="space-y-5">
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Scheme name" htmlFor={`${uid}-n`} hint="For example: CBSE Classes VI-VIII, State board, Cambridge."><Input id={`${uid}-n`} value={s.name} onChange={(e) => set("name", e.target.value)} /></Field>
+          <Field label="Scheme name" htmlFor={`${uid}-n`} hint="For example: CBSE Classes VI-VIII, State board, Cambridge."><Input required id={`${uid}-n`} value={s.name} onChange={(e) => set("name", e.target.value)} /></Field>
           <Field label="Board (optional)" htmlFor={`${uid}-b`}><Input id={`${uid}-b`} value={s.board} onChange={(e) => set("board", e.target.value)} /></Field>
           <Field label="Name of the year-end result" htmlFor={`${uid}-f`}><Input id={`${uid}-f`} value={s.final_label} onChange={(e) => set("final_label", e.target.value)} /></Field>
           <Field label="Pass mark per subject, % (optional)" htmlFor={`${uid}-p`}><Input id={`${uid}-p`} inputMode="decimal" value={s.pass_percent} onChange={(e) => set("pass_percent", e.target.value)} /></Field>
@@ -77,7 +77,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
         <section>
           <h4 className="mb-1 text-[13px] font-semibold text-ink-900">Terms</h4>
           <p className="mb-2 text-[12px] text-ink-500">The number matches the term chosen when an exam is created. Dates are optional; with them, attendance is counted for the term.</p>
-          <table className="w-full"><thead><tr><th className={TH}>No.</th><th className={TH}>Name</th><th className={TH}>First day</th><th className={TH}>Last day</th><th /></tr></thead>
+          <table className="w-full"><thead><tr><th className={TH}>No. <span className="text-cx-bad">*</span></th><th className={TH}>Name <span className="text-cx-bad">*</span></th><th className={TH}>First day</th><th className={TH}>Last day</th><th /></tr></thead>
             <tbody>{s.terms.map((t, i) => (
               <tr key={i}>
                 <td className={TD}><Input className={`${small} w-16`} aria-label={`Term ${i + 1} number`} inputMode="numeric" value={t.term} onChange={(e) => upd("terms", i, { term: Number(e.target.value) || 0 })} /></td>
@@ -94,7 +94,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
           <h4 className="mb-1 text-[13px] font-semibold text-ink-900">What counts</h4>
           <p className="mb-2 text-[12px] text-ink-500">Each part takes one exam type in a term and scales the result. Limit a part to some subjects, like practicals.</p>
           <div className="overflow-x-auto"><table className="w-full min-w-[860px]"><thead><tr>
-            <th className={TH}>Term</th><th className={TH}>Part name</th><th className={TH}>Exam type</th><th className={TH}>How tests combine</th><th className={TH}>Best</th><th className={TH}>Out of</th><th className={TH}>Subjects</th><th /></tr></thead>
+            <th className={TH}>Term <span className="text-cx-bad">*</span></th><th className={TH}>Part name <span className="text-cx-bad">*</span></th><th className={TH}>Exam type <span className="text-cx-bad">*</span></th><th className={TH}>How tests combine</th><th className={TH}>Best</th><th className={TH}>Out of <span className="text-cx-bad">*</span></th><th className={TH}>Subjects</th><th /></tr></thead>
             <tbody>{s.components.map((c, i) => (
               <tr key={i}>
                 <td className={TD}><Select className={`${small} w-20`} aria-label={`Part ${i + 1} term`} value={c.term} onChange={(e) => upd("components", i, { term: Number(e.target.value) })}>
@@ -126,7 +126,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
           <section>
             <h4 className="mb-1 text-[13px] font-semibold text-ink-900">Grades</h4>
             <p className="mb-2 text-[12px] text-ink-500">A grade is given from its lowest percent up to the next grade.</p>
-            <table className="w-full"><thead><tr><th className={TH}>From %</th><th className={TH}>Grade</th><th className={TH}>Grade point</th><th className={TH}>Remark</th><th /></tr></thead>
+            <table className="w-full"><thead><tr><th className={TH}>From % <span className="text-cx-bad">*</span></th><th className={TH}>Grade <span className="text-cx-bad">*</span></th><th className={TH}>Grade point</th><th className={TH}>Remark</th><th /></tr></thead>
               <tbody>{s.bands.map((b, i) => (
                 <tr key={i}>
                   <td className={TD}><Input className={`${small} w-20`} aria-label={`Grade ${i + 1} from percent`} inputMode="decimal" value={b.min_percent} onChange={(e) => upd("bands", i, { min_percent: e.target.value })} /></td>
@@ -141,7 +141,7 @@ function Editor({ initial, examTypes, subjects, onDone }: { initial: SchemeInput
           <section>
             <h4 className="mb-1 text-[13px] font-semibold text-ink-900">Co-scholastic areas</h4>
             <p className="mb-2 text-[12px] text-ink-500">Graded by the class teacher each term (art, sports, discipline). Removing an area removes its grades.</p>
-            <table className="w-full"><thead><tr><th className={TH}>Area</th><th className={TH}>Grades allowed</th><th /></tr></thead>
+            <table className="w-full"><thead><tr><th className={TH}>Area <span className="text-cx-bad">*</span></th><th className={TH}>Grades allowed <span className="text-cx-bad">*</span></th><th /></tr></thead>
               <tbody>{s.areas.map((a, i) => (
                 <tr key={i}>
                   <td className={TD}><Input className={small} aria-label={`Area ${i + 1} name`} value={a.name} onChange={(e) => upd("areas", i, { name: e.target.value })} /></td>

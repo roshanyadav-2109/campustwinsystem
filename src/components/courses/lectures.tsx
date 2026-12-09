@@ -61,8 +61,8 @@ export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveS
           {partChoices.length > 1 || partNow !== "theory" ? <Field label="Part" htmlFor={`${uid}-pt`}><Select id={`${uid}-pt`} value={partNow} onChange={(e) => { setPart(e.target.value); setAbsent(new Set()); }}>{partChoices.map((x) => <option key={x} value={x}>{PART[x]}</option>)}</Select></Field> : null}
           {batchChoices.length > 0 && <Field label="Batch" htmlFor={`${uid}-b`}><Select id={`${uid}-b`} value={batchNow} onChange={(e) => { setBatch(e.target.value); setAbsent(new Set()); }}>
             {wholeAllowed && <option value="">Whole section</option>}{batchChoices.map((b) => <option key={b.label} value={b.label}>Batch {b.label}</option>)}</Select></Field>}
-          <Field label="Date" htmlFor={`${uid}-d`}><Input id={`${uid}-d`} type="date" max={todayIST()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-          <Field label="Period" htmlFor={`${uid}-p`}><Select id={`${uid}-p`} value={period} onChange={(e) => setPeriod(e.target.value)}>{Array.from({ length: 10 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</Select></Field>
+          <Field label="Date" htmlFor={`${uid}-d`}><Input required id={`${uid}-d`} type="date" max={todayIST()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="Period" htmlFor={`${uid}-p`}><Select required id={`${uid}-p`} value={period} onChange={(e) => setPeriod(e.target.value)}>{Array.from({ length: 10 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</Select></Field>
           <span className="pb-2 text-[12px] text-ink-500">Everyone is present unless tapped absent.{fromTimetable && String(fromTimetable.period) === period && fromTimetable.subjectId === subjectId && date === todayIST() ? ` Filled in from today's timetable (${fromTimetable.now ? "on now" : "last lecture"}).` : ""}</span>
         </div>
         {lockNote && <p className="text-[12px] text-ink-500">{lockNote}</p>}
@@ -74,7 +74,7 @@ export function LectureMarker({ sectionId, subjects, roster, lockNote, electiveS
           ))}
         </div>
         {needReason && <Field label="Reason for changing this lecture" htmlFor={`${uid}-r`} hint="Already marked. The change and reason are saved.">
-          <Input id={`${uid}-r`} value={reason} placeholder="e.g. Marked absent by mistake" onChange={(e) => setReason(e.target.value)} /></Field>}
+          <Input required id={`${uid}-r`} value={reason} placeholder="e.g. Marked absent by mistake" onChange={(e) => setReason(e.target.value)} /></Field>}
         <Button disabled={pending || !subjectId || (needReason && !reason.trim())} onClick={() => start(async () => {
           // a clash (another class marked by this teacher in the period, or another subject in the timetable): warn once
           const key = `${sectionId}-${subjectId}-${date}-${period}`;

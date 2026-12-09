@@ -36,8 +36,8 @@ export default async function YearbookPage({ params }: { params: Promise<{ year:
       <div className="mt-2 flex flex-wrap items-center gap-3">
         {e.mine && <ActionForm action={entryAction}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="action" value="remove" /><Submit className={btnQuiet} pending="…">Remove mine</Submit></ActionForm>}
         {admin && e.status === "pending" && <ActionForm action={entryAction}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="action" value="approve" /><Submit className={btnPrimary} pending="…">Approve</Submit></ActionForm>}
-        {admin && e.status === "pending" && <ActionForm action={entryAction} className="flex gap-2"><input type="hidden" name="id" value={e.id} /><input type="hidden" name="action" value="reject" /><input name="reason" required maxLength={300} placeholder="Reason" className={`${inputCls} w-48`} /><Submit className={btnGhost} pending="…">Reject</Submit></ActionForm>}
-        {admin && e.status === "approved" && <ActionForm action={entryAction} className="flex gap-2"><input type="hidden" name="id" value={e.id} /><input type="hidden" name="action" value="hide" /><input name="reason" required maxLength={300} placeholder="Reason to hide" className={`${inputCls} w-44`} /><Submit className={btnQuiet} pending="…">Hide</Submit></ActionForm>}
+        {admin && e.status === "pending" && <ActionForm action={entryAction} className="flex gap-2"><input type="hidden" name="id" value={e.id} /><input type="hidden" name="action" value="reject" /><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required maxLength={300} placeholder="Reason" className={`${inputCls} w-48`} /></label><Submit className={btnGhost} pending="…">Reject</Submit></ActionForm>}
+        {admin && e.status === "approved" && <ActionForm action={entryAction} className="flex gap-2"><input type="hidden" name="id" value={e.id} /><input type="hidden" name="action" value="hide" /><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason to hide <input name="reason" required maxLength={300} placeholder="Reason to hide" className={`${inputCls} w-44`} /></label><Submit className={btnQuiet} pending="…">Hide</Submit></ActionForm>}
       </div>
     </li>
   );
@@ -51,7 +51,7 @@ export default async function YearbookPage({ params }: { params: Promise<{ year:
           <div className="border-t border-cx-line px-5 py-4">
             <ActionForm action={addEntry} reset>
               <input type="hidden" name="year" value={year} />
-              <textarea name="body" required rows={3} maxLength={1500} placeholder="Write a message or a memory for your batch" className={inputCls} />
+              <label className="block text-[12.5px] text-cx-muted">Write a message or a memory for your batch <textarea name="body" required rows={3} maxLength={1500} placeholder="Write a message or a memory for your batch" className={inputCls} /></label>
               <div className="mt-2 flex items-center gap-3"><select name="kind" className={`${inputCls} w-40`}><option value="message">Message</option><option value="memory">Memory</option></select><Submit className={btnPrimary} pending="Adding">Add</Submit></div>
             </ActionForm>
           </div>

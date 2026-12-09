@@ -24,8 +24,8 @@ export function FamilyPasses({ kids, passes, isParent = false }: { kids: { id: n
     <div className="space-y-4 text-[13px]">
       <Note m={msg} />
       <Card><CardHeader title="Ask for a hostel pass" /><CardBody className="flex flex-wrap items-end gap-2">
-        {kids.length > 1 && <label>Student<Select className="mt-1 h-8" aria-label="Student" value={f.child} onChange={(e) => setF({ ...f, child: Number(e.target.value) })}>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select></label>}
-        <label>Kind<Select className="mt-1 h-8" aria-label="Kind of pass" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="outing">Outing (same day)</option><option value="home">Going home</option></Select></label>
+        {kids.length > 1 && <label>Student<Select required className="mt-1 h-8" aria-label="Student" value={f.child} onChange={(e) => setF({ ...f, child: Number(e.target.value) })}>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select></label>}
+        <label>Kind<Select required className="mt-1 h-8" aria-label="Kind of pass" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="outing">Outing (same day)</option><option value="home">Going home</option></Select></label>
         <label>Leaving<Input required type="datetime-local" className="mt-1 h-8" aria-label="Leaving at" value={f.out} onChange={(e) => setF({ ...f, out: e.target.value })} /></label>
         <label>Back by<Input required type="datetime-local" className="mt-1 h-8" aria-label="Back by" value={f.back} onChange={(e) => setF({ ...f, back: e.target.value })} /></label>
         <label className="flex-1">Reason<Input required className="mt-1 h-8" aria-label="Reason for the pass" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></label>

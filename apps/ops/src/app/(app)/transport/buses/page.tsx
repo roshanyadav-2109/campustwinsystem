@@ -44,7 +44,7 @@ export default async function BusesPage() {
                       <div><label className={labelCls}>Bus</label>
                         <select required name="bus_id" defaultValue={a.bus_id} className={sel}>{f.buses.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}</select></div>
                       <div><label className={labelCls}>Route</label>
-                        <select name="route_id" defaultValue={a.route_id} className={sel}>{writableRoutes.map((r) => <option key={r.id} value={r.id}>{r.code} {r.name}</option>)}</select></div>
+                        <select name="route_id" required defaultValue={a.route_id} className={sel}>{writableRoutes.map((r) => <option key={r.id} value={r.id}>{r.code} {r.name}</option>)}</select></div>
                       <div><label className={labelCls}>Driver</label><select name="driver" defaultValue={a.driver_staff_id ?? ""} className={sel}>{crewOpts}</select></div>
                       <div><label className={labelCls}>Conductor</label><select name="conductor" defaultValue={a.conductor_staff_id ?? ""} className={sel}>{crewOpts}</select></div>
                       <div><label className={labelCls}>Status</label>
@@ -67,7 +67,7 @@ export default async function BusesPage() {
             <p className="mb-2 text-[13px] font-medium text-cx-text">New run</p>
             <ActionForm action={saveRun} className="grid items-end gap-2 [grid-template-columns:repeat(auto-fit,minmax(140px,1fr))]" reset>
               <div><label className={labelCls}>Bus</label><select required name="bus_id" className={sel}>{writableBuses.map((b) => <option key={b.id} value={b.id}>{b.code}</option>)}</select></div>
-              <div><label className={labelCls}>Route</label><select name="route_id" className={sel}>{writableRoutes.map((r) => <option key={r.id} value={r.id}>{r.code} {r.name}</option>)}</select></div>
+              <div><label className={labelCls}>Route</label><select name="route_id" required className={sel}>{writableRoutes.map((r) => <option key={r.id} value={r.id}>{r.code} {r.name}</option>)}</select></div>
               <div><label className={labelCls}>Driver</label><select name="driver" className={sel}>{crewOpts}</select></div>
               <div><label className={labelCls}>Conductor</label><select name="conductor" className={sel}>{crewOpts}</select></div>
               <div><Submit className={btnPrimary}>Add run</Submit></div>

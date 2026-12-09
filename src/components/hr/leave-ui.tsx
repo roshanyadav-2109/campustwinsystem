@@ -46,13 +46,13 @@ export function ApplyLeaveForm({ types }: { types: LeaveTypeOption[] }) {
         <form onSubmit={submit} noValidate className="space-y-3">
           <Field label="Leave type" htmlFor={`${id}-type`}
             hint={type ? (type.isPaid ? `${type.remaining} day(s) left this year.` : "Unpaid. Pay is reduced for these days.") : undefined}>
-            <Select id={`${id}-type`} value={typeId} onChange={(e) => setTypeId(Number(e.target.value))}>
+            <Select required id={`${id}-type`} value={typeId} onChange={(e) => setTypeId(Number(e.target.value))}>
               {types.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.code})</option>)}
             </Select>
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="From" htmlFor={`${id}-from`}>
-              <Input id={`${id}-from`} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+              <Input required id={`${id}-from`} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
             </Field>
             <Field label="To" htmlFor={`${id}-to`}>
               <Input id={`${id}-to`} type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
@@ -64,7 +64,7 @@ export function ApplyLeaveForm({ types }: { types: LeaveTypeOption[] }) {
             Half day (single date only)
           </label>
           <Field label="Reason" htmlFor={`${id}-reason`}>
-            <Textarea id={`${id}-reason`} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+            <Textarea required id={`${id}-reason`} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
           </Field>
           <p className="text-[12px] text-muted">Sundays are not counted as leave.</p>
           {error && <p role="alert" className="text-[13px] font-medium text-down">{error}</p>}

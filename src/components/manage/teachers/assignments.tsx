@@ -265,7 +265,7 @@ function ClassTeacherForm({
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-[220px]">
           <label className="t-label mb-1 block" htmlFor={`ct-pick-${sectionLabel}`}>New class teacher</label>
-          <Select id={`ct-pick-${sectionLabel}`} value={pick || ""} onChange={(e) => setPick(Number(e.target.value) || 0)}>
+          <Select required id={`ct-pick-${sectionLabel}`} value={pick || ""} onChange={(e) => setPick(Number(e.target.value) || 0)}>
             <option value="">Choose a teacher</option>
             {teachers.filter((t) => t.id !== currentId).map((t) => (<option key={t.id} value={t.id}>{t.fullName}</option>))}
           </Select>
@@ -300,14 +300,14 @@ function AddForm({
     <div className="mt-3 flex flex-wrap items-end gap-2 border-l-2 border-[#2a5ee0] pl-3">
       <div className="min-w-[220px]">
         <label className="t-label mb-1 block">Teacher</label>
-        <Select value={staffId || ""} onChange={(e) => setStaffId(Number(e.target.value) || 0)} aria-label="Teacher">
+        <Select required value={staffId || ""} onChange={(e) => setStaffId(Number(e.target.value) || 0)} aria-label="Teacher">
           <option value="">Choose a teacher</option>
           {teachers.map((t) => (<option key={t.id} value={t.id}>{t.fullName}</option>))}
         </Select>
       </div>
       <div className="min-w-[200px]">
         <label className="t-label mb-1 block">Subject</label>
-        <Select value={subjectId || ""} onChange={(e) => setSubjectId(Number(e.target.value) || 0)} aria-label="Subject">
+        <Select required value={subjectId || ""} onChange={(e) => setSubjectId(Number(e.target.value) || 0)} aria-label="Subject">
           <option value="">Choose a subject</option>
           {subjects.map((s) => (<option key={s.id} value={s.id}>{s.name}</option>))}
         </Select>

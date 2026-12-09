@@ -27,7 +27,7 @@ export default async function Page() {
       <ActionForm action={createBatch} id="new-batch">
         <div className="mb-4 grid max-w-3xl gap-3 md:grid-cols-3">
           <div><label className={labelCls} htmlFor="n-t">Name of the batch</label><input id="n-t" name="title" className={inputCls} defaultValue={`Vendor payments ${today}`} /></div>
-          <div><label className={labelCls} htmlFor="n-b">Pay from</label><select id="n-b" name="bank" className={inputCls}>{as.map((a) => <option key={a.id} value={a.id}>{a.label} ({a.pay_format.toUpperCase()} layout)</option>)}</select></div>
+          <div><label className={labelCls} htmlFor="n-b">Pay from</label><select required id="n-b" name="bank" className={inputCls}>{as.map((a) => <option key={a.id} value={a.id}>{a.label} ({a.pay_format.toUpperCase()} layout)</option>)}</select></div>
           <div><label className={labelCls} htmlFor="n-d">Payment date</label><input id="n-d" name="value_date" type="date" defaultValue={today} className={inputCls} required /></div>
         </div>
         <Section flush right={bs.some((b) => b.has_bank && !b.in_batch) ? <SelectAll form="new-batch" name="bill" label="Tick every bill that can be paid" /> : undefined}>

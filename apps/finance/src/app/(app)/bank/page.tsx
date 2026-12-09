@@ -66,9 +66,9 @@ export default async function Page() {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div><label className={labelCls} htmlFor="b-sf">Statement format</label>
-                      <select id="b-sf" name="statement_format" className={inputCls}>{BANKS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></div>
+                      <select required id="b-sf" name="statement_format" className={inputCls}>{BANKS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></div>
                     <div><label className={labelCls} htmlFor="b-pf">Payment file for</label>
-                      <select id="b-pf" name="pay_format" className={inputCls}>{[["generic", "Generic CSV"], ["hdfc", "HDFC"], ["icici", "ICICI"], ["sbi", "SBI"], ["axis", "Axis"], ["kotak", "Kotak"]].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
+                      <select required id="b-pf" name="pay_format" className={inputCls}>{[["generic", "Generic CSV"], ["hdfc", "HDFC"], ["icici", "ICICI"], ["sbi", "SBI"], ["axis", "Axis"], ["kotak", "Kotak"]].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div><label className={labelCls} htmlFor="b-ob">Bank balance (opening)</label><input id="b-ob" name="opening_balance" inputMode="decimal" className={inputCls} placeholder="as on the date below" /></div>
@@ -83,7 +83,7 @@ export default async function Page() {
               <Section title="Set an opening balance">
                 <ActionForm action={setOpening} className="grid gap-3">
                   <div><label className={labelCls} htmlFor="o-id">Bank account</label>
-                    <select id="o-id" name="id" className={inputCls}>{rows.filter((r) => r.opening_balance == null).map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></div>
+                    <select required id="o-id" name="id" className={inputCls}>{rows.filter((r) => r.opening_balance == null).map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></div>
                   <div className="grid grid-cols-2 gap-3">
                     <div><label className={labelCls} htmlFor="o-b">Balance</label><input id="o-b" name="opening_balance" inputMode="decimal" className={inputCls} required /></div>
                     <div><label className={labelCls} htmlFor="o-d">As on</label><input id="o-d" name="opening_date" type="date" max={todayIST()} className={inputCls} required /></div>

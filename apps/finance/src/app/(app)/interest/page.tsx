@@ -80,7 +80,7 @@ export default async function Interest({ searchParams }: { searchParams: Promise
                 </div>
                 <div>
                   <label htmlFor="pdc_mode" className={labelCls}>Post-dated cheques on their date</label>
-                  <select id="pdc_mode" name="pdc_mode" defaultValue={set.pdc_mode} className={inputCls}><option value="draft">Make a draft receipt or payment</option><option value="post">Post it (a payment needing approval stays a draft)</option></select>
+                  <select required id="pdc_mode" name="pdc_mode" defaultValue={set.pdc_mode} className={inputCls}><option value="draft">Make a draft receipt or payment</option><option value="post">Post it (a payment needing approval stays a draft)</option></select>
                 </div>
                 <Submit className={btnPrimary}>Save</Submit>
               </ActionForm>

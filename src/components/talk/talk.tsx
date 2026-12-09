@@ -193,7 +193,7 @@ function Composer({ home, onDone }: { home: Home; onDone: (id: number) => void }
         <Select className="h-9 text-[13px]" aria-label="Category" value={category} onChange={(e) => setCategory(Number(e.target.value))}>
           {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
-        <Input required className="h-9 min-w-64 flex-1 text-[13px]" aria-label="Thread title" placeholder="A title that says what it is about" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />
+        <label className="flex min-w-64 flex-1 items-center gap-1 text-[12px] text-ink-700">Title<Input required className="h-9 flex-1 text-[13px]" aria-label="Thread title" placeholder="A title that says what it is about" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} /></label>
       </div>
       <MentionBox className="min-h-32 text-[13px]" label="Thread text" placeholder="Write your question or post. Type @ and a name to mention someone. Your name is shown with it." value={body} onChange={setBody} picked={picked} />
       <div className="flex flex-wrap items-center gap-3 text-[12px] text-ink-700">

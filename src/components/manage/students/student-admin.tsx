@@ -238,11 +238,11 @@ export function StudentAdmin({
             </div>
             <div>
               <label className="t-label mb-1 block" htmlFor="lv-on">Last day</label>
-              <Input id="lv-on" type="date" value={leave.on} onChange={(e) => setLeave({ ...leave, on: e.target.value })} />
+              <Input required id="lv-on" type="date" value={leave.on} onChange={(e) => setLeave({ ...leave, on: e.target.value })} />
             </div>
             <div>
               <label className="t-label mb-1 block" htmlFor="lv-note">Note or order no{["expelled", "rusticated", "other"].includes(leave.reason) ? "" : " (optional)"}</label>
-              <Input id="lv-note" maxLength={200} value={leave.note} onChange={(e) => setLeave({ ...leave, note: e.target.value })} />
+              <Input required={["expelled", "rusticated", "other"].includes(leave.reason)} id="lv-note" maxLength={200} value={leave.note} onChange={(e) => setLeave({ ...leave, note: e.target.value })} />
             </div>
           </div>
           {leave.dues && (

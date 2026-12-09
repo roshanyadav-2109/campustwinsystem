@@ -507,7 +507,7 @@ function CardView({ m }: { m: Msg }) {
       <p className="mt-1 text-[12.5px] text-cx-muted">{STATUS_LABEL[c.status] ?? c.status}{!c.open && " (decided)"}</p>
       {c.can_act && (
         <div className="mt-2 space-y-2">
-          {asking && <><label className="sr-only" htmlFor={`n-${m.id}`}>Note</label><input id={`n-${m.id}`} className={inputCls} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="Reason (optional for leave)" /></>}
+          {asking && <><label className="sr-only" htmlFor={`n-${m.id}`}>Note</label><input id={`n-${m.id}`} className={inputCls} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder={c.kind === "claim" ? "Reason *" : "Reason (optional)"} /></>}
           <div className="flex gap-2">
             {!asking && <button className={btnPrimary} disabled={busy} onClick={() => decide(true)}>Approve</button>}
             <button className={btnGhost} disabled={busy} onClick={() => decide(false)}>{asking ? "Confirm decline" : "Decline"}</button>

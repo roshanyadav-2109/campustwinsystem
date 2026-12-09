@@ -256,8 +256,8 @@ export function AttendanceBoard({
                 )}
               </span>
               {askReason && (
-                <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} autoFocus
-                  aria-label="Reason for changing a saved day" placeholder="Reason for the change" className="min-w-[200px] flex-1" />
+                <label className="text-[12px] text-ink-700">Reason for the change<Input required value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} autoFocus
+                  aria-label="Reason for changing a saved day" className="min-w-[200px] flex-1" /></label>
               )}
               <BtnRow>
                 <button type="button" className="ct-undo" onClick={undo} disabled={!history.length || pending}>Undo</button>

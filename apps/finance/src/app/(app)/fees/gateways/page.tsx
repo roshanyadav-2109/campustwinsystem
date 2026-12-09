@@ -93,9 +93,9 @@ export default async function Gateways() {
           <Section title="Add a gateway">
             <ActionForm action={addGateway} reset className="grid gap-3">
               <div><label className={labelCls} htmlFor="g-p">Gateway</label>
-                <select id="g-p" name="provider" className={inputCls}>{PROVIDERS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></div>
+                <select required id="g-p" name="provider" className={inputCls}>{PROVIDERS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="g-m">Mode</label>
-                <select id="g-m" name="mode" className={inputCls}><option value="live">Live (real payments)</option><option value="test">Test (the gateway sandbox)</option></select></div>
+                <select required id="g-m" name="mode" className={inputCls}><option value="live">Live (real payments)</option><option value="test">Test (the gateway sandbox)</option></select></div>
               <div><label className={labelCls} htmlFor="g-l">Name (optional)</label><input id="g-l" name="label" className={inputCls} maxLength={60} /></div>
               <div><Submit className={btnPrimary} pending="Adding">Add</Submit></div>
             </ActionForm>

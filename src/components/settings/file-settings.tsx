@@ -121,7 +121,7 @@ export function FileSettings({ policy, drive, onedrive, canStorage, canRules, ow
           <label className="flex items-center gap-2"><input type="checkbox" checked={student} disabled={!canRules || pending} onChange={(e) => setStudent(e.target.checked)} /> Students and parents attach files when they hand homework in</label>
           <label className="flex items-center gap-2 pt-1">
             Files per hand-in, up to
-            <Input type="number" min={1} max={20} className="h-8 w-20" value={maxFiles} disabled={!canRules || pending} onChange={(e) => setMaxFiles(e.target.value)} aria-label="Files per hand-in" />
+            <Input required type="number" min={1} max={20} className="h-8 w-20" value={maxFiles} disabled={!canRules || pending} onChange={(e) => setMaxFiles(e.target.value)} aria-label="Files per hand-in" />
           </label>
         </CardBody>
       </Card>
@@ -138,7 +138,7 @@ export function FileSettings({ policy, drive, onedrive, canStorage, canRules, ow
                 </label>
                 <label className="flex items-center gap-2 text-[13px] text-ink-700">
                   Up to
-                  <Input type="number" min={1} max={2048} className="h-8 w-24" value={kinds[k].mb} disabled={!canRules || pending || !kinds[k].on}
+                  <Input required={kinds[k].on} type="number" min={1} max={2048} className="h-8 w-24" value={kinds[k].mb} disabled={!canRules || pending || !kinds[k].on}
                     onChange={(e) => setKinds({ ...kinds, [k]: { ...kinds[k], mb: e.target.value } })} aria-label={`${KIND_LABEL[k]} size limit in MB`} />
                   MB each
                 </label>

@@ -34,7 +34,7 @@ export function ProgrammeObe({ programmes, canEdit, weight }: { programmes: Opt[
 
   return (
     <div className="space-y-4">
-      <label className="block max-w-md text-[13px]">Programme<Select className="mt-1" value={prog} onChange={(e) => { setMsg(null); setTargets({}); setProg(Number(e.target.value)); }}>
+      <label className="block max-w-md text-[13px]">Programme<Select required className="mt-1" value={prog} onChange={(e) => { setMsg(null); setTargets({}); setProg(Number(e.target.value)); }}>
         {programmes.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</Select></label>
       <Note msg={msg} />
       <div role="tablist" className="flex flex-wrap gap-1 border-b border-hair">
@@ -62,9 +62,9 @@ export function ProgrammeObe({ programmes, canEdit, weight }: { programmes: Opt[
                 <td className="py-1 text-right">{canEdit && <button type="button" className="text-[12px] text-down hover:underline" disabled={pending} onClick={() => run(deletePo(p.po_id))}>Remove</button>}</td></tr>)}</tbody></table></div>}
           {d.pos.length > 0 && <AttainmentCharts data={d.pos.map((p) => ({ code: p.code, attained: p.final, target: Number(p.target) }))} />}
           {canEdit && <div className="flex flex-wrap items-end gap-2">
-            <label>Type<Select className="mt-1" value={kind} onChange={(e) => setKind(e.target.value as "po" | "pso")}><option value="po">PO</option><option value="pso">PSO</option></Select></label>
-            <label className="w-24">Code<Input className="mt-1" value={code} maxLength={12} placeholder={kind === "po" ? "PO1" : "PSO1"} onChange={(e) => setCode(e.target.value)} /></label>
-            <label className="min-w-[16rem] flex-1">Statement<Input className="mt-1" value={stmt} maxLength={600} onChange={(e) => setStmt(e.target.value)} /></label>
+            <label>Type<Select required className="mt-1" value={kind} onChange={(e) => setKind(e.target.value as "po" | "pso")}><option value="po">PO</option><option value="pso">PSO</option></Select></label>
+            <label className="w-24">Code<Input required className="mt-1" value={code} maxLength={12} placeholder={kind === "po" ? "PO1" : "PSO1"} onChange={(e) => setCode(e.target.value)} /></label>
+            <label className="min-w-[16rem] flex-1">Statement<Input required className="mt-1" value={stmt} maxLength={600} onChange={(e) => setStmt(e.target.value)} /></label>
             <Button size="sm" disabled={pending} onClick={() => { run(savePo(prog, kind, code, stmt)); setCode(""); setStmt(""); }}>Add</Button>
           </div>}
         </CardBody>

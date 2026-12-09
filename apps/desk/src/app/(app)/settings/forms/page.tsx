@@ -22,7 +22,7 @@ export default async function Forms() {
   return (
     <div className="space-y-4">
       <PageHeader title="Forms" sub="Questions asked on top of subject and details" />
-      <Section title="Add a form"><ActionForm action={addForm} reset className="flex gap-2"><input name="name" required maxLength={120} placeholder="Form name" className={inputCls} /><Submit className={btnPrimary}>Add</Submit></ActionForm></Section>
+      <Section title="Add a form"><ActionForm action={addForm} reset className="flex gap-2"><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Form name <input name="name" required maxLength={120} placeholder="Form name" className={inputCls} /></label><Submit className={btnPrimary}>Add</Submit></ActionForm></Section>
       {((forms ?? []) as { id: number; name: string }[]).map((f) => (
         <Section key={f.id} title={f.name} desc={used.get(f.id)?.length ? `Used by: ${used.get(f.id)!.join(", ")}` : "Not used by any request type yet"} flush>
           {fl.filter((x) => x.form_id === f.id).length === 0 ? <Empty>No questions yet.</Empty> : (

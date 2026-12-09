@@ -13,6 +13,7 @@ import { meetConfig } from "@/lib/meeting-config";
 import { ResumeUpload } from "./resume-upload";
 import { OfferLink } from "./offer-link";
 import { EraseCandidate } from "./erase-candidate";
+import { RequireWhen } from "@/components/require-when";
 
 export const metadata = { title: "Candidate" };
 
@@ -129,11 +130,11 @@ export default async function Application({ params }: { params: Promise<{ id: st
               <ActionForm action={scheduleInterview} reset className="space-y-3">
                 <input type="hidden" name="application_id" value={a.id} />
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <div><label htmlFor="iv-kind" className={labelCls}>Kind</label><select id="iv-kind" name="kind" className={inputCls}>{INTERVIEW_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+                  <div><label htmlFor="iv-kind" className={labelCls}>Kind</label><select required id="iv-kind" name="kind" className={inputCls}>{INTERVIEW_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
                   <div><label htmlFor="iv-round" className={labelCls}>Round</label><input id="iv-round" name="round" maxLength={80} placeholder="For example, Round 1" className={inputCls} /></div>
                   <div><label htmlFor="iv-when" className={labelCls}>Date and time (IST)</label><input id="iv-when" name="when" type="datetime-local" required className={inputCls} /></div>
                   <div><label htmlFor="iv-min" className={labelCls}>Minutes</label><input id="iv-min" name="minutes" type="number" min={5} max={600} defaultValue={30} className={inputCls} /></div>
-                  <div><label htmlFor="iv-mode" className={labelCls}>How</label><select id="iv-mode" name="mode" className={inputCls}>{INTERVIEW_MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+                  <div><label htmlFor="iv-mode" className={labelCls}>How</label><select required id="iv-mode" name="mode" className={inputCls}>{INTERVIEW_MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
                   <div><label htmlFor="iv-venue" className={labelCls}>Room or note</label><input id="iv-venue" name="venue" maxLength={300} className={inputCls} /></div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -144,7 +145,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
                       {meetTeams && <option value="teams">Microsoft Teams (made for you)</option>}
                       <option value="own">My own link (Zoom, Jitsi, any)</option>
                     </select></div>
-                  <div className="sm:col-span-2"><label htmlFor="iv-url" className={labelCls}>Your own link (only for &quot;My own link&quot;)</label><input id="iv-url" name="meet_url" type="url" maxLength={600} placeholder="https://" className={inputCls} /></div>
+                  <RequireWhen field="meet" values={["own"]} className="sm:col-span-2"><label htmlFor="iv-url" className={labelCls}>Your own link (only for &quot;My own link&quot;)</label><input id="iv-url" name="meet_url" data-req type="url" maxLength={600} placeholder="https://" className={inputCls} /></RequireWhen>
                 </div>
                 {(meetGoogle || meetTeams) && <label className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name="invite" className="h-4 w-4 rounded border-cx-line-strong" /> Also send a calendar invitation to the candidate and the panel (Meet and Teams only)</label>}
                 <div>
@@ -218,7 +219,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
                       <div><label htmlFor="o-l" className={labelCls}>Location</label>
                         <select id="o-l" name="location_id" defaultValue={op?.location_id ?? ""} className={inputCls}><option value="">As the opening</option>{lk.locations.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
                       <div><label htmlFor="o-e" className={labelCls}>Type</label>
-                        <select id="o-e" name="employment_type" defaultValue={op?.employment_type ?? "permanent"} className={inputCls}>{EMPLOYMENT_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+                        <select required id="o-e" name="employment_type" defaultValue={op?.employment_type ?? "permanent"} className={inputCls}>{EMPLOYMENT_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
                       <div><label htmlFor="o-c" className={labelCls}>Category</label>
                         <select id="o-c" name="staff_category" defaultValue={op?.staff_category ?? ""} className={inputCls}><option value="">Not set</option>{STAFF_CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
                       <div><label htmlFor="o-p" className={labelCls}>Post type</label>
@@ -276,7 +277,7 @@ export default async function Application({ params }: { params: Promise<{ id: st
                 <ActionForm action={moveApplication} className="space-y-3">
                   <input type="hidden" name="id" value={a.id} />
                   <div><label htmlFor="mv-st" className={labelCls}>Move to</label>
-                    <select id="mv-st" name="stage" defaultValue={a.stage} className={inputCls}>
+                    <select required id="mv-st" name="stage" defaultValue={a.stage} className={inputCls}>
                       {STAGES.filter(([v]) => !["offered", "hired"].includes(v)).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                     </select></div>
                   <div><label htmlFor="mv-why" className={labelCls}>Reason (if rejecting)</label><input id="mv-why" name="reason" maxLength={300} className={inputCls} /></div>

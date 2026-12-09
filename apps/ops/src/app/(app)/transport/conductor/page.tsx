@@ -35,7 +35,7 @@ export default async function ConductorPage({ searchParams }: { searchParams: SP
               <Section title="Fuel filled">
                 <ActionForm action={saveFuel} className="grid gap-3 sm:grid-cols-2" reset>
                   <input type="hidden" name="bus_id" value={c.bus.id} />
-                  <div><label className={labelCls} htmlFor="fd">Date</label><input id="fd" name="filled_on" type="date" defaultValue={todayIST()} className={inputCls} /></div>
+                  <div><label className={labelCls} htmlFor="fd">Date</label><input id="fd" name="filled_on" type="date" required defaultValue={todayIST()} className={inputCls} /></div>
                   <div><label className={labelCls} htmlFor="fl">Litres</label><input id="fl" name="litres" inputMode="decimal" required className={inputCls} /></div>
                   <div><label className={labelCls} htmlFor="fa">Amount (₹)</label><input id="fa" name="amount" inputMode="decimal" className={inputCls} /></div>
                   <div><label className={labelCls} htmlFor="fo">Odometer (km)</label><input id="fo" name="odometer_km" inputMode="numeric" className={inputCls} /></div>

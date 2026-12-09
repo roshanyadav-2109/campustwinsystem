@@ -70,7 +70,7 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
                   <div><label htmlFor="goal" className={labelCls}>Goal (₹)</label><input id="goal" name="goal" inputMode="decimal" defaultValue={selected?.goal ?? ""} className={inputCls} /></div>
                   <div><label htmlFor="deadline" className={labelCls}>Ends on</label><input id="deadline" name="deadline" type="date" defaultValue={selected?.deadline ?? ""} className={inputCls} /></div>
                   <div><label htmlFor="fund_type" className={labelCls}>Kind of fund</label><select id="fund_type" name="fund_type" defaultValue={selected?.fund_type ?? "specific"} className={inputCls}><option value="specific">Specific purpose</option><option value="corpus">Corpus (endowment)</option><option value="general">General</option></select></div>
-                  <div><label htmlFor="min_amount" className={labelCls}>Smallest gift (₹)</label><input id="min_amount" name="min_amount" inputMode="decimal" defaultValue={selected?.min_amount ?? 100} className={inputCls} /></div>
+                  <div><label htmlFor="min_amount" className={labelCls}>Smallest gift (₹)</label><input id="min_amount" name="min_amount" required inputMode="decimal" defaultValue={selected?.min_amount ?? 100} className={inputCls} /></div>
                 </div>
                 <div><label htmlFor="suggested" className={labelCls}>Suggested amounts (₹, comma separated)</label><input id="suggested" name="suggested" defaultValue={(selected?.suggested_amounts ?? [500, 1000, 5000]).join(", ")} className={inputCls} /></div>
                 <div><label htmlFor="slug" className={labelCls}>Public page address</label><div className="flex items-center gap-1 text-[13px] text-cx-muted">/give/<input required id="slug" name="slug" defaultValue={selected?.slug ?? ""} placeholder="library-wing" className={inputCls} /></div></div>
@@ -96,7 +96,7 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
                   </ul>
                   <ActionForm action={saveTeam} reset className="grid grid-cols-3 gap-2">
                     <input type="hidden" name="campaign_id" value={selected.id} />
-                    <input name="label" required maxLength={80} placeholder="Batch of 2005" aria-label="Team name" className={`${inputCls} col-span-3`} />
+                    <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Team name <input name="label" required maxLength={80} placeholder="Batch of 2005" aria-label="Team name" className={`${inputCls} col-span-3`} /></label>
                     <input name="batch_year" inputMode="numeric" placeholder="Batch year" aria-label="Batch year" className={inputCls} />
                     <input name="goal" inputMode="decimal" placeholder="Goal ₹" aria-label="Goal" className={inputCls} />
                     <Submit className={btnGhost}>Add team</Submit>
@@ -109,8 +109,8 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
                   </ul>
                   <ActionForm action={saveTier} reset className="grid grid-cols-3 gap-2">
                     <input type="hidden" name="campaign_id" value={selected.id} />
-                    <input name="name" required maxLength={60} placeholder="Patron" aria-label="Tier name" className={inputCls} />
-                    <input name="min_total" required inputMode="decimal" placeholder="From ₹" aria-label="Total at which it starts" className={inputCls} />
+                    <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Tier name <input name="name" required maxLength={60} placeholder="Patron" aria-label="Tier name" className={inputCls} /></label>
+                    <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Total at which it starts <input name="min_total" required inputMode="decimal" placeholder="From ₹" aria-label="Total at which it starts" className={inputCls} /></label>
                     <Submit className={btnGhost}>Add tier</Submit>
                   </ActionForm>
                 </Section>

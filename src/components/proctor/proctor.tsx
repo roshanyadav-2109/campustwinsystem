@@ -40,7 +40,7 @@ export function ProctorNotice({ rules, resume, needsCode, busy, error, onAgree }
       </ul>}
       {resume && <p className="text-ink-700">Your answers so far are saved and the timer has kept running.{rules.fullscreen ? " The exam goes back to full screen." : ""}</p>}
       {blocked && <p role="alert" className="rounded-sm border border-down bg-[#FDE7E9] px-3 py-2 text-[13px] text-down">This exam needs full screen, which this browser does not offer (iPhone and iPad browsers do not). Use a laptop, a desktop or an Android phone.</p>}
-      {needsCode && <label className="flex items-center gap-2">Access code<Input className="w-48" aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} /></label>}
+      {needsCode && <label className="flex items-center gap-2">Access code<Input required className="w-48" aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} /></label>}
       {!resume && <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} />I have read what is recorded and agree to take the exam on these terms.</label>}
       {error && <p role="alert" className="text-[13px] text-down">{error}</p>}
       <div className="flex gap-2">

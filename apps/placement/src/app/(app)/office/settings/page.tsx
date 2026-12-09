@@ -56,10 +56,10 @@ export default async function Settings() {
             <img src={s.logo_data} alt="Current logo" className="mb-3 max-h-16 rounded border border-cx-line bg-white p-1" />
           )}
           <ActionForm action={saveLogo} className="space-y-3">
-            <input name="logo" type="file" accept="image/png,image/jpeg,image/webp" className="block w-full text-[13px]" aria-label="Logo file" />
+            <div><label htmlFor="logo" className={labelCls}>Logo file (PNG, JPEG or WebP, up to 200 KB)</label><input id="logo" name="logo" type="file" required accept="image/png,image/jpeg,image/webp" className="block w-full text-[13px]" /></div>
             <div className="flex gap-2">
               <Submit className={btnGhost} pending="Uploading">Upload</Submit>
-              {s?.logo_data && <button name="remove" value="1" className={btnGhost}>Remove</button>}
+              {s?.logo_data && <button name="remove" value="1" formNoValidate className={btnGhost}>Remove</button>}
             </div>
           </ActionForm>
         </Section>

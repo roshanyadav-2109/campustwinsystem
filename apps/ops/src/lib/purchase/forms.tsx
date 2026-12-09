@@ -68,18 +68,18 @@ export function RequestForm({ init, stores, departments, items, sectionWord }: {
           <div><label className={labelCls} htmlFor="rq-dept">{sectionWord}</label>
             <select id="rq-dept" value={f.deptId} onChange={set("deptId")} className={inputCls}><option value="">Other (write it)</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
         )}
-        {!f.storeId && !f.deptId && <div><label className={labelCls} htmlFor="rq-dn">Name</label><input id="rq-dn" value={f.deptName} maxLength={80} onChange={set("deptName")} className={inputCls} /></div>}
+        {!f.storeId && !f.deptId && <div><label className={labelCls} htmlFor="rq-dn">Name</label><input id="rq-dn" required value={f.deptName} maxLength={80} onChange={set("deptName")} className={inputCls} /></div>}
         <div><label className={labelCls} htmlFor="rq-nb">Needed by</label><input id="rq-nb" type="date" value={f.neededBy} onChange={set("neededBy")} className={inputCls} /></div>
-        <div className="sm:col-span-3"><label className={labelCls} htmlFor="rq-why">What it is needed for</label><textarea id="rq-why" rows={2} maxLength={500} value={f.purpose} onChange={set("purpose")} className={inputCls} /></div>
+        <div className="sm:col-span-3"><label className={labelCls} htmlFor="rq-why">What it is needed for</label><textarea id="rq-why" required rows={2} maxLength={500} value={f.purpose} onChange={set("purpose")} className={inputCls} /></div>
       </div>
       <div className="grid gap-2">
         {f.lines.map((l, i) => (
           <div key={i} className="grid gap-2 rounded-md border border-cx-line p-3 sm:grid-cols-12">
             <div className="sm:col-span-3"><label className={labelCls}>From the stock list</label>
               <select aria-label={`Item ${i + 1} from the stock list`} value={l.itemId} onChange={(e) => pick(i, e.target.value)} className={inputCls}><option value="">Not in the stock list</option>{usable.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
-            <div className="sm:col-span-3"><label className={labelCls}>Item</label><input aria-label={`Item ${i + 1} name`} value={l.description} maxLength={120} onChange={(e) => setLine(i, "description", e.target.value)} className={inputCls} /></div>
+            <div className="sm:col-span-3"><label className={labelCls}>Item</label><input aria-label={`Item ${i + 1} name`} required={i === 0} value={l.description} maxLength={120} onChange={(e) => setLine(i, "description", e.target.value)} className={inputCls} /></div>
             <div className="sm:col-span-1"><label className={labelCls}>Unit</label><input aria-label={`Item ${i + 1} unit`} value={l.unit} maxLength={20} onChange={(e) => setLine(i, "unit", e.target.value)} className={inputCls} /></div>
-            <div className="sm:col-span-1"><label className={labelCls}>Quantity</label><input aria-label={`Item ${i + 1} quantity`} inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, "qty", e.target.value)} className={inputCls} /></div>
+            <div className="sm:col-span-1"><label className={labelCls}>Quantity</label><input aria-label={`Item ${i + 1} quantity`} required={i === 0} inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, "qty", e.target.value)} className={inputCls} /></div>
             <div className="sm:col-span-2"><label className={labelCls}>Estimated rate</label><input aria-label={`Item ${i + 1} estimated rate`} inputMode="decimal" value={l.rate} onChange={(e) => setLine(i, "rate", e.target.value)} className={inputCls} /></div>
             <div className="flex items-end sm:col-span-2">{f.lines.length > 1 && <button type="button" className={btnQuiet} onClick={() => setF((x) => ({ ...x, lines: x.lines.filter((_, j) => j !== i) }))}>Remove</button>}</div>
           </div>
@@ -110,7 +110,7 @@ export function QuoteForm({ requestId, lines, vendors, init }: {
       <input type="hidden" name="ok" value="Quotation saved." />
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="sm:col-span-2"><label className={labelCls} htmlFor="qt-v">Vendor</label>
-          <select id="qt-v" value={f.vendorId || ""} disabled={!!init} onChange={(e) => setF((x) => ({ ...x, vendorId: Number(e.target.value) }))} className={inputCls}><option value="">Choose</option>{vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></div>
+          <select id="qt-v" required value={f.vendorId || ""} disabled={!!init} onChange={(e) => setF((x) => ({ ...x, vendorId: Number(e.target.value) }))} className={inputCls}><option value="">Choose</option>{vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></div>
         <div><label className={labelCls} htmlFor="qt-g">GST %</label><input id="qt-g" inputMode="decimal" value={f.gst} onChange={set("gst")} className={inputCls} /></div>
         <div><label className={labelCls} htmlFor="qt-d">Delivery in days</label><input id="qt-d" inputMode="numeric" value={f.days} onChange={set("days")} className={inputCls} /></div>
       </div>
@@ -118,7 +118,7 @@ export function QuoteForm({ requestId, lines, vendors, init }: {
         {lines.map((l) => (
           <div key={l.id} className="grid items-end gap-2 sm:grid-cols-12">
             <div className="sm:col-span-8 text-[13.5px] text-cx-text">{l.description} <span className="text-cx-muted">{l.qty} {l.unit}</span></div>
-            <div className="sm:col-span-4"><label className={labelCls}>Rate</label><input aria-label={`Rate for ${l.description}`} inputMode="decimal" value={f.rates[l.id] ?? ""} onChange={(e) => setF((x) => ({ ...x, rates: { ...x.rates, [l.id]: e.target.value } }))} className={inputCls} /></div>
+            <div className="sm:col-span-4"><label className={labelCls}>Rate</label><input aria-label={`Rate for ${l.description}`} required inputMode="decimal" value={f.rates[l.id] ?? ""} onChange={(e) => setF((x) => ({ ...x, rates: { ...x.rates, [l.id]: e.target.value } }))} className={inputCls} /></div>
           </div>
         ))}
       </div>
@@ -176,7 +176,7 @@ export function SlabsForm({ init, levels, titles }: { init: { upTo: string; chai
         <div key={i} className="rounded-md border border-cx-line p-3">
           <div className="mb-2 flex flex-wrap items-end gap-3">
             {i < rows.length - 1
-              ? <div><label className={labelCls}>Up to (₹)</label><input aria-label={`Slab ${i + 1} limit`} inputMode="decimal" value={r.upTo} onChange={(e) => upd(i, (x) => ({ ...x, upTo: e.target.value }))} className={`${inputCls} !w-36`} /></div>
+              ? <div><label className={labelCls}>Up to (₹)</label><input aria-label={`Slab ${i + 1} limit`} required inputMode="decimal" value={r.upTo} onChange={(e) => upd(i, (x) => ({ ...x, upTo: e.target.value }))} className={`${inputCls} !w-36`} /></div>
               : <p className="text-[13.5px] font-medium text-cx-text">Any amount above</p>}
             {rows.length > 1 && <button type="button" className={btnQuiet} onClick={() => setRows((x) => x.filter((_, j) => j !== i))}>Remove this band</button>}
           </div>

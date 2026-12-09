@@ -144,7 +144,7 @@ export default async function MyAttendance({ searchParams }: { searchParams: Pro
               </div>
               <div>
                 <label htmlFor="fx-status" className={labelCls}>It should show as</label>
-                <select id="fx-status" name="status" className={inputCls} defaultValue="present">
+                <select required id="fx-status" name="status" className={inputCls} defaultValue="present">
                   <option value="present">Present</option><option value="half_day">Half day</option><option value="on_duty">On duty (away on work)</option>
                 </select>
               </div>

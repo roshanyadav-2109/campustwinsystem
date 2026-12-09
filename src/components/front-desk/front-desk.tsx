@@ -32,15 +32,15 @@ function useAct() {
   return { msg, pending, run };
 }
 
-function StudentPicker({ onPick, label }: { onPick: (s: { id: number; name: string } | null) => void; label: string }) {
+function StudentPicker({ onPick, label, required }: { onPick: (s: { id: number; name: string } | null) => void; label: string; required?: boolean }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<{ id: number; name: string; admission_no: string }[]>([]);
   const [picked, setPicked] = useState<{ id: number; name: string } | null>(null);
   const [, start] = useTransition();
-  if (picked) return <div className="flex items-center gap-2 text-[13px]"><span className="font-medium">{picked.name}</span><Button size="sm" variant="ghost" onClick={() => { setPicked(null); onPick(null); }}>Change</Button></div>;
+  if (picked) return <div className="flex items-center gap-2 text-[13px]">{required && <input required readOnly tabIndex={-1} aria-hidden="true" className="sr-only" value={picked.name} />}<span className="font-medium">{picked.name}</span><Button size="sm" variant="ghost" onClick={() => { setPicked(null); onPick(null); }}>Change</Button></div>;
   return (
     <div className="relative">
-      <Input aria-label={label} placeholder="Name or admission number" value={q} onChange={(e) => { const v = e.target.value; setQ(v); start(async () => setHits(await findStudents(v))); }} />
+      <Input required={required} aria-label={label} placeholder="Name or admission number" value={q} onChange={(e) => { const v = e.target.value; setQ(v); start(async () => setHits(await findStudents(v))); }} />
       {hits.length > 0 && (
         <ul className="absolute z-10 mt-1 w-full rounded-sm border border-hair bg-white text-[13px] shadow-sm">
           {hits.map((h) => <li key={h.id}><button className="w-full px-3 py-1.5 text-left hover:bg-panel" onClick={() => { setPicked({ id: h.id, name: h.name }); onPick({ id: h.id, name: h.name }); setHits([]); }}>{h.name} <span className="text-ink-500">{h.admission_no}</span></button></li>)}
@@ -62,7 +62,7 @@ export function VisitorsDesk({ today, stillIn }: { today: VisitorRow[]; stillIn:
         <CardHeader title="Sign a visitor in" action={<Msg m={msg} />} />
         <CardBody className="grid items-end gap-2 sm:grid-cols-4 xl:grid-cols-8">
           {([["name", "Name"], ["phone", "Phone"], ["purpose", "Purpose"], ["meeting", "To meet"], ["idProof", "ID shown"], ["vehicle", "Vehicle"], ["badge", "Badge no."]] as const).map(([k, l]) => (
-            <Field key={k} label={l} htmlFor={`${uid}-${k}`}><Input id={`${uid}-${k}`} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></Field>
+            <Field key={k} label={l} htmlFor={`${uid}-${k}`}><Input id={`${uid}-${k}`} required={k === "name"} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></Field>
           ))}
           <Button disabled={pending} onClick={() => run(() => addVisitor(v), () => setV(blank))}>Sign in</Button>
         </CardBody>
@@ -108,15 +108,15 @@ function PassForm({ kids }: { kids?: { id: number; name: string }[] }) {
       <CardBody className="grid items-end gap-2 sm:grid-cols-3 xl:grid-cols-7">
         <Field label="Student" htmlFor={`${uid}-s`}>
           {kids ? (
-            <Select id={`${uid}-s`} value={student?.id ?? ""} onChange={(e) => setStudent(kids.find((k) => k.id === Number(e.target.value)) ?? null)}>
+            <Select id={`${uid}-s`} required value={student?.id ?? ""} onChange={(e) => setStudent(kids.find((k) => k.id === Number(e.target.value)) ?? null)}>
               <option value="">Choose</option>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select>
-          ) : <StudentPicker label="Student for the gate pass" onPick={setStudent} />}
+          ) : <StudentPicker required label="Student for the gate pass" onPick={setStudent} />}
         </Field>
-        <Field label="Reason" htmlFor={`${uid}-r`}><Input id={`${uid}-r`} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
-        <Field label="Picked up by" htmlFor={`${uid}-p`}><Input id={`${uid}-p`} value={f.pickupName} onChange={(e) => setF({ ...f, pickupName: e.target.value })} /></Field>
+        <Field label="Reason" htmlFor={`${uid}-r`}><Input id={`${uid}-r`} required value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
+        <Field label="Picked up by" htmlFor={`${uid}-p`}><Input id={`${uid}-p`} required value={f.pickupName} onChange={(e) => setF({ ...f, pickupName: e.target.value })} /></Field>
         <Field label="Relation" htmlFor={`${uid}-rel`}><Input id={`${uid}-rel`} value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} /></Field>
         <Field label="Their phone" htmlFor={`${uid}-ph`}><Input id={`${uid}-ph`} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
-        <Field label="Leaving at" htmlFor={`${uid}-t`}><Input id={`${uid}-t`} type="datetime-local" value={f.leaveAt} onChange={(e) => setF({ ...f, leaveAt: e.target.value })} /></Field>
+        <Field label="Leaving at" htmlFor={`${uid}-t`}><Input id={`${uid}-t`} required type="datetime-local" value={f.leaveAt} onChange={(e) => setF({ ...f, leaveAt: e.target.value })} /></Field>
         <Button disabled={pending || !student} onClick={() => run(() => requestGatePass({ studentId: student!.id, ...f }), () => setF({ reason: "", pickupName: "", relation: "", phone: "", leaveAt: "" }))}>{kids ? "Send to the office" : "Raise"}</Button>
       </CardBody>
     </Card>
@@ -167,8 +167,8 @@ export function HealthDesk({ visits }: { visits: HealthRow[] }) {
       <Card>
         <CardHeader title="Record a visit" action={<Msg m={msg} />} />
         <CardBody className="grid items-end gap-2 sm:grid-cols-2 xl:grid-cols-6">
-          <Field label="Student" htmlFor={`${uid}-s`}><StudentPicker label="Student for the health visit" onPick={setStudent} /></Field>
-          <Field label="Problem" htmlFor={`${uid}-c`}><Input id={`${uid}-c`} value={f.complaint} onChange={(e) => setF({ ...f, complaint: e.target.value })} /></Field>
+          <Field label="Student" htmlFor={`${uid}-s`}><StudentPicker required label="Student for the health visit" onPick={setStudent} /></Field>
+          <Field label="Problem" htmlFor={`${uid}-c`}><Input id={`${uid}-c`} required value={f.complaint} onChange={(e) => setF({ ...f, complaint: e.target.value })} /></Field>
           <Field label="What was done" htmlFor={`${uid}-a`}><Input id={`${uid}-a`} value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })} /></Field>
           <label className="flex items-center gap-1.5 pb-2 text-[13px]"><input type="checkbox" checked={f.sentHome} onChange={(e) => setF({ ...f, sentHome: e.target.checked })} className="h-4 w-4 accent-[#2a5ee0]" />Send home</label>
           <label className="flex items-center gap-1.5 pb-2 text-[13px]"><input type="checkbox" checked={f.tellParent} onChange={(e) => setF({ ...f, tellParent: e.target.checked })} className="h-4 w-4 accent-[#2a5ee0]" />Tell the parents</label>
@@ -247,7 +247,7 @@ function PickupList({ kids, rows }: { kids: { id: number; name: string }[]; rows
             <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => removePickup(r.id))}>Remove</Button>
           </li>))}</ul>}
         <div className="flex flex-wrap items-end gap-2">
-          {kids.length > 1 && <label>Child<Select className="mt-1 h-8" aria-label="Child" value={f.child} onChange={(e) => setF({ ...f, child: Number(e.target.value) })}>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select></label>}
+          {kids.length > 1 && <label>Child<Select required className="mt-1 h-8" aria-label="Child" value={f.child} onChange={(e) => setF({ ...f, child: Number(e.target.value) })}>{kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</Select></label>}
           <label>Full name<Input required className="mt-1 h-8" aria-label="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           <label>Relation<Input className="mt-1 h-8 w-28" aria-label="Relation" value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} /></label>
           <label>Phone<Input className="mt-1 h-8 w-32" aria-label="Phone" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>

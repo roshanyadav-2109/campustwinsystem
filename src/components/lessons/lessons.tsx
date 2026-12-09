@@ -130,7 +130,7 @@ export function TeacherLessons({ sectionId, subjectId, classId, progress, today,
         <CardHeader title="Log a lesson" />
         <CardBody className="space-y-3 text-[13px]">
           <div className="flex flex-wrap gap-3">
-            <label>Date<Input type="date" className="mt-1 h-8" aria-label="Lesson date" max={today} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+            <label>Date<Input required type="date" className="mt-1 h-8" aria-label="Lesson date" max={today} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
             <label>Period (optional)<Input className="mt-1 h-8 w-20" inputMode="numeric" aria-label="Period" value={f.period} onChange={(e) => setF({ ...f, period: e.target.value })} /></label>
           </div>
           {us.length > 0 ? <div className="space-y-2">{us.map((u, i) => (
@@ -139,7 +139,7 @@ export function TeacherLessons({ sectionId, subjectId, classId, progress, today,
                 <label key={t.id} className={`flex items-center gap-1.5 ${t.covered ? "text-ink-500" : "text-ink-900"}`}>
                   <input type="checkbox" checked={picked.includes(t.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, t.id] : picked.filter((x) => x !== t.id))} />{t.title}{t.covered ? " ✓" : ""}</label>))}</div>
             </fieldset>))}</div> : <p className="text-ink-500">No syllabus yet. Describe the lesson.</p>}
-          <label className="block">What was taught<Textarea className="mt-1" rows={3} aria-label="What was taught" placeholder="e.g. Examples 3 to 7; homework exercise 2.1" value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} /></label>
+          <label className="block">What was taught<Textarea required={!picked.length} className="mt-1" rows={3} aria-label="What was taught" placeholder="e.g. Examples 3 to 7; homework exercise 2.1" value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} /></label>
           <div className="space-y-1.5">{links.map((l, i) => (
             <div key={i} className="flex flex-wrap gap-2">
               <Input className="h-8 w-48" aria-label={`Link title ${i + 1}`} placeholder="Link title (optional)" value={l.title} onChange={(e) => setLinks(links.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
@@ -170,7 +170,7 @@ export function TeacherLessons({ sectionId, subjectId, classId, progress, today,
             <p className="text-ink-500">One topic per line, under each unit.</p>
             {draft.map((u, i) => (
               <div key={i} className="space-y-1 rounded-sm border border-hair p-2">
-                <Input className="h-8" aria-label={`Unit ${i + 1} title`} placeholder={`Unit ${i + 1} title`} value={u.title} onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
+                <Input required className="h-8" aria-label={`Unit ${i + 1} title`} placeholder={`Unit ${i + 1} title *`} value={u.title} onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
                 <Textarea rows={4} aria-label={`Unit ${i + 1} topics`} placeholder="One topic per line" value={u.topics} onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, topics: e.target.value } : x)))} />
               </div>))}
             <div className="flex flex-wrap gap-2">

@@ -160,7 +160,7 @@ export default async function Payer({ params }: { params: Promise<{ id: string }
                 <div><label className={labelCls} htmlFor="j-on">Joining day</label><input id="j-on" name="joined_on" type="date" defaultValue={p.joined_on ?? today} max={today} required className={inputCls} /></div>
                 <div><label className={labelCls} htmlFor="j-gr">Days to pay</label><input id="j-gr" name="grace" inputMode="numeric" defaultValue="15" className={inputCls} /></div>
               </div>
-              <select name="mode" aria-label="Joining instalment" className={inputCls}><option value="prorata">Joining instalment pro-rata (days left in it)</option><option value="full">Joining instalment in full</option></select>
+              <select required name="mode" aria-label="Joining instalment" className={inputCls}><option value="prorata">Joining instalment pro-rata (days left in it)</option><option value="full">Joining instalment in full</option></select>
               <div><Submit className={btnPrimary} pending="Billing">Bill</Submit></div>
             </ActionForm>
           </Section>

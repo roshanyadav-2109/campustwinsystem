@@ -16,7 +16,7 @@ function TypeForm({ t }: { t?: ClaimType }) {
   return (
     <ActionForm action={saveClaimType} className="grid gap-3 sm:grid-cols-6" reset={!t}>
       {t && <input type="hidden" name="id" value={t.id} />}
-      {!t && <div><label className={labelCls}>Code</label><input name="code" maxLength={20} placeholder="TRAVEL" className={inputCls} /></div>}
+      {!t && <div><label className={labelCls}>Code</label><input name="code" required maxLength={20} placeholder="TRAVEL" className={inputCls} /></div>}
       <div className={t ? "sm:col-span-2" : "sm:col-span-2"}><label className={labelCls}>Name</label><input required name="name" defaultValue={t?.name} maxLength={80} className={inputCls} /></div>
       <div><label className={labelCls}>Limit per claim</label><input name="limit_per_claim" inputMode="decimal" defaultValue={t?.limit_per_claim ?? ""} className={inputCls} /></div>
       <div><label className={labelCls}>Limit per month</label><input name="limit_per_month" inputMode="decimal" defaultValue={t?.limit_per_month ?? ""} className={inputCls} /></div>
@@ -60,7 +60,7 @@ export default async function ClaimSetup() {
             <div><label className={labelCls}>Interest benchmark for perquisite (% a year)</label><input name="loan_benchmark_rate" inputMode="decimal" defaultValue={v.loan_benchmark_rate ?? ""} className={inputCls} /></div>
             <div><label className={labelCls}>Notice period when none is set (days)</label><input name="default_notice_days" inputMode="numeric" defaultValue={v.default_notice_days ?? 30} className={inputCls} /></div>
             <div><label className={labelCls}>Notice recovery is worked out on</label>
-              <select name="notice_recovery_on" defaultValue={v.notice_recovery_on ?? "gross"} className={inputCls}><option value="gross">Gross pay</option><option value="basic_da">Basic and DA</option></select></div>
+              <select required name="notice_recovery_on" defaultValue={v.notice_recovery_on ?? "gross"} className={inputCls}><option value="gross">Gross pay</option><option value="basic_da">Basic and DA</option></select></div>
             <div className="sm:col-span-3"><Submit className={btnPrimary} pending="Saving">Save settings</Submit></div>
           </ActionForm>
         ) : <p className="text-[13.5px] text-cx-muted">Payroll or the HR Head changes these settings.</p>}

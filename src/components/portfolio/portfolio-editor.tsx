@@ -50,8 +50,8 @@ export function PortfolioEditor({ studentId, items, shares, shareBase, higherEd 
           <CardBody className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="block"><span className="t-label mb-1.5 block">Section</span>
-                <Select value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })}>{SECTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
-              <label className="block sm:col-span-2"><span className="t-label mb-1.5 block">Title</span><Input value={form.title} maxLength={160} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Science fair robot" /></label>
+                <Select required value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })}>{SECTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
+              <label className="block sm:col-span-2"><span className="t-label mb-1.5 block">Title</span><Input required value={form.title} maxLength={160} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Science fair robot" /></label>
               <label className="block"><span className="t-label mb-1.5 block">Organisation</span><Input value={form.organisation} maxLength={160} onChange={(e) => setForm({ ...form, organisation: e.target.value })} placeholder="Where or with whom" /></label>
               <label className="block"><span className="t-label mb-1.5 block">From</span><Input type="date" value={form.startedOn} onChange={(e) => setForm({ ...form, startedOn: e.target.value })} /></label>
               <label className="block"><span className="t-label mb-1.5 block">To</span><Input type="date" value={form.endedOn} onChange={(e) => setForm({ ...form, endedOn: e.target.value })} /></label>
@@ -66,7 +66,7 @@ export function PortfolioEditor({ studentId, items, shares, shareBase, higherEd 
                 {uploading && <p className="text-[12px] text-muted">Uploading</p>}
               </div>
               <label className="block"><span className="t-label mb-1.5 block">Who sees it</span>
-                <Select value={form.visibility} onChange={(e) => setForm({ ...form, visibility: e.target.value })}>
+                <Select required value={form.visibility} onChange={(e) => setForm({ ...form, visibility: e.target.value })}>
                   <option value="private">{higherEd ? "Only me" : "Only me and my parents"}</option><option value="institution">Institution</option><option value="shared">Institution and share links</option>
                 </Select></label>
             </div>
@@ -126,7 +126,7 @@ function ShareLinks({ studentId, shares, shareBase, sharedCount }: { studentId: 
         <div className="flex flex-wrap items-end gap-2">
           <label className="block"><span className="t-label mb-1.5 block">For</span><Input value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} placeholder="Scholarship application" /></label>
           <label className="block w-32"><span className="t-label mb-1.5 block">Lasts (days)</span>
-            <Select value={days} onChange={(e) => setDays(e.target.value)}>{["1", "7", "14", "30", "60", "90"].map((d) => <option key={d} value={d}>{d}</option>)}</Select></label>
+            <Select required value={days} onChange={(e) => setDays(e.target.value)}>{["1", "7", "14", "30", "60", "90"].map((d) => <option key={d} value={d}>{d}</option>)}</Select></label>
           <Button size="sm" disabled={pending} onClick={() => start(async () => { const r = await createShare(studentId, Number(days), label); if (r.ok) { setMade(`${shareBase}${r.token}`); setLabel(""); setMsg(null); router.refresh(); } else setMsg({ ok: false, text: r.error }); })}>Make a link</Button>
         </div>
         {made && <div className="flex flex-wrap items-center gap-2 rounded-md bg-[#e8f0fe] px-3 py-2"><code className="break-all text-[12px]">{made}</code>

@@ -193,7 +193,7 @@ export function SelectionDesk({ canEdit, classId, seats, applicants, slots, meri
               options={[{ value: "test", label: "Entrance test" }, { value: "interview", label: "Interview" }]} /></div>
             <label className="flex flex-col gap-1.5">
               <span className="text-[13px] font-medium">Date and time</span>
-              <input type="datetime-local" className="ct-input" value={slot.startsAt} onChange={(e) => setSlot({ ...slot, startsAt: e.target.value })} />
+              <input required type="datetime-local" className="ct-input" value={slot.startsAt} onChange={(e) => setSlot({ ...slot, startsAt: e.target.value })} />
             </label>
             <div className="w-52"><TextField label="Venue" value={slot.venue} onChange={(v) => setSlot({ ...slot, venue: v })} optional /></div>
             <div className="w-24"><TextField label="Places" inputMode="numeric" value={slot.capacity} onChange={(v) => setSlot({ ...slot, capacity: v })} /></div>

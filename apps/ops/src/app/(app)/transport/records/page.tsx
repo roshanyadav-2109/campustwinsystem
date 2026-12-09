@@ -29,8 +29,8 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
   const crewName = (id: number | null) => staff.find((s) => s.id === id)?.name ?? `Staff #${id}`;
   const tabHref = (k: string) => `/transport/records?tab=${k}${bus ? `&bus=${bus}` : ""}`;
   const writableBuses = f.buses.filter((b) => writeBus(b.id));
-  const busSel = (
-    <select name="bus_id" defaultValue={bus ?? undefined} className={inputCls}>
+  const busSel = (req: boolean) => (
+    <select name="bus_id" required={req} defaultValue={bus ?? undefined} className={inputCls}>
       {writableBuses.map((b) => <option key={b.id} value={b.id}>{b.code} {b.registration_no ?? ""}</option>)}
     </select>
   );
@@ -64,7 +64,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
             {writableBuses.length > 0 && (
               <Section title="Add a bus paper">
                 <ActionForm action={saveDocument} className="grid gap-3 sm:grid-cols-2" reset>
-                  <div><label className={labelCls}>Bus</label>{busSel}</div>
+                  <div><label className={labelCls}>Bus</label>{busSel(false)}</div>
                   <div><label className={labelCls}>Paper</label><select name="kind" className={inputCls}>{BUS_DOC_KINDS.map((k) => <option key={k} value={k}>{DOC_KIND[k]}</option>)}</select></div>
                   <div><label className={labelCls}>Number</label><input name="doc_no" maxLength={60} className={inputCls} /></div>
                   <div><label className={labelCls}>Issued</label><input name="issued_on" type="date" className={inputCls} /></div>
@@ -137,7 +137,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
           <div className="mt-4">
             <Section title="Record a service or repair">
               <ActionForm action={saveService} className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]" reset>
-                <div><label className={labelCls}>Bus</label>{busSel}</div>
+                <div><label className={labelCls}>Bus</label>{busSel(true)}</div>
                 <div><label className={labelCls}>Work</label><select name="kind" className={inputCls}>{Object.entries(SERVICE_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
                 <div><label className={labelCls}>Date</label><input name="done_on" type="date" defaultValue={today} required className={inputCls} /></div>
                 <div><label className={labelCls}>Odometer (km)</label><input name="odometer_km" inputMode="numeric" className={inputCls} /></div>
@@ -201,7 +201,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: SP }
           <div className="mt-4">
             <Section title="Record a fuel fill">
               <ActionForm action={saveFuel} className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]" reset>
-                <div><label className={labelCls}>Bus</label>{busSel}</div>
+                <div><label className={labelCls}>Bus</label>{busSel(true)}</div>
                 <div><label className={labelCls}>Date</label><input name="filled_on" type="date" defaultValue={today} required className={inputCls} /></div>
                 <div><label className={labelCls}>Litres</label><input name="litres" inputMode="decimal" required className={inputCls} /></div>
                 <div><label className={labelCls}>Amount (₹)</label><input name="amount" inputMode="decimal" className={inputCls} /></div>

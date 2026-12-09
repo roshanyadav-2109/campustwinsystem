@@ -67,7 +67,7 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
                 <ActionForm action={saveOffer} reset className="mt-3 grid gap-2 sm:grid-cols-4">
                   <input type="hidden" name="business_id" value={b.id} />
                   <select name="kind" className={inputCls}><option value="offer">Offer for alumni</option><option value="service">Hire an alumnus (service)</option></select>
-                  <input name="title" required maxLength={160} placeholder="Title" className={inputCls} />
+                  <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Title <input name="title" required maxLength={160} placeholder="Title" className={inputCls} /></label>
                   <input name="benefit" maxLength={120} placeholder="Benefit, e.g. 10% off" className={inputCls} />
                   <input name="valid_until" type="date" className={inputCls} />
                   <input name="body" maxLength={2000} placeholder="Details" className={`${inputCls} sm:col-span-2`} />

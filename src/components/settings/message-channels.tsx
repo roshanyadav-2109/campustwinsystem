@@ -91,10 +91,10 @@ function ChannelCard({ state }: { state: ChannelState }) {
         {provider === "ses" && (
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="SES region" htmlFor={`${uid}-r`} hint="For example ap-south-1 (Mumbai).">
-              <Input id={`${uid}-r`} value={region} onChange={(e) => setRegion(e.target.value)} />
+              <Input id={`${uid}-r`} required value={region} onChange={(e) => setRegion(e.target.value)} />
             </Field>
             <Field label="Send from" htmlFor={`${uid}-f`} hint="An address verified in your SES account.">
-              <Input id={`${uid}-f`} value={from} placeholder="office@yourschool.in" onChange={(e) => setFrom(e.target.value)} />
+              <Input id={`${uid}-f`} required value={from} placeholder="office@yourschool.in" onChange={(e) => setFrom(e.target.value)} />
             </Field>
           </div>
         )}
@@ -106,7 +106,7 @@ function ChannelCard({ state }: { state: ChannelState }) {
             </p>
             <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
               <Field label="Provider address" htmlFor={`${uid}-u`}>
-                <Input id={`${uid}-u`} value={url} placeholder="https://api.provider.com/send" onChange={(e) => setUrl(e.target.value)} />
+                <Input id={`${uid}-u`} required value={url} placeholder="https://api.provider.com/send" onChange={(e) => setUrl(e.target.value)} />
               </Field>
               <Field label="Method" htmlFor={`${uid}-m`}>
                 <Select id={`${uid}-m`} value={method} onChange={(e) => setMethod(e.target.value)}><option>POST</option><option>GET</option></Select>
@@ -131,7 +131,7 @@ function ChannelCard({ state }: { state: ChannelState }) {
           <div className="space-y-3">
             <p className="text-[13px] text-ink-700">Each message needs its DLT template id: enter it with the wording below (Wording, template id). The text must match the DLT template.</p>
             <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Sender id (DLT header)" htmlFor={`${uid}-sn`} hint={`6 letters, for example ${inst.toUpperCase()}.`}><Input id={`${uid}-sn`} value={sender} onChange={(e) => setSender(e.target.value)} /></Field>
+              <Field label="Sender id (DLT header)" htmlFor={`${uid}-sn`} hint={`6 letters, for example ${inst.toUpperCase()}.`}><Input id={`${uid}-sn`} required value={sender} onChange={(e) => setSender(e.target.value)} /></Field>
               <Field label="Route" htmlFor={`${uid}-rt`} hint="4 is transactional."><Input id={`${uid}-rt`} inputMode="numeric" value={route} onChange={(e) => setRoute(e.target.value)} /></Field>
               <Field label="DLT entity id (optional)" htmlFor={`${uid}-pe`} hint="Your principal entity id on DLT."><Input id={`${uid}-pe`} inputMode="numeric" value={peId} onChange={(e) => setPeId(e.target.value)} /></Field>
             </div>
@@ -141,8 +141,8 @@ function ChannelCard({ state }: { state: ChannelState }) {
           <div className="space-y-3">
             {c === "whatsapp" && <p className="text-[13px] text-ink-700">For messages people did not ask for, WhatsApp needs an approved template: create a Content template whose text has one variable {"{{1}}"} and enter its id (HX...) as the message&apos;s template id. Without one, a message reaches only people who wrote to you in the last 24 hours.</p>}
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Account SID" htmlFor={`${uid}-as`} hint="Twilio console, Account info (AC...)."><Input id={`${uid}-as`} value={accountSid} onChange={(e) => setAccountSid(e.target.value)} /></Field>
-              <Field label="Send from" htmlFor={`${uid}-tf`} hint="Your Twilio number with the country code (+1...), or a Messaging Service id (MG...)."><Input id={`${uid}-tf`} value={twilioFrom} onChange={(e) => setTwilioFrom(e.target.value)} /></Field>
+              <Field label="Account SID" htmlFor={`${uid}-as`} hint="Twilio console, Account info (AC...)."><Input id={`${uid}-as`} required value={accountSid} onChange={(e) => setAccountSid(e.target.value)} /></Field>
+              <Field label="Send from" htmlFor={`${uid}-tf`} hint="Your Twilio number with the country code (+1...), or a Messaging Service id (MG...)."><Input id={`${uid}-tf`} required value={twilioFrom} onChange={(e) => setTwilioFrom(e.target.value)} /></Field>
             </div>
           </div>
         )}
@@ -150,7 +150,7 @@ function ChannelCard({ state }: { state: ChannelState }) {
           <div className="space-y-3">
             <p className="text-[13px] text-ink-700">For messages people did not ask for, WhatsApp needs an approved template: create a Utility template whose body has one variable {"{{1}}"} and enter its name as the message&apos;s template id. Without one, a message reaches only people who wrote to you in the last 24 hours.</p>
             <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Phone number id" htmlFor={`${uid}-pn`} hint="WhatsApp Manager, API setup."><Input id={`${uid}-pn`} inputMode="numeric" value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value)} /></Field>
+              <Field label="Phone number id" htmlFor={`${uid}-pn`} hint="WhatsApp Manager, API setup."><Input id={`${uid}-pn`} required inputMode="numeric" value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value)} /></Field>
               <Field label="Template language" htmlFor={`${uid}-lg`} hint="For example en, en_US or hi."><Input id={`${uid}-lg`} value={language} onChange={(e) => setLanguage(e.target.value)} /></Field>
               <Field label="Graph API version (optional)" htmlFor={`${uid}-gv`} hint="For example v27.0."><Input id={`${uid}-gv`} value={graphVersion} onChange={(e) => setGraphVersion(e.target.value)} /></Field>
             </div>

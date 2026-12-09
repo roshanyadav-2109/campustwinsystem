@@ -77,7 +77,7 @@ export function ApplyForm({ sub, opening, consent, form, src, preview }: { sub: 
           const opts = q.kind === "yes_no" ? ["Yes", "No"] : q.options;
           return (
             <fieldset key={q.id}>
-              <legend className={labelCls}>{q.label}{q.required ? "" : " (optional)"}</legend>
+              <legend className={labelCls}>{q.label}{q.required ? <span className="text-cx-bad"> *</span> : " (optional)"}</legend>
               <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1.5">
                 {opts.map((o, i) => <label key={o} className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="radio" name={`q_${q.id}`} value={o} required={q.required && i === 0} className="h-4 w-4" />{o}</label>)}
               </div>{help}
@@ -86,7 +86,7 @@ export function ApplyForm({ sub, opening, consent, form, src, preview }: { sub: 
         }
         return (
           <fieldset key={q.id}>
-            <legend className={labelCls}>{q.label}{q.required ? "" : " (optional)"}</legend>
+            <legend className={labelCls}>{q.label}{q.required ? <span className="text-cx-bad"> *</span> : " (optional)"}</legend>
             <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1.5">
               {q.options.map((o) => <label key={o} className="flex items-center gap-2 text-[13.5px] text-cx-text"><input type="checkbox" name={`q_${q.id}`} value={o} className="h-4 w-4 rounded border-cx-line-strong" />{o}</label>)}
             </div>{help}

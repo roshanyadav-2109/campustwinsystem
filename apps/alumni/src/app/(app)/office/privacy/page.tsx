@@ -45,7 +45,7 @@ export default async function OfficePrivacy() {
                 {r.status === "open" && (
                   <div className="mt-2 flex flex-wrap items-end gap-2">
                     <ActionForm action={decideData}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="approve" /><Submit className={btnPrimary}>{r.kind === "erase" ? "Erase now" : "Mark done"}</Submit></ActionForm>
-                    <ActionForm action={decideData} className="flex items-end gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="refuse" /><input name="note" required placeholder="Reason for refusing" maxLength={500} className={inputCls} /><Submit className={btnGhost}>Refuse</Submit></ActionForm>
+                    <ActionForm action={decideData} className="flex items-end gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="refuse" /><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason for refusing <input name="note" required placeholder="Reason for refusing" maxLength={500} className={inputCls} /></label><Submit className={btnGhost}>Refuse</Submit></ActionForm>
                   </div>
                 )}
               </li>

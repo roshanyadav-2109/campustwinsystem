@@ -83,7 +83,7 @@ export default async function Letters({ searchParams }: { searchParams: Promise<
               {payerId ? <input type="hidden" name="payer_id" value={payerId} /> : (
                 <div><label className={labelCls} htmlFor="l-adm">Admission number</label><input id="l-adm" name="admission_no" className={inputCls} required /></div>
               )}
-              <div><label className={labelCls} htmlFor="l-for">For</label><select id="l-for" name="purpose" className={inputCls}>{Object.entries(PURPOSE).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
+              <div><label className={labelCls} htmlFor="l-for">For</label><select required id="l-for" name="purpose" className={inputCls}>{Object.entries(PURPOSE).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="l-to">Addressed to (bank or organisation)</label><input id="l-to" name="addressed_to" className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="l-note">Note</label><input id="l-note" name="note" className={inputCls} /></div>
               <div><Submit className={btnPrimary} pending="Adding">Add request</Submit></div>

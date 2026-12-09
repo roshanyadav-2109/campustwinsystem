@@ -29,7 +29,7 @@ export function CourseAnnouncement({ courses, isAdmin, parents }: { courses: Ann
     <Card className={shown ? undefined : "hidden lg:block"}>
       <CardHeader title="My courses" eyebrow="Announce to a course" />
       <CardBody className="space-y-2 text-[13px]">
-        <Select className="h-9 w-full text-[13px]" aria-label="Course" value={course} onChange={(e) => { setCourse(Number(e.target.value)); setChosen([]); }}>
+        <Select required className="h-9 w-full text-[13px]" aria-label="Course" value={course} onChange={(e) => { setCourse(Number(e.target.value)); setChosen([]); }}>
           {courses.map((c) => <option key={c.course_id} value={c.course_id}>{c.code} {c.name} ({c.students} students)</option>)}
         </Select>
         {batches.length > 1 && (

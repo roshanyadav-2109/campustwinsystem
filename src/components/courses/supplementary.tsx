@@ -45,7 +45,7 @@ export function NewSupplementary({ semesters }: { semesters: { id: number; label
         <Select className="h-9 text-[13px]" aria-label="For semester" value={sem} onChange={(e) => setSem(Number(e.target.value))}>
           {kind === "supplementary" && <option value={0}>Every semester</option>}
           {semesters.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select>
-        <Input className="h-9 w-64 text-[13px]" aria-label="Exam name" placeholder="Name, for example Supplementary May 2027" value={name} onChange={(e) => setName(e.target.value)} />
+        <label className="text-[12px] text-ink-700">Exam name<Input required className="h-9 w-64 text-[13px]" aria-label="Exam name" value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label className="text-[12px] text-ink-700">Fee per course, Rs (optional)<Input className="mt-0.5 h-9 w-28 text-[13px]" value={fee} onChange={(e) => setFee(e.target.value)} /></label>
         <label className="text-[12px] text-ink-700">Applications and fee close<Input type="date" className="mt-0.5 h-9 text-[13px]" value={closes} onChange={(e) => setCloses(e.target.value)} /></label>
         <label className="text-[12px] text-ink-700">Paper out of<Input className="mt-0.5 h-9 w-20 text-[13px]" value={paperMax} onChange={(e) => setPaperMax(e.target.value)} /></label>
@@ -81,7 +81,7 @@ export function SupplementaryDesk({ sessionId, name, kind = "supplementary", sem
         {kind === "supplementary" && regulars.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[12px]">
             <span className="text-ink-700">Backlog papers on the same date and time as a regular exam:</span>
-            <Select required className="h-8 text-[12px]" aria-label="Regular exam to copy papers from" value={from} onChange={(e) => setFrom(Number(e.target.value))}>
+            <Select className="h-8 text-[12px]" aria-label="Regular exam to copy papers from" value={from} onChange={(e) => setFrom(Number(e.target.value))}>
               {regulars.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select>
             <Button size="sm" variant="subtle" disabled={pending || !from} onClick={() => run(() => copyBacklogPapers(sessionId, from))}>Copy papers for courses with backlogs</Button>
           </div>
@@ -164,7 +164,7 @@ function Correct({ r }: { r: SuppRow }) {
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <Input className="h-8 w-16 text-right text-[12px]" aria-label="Corrected marks" disabled={absent} value={marks} onChange={(e) => setMarks(e.target.value)} />
       <label className="flex items-center gap-1 text-[12px]"><input type="checkbox" checked={absent} onChange={(e) => setAbsent(e.target.checked)} />Absent</label>
-      <Input required className="h-8 w-44 text-[12px]" aria-label="Reason for the correction" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <label className="text-[12px] text-ink-700">Reason<Input required className="h-8 w-44 text-[12px]" aria-label="Reason for the correction" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
       <Button size="sm" disabled={pending || reason.trim().length < 3} onClick={() => run(() => correctSupp(r.id, marks, absent, reason), () => setOpen(false))}>Save</Button>
       <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
       <Msg m={msg} />

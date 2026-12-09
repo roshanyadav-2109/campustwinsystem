@@ -44,7 +44,7 @@ export function HealthRoomDesk() {
       {chosen && (
         <div className="mt-3 grid gap-2 rounded-sm border border-hair p-3">
           <div className="text-[13px]">Visit for <b>{chosen.full_name}</b> <span className="text-ink-500">{chosen.class_label}</span></div>
-          <Input aria-label="Complaint" placeholder="What the child came in with (e.g. headache)" value={f.complaint} onChange={(e) => setF({ ...f, complaint: e.target.value })} />
+          <label className="grid gap-1 text-[12px] text-ink-500">Complaint<Input required placeholder="What the child came in with (e.g. headache)" value={f.complaint} onChange={(e) => setF({ ...f, complaint: e.target.value })} /></label>
           <Input aria-label="Action taken" placeholder="What was done (e.g. rested 20 minutes)" value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })} />
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={f.sentHome} onChange={(e) => setF({ ...f, sentHome: e.target.checked })} /> Sent home</label>
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={f.tellParent} onChange={(e) => setF({ ...f, tellParent: e.target.checked })} /> Tell the parent</label>

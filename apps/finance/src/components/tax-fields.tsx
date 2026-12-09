@@ -83,7 +83,7 @@ export function TaxDocForm({ kind, action, preview, initial, parties, accounts, 
         {sales ? (
           <div>
             <label htmlFor="invoice_type" className={labelCls}>Kind of supply</label>
-            <select id="invoice_type" name="invoice_type" defaultValue={initial.invoice_type ?? "regular"} className={inputCls}>{invoiceTypes.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            <select required id="invoice_type" name="invoice_type" defaultValue={initial.invoice_type ?? "regular"} className={inputCls}>{invoiceTypes.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           </div>
         ) : (
           <div>
@@ -124,7 +124,7 @@ export function TaxDocForm({ kind, action, preview, initial, parties, accounts, 
                   </td>
                   <td data-label="Account" className={`${lineCell} max-sm:col-span-2`}><select aria-label={`Line ${i + 1} account`} name="item_account" value={l.account} onChange={(e) => set(i, "account", e.target.value)} className={inputCls}><option value="">Choose</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></td>
                   <td data-label="HSN or SAC" className={`${lineCell}`}><input aria-label={`Line ${i + 1} HSN or SAC`} name="item_hsn" value={l.hsn} onChange={(e) => set(i, "hsn", e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" className={inputCls} /></td>
-                  <td data-label="Supply is" className={`${lineCell}`}><select aria-label={`Line ${i + 1} category`} name="item_category" value={l.category} onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, category: e.target.value, tax: e.target.value === "taxable" ? x.tax : "0" } : x)))} className={inputCls}>{categories.map(([v, n]) => <option key={v} value={v}>{n.split(" (")[0]}</option>)}</select></td>
+                  <td data-label="Supply is" className={`${lineCell}`}><select required aria-label={`Line ${i + 1} category`} name="item_category" value={l.category} onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, category: e.target.value, tax: e.target.value === "taxable" ? x.tax : "0" } : x)))} className={inputCls}>{categories.map(([v, n]) => <option key={v} value={v}>{n.split(" (")[0]}</option>)}</select></td>
                   <td data-label="Qty" className={`${lineCell}`}><input aria-label={`Line ${i + 1} quantity`} name="item_qty" inputMode="decimal" value={l.qty} onChange={(e) => set(i, "qty", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
                   <td data-label="Rate (₹)" className={`${lineCell}`}><input aria-label={`Line ${i + 1} rate`} name="item_rate" inputMode="decimal" value={l.rate} onChange={(e) => set(i, "rate", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
                   <td data-label="GST" className={`${lineCell}`}>
@@ -133,7 +133,7 @@ export function TaxDocForm({ kind, action, preview, initial, parties, accounts, 
                     </select>
                     {(l.category !== "taxable" || (rc && num(l.rcm) > 0)) && <input type="hidden" name="item_tax" value="0" />}
                   </td>
-                  {rc ? <td data-label="RCM GST" className={`${lineCell}`}><select aria-label={`Line ${i + 1} reverse-charge GST`} name="item_rcm" value={l.rcm} onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, rcm: e.target.value, tax: "0" } : x)))} className={inputCls}><option value="0">None</option>{validRates.filter((r) => r > 0).map((r) => <option key={r} value={r}>{r}%</option>)}</select></td>
+                  {rc ? <td data-label="RCM GST" className={`${lineCell}`}><select required aria-label={`Line ${i + 1} reverse-charge GST`} name="item_rcm" value={l.rcm} onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, rcm: e.target.value, tax: "0" } : x)))} className={inputCls}><option value="0">None</option>{validRates.filter((r) => r > 0).map((r) => <option key={r} value={r}>{r}%</option>)}</select></td>
                     : <td className="hidden"><input type="hidden" name="item_rcm" value="0" /></td>}
                   <td data-label="Amount" className={`${lineCell} text-right tabular-nums text-cx-text`}>{fmt(r2(num(l.qty) * num(l.rate)))}</td>
                   <td data-label="" className={`${lineCell} text-center max-sm:col-span-2 max-sm:text-right max-sm:before:hidden`}>{lines.length > 1 && <button type="button" aria-label={`Remove line ${i + 1}`} onClick={() => setLines((xs) => xs.filter((_, j) => j !== i))} className={btnQuiet}>Remove</button>}</td>

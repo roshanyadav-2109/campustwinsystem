@@ -130,7 +130,7 @@ function ExtraForm({ extras, picked, pending, onDone }: { extras: AuditRow["extr
       <CardHeader title="Record a condition" />
       <CardBody className="flex flex-wrap items-end gap-3">
         <label className="block"><span className="t-label mb-1.5 block">Condition</span>
-          <Select value={extra} onChange={(e) => setExtraId(Number(e.target.value))}>{extras.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</Select></label>
+          <Select required value={extra} onChange={(e) => setExtraId(Number(e.target.value))}>{extras.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</Select></label>
         <label className="block min-w-64 flex-1"><span className="t-label mb-1.5 block">Note</span><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Internship at ..., certificate seen" /></label>
         <Button size="sm" disabled={busy || pending || !picked.length} onClick={() => start(async () => { const r = await setExtra(extra, picked, true, note); onDone(r.ok ? { ok: true, text: r.message ?? "Recorded." } : { ok: false, text: r.error }); })}>Met for {picked.length} ticked</Button>
         <Button size="sm" variant="subtle" disabled={busy || pending || !picked.length} onClick={() => start(async () => { const r = await setExtra(extra, picked, false, note); onDone(r.ok ? { ok: true, text: r.message ?? "Recorded." } : { ok: false, text: r.error }); })}>Not met</Button>

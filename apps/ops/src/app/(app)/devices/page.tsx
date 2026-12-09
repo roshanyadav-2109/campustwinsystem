@@ -28,8 +28,8 @@ export default async function Devices() {
                 </div>
                 <ActionForm action={renameDevice} className="flex items-center gap-2">
                   <input type="hidden" name="device" value={d.id} />
-                  <label htmlFor={`n-${d.id}`} className="sr-only">Name</label>
-                  <input id={`n-${d.id}`} name="name" defaultValue={d.name ?? ""} maxLength={60} className={`${inputBase} w-44`} />
+                  <label htmlFor={`n-${d.id}`} className="text-[12.5px] text-cx-muted">Name</label>
+                  <input id={`n-${d.id}`} name="name" required defaultValue={d.name ?? ""} maxLength={60} className={`${inputBase} w-44`} />
                   <Submit className={btnGhost} pending="Saving">Rename</Submit>
                 </ActionForm>
                 {!d.this && d.signed_in > 0 && (

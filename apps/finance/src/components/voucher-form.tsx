@@ -150,7 +150,7 @@ export function VoucherForm({ kind, action, initial, parties, accounts, cashAcco
                     <td data-label="Qty" className={`${lineCell}`}><input aria-label={`Line ${i + 1} quantity`} name="item_qty" inputMode="decimal" value={it.qty} onChange={(e) => setItem(i, "qty", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
                     <td data-label="Rate (₹)" className={`${lineCell}`}><input aria-label={`Line ${i + 1} rate`} name="item_rate" required={i === 0} inputMode="decimal" value={it.rate} onChange={(e) => setItem(i, "rate", e.target.value)} className={`${inputCls} text-right tabular-nums`} /></td>
                     <td data-label="GST" className={`${lineCell}`}>
-                      <select aria-label={`Line ${i + 1} GST`} name="item_tax" value={it.tax} onChange={(e) => setItem(i, "tax", e.target.value)} className={inputCls}>
+                      <select required aria-label={`Line ${i + 1} GST`} name="item_tax" value={it.tax} onChange={(e) => setItem(i, "tax", e.target.value)} className={inputCls}>
                         {RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
                       </select>
                     </td>

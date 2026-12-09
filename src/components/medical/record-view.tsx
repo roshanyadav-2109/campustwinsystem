@@ -102,7 +102,7 @@ function Conditions({ sid, rows, canEdit }: { sid: number; rows: Rec["conditions
         <div className="mt-3 grid gap-2 border-t border-hair pt-3">
           <div className="grid grid-cols-2 gap-2">
             <Select aria-label="Kind" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
-            <Input aria-label="Name" placeholder="e.g. Asthma, Peanut allergy" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+            <label className="grid gap-1 text-[12px] text-ink-500">Name<Input required placeholder="e.g. Asthma, Peanut allergy" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           </div>
           <Textarea aria-label="Care plan" rows={2} placeholder="Care plan (day to day)" value={f.carePlan} onChange={(e) => setF({ ...f, carePlan: e.target.value })} />
           <Input aria-label="Emergency instruction" placeholder="In an emergency (e.g. two puffs of inhaler, call the nurse)" value={f.instruction} onChange={(e) => setF({ ...f, instruction: e.target.value })} />
@@ -148,7 +148,7 @@ function Vaccinations({ sid, rows, canEdit }: { sid: number; rows: Rec["vaccinat
       ))}</ul> : <p className="text-[13px] text-ink-500">None recorded.</p>}
       {canEdit && (
         <div className="mt-3 grid gap-2 border-t border-hair pt-3 sm:grid-cols-2">
-          <Input aria-label="Vaccine" placeholder="Vaccine" value={f.vaccine} onChange={(e) => setF({ ...f, vaccine: e.target.value })} />
+          <label className="grid gap-1 text-[12px] text-ink-500">Vaccine<Input required placeholder="Vaccine" value={f.vaccine} onChange={(e) => setF({ ...f, vaccine: e.target.value })} /></label>
           <Input aria-label="Dose" placeholder="Dose (e.g. Booster)" value={f.dose} onChange={(e) => setF({ ...f, dose: e.target.value })} />
           <label className="text-[12px] text-ink-500">Given on<Input type="date" value={f.givenOn} onChange={(e) => setF({ ...f, givenOn: e.target.value })} /></label>
           <label className="text-[12px] text-ink-500">Next due<Input type="date" value={f.nextDue} onChange={(e) => setF({ ...f, nextDue: e.target.value })} /></label>
@@ -176,7 +176,7 @@ function Checkups({ sid, rows, canEdit }: { sid: number; rows: Rec["checkups"]; 
       ) : <p className="text-[13px] text-ink-500">No checkups yet.</p>}
       {canEdit && (
         <div className="mt-3 grid gap-2 border-t border-hair pt-3 sm:grid-cols-3">
-          <label className="text-[12px] text-ink-500">Date<Input type="date" value={f.checkedOn} onChange={(e) => setF({ ...f, checkedOn: e.target.value })} /></label>
+          <label className="text-[12px] text-ink-500">Date<Input required type="date" value={f.checkedOn} onChange={(e) => setF({ ...f, checkedOn: e.target.value })} /></label>
           <label className="text-[12px] text-ink-500">Height (cm)<Input inputMode="decimal" value={f.height} onChange={(e) => setF({ ...f, height: e.target.value })} /></label>
           <label className="text-[12px] text-ink-500">Weight (kg)<Input inputMode="decimal" value={f.weight} onChange={(e) => setF({ ...f, weight: e.target.value })} /></label>
           <Input aria-label="Vision left" placeholder="Vision left (6/6)" value={f.visionLeft} onChange={(e) => setF({ ...f, visionLeft: e.target.value })} />
@@ -207,7 +207,7 @@ function Notes({ sid, rows, canEdit }: { sid: number; rows: Rec["notes"]; canEdi
             <Select aria-label="Kind" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as "note" | "prescription" })}><option value="note">Note</option><option value="prescription">Prescription</option></Select>
             <Input aria-label="Doctor" placeholder="Doctor" value={f.doctor} onChange={(e) => setF({ ...f, doctor: e.target.value })} />
           </div>
-          <Textarea aria-label="Note" rows={3} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+          <label className="grid gap-1 text-[12px] text-ink-500">Note<Textarea required rows={3} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></label>
           <div><Button size="sm" disabled={pending} onClick={() => run(() => addNote({ studentId: sid, ...f }), "Saved.", () => setF({ kind: "note", body: "", doctor: "" }))}>Add</Button></div>
         </div>
       )}
@@ -236,8 +236,8 @@ function Documents({ sid, rows, canUpload }: { sid: number; rows: Rec["documents
       ))}</ul> : <p className="text-[13px] text-ink-500">No documents.</p>}
       {canUpload && (
         <div className="mt-3 grid gap-2 border-t border-hair pt-3">
-          <Input aria-label="Document name" placeholder="e.g. Doctor's certificate" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <input type="file" accept="application/pdf,image/jpeg,image/png" aria-label="File" className="text-[13px]" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <label className="grid gap-1 text-[12px] text-ink-500">Document name<Input required placeholder="e.g. Doctor's certificate" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+          <label className="grid gap-1 text-[12px] text-ink-500">File<input required type="file" accept="application/pdf,image/jpeg,image/png" className="text-[13px] text-ink-900" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
           <div><Button size="sm" disabled={pending} onClick={() => run(upload, "Document added.", () => { setTitle(""); setFile(null); })}>Upload</Button></div>
         </div>
       )}

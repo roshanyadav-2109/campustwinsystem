@@ -69,9 +69,9 @@ export function RequestForm({ init, departments, items, onDone }: { init: Reques
         <Fld label="Department" htmlFor={`${uid}-d`}>
           <Select id={`${uid}-d`} value={f.deptId} onChange={set("deptId")}><option value="">Other (type below)</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
         </Fld>
-        {!f.deptId && <Fld label="Section or department name" htmlFor={`${uid}-dn`}><Input id={`${uid}-dn`} value={f.deptName} maxLength={80} onChange={set("deptName")} /></Fld>}
+        {!f.deptId && <Fld label="Section or department name" htmlFor={`${uid}-dn`}><Input required id={`${uid}-dn`} value={f.deptName} maxLength={80} onChange={set("deptName")} /></Fld>}
         <Fld label="Needed by" htmlFor={`${uid}-nb`}><Input id={`${uid}-nb`} type="date" value={f.neededBy} onChange={set("neededBy")} /></Fld>
-        <Fld label="What it is needed for" htmlFor={`${uid}-p`} className="sm:col-span-3"><Textarea id={`${uid}-p`} rows={2} maxLength={500} value={f.purpose} onChange={set("purpose")} /></Fld>
+        <Fld label="What it is needed for" htmlFor={`${uid}-p`} className="sm:col-span-3"><Textarea required id={`${uid}-p`} rows={2} maxLength={500} value={f.purpose} onChange={set("purpose")} /></Fld>
       </div>
       <div className="mt-3 flex flex-col gap-2">
         {f.lines.map((l, i) => (
@@ -79,9 +79,9 @@ export function RequestForm({ init, departments, items, onDone }: { init: Reques
             <Fld label="From the stock list" className="sm:col-span-3">
               <Select aria-label={`Item ${i + 1} from the stock list`} value={l.itemId} onChange={(e) => pick(i, e.target.value)}><option value="">Not in stock list</option>{items.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select>
             </Fld>
-            <Fld label="Item" className="sm:col-span-3"><Input aria-label={`Item ${i + 1} name`} value={l.description} maxLength={120} onChange={(e) => setLine(i, "description", e.target.value)} /></Fld>
+            <Fld label="Item" className="sm:col-span-3"><Input required aria-label={`Item ${i + 1} name`} value={l.description} maxLength={120} onChange={(e) => setLine(i, "description", e.target.value)} /></Fld>
             <Fld label="Unit" className="sm:col-span-1"><Input aria-label={`Item ${i + 1} unit`} value={l.unit} maxLength={20} onChange={(e) => setLine(i, "unit", e.target.value)} /></Fld>
-            <Fld label="Quantity" className="sm:col-span-1"><Input aria-label={`Item ${i + 1} quantity`} inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, "qty", e.target.value)} /></Fld>
+            <Fld label="Quantity" className="sm:col-span-1"><Input required aria-label={`Item ${i + 1} quantity`} inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, "qty", e.target.value)} /></Fld>
             <Fld label="Estimated rate" className="sm:col-span-2"><Input aria-label={`Item ${i + 1} estimated rate`} inputMode="decimal" value={l.rate} onChange={(e) => setLine(i, "rate", e.target.value)} /></Fld>
             <div className="flex items-end sm:col-span-2">{f.lines.length > 1 && <Btn size={28} kind="quiet" onClick={() => setF((x) => ({ ...x, lines: x.lines.filter((_, j) => j !== i) }))}>Remove</Btn>}</div>
           </div>

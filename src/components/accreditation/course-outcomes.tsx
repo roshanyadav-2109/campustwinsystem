@@ -45,7 +45,7 @@ export function CourseOutcomes({ courses, canDeleteActions = false }: { courses:
   return (
     <div className="space-y-4">
       <label className="block max-w-md text-[13px]">Course
-        <Select className="mt-1" value={course} onChange={(e) => { setMsg(null); setCourse(Number(e.target.value)); }}>
+        <Select required className="mt-1" value={course} onChange={(e) => { setMsg(null); setCourse(Number(e.target.value)); }}>
           {courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </Select>
       </label>
@@ -80,8 +80,8 @@ export function CourseOutcomes({ courses, canDeleteActions = false }: { courses:
                 </tr>)}</tbody></table></div>}
             {data.cos.length > 0 && <AttainmentCharts data={data.cos.map((c) => ({ code: c.code, attained: c.final, target: Number(c.target) }))} />}
             <div className="flex flex-wrap items-end gap-2">
-              <label className="w-24">Code<Input className="mt-1" value={code} placeholder="CO1" maxLength={12} onChange={(e) => setCode(e.target.value)} /></label>
-              <label className="min-w-[16rem] flex-1">Statement<Input className="mt-1" value={stmt} maxLength={600} placeholder="Students will be able to..." onChange={(e) => setStmt(e.target.value)} /></label>
+              <label className="w-24">Code<Input required className="mt-1" value={code} placeholder="CO1" maxLength={12} onChange={(e) => setCode(e.target.value)} /></label>
+              <label className="min-w-[16rem] flex-1">Statement<Input required className="mt-1" value={stmt} maxLength={600} placeholder="Students will be able to..." onChange={(e) => setStmt(e.target.value)} /></label>
               <label>Bloom level<Select className="mt-1" value={bloom} onChange={(e) => setBloom(e.target.value)}><option value="">-</option>{BLOOM.map((b) => <option key={b} value={b}>{b}</option>)}</Select></label>
               <Button size="sm" disabled={pending} onClick={() => { run(saveCo(course, code, stmt, bloom || null)); setCode(""); setStmt(""); }}>Add outcome</Button>
             </div>

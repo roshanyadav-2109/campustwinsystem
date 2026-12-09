@@ -44,7 +44,7 @@ export function PickField({ label, value, onChange, options, none, placeholder, 
 }) {
   const opts = none ? [{ value: NONE, label: none }, ...options] : options;
   return (
-    <Selector label={star(label, false, hidden)} isLabelHidden={hidden} isDisabled={disabled} placeholder={placeholder ?? "Choose"}
+    <Selector label={star(label, !!none, hidden)} isLabelHidden={hidden} isDisabled={disabled} placeholder={placeholder ?? "Choose"}
       options={opts} value={value ? value : none ? NONE : undefined}
       onChange={(v) => onChange(v === NONE ? "" : v)} />
   );

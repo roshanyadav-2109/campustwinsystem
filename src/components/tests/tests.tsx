@@ -152,7 +152,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
           <div className="flex flex-wrap items-center gap-3 text-[12px]">{!initial?.locked && ([["test", "Test or quiz (marked)"], ["survey", "Survey (not marked)"]] as const).map(([k, l]) => (
             <label key={k} className="flex items-center gap-1"><input type="radio" name="form-kind" checked={f.kind === k} onChange={() => setF({ ...f, kind: k })} />{l}</label>))}
             {isSurvey && <label className="flex items-center gap-1"><input type="checkbox" checked={f.anonymous} disabled={initial?.locked} onChange={(e) => setF({ ...f, anonymous: e.target.checked })} />Anonymous: staff see who responded, never who answered what</label>}</div>
-          <Input className="h-11 border-0 border-b border-hair px-0 text-[22px] font-semibold shadow-none focus:ring-0" aria-label="Test title" placeholder={isSurvey ? "Untitled survey" : "Untitled test"} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+          <div><label className="block text-[12px] text-ink-700">{isSurvey ? "Survey title" : "Test title"}</label><Input required className="h-11 border-0 border-b border-hair px-0 text-[22px] font-semibold shadow-none focus:ring-0" aria-label="Test title" placeholder={isSurvey ? "Untitled survey" : "Untitled test"} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
           <Textarea className="border-0 border-b border-hair px-0 shadow-none focus:ring-0" rows={2} aria-label="Instructions" placeholder="Instructions for students (optional)" value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} />
           <p className="text-[12px] text-ink-500">{qs.length} question{qs.length === 1 ? "" : "s"}{isSurvey ? "" : ` ${total} marks`}{f.pick_count ? ` each student gets ${f.pick_count} at random` : ""}</p>
         </CardBody>
@@ -161,13 +161,13 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
       <Card>
         <CardHeader title="Who and when" />
         <CardBody className="space-y-3">
-          <label className="block">Subject<Select className="mt-1" aria-label="Test subject" value={f.subject_id} onChange={(e) => setF({ ...f, subject_id: Number(e.target.value), section_ids: [] })}>{subjects.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</Select></label>
+          <label className="block">Subject<Select required className="mt-1" aria-label="Test subject" value={f.subject_id} onChange={(e) => setF({ ...f, subject_id: Number(e.target.value), section_ids: [] })}>{subjects.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</Select></label>
           <div className="flex flex-wrap gap-x-4 gap-y-1"><span className="text-ink-700">Sections:</span>{sections.map((s) => (
             <label key={s.section_id} className="flex items-center gap-1"><input type="checkbox" checked={f.section_ids.includes(s.section_id)} onChange={(e) => setF({ ...f, section_ids: e.target.checked ? [...f.section_ids, s.section_id] : f.section_ids.filter((x) => x !== s.section_id) })} />{s.label}</label>))}</div>
           <div className="grid gap-3 sm:grid-cols-4">
-            <label>Opens<Input type="datetime-local" className="mt-1" aria-label="Opens at" value={f.opens} onChange={(e) => setF({ ...f, opens: e.target.value })} /></label>
-            <label>Closes<Input type="datetime-local" className="mt-1" aria-label="Closes at" value={f.closes} onChange={(e) => setF({ ...f, closes: e.target.value })} /></label>
-            <label>Timer (minutes)<Input className="mt-1" inputMode="numeric" aria-label="Time limit in minutes" value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })} /></label>
+            <label>Opens<Input required type="datetime-local" className="mt-1" aria-label="Opens at" value={f.opens} onChange={(e) => setF({ ...f, opens: e.target.value })} /></label>
+            <label>Closes<Input required type="datetime-local" className="mt-1" aria-label="Closes at" value={f.closes} onChange={(e) => setF({ ...f, closes: e.target.value })} /></label>
+            <label>Timer (minutes)<Input required className="mt-1" inputMode="numeric" aria-label="Time limit in minutes" value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })} /></label>
             <label>Attempts<Input className="mt-1" inputMode="numeric" aria-label="Attempts allowed" value={f.attempts} onChange={(e) => setF({ ...f, attempts: e.target.value })} /></label>
           </div>
           <p className="hidden text-[12px] text-ink-500 sm:block">The timer starts when the student opens the test. It submits itself when time is up.</p>
@@ -249,7 +249,7 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
             <CardBody className="space-y-3">
               <div className="flex flex-wrap items-start gap-2">
                 <span className="mt-2 w-6 text-ink-500 tabular">{i + 1}.</span>
-                <Textarea className="min-w-[14rem] flex-1" rows={2} aria-label={`Question ${i + 1} text`} disabled={locked} placeholder="Question" value={q.prompt} onChange={(e) => setQ(q.key, { prompt: e.target.value })} />
+                <div className="min-w-[14rem] flex-1"><label className="block text-[12px] text-ink-700">Question</label><Textarea required className="w-full" rows={2} aria-label={`Question ${i + 1} text`} disabled={locked} placeholder="Question" value={q.prompt} onChange={(e) => setQ(q.key, { prompt: e.target.value })} /></div>
                 <Select className="h-9 w-56" aria-label={`Question ${i + 1} kind`} disabled={locked} value={q.kind} onChange={(e) => setQ(q.key, { kind: e.target.value as Kind, correct: [] })}>{(Object.keys(KIND) as Kind[]).map((k) => <option key={k} value={k}>{KIND[k]}</option>)}</Select>
               </div>
               <div className="ml-8 space-y-2">
@@ -259,12 +259,12 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                   {!locked && <button type="button" className="text-[12px] text-ink-500 hover:text-down" onClick={() => setQ(q.key, { image_url: "" })}>remove picture</button>}</div>
                   : !locked && <label className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-[#2a5ee0] hover:underline">{uploading === q.key ? "Uploading…" : "Add a picture"}
                     <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" aria-label={`Picture for question ${i + 1}`} onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(q.key, file); e.target.value = ""; }} /></label>}
-                {(CHOICE(q.kind) || q.kind === "grid") && <div className="space-y-1.5">{q.kind === "grid" && <p className="text-[12px] text-ink-700">Columns</p>}
+                {(CHOICE(q.kind) || q.kind === "grid") && <div className="space-y-1.5"><p className="text-[12px] text-ink-700">{q.kind === "grid" ? "Columns" : "Choices"} <span className="text-cx-bad">*</span></p>
                   {q.options.map((o, k) => (
                     <div key={k} className="flex items-center gap-2">
                       {!isSurvey && q.kind !== "grid" ? <input type={q.kind === "multi" ? "checkbox" : "radio"} name={`correct-${q.key}`} disabled={locked} aria-label={`Choice ${k + 1} is correct`} title="Correct answer" checked={q.correct.includes(k)}
                         onChange={(e) => setQ(q.key, { correct: q.kind === "multi" ? (e.target.checked ? [...q.correct, k] : q.correct.filter((x) => x !== k)) : [k] })} /> : <span className="w-3 text-ink-300">{q.kind === "multi" ? "□" : "○"}</span>}
-                      <Input className={`h-8 flex-1 ${q.correct.includes(k) ? "border-up" : ""}`} aria-label={`Question ${i + 1} choice ${k + 1}`} disabled={locked} placeholder={`Choice ${k + 1}`} value={o}
+                      <Input required={k < 2} className={`h-8 flex-1 ${q.correct.includes(k) ? "border-up" : ""}`} aria-label={`Question ${i + 1} choice ${k + 1}`} disabled={locked} placeholder={`Choice ${k + 1}`} value={o}
                         onChange={(e) => setQ(q.key, { options: q.options.map((x, j) => (j === k ? e.target.value : x)) })}
                         onKeyDown={(e) => { if (e.key === "Enter" && !locked) { e.preventDefault(); setQ(q.key, { options: [...q.options.slice(0, k + 1), "", ...q.options.slice(k + 1)], correct: q.correct.map((c) => (c > k ? c + 1 : c)), gcorrect: q.gcorrect.map((c) => (c != null && c > k ? c + 1 : c)) }); } }}
                         onPaste={(e) => { const t = e.clipboardData.getData("text"); if (t.includes("\n") && !locked) { e.preventDefault(); const lines = t.split(/\r?\n/).map((x) => x.trim()).filter(Boolean); setQ(q.key, { options: [...q.options.slice(0, k), ...lines, ...q.options.slice(k + 1)], correct: [], gcorrect: [] }); } }} />
@@ -291,9 +291,9 @@ export function TestBuilder({ pairs, initial, survey = false, zones = [], staff 
                   {!isSurvey && q.sAns.trim() === "" && <span className="text-[12px] text-ink-500">No correct point: an opinion, not marked.</span>}
                 </div>}
                 {q.kind === "truefalse" && !isSurvey && <label className="flex items-center gap-2">Correct answer<Select className="h-8 w-28" aria-label={`Question ${i + 1} correct answer`} disabled={locked} value={q.tf ? "true" : "false"} onChange={(e) => setQ(q.key, { tf: e.target.value === "true" })}><option value="true">True</option><option value="false">False</option></Select></label>}
-                {q.kind === "number" && !isSurvey && <div className="flex flex-wrap gap-3"><label className="flex items-center gap-1">Answer<Input className="h-8 w-28" aria-label={`Question ${i + 1} answer`} disabled={locked} value={q.num} onChange={(e) => setQ(q.key, { num: e.target.value })} /></label>
+                {q.kind === "number" && !isSurvey && <div className="flex flex-wrap gap-3"><label className="flex items-center gap-1">Answer<Input required className="h-8 w-28" aria-label={`Question ${i + 1} answer`} disabled={locked} value={q.num} onChange={(e) => setQ(q.key, { num: e.target.value })} /></label>
                   <label className="flex items-center gap-1">give or take<Input className="h-8 w-20" aria-label={`Question ${i + 1} tolerance`} disabled={locked} value={q.tol} onChange={(e) => setQ(q.key, { tol: e.target.value })} /></label></div>}
-                {q.kind === "text" && !isSurvey && <label className="block">Accepted answers, one per line (capitals and spaces don&apos;t matter)<Textarea className="mt-1" rows={2} aria-label={`Question ${i + 1} accepted answers`} disabled={locked} placeholder={"Tagore\nRabindranath Tagore"} value={q.accepted} onChange={(e) => setQ(q.key, { accepted: e.target.value })} /></label>}
+                {q.kind === "text" && !isSurvey && <label className="block">Accepted answers, one per line (capitals and spaces don&apos;t matter)<Textarea required className="mt-1" rows={2} aria-label={`Question ${i + 1} accepted answers`} disabled={locked} placeholder={"Tagore\nRabindranath Tagore"} value={q.accepted} onChange={(e) => setQ(q.key, { accepted: e.target.value })} /></label>}
                 {q.kind === "short" && !isSurvey && <p className="text-ink-500">You mark it after the test.</p>}
                 {q.kind === "long" && !isSurvey && <p className="text-ink-500">Long answer (up to 30,000 characters). You mark it after the test.</p>}
                 {q.kind === "file" && !isSurvey && <p className="text-ink-500">Students upload a PDF or picture (up to 10 MB). You mark it after the test.</p>}
@@ -512,7 +512,7 @@ export function TakeTest({ testId, needsCode = false, location = "off", rules, r
   if (askCode && !t) return (
     <Card><CardBody className="space-y-2 text-[14px]">
       <p className="font-medium text-ink-900">This test needs the access code from your teacher.</p>
-      <div className="flex gap-2"><Input required className="w-48" aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && code.trim()) open(code); }} />
+      <div className="flex items-end gap-2"><div><label className="block text-[12px] text-ink-700">Access code</label><Input required className="w-48" aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && code.trim()) open(code); }} /></div>
         <Button disabled={pending || !code.trim()} onClick={() => open(code)}>Start the test</Button></div>
       {err && <p role="alert" className="text-[13px] text-down">{err}</p>}
       <Link href="/dashboard/tests" className="text-[13px] text-[#2a5ee0] underline">Back</Link>

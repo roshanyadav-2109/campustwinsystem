@@ -61,7 +61,7 @@ export default async function Loans({ searchParams }: { searchParams: Promise<{ 
                 {((people.data ?? []) as { id: number; full_name: string; code: string }[]).map((p) => <option key={p.id} value={p.id}>{p.full_name} ({p.code})</option>)}
               </select></div>
           )}
-          <div><label className={labelCls}>Kind</label><select name="kind" className={inputCls}><option value="advance">Salary advance</option><option value="loan">Loan</option></select></div>
+          <div><label className={labelCls}>Kind</label><select required name="kind" className={inputCls}><option value="advance">Salary advance</option><option value="loan">Loan</option></select></div>
           <div><label className={labelCls}>Amount (whole rupees)</label><input required name="principal" inputMode="numeric" className={inputCls} /></div>
           <div><label className={labelCls}>Instalments (months)</label><input required name="tenure" inputMode="numeric" className={inputCls} /></div>
           <div><label className={labelCls}>Reason</label><input name="reason" maxLength={300} className={inputCls} /></div>

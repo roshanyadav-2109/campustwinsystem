@@ -305,7 +305,7 @@ function StopForm({
       <div className="grid gap-3 lg:grid-cols-3">
         <div>
           <label className="t-label mb-1 block" htmlFor={`${formId}-route`}>{t("transport.route")}</label>
-          <Select id={`${formId}-route`} value={routeId || ""} onChange={(e) => chooseRoute(Number(e.target.value))}>
+          <Select id={`${formId}-route`} required value={routeId || ""} onChange={(e) => chooseRoute(Number(e.target.value))}>
             <option value="">{t("transport.selectRoute")}</option>
             {routes.map((r) => (
               <option key={r.id} value={r.id}>{r.code} {r.name}</option>
@@ -314,7 +314,7 @@ function StopForm({
         </div>
         <div>
           <label className="t-label mb-1 block" htmlFor={`${formId}-pickup`}>{t("transport.pickupStop")}</label>
-          <Select id={`${formId}-pickup`} value={pickup || ""} disabled={!routeId} onChange={(e) => choosePickup(Number(e.target.value))}>
+          <Select id={`${formId}-pickup`} required value={pickup || ""} disabled={!routeId} onChange={(e) => choosePickup(Number(e.target.value))}>
             <option value="">{t("transport.selectStop")}</option>
             {stops.map((s) => (
               <option key={s.id} value={s.id}>{s.seq}. {s.name}</option>
@@ -323,7 +323,7 @@ function StopForm({
         </div>
         <div>
           <label className="t-label mb-1 block" htmlFor={`${formId}-drop`}>{t("transport.dropStop")}</label>
-          <Select id={`${formId}-drop`} value={drop || ""} disabled={!routeId} onChange={(e) => setDrop(Number(e.target.value))}>
+          <Select id={`${formId}-drop`} required value={drop || ""} disabled={!routeId} onChange={(e) => setDrop(Number(e.target.value))}>
             <option value="">{t("transport.selectStop")}</option>
             {stops.map((s) => (
               <option key={s.id} value={s.id}>{s.seq}. {s.name}</option>

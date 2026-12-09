@@ -38,7 +38,7 @@ export default async function Templates() {
             <ActionForm action={addChecklistTask} reset className="mt-4 grid gap-3 border-t border-cx-line pt-4 sm:grid-cols-3">
               <input type="hidden" name="template_id" value={c.id} />
               <div className="sm:col-span-3"><label htmlFor={`ct-${c.id}`} className={labelCls}>Add a task</label><input id={`ct-${c.id}`} name="title" required maxLength={150} className={inputCls} /></div>
-              <div><label htmlFor={`cr-${c.id}`} className={labelCls}>Done by</label><select id={`cr-${c.id}`} name="assignee_role" className={inputCls}>{TASK_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+              <div><label htmlFor={`cr-${c.id}`} className={labelCls}>Done by</label><select required id={`cr-${c.id}`} name="assignee_role" className={inputCls}>{TASK_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
               <div><label htmlFor={`cd-${c.id}`} className={labelCls}>Due (days after joining)</label><input id={`cd-${c.id}`} name="due_after_days" type="number" min={-60} max={365} defaultValue={7} className={inputCls} /></div>
               <div><label htmlFor={`ck-${c.id}`} className={labelCls}>Collects a document</label><select id={`ck-${c.id}`} name="document_kind" className={inputCls}><option value="">No</option>{DOC_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
               <div className="sm:col-span-3"><Submit className={btnGhost} pending="Adding">Add task</Submit></div>

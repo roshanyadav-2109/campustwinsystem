@@ -135,7 +135,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
                     {people.map((p) => <option key={p.id} value={p.id}>{p.full_name}{p.employee_code ? ` (${p.employee_code})` : ""}</option>)}
                   </select></div>
                 <div><label htmlFor="role" className={labelCls}>Access</label>
-                  <select id="role" name="role" className={inputCls} defaultValue="staff">
+                  <select id="role" name="role" required className={inputCls} defaultValue="staff">
                     {canEdit && <option value="head">In charge</option>}<option value="staff">Staff</option><option value="viewer">View only</option>
                   </select></div>
                 <div className="grid grid-cols-2 gap-2">

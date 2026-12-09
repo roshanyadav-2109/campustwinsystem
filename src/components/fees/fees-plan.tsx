@@ -77,14 +77,14 @@ export function InstalmentPlanner({ instalments, yearStart, yearName }: { instal
         {rows.length === 0 ? <p className="text-[13px] text-ink-500">No instalments yet. Pick a start above.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-[14px]">
-              <thead><tr><th className={TH}>Name</th><th className={TH}>Due date</th><th className={TH}>Share of the year</th><th className={TH} /></tr></thead>
+              <thead><tr><th className={TH}>Name <span className="text-cx-bad">*</span></th><th className={TH}>Due date <span className="text-cx-bad">*</span></th><th className={TH}>Share of the year <span className="text-cx-bad">*</span></th><th className={TH} /></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.key} className="border-t border-hair">
-                    <td className="py-1.5 pr-3">{r.locked ? <span className="text-ink-900">{r.name}</span> : <Input className="h-8" aria-label="Instalment name" maxLength={60} value={r.name} onChange={(e) => set(r.key, { name: e.target.value })} />}</td>
-                    <td className="py-1.5 pr-3">{r.locked ? <span className="tabular">{fmtDay(r.dueDate)}</span> : <Input className="h-8 w-40" type="date" aria-label={`Due date of ${r.name}`} value={r.dueDate} onChange={(e) => set(r.key, { dueDate: e.target.value })} />}</td>
+                    <td className="py-1.5 pr-3">{r.locked ? <span className="text-ink-900">{r.name}</span> : <Input required className="h-8" aria-label="Instalment name" maxLength={60} value={r.name} onChange={(e) => set(r.key, { name: e.target.value })} />}</td>
+                    <td className="py-1.5 pr-3">{r.locked ? <span className="tabular">{fmtDay(r.dueDate)}</span> : <Input required className="h-8 w-40" type="date" aria-label={`Due date of ${r.name}`} value={r.dueDate} onChange={(e) => set(r.key, { dueDate: e.target.value })} />}</td>
                     <td className="py-1.5 pr-3">{r.locked ? <span className="tabular">{r.share}%</span> : (
-                      <span className="flex items-center gap-1"><Input className="h-8 w-24" inputMode="decimal" aria-label={`Share of ${r.name}`} value={r.share} onChange={(e) => set(r.key, { share: e.target.value })} />%</span>
+                      <span className="flex items-center gap-1"><Input required className="h-8 w-24" inputMode="decimal" aria-label={`Share of ${r.name}`} value={r.share} onChange={(e) => set(r.key, { share: e.target.value })} />%</span>
                     )}</td>
                     <td className="py-1.5 text-right">{r.locked
                       ? <span className="text-[12px] text-ink-500">Raised</span>

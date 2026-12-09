@@ -54,7 +54,7 @@ export default async function Depreciation({ searchParams }: { searchParams: Pro
             <ActionForm action={runDepreciation} className="space-y-3">
               <div><label htmlFor="as_of" className={labelCls}>Any day in the month (or year)</label><input id="as_of" name="as_of" type="date" required defaultValue={today} className={inputCls} /></div>
               <div><label htmlFor="kind" className={labelCls}>Up to</label>
-                <select id="kind" name="kind" className={inputCls}><option value="monthly">The end of that month</option><option value="annual">The end of that financial year</option></select></div>
+                <select required id="kind" name="kind" className={inputCls}><option value="monthly">The end of that month</option><option value="annual">The end of that financial year</option></select></div>
               <Submit className={btnPrimary} pending="Posting">Post depreciation</Submit>
             </ActionForm>
           </Section>

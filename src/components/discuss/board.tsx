@@ -169,7 +169,7 @@ function Composer({ board, onDone }: { board: Board; onDone: (id: number) => voi
     <div className="space-y-2 rounded-sm border border-hair p-3">
       <div className="flex flex-wrap items-center gap-2">
         <Select className="h-9 text-[13px]" aria-label="Kind of thread" value={kind} onChange={(e) => setKind(e.target.value)}>{kinds.map((k) => <option key={k} value={k}>{KIND[k]}</option>)}</Select>
-        <Input required className="h-9 min-w-64 flex-1 text-[13px]" aria-label="Thread title" placeholder="A title that says what it is about" value={title} maxLength={160} onChange={(e) => typeTitle(e.target.value)} />
+        <label className="min-w-64 flex-1 text-[12px] text-ink-700">Title<Input required className="mt-0.5 h-9 text-[13px]" aria-label="Thread title" placeholder="A title that says what it is about" value={title} maxLength={160} onChange={(e) => typeTitle(e.target.value)} /></label>
       </div>
       {like.length > 0 && (
         <div className="text-[12px] text-ink-700"><p className="font-medium">Asked before?</p>
@@ -242,7 +242,7 @@ function ThreadPage({ id, onBack }: { id: number; onBack: () => void }) {
                 {t.flags.some((f) => f.reply_id == null) && <Button size="sm" variant="ghost" disabled={busy} onClick={() => act(() => moderate(t.id, null, "dismiss"), "Report dismissed.")}>Dismiss report</Button>}
                 <Input className="h-8 w-56 text-[12px]" aria-label="Reason for hiding" placeholder="Reason (for hiding)" value={reason} onChange={(e) => setReason(e.target.value)} />
                 {t.locked ? <Button size="sm" variant="subtle" disabled={busy} onClick={() => act(() => moderate(t.id, null, "unlock"), "Replies open.")}>Open replies now</Button> : (<>
-                  <Input required type="datetime-local" className="h-8 text-[12px]" aria-label="Hold replies until" value={until} onChange={(e) => setUntil(e.target.value)} />
+                  <Input type="datetime-local" className="h-8 text-[12px]" aria-label="Hold replies until" value={until} onChange={(e) => setUntil(e.target.value)} />
                   <Button size="sm" variant="subtle" disabled={busy || !until} onClick={() => act(() => moderate(t.id, null, "lock", undefined, istInputToIso(until)), "Replies held until then.")}>Hold replies (graded)</Button></>)}
               </div>
               {tas.length > 0 && <p className="text-ink-500">TAs: {tas.map((x) => x.name).join(", ")}</p>}
@@ -271,7 +271,7 @@ function ThreadPage({ id, onBack }: { id: number; onBack: () => void }) {
           ))}
           {t.can_reply ? (
             <div className="space-y-2 border-t border-hair px-4 py-3">
-              <Textarea required className="min-h-24 text-[13px]" aria-label="Your reply" placeholder="Write a reply" value={reply} maxLength={8000} onChange={(e) => setReply(e.target.value)} />
+              <label className="block text-[12px] text-ink-700">Reply<Textarea required className="mt-0.5 min-h-24 text-[13px]" aria-label="Your reply" placeholder="Write a reply" value={reply} maxLength={8000} onChange={(e) => setReply(e.target.value)} /></label>
               <div className="flex flex-wrap items-center gap-3 text-[12px]">
                 <Button size="sm" disabled={busy || !reply.trim()} onClick={async () => { if (await act(() => postReply(t.id, reply), "Replied.")) setReply(""); }}>Reply</Button>
               </div>

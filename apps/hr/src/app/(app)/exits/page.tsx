@@ -6,6 +6,7 @@ import { fmtDate, todayIST } from "@/lib/format";
 import { SEP_KIND, SEP_STATUS, FF_STATUS, sepKindLabel, type SepRow } from "@/lib/flow";
 import { PageHeader, Section, Empty, Status, Table, td, inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { RequireWhen } from "@/components/require-when";
 import { startSeparation, submitResignation, withdrawSeparation } from "./actions";
 
 export const metadata = { title: "Exits" };
@@ -50,7 +51,7 @@ export default async function Exits() {
             </div>
           ) : (
             <ActionForm action={submitResignation} className="grid gap-3 sm:grid-cols-3">
-              <div className="sm:col-span-2"><label className={labelCls}>Why are you leaving?</label><input name="reason" maxLength={500} className={inputCls} /></div>
+              <div className="sm:col-span-2"><label className={labelCls}>Why are you leaving?</label><input name="reason" required minLength={3} maxLength={500} className={inputCls} /></div>
               <div><label className={labelCls}>Last day you would like (optional)</label><input name="last_day" type="date" min={today} className={inputCls} /></div>
               <div className="sm:col-span-3"><p className="mb-2 text-[12.5px] text-cx-muted">HR will confirm your last working day.</p><Submit className={btnGhost} pending="Sending">Hand in my resignation</Submit></div>
             </ActionForm>
@@ -82,11 +83,11 @@ export default async function Exits() {
           <ActionForm action={startSeparation} className="grid gap-3 sm:grid-cols-3" reset>
             <div><label className={labelCls}>Person</label>
               <select required name="employee" className={inputCls}><option value="">Choose</option>{((people.data ?? []) as { id: number; full_name: string; code: string }[]).map((p) => <option key={p.id} value={p.id}>{p.full_name} ({p.code})</option>)}</select></div>
-            <div><label className={labelCls}>Kind</label><select name="kind" className={inputCls}>{SEP_KIND.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+            <div><label className={labelCls}>Kind</label><select required name="kind" className={inputCls}>{SEP_KIND.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
             <div><label className={labelCls}>Notice given on</label><input required name="notice_date" type="date" max={today} defaultValue={today} className={inputCls} /></div>
             <div><label className={labelCls}>Last working day</label><input required name="last_day" type="date" className={inputCls} /></div>
             <div><label className={labelCls}>If the notice is short</label><select name="notice_action" className={inputCls}><option value="">Not applicable</option><option value="recover">Recover the notice pay</option><option value="waive">Waive it (HR Head)</option></select></div>
-            <div><label className={labelCls}>Reason for waiving</label><input name="waiver_reason" maxLength={300} className={inputCls} /></div>
+            <RequireWhen field="notice_action" values={["waive"]}><label className={labelCls}>Reason for waiving</label><input name="waiver_reason" data-req maxLength={300} className={inputCls} /></RequireWhen>
             <div className="sm:col-span-3"><label className={labelCls}>Reason</label><input name="reason" maxLength={500} className={inputCls} /></div>
             <div className="sm:col-span-3"><Submit className={btnPrimary} pending="Saving">Record</Submit></div>
           </ActionForm>

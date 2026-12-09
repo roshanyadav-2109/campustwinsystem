@@ -119,7 +119,7 @@ export function EventManager({ events, classes }: { events: ManagedEvent[]; clas
             <Input required id={`${id}-t`} value={f.title} maxLength={160} placeholder="Diwali holidays" onChange={(e) => setF({ ...f, title: e.target.value })} />
           </Field>
           <Field label="What kind of day" htmlFor={`${id}-k`}>
-            <Select id={`${id}-k`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as EventKind })}>
+            <Select required id={`${id}-k`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as EventKind })}>
               {(Object.keys(KIND_LABEL) as EventKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
             </Select>
           </Field>
@@ -128,7 +128,7 @@ export function EventManager({ events, classes }: { events: ManagedEvent[]; clas
             <Field label="To (if more than a day)" htmlFor={`${id}-to`}><Input id={`${id}-to`} type="date" min={f.from || undefined} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></Field>
           </div>
           <Field label="Applies to" htmlFor={`${id}-a`}>
-            <Select id={`${id}-a`} value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })}>
+            <Select required id={`${id}-a`} value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })}>
               <option value="school">{higherWords("Whole school", inst)}</option>
               {classes.map((c) => (
                 <optgroup key={c.id} label={`Class ${c.name}`}>

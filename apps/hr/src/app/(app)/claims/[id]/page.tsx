@@ -67,9 +67,9 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
         <Section title={c.status === "review" ? "Second approval (HR)" : "Your decision"}>
           <ActionForm action={decideClaim} className="space-y-3">
             <input type="hidden" name="id" value={c.id} />
-            <div><label htmlFor="note" className={labelCls}>Note (needed to decline)</label><input id="note" name="note" maxLength={500} className={inputCls} /></div>
+            <div><label htmlFor="note" className={labelCls}>Note (needed to decline)</label><input id="note" name="note" required maxLength={500} className={inputCls} /></div>
             <div className="flex gap-2">
-              <button name="approve" value="1" className={btnPrimary}>Approve</button>
+              <button name="approve" value="1" formNoValidate className={btnPrimary}>Approve</button>
               <button name="approve" value="0" className={btnDanger}>Decline</button>
             </div>
           </ActionForm>

@@ -106,7 +106,7 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
               <ActionForm action={addLink} className="mt-4 space-y-2 border-t border-cx-line pt-4">
                 <input type="hidden" name="file" value={f.id} />
                 <input name="title" placeholder="Title" aria-label="Link title" maxLength={200} className={inputCls} />
-                <input name="url" type="url" required placeholder="https://" aria-label="Link address" maxLength={1000} className={inputCls} />
+                <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Link address <input name="url" type="url" required placeholder="https://" aria-label="Link address" maxLength={1000} className={inputCls} /></label>
                 <Submit className={btnGhost}>Add link</Submit>
               </ActionForm>
             )}
@@ -143,8 +143,8 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
                 ) : (
                   <ActionForm action={decideFile} className="space-y-2">
                     <input type="hidden" name="file" value={f.id} />
-                    <textarea name="remarks" rows={2} maxLength={2000} placeholder="Remarks (needed to reject)" aria-label="Remarks" className={inputCls} />
-                    <div className="flex gap-2"><button name="decision" value="approved" className={btnPrimary}>Approve</button><button name="decision" value="rejected" className={btnDanger}>Reject</button></div>
+                    <label className="block text-[12.5px] text-cx-muted">Remarks (needed to reject) <textarea name="remarks" required rows={2} maxLength={2000} className={inputCls} /></label>
+                    <div className="flex gap-2"><button name="decision" value="approved" formNoValidate className={btnPrimary}>Approve</button><button name="decision" value="rejected" className={btnDanger}>Reject</button></div>
                   </ActionForm>
                 )}
                 {open?.from_name && (
@@ -160,7 +160,7 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
                 <ActionForm action={closeFile} className="space-y-2">
                   <input type="hidden" name="file" value={f.id} />
                   <select name="decision" aria-label="Decision" defaultValue="approved" className={inputCls}>{CLOSE_DECISIONS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
-                  <textarea name="remarks" required rows={2} minLength={3} maxLength={2000} placeholder="Closing remarks" aria-label="Closing remarks" className={inputCls} />
+                  <label className="block text-[12.5px] text-cx-muted">Closing remarks <textarea name="remarks" required rows={2} minLength={3} maxLength={2000} placeholder="Closing remarks" aria-label="Closing remarks" className={inputCls} /></label>
                   <Submit className={btnGhost}>Close file</Submit>
                 </ActionForm>
               </Section>
@@ -173,7 +173,7 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
               {v.is_admin && f.status === "closed" && (
                 <ActionForm action={reopenFile} className={`space-y-2 ${canArchive ? "mt-4 border-t border-cx-line pt-4" : ""}`}>
                   <input type="hidden" name="file" value={f.id} />
-                  <input name="reason" required minLength={3} maxLength={1000} placeholder="Why it is reopened" aria-label="Reason" className={inputCls} />
+                  <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required minLength={3} maxLength={1000} placeholder="Why it is reopened" aria-label="Reason" className={inputCls} /></label>
                   <Submit className={btnGhost}>Reopen</Submit>
                 </ActionForm>
               )}

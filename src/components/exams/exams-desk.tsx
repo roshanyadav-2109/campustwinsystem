@@ -42,9 +42,9 @@ function SessionForm({ s, types, onSaved }: { s: SessionView | null; types: Opt[
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Exam name" htmlFor={`${uid}-n`}><Input id={`${uid}-n`} value={name} placeholder="Half-Yearly Examination" onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Term" htmlFor={`${uid}-t`}><Select id={`${uid}-t`} value={term} onChange={(e) => setTerm(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>Term {n}</option>)}</Select></Field>
-        <Field label="Exam type" htmlFor={`${uid}-y`}><Select id={`${uid}-y`} value={typeId} onChange={(e) => setTypeId(Number(e.target.value))}>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>
+        <Field label="Exam name" htmlFor={`${uid}-n`}><Input id={`${uid}-n`} required value={name} placeholder="Half-Yearly Examination" onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Term" htmlFor={`${uid}-t`}><Select id={`${uid}-t`} required value={term} onChange={(e) => setTerm(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>Term {n}</option>)}</Select></Field>
+        <Field label="Exam type" htmlFor={`${uid}-y`}><Select id={`${uid}-y`} required value={typeId} onChange={(e) => setTypeId(Number(e.target.value))}>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>
       </div>
       <Field label="Instructions on the admit card (optional)" htmlFor={`${uid}-i`}><Textarea id={`${uid}-i`} rows={3} value={instructions} onChange={(e) => setInstructions(e.target.value)} /></Field>
       <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={withhold} onChange={(e) => setWithhold(e.target.checked)} className="h-4 w-4 accent-[#2a5ee0]" />
@@ -205,12 +205,12 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
             </table>
             {canEdit && (
               <div className="grid items-end gap-2 border-t border-hair pt-3 sm:grid-cols-4 xl:grid-cols-9">
-                <Field label="Subject" htmlFor={`${uid}-s`}><Select id={`${uid}-s`} value={paper.subjectId || ""} disabled={!!paper.id} onChange={(e) => setPaper({ ...paper, subjectId: Number(e.target.value) })}>
+                <Field label="Subject" htmlFor={`${uid}-s`}><Select id={`${uid}-s`} required value={paper.subjectId || ""} disabled={!!paper.id} onChange={(e) => setPaper({ ...paper, subjectId: Number(e.target.value) })}>
                   <option value="">Choose</option>{subjOpts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
-                <Field label="Date" htmlFor={`${uid}-d`}><Input id={`${uid}-d`} type="date" value={paper.date} onChange={(e) => setPaper({ ...paper, date: e.target.value })} /></Field>
-                <Field label="Starts" htmlFor={`${uid}-a`}><Input id={`${uid}-a`} type="time" value={paper.start} onChange={(e) => setPaper({ ...paper, start: e.target.value })} /></Field>
-                <Field label="Ends" htmlFor={`${uid}-b`}><Input id={`${uid}-b`} type="time" value={paper.end} onChange={(e) => setPaper({ ...paper, end: e.target.value })} /></Field>
-                <Field label="Max marks" htmlFor={`${uid}-m`}><Input id={`${uid}-m`} inputMode="decimal" value={paper.max} onChange={(e) => setPaper({ ...paper, max: e.target.value })} /></Field>
+                <Field label="Date" htmlFor={`${uid}-d`}><Input id={`${uid}-d`} required type="date" value={paper.date} onChange={(e) => setPaper({ ...paper, date: e.target.value })} /></Field>
+                <Field label="Starts" htmlFor={`${uid}-a`}><Input id={`${uid}-a`} required type="time" value={paper.start} onChange={(e) => setPaper({ ...paper, start: e.target.value })} /></Field>
+                <Field label="Ends" htmlFor={`${uid}-b`}><Input id={`${uid}-b`} required type="time" value={paper.end} onChange={(e) => setPaper({ ...paper, end: e.target.value })} /></Field>
+                <Field label="Max marks" htmlFor={`${uid}-m`}><Input id={`${uid}-m`} required inputMode="decimal" value={paper.max} onChange={(e) => setPaper({ ...paper, max: e.target.value })} /></Field>
                 <Field label="Paper" htmlFor={`${uid}-c`}><Select id={`${uid}-c`} value={paper.component} onChange={(e) => setPaper({ ...paper, component: e.target.value })}>
                   {["Theory", "Practical", "Oral", "Project"].map((x) => <option key={x}>{x}</option>)}</Select></Field>
                 <Field label="Optional group" htmlFor={`${uid}-g`}><Input id={`${uid}-g`} value={paper.group} placeholder="e.g. Language" onChange={(e) => setPaper({ ...paper, group: e.target.value })} /></Field>

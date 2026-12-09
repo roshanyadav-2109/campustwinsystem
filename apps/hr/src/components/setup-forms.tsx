@@ -60,7 +60,7 @@ export function CalendarForm({ s, canEdit }: { s: SettingsRow; canEdit: boolean 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="leave_year" className={labelCls}>Leave year</label>
-              <select id="leave_year" name="leave_year" defaultValue={s.leave_year} className={inputCls}>
+              <select required id="leave_year" name="leave_year" defaultValue={s.leave_year} className={inputCls}>
                 <option value="calendar">Calendar year (Jan to Dec)</option>
                 <option value="financial">Financial year (Apr to Mar)</option>
                 <option value="academic">Academic year</option>

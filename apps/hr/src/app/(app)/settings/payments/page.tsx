@@ -47,7 +47,7 @@ export default async function SalaryPayments({ searchParams }: { searchParams: P
             </div>
           ))}
           <div className="w-64"><label htmlFor="f-mode" className={labelCls}>Mode</label>
-            <select id="f-mode" name="mode" defaultValue={same ? s.mode : "test"} className={inputCls}>
+            <select required id="f-mode" name="mode" defaultValue={same ? s.mode : "test"} className={inputCls}>
               <option value="test">Test (no real money)</option><option value="live">Live (pays real salaries)</option></select></div>
           <div><label htmlFor="f-confirm" className={labelCls}>To use live mode, type your organisation name: {ctx.org.name}</label>
             <input id="f-confirm" name="confirm" autoComplete="off" className={inputCls} /></div>

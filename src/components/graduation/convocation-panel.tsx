@@ -119,7 +119,7 @@ function RollLine({ r, edit, pending, act }: { r: RollRow; edit: boolean; pendin
       {open && (
         <tr className="bg-[#fafafa]"><td colSpan={8} className="px-3 py-3">
           <div className="flex flex-wrap items-end gap-2">
-            <label className="block min-w-72 flex-1"><span className="t-label mb-1.5 block">Degree as printed</span><Input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+            <label className="block min-w-72 flex-1"><span className="t-label mb-1.5 block">Degree as printed</span><Input required value={title} onChange={(e) => setTitle(e.target.value)} /></label>
             <label className="block w-56"><span className="t-label mb-1.5 block">Class</span><Input value={division} onChange={(e) => setDivision(e.target.value)} /></label>
             <Button size="sm" disabled={pending} onClick={() => { setOpen(false); act(() => editEntry(r.entry_id, title, division)); }}>Save</Button>
             <Button size="sm" variant="ghost" className="text-down" disabled={pending} onClick={() => { setOpen(false); act(() => editEntry(r.entry_id, title, division, true)); }}>Take off the roll</Button>
@@ -162,8 +162,8 @@ function NewConvocation({ onAdded }: { onAdded: () => void }) {
   return (
     <Card><CardHeader title="Add a convocation" /><CardBody className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-4">
-        <label className="block"><span className="t-label mb-1.5 block">Title</span><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="12th Convocation" /></label>
-        <label className="block"><span className="t-label mb-1.5 block">Date</span><Input type="date" value={heldOn} onChange={(e) => setHeldOn(e.target.value)} /></label>
+        <label className="block"><span className="t-label mb-1.5 block">Title</span><Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="12th Convocation" /></label>
+        <label className="block"><span className="t-label mb-1.5 block">Date</span><Input required type="date" value={heldOn} onChange={(e) => setHeldOn(e.target.value)} /></label>
         <label className="block"><span className="t-label mb-1.5 block">Venue</span><Input value={venue} onChange={(e) => setVenue(e.target.value)} /></label>
         <label className="block"><span className="t-label mb-1.5 block">Students choose until</span><Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
       </div>

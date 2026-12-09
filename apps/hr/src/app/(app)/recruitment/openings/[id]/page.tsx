@@ -63,7 +63,7 @@ export default async function OpeningPage({ params }: { params: Promise<{ id: st
                 <div><label htmlFor="ac-e" className={labelCls}>Email</label><input id="ac-e" name="email" type="email" required maxLength={200} className={inputCls} /></div>
                 <div><label htmlFor="ac-p" className={labelCls}>Phone</label><input id="ac-p" name="phone" maxLength={20} className={inputCls} /></div>
                 <div><label htmlFor="ac-s" className={labelCls}>Source</label>
-                  <select id="ac-s" name="source" className={inputCls}>{SOURCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+                  <select required id="ac-s" name="source" className={inputCls}>{SOURCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
                 <div><label htmlFor="ac-x" className={labelCls}>Years of experience</label><input id="ac-x" name="experience" type="number" min={0} max={60} step="0.5" className={inputCls} /></div>
                 <div><label htmlFor="ac-q" className={labelCls}>Qualification</label><input id="ac-q" name="qualification" maxLength={200} className={inputCls} /></div>
               </div>

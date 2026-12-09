@@ -33,7 +33,7 @@ export function LeaveForm({ students }: { students: { id: number; full_name: str
       <CardBody className="space-y-3 pt-1">
         {students.length > 1 && (
           <Field label={t("common.student")}>
-            <Select value={studentId} onChange={(e) => setStudentId(Number(e.target.value))}>
+            <Select required value={studentId} onChange={(e) => setStudentId(Number(e.target.value))}>
               {students.map((c) => (<option key={c.id} value={c.id}>{c.full_name}</option>))}
             </Select>
           </Field>
@@ -97,8 +97,8 @@ export function StudentLeaveForm({ students }: { students: { id: number; full_na
     <Card>
       <CardHeader title="Ask for leave" />
       <CardBody className="space-y-3 pt-1">
-        {students.length > 1 && <Field label="Student"><Select value={studentId} onChange={(e) => setStudentId(Number(e.target.value))}>{students.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</Select></Field>}
-        <Field label="Kind"><Select aria-label="Kind of request" value={kind} onChange={(e) => setKind(e.target.value as "leave" | "medical" | "on_duty")}>
+        {students.length > 1 && <Field label="Student"><Select required value={studentId} onChange={(e) => setStudentId(Number(e.target.value))}>{students.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</Select></Field>}
+        <Field label="Kind"><Select required aria-label="Kind of request" value={kind} onChange={(e) => setKind(e.target.value as "leave" | "medical" | "on_duty")}>
           <option value="leave">Leave</option><option value="medical">Medical leave (with a certificate)</option><option value="on_duty">Event or sports (with proof)</option></Select></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="From"><Input required type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
@@ -106,7 +106,7 @@ export function StudentLeaveForm({ students }: { students: { id: number; full_na
         </div>
         <Field label={kind === "on_duty" ? "The event and your part in it" : "Reason"}><Textarea required aria-label="Reason for the request" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} /></Field>
         {needsProof && <Field label={kind === "medical" ? "Medical certificate (PDF, JPG or PNG)" : "Proof: certificate or letter from the event"}>
-          <input type="file" aria-label="Proof file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>}
+          <input required type="file" aria-label="Proof file" accept="application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>}
         <div className="flex items-center gap-3">
           <Button disabled={pending || !from || !to || !reason.trim() || (needsProof && !file)} onClick={() => start(async () => {
             let key: string | null = null;

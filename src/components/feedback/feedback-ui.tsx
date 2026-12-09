@@ -28,7 +28,7 @@ export function FeedbackForm({ kids }: { kids: { id: number; full_name: string }
       <CardBody className="space-y-3 pt-1">
         {kids.length > 1 && (
           <Field label={t("common.student")}>
-            <Select value={studentId} onChange={(e) => setStudentId(Number(e.target.value))}>
+            <Select required value={studentId} onChange={(e) => setStudentId(Number(e.target.value))}>
               {kids.map((c) => (<option key={c.id} value={c.id}>{c.full_name}</option>))}
             </Select>
           </Field>

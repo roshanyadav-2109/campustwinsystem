@@ -58,9 +58,9 @@ export function Surveys({ scope }: { scope: { course: number } | { programme: nu
                 <td className="tabular py-1 pr-2 text-right">{s.responses}{s.asked != null ? ` (${s.answered} of ${s.asked} asked)` : ""}</td>
                 <td className="py-1 text-right"><button type="button" className="text-[12px] text-[#2a5ee0] hover:underline" onClick={() => setSel(s.id === sel ? null : s.id)}>{s.id === sel ? "Close" : "Open"}</button></td></tr>)}</tbody></table>}
           <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-3">
-            {kinds.length > 1 && <label>Kind<Select className="mt-1" value={newKind} onChange={(e) => setNewKind(e.target.value as SurveyKind)}>{kinds.map((k) => <option key={k} value={k}>{KIND[k]}</option>)}</Select></label>}
+            {kinds.length > 1 && <label>Kind<Select required className="mt-1" value={newKind} onChange={(e) => setNewKind(e.target.value as SurveyKind)}>{kinds.map((k) => <option key={k} value={k}>{KIND[k]}</option>)}</Select></label>}
             <label className="min-w-[14rem] flex-1">Title<Input className="mt-1" value={title} maxLength={160} placeholder={`${KIND[newKind]} survey`} onChange={(e) => setTitle(e.target.value)} /></label>
-            <label>Scale<Select className="mt-1" value={scale} onChange={(e) => setScale(e.target.value)}><option value="3">1 to 3</option><option value="4">1 to 4</option><option value="5">1 to 5</option></Select></label>
+            <label>Scale<Select required className="mt-1" value={scale} onChange={(e) => setScale(e.target.value)}><option value="3">1 to 3</option><option value="4">1 to 4</option><option value="5">1 to 5</option></Select></label>
             <label>Closes on<Input className="mt-1" type="date" value={closes} onChange={(e) => setCloses(e.target.value)} /></label>
             <Button size="sm" disabled={pending} onClick={create}>New survey</Button>
           </div>

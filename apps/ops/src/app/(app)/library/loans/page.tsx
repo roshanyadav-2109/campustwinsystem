@@ -49,7 +49,7 @@ export default async function LibraryLoans({ searchParams }: { searchParams: Pro
                       {l.days_late === 0 && <ActBtn action={renewLoan} fields={{ issue: l.id }} label="Renew" />}
                       <ActionForm action={lostLoan} className="inline-flex gap-1">
                         <input type="hidden" name="issue" value={l.id} />
-                        <input name="charge" inputMode="decimal" required placeholder="₹ to replace" aria-label="Replacement cost of the lost book" className={`${inputCls} !w-28`} />
+                        <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Replacement cost of the lost book <input name="charge" inputMode="decimal" required placeholder="₹ to replace" aria-label="Replacement cost of the lost book" className={`${inputCls} !w-28`} /></label>
                         <Submit className={btnGhost}>Lost</Submit>
                       </ActionForm>
                     </span>
@@ -58,7 +58,7 @@ export default async function LibraryLoans({ searchParams }: { searchParams: Pro
                     <span className="inline-flex flex-wrap justify-end gap-1.5">
                       <ActionForm action={settleFine} className="inline-flex gap-1">
                         <input type="hidden" name="issue" value={l.id} /><input type="hidden" name="act" value="paid" />
-                        <input name="amount" inputMode="decimal" required placeholder="₹ received" aria-label="Amount received" className={`${inputCls} !w-28`} />
+                        <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Amount received <input name="amount" inputMode="decimal" required placeholder="₹ received" aria-label="Amount received" className={`${inputCls} !w-28`} /></label>
                         <Submit className={btnGhost}>Paid</Submit>
                       </ActionForm>
                       {canWaive && (

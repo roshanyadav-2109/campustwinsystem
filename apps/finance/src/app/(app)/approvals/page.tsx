@@ -49,8 +49,8 @@ export default async function Approvals() {
                     <ActionForm action={decide} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="id" value={r.id} />
                       <label htmlFor={`rs-${r.id}`} className="sr-only">Reason</label>
-                      <input id={`rs-${r.id}`} name="reason" maxLength={300} placeholder="Reason (needed to turn down)" className={`${inputBase} w-52`} />
-                      <button name="verdict" value="approve" className={btnPrimary}>Approve</button>
+                      <input id={`rs-${r.id}`} name="reason" required maxLength={300} placeholder="Reason (needed to turn down)" className={`${inputBase} w-52`} />
+                      <button name="verdict" value="approve" formNoValidate className={btnPrimary}>Approve</button>
                       <button name="verdict" value="reject" className={btnGhost}>Turn down</button>
                     </ActionForm>
                   ) : <span className="text-[12.5px] text-cx-muted">Waiting for {r.checker_role === "finance_head" ? "a Finance Head" : "an approver"}</span>}

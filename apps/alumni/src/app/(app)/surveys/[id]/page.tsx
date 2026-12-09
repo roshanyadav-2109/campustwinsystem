@@ -33,7 +33,7 @@ export default async function SurveyPage({ params }: { params: Promise<{ id: str
             <input type="hidden" name="id" value={s.id} />
             {qs.map((q, i) => (
               <fieldset key={q.id} className="space-y-2">
-                <legend className="text-[14px] font-medium text-cx-text">{i + 1}. {q.text}{q.required ? "" : " (optional)"}</legend>
+                <legend className="text-[14px] font-medium text-cx-text">{i + 1}. {q.text}{q.required ? <span className="text-cx-bad" aria-hidden="true"> *</span> : " (optional)"}</legend>
                 {q.type === "scale" && (
                   <div className="flex flex-wrap gap-2">{(q.options ?? ["1", "2", "3", "4", "5"]).map((o) => (
                     <label key={o} className={`${scaleCls}`}><input type="radio" name={`q_${q.id}`} value={o} required={q.required} className="sr-only" /> {o}</label>))}

@@ -36,7 +36,7 @@ export function RoundForm({ action, driveId, r, meet, submit }: {
             {meet.teams && <option value="teams">Make a Microsoft Teams link</option>}
           </select></div>
       )}
-      {mode === "online" && prov === "own" && <div className="sm:col-span-2"><label className={labelCls}>Meeting link</label><input name="meet_url" type="url" maxLength={600} className={inputCls} placeholder={r?.id && r.meet_provider === "own" ? "Leave empty to keep the current link" : "https://"} /></div>}
+      {mode === "online" && prov === "own" && <div className="sm:col-span-2"><label className={labelCls}>Meeting link</label><input name="meet_url" type="url" required maxLength={600} className={inputCls} placeholder={r?.id && r.meet_provider === "own" ? "Leave empty to keep the current link" : "https://"} /></div>}
       <div className="sm:col-span-2"><label className={labelCls}>Online test link (optional)</label><input name="assessment_url" type="url" maxLength={600} defaultValue={v(r?.assessment_url)} className={inputCls} placeholder="https://" /></div>
       <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" name="elimination" defaultChecked={r?.elimination ?? true} /> Students who do not clear this round are out</label>
       <div className="sm:col-span-4"><Submit className={btnPrimary}>{submit}</Submit></div>

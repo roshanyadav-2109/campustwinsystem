@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/field";
+import { Field, Input, Label, Select } from "@/components/ui/field";
 import { CloseIcon } from "@/components/icons";
 import { checkStudentInput, type Gender, type SectionRef, type StudentInput } from "@/app/dashboard/students/manage/rules";
 import type { Result } from "@/app/dashboard/students/manage/actions";
@@ -106,19 +106,19 @@ export function StudentForm({
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Field label="Full name" htmlFor={`${id}-name`}>
-            <Input id={`${id}-name`} value={v.fullName} autoFocus maxLength={120}
+            <Input required id={`${id}-name`} value={v.fullName} autoFocus maxLength={120}
               onChange={(e) => set("fullName", e.target.value)} />
           </Field>
         </div>
         <Field label="Admission no" htmlFor={`${id}-adm`} hint={limited ? "Only the office can change this." : undefined}>
-          <Input id={`${id}-adm`} value={v.admissionNo} disabled={limited} maxLength={40}
+          <Input required={!limited} id={`${id}-adm`} value={v.admissionNo} disabled={limited} maxLength={40}
             onChange={(e) => set("admissionNo", e.target.value)} />
         </Field>
         <Field label="Class and section" htmlFor={`${id}-sec`} hint={limited ? "Only the office can change this." : undefined}>
           {limited ? (
             <Input id={`${id}-sec`} value={student?.classSection ?? "—"} disabled />
           ) : (
-            <Select id={`${id}-sec`} value={v.sectionId ?? ""} onChange={(e) => set("sectionId", Number(e.target.value) || null)}>
+            <Select required id={`${id}-sec`} value={v.sectionId ?? ""} onChange={(e) => set("sectionId", Number(e.target.value) || null)}>
               <option value="">Choose…</option>
               {sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </Select>
@@ -154,10 +154,11 @@ export function StudentForm({
         <p className="mt-1 text-[13px] text-ink-500">No parent on record. Ask the office.</p>
       )}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field label="Name" htmlFor={`${id}-pname`}>
+        <div>
+          <Label htmlFor={`${id}-pname`}>Name{(v.guardian.relation.trim() || v.guardian.phone.trim() || v.guardian.email.trim()) && !parentLocked ? <span className="text-cx-bad"> *</span> : null}</Label>
           <Input id={`${id}-pname`} value={v.guardian.fullName} disabled={parentLocked} maxLength={120}
             onChange={(e) => setG("fullName", e.target.value)} />
-        </Field>
+        </div>
         <Field label="Relation" htmlFor={`${id}-rel`}>
           <Input id={`${id}-rel`} list={`${id}-rel-list`} value={v.guardian.relation} disabled={parentLocked} maxLength={40}
             placeholder="Father, Mother…" onChange={(e) => setG("relation", e.target.value)} />

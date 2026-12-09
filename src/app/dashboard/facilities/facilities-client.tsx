@@ -39,11 +39,11 @@ export function BookRoom({ facilities, facilityId, day, busy }: { facilities: Fa
     <Card><CardHeader title="Book a room or hall" /><CardBody className="space-y-3 text-[13px]">
       {facilities.length === 0 ? <p className="text-ink-500">No rooms to book yet. The facilities team adds them.</p> : <>
         <div className="flex flex-wrap items-end gap-2">
-          <label>Room or hall<Select className="mt-1 h-8" aria-label="Room or hall" value={facilityId || ""} onChange={(e) => go(Number(e.target.value), day)}>
+          <label>Room or hall<Select required className="mt-1 h-8" aria-label="Room or hall" value={facilityId || ""} onChange={(e) => go(Number(e.target.value), day)}>
             <option value="">Choose</option>
             {facilities.map((x) => <option key={x.id} value={x.id}>{x.name}{x.capacity ? ` (${x.capacity})` : ""} {KIND[x.kind] ?? x.kind}</option>)}
           </Select></label>
-          <label>Day<Input type="date" className="mt-1 h-8" aria-label="Day" value={day} onChange={(e) => e.target.value && go(facilityId, e.target.value)} /></label>
+          <label>Day<Input required type="date" className="mt-1 h-8" aria-label="Day" value={day} onChange={(e) => e.target.value && go(facilityId, e.target.value)} /></label>
         </div>
         {fac && <>
           <div>
@@ -54,9 +54,9 @@ export function BookRoom({ facilities, facilityId, day, busy }: { facilities: Fa
           </div>
           {fac.needs_approval && <p className="text-ink-500">{fac.name} needs approval from the facilities desk; you are told the decision.</p>}
           <div className="flex flex-wrap items-end gap-2">
-            <label>From<Input type="time" className="mt-1 h-8" aria-label="From" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
-            <label>To<Input type="time" className="mt-1 h-8" aria-label="To" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
-            <label className="min-w-56 flex-1">What for<Input className="mt-1 h-8" aria-label="What the booking is for" maxLength={300} value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} /></label>
+            <label>From<Input required type="time" className="mt-1 h-8" aria-label="From" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
+            <label>To<Input required type="time" className="mt-1 h-8" aria-label="To" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
+            <label className="min-w-56 flex-1">What for<Input required className="mt-1 h-8" aria-label="What the booking is for" maxLength={300} value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} /></label>
             <label>People<Input type="number" min={1} className="mt-1 h-8 w-20" aria-label="Number of people" value={f.people} onChange={(e) => setF({ ...f, people: e.target.value })} /></label>
             <label>Repeat<Select className="mt-1 h-8" aria-label="Repeat weekly" value={f.weeks} onChange={(e) => setF({ ...f, weeks: Number(e.target.value) })}>
               <option value={0}>Once</option>{[1, 2, 3, 4, 6, 8, 12, 16].map((n) => <option key={n} value={n}>Weekly, {n} more week{n > 1 ? "s" : ""}</option>)}
@@ -116,14 +116,14 @@ export function ReportProblem({ facilities, room }: { facilities: FacilityOpt[];
   return (
     <Card><CardHeader title={room ? `Report a problem in ${room.label}` : "Report a problem"} /><CardBody className="space-y-2 text-[13px]">
       <div className="flex flex-wrap items-end gap-2">
-        <label>What kind<Select className="mt-1 h-8" aria-label="Kind of problem" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+        <label>What kind<Select required className="mt-1 h-8" aria-label="Kind of problem" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
           {CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
-        <label>How urgent<Select className="mt-1 h-8" aria-label="How urgent" value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}>
+        <label>How urgent<Select required className="mt-1 h-8" aria-label="How urgent" value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}>
           <option value="low">Can wait</option><option value="normal">Normal</option><option value="high">Soon (today)</option><option value="urgent">Urgent (unsafe)</option></Select></label>
         {!room && <>
           <label>Room<Select className="mt-1 h-8" aria-label="Room" value={f.facilityId || ""} onChange={(e) => setF({ ...f, facilityId: Number(e.target.value) || 0 })}>
             <option value="">Not in the list</option>{facilities.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></label>
-          <label className="min-w-48 flex-1">Where exactly<Input className="mt-1 h-8" aria-label="Where exactly" maxLength={200} placeholder={f.facilityId ? "Optional, e.g. near the door" : "e.g. Block B, 2nd floor corridor"} value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} /></label>
+          <label className="min-w-48 flex-1">Where exactly<Input required={!f.facilityId} className="mt-1 h-8" aria-label="Where exactly" maxLength={200} placeholder={f.facilityId ? "Optional, e.g. near the door" : "e.g. Block B, 2nd floor corridor"} value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} /></label>
         </>}
       </div>
       <label className="block">In a few words<Input required className="mt-1 h-8" aria-label="Problem in a few words" maxLength={160} placeholder="e.g. Ceiling fan not working" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>

@@ -55,7 +55,7 @@ export function FormBuilder({ initial, sections, isAdmin, positions = [], years 
   return (
     <div className="mx-auto max-w-3xl space-y-3 text-[13px]">
       <Card className="border-t-4 border-t-[#2a5ee0]"><CardBody className="space-y-2">
-        <Input className="h-11 border-0 border-b border-hair px-0 text-[22px] font-semibold shadow-none focus:ring-0" aria-label="Form title" placeholder="Untitled form" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+        <div><label className="block text-[12px] text-ink-700">Form title</label><Input required className="h-11 border-0 border-b border-hair px-0 text-[22px] font-semibold shadow-none focus:ring-0" aria-label="Form title" placeholder="Untitled form" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
         <Textarea className="border-0 border-b border-hair px-0 shadow-none focus:ring-0" rows={2} aria-label="Form description" placeholder="What it is for (optional)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
       </CardBody></Card>
       <Card><CardHeader title="Who fills it" /><CardBody className="space-y-2">
@@ -95,7 +95,7 @@ export function FormBuilder({ initial, sections, isAdmin, positions = [], years 
           </CardBody></Card>}
           <Card><CardBody className="space-y-2">
             <div className="flex flex-wrap items-start gap-2"><span className="mt-2 w-6 text-ink-500 tabular">{i + 1}.</span>
-              <Textarea className="min-w-[14rem] flex-1" rows={2} aria-label={`Question ${i + 1} text`} disabled={locked} placeholder="Question" value={q.prompt} onChange={(e) => setQ(q.key, { prompt: e.target.value })} />
+              <div className="min-w-[14rem] flex-1"><label className="block text-[12px] text-ink-700">Question</label><Textarea required className="w-full" rows={2} aria-label={`Question ${i + 1} text`} disabled={locked} placeholder="Question" value={q.prompt} onChange={(e) => setQ(q.key, { prompt: e.target.value })} /></div>
               <Select className="h-9 w-52" aria-label={`Question ${i + 1} kind`} disabled={locked} value={q.kind} onChange={(e) => setQ(q.key, { kind: e.target.value as FKind })}>{(Object.keys(KIND) as FKind[]).map((k) => <option key={k} value={k}>{KIND[k]}</option>)}</Select></div>
             <div className="ml-8 space-y-2">
               <Input className="h-8" aria-label={`Question ${i + 1} help text`} disabled={locked} placeholder="Help text (optional)" value={q.hint} onChange={(e) => setQ(q.key, { hint: e.target.value })} />

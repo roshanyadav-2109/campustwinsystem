@@ -42,7 +42,7 @@ export default async function Customers() {
                 <ActionForm action={setPlan} className="flex items-center gap-1">
                   <input type="hidden" name="org" value={r.org_id} />
                   <label htmlFor={`pl-${r.org_id}`} className="sr-only">Plan</label>
-                  <select id={`pl-${r.org_id}`} name="plan" defaultValue={PLANS.find(([, n]) => n === r.plan_name)?.[0] ?? "fin_standard"} className={`${inputBase} w-auto`}>
+                  <select required id={`pl-${r.org_id}`} name="plan" defaultValue={PLANS.find(([, n]) => n === r.plan_name)?.[0] ?? "fin_standard"} className={`${inputBase} w-auto`}>
                     {PLANS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
                   </select>
                   <Submit className={btnGhost} pending="Saving">Set</Submit>

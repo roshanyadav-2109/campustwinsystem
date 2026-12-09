@@ -79,7 +79,7 @@ export default async function Pdc() {
           <Section title="Note a cheque">
             <ActionForm action={addPdc} reset className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <div><label htmlFor="kind" className={labelCls}>Type</label><select id="kind" name="kind" defaultValue="received" className={inputCls}><option value="received">Received from a customer</option><option value="issued">Issued to a vendor</option></select></div>
+                <div><label htmlFor="kind" className={labelCls}>Type</label><select required id="kind" name="kind" defaultValue="received" className={inputCls}><option value="received">Received from a customer</option><option value="issued">Issued to a vendor</option></select></div>
                 <div><label htmlFor="cheque_date" className={labelCls}>Cheque date</label><input id="cheque_date" name="cheque_date" type="date" required className={inputCls} /></div>
               </div>
               <div><label htmlFor="party_id" className={labelCls}>Customer or vendor</label>

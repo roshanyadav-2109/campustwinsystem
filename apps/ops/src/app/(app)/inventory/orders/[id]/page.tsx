@@ -61,7 +61,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <div className="flex flex-wrap gap-3">
               <CallForm fn="pur_po_issue" fields={{ a_p_id: id }} ok="Order issued." submit="Issue the order" kind="primary" />
               <CallForm fn="pur_po_cancel" fields={{ a_p_id: id }} go="/inventory/orders" ok="Order cancelled." submit="Cancel the order" kind="quiet" confirm="Cancel this order?">
-                <input name="a_p_reason" maxLength={300} placeholder="Why" aria-label="Reason for cancelling" className={`${inputCls} !w-56`} />
+                <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason for cancelling <input name="a_p_reason" required maxLength={300} placeholder="Why" aria-label="Reason for cancelling" className={`${inputCls} !w-56`} /></label>
               </CallForm>
             </div>
           </Section>
@@ -74,14 +74,14 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         {desk && ["issued", "partly_received"].includes(p.status) && !grns.length && (
           <Section title="Cancel the order">
             <CallForm fn="pur_po_cancel" fields={{ a_p_id: id }} go="/inventory/orders" ok="Order cancelled." submit="Cancel the order" kind="quiet" confirm="Cancel this order?">
-              <div><label className={labelCls} htmlFor="po-cr">Why</label><input id="po-cr" name="a_p_reason" maxLength={300} className={`${inputCls} !w-72`} /></div>
+              <div><label className={labelCls} htmlFor="po-cr">Why</label><input id="po-cr" name="a_p_reason" required maxLength={300} className={`${inputCls} !w-72`} /></div>
             </CallForm>
           </Section>
         )}
         {desk && p.status === "partly_received" && (
           <Section title="The rest will not come">
             <CallForm fn="pur_po_close_short" fields={{ a_p_id: id }} ok="Order closed with what was received." submit="Close the order short" kind="quiet" confirm="Close this order with goods still due?">
-              <div><label className={labelCls} htmlFor="po-cs">Why</label><input id="po-cs" name="a_p_reason" maxLength={300} className={`${inputCls} !w-72`} /></div>
+              <div><label className={labelCls} htmlFor="po-cs">Why</label><input id="po-cs" name="a_p_reason" required maxLength={300} className={`${inputCls} !w-72`} /></div>
             </CallForm>
           </Section>
         )}

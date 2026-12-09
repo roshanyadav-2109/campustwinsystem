@@ -30,7 +30,7 @@ export default async function Delivery() {
         <ActionForm action={saveDelivery} className="space-y-4">
           <div className="max-w-xs">
             <label htmlFor="provider" className={labelCls}>Provider</label>
-            <select id="provider" name="provider" defaultValue={c.provider} className={inputCls}>
+            <select required id="provider" name="provider" defaultValue={c.provider} className={inputCls}>
               <option value="off">Off</option>
               {providerList().map((p) => <option key={p.name} value={p.name}>{p.label}</option>)}
             </select>

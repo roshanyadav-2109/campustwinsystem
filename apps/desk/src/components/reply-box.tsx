@@ -58,7 +58,7 @@ export function ReplyBox({ action, ticketId, firstName, canned, agents, presign,
           </select>
         )}
       </div>
-      <label htmlFor="body" className="sr-only">Message</label>
+      <label htmlFor="body" className="text-[12.5px] text-cx-muted">Message</label>
       <ArticlePicker target="body" />
       <textarea ref={area} id="body" name="body" rows={6} maxLength={8000} required
         onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} className={`${inputCls} ${mode === "note" ? "border-dashed bg-cx-warn/[0.05]" : ""}`} />

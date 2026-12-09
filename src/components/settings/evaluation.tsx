@@ -47,7 +47,7 @@ function Scheme({ s, canEdit }: { s: SchemeRow; canEdit: boolean }) {
         <p className="text-[12px] text-ink-500">Total {total} marks. A course is passed with at least {pass}% overall{ese ? ` and ${ese}% in the end-semester exam` : ""}.</p>
         {canEdit && (
           <div className="flex flex-wrap items-end gap-3">
-            <label className="text-[12px] text-ink-700">Pass mark, % overall<Input className="mt-0.5 h-8 w-20 text-[13px]" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
+            <label className="text-[12px] text-ink-700">Pass mark, % overall<Input required className="mt-0.5 h-8 w-20 text-[13px]" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
             <label className="text-[12px] text-ink-700">Minimum in the end-semester exam, %<Input className="mt-0.5 h-8 w-20 text-[13px]" value={ese} onChange={(e) => setEse(e.target.value)} /></label>
             <label className="text-[12px] text-ink-700">Grace marks per course<Input className="mt-0.5 h-8 w-20 text-[13px]" value={gracePer} onChange={(e) => setGracePer(e.target.value)} /></label>
             <label className="text-[12px] text-ink-700">Grace marks per semester<Input className="mt-0.5 h-8 w-20 text-[13px]" value={graceTotal} onChange={(e) => setGraceTotal(e.target.value)} /></label>
@@ -111,7 +111,7 @@ function ExamRules({ rules, canEdit }: { rules: { reval_fee: number | null; reto
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-[12px] text-ink-700">Revaluation fee per course, Rs<Input className="mt-0.5 h-8 w-24" disabled={!canEdit} value={revalFee} onChange={(e) => setRevalFee(e.target.value)} /></label>
           <label className="text-[12px] text-ink-700">Retotalling fee per course, Rs<Input className="mt-0.5 h-8 w-24" disabled={!canEdit} value={retotalFee} onChange={(e) => setRetotalFee(e.target.value)} /></label>
-          <label className="text-[12px] text-ink-700">Days to ask after results<Input className="mt-0.5 h-8 w-20" disabled={!canEdit} value={windowDays} onChange={(e) => setWindowDays(e.target.value)} /></label>
+          <label className="text-[12px] text-ink-700">Days to ask after results<Input required className="mt-0.5 h-8 w-20" disabled={!canEdit} value={windowDays} onChange={(e) => setWindowDays(e.target.value)} /></label>
           <label className="text-[12px] text-ink-700">Percentage = (CGPA minus<Input className="mt-0.5 h-8 w-16" disabled={!canEdit} value={offset} onChange={(e) => setOffset(e.target.value)} /></label>
           <label className="text-[12px] text-ink-700">) times<Input className="mt-0.5 h-8 w-16" disabled={!canEdit} placeholder="e.g. 9.5" value={mult} onChange={(e) => setMult(e.target.value)} /></label>
           {canEdit && <Button size="sm" disabled={pending} onClick={() => run(() => saveExamRules({ revalFee, retotalFee, windowDays, pctMultiplier: mult, pctOffset: offset }))}>Save</Button>}

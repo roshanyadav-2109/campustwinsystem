@@ -5,7 +5,7 @@ import { amt, fmtDate, inr, todayIST } from "@/lib/format";
 import { PageHeader, Section, Table, td, Empty, inputBase, inputCls, labelCls, btnGhost, btnPrimary, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { collect } from "../actions";
-import { Remember, ShowWhen } from "@/components/remember";
+import { Remember, RequireWhen, ShowWhen } from "@/components/remember";
 
 export const metadata = { title: "Collect fees" };
 
@@ -93,17 +93,17 @@ export default async function Collect({ searchParams }: { searchParams: Promise<
                 <div><label className={labelCls} htmlFor="c-amt">Amount</label><input id="c-amt" name="amount" inputMode="decimal" defaultValue={due > 0 ? due.toFixed(2) : ""} className={inputCls} required /></div>
                 <div><label className={labelCls} htmlFor="c-date">Date</label><input id="c-date" type="date" name="date" defaultValue={today} max={today} className={inputCls} /></div>
               </div>
-              <div><label className={labelCls} htmlFor="c-mode">Mode</label><select id="c-mode" name="mode" className={inputCls}>{modes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
-              <div><label className={labelCls} htmlFor="c-ref">Reference (UPI, bank, card)</label><input id="c-ref" name="reference" className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="c-mode">Mode</label><select required id="c-mode" name="mode" className={inputCls}>{modes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
+              <RequireWhen field="mode" values={["upi", "neft", "card", "gateway"]}><label className={labelCls} htmlFor="c-ref">Reference (UPI, bank, card)</label><input id="c-ref" name="reference" data-req className={inputCls} /></RequireWhen>
               <ShowWhen field="mode" values={["loan"]}>
                 <div className="grid grid-cols-2 gap-3">
-                  <div><label className={labelCls} htmlFor="c-lender">Lender</label><input id="c-lender" name="lender" className={inputCls} placeholder="Bank or fee-finance company" /></div>
-                  <div><label className={labelCls} htmlFor="c-loan">Loan number</label><input id="c-loan" name="loan_no" className={inputCls} /></div>
+                  <div><label className={labelCls} htmlFor="c-lender">Lender</label><input id="c-lender" name="lender" data-req className={inputCls} placeholder="Bank or fee-finance company" /></div>
+                  <div><label className={labelCls} htmlFor="c-loan">Loan number</label><input id="c-loan" name="loan_no" data-req className={inputCls} /></div>
                 </div>
               </ShowWhen>
               <ShowWhen field="mode" values={["cheque", "dd"]}>
                 <div className="grid grid-cols-3 gap-3">
-                  <div><label className={labelCls} htmlFor="c-chq">Cheque or draft no</label><input id="c-chq" name="cheque_no" className={inputCls} /></div>
+                  <div><label className={labelCls} htmlFor="c-chq">Cheque or draft no</label><input id="c-chq" name="cheque_no" data-req className={inputCls} /></div>
                   <div><label className={labelCls} htmlFor="c-bank">Bank</label><input id="c-bank" name="cheque_bank" className={inputCls} /></div>
                   <div><label className={labelCls} htmlFor="c-cd">Cheque date</label><input id="c-cd" type="date" name="cheque_date" className={inputCls} /></div>
                 </div>

@@ -51,8 +51,8 @@ export default async function OfficeCommittee() {
             <p className="mb-2 text-[13px] font-medium text-cx-text">Add an office-bearer</p>
             <ActionForm action={saveOfficeBearer} reset className="grid gap-3 md:grid-cols-6">
               <input type="hidden" name="committee" value={c.id} />
-              <div><label className={labelCls} htmlFor={`am${c.id}`}>Alumnus number</label><input id={`am${c.id}`} name="member" inputMode="numeric" className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor={`an${c.id}`}>or a name</label><input id={`an${c.id}`} name="name" maxLength={150} className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor={`am${c.id}`}>Alumnus number (or a name) <span className="text-cx-bad" aria-hidden="true">*</span></label><input id={`am${c.id}`} name="member" inputMode="numeric" className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor={`an${c.id}`}>or a name <span className="text-cx-bad" aria-hidden="true">*</span></label><input id={`an${c.id}`} name="name" maxLength={150} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor={`ar${c.id}`}>Role</label><select id={`ar${c.id}`} name="role" className={inputCls}>{Object.entries(ROLE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
               <div><label className={labelCls} htmlFor={`as${c.id}`}>Term starts</label><input id={`as${c.id}`} name="start" type="date" defaultValue={today} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor={`ae${c.id}`}>Term ends</label><input id={`ae${c.id}`} name="end" type="date" className={inputCls} /></div>

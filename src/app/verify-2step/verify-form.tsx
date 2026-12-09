@@ -51,7 +51,7 @@ export function VerifyForm({ next, passkeys, totp }: { next: string; passkeys: b
       {totp && (
         <form onSubmit={app} className="space-y-2">
           <label className="block text-[13px] font-medium text-cx-text" htmlFor="code">Code from your authenticator app</label>
-          <input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value)} className={inputCls} />
+          <input id="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value)} className={inputCls} />
           <button type="submit" className={passkeys ? plainCls : primaryCls} disabled={busy !== null || code.replace(/\s/g, "").length < 6}>{busy === "totp" ? "Checking…" : "Confirm"}</button>
         </form>
       )}
@@ -61,7 +61,7 @@ export function VerifyForm({ next, passkeys, totp }: { next: string; passkeys: b
         ) : (
           <form onSubmit={useCode} className="space-y-2">
             <label className="block text-[13px] font-medium text-cx-text" htmlFor="bk">Backup code</label>
-            <input id="bk" autoComplete="off" placeholder="XXXXX-XXXXX" value={backupCode} onChange={(e) => setBackupCode(e.target.value)} className={inputCls} />
+            <input id="bk" required autoComplete="off" placeholder="XXXXX-XXXXX" value={backupCode} onChange={(e) => setBackupCode(e.target.value)} className={inputCls} />
             <p className="text-[12.5px] leading-5 text-cx-muted">A backup code works once and removes your old fingerprint or authenticator. You then set up a new one straight away.</p>
             <button type="submit" className={plainCls} disabled={busy !== null || backupCode.replace(/[^A-Za-z0-9]/g, "").length < 10}>{busy === "backup" ? "Checking…" : "Use this code"}</button>
           </form>

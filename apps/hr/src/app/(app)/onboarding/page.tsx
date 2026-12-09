@@ -132,7 +132,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
                     <ActionForm action={addTask} reset className="mt-4 grid gap-3 border-t border-cx-line pt-4 sm:grid-cols-[1fr_170px_150px_auto] sm:items-end">
                       <input type="hidden" name="employee_id" value={p.id} />
                       <div><label htmlFor="at-t" className={labelCls}>Add a task</label><input id="at-t" name="title" required maxLength={150} className={inputCls} /></div>
-                      <div><label htmlFor="at-r" className={labelCls}>Owner</label><select id="at-r" name="assignee_role" className={inputCls}>{TASK_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+                      <div><label htmlFor="at-r" className={labelCls}>Owner</label><select required id="at-r" name="assignee_role" className={inputCls}>{TASK_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
                       <div><label htmlFor="at-d" className={labelCls}>Due</label><input id="at-d" name="due_on" type="date" className={inputCls} /></div>
                       <Submit className={btnGhost} pending="Adding">Add</Submit>
                     </ActionForm>

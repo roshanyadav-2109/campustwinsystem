@@ -270,7 +270,7 @@ function CreateForm({
     <div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Field label="Class">
-          <Select value={classId || ""} onChange={(e) => chooseClass(Number(e.target.value) || 0)}>
+          <Select required value={classId || ""} onChange={(e) => chooseClass(Number(e.target.value) || 0)}>
             <option value="">Choose a class</option>
             {classes.map((c) => (<option key={c.id} value={c.id}>Class {c.name}</option>))}
           </Select>
@@ -281,16 +281,16 @@ function CreateForm({
           </Field>
         </div>
         <Field label="Term">
-          <Select value={term} onChange={(e) => setTerm(e.target.value)}>
+          <Select required value={term} onChange={(e) => setTerm(e.target.value)}>
             <option value="1">Term 1</option>
             <option value="2">Term 2</option>
           </Select>
         </Field>
         <Field label="Max marks">
-          <Input type="number" min={1} max={100} value={max} onChange={(e) => setMax(e.target.value)} />
+          <Input required type="number" min={1} max={100} value={max} onChange={(e) => setMax(e.target.value)} />
         </Field>
         <Field label="Date">
-          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <Input required type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
       </div>
 

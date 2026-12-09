@@ -43,7 +43,7 @@ export default async function ConsoleInvoices() {
                     <ActionForm action={recordPayment} className="flex flex-wrap items-center gap-1">
                       <input type="hidden" name="invoice" value={r.id} />
                       <label htmlFor={`m-${r.id}`} className="sr-only">Method</label>
-                      <select id={`m-${r.id}`} name="method" className={`${inputBase} w-auto`}>
+                      <select required id={`m-${r.id}`} name="method" className={`${inputBase} w-auto`}>
                         <option value="bank_transfer">Bank transfer</option><option value="upi">UPI</option><option value="cheque">Cheque</option><option value="cash">Cash</option><option value="other">Other</option>
                       </select>
                       <label htmlFor={`r-${r.id}`} className="sr-only">Reference</label>

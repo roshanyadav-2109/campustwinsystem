@@ -3,6 +3,7 @@ import { loose } from "@/lib/loose";
 import { APPROVAL_KINDS } from "@/lib/access";
 import { Section, inputBase, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { RequireWhen } from "@/components/remember";
 import { saveRule } from "./actions";
 
 export const metadata = { title: "Approval rules" };
@@ -44,8 +45,8 @@ export default async function Approvals() {
                   <option value="above">Above an amount</option>
                   <option value="off">Never</option>
                 </select>
-                <label htmlFor={`t-${k.kind}`} className="sr-only">Amount in rupees</label>
-                <input id={`t-${k.kind}`} name="threshold" inputMode="decimal" placeholder="Amount" defaultValue={threshold ?? ""} disabled={!canEdit} className={`${inputBase} w-28 tabular-nums`} />
+                <RequireWhen field="mode" values={["above"]} className="flex items-center gap-2"><label htmlFor={`t-${k.kind}`} className="text-[12.5px] text-cx-muted">Amount in rupees</label>
+                <input id={`t-${k.kind}`} name="threshold" data-req inputMode="decimal" placeholder="Amount" defaultValue={threshold ?? ""} disabled={!canEdit} className={`${inputBase} w-28 tabular-nums`} /></RequireWhen>
                 {!k.head && (
                   <>
                     <label htmlFor={`c-${k.kind}`} className="sr-only">Decided by</label>

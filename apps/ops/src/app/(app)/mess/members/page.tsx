@@ -64,14 +64,14 @@ export default async function Members({ searchParams }: { searchParams: Promise<
                         {!p.to_date && (
                           <ActionForm action={changePlan} className="flex flex-wrap items-center gap-2">
                             <Hidden name="plan" value={p.plan_id} />{mealBoxes(p.meals)}
-                            <input required type="date" name="from" defaultValue={today} aria-label="From" className={`${inputBase} w-36`} />
+                            <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">From <input required type="date" name="from" defaultValue={today} aria-label="From" className={`${inputBase} w-36`} /></label>
                             <Submit className={btnGhost} pending="Saving">Change meals</Submit>
                           </ActionForm>
                         )}
                         <ActionForm action={endPlan} className="flex flex-wrap items-center gap-2">
                           <Hidden name="plan" value={p.plan_id} />
                           <span className="text-[13px] text-cx-text-2">Last day</span>
-                          <input required type="date" name="to" defaultValue={today} aria-label="Last day" className={`${inputBase} w-36`} />
+                          <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Last day <input required type="date" name="to" defaultValue={today} aria-label="Last day" className={`${inputBase} w-36`} /></label>
                           <Submit className={btnGhost} pending="Saving">End plan</Submit>
                         </ActionForm>
                       </div>
@@ -98,7 +98,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
                     <li key={r.student_id}><label className="flex items-center gap-2"><input type="checkbox" name="student" value={r.student_id} disabled={!!r.mess} />
                       <span>{r.name} <span className="text-cx-muted">· {r.admission_no}{r.class_label ? ` · ${r.class_label}` : ""}{r.hostel ? ` · ${r.hostel}` : ""}{r.mess ? ` (on ${r.mess})` : ""}</span></span></label></li>))}</ul>
                   {mealBoxes()}
-                  <div><label className={labelCls} htmlFor="from1">From</label><input id="from1" name="from" type="date" defaultValue={today} className={inputCls} /></div>
+                  <div><label className={labelCls} htmlFor="from1">From</label><input id="from1" name="from" type="date" required defaultValue={today} className={inputCls} /></div>
                   <Submit className={`${btnPrimary} w-full`} pending="Saving">Put on the plan</Submit>
                 </ActionForm>
               )}
@@ -109,7 +109,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
                   <Hidden name="mess" value={s.mess.unit_id} />
                   <select name="hostel" aria-label="Hostel" className={inputCls}>{fromHostels.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select>
                   {mealBoxes()}
-                  <div><label className={labelCls} htmlFor="from2">From</label><input id="from2" name="from" type="date" defaultValue={today} className={inputCls} /></div>
+                  <div><label className={labelCls} htmlFor="from2">From</label><input id="from2" name="from" type="date" required defaultValue={today} className={inputCls} /></div>
                   <Submit className={`${btnGhost} w-full`} pending="Saving">Put residents on the plan</Submit>
                 </ActionForm>
               </Section>

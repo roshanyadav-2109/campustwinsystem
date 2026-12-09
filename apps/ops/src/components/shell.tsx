@@ -50,7 +50,7 @@ export function Shell({ ctx, children }: { ctx: OpsCtx; children: React.ReactNod
           ) : !ctx.universityAdmin && ctx.institutions.length > 1 ? (
             <ActionForm action={switchInstitution} className="flex items-center gap-2">
               <label htmlFor="org" className="sr-only">Institution</label>
-              <select required id="org" name="org" defaultValue={ctx.school.slug} className="max-w-[220px] truncate rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[13px] text-white">
+              <select id="org" name="org" defaultValue={ctx.school.slug} className="max-w-[220px] truncate rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[13px] text-white">
                 {ctx.institutions.map((o) => <option key={o.slug} value={o.slug} className="text-cx-text">{o.name}</option>)}
               </select>
               <button className="rounded-md border border-white/20 px-2 py-1 text-[12.5px] text-white/85 hover:bg-white/10">Open</button>

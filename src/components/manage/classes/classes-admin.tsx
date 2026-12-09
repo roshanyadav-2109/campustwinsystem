@@ -254,13 +254,13 @@ function ClassForm({
           {initial ? (
             <Input value={String(level)} disabled readOnly />
           ) : (
-            <Select value={level} onChange={(e) => { const l = Number(e.target.value); setLevel(l); setStage(stageFor(l)); }}>
+            <Select required value={level} onChange={(e) => { const l = Number(e.target.value); setLevel(l); setStage(stageFor(l)); }}>
               {(freeLevels ?? []).map((l) => (<option key={l} value={l}>{l}</option>))}
             </Select>
           )}
         </Field>
         <Field label="Stage">
-          <Select value={stage} onChange={(e) => setStage(e.target.value as Stage)}>
+          <Select required value={stage} onChange={(e) => setStage(e.target.value as Stage)}>
             {(Object.keys(STAGE_LABEL) as Stage[]).map((s) => (<option key={s} value={s}>{STAGE_LABEL[s]}</option>))}
           </Select>
         </Field>

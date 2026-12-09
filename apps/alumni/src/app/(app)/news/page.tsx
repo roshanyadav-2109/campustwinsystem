@@ -66,7 +66,7 @@ export default async function News() {
                     <div className="flex flex-wrap items-end gap-2 px-5 pb-4">
                       <ActionForm action={moderatePost}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="action" value="approve" /><Submit className={btnPrimary}>Approve</Submit></ActionForm>
                       <ActionForm action={moderatePost} className="flex items-end gap-2"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="action" value="reject" />
-                        <input name="reason" placeholder="Reason" required maxLength={300} className={inputCls} /><Submit className={btnGhost}>Decline</Submit></ActionForm>
+                        <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" placeholder="Reason" required maxLength={300} className={inputCls} /></label><Submit className={btnGhost}>Decline</Submit></ActionForm>
                     </div>
                   )}
                 </li>))}</ul>

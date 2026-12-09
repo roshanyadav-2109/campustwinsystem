@@ -136,7 +136,7 @@ export default async function ManageEvent({ params }: { params: Promise<{ id: st
                 <span className="text-[13px] text-cx-text-2">by {p.author}</span>
                 <div className="ml-auto flex items-center gap-2">
                   <ActionForm action={photoAction}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="action" value="approve" /><Submit className={btnPrimary} pending="…">Approve</Submit></ActionForm>
-                  <ActionForm action={photoAction} className="flex gap-2"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="action" value="reject" /><input name="reason" required placeholder="Reason" className={`${inputCls} w-40`} /><Submit className={btnGhost} pending="…">Reject</Submit></ActionForm>
+                  <ActionForm action={photoAction} className="flex gap-2"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="action" value="reject" /><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required placeholder="Reason" className={`${inputCls} w-40`} /></label><Submit className={btnGhost} pending="…">Reject</Submit></ActionForm>
                 </div>
               </li>
             ))}

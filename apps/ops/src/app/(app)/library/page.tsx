@@ -74,7 +74,7 @@ export default async function LibraryHome({ searchParams }: { searchParams: Prom
               {([["ls", "Student loan days", rule.loan_days_student], ["ms", "Student books", rule.max_books_student], ["lf", "Staff loan days", rule.loan_days_staff],
                  ["mf", "Staff books", rule.max_books_staff], ["fine", "Fine a day (₹)", rule.fine_per_day], ["cap", "Fine limit (₹)", rule.fine_cap ?? ""], ["ren", "Renewals", rule.renewals_max]] as const)
                 .map(([n, l, v]) => (
-                  <div key={n}><label className={labelCls} htmlFor={`r-${n}`}>{l}</label><input id={`r-${n}`} name={n} defaultValue={String(v ?? "")} inputMode="decimal" className={inputCls} /></div>
+                  <div key={n}><label className={labelCls} htmlFor={`r-${n}`}>{l}</label><input id={`r-${n}`} name={n} required={n !== "cap"} defaultValue={String(v ?? "")} inputMode="decimal" className={inputCls} /></div>
                 ))}
               <div className="flex items-end gap-2"><Submit className={btnPrimary}>Save for {b.name}</Submit></div>
             </ActionForm>
@@ -93,7 +93,7 @@ export default async function LibraryHome({ searchParams }: { searchParams: Prom
                 {([["ls", "Student loan days", campus.loan_days_student], ["ms", "Student books", campus.max_books_student], ["lf", "Staff loan days", campus.loan_days_staff],
                    ["mf", "Staff books", campus.max_books_staff], ["fine", "Fine a day (₹)", campus.fine_per_day], ["cap", "Fine limit (₹)", campus.fine_cap ?? ""], ["ren", "Renewals", campus.renewals_max]] as const)
                   .map(([n, l, v]) => (
-                    <div key={n}><label className={labelCls} htmlFor={`c-${n}`}>{l}</label><input id={`c-${n}`} name={n} defaultValue={String(v)} inputMode="decimal" className={inputCls} /></div>
+                    <div key={n}><label className={labelCls} htmlFor={`c-${n}`}>{l}</label><input id={`c-${n}`} name={n} required={n !== "cap"} defaultValue={String(v)} inputMode="decimal" className={inputCls} /></div>
                   ))}
                 <div className="flex items-end"><Submit className={btnPrimary}>Save campus rules</Submit></div>
               </ActionForm>

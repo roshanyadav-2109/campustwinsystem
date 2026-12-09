@@ -94,7 +94,7 @@ export function SponsorShares({ shares, invoices }: { shares: SponsorShare[]; in
           <Fld label="Bill" htmlFor={`${uid}-i`}><select required id={`${uid}-i`} className="ct-select w-full" value={invoiceId} onChange={(e) => setInvoiceId(Number(e.target.value) || "")}>
             {open.map((i) => <option key={i.id} value={i.id}>{i.title} ({fmtMoney(i.balance)})</option>)}</select></Fld>
           <Fld label="Sponsor or scheme" htmlFor={`${uid}-s`}><input required id={`${uid}-s`} className="ct-input w-full" value={sponsor} maxLength={120} placeholder="Post-matric scholarship" onChange={(e) => setSponsor(e.target.value)} /></Fld>
-          <Fld label="Amount" htmlFor={`${uid}-a`}><input id={`${uid}-a`} className={`ct-input w-full tabular-nums`} type="number" min={0} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Fld>
+          <Fld label="Amount" htmlFor={`${uid}-a`}><input required id={`${uid}-a`} className={`ct-input w-full tabular-nums`} type="number" min={0} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Fld>
           <Fld label="Claim reference" htmlFor={`${uid}-r`}><input id={`${uid}-r`} className="ct-input w-full" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} /></Fld>
           <div><button type="button" className="ct-btn" disabled={pending || !invoiceId || !sponsor.trim() || !(Number(amount) > 0)}
             onClick={() => invoiceId && run(() => saveSponsorShare({ invoiceId, sponsor, amount: Number(amount), claimRef: ref }), "Saved", () => { setSponsor(""); setAmount(""); setRef(""); })}>Add share</button></div>
@@ -177,7 +177,7 @@ export function DayCloseCard({ mine, closes, canReopen }: { mine: MyDay | null; 
             {diff !== null && Number.isFinite(diff) && (
               <span className={`mb-2 ${diff === 0 ? "ct-status ct-ok" : "ct-needs"}`}>{diff === 0 ? "Matches" : `Differs by ${fmtMoney(diff)}`}</span>
             )}
-            <Fld label={diff ? "Note (needed when it differs)" : "Note"} htmlFor={`${uid}-n`} className="min-w-[200px] flex-1"><input id={`${uid}-n`} className="ct-input w-full" value={noteText} maxLength={300} onChange={(e) => setNoteText(e.target.value)} /></Fld>
+            <Fld label={diff ? "Note (needed when it differs)" : "Note"} htmlFor={`${uid}-n`} className="min-w-[200px] flex-1"><input required={!!diff} id={`${uid}-n`} className="ct-input w-full" value={noteText} maxLength={300} onChange={(e) => setNoteText(e.target.value)} /></Fld>
             <button type="button" className="ct-btn ct-btn-primary" disabled={pending || counted === ""} onClick={() => run(() => closeMyDay({ day: mine.day, counted: Number(counted), note: noteText }), "Day closed")}>Close my day</button>
           </div>
         </div>

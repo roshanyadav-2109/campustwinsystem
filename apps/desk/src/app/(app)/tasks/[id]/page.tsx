@@ -66,7 +66,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           {v.can_status && (
             <ActionForm action={addItem} className="mt-4 flex gap-2 border-t border-cx-line pt-4">
               <input type="hidden" name="task" value={k.id} />
-              <input name="label" required maxLength={200} placeholder="New item" aria-label="New checklist item" className={inputCls} />
+              <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">New checklist item <input name="label" required maxLength={200} placeholder="New item" aria-label="New checklist item" className={inputCls} /></label>
               <Submit className={btnGhost}>Add</Submit>
             </ActionForm>
           )}
@@ -82,7 +82,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           {v.can_comment && (
             <ActionForm action={addComment} className="mt-4 border-t border-cx-line pt-4">
               <input type="hidden" name="task" value={k.id} />
-              <textarea name="body" required rows={2} maxLength={2000} aria-label="Comment" className={inputCls} />
+              <label className="block text-[12.5px] text-cx-muted">Comment <textarea name="body" required rows={2} maxLength={2000} aria-label="Comment" className={inputCls} /></label>
               <div className="mt-2"><Submit className={btnGhost}>Comment</Submit></div>
             </ActionForm>
           )}

@@ -66,7 +66,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             <div><label className={labelCls} htmlFor="r-n">Name</label><input id="r-n" name="name" className={inputCls} placeholder="Bank charges" /></div>
             <div><label className={labelCls} htmlFor="r-c">Line contains</label><input id="r-c" name="contains" className={inputCls} placeholder="BANK CHARGES" required /></div>
             <div className="grid grid-cols-2 gap-3">
-              <div><label className={labelCls} htmlFor="r-d">Direction</label><select id="r-d" name="direction" className={inputCls}><option value="any">Any</option><option value="out">Money out</option><option value="in">Money in</option></select></div>
+              <div><label className={labelCls} htmlFor="r-d">Direction</label><select required id="r-d" name="direction" className={inputCls}><option value="any">Any</option><option value="out">Money out</option><option value="in">Money in</option></select></div>
               <div><label className={labelCls} htmlFor="r-b">Bank account</label><select id="r-b" name="bank" className={inputCls}><option value="">All</option>{as.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></div>
             </div>
             <div className="grid grid-cols-2 gap-3">

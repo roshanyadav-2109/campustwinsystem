@@ -141,7 +141,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
         <Section title="Register students on their behalf" phoneHideDesc desc="For late or offline registrations. Only eligible students are added.">
           <ActionForm action={officeRegister} reset className="grid gap-3 sm:grid-cols-3">
             <input type="hidden" name="id" value={id} />
-            <div className="sm:col-span-2"><label className={labelCls}>Roll numbers</label><textarea name="rolls" rows={2} className={inputCls} /></div>
+            <div className="sm:col-span-2"><label className={labelCls}>Roll numbers</label><textarea name="rolls" required rows={2} className={inputCls} /></div>
             <div><label className={labelCls}>Reason</label><input name="reason" required maxLength={300} className={inputCls} placeholder="Registered at the desk" /></div>
             <div className="sm:col-span-3"><Submit className={btnPrimary}>Register</Submit></div>
           </ActionForm>

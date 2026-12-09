@@ -1,4 +1,5 @@
 import { ActionForm, Submit } from "@/components/action-form";
+import { RequireWhen } from "@/components/remember";
 import { Section, inputCls, labelCls, btnGhost } from "@/components/ui";
 import { saveVoucherOptions } from "@/app/(app)/depth-actions";
 import { amt } from "@/lib/format";
@@ -19,7 +20,7 @@ export function VoucherOptions({ v, docs, matched }: {
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
             <label htmlFor="mode" className={labelCls}>Kept as</label>
-            <select id="mode" name="mode" defaultValue={v.book_mode} className={inputCls}>
+            <select required id="mode" name="mode" defaultValue={v.book_mode} className={inputCls}>
               <option value="regular">Regular (can be posted)</option><option value="memo">Memo (not in the books)</option><option value="optional">Optional (not in the books yet)</option>
             </select>
           </div>
@@ -29,7 +30,7 @@ export function VoucherOptions({ v, docs, matched }: {
           {canFx && (
             <>
               <div><label htmlFor="currency" className={labelCls}>Currency</label><input id="currency" name="currency" maxLength={3} defaultValue={v.currency} className={`${inputCls} uppercase`} /></div>
-              <div><label htmlFor="rate" className={labelCls}>Rupees for one unit</label><input id="rate" name="rate" type="number" step="0.000001" min="0" defaultValue={foreign ? Number(v.fx_rate) : ""} placeholder="when not INR" className={inputCls} /></div>
+              <RequireWhen field="currency" unless={["INR"]}><label htmlFor="rate" className={labelCls}>Rupees for one unit</label><input id="rate" name="rate" data-req type="number" step="0.000001" min="0" defaultValue={foreign ? Number(v.fx_rate) : ""} placeholder="when not INR" className={inputCls} /></RequireWhen>
               {money && <div><label htmlFor="fc_amount" className={labelCls}>Amount in that currency</label><input id="fc_amount" name="fc_amount" inputMode="decimal" defaultValue={v.fc_amount ?? ""} className={inputCls} /></div>}
             </>
           )}

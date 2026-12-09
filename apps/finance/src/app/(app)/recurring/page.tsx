@@ -33,7 +33,7 @@ export default async function Recurring({ searchParams }: { searchParams: Promis
             <div><label className={labelCls} htmlFor="doc">Document id</label><input id="doc" name="doc" defaultValue={doc} required inputMode="numeric" className={`${inputBase} w-full`} />
               {src && <p className="mt-1 text-[12px] text-cx-muted">{KIND_LABEL[src.kind] ?? src.kind} {src.number}</p>}</div>
             <div><label className={labelCls} htmlFor="title">Name</label><input id="title" name="title" required maxLength={120} defaultValue={src?.narration ?? ""} className={`${inputBase} w-full`} /></div>
-            <div><label className={labelCls} htmlFor="freq">How often</label><select id="freq" name="freq" className={`${inputBase} w-full`}>{Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+            <div><label className={labelCls} htmlFor="freq">How often</label><select required id="freq" name="freq" className={`${inputBase} w-full`}>{Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div><label className={labelCls} htmlFor="next">First date</label><input id="next" name="next" type="date" defaultValue={today} required className={`${inputBase} w-full`} /></div>
             <div><label className={labelCls} htmlFor="end">Last date (optional)</label><input id="end" name="end" type="date" className={`${inputBase} w-full`} /></div>
             <div className="flex items-end"><Submit className={btnPrimary} pending="Saving">Save schedule</Submit></div>

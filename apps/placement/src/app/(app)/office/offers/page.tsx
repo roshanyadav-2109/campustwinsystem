@@ -71,7 +71,7 @@ export default async function Offers({ searchParams }: { searchParams: Promise<{
                 <div className="md:col-span-4"><label className={labelCls} htmlFor="b_benefits">Benefits</label><input id="b_benefits" name="b_benefits" maxLength={500} className={inputCls} /></div>
               </div>
             </details>
-            <div><label className={labelCls} htmlFor="on">Note {sp.application ? "(optional)" : "(where it came from)"}</label><input id="on" name="note" maxLength={1000} className={inputCls} /></div>
+            <div><label className={labelCls} htmlFor="on">Note {sp.application ? "(optional)" : "(where it came from)"}</label><input id="on" name="note" required={!sp.application} maxLength={1000} className={inputCls} /></div>
             <div className="flex gap-2"><Submit className={btnPrimary}>Record offer</Submit><Link className={btnGhost} href="/office/offers">Cancel</Link></div>
           </ActionForm>
         </Section>

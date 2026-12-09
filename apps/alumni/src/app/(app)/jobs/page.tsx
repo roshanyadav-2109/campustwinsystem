@@ -64,7 +64,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                         <summary className={`${btnGhost} cursor-pointer list-none`}>Ask for a referral</summary>
                         <ActionForm action={askReferral} className="mt-2 space-y-2">
                           <input type="hidden" name="job_id" value={j.id} />
-                          <textarea name="message" required rows={3} maxLength={1000} placeholder="Why you are a fit" className={inputCls} />
+                          <label className="block text-[12.5px] text-cx-muted">Why you are a fit <textarea name="message" required rows={3} maxLength={1000} placeholder="Why you are a fit" className={inputCls} /></label>
                           <p className="text-[12.5px] text-cx-muted">The poster decides. Nothing is promised about hiring.</p>
                           <Submit className={btnPrimary} pending="Sending">Send request</Submit>
                         </ActionForm>

@@ -25,7 +25,7 @@ export default async function Unrouted() {
                 <td className={td}>
                   <ActionForm action={routeCase} className="flex gap-2">
                     <input type="hidden" name="ticket" value={r.id} />
-                    <label className="sr-only" htmlFor={`c${r.id}`}>Committee</label>
+                    <label className="text-[12.5px] text-cx-muted" htmlFor={`c${r.id}`}>Committee</label>
                     <select id={`c${r.id}`} name="committee" className={inputCls} required>{((cm ?? []) as { id: number; name: string }[]).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
                     <Submit className={btnGhost}>Send</Submit>
                   </ActionForm>

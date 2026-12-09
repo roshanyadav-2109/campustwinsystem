@@ -95,7 +95,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
             <ActionForm action={setFlagStudents} className="grid gap-3 sm:grid-cols-4">
               <div><label className={labelCls}>Flag</label><select name="key" className={inputCls}>{((flags.data ?? []) as { key: string; label: string }[]).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}</select></div>
               <div><label className={labelCls}>Set or clear</label><select name="on" className={inputCls}><option value="1">Set</option><option value="0">Clear</option></select></div>
-              <div className="sm:col-span-2"><label className={labelCls}>Roll numbers (one per line or comma separated)</label><textarea name="rolls" rows={2} className={inputCls} /></div>
+              <div className="sm:col-span-2"><label className={labelCls}>Roll numbers (one per line or comma separated)</label><textarea name="rolls" required rows={2} className={inputCls} /></div>
               <div className="sm:col-span-4"><Submit className={btnPrimary}>Apply to students</Submit></div>
             </ActionForm>
           )}

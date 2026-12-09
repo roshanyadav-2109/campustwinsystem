@@ -36,7 +36,7 @@ export default async function Structures() {
           ) : <Empty>No heads yet.</Empty>}
           <ActionForm action={addHead} reset className="mt-4 grid gap-3 sm:grid-cols-2">
             <div><label className={labelCls} htmlFor="h-name">Name</label><input id="h-name" name="name" className={inputCls} placeholder="Tuition fee" required /></div>
-            <div><label className={labelCls} htmlFor="h-kind">Kind</label><select id="h-kind" name="kind" className={inputCls}>{HEAD_KINDS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
+            <div><label className={labelCls} htmlFor="h-kind">Kind</label><select required id="h-kind" name="kind" className={inputCls}>{HEAD_KINDS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
             {books && <div className="sm:col-span-2"><label className={labelCls} htmlFor="h-acc">Account credited</label>
               <select id="h-acc" name="account_id" className={inputCls} required><option value="">Choose</option>{(accts.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>}
             <label className="flex items-center gap-2 text-[13px] text-cx-text-2 sm:col-span-2"><input type="checkbox" name="is_tuition" /> Tuition fee (counts for the tuition fee certificate, section 80C)</label>

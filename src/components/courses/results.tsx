@@ -55,7 +55,7 @@ export function ResultsDesk({ semesterId, sectionId, rows, published, canPublish
         {revise !== null && (
           <div className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-2 text-[13px]">
             <span>Revising recalculates published results from current marks. Earlier results are kept.</span>
-            <Input required className="h-8 w-72 text-[13px]" aria-label="Reason for revising" placeholder="Reason, for example revaluation" value={revise} onChange={(e) => setRevise(e.target.value)} />
+            <label className="text-[12px] text-ink-700">Reason<Input required className="h-8 w-72 text-[13px]" aria-label="Reason for revising" value={revise} onChange={(e) => setRevise(e.target.value)} /></label>
             <Button size="sm" disabled={pending || !revise.trim()} onClick={() => act(async () => { const r = await publishResults(semesterId, sectionId, revise); if (r.ok) setRevise(null); return r; })}>Revise</Button>
             <Button size="sm" variant="ghost" onClick={() => setRevise(null)}>Cancel</Button>
           </div>
@@ -88,7 +88,7 @@ export function ResultsDesk({ semesterId, sectionId, rows, published, canPublish
                             <span className="text-down">Held back: {pub.withheld_reason}</span>
                             <Button size="sm" variant="subtle" disabled={pending} onClick={() => act(() => holdResult(semesterId, s.student_id, ""))}>Release</Button>
                           </>) : (<>
-                            <Input className="h-8 w-64 text-[12px]" aria-label="Reason to hold back" placeholder="Reason to hold back, for example fees" value={hold[s.student_id] ?? ""} onChange={(e) => setHold({ ...hold, [s.student_id]: e.target.value })} />
+                            <label className="text-[12px] text-ink-700">Reason to hold back<Input required className="h-8 w-64 text-[12px]" aria-label="Reason to hold back" value={hold[s.student_id] ?? ""} onChange={(e) => setHold({ ...hold, [s.student_id]: e.target.value })} /></label>
                             <Button size="sm" variant="subtle" disabled={pending || !(hold[s.student_id] ?? "").trim()} onClick={() => act(() => holdResult(semesterId, s.student_id, hold[s.student_id]))}>Hold back</Button>
                           </>)}
                         </div>

@@ -26,7 +26,7 @@ export function RulesPanel({ programmes, courses }: { programmes: Opt[]; courses
   return (
     <div className="space-y-4">
       <label className="block max-w-md"><span className="t-label mb-1.5 block">Programme</span>
-        <Select value={prog} onChange={(e) => setProg(Number(e.target.value))}>{programmes.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</Select></label>
+        <Select required value={prog} onChange={(e) => setProg(Number(e.target.value))}>{programmes.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</Select></label>
       {error && <Note tone="bad">{error}</Note>}
       {data && (
         <>
@@ -94,7 +94,7 @@ function CategoryForm({ pending, onAdd }: { pending: boolean; onAdd: (x: { name:
   return (
     <div className="space-y-2 border-t border-hair pt-3">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="block"><span className="t-label mb-1.5 block">Name</span><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Core" /></label>
+        <label className="block"><span className="t-label mb-1.5 block">Name</span><Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Core" /></label>
         <label className="block"><span className="t-label mb-1.5 block">Counts</span>
           <Select value={match} onChange={(e) => setMatch(e.target.value as typeof match)}>{Object.entries(MATCH).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></label>
         <label className="block w-28"><span className="t-label mb-1.5 block">Credits</span><Input inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} /></label>

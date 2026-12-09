@@ -15,7 +15,7 @@ function TemplateForm({ t }: { t?: { id: number; kind: string; name: string; sub
         <div><label htmlFor={`n-${k}`} className={labelCls}>Name</label><input id={`n-${k}`} name="name" required maxLength={120} defaultValue={t?.name ?? ""} className={inputCls} /></div>
         <div>
           <label htmlFor={`k-${k}`} className={labelCls}>Kind</label>
-          <select id={`k-${k}`} name="kind" defaultValue={t?.kind ?? "other"} className={inputCls}>
+          <select required id={`k-${k}`} name="kind" defaultValue={t?.kind ?? "other"} className={inputCls}>
             {Object.entries(LETTER_KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </div>

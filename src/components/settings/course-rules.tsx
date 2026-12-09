@@ -51,7 +51,7 @@ export function CourseRules({ courses, prereqs, canEdit }: { courses: CourseOpt[
               <span>needs</span>
               <Select required className="h-9 w-56 text-[13px]" aria-label="Needs course" value={needs} onChange={(e) => setNeeds(Number(e.target.value))}>
                 <option value={0}>Course needed</option>{courses.filter((c) => c.id !== course).map((c) => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</Select>
-              <Select className="h-9 w-32 text-[13px]" aria-label="Passed or taken" value={kind} onChange={(e) => setKind(e.target.value as "passed" | "taken")}>
+              <Select required className="h-9 w-32 text-[13px]" aria-label="Passed or taken" value={kind} onChange={(e) => setKind(e.target.value as "passed" | "taken")}>
                 <option value="passed">passed</option><option value="taken">taken</option></Select>
               <Button size="sm" disabled={pending || !course || !needs} onClick={() => run(() => addPrerequisite(course, needs, kind), () => { setCourse(0); setNeeds(0); })}>Add</Button>
             </div>

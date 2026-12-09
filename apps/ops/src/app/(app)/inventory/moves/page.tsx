@@ -55,7 +55,7 @@ export default async function Moves({ searchParams }: { searchParams: Promise<{ 
                     {otherStores.length > 0 && <option value="transfer">Sent to another store</option>}
                     {(s.isStoreHead || s.isHead) && <option value="adjusted">Correction (+ or −)</option>}
                   </select></div>
-                <div><label className={labelCls} htmlFor="mv-qty">Quantity</label><input id="mv-qty" name="qty" inputMode="decimal" className={inputCls} /></div>
+                <div><label className={labelCls} htmlFor="mv-qty">Quantity</label><input id="mv-qty" name="qty" required inputMode="decimal" className={inputCls} /></div>
                 <div><label className={labelCls} htmlFor="mv-dept">Department</label><input id="mv-dept" name="dept" maxLength={80} placeholder="Science lab" defaultValue={pre.dept} list="mv-depts" autoComplete="off" className={inputCls} />
                   <datalist id="mv-depts">{uniq("dept").map((x) => <option key={x} value={x} />)}</datalist></div>
                 <div><label className={labelCls} htmlFor="mv-unit">For unit</label>

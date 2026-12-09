@@ -40,9 +40,9 @@ export default async function PurchaseRules() {
         <Section title="Quotations and orders" desc="Above the amount, the quotations asked for must be taken, or the reason written when one is chosen anyway.">
           {can ? (
             <CallForm fn="pur_setting_save" ok="Rules saved." submit="Save" kind="primary" className="grid gap-3 sm:grid-cols-4">
-              <div><label className={labelCls} htmlFor="ru-a">Quotations needed above (₹)</label><input id="ru-a" name="a_p_quote_above" inputMode="decimal" defaultValue={levels.rules.quote_above} className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor="ru-m">How many</label><input id="ru-m" name="a_p_quote_min" inputMode="numeric" defaultValue={levels.rules.quote_min} className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor="ru-o">An order may exceed the estimate by (%)</label><input id="ru-o" name="a_p_overrun" inputMode="decimal" defaultValue={levels.rules.overrun_pct} className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="ru-a">Quotations needed above (₹)</label><input id="ru-a" name="a_p_quote_above" required inputMode="decimal" defaultValue={levels.rules.quote_above} className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="ru-m">How many</label><input id="ru-m" name="a_p_quote_min" required inputMode="numeric" defaultValue={levels.rules.quote_min} className={inputCls} /></div>
+              <div><label className={labelCls} htmlFor="ru-o">An order may exceed the estimate by (%)</label><input id="ru-o" name="a_p_overrun" required inputMode="decimal" defaultValue={levels.rules.overrun_pct} className={inputCls} /></div>
             </CallForm>
           ) : (
             <p className="text-[13.5px] text-cx-text-2">Above {money(levels.rules.quote_above)}: {levels.rules.quote_min} quotations. An order may exceed the approved estimate by {levels.rules.overrun_pct} percent.</p>

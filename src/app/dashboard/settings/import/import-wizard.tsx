@@ -159,12 +159,12 @@ export function ImportWizard({ kinds, sections }: { kinds: Kind[]; sections: Sec
       <CardBody>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="What are you importing?" htmlFor={`${inputId}-k`}>
-            <Select id={`${inputId}-k`} value={kind} onChange={(e) => { setKind(e.target.value as Kind); reset(); }}>
+            <Select required id={`${inputId}-k`} value={kind} onChange={(e) => { setKind(e.target.value as Kind); reset(); }}>
               {kinds.map((k) => <option key={k} value={k}>{SPECS.find((s) => s.kind === k)!.title}</option>)}
             </Select>
           </Field>
           <Field label="Where is the file from?" htmlFor={`${inputId}-s`} hint={src.note}>
-            <Select id={`${inputId}-s`} value={source} onChange={(e) => { setSource(e.target.value as Source); reset(); }}>
+            <Select required id={`${inputId}-s`} value={source} onChange={(e) => { setSource(e.target.value as Source); reset(); }}>
               {SOURCES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </Select>
           </Field>

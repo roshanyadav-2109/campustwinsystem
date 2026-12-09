@@ -106,13 +106,13 @@ function UploadDialog({ studentId, higherEd, onClose }: { studentId: number; hig
     <Dialog title="Upload a certificate" onClose={onClose}>
       <div className="grid gap-3 text-left sm:grid-cols-2">
         <Field label="Certificate" htmlFor={`${uid}-k`}>
-          <Select id={`${uid}-k`} value={kind} onChange={(e) => setKind(e.target.value as CertificateKind)}>
+          <Select required id={`${uid}-k`} value={kind} onChange={(e) => setKind(e.target.value as CertificateKind)}>
             {(Object.keys(KIND_LABEL) as CertificateKind[]).filter((k) => higherEd || k !== "provisional_degree").map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
           </Select>
         </Field>
         <Field label="Date of issue" htmlFor={`${uid}-d`}><Input required id={`${uid}-d`} type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value)} /></Field>
         <Field label="Certificate number (optional)" htmlFor={`${uid}-n`}><Input id={`${uid}-n`} maxLength={40} value={number} onChange={(e) => setNumber(e.target.value)} /></Field>
-        <Field label="PDF (or JPG / PNG), up to 10 MB" htmlFor={`${uid}-f`}><input id={`${uid}-f`} type="file" accept={CERT_TYPES} className="text-[13px]" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
+        <Field label="PDF (or JPG / PNG), up to 10 MB" htmlFor={`${uid}-f`}><input required id={`${uid}-f`} type="file" accept={CERT_TYPES} className="text-[13px]" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
       </div>
       {msg && <p role="alert" className="mt-3 text-left text-[13px] text-down">{msg}</p>}
       <div className="mt-4 flex gap-2">

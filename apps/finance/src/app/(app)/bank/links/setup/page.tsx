@@ -25,7 +25,7 @@ export default async function Page() {
         <Section title={g.connected ? `Connected (${g.mode} mode)` : "Connect"}>
           <ActionForm action={saveGateway} className="grid gap-3">
             <div><label className={labelCls} htmlFor="g-k">Key id</label><input id="g-k" name="key_id" defaultValue={g.key_id ?? ""} className={inputCls} placeholder="rzp_test_..." required /></div>
-            <div><label className={labelCls} htmlFor="g-s">Key secret</label><input id="g-s" name="key_secret" type="password" autoComplete="off" className={inputCls} placeholder={g.hints?.key_secret ? `saved, ends ${g.hints.key_secret} (leave blank to keep)` : ""} /></div>
+            <div><label className={labelCls} htmlFor="g-s">Key secret</label><input id="g-s" name="key_secret" type="password" autoComplete="off" required={!g.hints?.key_secret} className={inputCls} placeholder={g.hints?.key_secret ? `saved, ends ${g.hints.key_secret} (leave blank to keep)` : ""} /></div>
             {ctx.books && (   // Finance Basic (0864) keeps no ledger accounts
               <div><label className={labelCls} htmlFor="g-a">Payments settle into</label>
                 <select id="g-a" name="receipt_account" defaultValue={g.receipt_account ?? ""} className={inputCls}><option value="">Choose when making a receipt</option>{((accts ?? []) as { id: number; code: string; name: string }[]).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></div>

@@ -74,7 +74,7 @@ export default async function ManageElection({ params }: { params: Promise<{ id:
                       {(e.phase === "upcoming" || e.phase === "nominations" || e.phase === "between") && (
                         <span className="flex items-center gap-2">
                           {c.status !== "accepted" && <ActionForm action={decideNomination}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="decision" value="accept" /><Submit className={btnGhost}>Accept</Submit></ActionForm>}
-                          {c.status !== "rejected" && <ActionForm action={decideNomination} className="flex items-center gap-1"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="decision" value="reject" /><input name="reason" required placeholder="Reason" className="w-36 rounded-md border border-cx-line px-2 py-1 text-[13px]" /><Submit className={btnQuiet}>Reject</Submit></ActionForm>}
+                          {c.status !== "rejected" && <ActionForm action={decideNomination} className="flex items-center gap-1"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="decision" value="reject" /><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required placeholder="Reason" className="w-36 rounded-md border border-cx-line px-2 py-1 text-[13px]" /></label><Submit className={btnQuiet}>Reject</Submit></ActionForm>}
                         </span>
                       )}
                     </li>

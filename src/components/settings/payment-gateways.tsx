@@ -68,7 +68,7 @@ export function PaymentGateways({ gateways, webhookBase }: { gateways: GatewayRo
         {gateways.map((g) => <GatewayCard key={g.id} g={g} webhookBase={webhookBase} />)}
         <div className="grid gap-3 border-t border-hair pt-3 sm:grid-cols-4">
           <Field label="Add a gateway" htmlFor={`${uid}-p`}>
-            <Select id={`${uid}-p`} value={provider} onChange={(e) => setProvider(e.target.value)}>
+            <Select required id={`${uid}-p`} value={provider} onChange={(e) => setProvider(e.target.value)}>
               {GATEWAY_CHOICES.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
             </Select>
           </Field>
@@ -157,7 +157,7 @@ function HostedKeys({ g, webhookBase, onMsg }: { g: GatewayRow; webhookBase: str
     <div className="mt-2 space-y-3">
       <div className="grid gap-3 sm:grid-cols-3">{fields.map((f) => (
         <Field key={f.name} label={f.secret && g.hasKeys ? `${f.label} (saved; enter to replace)` : f.label} htmlFor={`${uid}-${f.name}`} hint={f.hint}>
-          <Input id={`${uid}-${f.name}`} type={f.secret ? "password" : "text"} autoComplete={f.secret ? "new-password" : "off"} spellCheck={false} value={v[f.name] ?? ""} onChange={(e) => setV({ ...v, [f.name]: e.target.value })} />
+          <Input required id={`${uid}-${f.name}`} type={f.secret ? "password" : "text"} autoComplete={f.secret ? "new-password" : "off"} spellCheck={false} value={v[f.name] ?? ""} onChange={(e) => setV({ ...v, [f.name]: e.target.value })} />
         </Field>))}</div>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="subtle" disabled={pending || fields.some((f) => !(v[f.name] ?? "").trim())} onClick={() => start(async () => { const r = await saveHostedKeys(g.id, v); onMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); if (r.ok) setV(Object.fromEntries(fields.map((f) => [f.name, f.secret ? "" : v[f.name]]))); router.refresh(); })}>Save keys</Button>

@@ -32,7 +32,7 @@ export default async function Payroll() {
           <ActionForm action={createRun} className="flex flex-wrap items-end gap-3">
             <div>
               <label htmlFor="run-freq" className={labelCls}>Pay frequency</label>
-              <select id="run-freq" name="frequency" defaultValue="monthly" className={inputCls}>
+              <select required id="run-freq" name="frequency" defaultValue="monthly" className={inputCls}>
                 {Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </div>

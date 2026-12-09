@@ -6,6 +6,7 @@ import { ACCRUAL_LABEL, APPLIES_LABEL, MONTHS, leaveStartMonth, leaveYearOf } fr
 import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, btnPrimary, btnGhost, Status } from "@/components/ui";
 import { TimeTabs, LEAVE_TABS } from "@/components/time-nav";
 import { ActionForm, Submit } from "@/components/action-form";
+import { RequireWhen } from "@/components/require-when";
 import { toggleLeaveType, seedLeaveTypes, allocateYear } from "../../actions";
 import { saveLeaveType, runAccrual, closeLeaveYear, encashLeave, saveEscalation, expireCompOff } from "../../time-actions";
 
@@ -99,25 +100,25 @@ export default async function LeavePolicy({ searchParams }: { searchParams: Prom
                 <div><label htmlFor="annual_quota" className={labelCls}>Days per year</label><input id="annual_quota" name="annual_quota" type="number" min={0} max={366} step="0.25" defaultValue={editing ? Number(editing.annual_quota) : 0} className={inputCls} /></div>
                 <div>
                   <label htmlFor="cycle_start_month" className={labelCls}>Leave year starts in</label>
-                  <select id="cycle_start_month" name="cycle_start_month" defaultValue={editing?.cycle_start_month ?? defaultStart} className={inputCls}>
+                  <select required id="cycle_start_month" name="cycle_start_month" defaultValue={editing?.cycle_start_month ?? defaultStart} className={inputCls}>
                     {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}{i === 0 ? " (calendar year)" : i === 3 ? " (financial year)" : ""}</option>)}
                   </select>
                 </div>
               </div>
               <div>
                 <label htmlFor="accrual" className={labelCls}>How the days are given</label>
-                <select id="accrual" name="accrual" defaultValue={editing?.accrual ?? "yearly"} className={inputCls}>
+                <select required id="accrual" name="accrual" defaultValue={editing?.accrual ?? "yearly"} className={inputCls}>
                   {Object.entries(ACCRUAL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div><label htmlFor="accrual_days" className={labelCls}>For days worked: days earned</label><input id="accrual_days" name="accrual_days" type="number" min={0.25} step="0.25" defaultValue={editing?.accrual_days ?? ""} placeholder="1" className={inputCls} /></div>
-                <div><label htmlFor="accrual_per_days" className={labelCls}>for every (days worked)</label><input id="accrual_per_days" name="accrual_per_days" type="number" min={1} defaultValue={editing?.accrual_per_days ?? ""} placeholder="20" className={inputCls} /></div>
+                <RequireWhen field="accrual" values={["per_days_worked"]}><label htmlFor="accrual_days" className={labelCls}>For days worked: days earned</label><input id="accrual_days" name="accrual_days" data-req type="number" min={0.25} step="0.25" defaultValue={editing?.accrual_days ?? ""} placeholder="1" className={inputCls} /></RequireWhen>
+                <RequireWhen field="accrual" values={["per_days_worked"]}><label htmlFor="accrual_per_days" className={labelCls}>for every (days worked)</label><input id="accrual_per_days" name="accrual_per_days" data-req type="number" min={1} defaultValue={editing?.accrual_per_days ?? ""} placeholder="20" className={inputCls} /></RequireWhen>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="applies_to" className={labelCls}>Applies to</label>
-                  <select id="applies_to" name="applies_to" defaultValue={editing?.applies_to ?? "all"} className={inputCls}>
+                  <select required id="applies_to" name="applies_to" defaultValue={editing?.applies_to ?? "all"} className={inputCls}>
                     {Object.entries(APPLIES_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
                 </div>

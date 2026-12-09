@@ -43,9 +43,9 @@ export default async function Rules() {
           <ActionForm action={addConcessionRule} reset className="mt-4 grid gap-3 sm:grid-cols-2">
             <div><label className={labelCls} htmlFor="c-name">Name</label><input id="c-name" name="name" className={inputCls} placeholder={sibling ? "Sibling discount" : "Merit concession"} required /></div>
             <div><label className={labelCls} htmlFor="c-kind">Kind</label>
-              <select id="c-kind" name="kind" className={inputCls}>{sibling && <option value="sibling">Sibling</option>}<option value="staff_ward">Staff ward</option><option value="scholarship">Scholarship</option><option value="merit">Merit</option><option value="other">Other</option></select></div>
+              <select required id="c-kind" name="kind" className={inputCls}>{sibling && <option value="sibling">Sibling</option>}<option value="staff_ward">Staff ward</option><option value="scholarship">Scholarship</option><option value="merit">Merit</option><option value="other">Other</option></select></div>
             <div><label className={labelCls} htmlFor="c-how">Counted as</label>
-              <select id="c-how" name="how" className={inputCls}><option value="pct">Percent of the fee</option><option value="per_year">Amount a year</option><option value="flat">Amount off each instalment</option></select></div>
+              <select required id="c-how" name="how" className={inputCls}><option value="pct">Percent of the fee</option><option value="per_year">Amount a year</option><option value="flat">Amount off each instalment</option></select></div>
             <div><label className={labelCls} htmlFor="c-val">Value</label><input id="c-val" name="value" inputMode="decimal" className={inputCls} placeholder="10" required /></div>
             <fieldset className="sm:col-span-2"><legend className={labelCls}>Heads (none ticked: every fee head; a flat amount needs at least one)</legend>
               <div className="flex flex-wrap gap-x-4 gap-y-1">{hs.filter((h) => h.kind === "fee" || h.kind === "deposit").map((h) => (
@@ -84,7 +84,7 @@ export default async function Rules() {
           <ActionForm action={addFineRule} reset className="mt-4 grid gap-3 sm:grid-cols-2">
             <div><label className={labelCls} htmlFor="f-name">Name</label><input id="f-name" name="name" className={inputCls} placeholder="Late fee" required /></div>
             <div><label className={labelCls} htmlFor="f-head">Fine head</label><select id="f-head" name="head_id" className={inputCls} required><option value="">Choose</option>{hs.filter((h) => h.kind === "fine").map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select></div>
-            <div><label className={labelCls} htmlFor="f-mode">Charged</label><select id="f-mode" name="mode" className={inputCls}><option value="flat">Flat, once</option><option value="per_day">Per day late</option></select></div>
+            <div><label className={labelCls} htmlFor="f-mode">Charged</label><select required id="f-mode" name="mode" className={inputCls}><option value="flat">Flat, once</option><option value="per_day">Per day late</option></select></div>
             <div><label className={labelCls} htmlFor="f-amt">Amount</label><input id="f-amt" name="amount" inputMode="decimal" className={inputCls} required /></div>
             <div><label className={labelCls} htmlFor="f-grace">Grace days</label><input id="f-grace" name="grace_days" inputMode="numeric" className={inputCls} defaultValue="0" /></div>
             <div><label className={labelCls} htmlFor="f-cap">Cap (per-day only)</label><input id="f-cap" name="cap" inputMode="decimal" className={inputCls} /></div>

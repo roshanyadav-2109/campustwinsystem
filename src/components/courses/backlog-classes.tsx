@@ -80,9 +80,9 @@ export function BacklogDesk({ semesterId, batches, waiting, staff, courses, type
         <Card>
           <CardHeader title="New backlog class" action={<Msg m={msg} />} />
           <CardBody className="flex flex-wrap items-end gap-2 text-[13px]">
-            <Select required className="h-9 text-[13px]" aria-label="Course" value={course} onChange={(e) => setCourse(Number(e.target.value))}>
-              {courses.map((c) => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</Select>
-            <Input required className="h-9 w-48 text-[13px]" aria-label="Class name" placeholder="Name, for example Evening batch" value={name} onChange={(e) => setName(e.target.value)} />
+            <label className="text-[12px] text-ink-700">Course<Select required className="h-9 text-[13px]" aria-label="Course" value={course} onChange={(e) => setCourse(Number(e.target.value))}>
+              {courses.map((c) => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</Select></label>
+            <label className="text-[12px] text-ink-700">Class name<Input required className="h-9 w-48 text-[13px]" aria-label="Class name" value={name} onChange={(e) => setName(e.target.value)} /></label>
             <Select className="h-9 text-[13px]" aria-label="Teacher" value={teacher} onChange={(e) => setTeacher(Number(e.target.value))}>
               <option value={0}>Teacher</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
             <Button size="sm" disabled={pending || !course || !name.trim()} onClick={() => run(() => saveBatch({ id: null, semesterId, courseId: course, name, teachers: teacher ? [teacher] : [], note: "" }), () => setName(""))}>Create</Button>
@@ -149,9 +149,9 @@ function BatchPanel({ b, waiting, staff, types, semesterId }: { b: Batch; waitin
           <div className="space-y-1">
             <p className="font-medium">Mark a lecture (any day and time)</p>
             <div className="flex flex-wrap items-end gap-2">
-              <Input type="date" className="h-9 text-[13px]" aria-label="Date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
-              <Input type="time" className="h-9 text-[13px]" aria-label="Time" value={time} onChange={(e) => setTime(e.target.value)} />
-              {already && <Input className="h-9 w-56 text-[13px]" aria-label="Reason for the change" placeholder="Already marked: reason for the change" value={reason} onChange={(e) => setReason(e.target.value)} />}
+              <label className="text-[12px] text-ink-700">Date<Input required type="date" className="h-9 text-[13px]" aria-label="Date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></label>
+              <label className="text-[12px] text-ink-700">Time<Input required type="time" className="h-9 text-[13px]" aria-label="Time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+              {already && <label className="text-[12px] text-ink-700">Reason for the change<Input required className="h-9 w-56 text-[13px]" aria-label="Reason for the change" value={reason} onChange={(e) => setReason(e.target.value)} /></label>}
             </div>
             <p className="text-[12px] text-ink-500">Tap the students who are absent.</p>
             <div className="flex flex-wrap gap-1.5">{detail.roster.map((r) => (
@@ -172,9 +172,9 @@ function BatchPanel({ b, waiting, staff, types, semesterId }: { b: Batch; waitin
           <div className="space-y-1">
             <p className="font-medium">Marks</p>
             <div className="flex flex-wrap items-end gap-2">
-              <Input required className="h-9 w-44 text-[13px]" aria-label="Test name" placeholder="Test name" value={test.name} onChange={(e) => setTest({ ...test, name: e.target.value })} />
-              <Select required className="h-9 text-[13px]" aria-label="Kind of test" value={test.type} onChange={(e) => setTest({ ...test, type: Number(e.target.value) })}>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
-              <label className="text-[12px] text-ink-700">Out of<Input className="mt-0.5 h-9 w-20 text-[13px]" value={test.max} onChange={(e) => setTest({ ...test, max: e.target.value })} /></label>
+              <label className="text-[12px] text-ink-700">Test name<Input required className="h-9 w-44 text-[13px]" aria-label="Test name" value={test.name} onChange={(e) => setTest({ ...test, name: e.target.value })} /></label>
+              <label className="text-[12px] text-ink-700">Kind of test<Select required className="h-9 text-[13px]" aria-label="Kind of test" value={test.type} onChange={(e) => setTest({ ...test, type: Number(e.target.value) })}>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></label>
+              <label className="text-[12px] text-ink-700">Out of<Input required className="mt-0.5 h-9 w-20 text-[13px]" value={test.max} onChange={(e) => setTest({ ...test, max: e.target.value })} /></label>
               <Input type="date" className="h-9 text-[13px]" aria-label="Test date" value={test.date} onChange={(e) => setTest({ ...test, date: e.target.value })} />
             </div>
             <table className="w-full"><tbody>{detail.roster.map((r) => { const m = marks[r.student_id] ?? { marks: "", absent: false }; return (

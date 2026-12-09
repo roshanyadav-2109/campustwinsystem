@@ -6,6 +6,7 @@ import { STATES } from "@/lib/states";
 import { CHALLAN_KINDS, QUARTERS, currentFy, fyLabel, kindLabel, rupees } from "@/lib/challan";
 import { PageHeader, Section, Table, Empty, td, inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
+import { RequireWhen } from "@/components/require-when";
 import { saveChallan } from "./actions";
 
 export const metadata = { title: "Challans" };
@@ -73,11 +74,11 @@ export default async function Challans({ searchParams }: { searchParams: Promise
             <ActionForm action={saveChallan} className="mt-3 grid gap-3 sm:grid-cols-3" reset>
               <input type="hidden" name="kind" value="tds" />
               <div className={field}><label className={labelCls} htmlFor="t_fy">Return for the year starting</label><input id="t_fy" name="fy_start" type="date" defaultValue={fy} required className={inputCls} /></div>
-              <div className={field}><label className={labelCls} htmlFor="t_q">Quarter</label><select id="t_q" name="quarter" defaultValue={String(q)} className={inputCls}>{QUARTERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+              <div className={field}><label className={labelCls} htmlFor="t_q">Quarter</label><select required id="t_q" name="quarter" defaultValue={String(q)} className={inputCls}>{QUARTERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
               <div className={field}><label className={labelCls} htmlFor="t_paid">Date of payment</label><input id="t_paid" name="paid_on" type="date" max={today} required className={inputCls} /></div>
               <div className={field}><label className={labelCls} htmlFor="t_bsr">BSR code (7 digits)</label><input id="t_bsr" name="bsr_code" inputMode="numeric" pattern="[0-9]{7}" maxLength={7} required className={inputCls} /></div>
               <div className={field}><label className={labelCls} htmlFor="t_ser">Challan serial number</label><input id="t_ser" name="serial_no" inputMode="numeric" pattern="[0-9]{1,5}" maxLength={5} required className={inputCls} /></div>
-              <div className={field}><label className={labelCls} htmlFor="t_mh">Minor head</label><select id="t_mh" name="minor_head" defaultValue="200" className={inputCls}><option value="200">200 tax payable by taxpayer</option><option value="400">400 regular assessment</option><option value="100">100 advance tax</option></select></div>
+              <div className={field}><label className={labelCls} htmlFor="t_mh">Minor head</label><select required id="t_mh" name="minor_head" defaultValue="200" className={inputCls}><option value="200">200 tax payable by taxpayer</option><option value="400">400 regular assessment</option><option value="100">100 advance tax</option></select></div>
               <div className={field}><label className={labelCls} htmlFor="t_tax">Income tax (whole rupees)</label><input id="t_tax" name="tax_amt" type="number" min={0} step={1} required className={inputCls} /></div>
               <div className={field}><label className={labelCls} htmlFor="t_int">Interest</label><input id="t_int" name="interest_amt" type="number" min={0} step={1} defaultValue={0} className={inputCls} /></div>
               <div className={field}><label className={labelCls} htmlFor="t_fee">Fee</label><input id="t_fee" name="fee_amt" type="number" min={0} step={1} defaultValue={0} className={inputCls} /></div>
@@ -89,13 +90,13 @@ export default async function Challans({ searchParams }: { searchParams: Promise
           <details className="rounded-md border border-cx-line p-3">
             <summary className="cursor-pointer text-[13.5px] font-medium">Provident Fund, ESI, Professional Tax or Labour Welfare Fund</summary>
             <ActionForm action={saveChallan} className="mt-3 grid gap-3 sm:grid-cols-3" reset>
-              <div className={field}><label className={labelCls} htmlFor="o_kind">Kind</label><select id="o_kind" name="kind" defaultValue="pf" className={inputCls}>{CHALLAN_KINDS.filter((k) => k[0] !== "tds").map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+              <div className={field}><label className={labelCls} htmlFor="o_kind">Kind</label><select required id="o_kind" name="kind" defaultValue="pf" className={inputCls}>{CHALLAN_KINDS.filter((k) => k[0] !== "tds").map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
               <div className={field}><label className={labelCls} htmlFor="o_period">For the wage month</label><input id="o_period" name="period" type="month" required className={inputCls} /></div>
               <div className={field}><label className={labelCls} htmlFor="o_paid">Date of payment</label><input id="o_paid" name="paid_on" type="date" max={today} required className={inputCls} /></div>
               <div className={field}><label className={labelCls} htmlFor="o_amt">Amount paid</label><input id="o_amt" name="amount" type="number" min={0} step="0.01" required className={inputCls} /></div>
-              <div className={field}><label className={labelCls} htmlFor="o_trrn">PF: TRRN (13 digits)</label><input id="o_trrn" name="trrn" inputMode="numeric" maxLength={13} className={inputCls} /></div>
-              <div className={field}><label className={labelCls} htmlFor="o_cn">ESI: challan number</label><input id="o_cn" name="challan_no" maxLength={40} className={inputCls} /></div>
-              <div className={field}><label className={labelCls} htmlFor="o_state">PT and LWF: state</label><select id="o_state" name="state" defaultValue="" className={inputCls}><option value="">Not needed for PF or ESI</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select></div>
+              <RequireWhen field="kind" values={["pf"]} className={field}><label className={labelCls} htmlFor="o_trrn">PF: TRRN (13 digits)</label><input id="o_trrn" name="trrn" data-req inputMode="numeric" maxLength={13} className={inputCls} /></RequireWhen>
+              <RequireWhen field="kind" values={["esi"]} className={field}><label className={labelCls} htmlFor="o_cn">ESI: challan number</label><input id="o_cn" name="challan_no" data-req maxLength={40} className={inputCls} /></RequireWhen>
+              <RequireWhen field="kind" values={["pt", "lwf"]} className={field}><label className={labelCls} htmlFor="o_state">PT and LWF: state</label><select id="o_state" name="state" data-req defaultValue="" className={inputCls}><option value="">Not needed for PF or ESI</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select></RequireWhen>
               <div className={field}><label className={labelCls} htmlFor="o_ref">Receipt or GRN number</label><input id="o_ref" name="ref_no" maxLength={60} className={inputCls} /></div>
               <div className={field}><label className={labelCls} htmlFor="o_note">Note</label><input id="o_note" name="note" maxLength={300} className={inputCls} /></div>
               <div className="sm:col-span-3"><Submit className={btnPrimary} pending="Saving">Save challan</Submit></div>

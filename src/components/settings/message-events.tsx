@@ -83,12 +83,12 @@ export function MessageWording({ events, templates }: { events: EventRow[]; temp
       <CardBody className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Message" htmlFor={`${uid}-e`}>
-            <Select id={`${uid}-e`} value={event} onChange={(e) => pick(e.target.value, channel)}>
+            <Select required id={`${uid}-e`} value={event} onChange={(e) => pick(e.target.value, channel)}>
               {events.map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}
             </Select>
           </Field>
           <Field label="Where" htmlFor={`${uid}-c`}>
-            <Select id={`${uid}-c`} value={channel} onChange={(e) => pick(event, e.target.value as Channel | "inbox")}>
+            <Select required id={`${uid}-c`} value={channel} onChange={(e) => pick(event, e.target.value as Channel | "inbox")}>
               <option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="inbox">In the app</option>
             </Select>
           </Field>

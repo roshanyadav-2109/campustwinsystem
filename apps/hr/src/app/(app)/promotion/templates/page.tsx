@@ -18,7 +18,7 @@ function Form({ t }: { t?: T }) {
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="sm:col-span-2"><label htmlFor={`pn-${k}`} className={labelCls}>Name</label><input id={`pn-${k}`} name="name" required maxLength={120} defaultValue={t?.name ?? ""} className={inputCls} /></div>
         <div><label htmlFor={`pf-${k}`} className={labelCls}>Format</label>
-          <select id={`pf-${k}`} name="format" defaultValue={t?.format ?? "custom"} className={inputCls}>
+          <select required id={`pf-${k}`} name="format" defaultValue={t?.format ?? "custom"} className={inputCls}>
             <option value="api">Scored (API points)</option><option value="qualitative">No scores (qualitative)</option><option value="custom">Custom</option>
           </select></div>
         <div><label htmlFor={`pa-${k}`} className={labelCls}>From level</label><input id={`pa-${k}`} name="from_level" maxLength={120} defaultValue={t?.from_level ?? ""} className={inputCls} /></div>

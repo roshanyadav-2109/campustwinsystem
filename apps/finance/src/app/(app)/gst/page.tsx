@@ -80,7 +80,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           {canWrite && (
             <ActionForm action={saveGstAdjustment} className="mt-3 grid gap-3 sm:grid-cols-6" reset>
               <input type="hidden" name="period" value={period} />
-              <div className="sm:col-span-2"><label htmlFor="kind" className={labelCls}>What</label><select id="kind" name="kind" className={inputCls}>{KINDS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div>
+              <div className="sm:col-span-2"><label htmlFor="kind" className={labelCls}>What</label><select required id="kind" name="kind" className={inputCls}>{KINDS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div>
               {["igst", "cgst", "sgst", "cess"].map((k) => <div key={k}><label htmlFor={k} className={labelCls}>{k.toUpperCase()}</label><input id={k} name={k} inputMode="decimal" defaultValue="0" className={`${inputCls} text-right tabular-nums`} /></div>)}
               <div className="sm:col-span-5"><label htmlFor="note" className={labelCls}>Note</label><input id="note" name="note" maxLength={300} className={inputCls} /></div>
               <div className="flex items-end"><Submit className={btnPrimary}>Add</Submit></div>

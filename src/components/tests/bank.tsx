@@ -92,7 +92,7 @@ export function BankManager({ subjects }: { subjects: { id: number; name: string
           <label className="flex items-center gap-1">Marks<Input className="h-8 w-14" aria-label="Marks" value={d.marks} onChange={(e) => setD({ ...d, marks: e.target.value })} /></label>
           {!["short", "long", "file"].includes(d.kind) && <label className="flex items-center gap-1">Minus if wrong<Input className="h-8 w-14" aria-label="Negative marks" value={d.negative} onChange={(e) => setD({ ...d, negative: e.target.value })} /></label>}
         </div>
-        <Textarea required rows={2} aria-label="Question" placeholder="Question" value={d.prompt} onChange={(e) => setD({ ...d, prompt: e.target.value })} />
+        <label className="text-[12px] text-ink-700">Question<Textarea required rows={2} aria-label="Question" value={d.prompt} onChange={(e) => setD({ ...d, prompt: e.target.value })} /></label>
         {choice && <Textarea rows={3} aria-label="Choices" placeholder={"Choices, one per line"} value={d.options} onChange={(e) => setD({ ...d, options: e.target.value })} />}
         {!["short", "long", "file"].includes(d.kind) && (d.kind === "text"
           ? <Textarea rows={2} aria-label="Accepted answers" placeholder="Accepted answers, one per line" value={d.correct} onChange={(e) => setD({ ...d, correct: e.target.value })} />

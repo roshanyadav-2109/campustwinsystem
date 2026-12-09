@@ -25,7 +25,7 @@ export default async function RecruiterTeam() {
               <tr key={p.id}><td className={td}>{p.name ?? ""}{p.me ? " (you)" : ""}</td><td className={td}>{p.email ?? ""}</td><td className={td}>{RECRUITER_ROLE[p.role] ?? p.role}</td>
                 <td className={td}>{!p.active ? <Status tone="off">No access</Status> : admin && !p.me ? (
                   <ActionForm action={deactivateColleague} className="flex gap-2"><input type="hidden" name="id" value={p.id} />
-                    <input name="reason" required placeholder="Reason" aria-label="Reason" className={inputBase + " w-40"} /><Submit className={btnQuiet}>Remove access</Submit></ActionForm>) : null}</td></tr>
+                    <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required placeholder="Reason" aria-label="Reason" className={inputBase + " w-40"} /></label><Submit className={btnQuiet}>Remove access</Submit></ActionForm>) : null}</td></tr>
             ))}
           </Table>
         ) : <Empty>No one yet.</Empty>}

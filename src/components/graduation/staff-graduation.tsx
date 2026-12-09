@@ -71,7 +71,7 @@ function NewBatch({ programmes, classes, years, currentYear }: { programmes: Opt
       <CardBody className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-4">
           <label className="block"><span className="t-label mb-1.5 block">Programme</span>
-            <Select value={prog} onChange={(e) => { const p = Number(e.target.value); setProg(p); const pc = classes.filter((c) => c.programme_id === p); setCls(pc[pc.length - 1]?.id ?? 0); }}>
+            <Select required value={prog} onChange={(e) => { const p = Number(e.target.value); setProg(p); const pc = classes.filter((c) => c.programme_id === p); setCls(pc[pc.length - 1]?.id ?? 0); }}>
               {programmes.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
             </Select></label>
           <label className="block"><span className="t-label mb-1.5 block">Final-year class</span>
@@ -80,8 +80,8 @@ function NewBatch({ programmes, classes, years, currentYear }: { programmes: Opt
               {progClasses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </Select></label>
           <label className="block"><span className="t-label mb-1.5 block">Year</span>
-            <Select value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y.id} value={y.id}>{y.label}</option>)}</Select></label>
-          <label className="block"><span className="t-label mb-1.5 block">Name</span><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="2023-27 B.Tech CSE" /></label>
+            <Select required value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y.id} value={y.id}>{y.label}</option>)}</Select></label>
+          <label className="block"><span className="t-label mb-1.5 block">Name</span><Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="2023-27 B.Tech CSE" /></label>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" disabled={pending || !cls} onClick={() => start(async () => { const r = await createBatch({ programmeId: prog, classId: cls, yearId: year, name }); setMsg(r.ok ? { ok: true, text: r.message ?? "Added." } : { ok: false, text: r.error }); if (r.ok) { setOpen(false); router.refresh(); } })}>{pending ? "Adding" : "Add batch"}</Button>

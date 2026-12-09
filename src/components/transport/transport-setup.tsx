@@ -195,7 +195,7 @@ function StopsEditor({ route }: { route: RouteRow }) {
             <li key={s.id ?? `new-${i}`} className="rounded-sm border border-hair p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-panel text-[12px] font-semibold text-ink-900">{i + 1}</span>
-                <div className="min-w-[180px] flex-1"><Input aria-label={`Stop ${i + 1} name`} value={s.name} maxLength={80} placeholder="Stop name, like Baner Gaon" onChange={(e) => set(i, { name: e.target.value })} /></div>
+                <label className="grid min-w-[180px] flex-1 gap-1 text-[12px] text-ink-500">Stop name<Input required value={s.name} maxLength={80} placeholder="Like Baner Gaon" onChange={(e) => set(i, { name: e.target.value })} /></label>
                 <Button size="sm" variant="subtle" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move stop ${i + 1} up`}>Up</Button>
                 <Button size="sm" variant="subtle" onClick={() => move(i, 1)} disabled={i === stops.length - 1} aria-label={`Move stop ${i + 1} down`}>Down</Button>
                 <Button size="sm" variant="subtle" onClick={() => setStops((a) => a.filter((_, j) => j !== i))} aria-label={`Remove stop ${i + 1}`}>Remove</Button>

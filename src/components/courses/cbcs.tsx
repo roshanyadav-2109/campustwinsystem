@@ -152,11 +152,11 @@ export function WaitlistDesk({ semesterId, rows, provisional }: { semesterId: nu
       <Card>
         <CardHeader title={`Waiting lists (${rows.length})`} action={<span className="flex items-center gap-2"><Note m={msg} />{!courses && <Button size="sm" variant="subtle" disabled={pending} onClick={openForm}>Register with an override</Button>}</span>} />
         {courses && <div className="flex flex-wrap items-end gap-2 border-b border-hair bg-[#fafafa] px-4 py-3 text-[13px]">
-          <label>Admission no.<Input className="mt-1 h-8 w-36" value={o.adm} onChange={(e) => setO({ ...o, adm: e.target.value })} /></label>
-          <label className="min-w-0 max-w-full">Course<Select className="mt-1 h-8 w-72 max-w-full" value={o.pc} onChange={(e) => setO({ ...o, pc: Number(e.target.value) })}>{courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select></label>
+          <label>Admission no.<Input required className="mt-1 h-8 w-36" value={o.adm} onChange={(e) => setO({ ...o, adm: e.target.value })} /></label>
+          <label className="min-w-0 max-w-full">Course<Select required className="mt-1 h-8 w-72 max-w-full" value={o.pc} onChange={(e) => setO({ ...o, pc: Number(e.target.value) })}>{courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select></label>
           <fieldset className="flex flex-wrap gap-3 pb-1.5"><legend className="sr-only">Rules to set aside</legend>{["prerequisite", "seat", "clash", "credit"].map((k) => (
             <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={o.kinds.has(k)} onChange={(e) => setO((p) => { const n = new Set(p.kinds); if (e.target.checked) n.add(k); else n.delete(k); return { ...p, kinds: n }; })} />{KIND[k]}</label>))}</fieldset>
-          <label className="flex-1">Reason<Input className="mt-1 h-8 min-w-48" value={o.reason} onChange={(e) => setO({ ...o, reason: e.target.value })} /></label>
+          <label className="flex-1">Reason<Input required className="mt-1 h-8 min-w-48" value={o.reason} onChange={(e) => setO({ ...o, reason: e.target.value })} /></label>
           <Button size="sm" disabled={pending || !o.adm.trim() || o.reason.trim().length < 3 || !o.pc} onClick={() => run(() => registerWithOverride(semesterId, o.adm, o.pc, o.reason, [...o.kinds]), () => { setO({ ...o, adm: "", reason: "" }); changed(); })}>Register</Button>
           <Button size="sm" variant="ghost" onClick={() => setCourses(null)}>Close</Button>
         </div>}
@@ -200,7 +200,7 @@ function WaitRow({ r, onDone }: { r: BoardWait; onDone: () => void }) {
       <span className="w-6 tabular text-ink-500">{r.place}</span><span className="min-w-40 flex-1"><span className="text-ink-900">{r.student_name}</span> <span className="text-ink-500">{r.admission_no} since {dmy(r.joined_at)}</span></span>
       {mode ? <span className="inline-flex flex-wrap items-center gap-1">
         {mode === "move" && <Input className="h-8 w-14 text-[12px]" aria-label={`New place for ${r.student_name}`} inputMode="numeric" value={place} onChange={(e) => setPlace(e.target.value)} />}
-        <Input autoFocus className="h-8 w-48 text-[12px]" aria-label={`Reason for ${r.student_name}`} placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <label className="text-[12px] text-ink-700">Reason<Input required autoFocus className="h-8 w-48 text-[12px]" aria-label={`Reason for ${r.student_name}`} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
         <Button size="sm" disabled={pending || reason.trim().length < 3 || (mode === "move" && !(Number(place) >= 1))}
           onClick={() => run(() => (mode === "move" ? moveWaitlist(r.id, Number(place), reason) : mode === "promote" ? promoteWaitlist(r.id, reason) : removeWaitlist(r.id, reason)), doneOk)}>
           {mode === "move" ? "Move" : mode === "promote" ? "Register" : "Remove"}</Button>
@@ -268,9 +268,9 @@ export function CbcsRules({ semesterId, settings, window: win, history, fees, op
         <CardHeader title="Open electives" action={edit && !offering ? <Button size="sm" variant="subtle" onClick={() => setOffering(true)}>Offer a course</Button> : undefined} />
         <CardBody className="space-y-2 p-0 text-[13px]">
           {edit && offering && <div className="flex flex-wrap items-end gap-2 border-b border-hair px-4 py-3">
-            <label>Course<Select className="mt-1 h-8 w-64 max-w-full" value={oe.course} onChange={(e) => setOe({ ...oe, course: Number(e.target.value) })}>{courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select></label>
-            <label>Semester<Input className="mt-1 h-8 w-16" inputMode="numeric" value={oe.sem} onChange={(e) => setOe({ ...oe, sem: e.target.value })} /></label>
-            <label>Choice group<Input className="mt-1 h-8 w-40" value={oe.group} onChange={(e) => setOe({ ...oe, group: e.target.value })} /></label>
+            <label>Course<Select required className="mt-1 h-8 w-64 max-w-full" value={oe.course} onChange={(e) => setOe({ ...oe, course: Number(e.target.value) })}>{courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select></label>
+            <label>Semester<Input required className="mt-1 h-8 w-16" inputMode="numeric" value={oe.sem} onChange={(e) => setOe({ ...oe, sem: e.target.value })} /></label>
+            <label>Choice group<Input required className="mt-1 h-8 w-40" value={oe.group} onChange={(e) => setOe({ ...oe, group: e.target.value })} /></label>
             <label>Seats each<Input className="mt-1 h-8 w-24" inputMode="numeric" placeholder="No limit" value={oe.seats} onChange={(e) => setOe({ ...oe, seats: e.target.value })} /></label>
             <fieldset className="flex w-full flex-wrap gap-3"><legend className="mb-1 text-ink-500">Offer in</legend>{programmes.map((p) => (
               <label key={p.id} className="flex items-center gap-1"><input type="checkbox" checked={oe.progs.has(p.id)} onChange={(e) => setOe((x) => { const n = new Set(x.progs); if (e.target.checked) n.add(p.id); else n.delete(p.id); return { ...x, progs: n }; })} />{p.label}</label>))}</fieldset>
@@ -349,14 +349,14 @@ export function ExternalCreditDesk({ rows }: { rows: DeskExternal[] }) {
           {sel.size > 0 && <Button size="sm" disabled={pending} onClick={approveSelected}>Approve {sel.size}</Button>}
           {!recording && <Button size="sm" variant="subtle" onClick={() => setRecording(true)}>Record a course</Button>}</span>} />
         {recording && <div className="flex flex-wrap items-end gap-2 border-b border-hair px-4 py-3 text-[13px]">
-          <label>Admission no.<Input className="mt-1 h-8 w-32" value={f.adm} onChange={(e) => setF({ ...f, adm: e.target.value })} /></label>
+          <label>Admission no.<Input required className="mt-1 h-8 w-32" value={f.adm} onChange={(e) => setF({ ...f, adm: e.target.value })} /></label>
           <label>Platform<Select className="mt-1 h-8" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })}>{PLATFORMS.map((p) => <option key={p}>{p}</option>)}</Select></label>
-          <label>Course name<Input className="mt-1 h-8 w-56" value={f.courseName} onChange={(e) => setF({ ...f, courseName: e.target.value })} /></label>
+          <label>Course name<Input required className="mt-1 h-8 w-56" value={f.courseName} onChange={(e) => setF({ ...f, courseName: e.target.value })} /></label>
           <label>Offered by<Input className="mt-1 h-8 w-36" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} /></label>
           <label>Code<Input className="mt-1 h-8 w-28" value={f.courseCode} onChange={(e) => setF({ ...f, courseCode: e.target.value })} /></label>
-          <label>Credits<Input className="mt-1 h-8 w-16" inputMode="decimal" value={f.credits} onChange={(e) => setF({ ...f, credits: e.target.value })} /></label>
+          <label>Credits<Input required className="mt-1 h-8 w-16" inputMode="decimal" value={f.credits} onChange={(e) => setF({ ...f, credits: e.target.value })} /></label>
           <label>Grade<Input className="mt-1 h-8 w-16" value={f.grade} onChange={(e) => setF({ ...f, grade: e.target.value })} /></label>
-          <label>Completed on<Input className="mt-1 h-8" type="date" value={f.completedOn} onChange={(e) => setF({ ...f, completedOn: e.target.value })} /></label>
+          <label>Completed on<Input required className="mt-1 h-8" type="date" value={f.completedOn} onChange={(e) => setF({ ...f, completedOn: e.target.value })} /></label>
           <Button size="sm" disabled={pending || !f.adm.trim() || !f.courseName.trim() || !f.credits || !f.completedOn} onClick={() => run(() => recordExternalCreditFor(f.adm, { ...f, fileKey: null }), () => setF(blank))}>Record</Button>
           <Button size="sm" variant="ghost" onClick={() => { setF(blank); setRecording(false); }}>Close</Button>
         </div>}
@@ -394,7 +394,7 @@ function ExternalLine({ r, on, error, flip }: { r: DeskExternal; on: boolean; er
         {error && <span role="alert" className="block text-[12px] font-medium text-down">{error}</span>}</span>
       {r.has_file && <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => { const x = await creditCertificateLink(r.id); if (x.ok) window.open(x.url, "_blank", "noopener"); else setMsg({ ok: false, text: x.error }); })}>Certificate</Button>}
       {rejecting ? <span className="inline-flex items-center gap-1">
-        <Input autoFocus className="h-8 w-48 text-[12px]" aria-label={`Reason for ${r.student_name}`} placeholder="Reason" value={note} onChange={(e) => setNote(e.target.value)} />
+        <label className="text-[12px] text-ink-700">Reason<Input required autoFocus className="h-8 w-48 text-[12px]" aria-label={`Reason for ${r.student_name}`} value={note} onChange={(e) => setNote(e.target.value)} /></label>
         <Button size="sm" disabled={pending || note.trim().length < 3} onClick={() => run(() => decideExternalCredit(r.id, false, note))}>Not approve</Button>
         <Button size="sm" variant="ghost" onClick={() => setRejecting(false)}>Cancel</Button></span>
         : <span className="inline-flex gap-1">

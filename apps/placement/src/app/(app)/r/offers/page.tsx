@@ -73,7 +73,7 @@ export default async function RecruiterOffers() {
                     <ActionForm action={convertPpo} className="mt-2 grid gap-3 md:grid-cols-3">
                       <input type="hidden" name="id" value={i.id} />
                       <div><label htmlFor={`pt${i.id}`} className={labelCls}>Role</label><input id={`pt${i.id}`} name="title" defaultValue={i.title} maxLength={150} className={inputCls} /></div>
-                      <div><label htmlFor={`pc${i.id}`} className={labelCls}>CTC (₹ a year)</label><input id={`pc${i.id}`} name="ctc" inputMode="numeric" required className={inputCls} /></div>
+                      <div><label htmlFor={`pc${i.id}`} className={labelCls}>CTC (₹ a year)</label><input id={`pc${i.id}`} name="ctc" inputMode="numeric" className={inputCls} /></div>
                       <div><label htmlFor={`pl${i.id}`} className={labelCls}>Location</label><input id={`pl${i.id}`} name="location" maxLength={150} className={inputCls} /></div>
                       <div><label htmlFor={`pj${i.id}`} className={labelCls}>Joining date</label><input id={`pj${i.id}`} name="joining" type="date" className={inputCls} /></div>
                       <div><label htmlFor={`pa${i.id}`} className={labelCls}>Answer by</label><input id={`pa${i.id}`} name="accept_by" type="date" className={inputCls} /></div>

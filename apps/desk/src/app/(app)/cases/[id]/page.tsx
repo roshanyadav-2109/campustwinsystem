@@ -73,9 +73,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                     <details className="mt-2"><summary className="cursor-pointer text-[12.5px] text-cx-link">Supersede this decision</summary>
                       <ActionForm action={supersedeStage} className="mt-2 space-y-2">
                         <input type="hidden" name="stage" value={s.id} />
-                        <input name="outcome" required defaultValue={s.decision} className={inputCls} aria-label="New outcome" />
-                        <textarea name="reasons" required rows={2} placeholder="Reasons for the new decision" className={inputCls} aria-label="Reasons" />
-                        <input name="why" required placeholder="Why the earlier decision is being superseded" className={inputCls} aria-label="Why" />
+                        <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">New outcome <input name="outcome" required defaultValue={s.decision} className={inputCls} aria-label="New outcome" /></label>
+                        <label className="block text-[12.5px] text-cx-muted">Reasons <textarea name="reasons" required rows={2} placeholder="Reasons for the new decision" className={inputCls} aria-label="Reasons" /></label>
+                        <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Why <input name="why" required placeholder="Why the earlier decision is being superseded" className={inputCls} aria-label="Why" /></label>
                         <Submit className={btnGhost}>Sign new decision</Submit>
                       </ActionForm></details>
                   )}
@@ -117,7 +117,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             </ul>
             <ActionForm action={postNote} reset className="space-y-2 border-t border-cx-line p-5">
               <input type="hidden" name="ticket" value={id} />
-              <label className="sr-only" htmlFor="body">Note</label>
+              <label className="text-[12.5px] text-cx-muted" htmlFor="body">Note</label>
               <textarea id="body" name="body" required rows={3} placeholder="Write a note for the case team" className={inputCls} />
               <label className="flex items-center gap-2 text-[13px] text-cx-text-2"><input type="checkbox" name="formal" className="h-4 w-4 accent-cx-text" />Send as a formal notice the requester can see</label>
               <Submit className={btnGhost}>Add</Submit>
@@ -139,18 +139,18 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               <label className={labelCls} htmlFor="user">Name a person (chair or presiding member)</label>
               <select id="user" name="user" required className={inputCls}>{((people ?? []) as { user_id: string; email: string }[]).map((p) => <option key={p.user_id} value={p.user_id}>{p.email}</option>)}</select>
               <select name="capacity" className={inputCls} aria-label="Capacity">{CAPACITY.map((c) => <option key={c} value={c}>{c}</option>)}</select>
-              <input name="reason" required minLength={10} placeholder="Reason (logged)" className={inputCls} aria-label="Reason" />
+              <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required minLength={10} placeholder="Reason (logged)" className={inputCls} aria-label="Reason" /></label>
               <Submit className={btnGhost}>Add to the case</Submit>
             </ActionForm>
             <ActionForm action={legalHold} className="mt-3 space-y-2 border-t border-cx-line pt-3">
               <input type="hidden" name="ticket" value={id} /><input type="hidden" name="on" value={t.legal_hold_at ? "0" : "1"} />
               {t.legal_hold_at && <p className="text-[12.5px] text-cx-text-2">On legal hold since {fmtWhen(t.legal_hold_at)}: {t.legal_hold_reason}. It will not be redacted while on hold.</p>}
-              <input name="reason" required minLength={3} placeholder={t.legal_hold_at ? "Why the hold ends (logged)" : "Court case or reason (logged)"} className={inputCls} aria-label="Reason for the legal hold" />
+              <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason for the legal hold <input name="reason" required minLength={3} placeholder={t.legal_hold_at ? "Why the hold ends (logged)" : "Court case or reason (logged)"} className={inputCls} aria-label="Reason for the legal hold" /></label>
               <Submit className={btnQuiet}>{t.legal_hold_at ? "End the legal hold" : "Put on legal hold (never redacted)"}</Submit>
             </ActionForm>
             <ActionForm action={recuse} className="mt-3 space-y-2 border-t border-cx-line pt-3">
               <input type="hidden" name="ticket" value={id} />
-              <input name="reason" required minLength={5} placeholder="Conflict of interest, in a few words" className={inputCls} aria-label="Reason for stepping back" />
+              <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason for stepping back <input name="reason" required minLength={5} placeholder="Conflict of interest, in a few words" className={inputCls} aria-label="Reason for stepping back" /></label>
               <Submit className={btnQuiet}>{mine ? "Step back from this case" : "Declare a conflict and step back"}</Submit>
             </ActionForm>
           </Section>

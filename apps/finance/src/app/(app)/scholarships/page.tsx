@@ -57,12 +57,12 @@ export default async function Schemes({ searchParams }: { searchParams: Promise<
               {edit && <input type="hidden" name="id" value={edit.id} />}
               <div><label className={labelCls} htmlFor="sc-name">Name</label><input id="sc-name" name="name" defaultValue={edit?.name} className={inputCls} required /></div>
               <div><label className={labelCls} htmlFor="sc-kind">Kind</label>
-                <select id="sc-kind" name="kind" defaultValue={edit?.kind ?? "merit"} className={inputCls}>{Object.entries(SCHEME_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+                <select required id="sc-kind" name="kind" defaultValue={edit?.kind ?? "merit"} className={inputCls}>{Object.entries(SCHEME_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="sc-sp">Sponsor</label>
                 <select id="sc-sp" name="sponsor_id" defaultValue={edit?.sponsorId ?? ""} className={inputCls}><option value="">None</option>{desk.sponsors.filter((x) => x.active || x.id === edit?.sponsorId).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="sc-fy">Year (for example 2026-27)</label><input id="sc-fy" name="fy" defaultValue={edit?.fy ?? ""} className={inputCls} placeholder="2026-27" /></div>
               <div><label className={labelCls} htmlFor="sc-ak">Given as</label>
-                <select id="sc-ak" name="amount_kind" defaultValue={edit?.amountKind ?? "amount"} className={inputCls}><option value="amount">An amount</option><option value="percent">A percent of the fee</option></select></div>
+                <select required id="sc-ak" name="amount_kind" defaultValue={edit?.amountKind ?? "amount"} className={inputCls}><option value="amount">An amount</option><option value="percent">A percent of the fee</option></select></div>
               <div><label className={labelCls} htmlFor="sc-amt">Amount or percent</label><input id="sc-amt" name="amount" inputMode="decimal" defaultValue={edit?.amount} className={inputCls} required /></div>
               <div><label className={labelCls} htmlFor="sc-seats">Seats (blank: no limit)</label><input id="sc-seats" name="seats" inputMode="numeric" defaultValue={edit?.seats ?? ""} className={inputCls} /></div>
               <div><label className={labelCls} htmlFor="sc-fund">Fund (blank: no limit)</label><input id="sc-fund" name="fund_total" inputMode="decimal" defaultValue={edit?.fund ?? ""} className={inputCls} /></div>

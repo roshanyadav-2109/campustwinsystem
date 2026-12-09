@@ -39,7 +39,7 @@ export default async function OptOuts({ searchParams }: { searchParams: Promise<
                     <input type="hidden" name="id" value={r.id} />
                     <label className="sr-only" htmlFor={`n${r.id}`}>Note</label>
                     <input id={`n${r.id}`} name="note" placeholder="Note (optional)" maxLength={500} className={`${inputBase} w-44`} />
-                    <label className="sr-only" htmlFor={`d${r.id}`}>Decision</label>
+                    <label className="text-[12.5px] text-cx-muted" htmlFor={`d${r.id}`}>Decision</label>
                     <select id={`d${r.id}`} name="decision" defaultValue="" required className={inputBase}><option value="" disabled>Decide</option><option value="approve">Approve</option><option value="reject">Turn down</option></select>
                     <Submit className={btnGhost}>Save</Submit>
                   </ActionForm>

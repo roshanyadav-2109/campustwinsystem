@@ -48,7 +48,7 @@ export default async function MembershipOffice({ searchParams }: { searchParams:
                   <td className={td}>{m.kind === "lifetime" ? "Lifetime" : `${fmtDate(m.starts_on)} to ${fmtDate(m.ends_on)}`} <Status tone={m.status === "active" ? "ok" : "off"}>{m.status}{m.is_test ? " (test)" : ""}</Status></td>
                   <td className={td}>{m.receipt_number ? <Link href={`/giving/membership/${m.id}`} className={linkCls}>{m.receipt_number}</Link> : m.is_test ? "Test" : ""}</td>
                   <td className={td}>{isFinance && m.status === "active" && (
-                    <ActionForm action={cancelDues} className="flex items-center gap-1"><input type="hidden" name="id" value={m.id} /><input name="reason" required minLength={3} maxLength={300} placeholder="Reason" aria-label="Reason" className={`${inputCls} w-28`} /><Submit className={btnQuiet}>Cancel</Submit></ActionForm>
+                    <ActionForm action={cancelDues} className="flex items-center gap-1"><input type="hidden" name="id" value={m.id} /><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required minLength={3} maxLength={300} placeholder="Reason" aria-label="Reason" className={`${inputCls} w-28`} /></label><Submit className={btnQuiet}>Cancel</Submit></ActionForm>
                   )}</td>
                 </tr>
               ))}
@@ -68,9 +68,9 @@ export default async function MembershipOffice({ searchParams }: { searchParams:
             </ul>
             {isFinance && (
               <ActionForm action={savePlan} reset className="grid grid-cols-2 gap-2">
-                <input name="name" required maxLength={80} placeholder="Annual member" aria-label="Plan name" className={`${inputCls} col-span-2`} />
+                <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Plan name <input name="name" required maxLength={80} placeholder="Annual member" aria-label="Plan name" className={`${inputCls} col-span-2`} /></label>
                 <select name="kind" defaultValue="annual" aria-label="Kind" className={inputCls}><option value="annual">Annual</option><option value="lifetime">Lifetime</option></select>
-                <input name="amount" required inputMode="decimal" placeholder="Amount ₹" aria-label="Amount" className={inputCls} />
+                <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Amount <input name="amount" required inputMode="decimal" placeholder="Amount ₹" aria-label="Amount" className={inputCls} /></label>
                 <Submit className={`${btnPrimary} col-span-2`} pending="Adding">Add plan</Submit>
               </ActionForm>
             )}

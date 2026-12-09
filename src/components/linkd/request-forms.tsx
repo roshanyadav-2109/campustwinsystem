@@ -61,7 +61,7 @@ export function NewRequestForm({ type, action }: { type: { id: number; descripti
       {type.confidential && <p className="text-[13px] text-ink-500">This goes only to the committee that handles it. Nobody else at the institution sees it.</p>}
       <Field label="Subject" htmlFor="nr-subject"><Input id="nr-subject" name="subject" required maxLength={200} /></Field>
       {type.fields.filter((f) => !AUTO(f) && f.kind !== "file").map((f) => (
-        <Field key={f.key} label={`${f.label}${f.required ? "" : " (optional)"}`} htmlFor={`nr-${f.key}`} hint={f.help ?? undefined}>
+        <Field key={f.key} label={f.kind === "multiselect" && f.required ? <>{f.label}<span className="text-cx-bad"> *</span></> : `${f.label}${f.required ? "" : " (optional)"}`} htmlFor={`nr-${f.key}`} hint={f.help ?? undefined}>
           {f.kind === "longtext" ? <Textarea id={`nr-${f.key}`} name={`f:${f.key}`} required={f.required} rows={3} />
             : f.kind === "select" ? (
               <Select id={`nr-${f.key}`} name={`f:${f.key}`} required={f.required} defaultValue="">

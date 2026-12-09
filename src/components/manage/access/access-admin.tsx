@@ -130,7 +130,7 @@ export function AccessAdmin({ rows, staff, sections }: { rows: AccessRow[]; staf
 
               {isStaff && who === "existing" ? (
                 <Field label="Staff member" htmlFor="acc-staff" hint="Only staff without an email are listed.">
-                  <Select id="acc-staff" value={staffId ?? ""} onChange={(e) => setStaffId(Number(e.target.value) || null)}>
+                  <Select id="acc-staff" required value={staffId ?? ""} onChange={(e) => setStaffId(Number(e.target.value) || null)}>
                     <option value="">Choose…</option>
                     {staff.map((s) => <option key={s.id} value={s.id}>{s.name} {s.role}</option>)}
                   </Select>
@@ -139,12 +139,12 @@ export function AccessAdmin({ rows, staff, sections }: { rows: AccessRow[]; staf
                 <ParentPicker studentIds={students.map((s) => s.id)} value={guardianId} onChange={setGuardianId} />
               ) : dashboard !== "student" ? (
                 <Field label="Full name" htmlFor="acc-name">
-                  <Input id="acc-name" value={fullName} maxLength={120} onChange={(e) => setFullName(e.target.value)} />
+                  <Input id="acc-name" required value={fullName} maxLength={120} onChange={(e) => setFullName(e.target.value)} />
                 </Field>
               ) : null}
 
               <Field label="Email (their Google account)" htmlFor="acc-email">
-                <Input id="acc-email" type="email" value={email} maxLength={120} placeholder="name@gmail.com" onChange={(e) => setEmail(e.target.value)} />
+                <Input id="acc-email" required type="email" value={email} maxLength={120} placeholder="name@gmail.com" onChange={(e) => setEmail(e.target.value)} />
               </Field>
 
               <Field label="Phone number (optional)" htmlFor="acc-phone">
@@ -153,7 +153,7 @@ export function AccessAdmin({ rows, staff, sections }: { rows: AccessRow[]; staf
 
               {dashboard === "class_teacher" && (
                 <Field label="Class teacher of" htmlFor="acc-sec">
-                  <Select id="acc-sec" value={sectionId ?? ""} onChange={(e) => setSectionId(Number(e.target.value) || null)}>
+                  <Select id="acc-sec" required value={sectionId ?? ""} onChange={(e) => setSectionId(Number(e.target.value) || null)}>
                     <option value="">Choose…</option>
                     {sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                   </Select>
@@ -254,6 +254,7 @@ function StudentPicker({ multiple, chosen, onChange, label }: {
     <Field label={label} htmlFor="acc-student">
       {chosen.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-1.5">
+          <input required readOnly tabIndex={-1} aria-hidden="true" className="sr-only" value={chosen.map((c) => c.id).join(",")} />
           {chosen.map((c) => (
             <span key={c.id} className="inline-flex items-center gap-1.5 rounded-sm border border-[#2a5ee0] bg-[#f4f5f5] px-2.5 py-1 text-[13px] text-[#2a5ee0]">
               {c.name}{c.classSection ? ` ${c.classSection}` : ""}
@@ -264,7 +265,7 @@ function StudentPicker({ multiple, chosen, onChange, label }: {
       )}
       {(multiple || chosen.length === 0) && (
         <div className="relative">
-          <Input id="acc-student" value={q} placeholder="Type a name or admission no" onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+          <Input id="acc-student" required={chosen.length === 0} value={q} placeholder="Type a name or admission no" onChange={(e) => setQ(e.target.value)} autoComplete="off" />
           {shown.length > 0 && (
             <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-md border border-hair bg-surface shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
               {shown.map((h) => (
@@ -298,7 +299,7 @@ function ParentPicker({ studentIds, value, onChange }: { studentIds: number[]; v
   const list = key ? options : [];
   return (
     <Field label="Parent on record" htmlFor="acc-parent" hint={key ? (list.length ? undefined : "No parent is on record for these children. Choose “New parent”.") : "Choose the child first."}>
-      <Select id="acc-parent" value={value ?? ""} disabled={!list.length} onChange={(e) => onChange(Number(e.target.value) || null)}>
+      <Select id="acc-parent" required value={value ?? ""} disabled={!list.length} onChange={(e) => onChange(Number(e.target.value) || null)}>
         <option value="">Choose…</option>
         {list.map((p) => (
           <option key={p.id} value={p.id} disabled={!!p.email}>

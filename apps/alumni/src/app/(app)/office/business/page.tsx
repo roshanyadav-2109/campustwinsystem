@@ -18,7 +18,7 @@ export default async function OfficeBusiness() {
   const Decide = ({ kind, id }: { kind: "business" | "offer"; id: number }) => (
     <div className="mt-2 flex flex-wrap items-end gap-2">
       <ActionForm action={moderateItem}><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={id} /><input type="hidden" name="approve" value="1" /><Submit className={btnPrimary} pending="…">Approve</Submit></ActionForm>
-      <ActionForm action={moderateItem} className="flex gap-2"><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={id} /><input type="hidden" name="approve" value="0" /><input name="reason" required maxLength={300} placeholder="Reason" className={`${inputCls} w-52`} /><Submit className={btnGhost} pending="…">Reject</Submit></ActionForm>
+      <ActionForm action={moderateItem} className="flex gap-2"><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={id} /><input type="hidden" name="approve" value="0" /><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Reason <input name="reason" required maxLength={300} placeholder="Reason" className={`${inputCls} w-52`} /></label><Submit className={btnGhost} pending="…">Reject</Submit></ActionForm>
     </div>
   );
   const bizWait = rows.filter((b) => b.status === "pending");

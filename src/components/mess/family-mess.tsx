@@ -102,7 +102,7 @@ export function FamilyMess({ studentId, today, from, week, mess, menu, sick, chi
           <div className="flex flex-wrap items-end gap-2">
             <label>From<Input required type="date" className="mt-1 h-8" aria-label="From" min={addDays(today, -1)} max={addDays(today, 14)} value={f.from} onChange={(e) => setF({ ...f, from: e.target.value, to: f.to < e.target.value ? e.target.value : f.to })} /></label>
             <label>To<Input required type="date" className="mt-1 h-8" aria-label="To" min={f.from} max={addDays(f.from, 14)} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
-            <label>Needed<Select className="mt-1 h-8" aria-label="What is needed" value={f.service} onChange={(e) => setF({ ...f, service: e.target.value })}>
+            <label>Needed<Select required className="mt-1 h-8" aria-label="What is needed" value={f.service} onChange={(e) => setF({ ...f, service: e.target.value })}>
               {Object.entries(SERVICE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
             <fieldset className="flex flex-wrap items-center gap-2 pb-1">
               <legend className="sr-only">Meals</legend>

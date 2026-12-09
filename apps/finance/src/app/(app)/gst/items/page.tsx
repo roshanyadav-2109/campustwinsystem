@@ -31,10 +31,10 @@ export default async function Page() {
             <ActionForm action={saveTaxItem} className="grid gap-3 sm:grid-cols-3" reset>
               <div className="sm:col-span-2"><label htmlFor="name" className={labelCls}>Name</label><input id="name" name="name" required maxLength={160} className={inputCls} /></div>
               <div><label htmlFor="hsn_sac" className={labelCls}>HSN or SAC (4 to 8 digits)</label><input id="hsn_sac" name="hsn_sac" required pattern="[0-9]{4,8}" inputMode="numeric" className={inputCls} /></div>
-              <div><label htmlFor="category" className={labelCls}>Supply is</label><select id="category" name="category" className={inputCls}>{CATEGORIES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></div>
+              <div><label htmlFor="category" className={labelCls}>Supply is</label><select required id="category" name="category" className={inputCls}>{CATEGORIES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></div>
               <div><label htmlFor="default_rate" className={labelCls}>Usual GST %</label><input id="default_rate" name="default_rate" inputMode="decimal" defaultValue="0" className={inputCls} /></div>
               <div><label htmlFor="uqc" className={labelCls}>Unit (NOS, KGS, MTR)</label><input id="uqc" name="uqc" defaultValue="NOS" maxLength={5} className={inputCls} /></div>
-              <div><label htmlFor="is_service" className={labelCls}>Goods or service</label><select id="is_service" name="is_service" className={inputCls}><option value="service">Service</option><option value="goods">Goods</option></select></div>
+              <div><label htmlFor="is_service" className={labelCls}>Goods or service</label><select required id="is_service" name="is_service" className={inputCls}><option value="service">Service</option><option value="goods">Goods</option></select></div>
               <div>
                 <label htmlFor="account_id" className={labelCls}>Usual account</label>
                 <select id="account_id" name="account_id" className={inputCls}><option value="">None</option>{(accounts ?? []).map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select>

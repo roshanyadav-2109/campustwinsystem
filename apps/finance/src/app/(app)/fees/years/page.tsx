@@ -32,7 +32,7 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
               <div><label className={labelCls} htmlFor="y-from">From</label><select required id="y-from" name="from" className={inputCls}>{fys.map((y) => <option key={y} value={y}>{y}</option>)}</select></div>
               <div><label className={labelCls} htmlFor="y-to">To</label><input id="y-to" name="to" className={inputCls} placeholder="2027-28" required /></div>
               <div><label className={labelCls} htmlFor="y-rise">Rise, percent</label><input id="y-rise" name="rise" inputMode="decimal" defaultValue="0" className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor="y-round">Round to</label><select id="y-round" name="round" className={inputCls}><option value="1">1 rupee</option><option value="10">10 rupees</option><option value="100">100 rupees</option></select></div>
+              <div><label className={labelCls} htmlFor="y-round">Round to</label><select required id="y-round" name="round" className={inputCls}><option value="1">1 rupee</option><option value="10">10 rupees</option><option value="100">100 rupees</option></select></div>
               <div className="flex items-end"><Submit className={btnPrimary} pending="Copying">Copy</Submit></div>
             </ActionForm>
           ) : <Empty>No structures yet. Add them under Fee structures.</Empty>}
@@ -98,7 +98,7 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
             <ActionForm action={presetYearPlan} className="mt-4 flex flex-wrap items-end gap-2">
               {hidden}
               <div><label className={labelCls} htmlFor="pp">Start from a pattern</label>
-                <select id="pp" name="preset" className={`${inputBase} w-auto`}>
+                <select required id="pp" name="preset" className={`${inputBase} w-auto`}>
                   {he && <option value="semesters">By semester</option>}
                   <option value="annual">Once a year</option><option value="terms2">Two terms</option><option value="terms3">Three terms</option>
                   <option value="quarters">Quarterly</option><option value="months">Monthly</option>
@@ -136,9 +136,9 @@ export default async function Years({ searchParams }: { searchParams: Promise<{ 
           <Section title="Copy from another year" desc={`Structures, heads and amounts of that year are copied to ${year.name} for ${classWord(he).toLowerCase()}es that have none yet; the plan too, when ${year.name} has none, with its dates moved to this year.`}>
             <ActionForm action={copyYear} className="grid gap-3 sm:grid-cols-4">
               {hidden}
-              <div><label className={labelCls} htmlFor="c-from">From</label><select id="c-from" name="from" className={inputCls}>{fromYears.map((y) => <option key={y.id} value={y.id}>{y.name} (starts {fmtDate(y.start)})</option>)}</select></div>
+              <div><label className={labelCls} htmlFor="c-from">From</label><select required id="c-from" name="from" className={inputCls}>{fromYears.map((y) => <option key={y.id} value={y.id}>{y.name} (starts {fmtDate(y.start)})</option>)}</select></div>
               <div><label className={labelCls} htmlFor="c-rise">Rise, percent</label><input id="c-rise" name="rise" inputMode="decimal" defaultValue="0" className={inputCls} /></div>
-              <div><label className={labelCls} htmlFor="c-round">Round to</label><select id="c-round" name="round" className={inputCls}><option value="1">1 rupee</option><option value="10">10 rupees</option><option value="100">100 rupees</option></select></div>
+              <div><label className={labelCls} htmlFor="c-round">Round to</label><select required id="c-round" name="round" className={inputCls}><option value="1">1 rupee</option><option value="10">10 rupees</option><option value="100">100 rupees</option></select></div>
               <div className="flex items-end"><Submit className={btnPrimary} pending="Copying">Copy</Submit></div>
             </ActionForm>
           </Section>

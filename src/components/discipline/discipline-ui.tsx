@@ -35,7 +35,7 @@ export function IncidentForm({ students, today }: { students: { id: number; labe
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Date" htmlFor="di-date"><Input id="di-date" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} required /></Field>
         <Field label="Category" htmlFor="di-cat">
-          <Select id="di-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <Select required id="di-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
             {Object.entries(CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Select>
         </Field>

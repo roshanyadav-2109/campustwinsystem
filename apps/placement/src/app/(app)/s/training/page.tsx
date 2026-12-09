@@ -37,7 +37,7 @@ export default async function StudentTraining({ searchParams }: { searchParams: 
       <PageHeader title="Training" sub="Programmes from your placement office. Scan the QR code shown in class, or type its code, to be marked present." />
       <Section title="Check in">
         <ActionForm action={checkIn} reset className="flex flex-wrap items-end gap-3">
-          <input name="code" required maxLength={24} autoComplete="off" defaultValue={scanned} placeholder="Code from the session" aria-label="Check-in code" className={inputBase + " w-56 uppercase tracking-wider"} />
+          <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">Check-in code <input name="code" required maxLength={24} autoComplete="off" defaultValue={scanned} placeholder="Code from the session" aria-label="Check-in code" className={inputBase + " w-56 uppercase tracking-wider"} /></label>
           <Submit className={btnPrimary} pending="Checking">Check in</Submit>
         </ActionForm>
       </Section>

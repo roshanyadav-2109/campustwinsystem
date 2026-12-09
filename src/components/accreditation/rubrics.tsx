@@ -81,17 +81,17 @@ export function Rubrics({ courseId, cos }: { courseId: number; cos: { co_id: num
         <CardHeader title={edit.id ? "Edit rubric" : "New rubric"} action={<div className="flex gap-2"><Button size="sm" variant="ghost" onClick={() => setEdit(null)}>Cancel</Button><Button size="sm" disabled={pending} onClick={saveEdit}>Save rubric</Button></div>} />
         <CardBody className="space-y-3 text-[13px]">
           <div className="flex flex-wrap gap-2">
-            {!edit.id && <label>Section<Select className="mt-1" value={edit.pair} onChange={(e) => setEdit({ ...edit, pair: e.target.value })}>
+            {!edit.id && <label>Section<Select required className="mt-1" value={edit.pair} onChange={(e) => setEdit({ ...edit, pair: e.target.value })}>
               {pairs.map((p) => <option key={`${p.section_id}:${p.subject_id}`} value={`${p.section_id}:${p.subject_id}`}>{p.label}</option>)}</Select></label>}
-            <label className="min-w-[14rem] flex-1">Title<Input className="mt-1" value={edit.title} maxLength={160} placeholder="Mini project review" onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></label>
+            <label className="min-w-[14rem] flex-1">Title<Input required className="mt-1" value={edit.title} maxLength={160} placeholder="Mini project review" onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></label>
             <label>Kind<Select className="mt-1" value={edit.kind} onChange={(e) => setEdit({ ...edit, kind: e.target.value })}>{KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</Select></label>
           </div>
-          <label className="block">Levels, lowest first (2 to 6, comma separated)<Input className="mt-1" value={edit.levels} onChange={(e) => setEdit({ ...edit, levels: e.target.value })} /></label>
-          <table className="w-full"><thead><tr className="text-ink-500"><th className={th}>Criterion</th><th className={th}>What good looks like</th><th className={th}>Weight</th><th className={th}>CO</th><th /></tr></thead>
+          <label className="block">Levels, lowest first (2 to 6, comma separated)<Input required className="mt-1" value={edit.levels} onChange={(e) => setEdit({ ...edit, levels: e.target.value })} /></label>
+          <table className="w-full"><thead><tr className="text-ink-500"><th className={th}>Criterion <span className="text-cx-bad">*</span></th><th className={th}>What good looks like</th><th className={th}>Weight <span className="text-cx-bad">*</span></th><th className={th}>CO</th><th /></tr></thead>
             <tbody>{edit.crit.map((c, i) => <tr key={c.id ?? `n${i}`} className="border-t border-hair">
-              <td className="py-1 pr-2"><Input aria-label="Criterion" value={c.label} maxLength={80} onChange={(e) => setEdit({ ...edit, crit: edit.crit.map((x, j) => j === i ? { ...x, label: e.target.value } : x) })} /></td>
+              <td className="py-1 pr-2"><Input required aria-label="Criterion" value={c.label} maxLength={80} onChange={(e) => setEdit({ ...edit, crit: edit.crit.map((x, j) => j === i ? { ...x, label: e.target.value } : x) })} /></td>
               <td className="py-1 pr-2"><Input aria-label="Description" value={c.description} maxLength={600} onChange={(e) => setEdit({ ...edit, crit: edit.crit.map((x, j) => j === i ? { ...x, description: e.target.value } : x) })} /></td>
-              <td className="w-20 py-1 pr-2"><Input aria-label="Weight" type="number" min={0} value={c.max_marks} onChange={(e) => setEdit({ ...edit, crit: edit.crit.map((x, j) => j === i ? { ...x, max_marks: e.target.value } : x) })} /></td>
+              <td className="w-20 py-1 pr-2"><Input required aria-label="Weight" type="number" min={0} value={c.max_marks} onChange={(e) => setEdit({ ...edit, crit: edit.crit.map((x, j) => j === i ? { ...x, max_marks: e.target.value } : x) })} /></td>
               <td className="w-28 py-1 pr-2"><Select aria-label="CO" value={c.co_id} onChange={(e) => setEdit({ ...edit, crit: edit.crit.map((x, j) => j === i ? { ...x, co_id: e.target.value } : x) })}>
                 <option value="">-</option>{cos.map((o) => <option key={o.co_id} value={o.co_id}>{o.code}</option>)}</Select></td>
               <td className="py-1 text-right"><button type="button" className="text-[12px] text-down hover:underline" onClick={() => setEdit({ ...edit, crit: edit.crit.filter((_, j) => j !== i) })}>Remove</button></td>

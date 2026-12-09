@@ -44,7 +44,7 @@ export default async function Reconcile({ searchParams }: { searchParams: Promis
               <li key={r.public_id} className="py-3 text-[13.5px]">
                 <p className="text-cx-text">{inr(r.amount)} · {r.purpose} · {fmtWhen(r.created_at)} · gateway id {r.provider_payment_id ?? "none"}</p>
                 <p className="text-cx-bad">{r.review_reason ?? "No donation is linked to this payment"}</p>
-                <ActionForm action={resolvePayment} className="mt-2 flex gap-2"><input type="hidden" name="ref" value={r.public_id} /><input name="note" required minLength={3} maxLength={200} placeholder="What you did" aria-label="What you did" className={`${inputCls} max-w-sm`} /><Submit className={btnGhost}>Mark resolved</Submit></ActionForm>
+                <ActionForm action={resolvePayment} className="mt-2 flex gap-2"><input type="hidden" name="ref" value={r.public_id} /><label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">What you did <input name="note" required minLength={3} maxLength={200} placeholder="What you did" aria-label="What you did" className={`${inputCls} max-w-sm`} /></label><Submit className={btnGhost}>Mark resolved</Submit></ActionForm>
               </li>
             ))}
           </ul>

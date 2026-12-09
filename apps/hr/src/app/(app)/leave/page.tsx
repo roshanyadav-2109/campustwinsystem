@@ -65,7 +65,7 @@ export default async function MyLeave() {
                   <div><label htmlFor="co-day" className={labelCls}>Day worked</label><input id="co-day" name="day" type="date" required max={today} className={inputCls} /></div>
                   <div>
                     <label htmlFor="co-days" className={labelCls}>Days</label>
-                    <select id="co-days" name="days" className={inputCls} defaultValue="1"><option value="1">1 day</option><option value="0.5">Half a day</option></select>
+                    <select required id="co-days" name="days" className={inputCls} defaultValue="1"><option value="1">1 day</option><option value="0.5">Half a day</option></select>
                   </div>
                   <div><label htmlFor="co-why" className={labelCls}>What you did</label><input id="co-why" name="reason" required maxLength={300} className={inputCls} /></div>
                   <Submit className={btnPrimary} pending="Sending">Ask</Submit>

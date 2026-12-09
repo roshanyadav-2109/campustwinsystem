@@ -75,7 +75,7 @@ export default async function Meals({ searchParams }: { searchParams: Promise<{ 
             <Section title="Scan" desc="Scan the ID card, or type the admission number.">
               <ActionForm action={scan} reset>
                 <Hidden name="mess" value={s.mess.unit_id} /><Hidden name="meal" value={meal} />
-                <input required name="code" autoFocus autoComplete="off" placeholder="Scan or type" aria-label="ID card or admission number" className={inputCls} />
+                <label className="inline-flex items-center gap-1.5 text-[12.5px] text-cx-muted">ID card or admission number <input required name="code" autoFocus autoComplete="off" placeholder="Scan or type" aria-label="ID card or admission number" className={inputCls} /></label>
                 <CameraSubmit field="code" label="Scan with camera" />
               </ActionForm>
             </Section>

@@ -233,7 +233,7 @@ async function Job({ e, orgId }: TabProps) {
         <div className="grid gap-4 border-t border-cx-line pt-4 sm:grid-cols-2">
           <div>
             <label htmlFor="status" className={labelCls}>Status</label>
-            <select id="status" name="status" defaultValue={e.status} className={inputCls}>
+            <select required id="status" name="status" defaultValue={e.status} className={inputCls}>
               <option value="active">Active</option>
               <option value="on_notice">On notice</option>
               <option value="left">Left</option>

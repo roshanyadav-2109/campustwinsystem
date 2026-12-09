@@ -54,7 +54,7 @@ export function CertificateBulkUpload() {
         <p className="text-[13px] text-ink-700">Name each PDF by admission number, like GFP260001.pdf. One type and date for the batch.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Certificate" htmlFor={`${uid}-k`}>
-            <Select id={`${uid}-k`} value={kind} onChange={(e) => setKind(e.target.value as CertificateKind)}>
+            <Select required id={`${uid}-k`} value={kind} onChange={(e) => setKind(e.target.value as CertificateKind)}>
               {(Object.keys(KIND_LABEL) as CertificateKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
             </Select>
           </Field>

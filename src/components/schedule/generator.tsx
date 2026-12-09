@@ -137,8 +137,8 @@ function Groups({ data, canEdit }: { data: GenData; canEdit: boolean }) {
         <CardHeader title={d.id ? "Change the lesson" : "Add a combined or split lesson"} />
         <CardBody className="space-y-2 text-[13px]">
           <div className="flex flex-wrap items-end gap-2">
-            <label>Name<Input aria-label="Lesson name" className="mt-1 h-8 w-52" placeholder="Second language" value={d.label} onChange={(e) => setD({ ...d, label: e.target.value })} /></label>
-            <label>Periods a week<Input aria-label="Group periods a week" className="mt-1 h-8 w-20" inputMode="numeric" value={d.periods} onChange={(e) => setD({ ...d, periods: e.target.value })} /></label>
+            <label>Name<Input required aria-label="Lesson name" className="mt-1 h-8 w-52" placeholder="Second language" value={d.label} onChange={(e) => setD({ ...d, label: e.target.value })} /></label>
+            <label>Periods a week<Input required aria-label="Group periods a week" className="mt-1 h-8 w-20" inputMode="numeric" value={d.periods} onChange={(e) => setD({ ...d, periods: e.target.value })} /></label>
             <label>At most a day<Input aria-label="Group at most a day" className="mt-1 h-8 w-20" inputMode="numeric" placeholder="auto" value={d.max} onChange={(e) => setD({ ...d, max: e.target.value })} /></label>
             <label>Room<Input aria-label="Group room" className="mt-1 h-8 w-36" placeholder="any" value={d.room} onChange={(e) => setD({ ...d, room: e.target.value })} /></label>
             <label className="flex items-center gap-1"><input type="checkbox" checked={d.double} onChange={(e) => setD({ ...d, double: e.target.checked })} />Double periods</label>
@@ -223,7 +223,7 @@ function Rules({ data, canEdit }: { data: GenData; canEdit: boolean }) {
           <label key={d.n} className="flex items-center gap-1"><input type="checkbox" disabled={!canEdit} checked={days.includes(d.n)} onChange={(e) => setDays(e.target.checked ? [...days, d.n].sort() : days.filter((x) => x !== d.n))} />{d.short}</label>))}</div>
         <div className="flex flex-wrap items-center gap-3"><span className="text-ink-700">Teaching periods on a shorter day</span>{DAYS.filter((d) => days.includes(d.n)).map((d) => (
           <label key={d.n} className="flex items-center gap-1">{d.short}<Input aria-label={`${d.long}: teaching periods`} className="h-8 w-14" inputMode="numeric" placeholder={String(teaching.length)} disabled={!canEdit} value={dp[d.n] ?? ""} onChange={(e) => setDp({ ...dp, [d.n]: e.target.value })} /></label>))}</div>
-        <label className="flex items-center gap-2">A teacher teaches at most<Input aria-label="Periods a teacher teaches at most a day" className="h-8 w-16" inputMode="numeric" disabled={!canEdit} value={max} onChange={(e) => setMax(e.target.value)} />periods a day</label>
+        <label className="flex items-center gap-2">A teacher teaches at most<Input required aria-label="Periods a teacher teaches at most a day" className="h-8 w-16" inputMode="numeric" disabled={!canEdit} value={max} onChange={(e) => setMax(e.target.value)} />periods a day</label>
         <label className="flex items-center gap-2">and at most<Input aria-label="Periods in a row at most" className="h-8 w-16" inputMode="numeric" disabled={!canEdit} value={cons} onChange={(e) => setCons(e.target.value)} />periods in a row</label>
         <label className="flex items-center gap-2"><input type="checkbox" disabled={!canEdit} checked={ct} onChange={(e) => setCt(e.target.checked)} />The class teacher takes the first period where possible</label>
         <p className="text-ink-700">Periods with no lessons for anyone (assembly, clubs):</p>
@@ -407,7 +407,7 @@ function Make({ data, canEdit }: { data: GenData; canEdit: boolean }) {
                   onClick={() => click(view, d.n, per.no)} aria-label={`${d.long} ${per.label || per.no}: ${label(c) || "free"}`}>
                   {c ? <><div className="font-medium">{label(c)}{isLocked ? " (locked)" : ""}</div><div className="truncate text-ink-500">{teachers(c).map((t) => tName.get(t) ?? "").join(", ") || "no teacher"}</div>{c.room && <div className="truncate text-ink-400">{c.room}</div>}</> : null}</td>; })}</tr>); })}</tbody></table></div>}
           {canEdit && <div className="flex flex-wrap items-center gap-2">
-            <Input required className="h-8 w-48" aria-label="Draft name" placeholder="Draft name" value={draftName} onChange={(e) => setDraftName(e.target.value)} />
+            <label className="text-[12px] text-ink-700">Draft name<Input required className="h-8 w-48" aria-label="Draft name" value={draftName} onChange={(e) => setDraftName(e.target.value)} /></label>
             <Button size="sm" variant="subtle" disabled={pending || !draftName.trim()} onClick={() => start(async () => { const r = await saveDraft(data.yearId, draftName, result.sectionIds, rows()); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); if (r.ok) { setDraftName(""); router.refresh(); } })}>Keep as a draft</Button>
           </div>}
           {canEdit && (confirm ? <div className="flex flex-wrap items-center gap-2 rounded-sm border border-down bg-white px-3 py-2">

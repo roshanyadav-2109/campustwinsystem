@@ -46,7 +46,7 @@ export default async function ConsoleInvoices() {
                       <select id={`m-${r.id}`} name="method" className={`${inputBase} w-auto`}>
                         <option value="bank_transfer">Bank transfer</option><option value="upi">UPI</option><option value="cheque">Cheque</option><option value="cash">Cash</option><option value="other">Other</option>
                       </select>
-                      <label htmlFor={`r-${r.id}`} className="sr-only">Reference</label>
+                      <label htmlFor={`r-${r.id}`} className="text-[12.5px] text-cx-muted">Reference</label>
                       <input id={`r-${r.id}`} name="ref" required maxLength={120} placeholder="UTR or reference" className={`${inputBase} w-36`} />
                       <label htmlFor={`d-${r.id}`} className="sr-only">Paid on</label>
                       <input id={`d-${r.id}`} name="paid_on" type="date" defaultValue={today} className={`${inputBase} w-auto`} />
