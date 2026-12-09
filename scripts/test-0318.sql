@@ -2,6 +2,8 @@
 -- Core acceptance: branch A's librarian cannot read or work branch B's loans, copies, holds, visits or checks; the
 -- library head sees and runs every branch; management reads only; CampusTwin inserts land in the Main library.
 begin;
+-- the product's days are India days (Asia/Kolkata); between 18:30 and 24:00 UTC current_date would be the day before
+set local timezone = 'Asia/Kolkata';
 create or replace function pg_temp.act_as(p_user uuid, p_email text, p_slug text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'email', p_email)::text, true),
          set_config('request.headers', json_build_object('x-campustwin-school', p_slug)::text, true);

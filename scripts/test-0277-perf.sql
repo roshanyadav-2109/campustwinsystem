@@ -83,5 +83,6 @@ begin
   ms_rv := extract(milliseconds from clock_timestamp() - t0);
   reset role;
   if ms_ap > 6000 or ms_rv > 6000 then raise exception 'FAIL: approve % ms, reverse % ms', round(ms_ap), round(ms_rv); end if;
-  raise exception 'TIMING: approve % ms, reverse % ms; 600 employees in one statement % ms %; 2000 employees, slowest batch % ms (payslips: %)', round(ms_ap), round(ms_rv), round(ms1), j, round(ms2), n;
+  -- within the limits: end with a marker the test runner counts as a pass, still printing the timings
+  raise exception 'HR_0277_PERF_PASSED TIMING: approve % ms, reverse % ms; 600 employees in one statement % ms %; 2000 employees, slowest batch % ms (payslips: %)', round(ms_ap), round(ms_rv), round(ms1), j, round(ms2), n;
 end $$;

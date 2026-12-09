@@ -8,6 +8,8 @@ begin
     join public.guardian_student gs on gs.student_id = e.student_id
    where e.school_id = 8 and e.status = 'active'
      and not exists (select 1 from acad.attendance_record a where a.student_id = e.student_id and a.on_date = (now() at time zone 'Asia/Kolkata')::date)
+     -- no open dues for this parent's children (the restored sample data has some): the fee reminder below must be about the test bill alone
+     and not exists (select 1 from fees.bill b join public.guardian_student g2 on g2.student_id = b.student_id where g2.guardian_id = gs.guardian_id and b.status in ('due', 'part'))
    order by e.student_id limit 1;
   select e.student_id, e.section_id, e.academic_year_id, gs.guardian_id into k2
     from public.student_enrollment e join public.academic_year y on y.id = e.academic_year_id and y.is_current
@@ -50,10 +52,15 @@ begin
   insert into fees.fee_invoice (student_id, section_id, academic_year_id, title, amount, paid_amount, due_date, status, school_id)
     values (k1.student_id, k1.section_id, k1.academic_year_id, 'QA term fee', 1500, 0, (now() at time zone 'Asia/Kolkata')::date, 'due', 8) returning id into v_inv;
   perform public.queue_fee_due_reminders();
+  -- other parents' reminders for today (sample data, any school) would fill the fan-out batch: keep only this parent's
+  delete from comms.notification_outbox where event_key = 'fee_due' and processed_at is null and ref_id <> k1.guardian_id;
   perform public.fan_out_notifications();
   if not exists (select 1 from comms.notification where event_key = 'fee_due' and guardian_id = k1.guardian_id and title like 'Fees due: Rs %' and body like '%Rs 1,500.00 (due %') then raise exception 'FAIL fee due reminder: %', (select body from comms.notification where event_key = 'fee_due' and guardian_id = k1.guardian_id limit 1); end if;
   -- running the job again the same day sends nothing new
-  perform public.queue_fee_due_reminders(); perform public.fan_out_notifications();
+  perform public.queue_fee_due_reminders();
+  if exists (select 1 from comms.notification_outbox where event_key = 'fee_due' and processed_at is null and ref_id = k1.guardian_id) then raise exception 'FAIL fee reminder queued twice'; end if;
+  delete from comms.notification_outbox where event_key = 'fee_due' and processed_at is null and ref_id <> k1.guardian_id;
+  perform public.fan_out_notifications();
   if (select count(*) from comms.notification where event_key = 'fee_due' and guardian_id = k1.guardian_id) <> 1 then raise exception 'FAIL fee reminder sent twice'; end if;
   insert into fees.fee_payment (invoice_id, student_id, amount, paid_on, mode, school_id) values (v_inv, k1.student_id, 1500, current_date, 'cash', 8) returning id into v_pay;
   perform public.fan_out_notifications();

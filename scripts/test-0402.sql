@@ -224,7 +224,8 @@ begin
   j := plc.import_students(o1, 'campustwin', rows);
   if (j ->> 'inserted')::int <> 1 or (j ->> 'updated')::int <> 1 or (j ->> 'error_count')::int <> 1 then raise exception 'FAIL 5: hook %', j; end if;
   if (select source_ref from plc.student where id = s1) <> 'ct-1' or (select verified_via from plc.student where id = s1) <> 'institution_record' then raise exception 'FAIL 5: hook did not adopt the record'; end if;
-  if (select cgpa from plc.student where id = s1) <> 8.60 or (select history_backlogs from plc.student where id = s1) <> 2 then raise exception 'FAIL 5: hook overwrite rules'; end if;
+  -- 0664: results CampusTwin sends (the hook) now replace a student-corrected CGPA; the office sheet import above still keeps it
+  if (select cgpa from plc.student where id = s1) <> 6.00 or (select history_backlogs from plc.student where id = s1) <> 2 then raise exception 'FAIL 5: hook overwrite rules'; end if;
   j := plc.import_students(o1, 'campustwin', rows);
   if (j ->> 'inserted')::int <> 0 or (j ->> 'updated')::int <> 0 then raise exception 'FAIL 5: hook not idempotent %', j; end if;
   begin perform plc.import_students(o1, 'Bad Name', rows); raise exception 'FAIL 5: bad product name';

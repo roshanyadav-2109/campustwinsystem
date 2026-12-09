@@ -148,6 +148,8 @@ begin
   insert into fin.journal_line (org_id, voucher_id, line_no, account_id, debit) values (o, vj, 1, ex, 1000);
   insert into fin.journal_line (org_id, voucher_id, line_no, account_id, credit) values (o, vj, 2, eq, 1000);
   perform fin.post_voucher(vj);
+  -- 0643 made this rule on by default (earlier-month cancels wait), so the owner switches it off explicitly here
+  perform fin.approval_policy_set(o, 'voucher_cancel', false, null, 'approver');
   if fin.cancel_voucher(vj) is not null then raise exception 'FAIL M2: cancel held with the rule off'; end if;
   insert into fin.voucher (org_id, kind, date) values (o, 'journal', '2025-10-14') returning id into vj;
   insert into fin.journal_line (org_id, voucher_id, line_no, account_id, debit) values (o, vj, 1, ex, 1000);
@@ -354,8 +356,9 @@ begin
       (s * 10 + 2, s, s, 2000, '2025-11-04', 'upi', 'R-' || s || '-2', s, false, now() - interval '3 days');
   end loop;
   -- the good school also has a refund day that credits the bank by more than the payment limit
-  insert into fees.fee_payment (id, invoice_id, student_id, amount, paid_on, mode, receipt_no, school_id, is_refund, created_at) overriding system value
-    values (s_ok * 10 + 3, s_ok, s_ok, 60000, '2025-11-06', 'upi', 'R-ok-3', s_ok, true, now() - interval '3 days');
+  -- (0640: a refund row carries kind = 'refund')
+  insert into fees.fee_payment (id, invoice_id, student_id, amount, paid_on, mode, receipt_no, school_id, is_refund, kind, created_at) overriding system value
+    values (s_ok * 10 + 3, s_ok, s_ok, 60000, '2025-11-06', 'upi', 'R-ok-3', s_ok, true, 'refund', now() - interval '3 days');
 
   -- the journal rule is on for the good school
   insert into fin.approval_policy (org_id, kind, required, threshold, checker_role) values (ok_, 'journal', true, null, 'approver')

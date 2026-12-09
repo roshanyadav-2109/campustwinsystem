@@ -15,7 +15,8 @@ begin
   insert into public.profile (id, role, full_name, school_id, staff_id) values (wu, 'staff', 'QA Warden', 8, v_w), (xu, 'staff', 'QA Teacher', 8, v_x);
   insert into public.profile (id, role, full_name, school_id, guardian_id) values (pu, 'guardian', 'QA Parent', 8, v_g);
   insert into public.profile (id, role, full_name, school_id, student_id) values (su, 'student', 'QA Student', 8, v_s1);
-  insert into ops.hostel (school_id, name, kind, warden_staff_id) values (8, 'QA Hostel', 'boys', v_w) returning id into v_h;
+  -- a mixed hostel: the two students are picked from the school's roll whatever their gender (the hostel gender rule refuses a girl in a boys' hostel)
+  insert into ops.hostel (school_id, name, kind, warden_staff_id) values (8, 'QA Hostel', 'mixed', v_w) returning id into v_h;
   insert into ops.hostel_room (school_id, hostel_id, name, beds) values (8, v_h, 'QA-101', 2) returning id into v_room;
   insert into ops.hostel_allocation (school_id, room_id, bed_no, student_id, from_date) values (8, v_room, '1', v_s1, v_today - 10), (8, v_room, '2', v_s2, v_today - 10);
 

@@ -1,5 +1,7 @@
 -- Self-test for 0662 (rehire, gratuity 4y240d and forfeiture, death nominees, separation loose ends, leave after the
 -- last working day). Rolled-back dry run on the HR demo organisation as its HR Head; raises on failure.
+-- the product's days are India days (Asia/Kolkata); between 18:30 and 24:00 UTC current_date would be the day before
+set local timezone = 'Asia/Kolkata';
 do $$
 declare v_org uuid := '4cb5b2e4-deea-4063-80a2-fc9fe8baa6d6'; v_head uuid; v_head_emp bigint; e hr.employee; v_op bigint; v_ap bigint; v_app bigint;
         v_off bigint; v_new bigint; g jsonb; v_t date := hr.today(); v_sep bigint; v_lt bigint; v_lr bigint; v_st text; v_e2 hr.employee; ok boolean;
@@ -52,7 +54,10 @@ begin
   select id into v_lt from hr.leave_type where org_id = v_org and active and is_paid and not half_day_allowed is null and code in ('CL', 'EL', 'SL') order by code limit 1;
   insert into hr.leave_request (org_id, employee_id, leave_type_id, from_date, to_date, reason)
   select v_org, v_e2.id, v_lt, d, d, 'QA after leaving' from generate_series(v_t + 15, v_t + 25, interval '1 day') g2(d)
-   where extract(isodow from d) between 1 and 5 limit 1 returning id into v_lr;
+   where extract(isodow from d) between 1 and 5
+     -- a working day for this employee (not a holiday of the org's calendar, e.g. 25 Dec): the test must not depend on the date it runs
+     and (select coalesce(sum(s.fraction), 0) from hr.leave_span_x(v_org, v_e2.id, false, d::date, d::date, false, array['pending', 'approved'], null) s) > 0
+   order by d limit 1 returning id into v_lr;
   if v_lr is null then raise exception 'FAIL setup: no leave request'; end if;
   v_sep := hr.start_separation(v_e2.id, 'termination', v_t, v_t + 5, 'QA misconduct', null, null);
   select status into v_st from hr.leave_request where id = v_lr;

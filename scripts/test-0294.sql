@@ -65,13 +65,16 @@ begin
         and (has_function_privilege('public', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute')));
   end if;
   -- internal helpers (names with a leading underscore) and trigger functions may be run by signed-in people only when listed here (row-security policies and helpers need them)
+  -- _campus_limited, _campus_keys, _emp_campus_ok, _emp_id_campus_ok (0891): called by the restrictive campus_limit row rules on hr.employee,
+  -- hr.attendance and hr.leave_request, which run as the signed-in person. The first two answer about the caller's own grants only; the
+  -- other two count a campus key only for a campus on the caller's own grant (0902), so made-up keys reveal nothing (test-0902).
   if exists (select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'hr' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
               and (p.proname like '\_%' or p.prorettype = 'trigger'::regtype)
-              and p.proname <> all (array['_flow_admin', '_goal_rating_visible', '_is_manager_of', '_is_me', '_is_self', '_panel_app', '_pay_manage', '_pay_view', '_chat_can_read'])) then
+              and p.proname <> all (array['_flow_admin', '_goal_rating_visible', '_is_manager_of', '_is_me', '_is_self', '_panel_app', '_pay_manage', '_pay_view', '_chat_can_read', '_campus_limited', '_campus_keys', '_emp_campus_ok', '_emp_id_campus_ok'])) then
     raise exception 'FAIL A2: an internal or trigger SECURITY DEFINER function is open to signed-in people: %',
       (select string_agg(p.proname, ', ') from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'hr' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
          and (p.proname like '\_%' or p.prorettype = 'trigger'::regtype)
-         and p.proname <> all (array['_flow_admin', '_goal_rating_visible', '_is_manager_of', '_is_me', '_is_self', '_panel_app', '_pay_manage', '_pay_view', '_chat_can_read']));
+         and p.proname <> all (array['_flow_admin', '_goal_rating_visible', '_is_manager_of', '_is_me', '_is_self', '_panel_app', '_pay_manage', '_pay_view', '_chat_can_read', '_campus_limited', '_campus_keys', '_emp_campus_ok', '_emp_id_campus_ok']));
   end if;
 
   insert into core.organisation (name, kind) values ('Sample — HR round 2 fixes', 'business') returning id into o;

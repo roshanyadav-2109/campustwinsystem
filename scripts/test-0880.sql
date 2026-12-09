@@ -17,11 +17,16 @@ begin
      or has_function_privilege('anon', 'public.group_link_set(text, uuid, bigint, uuid, text, text)', 'EXECUTE') then
     raise exception '0880: screen function grants wrong'; end if;
 
-  -- the live QA group (when present) has no saved links: nothing is matched by name any more
+  -- the live QA group (when present): nothing is matched by name. 0881 moved campus members onto the saved campus list
+  -- (core.campus_link, confirmed, by ID), so every organisation / campus it resolves must come from a saved link
   select eg.id into qa from fin.entity_group eg join core.organisation o on o.id = eg.org_id where o.name = 'Vidyanidhi Education Group (QA)' limit 1;
-  if qa is not null and not exists (select 1 from core.group_member_link l where l.group_id = qa) then
-    if exists (select 1 from core.group_product_orgs(qa, 'hr') y where y.org_id is not null)
-       or exists (select 1 from core.group_product_orgs(qa, 'ops') y where y.school_id is not null) then
+  if qa is not null then
+    if exists (select 1 from core.group_product_orgs(qa, 'hr') y where y.org_id is not null
+                 and not exists (select 1 from core.campus_link l where l.school_id = core._member_campus(y.member_org) and l.product = 'hr' and l.target_org = y.org_id and l.confirmed)
+                 and not exists (select 1 from core.group_member_link l where l.group_id = qa and l.member_org_id = y.member_org and l.product = 'hr' and l.target_org = y.org_id))
+       or exists (select 1 from core.group_product_orgs(qa, 'ops') y where y.school_id is not null
+                 and y.school_id is distinct from core._member_campus(y.member_org)
+                 and not exists (select 1 from core.group_member_link l where l.group_id = qa and l.member_org_id = y.member_org and l.product = 'ops' and l.target_school = y.school_id)) then
       raise exception '0880: QA group still matched by name'; end if;
   end if;
 

@@ -8,11 +8,15 @@ declare
   o1 uuid; o2 uuid; o3 uuid;
   d1 bigint; d2 bigint; ea bigint; e2 bigint; cl bigint; sl bigint; r1 bigint; r2 bigint;
   n int; v numeric; t timestamptz;
+  -- leave dates: a Monday 10 to 16 days ahead, so a 3-day request never spans the weekly off (it used to depend on today's weekday)
+  d0 date := hr.today() + 10 + ((8 - extract(isodow from hr.today() + 10)::int) % 7);
 begin
-  select id into ua from auth.users order by created_at limit 1;
-  select id, email into ub, eb from auth.users where id <> ua and email is not null order by created_at limit 1;
-  select id into uc from auth.users where id not in (ua, ub) order by created_at limit 1;
-  if uc is null then raise exception 'SETUP: need three logins on this project'; end if;
+  -- its own three logins (the oldest real logins may hold campus-limited HR roles elsewhere, 0890+, that change the answers)
+  ua := gen_random_uuid(); ub := gen_random_uuid(); uc := gen_random_uuid(); eb := 'qa-hr-' || left(ub::text, 8) || '@example.com';
+  insert into auth.users (id, email, instance_id, aud, role) values
+    (ua, 'qa-hr-' || left(ua::text, 8) || '@example.com', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
+    (ub, eb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
+    (uc, 'qa-hr-' || left(uc::text, 8) || '@example.com', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
 
   -- organisations: o1 and o2 have HR, o3 does not
   insert into core.organisation (name, kind) values ('HR Test One', 'business') returning id into o1;
@@ -20,6 +24,8 @@ begin
   insert into core.organisation (name, kind) values ('HR Test Three', 'business') returning id into o3;
   insert into core.subscription (org_id, product_code, status) values (o1, 'hr', 'active'), (o2, 'hr', 'active');
   insert into core.membership (org_id, user_id, role) values (o1, ua, 'owner'), (o2, uc, 'owner'), (o3, uc, 'owner');
+  -- 0274/0275: HR sign-up gives the owner the HR Head role; records are kept by HR Head / HR Exec, not by membership alone
+  insert into hr.role_grant (org_id, user_id, role) values (o1, ua, 'hr_head'), (o2, uc, 'hr_head');
   insert into hr.department (org_id, name) values (o2, 'Other Org Dept') returning id into d2;
 
   -- ------------------------------------------------------------ as A (owner of o1)
@@ -47,9 +53,9 @@ begin
   exception when foreign_key_violation then null;
   end;
 
-  select hr.allocate_year(o1, extract(year from hr.today() + 10)::int) into n;
+  select hr.allocate_year(o1, extract(year from d0)::int) into n;
   if n <> 6 then raise exception 'FAIL 4: % allocations, expected 6', n; end if;
-  select hr.allocate_year(o1, extract(year from hr.today() + 10)::int) into n;
+  select hr.allocate_year(o1, extract(year from d0)::int) into n;
   if n <> 0 then raise exception 'FAIL 4: allocation ran twice (% rows)', n; end if;
   reset role;
 
@@ -65,12 +71,12 @@ begin
   if n <> 1 then raise exception 'FAIL 5: employee cannot open their HR organisation'; end if;
 
   insert into hr.leave_request (org_id, employee_id, leave_type_id, from_date, to_date, reason)
-    values (o1, e2, cl, hr.today() + 10, hr.today() + 12, 'Family function') returning id, days into r1, v;
+    values (o1, e2, cl, d0, d0 + 2, 'Family function') returning id, days into r1, v;
   if v <> 3 then raise exception 'FAIL 6: leave days %', v; end if;
 
   begin
     insert into hr.leave_request (org_id, employee_id, leave_type_id, from_date, to_date, reason)
-      values (o1, e2, sl, hr.today() + 12, hr.today() + 13, 'Overlap');
+      values (o1, e2, sl, d0 + 2, d0 + 3, 'Overlap');
     raise exception 'FAIL 7: overlapping leave accepted';
   exception when raise_exception then
     if sqlerrm not like '%overlap%' then raise; end if;
@@ -78,7 +84,7 @@ begin
 
   begin
     insert into hr.leave_request (org_id, employee_id, leave_type_id, from_date, to_date, reason)
-      values (o1, ea, cl, hr.today() + 20, hr.today() + 20, 'For my manager');
+      values (o1, ea, cl, d0 + 10, d0 + 10, 'For my manager');
     raise exception 'FAIL 8: employee applied leave for someone else';
   exception when insufficient_privilege then null;
   end;
@@ -94,6 +100,8 @@ begin
     insert into hr.leave_ledger (org_id, employee_id, leave_type_id, year, days, kind) values (o1, e2, cl, 2030, 50, 'adjustment');
     raise exception 'FAIL 10: employee added leave to their own balance';
   exception when insufficient_privilege then null;
+    -- 0282a: refused by the no-self-write guard (HR people other than the employee keep the balance)
+    when raise_exception then if sqlerrm not like 'You cannot change your own attendance or leave balance%' then raise; end if;
   end;
 
   perform hr.check_in(o1);
@@ -106,7 +114,7 @@ begin
   if n <> 1 then raise exception 'FAIL 11: check-out not recorded'; end if;
 
   insert into hr.leave_request (org_id, employee_id, leave_type_id, from_date, to_date, reason)
-    values (o1, e2, sl, hr.today() + 30, hr.today() + 49, 'Long sick leave') returning id into r2;
+    values (o1, e2, sl, d0 + 20, d0 + 39, 'Long sick leave') returning id into r2;
   reset role;
 
   -- ------------------------------------------------------------ as A again: decisions

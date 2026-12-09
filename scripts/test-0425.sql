@@ -50,13 +50,17 @@ begin
   insert into ops.ops_unit (school_id, kind, name) values (v_school, 'store', 'QA Store') returning id into v_store;
   insert into ops.ops_unit_staff (school_id, unit_id, staff_id, unit_role) values (v_school, v_store, sh.s, 'head'), (v_school, v_store, ss.s, 'staff');
   insert into ops.inventory_item (school_id, store_unit_id, name, unit, stock) values (v_school, v_store, 'QA Bulb', 'pcs', 0) returning id into v_item;
+  -- 0850: store requests moved to ops.pur_request (the old table is a read-only archive); the head still cannot approve their own
+  insert into ops.pur_setting (school_id, approvals_on) values (v_school, true) on conflict (school_id) do update set approvals_on = true;
   perform pg_temp.act_as(sh.u, 'qa-opsg-25-sh@example.com', v_slug); set local role authenticated;
-  insert into ops.inventory_purchase_request (store_unit_id, item_id, item_name, qty, unit) values (v_store, v_item, 'QA Bulb', 10, 'pcs') returning id into v_pr;
-  begin perform public.ops_inv_pr_decide(v_pr, 'approved'); raise exception 'FAIL D-M3 approved own request';
+  v_pr := public.pur_request_save(jsonb_build_object('store_unit_id', v_store, 'purpose', 'QA bulbs', 'lines', jsonb_build_array(jsonb_build_object('item_id', v_item, 'qty', 10))));
+  perform public.pur_request_submit(v_pr);
+  begin perform public.pur_request_decide(v_pr, 'approve'); raise exception 'FAIL D-M3 approved own request';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
+  if exists (select 1 from ops.pur_step where request_id = v_pr and decided_by = sh.s) then raise exception 'FAIL D-M3 head decided own request'; end if;
   perform pg_temp.act_as(ss.u, 'qa-opsg-25-ss@example.com', v_slug); set local role authenticated;
-  begin update ops.inventory_purchase_request set qty = 999 where id = v_pr; if found then raise exception 'FAIL D-M3 staff edited another''s request'; end if;
+  begin update ops.pur_request_line set qty = 999 where request_id = v_pr; if found then raise exception 'FAIL D-M3 staff edited another''s request'; end if;
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   begin insert into ops.inventory_move (item_id, kind, qty, by_staff) values (v_item, 'received', 5, sh.s); raise exception 'FAIL D-M4 forged by_staff';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;

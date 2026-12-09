@@ -6,6 +6,8 @@ declare
   y1 bigint; st bigint; h1 bigint; hd bigint; i1 bigint; i2 bigint; p1 bigint; p2 bigint; p3 bigint; n int; v bigint; v_acc bigint; cls bigint; enq bigint; gw bigint; ord bigint;
   v_net numeric;
 begin
+  -- 0874 switched Basic auto-provisioning on; this link test is not about Basic, so it is switched off inside this rolled-back transaction
+  update core.fin_basic_config set auto_provision = false where id; update core.ops_basic_config set auto_provision = false where id;
   insert into auth.users (id, email, instance_id, aud, role) values (u, 'own-0670@example.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
   cu := jsonb_build_object('sub', u, 'aal', 'aal2', 'session_id', gen_random_uuid(), 'amr', jsonb_build_array(jsonb_build_object('method', 'totp')))::text;
   insert into public.school (name, slug, is_sample) values ('Sample - QA 0670', 'sample-qa-0670', true) returning id into s1;

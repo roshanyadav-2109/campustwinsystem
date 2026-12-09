@@ -30,7 +30,9 @@ begin
   if exists (select 1 from core.plan where product_code = 'finance' and code <> 'fin_basic' and coalesce(features ->> 'books', '') <> 'true') then
     raise exception 'FAIL a paid Finance plan without books true';
   end if;
-  if core.fin_basic_auto() then raise exception 'FAIL automatic provisioning must ship off'; end if;
+  -- 0874 (owner, 7 Dec) ships automatic provisioning ON; switched off here (rolled back) to test the off path first
+  if not core.fin_basic_auto() then raise exception 'FAIL automatic provisioning must ship on (0874)'; end if;
+  update core.fin_basic_config set auto_provision = false where id;
 
   -- ---- automatic off: a new school gets nothing
   insert into public.school (name, slug, is_sample) values ('Sample - QA 0860 Off', 'sample-qa-0860-off', true) returning id into s4;

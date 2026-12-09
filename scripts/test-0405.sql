@@ -68,7 +68,8 @@ begin
   select * into r from plc.eligible(j1) where student_id = s_br;   if r.ok or r.failed_rules <> array['branches'] then raise exception 'FAIL 3: branch %', r.failed_rules; end if;
   select * into r from plc.eligible(j1) where student_id = s_batch; if r.ok or r.failed_rules <> array['batch_years'] then raise exception 'FAIL 3: batch %', r.failed_rules; end if;
   select * into r from plc.eligible(j1) where student_id = s_deb;  if r.ok or not 'status' = any (r.failed_rules) then raise exception 'FAIL 3: debarred passed'; end if;
-  select * into r from plc.eligible(j1) where student_id = s_pl;   if r.ok or not 'status' = any (r.failed_rules) then raise exception 'FAIL 3: placed passed without policy'; end if;
+  -- 0664: a placed student (no policy) now fails the separate rule 'placed', which an office allow override can lift
+  select * into r from plc.eligible(j1) where student_id = s_pl;   if r.ok or not 'placed' = any (r.failed_rules) then raise exception 'FAIL 3: placed passed without policy'; end if;
   select * into r from plc.eligible(j1) where student_id = s_dip;  if not r.ok then raise exception 'FAIL 3: diploma route excluded %', r.failed_rules; end if;
   -- flags
   perform plc.flag_def_save(o1, 'undertaking', 'Signed placement undertaking');

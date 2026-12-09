@@ -51,20 +51,21 @@ begin
   insert into fin.party (org_id, kind, name, state_code) values (f, 'customer', 'Pune Client', '27') returning id into other_c;
   insert into fin.party (org_id, kind, name, state_code) values (f, 'vendor', 'Landlord', '24') returning id into vendor;
 
-  -- intra-state invoice: 10,000 fee at 0% + 2 x 1,000 at 12% = 12,000 + 240 GST
+  -- intra-state invoice: 10,000 fee at 0% + 2 x 1,000 at 5% = 12,000 + 100 GST
+  -- (5%, not 12%: the GST rate table ends 12% on 21 Sep 2025, and the test posts on today's date)
   insert into fin.voucher (org_id, kind, date, party_id) values (f, 'sales_invoice', d, local_c) returning id into inv1;
   insert into fin.voucher_item (org_id, voucher_id, line_no, description, account_id, qty, rate, tax_rate) values
-    (f, inv1, 1, 'Tuition fee', fee, 1, 10000, 0), (f, inv1, 2, 'Uniform', sales, 2, 1000, 12);
+    (f, inv1, 1, 'Tuition fee', fee, 1, 10000, 0), (f, inv1, 2, 'Uniform', sales, 2, 1000, 5);
   select fin.post_voucher(inv1) into num;
   if num <> 'INV/' || fin.fy(d) || '/0001' then raise exception 'FAIL 3: number %', num; end if;
   select total into x from fin.voucher where id = inv1;
-  if x <> 12240 then raise exception 'FAIL 3: invoice total %', x; end if;
+  if x <> 12100 then raise exception 'FAIL 3: invoice total %', x; end if;
   select count(*) into n from fin.gl_entry where voucher_id = inv1;
   if n <> 5 then raise exception 'FAIL 3: % ledger rows, expected 5 (party, 2 income, CGST, SGST)', n; end if;
   select sum(debit) - sum(credit) into x from fin.gl_entry where voucher_id = inv1;
   if x <> 0 then raise exception 'FAIL 3: invoice does not balance'; end if;
   select credit into x from fin.gl_entry g join fin.account a on a.id = g.account_id where g.voucher_id = inv1 and a.code = '2110';
-  if x <> 120 then raise exception 'FAIL 3: CGST %', x; end if;
+  if x <> 50 then raise exception 'FAIL 3: CGST %', x; end if;
 
   -- inter-state invoice: IGST
   insert into fin.voucher (org_id, kind, date, party_id) values (f, 'sales_invoice', d, other_c) returning id into inv2;
@@ -79,7 +80,7 @@ begin
   insert into fin.voucher (org_id, kind, date, party_id, cash_account_id, amount) values (f, 'receipt', d, local_c, bank, 10000) returning id into rc;
   insert into fin.allocation (org_id, voucher_id, against_id, amount) values (f, rc, inv1, 10000);
   perform fin.post_voucher(rc);
-  if fin.outstanding(inv1) <> 2240 then raise exception 'FAIL 5: outstanding %', fin.outstanding(inv1); end if;
+  if fin.outstanding(inv1) <> 2100 then raise exception 'FAIL 5: outstanding %', fin.outstanding(inv1); end if;
 
   -- matching more than is due is refused
   insert into fin.voucher (org_id, kind, date, party_id, cash_account_id, amount) values (f, 'receipt', d, local_c, bank, 3000) returning id into rc2;
@@ -164,6 +165,8 @@ begin
 
   -- the accountant cannot lock the books
   update fin.settings set books_locked_until = d where org_id = f;
+  begin perform fin.books_lock_set(f, d); raise exception 'FAIL 11: accountant locked the books through books_lock_set';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
   select count(*) into n from fin.settings where org_id = f and books_locked_until is not null;
   if n <> 0 then raise exception 'FAIL 11: accountant locked the books'; end if;
@@ -179,15 +182,23 @@ begin
   if x <> 900 then raise exception 'FAIL 12: GST summary IGST %', x; end if;
 
   -- owner locks the books; nothing on or before that date can be posted
-  update fin.settings set books_locked_until = d where org_id = f;
-  insert into fin.voucher (org_id, kind, date, party_id) values (f, 'sales_invoice', d, local_c) returning id into inv3;
-  insert into fin.voucher_item (org_id, voucher_id, line_no, description, account_id, qty, rate) values (f, inv3, 1, 'Late fee', fee, 1, 100);
+  -- (0339d: the lock date moves only through fin.books_lock_set; a direct update is refused)
+  begin update fin.settings set books_locked_until = d where org_id = f; raise exception 'FAIL 13: lock date changed directly';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
+  perform fin.books_lock_set(f, d);
+  if (select books_locked_until from fin.settings where org_id = f) is distinct from d then raise exception 'FAIL 13: books not locked'; end if;
   begin
+    -- a later guard (fin._period_guard) already refuses the draft dated in locked books, so the whole attempt is inside the block
+    insert into fin.voucher (org_id, kind, date, party_id) values (f, 'sales_invoice', d, local_c) returning id into inv3;
+    insert into fin.voucher_item (org_id, voucher_id, line_no, description, account_id, qty, rate) values (f, inv3, 1, 'Late fee', fee, 1, 100);
     perform fin.post_voucher(inv3);
     raise exception 'FAIL 13: posted into locked books';
   exception when raise_exception then
     if sqlerrm not like '%locked%' then raise; end if;
   end;
+  -- a draft after the lock date, for the viewer's posting check below
+  insert into fin.voucher (org_id, kind, date, party_id) values (f, 'sales_invoice', d + 1, local_c) returning id into inv3;
+  insert into fin.voucher_item (org_id, voucher_id, line_no, description, account_id, qty, rate) values (f, inv3, 1, 'Late fee', fee, 1, 100);
   reset role;
 
   -- ------------------------------------------------------------ viewer and outsider
@@ -217,7 +228,7 @@ begin
   select count(*) into n from fin.trial_balance(f, d - 30, d);
   if n <> 0 then raise exception 'FAIL 15: other organisation runs our trial balance'; end if;
   begin
-    insert into fin.voucher (org_id, kind, date) values (f, 'journal', d);
+    insert into fin.voucher (org_id, kind, date) values (f, 'journal', d + 1);  -- after the lock date, so only the row rule can refuse it
     raise exception 'FAIL 15: other organisation wrote';
   exception when insufficient_privilege then null;
   end;

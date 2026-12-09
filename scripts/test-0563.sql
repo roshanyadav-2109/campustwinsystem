@@ -22,8 +22,9 @@ begin
 
   perform set_config('request.jwt.claims', json_build_object('sub', u_own, 'role', 'authenticated', 'email', 'qa-link-owner@example.com')::text, true);
   p := public.link_panel('hr', o_hr);
+  -- the panel lists every link of HR (CampusTwin, Desk, Operations ones registered since); find the QA link by its key
   if not (p ->> 'can_manage')::boolean then raise exception 'FAIL: owner cannot manage: %', p; end if;
-  if (p -> 'links' -> 0 ->> 'key') is distinct from 'qa_hr_finance' or (p -> 'links' -> 0 ->> 'other_subscribed')::boolean then
+  if ((select x from jsonb_array_elements(p -> 'links') x where x ->> 'key' = 'qa_hr_finance') ->> 'key') is distinct from 'qa_hr_finance' or ((select x from jsonb_array_elements(p -> 'links') x where x ->> 'key' = 'qa_hr_finance') ->> 'other_subscribed')::boolean then
     raise exception 'FAIL: panel links before attach: %', p -> 'links';
   end if;
   -- combo onboarding: the Finance account is offered (the person runs it); someone else's account is not
@@ -45,7 +46,7 @@ begin
   if not core.link_on(a_fin, 'qa_hr_finance') then raise exception 'FAIL: link not on'; end if;
   if not exists (select 1 from core.audit_event where action = 'link.switched_on' and entity_id = 'qa_hr_finance' and org_id = o_fin) then raise exception 'FAIL: link_set not audited'; end if;
   p := public.link_panel('hr', o_hr);
-  if not (p -> 'links' -> 0 ->> 'on')::boolean or (p -> 'links' -> 0 -> 'settings' ->> 'post') <> 'daily' then raise exception 'FAIL: panel after on: %', p -> 'links'; end if;
+  if not ((select x from jsonb_array_elements(p -> 'links') x where x ->> 'key' = 'qa_hr_finance') ->> 'on')::boolean or ((select x from jsonb_array_elements(p -> 'links') x where x ->> 'key' = 'qa_hr_finance') -> 'settings' ->> 'post') <> 'daily' then raise exception 'FAIL: panel after on: %', p -> 'links'; end if;
   -- a link that does not involve the product cannot be set from it
   if public.link_set('desk', o_x, 'qa_hr_finance', true) is null then raise exception 'FAIL: set a link from an unrelated product'; end if;
 

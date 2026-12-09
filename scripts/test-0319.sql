@@ -192,27 +192,34 @@ begin
   perform public.ops_inv_transfer(it_a, st_b, 6);
   reset role;
   if (select stock from ops.inventory_item where id = it_a) <> 10 then raise exception 'FAIL transfer out'; end if;
+  insert into ops.pur_setting (school_id, approvals_on) values (v_school, true) on conflict (school_id) do update set approvals_on = true;
   perform pg_temp.act_as(u_sa, 'qa-opsd-sa@example.com', v_slug); set local role authenticated;
   -- purchase request: raise, cannot approve own as staff
-  insert into ops.inventory_purchase_request (store_unit_id, item_id, item_name, qty, unit, est_cost) values (st_a, it_a, 'Rice', 50, 'kg', 2500) returning id into v_pr;
-  begin perform public.ops_inv_pr_decide(v_pr, 'approved'); raise exception 'FAIL staff approved';
+  -- 0850: the old one-item request table is a read-only archive; store requests are pur_request with store_unit_id
+  -- (approval chain, quotations, PO and goods receipt are covered end to end by test-0850)
+  begin insert into ops.inventory_purchase_request (store_unit_id, item_id, item_name, qty, unit, est_cost) values (st_a, it_a, 'Rice', 50, 'kg', 2500); raise exception 'FAIL old request table still writable';
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
-  begin update ops.inventory_purchase_request set status = 'approved' where id = v_pr; raise exception 'FAIL direct approve';
+  v_pr := public.pur_request_save(jsonb_build_object('store_unit_id', st_a, 'purpose', 'Kitchen stock', 'lines', jsonb_build_array(jsonb_build_object('item_id', it_a, 'qty', 50, 'est_rate', 50))));
+  perform public.pur_request_submit(v_pr);
+  begin perform public.pur_request_decide(v_pr, 'approve'); raise exception 'FAIL staff approved';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  begin update ops.pur_request set status = 'approved' where id = v_pr; if found then raise exception 'FAIL direct approve'; end if;
   exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
+  if (select status from ops.pur_request where id = v_pr) <> 'pending' then raise exception 'FAIL store request not pending'; end if;
   if (select stock from ops.inventory_item where id = it_b) <> 106 then raise exception 'FAIL transfer in (same name in B) %', (select stock from ops.inventory_item where id = it_b); end if;
 
   perform pg_temp.act_as(u_sah, 'qa-opsd-sh@example.com', v_slug); set local role authenticated;
-  perform public.ops_inv_pr_decide(v_pr, 'approved', 'OK');
-  perform public.ops_inv_pr_decide(v_pr, 'ordered', null, 'QA Traders');
-  perform public.ops_inv_pr_receive(v_pr, 48);
-  if (select stock from ops.inventory_item where id = it_a) <> 58 or (select status from ops.inventory_purchase_request where id = v_pr) <> 'received' then raise exception 'FAIL receive'; end if;
-  j := public.ops_inv_count(st_a, jsonb_build_array(jsonb_build_object('item_id', it_a, 'counted', '55', 'note', 'spilt')));
-  if (select stock from ops.inventory_item where id = it_a) <> 55 then raise exception 'FAIL head shortfall'; end if;
+  perform public.pur_request_decide(v_pr, 'approve', 'OK');
+  reset role;
+  if not exists (select 1 from ops.pur_step where request_id = v_pr and status = 'approved' and decided_by = s_sah) then raise exception 'FAIL store head approval'; end if;
+  perform pg_temp.act_as(u_sah, 'qa-opsd-sh@example.com', v_slug); set local role authenticated;
+  j := public.ops_inv_count(st_a, jsonb_build_array(jsonb_build_object('item_id', it_a, 'counted', '7', 'note', 'spilt')));
+  if (select stock from ops.inventory_item where id = it_a) <> 7 then raise exception 'FAIL head shortfall'; end if;
   if (select count(*) from ops.inventory_count where store_unit_id = st_a) <> 2 then raise exception 'FAIL count lines'; end if;
   if (public.ops_inv_summary(st_a) ->> 'items')::int <> 2 then raise exception 'FAIL store summary %', public.ops_inv_summary(st_a); end if;
   reset role;
-  if not exists (select 1 from ops.ops_audit where action = 'purchase_approved' and entity_id = v_pr::text) or not exists (select 1 from ops.ops_audit where action = 'stock_check_posted') then raise exception 'FAIL store audit'; end if;
+  if not exists (select 1 from ops.ops_audit where action = 'stock_check_posted') then raise exception 'FAIL store audit'; end if;
 
   select count(*) into n from pg_trigger where tgname = 'trg_log_change' and tgrelid in ('ops.front_desk_log'::regclass, 'ops.gate_log'::regclass,
     'ops.inventory_purchase_request'::regclass, 'ops.inventory_count'::regclass, 'ops.gate_pass'::regclass,

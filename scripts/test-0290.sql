@@ -16,7 +16,8 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'aal', 'aal2', 'session_id', s, 'amr', jsonb_build_array(jsonb_build_object('method','totp'), jsonb_build_object('method','password')))::text, true);
   if app.second_step_pending() then raise exception 'aal2 must not be pending'; end if;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'aal', 'aal1', 'session_id', s, 'app_metadata', jsonb_build_object('demo', true), 'amr', jsonb_build_array(jsonb_build_object('method','password')))::text, true);
-  if app.second_step_pending() then raise exception 'demo must not be pending'; end if;
+  -- 0869: the old demo mark no longer skips the second step
+  if not app.second_step_pending() then raise exception 'demo mark must be pending too (0869)'; end if;
 
   -- passkey mark unlocks only that session
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'aal', 'aal1', 'session_id', s, 'amr', jsonb_build_array(jsonb_build_object('method','password')))::text, true);

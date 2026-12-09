@@ -11,9 +11,12 @@ declare u record; k text; v uuid[]; want_list uuid[]; bad int := 0; n int := 0; 
   claims jsonb; variant int; cp int;
 begin
   select count(*) into n_org from core.organisation;
-  -- Everyone with any tie to an organisation (membership, finance grant, finance team) or the platform-owner list, 15 others
-  -- (they must get nothing), and the system.
-  for u in (select x.id from auth.users x where exists (select 1 from core.membership m where m.user_id = x.id)
+  -- One sign-in for every kind of tie (each organisation x membership role x status, each login in several organisations),
+  -- every finance grant and finance team member, the platform-owner list, 15 others (they must get nothing), and the system.
+  -- (With 1000+ members (live too, 10 Dec) checking each
+  -- one against every organisation ran past the statement limit; one per kind of tie keeps every shape of answer covered.)
+  for u in (select x.id from auth.users x where x.id in (select distinct on (m.org_id, m.role, m.status) m.user_id from core.membership m order by m.org_id, m.role, m.status, m.user_id)
+              or x.id in (select m.user_id from core.membership m group by m.user_id having count(*) > 1 order by count(*) desc, m.user_id limit 20)
               or exists (select 1 from fin.role_grant g where g.user_id = x.id) or exists (select 1 from fin.team t where t.user_id = x.id)
               or exists (select 1 from public.platform_owner po where lower(po.email) = lower(x.email)))
            union all (select x.id from auth.users x where not exists (select 1 from core.membership m where m.user_id = x.id) order by x.id limit 15)

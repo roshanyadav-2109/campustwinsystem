@@ -3,13 +3,14 @@ begin;
 do $$
 declare v_school bigint; v_uni bigint; v_campus bigint; m jsonb; v_changed int;
 begin
-  -- no live institution's modules changed by the migration
-  select count(*) into v_changed from public.school
-   where modules is distinct from public.effective_modules(plan, module_overrides);
-  if v_changed <> 0 then raise exception 'FAIL: % school(s) have modules that differ from plan + overrides', v_changed; end if;
-  select modules into m from public.school where slug = 'snm';
-  if m is distinct from '{"hr":true,"fees":true,"twin":false,"library":true,"homework":true,"transport":true,"admissions":true}'::jsonb then
-    raise exception 'FAIL: the live school''s modules changed: %', m; end if;
+  -- every institution's modules are its plan + overrides, plus the Operations area switches (0424 writes those into school.modules)
+  -- (the old check on the 'snm' school is gone: it was the live school when 0063 ran and was removed with the demo data on 7 Dec)
+  select count(*) into v_changed from public.school s
+   where s.modules is distinct from public.effective_modules(s.plan, s.module_overrides)
+         || coalesce((select jsonb_object_agg(w.area, w.is_on) from ops.ops_area_switch w where w.school_id = s.id), '{}'::jsonb);
+  if v_changed <> 0 then raise exception 'FAIL: % school(s) have modules that differ from plan + overrides + area switches: %', v_changed,
+    (select string_agg(s.slug, ', ') from public.school s where s.modules is distinct from public.effective_modules(s.plan, s.module_overrides)
+       || coalesce((select jsonb_object_agg(w.area, w.is_on) from ops.ops_area_switch w where w.school_id = s.id), '{}'::jsonb)); end if;
   raise notice 'PASS existing schools keep exactly their modules';
 
   -- a new school on Standard gets Standard's modules

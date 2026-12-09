@@ -25,6 +25,8 @@ begin
   reset role;
 
   -- transfer: a Head of Department hands over in one step
+  -- 0272: where an ERP coordinator exists (Meridian has one) only the coordinator gives, ends and hands over positions: make the QA office one
+  insert into public.staff_position (school_id, staff_id, title_id) select 11, v_off, id from public.position_title where school_id = 11 and access_type = 'erp_coordinator' limit 1;
   select p.id into v_hod from public.staff_position p join public.position_title t on t.id = p.title_id where p.school_id = 11 and t.access_type = 'dept_head' and p.ends_on is null limit 1;
   perform set_config('request.jwt.claims', json_build_object('sub', of, 'role', 'authenticated')::text, true); set local role authenticated;
   v_newp := public.transfer_position(v_hod, v_new, (now() at time zone 'Asia/Kolkata')::date, false);

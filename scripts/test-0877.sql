@@ -53,6 +53,8 @@ begin
   if lt is not null then
     insert into hr.leave_request (org_id, employee_id, leave_type_id, from_date, to_date, days, reason, status)
     values (camp.org_id, e, lt, (now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, 1, 'QZ test', 'approved');
+    -- a new request always starts pending (hr.leave_request_check, 0276): approve it as the approver would
+    update hr.leave_request set status = 'approved' where employee_id = e;
   end if;
   after := hr.group_overview(g);
 

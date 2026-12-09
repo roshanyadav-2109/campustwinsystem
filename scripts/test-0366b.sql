@@ -26,7 +26,13 @@ begin
   a := alum.ticket_payment_amount(o1, reg); if a <> 750 then raise exception 'FAIL 3: amount %', a; end if;
 
   -- a payment for it completes: confirmed, idempotent; refund cancels and frees the seat for the waitlist
+  -- 0386 (M2): a test payment can no longer confirm a registration for a published event, so the paying one is a live payment
   insert into alum.payment (org_id, purpose, ref_id, amount, provider, mode, is_test, member_id) values (o1, 'ticket', reg, 750, 'test', 'sandbox', true, m1) returning id into pay;
+  begin perform alum.ticket_payment_paid(pay); raise exception 'FAIL 4: a test payment confirmed a published event';
+  exception when others then if sqlerrm like 'FAIL%' then raise; end if; end;
+  if (select status from alum.registration where id = reg) = 'confirmed' then raise exception 'FAIL 4: confirmed by a test payment'; end if;
+  delete from alum.payment where id = pay;
+  insert into alum.payment (org_id, purpose, ref_id, amount, provider, mode, is_test, member_id) values (o1, 'ticket', reg, 750, 'razorpay', 'live', false, m1) returning id into pay;
   perform alum.ticket_payment_paid(pay); perform alum.ticket_payment_paid(pay);
   select status into st from alum.registration where id = reg; if st <> 'confirmed' then raise exception 'FAIL 4: status %', st; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true); set local role authenticated;

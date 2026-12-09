@@ -531,7 +531,8 @@ begin
         'hr.application'::regclass, 'hr.offer'::regclass, 'hr.review'::regclass, 'hr.promotion_case'::regclass, 'hr.training'::regclass, 'hr.onboarding_task'::regclass)) <> 9 then
     raise exception 'FAIL 15: a write guard is missing';
   end if;
-  if has_function_privilege('anon', 'hr.public_apply(text,bigint,text,text,text,text,numeric,text,text,boolean,text,text,text,bigint,text)', 'execute')
+  -- 0311 added two arguments (source tag, answers) to hr.public_apply
+  if has_function_privilege('anon', 'hr.public_apply(text,bigint,text,text,text,text,numeric,text,text,boolean,text,text,text,bigint,text,text,jsonb)', 'execute')
      or has_function_privilege('authenticated', 'hr.run_purge()', 'execute') or has_function_privilege('anon', 'hr.hire_candidate(bigint,text,bigint,bigint)', 'execute') then
     raise exception 'FAIL 15: a function is open to the wrong role';
   end if;

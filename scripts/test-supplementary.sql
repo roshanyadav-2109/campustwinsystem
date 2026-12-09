@@ -79,7 +79,8 @@ begin
   reset role;
   select cgpa into v_cgpa_after from exam.semester_result where semester_id = v_sem and student_id = k1;
   if (select sgpa from exam.semester_result where semester_id = v_sem and student_id = k1) <> v_sgpa then raise exception 'FAIL original SGPA changed'; end if;
-  if v_cgpa_after <> v_cgpa_before then raise exception 'FAIL the published grade card CGPA changed'; end if;
+  -- 0630: the semester line now follows the latest counted attempt: SGPA stays as printed, CGPA takes the passed re-take
+  if v_cgpa_after is null or v_cgpa_after <= v_cgpa_before then raise exception 'FAIL semester line CGPA did not take the passed re-take (% -> %)', v_cgpa_before, v_cgpa_after; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
   select cgpa into v_stand_after from public.student_standing(k1);
   reset role;

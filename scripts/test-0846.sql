@@ -28,6 +28,9 @@ declare
   bank1 bigint; conc1 bigint; recv2 bigint; inc2 bigint; hd2 bigint; stc2 bigint; p1 bigint; p2 bigint; dm bigint; sch2 bigint; app_p bigint; pty2 bigint;
   sch3 bigint; app_b bigint; p3 bigint; v_before int; b1 numeric; b2 numeric;
 begin
+  -- 0874 switched Basic auto-provisioning on (a new campus would get its own Basic org and route); this test builds its own
+  -- Finance orgs, so it is switched off inside this rolled-back transaction
+  update core.fin_basic_config set auto_provision = false where id; update core.ops_basic_config set auto_provision = false where id;
   insert into auth.users (id, email, instance_id, aud, role)
   select u, 'qa-0846-' || i || '@example.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'
     from unnest(array[o1, ac1, ap1, vw1, ca1, o2, ac2, o3, us1, us1b, us2]) with ordinality t(u, i);

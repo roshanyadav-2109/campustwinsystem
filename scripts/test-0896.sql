@@ -75,8 +75,15 @@ begin
   if exists (select 1 from fin.gl_entry g join fin.voucher v2 on v2.id = g.voucher_id where v2.org_id in (f0, fa, fb) group by g.voucher_id having sum(g.debit) <> sum(g.credit)) then
     raise exception 'FAIL 0896: unbalanced share';
   end if;
+  -- 0897: statutory dues stay with the head office books; campus 1 owes head office its PF (2190), head office holds the payable (2140)
   if (select coalesce(sum(g.credit), 0) from fin.gl_entry g join fin.voucher v2 on v2.id = g.voucher_id join fin.account ac on ac.id = g.account_id
-       where v2.org_id = fa and ac.code = '2140') <> 3600 then raise exception 'FAIL 0896: campus 1 PF payable'; end if;
+       where v2.org_id = fa and ac.code = '2140') <> 0
+     or (select coalesce(sum(g.credit), 0) from fin.gl_entry g join fin.voucher v2 on v2.id = g.voucher_id join fin.account ac on ac.id = g.account_id
+       where v2.org_id = fa and ac.code = '2190') <> 3600 then raise exception 'FAIL 0896: campus 1 PF payable'; end if;
+  if (select coalesce(sum(g.credit), 0) from fin.gl_entry g join fin.voucher v2 on v2.id = g.voucher_id join fin.account ac on ac.id = g.account_id
+       where v2.org_id = f0 and ac.code = '2140') <> 3800   -- campus 1 PF 3600 + campus 2 PT 200
+     or (select coalesce(sum(g.debit), 0) from fin.gl_entry g join fin.voucher v2 on v2.id = g.voucher_id join fin.account ac on ac.id = g.account_id
+       where v2.org_id = f0 and ac.code = '1165') <> 3800 then raise exception 'FAIL 0896: head office statutory payable'; end if;
   -- the campus on each share
   select l.voucher_id into v from core.link_fin_voucher l where l.org_id = fa and l.source_id = r1::text and l.part = 'salary';
   if (select school_id from fin.voucher_campus where voucher_id = v) is distinct from s1 then raise exception 'FAIL 0896: campus 1 share has no campus'; end if;

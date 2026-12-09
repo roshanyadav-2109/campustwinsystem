@@ -52,10 +52,17 @@ begin
   if (select items from ops.mess_menu where mess_id = m1 and on_date = app.opsb_today() and meal = 'lunch') <> array['Rice', 'Dal', 'Curd'] then raise exception 'FAIL menu items split'; end if;
   n := public.ops_mess_menu_copy_week(m1, app.opsb_today(), app.opsb_today() + 7, false);
   if n <> 1 then raise exception 'FAIL copy week copied %', n; end if;
-  n := public.ops_mess_enrol_hostel(m1, hA, v_month, 15);
+  -- enrolment only starts within a month back (0316 window), so enrol from the earliest allowed day and then move the plans
+  -- back to the start of last month as setup (as if enrolled then): the month-close checks below need a whole month on the plan
+  begin perform public.ops_mess_enrol_hostel(m1, hA, app.opsb_today() - 32, 15); raise exception 'FAIL enrolled from more than a month back';
+  exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
+  n := public.ops_mess_enrol_hostel(m1, hA, app.opsb_today() - 31, 15);
   if n <> 2 then raise exception 'FAIL enrol hostel gave %', n; end if;
-  n := public.ops_mess_enrol(m1, array[s1], v_month, 15);
+  n := public.ops_mess_enrol(m1, array[s1], app.opsb_today() - 31, 15);
   if n <> 0 then raise exception 'FAIL double enrol'; end if;
+  reset role;
+  update ops.mess_plan set from_date = v_month where mess_id = m1 and student_id in (s1, s2);
+  perform pg_temp.act(mm); set local role authenticated;
   perform public.set_mess_preference(s1, 'jain', array['onion_garlic']);
   begin perform public.set_mess_preference(s1, 'keto', '{}'); raise exception 'FAIL free diet accepted';
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;

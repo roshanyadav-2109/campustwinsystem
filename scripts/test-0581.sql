@@ -6,6 +6,8 @@ declare
   y1 bigint; y2 bigint; st bigint; st2 bigint; h1 bigint; h2 bigint; i1 bigint; i2 bigint; i3 bigint; l_lab bigint; p1 bigint; n int; n2 int;
   recv bigint; v_pty bigint; e bigint; ev core.link_event; j jsonb; bal numeric; v_ok boolean;
 begin
+  -- 0874 switched Basic auto-provisioning on; this link test is not about Basic, so it is switched off inside this rolled-back transaction
+  update core.fin_basic_config set auto_provision = false where id; update core.ops_basic_config set auto_provision = false where id;
   insert into auth.users (id, email, instance_id, aud, role) values
     (u, 'own-0581@example.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
     (uv, 'view-0581@example.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),

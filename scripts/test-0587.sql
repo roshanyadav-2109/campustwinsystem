@@ -4,6 +4,8 @@ declare
   u uuid := gen_random_uuid(); cu text; s1 bigint; a1 uuid; f uuid := gen_random_uuid();
   y bigint; st bigint; h bigint; inv bigint; store bigint; pr bigint; pr2 bigint; v bigint; t text; recv bigint; n numeric;
 begin
+  -- 0874 switched Basic auto-provisioning on; this link test is not about Basic, so it is switched off inside this rolled-back transaction
+  update core.fin_basic_config set auto_provision = false where id; update core.ops_basic_config set auto_provision = false where id;
   insert into auth.users (id, email, instance_id, aud, role) values (u, 'own-0587@example.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
   cu := jsonb_build_object('sub', u, 'aal', 'aal2', 'session_id', gen_random_uuid(), 'amr', jsonb_build_array(jsonb_build_object('method', 'totp')))::text;
   insert into public.school (name, slug, is_sample) values ('Sample - QA 0587', 'sample-qa-0587', true) returning id into s1;
@@ -51,6 +53,9 @@ begin
   insert into ops.inventory_purchase_request (school_id, store_unit_id, item_id, item_name, qty, unit, est_cost, vendor)
   values (s1, store, (select id from ops.inventory_item where store_unit_id = store), 'QA Pens', 2, 'box', 2360, 'QA Pen House') returning id into pr;
   perform set_config('opsd.pr_ok', 'on', true);
+  -- 0850 retired the old request table and dropped its link trigger; the Finance purchase handler is still live, so the trigger is put back
+  -- inside this rolled-back transaction to drive it
+  execute 'create trigger zz_link_fin after update of status on ops.inventory_purchase_request for each row execute function ops.link_fin_pr_trg()';
   update ops.inventory_purchase_request set status = 'approved' where id = pr;
   update ops.inventory_purchase_request set status = 'received', received_qty = 2, received_at = now() where id = pr;
   perform core.link_dispatch(200);

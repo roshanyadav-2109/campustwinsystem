@@ -110,6 +110,12 @@ begin
   perform set_config('request.jwt.claims', cx, true);
   if fin.link_route_set(f3, 'org:' || h) is null then raise exception 'FAIL: other account took the source'; end if;
   if fin.link_overview(f1) is not null then raise exception 'FAIL: stranger sees overview'; end if;
+  -- 0884: a route of a whole organisation needs the account's main admin; a Finance owner who is not is only proposing
+  perform set_config('request.jwt.claims', cu, true);
+  t := fin.link_route_set(f2, 'org:' || h);
+  if t is null or t not like '%main admin%' then raise exception 'FAIL: route by a non-main-admin applied: %', t; end if;
+  perform set_config('request.jwt.claims', '', true);
+  update core.institution_account set main_admin_user_id = u where id = a1;
   perform set_config('request.jwt.claims', cu, true);
   t := fin.link_route_set(f2, 'org:' || h);
   if t is not null then raise exception 'FAIL: owner route: %', t; end if;

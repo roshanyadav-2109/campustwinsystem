@@ -6,6 +6,8 @@ declare
   z1 bigint; z2 bigint; as1 bigint; as2 bigint; as3 bigint; fa bigint; cls bigint; wo bigint; wo2 bigint; l1 bigint; l2 bigint; t text; j jsonb; n int;
   pay bigint; rep bigint;
 begin
+  -- 0874 switched Basic auto-provisioning on; this link test is not about Basic, so it is switched off inside this rolled-back transaction
+  update core.fin_basic_config set auto_provision = false where id; update core.ops_basic_config set auto_provision = false where id;
   insert into auth.users (id, email, instance_id, aud, role) values
     (u, 'own-0584@example.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
     (uv, 'view-0584@example.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');

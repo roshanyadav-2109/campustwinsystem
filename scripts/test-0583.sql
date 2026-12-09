@@ -6,6 +6,8 @@ declare
   st1 bigint; st2 bigint; lib bigint; it bigint; pr1 bigint; pr2 bigint; pr3 bigint; pr4 bigint; bk bigint; iss bigint; stu bigint; n int; v bigint; t text;
   pay bigint; v_ok boolean; acc_stat bigint;
 begin
+  -- 0874 switched Basic auto-provisioning on; this link test is not about Basic, so it is switched off inside this rolled-back transaction
+  update core.fin_basic_config set auto_provision = false where id; update core.ops_basic_config set auto_provision = false where id;
   insert into auth.users (id, email, instance_id, aud, role) values
     (u, 'own-0583@example.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
     (uv, 'view-0583@example.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
@@ -37,6 +39,9 @@ begin
   insert into ops.library_book (school_id, accession_no, title, author, category, library_branch_id) values (s1, 'QA-583', 'QA Book', 'QA', 'QA', lib) returning id into bk;
   insert into ops.library_issue (school_id, book_id, student_id, issued_on, due_on, returned_on, fine_amount) values (s1, bk, stu, current_date - 30, current_date - 10, current_date, 20) returning id into iss;
   perform set_config('opsd.pr_ok', 'on', true);
+  -- 0850 retired the old request table and dropped its link trigger (old rows now feed Finance only via ops.link_purchase_backfill);
+  -- the Finance purchase handlers are still live, so the trigger is put back inside this rolled-back transaction to drive them
+  execute 'create trigger zz_link_fin after update of status on ops.inventory_purchase_request for each row execute function ops.link_fin_pr_trg()';
 
   -- link off: Operations works alone
   update ops.inventory_purchase_request set status = 'approved' where id = pr4;

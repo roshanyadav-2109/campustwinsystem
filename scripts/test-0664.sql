@@ -1,10 +1,21 @@
--- Self-test for 0664 (placement conditions). Rolled-back dry run on the Placement demo institution; raises on failure.
+-- Self-test for 0664 (placement conditions). Rolled back; raises on failure. Makes its own placement organisation, head, company,
+-- drive and job (the Placement demo institution it used before was removed on 7 Dec).
 do $$
-declare v_org uuid := '7ba1bb0e-ca14-43c9-8940-40fe798c2107'; v_head uuid; v_sid bigint; v_job bigint; v_co bigint; v_app bigint; v_off bigint;
-        ok boolean; n int; e record; v_drive bigint := 153;
+declare v_org uuid := gen_random_uuid(); v_head uuid := gen_random_uuid(); v_sid bigint; v_job bigint; v_co bigint; v_app bigint; v_off bigint;
+        ok boolean; n int; e record; v_drive bigint; v_other bigint;
 begin
-  select g.user_id into v_head from plc.role_grant g where g.org_id = v_org and g.role = 'tpo_head' limit 1;
-  if v_head is null then raise exception 'FAIL setup: no placement head'; end if;
+  insert into auth.users (id, email, aud, role, email_confirmed_at, raw_app_meta_data) values (v_head, 'qa-0664-head-' || v_head || '@example.com', 'authenticated', 'authenticated', now(), '{}');
+  insert into core.organisation (id, name) values (v_org, 'Sample - placement 0664 ' || left(v_org::text, 8));
+  insert into core.subscription (org_id, product_code, status) values (v_org, 'placement', 'active');
+  insert into plc.settings (org_id) values (v_org);
+  insert into plc.role_grant (org_id, user_id, role, scope) values (v_org, v_head, 'tpo_head', '{}');
+  insert into plc.company (org_id, name, status) values (v_org, 'QA 0664 Co', 'active') returning id into v_co;
+  insert into plc.drive (org_id, company_id, title, status) values (v_org, v_co, 'QA 0664 drive', 'registration_open') returning id into v_drive;
+  insert into plc.job (org_id, company_id, drive_id, title, status) values (v_org, v_co, v_drive, 'QA 0664 role', 'open') returning id into v_job;
+  -- another student with an open application on the drive (for step 8)
+  insert into plc.student (org_id, roll_number, full_name, programme, batch_year, cgpa, active_backlogs, history_backlogs, status)
+    values (v_org, 'QA0664R9', 'QA Other', 'B.Tech', 2027, 8.00, 0, 0, 'active') returning id into v_other;
+  insert into plc.application (org_id, job_id, student_id, source) values (v_org, v_job, v_other, 'office');
 
   -- 1. a CampusTwin student arrives; a student correction is approved; the next published result replaces it
   perform plc.link_take_students(v_org, '[{"source_ref":"QA-0664-1","status":"active","roll_number":"QA0664R1","full_name":"QA Student","campus":"Main","programme":"B.Tech","batch_year":"2027","cgpa":"7.00","active_backlogs":"0","history_backlogs":"0"}]');
@@ -37,7 +48,6 @@ begin
   update plc.student set status = 'active' where id = v_sid;
 
   -- 4. an allow override does not lift debarred; it still lifts a marks rule
-  select j.id, j.company_id into v_job, v_co from plc.job j where j.org_id = v_org and j.drive_id = v_drive and j.status = 'open' order by j.id limit 1;
   delete from plc.eligibility where job_id = v_job;
   insert into plc.eligibility (org_id, job_id, rules) values (v_org, v_job, '{"min_cgpa": 9.5}');
   insert into plc.eligibility_override (org_id, job_id, student_id, kind, reason) values (v_org, v_job, v_sid, 'allow', 'QA override');

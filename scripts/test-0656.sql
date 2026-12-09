@@ -1,4 +1,6 @@
 -- Self-test for 0656 (Operations reacts when a student leaves). Rolled-back dry run on the Westbridge North demo campus; raises on failure.
+-- the product's days are India days (Asia/Kolkata); between 18:30 and 24:00 UTC current_date would be the day before
+set local timezone = 'Asia/Kolkata';
 do $$
 declare v_school bigint := 14; v_stu bigint := 3744; v_office uuid; v_gate uuid; v_unit bigint := 317; j jsonb; v_hold bigint; v_tok text; v_other bigint;
 begin

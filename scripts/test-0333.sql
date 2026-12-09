@@ -25,6 +25,8 @@ begin
   insert into core.membership (org_id, user_id, role) values (o, uo, 'owner');
   perform pg_temp.as_(uo);
   perform fin.setup(o, '29', '29ABCDE1234F1Z5');
+  -- 0643: cancelling an earlier month's voucher waits for an approver by default; this test's fixed dates are earlier months now
+  perform fin.approval_policy_set(o, 'voucher_cancel', false, null, 'approver');
   perform fin.tax_setup(o);
   perform fin.tax_profile_save(o, 'regular', 'ineligible', 20000000, 20000000);
   select id into exp5 from fin.account where org_id = o and code = '5260';

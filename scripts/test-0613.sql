@@ -1,7 +1,9 @@
 -- Self-test for 0613 (manual or flagged gate entries become pending HR attendance corrections, not punches). Rolled back; raises on failure.
+-- the product's days are India days (Asia/Kolkata); between 18:30 and 24:00 UTC current_date would be the day before
+set local timezone = 'Asia/Kolkata';
 do $$
 declare
-  a_m uuid; o_hr uuid; v_sa bigint; v_gate bigint; v_emp bigint; v_at timestamptz := date_trunc('minute', now() - interval '3 hours'); r hr.regularisation;
+  a_m uuid; o_hr uuid; v_sa bigint; v_gate bigint; v_emp bigint; v_at timestamptz := ((now() at time zone 'Asia/Kolkata')::date - 1 + time '09:00') at time zone 'Asia/Kolkata'; r hr.regularisation;  -- v_at: yesterday 09:00 IST, so in and out fall on one India day whatever the hour
 begin
   a_m := core.account_of_school(11);
   insert into auth.users (id, email, aud, role) values (gen_random_uuid(), 'qa-613-a@example.com', 'authenticated', 'authenticated');

@@ -26,6 +26,8 @@ begin
   perform fin.setup(ob, '29', null); perform fin.setup(oa, '29', null); perform fin.setup(oc, '29', null); perform fin.setup(od, '29', null);
   perform fin.approval_policy_set(ob, 'opening_balance', false, null, 'approver');
   perform fin.approval_policy_set(oa, 'opening_balance', false, null, 'approver');
+  -- 0643: cancelling an earlier month's voucher waits for an approver by default; the cancelled 2025 voucher below must really be cancelled
+  perform fin.approval_policy_set(oa, 'voucher_cancel', false, null, 'approver');
   perform fin.approval_policy_set(oc, 'opening_balance', false, null, 'approver');
   perform fin.approval_policy_set(od, 'opening_balance', false, null, 'approver');
 

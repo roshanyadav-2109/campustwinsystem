@@ -1,21 +1,31 @@
--- Self-test for 0071 on Greenfield (school 8), acting as a sample parent and
+-- Self-test for 0071 on Lakeview College (school 12; 0642 made fee letters college/university only), acting as a sample parent and
 -- the sample office through their own row rules. Rolled back.
 begin;
 do $$
-declare v_parent uuid; v_child bigint; v_other bigint; v_office uuid; v_year bigint; v_id bigint; v_no text; n int; ok boolean;
+declare v_parent uuid; v_child bigint; v_other bigint; v_office uuid; v_year bigint;
 begin
   -- temporary parent and office logins (rolled back with everything else)
-  select gs.student_id into v_child from public.guardian_student gs where gs.school_id = 8 limit 1;
+  select gs.student_id into v_child from public.guardian_student gs where gs.school_id = 12 limit 1;
   select e.student_id into v_other from public.student_enrollment e join public.section s on s.id = e.section_id
-   where s.school_id = 8 and e.student_id not in (select gs2.student_id from public.guardian_student gs1 join public.guardian_student gs2 on gs2.guardian_id = gs1.guardian_id where gs1.student_id = v_child) limit 1;
+   where s.school_id = 12 and e.student_id not in (select gs2.student_id from public.guardian_student gs1 join public.guardian_student gs2 on gs2.guardian_id = gs1.guardian_id where gs1.student_id = v_child) limit 1;
   v_parent := gen_random_uuid(); v_office := gen_random_uuid();
   insert into auth.users (id, email, aud, role) values (v_parent, 'qa-parent-letters@example.com', 'authenticated', 'authenticated'), (v_office, 'qa-office-letters@example.com', 'authenticated', 'authenticated');
   insert into public.profile (id, role, full_name, school_id, guardian_id)
-    select v_parent, 'guardian', 'QA Parent', 8, gs.guardian_id from public.guardian_student gs where gs.student_id = v_child limit 1;
-  with st as (insert into public.staff (school_id, full_name, email, role) values (8, 'QA Office', 'qa-office-letters@example.com', 'office') returning id)
-  insert into public.profile (id, role, full_name, school_id, staff_id) select v_office, 'staff', 'QA Office', 8, id from st;
-  select id into v_year from public.academic_year where school_id = 8 and is_current;
+    select v_parent, 'guardian', 'QA Parent', 12, gs.guardian_id from public.guardian_student gs where gs.student_id = v_child limit 1;
+  with st as (insert into public.staff (school_id, full_name, email, role) values (12, 'QA Office', 'qa-office-letters@example.com', 'office') returning id)
+  insert into public.profile (id, role, full_name, school_id, staff_id) select v_office, 'staff', 'QA Office', 12, id from st;
+  select id into v_year from public.academic_year where school_id = 12 and is_current;
   if v_parent is null or v_office is null then raise exception 'FAIL setup: parent % office %', v_parent, v_office; end if;
+  perform set_config('qa_fl.ids', json_build_array(v_parent, v_child, v_other, v_office, v_year)::text, true);
+end $$;
+
+-- The logins are made in their own statement: a plan-time estimate of current_school_id() inside the next block sees that
+-- block's starting snapshot, and 0843's per-request memo would keep an empty answer for logins made inside the same block.
+do $$
+declare v_parent uuid; v_child bigint; v_other bigint; v_office uuid; v_year bigint; v_id bigint; v_no text; n int; ok boolean;
+  j json := current_setting('qa_fl.ids')::json;
+begin
+  v_parent := j ->> 0; v_child := j ->> 1; v_other := j ->> 2; v_office := j ->> 3; v_year := j ->> 4;
 
   -- parent asks for their own child
   perform set_config('request.jwt.claims', json_build_object('sub', v_parent, 'role', 'authenticated')::text, true);
@@ -48,7 +58,7 @@ begin
   set local role authenticated;
   update fees.fee_letter_request set status = 'issued', content = '{"total": 1}'::jsonb where id = v_id;
   select letter_no into v_no from fees.fee_letter_request where id = v_id;
-  if v_no !~ '^FL-[0-9]{4}-[0-9]{4}$' then raise exception 'FAIL letter number %', v_no; end if;
+  if v_no is null or v_no !~ '^FL-[0-9]{4}-[0-9]{4}$' then raise exception 'FAIL letter number %', v_no; end if;
   ok := false;
   begin
     update fees.fee_letter_request set content = '{"total": 2}'::jsonb where id = v_id;
@@ -63,6 +73,6 @@ begin
   if n <> 1 then raise exception 'FAIL parent cannot see the issued letter'; end if;
   reset role;
   insert into fees.fee_payment (school_id, invoice_id, amount, mode, reference)
-    select 8, i.id, 1, 'loan', 'QA Bank 123' from fees.fee_invoice i where i.school_id = 8 and i.status in ('due','part') limit 1;
+    select 12, i.id, 1, 'loan', 'QA Bank 123' from fees.fee_invoice i where i.school_id = 12 and i.status in ('due','part') limit 1;
 end $$;
 rollback;

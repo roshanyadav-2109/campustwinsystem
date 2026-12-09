@@ -9,11 +9,13 @@ declare
   m_c bigint; m_other bigint; m_pending bigint; ev bigint; jb bigint; camp bigint; camp2 bigint; dn bigint; dn2 bigint;
   n int; t text; ok boolean;
 begin
-  select id into ua from auth.users order by created_at limit 1;
-  select id into ub from auth.users where id <> ua order by created_at limit 1;
-  select id, email into uc, ec from auth.users where id not in (ua, ub) and email is not null order by created_at limit 1;
-  select id into ud from auth.users where id not in (ua, ub, uc) order by created_at limit 1;
-  if ud is null then raise exception 'SETUP: need four logins'; end if;
+  -- its own four logins (the oldest real logins may carry roles elsewhere that change the answers)
+  ua := gen_random_uuid(); ub := gen_random_uuid(); uc := gen_random_uuid(); ud := gen_random_uuid(); ec := 'qa-alum-' || left(uc::text, 8) || '@example.com';
+  insert into auth.users (id, email, instance_id, aud, role) values
+    (ua, 'qa-alum-' || left(ua::text, 8) || '@example.com', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
+    (ub, 'qa-alum-' || left(ub::text, 8) || '@example.com', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
+    (uc, ec, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'),
+    (ud, 'qa-alum-' || left(ud::text, 8) || '@example.com', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
 
   insert into core.organisation (name, kind) values ('Alum Test One', 'college') returning id into a;
   insert into core.organisation (name, kind) values ('Alum Test Two', 'college') returning id into b;
@@ -49,28 +51,36 @@ begin
   exception when unique_violation then null;
   end;
 
-  insert into alum.event (org_id, title, starts_at, venue) values (a, 'Annual reunion', now() + interval '20 days', 'Main hall') returning id into ev;
+  -- 0366: only the office admin (or a chapter admin) creates events; the legacy editor is refused
+  begin
+    insert into alum.event (org_id, title, starts_at, venue) values (a, 'Editor event', now() + interval '20 days', 'Main hall');
+    raise exception 'FAIL 2: legacy editor created an event';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  -- (since the alumni packages (0366 onwards) campaigns, jobs and donations are office work too: the admin carries on from here)
+  insert into alum.event (org_id, title, starts_at, venue, status) values (a, 'Annual reunion', now() + interval '20 days', 'Main hall', 'published') returning id into ev;
   insert into alum.campaign (org_id, title, goal, fund_type) values (a, 'Library fund', 500000, 'specific') returning id into camp;
   insert into alum.campaign (org_id, title, eligible_80g) values (a, 'Reunion tickets', false) returning id into camp2;
   insert into alum.job (org_id, title, company) values (a, 'Staff job', 'College') returning id into jb;
 
-  -- donations: the 80G rules
-  insert into alum.donation (org_id, campaign_id, donor_name, donor_pan, amount, mode, donated_on, member_id)
-    values (a, camp, 'Verified Alum', 'abcde1234f', 5000, 'upi', current_date, m_c) returning id into dn;
+  -- donations: the 80G rules (0369: recorded only through alum.record_donation by the owner or finance role; no direct writes)
+  select x.id into dn from alum.record_donation(a, camp, m_c, 'Verified Alum', null, 'abcde1234f', null, null, 5000, 'upi', null, current_date) x;
   select receipt_number into t from alum.donation where id = dn;
   if t <> '80G/' || alum.fy(current_date) || '/0001' then raise exception 'FAIL 4: receipt %', t; end if;
-  insert into alum.donation (org_id, campaign_id, donor_name, donor_pan, amount, mode, donated_on)
-    values (a, camp, 'Cash Donor', 'ABCDE1234F', 5000, 'cash', current_date) returning id into dn2;
+  select x.id into dn2 from alum.record_donation(a, camp, null, 'Cash Donor', null, 'ABCDE1234F', null, null, 5000, 'cash', null, current_date) x;
   select eligible_80g, not_eligible_why into ok, t from alum.donation where id = dn2;
   if ok or t not like 'Cash donations above%' then raise exception 'FAIL 5: cash over 2,000 got 80G (%)', t; end if;
-  insert into alum.donation (org_id, campaign_id, donor_name, amount, mode, donated_on) values (a, camp, 'No PAN', 1000, 'upi', current_date) returning id into dn2;
+  select x.id into dn2 from alum.record_donation(a, camp, null, 'No PAN', null, null, null, null, 1000, 'upi', null, current_date) x;
   select not_eligible_why into t from alum.donation where id = dn2;
   if t not like '%PAN%' then raise exception 'FAIL 5: missing PAN not caught (%)', t; end if;
-  insert into alum.donation (org_id, campaign_id, donor_name, donor_pan, amount, mode, donated_on) values (a, camp2, 'Ticket', 'ABCDE1234F', 1000, 'upi', current_date) returning id into dn2;
+  select x.id into dn2 from alum.record_donation(a, camp2, null, 'Ticket', null, 'ABCDE1234F', null, null, 1000, 'upi', null, current_date) x;
   select eligible_80g into ok from alum.donation where id = dn2;
   if ok then raise exception 'FAIL 5: non-80G campaign issued a receipt'; end if;
   begin
-    insert into alum.donation (org_id, campaign_id, donor_name, amount, mode, donated_on, donor_citizenship) values (a, camp, 'Foreign', 100, 'bank_transfer', current_date, 'foreign');
+    perform alum.record_donation(a, camp, null, 'Foreign', null, null, null, 'foreign', 100, 'bank_transfer', null, current_date);
     raise exception 'FAIL 6: foreign donation accepted without FCRA';
   exception when raise_exception then
     if sqlerrm not like '%FCRA%' then raise; end if;
@@ -78,16 +88,23 @@ begin
   begin
     update alum.donation set amount = 1 where id = dn;
     raise exception 'FAIL 7: recorded donation edited';
-  exception when raise_exception then
-    if sqlerrm not like '%cannot be changed%' then raise; end if;
+  exception when insufficient_privilege then null;
   end;
   begin
     delete from alum.donation where id = dn2;
     raise exception 'FAIL 7: donation deleted';
-  exception when raise_exception then
-    if sqlerrm not like '%never deleted%' then raise; end if;
+  exception when insufficient_privilege then null;
   end;
-  update alum.donation set status = 'cancelled' where id = dn2;
+  reset role;
+  begin
+    update alum.donation set amount = 1 where id = dn;
+    raise exception 'FAIL 7: recorded donation edited (owner of the tables)';
+  exception when raise_exception then
+    if sqlerrm not like '%cannot be changed%' then raise; end if;
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform alum.cancel_donation(a, dn2, 'QA cancel');
   select count(*) into n from alum.donation where id = dn2 and status = 'cancelled' and cancelled_at is not null;
   if n <> 1 then raise exception 'FAIL 7: cancel did not record'; end if;
   reset role;
@@ -106,8 +123,9 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', uc, 'role', 'authenticated')::text, true);
   set local role authenticated;
   if alum.role(a) <> 'member' then raise exception 'FAIL 9: alumnus role is %', alum.role(a); end if;
+  -- 0364: an alumnus reads only their own row from the table; the directory goes through alum.directory_v2 (per-field privacy)
   select count(*) into n from alum.member where org_id = a;
-  if n <> 2 then raise exception 'FAIL 9: alumnus sees % records (expected the 2 verified)', n; end if;
+  if n <> 1 or not exists (select 1 from alum.member where id = m_c) then raise exception 'FAIL 9: alumnus sees % records directly (expected only their own)', n; end if;
   select count(*) into n from alum.member where id = m_pending;
   if n <> 0 then raise exception 'FAIL 9: alumnus sees a pending request'; end if;
   update alum.member set city = 'Pune', company = 'TCS' where id = m_c;
@@ -122,7 +140,9 @@ begin
   update alum.member set city = 'Hacked' where id = m_other;
   select count(*) into n from alum.member where id = m_other and city = 'Hacked';
   if n <> 0 then raise exception 'FAIL 10: alumnus edited someone else'; end if;
-  insert into alum.rsvp (org_id, event_id, member_id, status) values (a, ev, m_c, 'going');
+  -- 0366: registrations replace the RSVP; an alumnus registers only themselves through alum.event_register (no direct writes)
+  perform alum.event_register(ev);
+  if not exists (select 1 from alum.registration where event_id = ev and member_id = m_c) then raise exception 'FAIL 11: own registration missing'; end if;
   begin
     insert into alum.rsvp (org_id, event_id, member_id, status) values (a, ev, m_other, 'going');
     raise exception 'FAIL 11: RSVP for someone else';

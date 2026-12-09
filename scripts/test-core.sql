@@ -26,8 +26,12 @@ begin
   insert into public.school (name, code, slug, status) values ('Core Test School', 'CTS', 'core-test-school', 'active')
     returning id, org_id into v_solo, v_solo_org;
   if v_solo_org is null or v_solo_org = v_uni_org then raise exception 'FAIL 3: standalone school organisation wrong'; end if;
+  -- 0874: a new institution also gets Finance Basic and Operations Basic (free), so three active subscriptions
   select count(*) into v_n from core.subscription where org_id = v_solo_org and status = 'active';
-  if v_n <> 1 then raise exception 'FAIL 3: standalone subscription count %', v_n; end if;
+  if v_n <> 3 or not exists (select 1 from core.subscription where org_id = v_solo_org and product_code = 'campustwin' and status = 'active')
+     or not exists (select 1 from core.subscription where org_id = v_solo_org and product_code = 'finance' and status = 'active')
+     or not exists (select 1 from core.subscription where org_id = v_solo_org and product_code = 'ops' and status = 'active')
+    then raise exception 'FAIL 3: standalone subscription count %', v_n; end if;
 
   -- 4. renaming and suspending the school follows into its organisation
   update public.school set name = 'Core Test School Renamed', status = 'suspended' where id = v_solo;
@@ -40,8 +44,14 @@ begin
   if v_txt <> 'Core Test University' then raise exception 'FAIL 5: campus rename leaked to university: %', v_txt; end if;
 
   -- 6. moving an existing login to the new school makes them a member with CampusTwin access
-  select id into v_profile from public.profile order by created_at limit 1;
-  update public.profile set school_id = v_solo, university_id = null where id = v_profile;
+  -- (its own login, so it never collides with a real person's existing memberships)
+  v_profile := gen_random_uuid();
+  insert into auth.users (id, email, instance_id, aud, role) values (v_profile, 'core-test-' || left(v_profile::text, 8) || '@example.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
+  insert into public.staff (school_id, full_name, email, role) values (v_campus, 'Core Test Login', 'core-test-' || left(v_profile::text, 8) || '@example.test', 'support') returning id into v_n;
+  insert into public.profile (id, role, full_name, school_id, staff_id) values (v_profile, 'staff', 'Core Test Login', v_campus, v_n);
+  -- (a move gives the person a staff record at the new school)
+  insert into public.staff (school_id, full_name, email, role) values (v_solo, 'Core Test Login', 'core-test-' || left(v_profile::text, 8) || '@example.test', 'support') returning id into v_n;
+  update public.profile set school_id = v_solo, university_id = null, staff_id = v_n where id = v_profile;
   select count(*) into v_n from core.membership m join core.product_access a on a.membership_id = m.id
    where m.org_id = v_solo_org and m.user_id = v_profile and a.product_code = 'campustwin';
   if v_n <> 1 then raise exception 'FAIL 6: membership not created (%)', v_n; end if;

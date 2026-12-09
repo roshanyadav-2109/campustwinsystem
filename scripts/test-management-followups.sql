@@ -62,8 +62,14 @@ begin
   -- no read-only reader left that admits principal/office but not Management
   select count(*) into n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
    where ns.nspname = 'public' and p.provolatile in ('s', 'i') and p.prorettype <> 'boolean'::regtype
-     and p.prosrc like '%app.is_admin_scope()%' and p.prosrc not like '%is_management%';
-  if n > 0 then raise exception 'FAIL % readers still close Management out', n; end if;
+     and p.prosrc like '%app.is_admin_scope()%' and p.prosrc not like '%is_management%'
+     -- not readers for Management: set-up and action helpers (0272 my_setup_roles, 0802 year_switch_check, 0810 talk_waiting moderation
+     -- queue, 0699 my_announce_courses announce targets) and students' medicine log (0189/0260, nurse and office only)
+     and p.proname not in ('my_setup_roles', 'year_switch_check', 'talk_waiting', 'my_announce_courses', 'medicine_due');
+  if n > 0 then raise exception 'FAIL % readers still close Management out: %', n, (select string_agg(p.proname, ', ') from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+   where ns.nspname = 'public' and p.provolatile in ('s', 'i') and p.prorettype <> 'boolean'::regtype
+     and p.prosrc like '%app.is_admin_scope()%' and p.prosrc not like '%is_management%'
+     and p.proname not in ('my_setup_roles', 'year_switch_check', 'talk_waiting', 'my_announce_courses', 'medicine_due')); end if;
 
   raise notice 'management follow-ups OK';
 end $$;

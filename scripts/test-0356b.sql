@@ -2,7 +2,11 @@
 --   python scripts/dry-run.py supabase/migrations/0356b_desk_e_review_fixes.sql scripts/test-0356.sql scripts/test-0356b.sql   (rolled back)
 create temp table t356b (k text primary key, v text);
 create function pg_temp.gb(kk text) returns text language sql as $$ select v from t356b where k = kk $$;
--- (pg_temp.as_user and pg_temp.api come from scripts/test-0356.sql, which runs first)
+-- pg_temp.as_user and pg_temp.api as in scripts/test-0356.sql, made here too so this test also runs on its own (the suite runs each file alone)
+create or replace function pg_temp.as_user(u uuid) returns void language sql as
+$$ select set_config('request.jwt.claims', jsonb_build_object('sub', u, 'aal', 'aal2', 'session_id', gen_random_uuid(), 'amr', jsonb_build_array(jsonb_build_object('method', 'totp')))::text, true) $$;
+create or replace function pg_temp.api(tok text, m text, path text[], q jsonb default '{}', body jsonb default null, idem text default null, ip text default '1.2.3.4') returns jsonb
+language sql as $$ select desk.api_call(tok, ip, m, path, q, body, idem) $$;
 
 do $$
 declare u uuid := gen_random_uuid(); ua uuid := gen_random_uuid(); o uuid := gen_random_uuid(); tf bigint; tc bigint; k jsonb; w jsonb;

@@ -30,6 +30,9 @@ begin
   insert into core.membership (org_id, user_id, role, status) values (o, u, 'owner', 'active');
   perform pg_temp.as_user(u);
   perform fin.setup(o, '29', null);
+  -- 0643 made cancelling an earlier month's voucher wait for an approver by default; this test's cancels are dated relative
+  -- to today (some fall in last month), so the owner switches that rule off
+  perform fin.approval_policy_set(o, 'voucher_cancel', false, null, 'approver');
   insert into t343 values ('o', o::text), ('u', u::text);
 end $$;
 
@@ -68,7 +71,7 @@ begin
   select count(*) into cnt from fin.interest_preview(o, today, 'receivable', null) where voucher_id = nv;
   if cnt <> 0 then raise exception 'interest charged on an interest note'; end if;
   -- cancelling the posted note makes its interest chargeable again
-  perform fin.cancel_voucher(nv);
+  if fin.cancel_voucher(nv) is not null then raise exception 'interest note cancel was held'; end if;
   select * into r from fin.interest_preview(o, today, 'receivable', null);
   if r.interest_due <> 2465.75 - 295.89 then raise exception 'after cancel: %', r.interest_due; end if;
   -- payable side with the vendor's own rate 12%: 50,000 x 30 days x 12 / 36500 = 493.15

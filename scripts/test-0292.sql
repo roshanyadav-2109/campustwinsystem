@@ -16,7 +16,8 @@ begin
   -- gate: password session at aal1 sees nothing, aal2 and demo see the org
   perform set_config('request.jwt.claims', json_build_object('sub', v_demo, 'role', 'authenticated', 'email', 'hrhead@hr-demo.example.test', 'aal', 'aal1', 'app_metadata', json_build_object('demo', true),
      'session_id', gen_random_uuid(), 'amr', json_build_array(json_build_object('method', 'password')))::text, true);
-  if hr.subscribed((select org_id from hr.demo_site)) is not true then raise exception 'demo must pass'; end if;
+  -- 0869: the old demo mark no longer skips the second step
+  if hr.subscribed((select org_id from hr.demo_site)) is not false then raise exception 'demo mark must be blocked too (0869)'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', v_demo, 'role', 'authenticated', 'aal', 'aal1','session_id', gen_random_uuid(), 'amr', json_build_array(json_build_object('method', 'password')))::text, true);
   if hr.subscribed((select org_id from hr.demo_site)) is not false then raise exception 'password aal1 must be blocked'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', v_demo, 'role', 'authenticated', 'aal', 'aal2',

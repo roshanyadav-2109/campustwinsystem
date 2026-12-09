@@ -4,6 +4,8 @@ do $$
 declare
   s1 bigint; a1 uuid; f uuid := gen_random_uuid(); g uuid := gen_random_uuid(); ev bigint; ev2 bigint; old_demo uuid;
 begin
+  -- 0874 switched Basic auto-provisioning on; this link test is not about Basic, so it is switched off inside this rolled-back transaction
+  update core.fin_basic_config set auto_provision = false where id; update core.ops_basic_config set auto_provision = false where id;
   select org_id into old_demo from fin.demo_site limit 1;
   insert into public.school (name, slug, is_sample) values ('Sample - QA 0585', 'sample-qa-0585', true) returning id into s1;
   a1 := core.account_of_school(s1);

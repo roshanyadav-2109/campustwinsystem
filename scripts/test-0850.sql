@@ -4,6 +4,9 @@
 -- vendor, a choice that is not L1, stock below zero, a direct write), who sees what (requester, other staff, head of department, store desk,
 -- principal, Management) and that one school never sees or touches another's rows. Rolled back.
 begin;
+-- 0874 switched Basic auto-provisioning on (a new campus would be routed to its own Basic org); this test builds its own
+-- Finance orgs, so it is switched off inside this rolled-back transaction
+update core.fin_basic_config set auto_provision = false where id; update core.ops_basic_config set auto_provision = false where id;
 create function pg_temp.act(p_uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
