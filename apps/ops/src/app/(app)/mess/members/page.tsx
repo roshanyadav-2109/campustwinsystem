@@ -5,12 +5,13 @@ import { seesArea } from "@/lib/context";
 import { fmtDate, todayIST } from "@/lib/format";
 import { PageHeader, Section, Empty, inputCls, inputBase, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { changePlan, endPlan, enrol, setDiet } from "../actions";
+import { changePlan, decideJoin, endPlan, enrol, setDiet } from "../actions";
 import { Hidden, MessFrame, NoMess } from "../parts";
 
 export const metadata = { title: "Mess members" };
 
 type P = { plan_id: number; student_id: number; name: string; admission_no: string; room: string | null; from_date: string; to_date: string | null; meals: number; diet: string; avoid: string[] };
+type Join = { id: number; student_id: number; name: string; admission_no: string; class_label: string | null; room: string | null; from_date: string; meals: number; note: string | null };
 type Found = { student_id: number; name: string; admission_no: string; class_label: string | null; hostel: string | null; mess: string | null };
 
 // Who eats here (meal plans), and each one's coarse diet. No medical notes: allergies that need care stay with the nurse.
@@ -19,11 +20,13 @@ export default async function Members({ searchParams }: { searchParams: Promise<
   const s = await messScope(sp);
   if (!s.mess) return <><PageHeader title="Members" /><NoMess /></>;
   const q = (sp.q ?? "").trim().slice(0, 60);
-  const [{ data }, found, hostels] = await Promise.all([
+  const [{ data }, found, hostels, { data: jr }] = await Promise.all([
     s.ldb.rpc("ops_mess_members", { p_mess: s.mess.unit_id, p_all: sp.all === "1" }),
     q.length >= 2 && s.canAct ? s.ldb.rpc("ops_mess_find_students", { p_q: q }) : Promise.resolve({ data: [] }),
     s.canAct && seesArea(s.ctx, "hostel") ? getHostels(s.ctx) : Promise.resolve([]),
+    s.ldb.rpc("ops_mess_join_requests", { p_mess: s.mess.unit_id, p_open: true }),
   ]);
+  const joins = (jr ?? []) as Join[];
   const plans = (data ?? []) as P[];
   // the hostels to enrol from: those the person works in, and the hostel this mess serves (set by the mess head)
   const fromHostels = [...hostels.map((h) => ({ id: h.hostel_id, name: h.name }))];
@@ -84,6 +87,21 @@ export default async function Members({ searchParams }: { searchParams: Promise<
         </Section>
         {s.canAct && (
           <div className="space-y-4">
+            {joins.length > 0 && (
+              <Section title="Asked to join" desc="Students who asked from CampusTwin. Approving puts them on the plan.">
+                <ul className="space-y-3 text-[13px]">{joins.map((r) => (
+                  <li key={r.id} className="space-y-1.5">
+                    <p><span className="font-medium text-cx-text">{r.name}</span> <span className="text-cx-muted">· {r.admission_no}{r.class_label ? ` · ${r.class_label}` : ""}{r.room ? ` · ${r.room}` : ""}</span></p>
+                    <p className="text-cx-text-2">{mealsText(r.meals)} from {fmtDate(r.from_date)}{r.note ? `: ${r.note}` : ""}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <ActionForm action={decideJoin}><Hidden name="id" value={r.id} /><Hidden name="step" value="approve" /><Submit className={btnPrimary} pending="Saving">Approve</Submit></ActionForm>
+                      <ActionForm action={decideJoin} className="flex gap-2"><Hidden name="id" value={r.id} /><Hidden name="step" value="decline" />
+                        <input name="note" required minLength={3} maxLength={200} placeholder="Reason (required)" aria-label="Reason for declining" className={`${inputBase} w-40`} />
+                        <Submit className={btnGhost} pending="Saving">Decline</Submit></ActionForm>
+                    </div>
+                  </li>))}</ul>
+              </Section>
+            )}
             <Section title="Put students on the plan">
               <form className="mb-3 flex gap-2" action="/mess/members">
                 <Hidden name="m" value={s.mess.unit_id} />

@@ -50,3 +50,24 @@ export async function raiseComplaint(studentId: number, kind: string, category: 
     p_student: studentId, p_room: null,
   }, kind === "room_change" ? "Room change asked. The warden is told." : "Complaint sent to the warden.", "Could not send it.");
 }
+
+// Mess join requests (0908) and hostel booking (0909)
+export async function askToJoinMess(studentId: number, messId: number, from: string, meals: number, note: string): Promise<R> {
+  if (!isId(studentId) || !isId(messId)) return { ok: false, error: "Choose the mess." };
+  if (!isDay(from)) return { ok: false, error: "Choose the start date." };
+  if (!Number.isInteger(meals) || meals < 1 || meals > 15) return { ok: false, error: "Choose the meals." };
+  return rpc("mess_join_request", { p_student: studentId, p_mess: messId, p_from: from, p_meals: meals, p_note: String(note ?? "").trim().slice(0, 300) || null },
+    "Sent to the mess. You will be told when it is decided.", "Could not send the request.");
+}
+export const cancelJoinMess = async (id: number): Promise<R> =>
+  isId(id) ? rpc("mess_join_cancel", { p_id: id }, "Request cancelled.", "Could not cancel.") : { ok: false, error: "Not found." };
+
+export async function applyHostel(studentId: number, windowId: number, choices: number[], roommate: string, note: string): Promise<R> {
+  if (!isId(studentId) || !isId(windowId)) return { ok: false, error: "Choose the booking." };
+  const picks = (Array.isArray(choices) ? choices : []).filter(isId);
+  if (!picks.length || picks.length > 3 || new Set(picks).size !== picks.length) return { ok: false, error: "Choose up to three different room types." };
+  return rpc("hostel_booking_apply", { p_student: studentId, p_window: windowId, p_choices: picks, p_roommate: String(roommate ?? "").trim().slice(0, 40) || null,
+    p_note: String(note ?? "").trim().slice(0, 300) || null }, "Application sent. Any booking fee is in Fees.", "Could not send the application.");
+}
+export const withdrawHostel = async (id: number): Promise<R> =>
+  isId(id) ? rpc("hostel_booking_withdraw", { p_app: id }, "Application withdrawn.", "Could not withdraw.") : { ok: false, error: "Not found." };

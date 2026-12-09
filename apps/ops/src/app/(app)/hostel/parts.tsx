@@ -4,7 +4,7 @@ import { HOSTEL_KIND } from "@/lib/hostel/data";
 
 // Hostel page frame: which hostel (and block), and the hostel's sections. Links keep ?h= and ?b=.
 const SECTIONS = [
-  ["", "Overview"], ["/rooms", "Rooms and beds"], ["/passes", "Passes"], ["/roll", "Roll call"], ["/desk", "Desk"], ["/complaints", "Complaints"],
+  ["", "Overview"], ["/rooms", "Rooms and beds"], ["/passes", "Passes"], ["/roll", "Roll call"], ["/desk", "Desk"], ["/complaints", "Complaints"], ["/booking", "Booking"],
 ] as const;
 
 export function HostelFrame({ s, at }: { s: HostelScope; at: (typeof SECTIONS)[number][0] }) {

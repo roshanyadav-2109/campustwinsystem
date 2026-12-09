@@ -148,7 +148,7 @@ supabase/migrations/. Edition noted where the code limits it. "Not found" means 
 | Feature | Ours | Evidence / what's missing |
 |---|---|---|
 | Rooms | HAVE | 0117, 0202, 0315_ops_hostel |
-| Room choice by preference | MISSING | Allotment by staff only; no student room preference |
+| Room choice by preference | HAVE (10 Dec) | 0909 hostel booking: windows, room types, 1-3 choices + roommate in CampusTwin, auto/manual allotment, ranked waiting list with auto-promote, booking + hostel fee through ct_raise_bill |
 | Biometric attendance | PARTIAL | Night roll by hand (0315 ops_hostel_mark_roll) and in/out log by ID-card scan; no machine link |
 | Gate pass with parent approval | PARTIAL | Parent OK step for school students only (0650_ops_hostel_rules); colleges/universities have no parent step |
 | Parent approval by IVR | MISSING | no IVR |
@@ -188,9 +188,9 @@ supabase/migrations/. Edition noted where the code limits it. "Not found" means 
 | Feature | Ours | Evidence / what's missing |
 |---|---|---|
 | Menus | HAVE | 0316 mess_menu, week copy |
-| QR / OTP meal coupons | MISSING | Counter scans the student ID card QR or admission no; no per-meal coupon or OTP |
+| QR / OTP meal coupons | HAVE (QR, 10 Dec) | 0908: per-meal or per-day coupons with a random token, day + meal window, single use, cancel/reissue, guest coupons, share link, closures; counter takes ID card, coupon or either. No OTP |
 | Meal counts | HAVE | 0316 mess_counts |
-| Vendor billing from counts | MISSING | No caterer/contractor bill |
+| Vendor billing from counts | HAVE (10 Dec) | 0908 ops.mess_caterer + ops_mess_vendor_statement (served heads x per-head rate, print/CSV); no Finance bill made from it |
 
 ### Committee management
 | Feature | Ours | Evidence / what's missing |

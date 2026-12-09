@@ -9,6 +9,8 @@ import { HostelDesk, type HostelView } from "@/components/operations/operations"
 import { FamilyPasses, WardenPasses, RollCall, Wardens, LateReturns, type PassRow, type LateRow } from "@/components/hostel/passes";
 import { FamilyMess, type MyMess, type MenuRow, type SickRow } from "@/components/mess/family-mess";
 import { FamilyComplaints, type ComplaintRow } from "@/components/hostel/family-complaints";
+import { MessCoupons, MessJoin, type CouponView, type MessOptions } from "@/components/mess/coupons";
+import { HostelBooking, type BookingView } from "@/components/hostel/booking";
 import { sendToOps } from "@/lib/ops-redirect";
 import { attachPeople, type PersonLink } from "@/lib/data/attach-people";
 
@@ -31,7 +33,10 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
   if (session.role === "student" || session.role === "guardian") {
     const kids = session.role === "guardian" ? (await getMyChildren()).map((k) => ({ id: k.id, name: k.full_name })) : session.studentId ? [{ id: session.studentId, name: session.fullName }] : [];
     const messOn = session.school.modules.mess !== false;
-    const tabs: [string, string][] = [["passes", "Passes"], ...(messOn ? [["mess", "Mess"] as [string, string]] : []), ["complaints", "Complaints"]];
+    // hostel booking (0909): on by default for colleges and universities; a school only when the office switches it on
+    const { data: hb } = await supabase.schema("ops").from("hostel_booking_setting" as never).select("enabled").maybeSingle();
+    const bookingOn = hb ? !!(hb as { enabled: boolean }).enabled : session.school.higherEd;
+    const tabs: [string, string][] = [["passes", "Passes"], ...(messOn ? [["mess", "Mess"] as [string, string]] : []), ...(bookingOn ? [["booking", "Booking"] as [string, string]] : []), ["complaints", "Complaints"]];
     const asked = one(sp.tab) ?? "passes";
     const tab = tabs.some(([k]) => k === asked) ? asked : "passes";
     const child = kids.find((k) => k.id === Number(one(sp.child))) ?? kids[0];
@@ -46,14 +51,25 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
       const week = Math.min(3, Math.max(0, Math.trunc(Number(one(sp.week)) || 0)));
       const t = today();
       const from = new Date(Date.parse(`${t}T00:00:00Z`) + week * 7 * 86400000).toISOString().slice(0, 10);
-      const [{ data: m }, { data: sick }] = await Promise.all([
+      const [{ data: m }, { data: sick }, { data: cp }] = await Promise.all([
         supabase.rpc("my_mess" as never, { p_student: child.id } as never),
         supabase.schema("ops").from("mess_sick_meal" as never).select("id, from_date, to_date, meals, service, status, created_at").eq("student_id" as never, child.id as never)
           .order("created_at", { ascending: false }).limit(20),
+        supabase.rpc("my_mess_coupons" as never, { p_student: child.id } as never),
       ]);
       const mess = { skips: [], bills: [], plan: null, diet: null, month: null, ...((m ?? {}) as Partial<MyMess>) } as MyMess;
       const { data: menu } = mess.plan ? await supabase.rpc("mess_week_menu" as never, { p_mess: mess.plan.mess_id, p_from: from } as never) : { data: [] };
-      body = <FamilyMess key={`${child.id}-${week}`} studentId={child.id} today={t} from={from} week={week} mess={mess} menu={(menu ?? []) as unknown as MenuRow[]} sick={(sick ?? []) as unknown as SickRow[]} childQ={childQ} />;
+      if (mess.plan) {
+        const coupons = (cp ?? { mess: null }) as unknown as CouponView;
+        body = <div className="space-y-4">{coupons.mess && <MessCoupons key={`c-${child.id}`} v={coupons} />}
+          <FamilyMess key={`${child.id}-${week}`} studentId={child.id} today={t} from={from} week={week} mess={mess} menu={(menu ?? []) as unknown as MenuRow[]} sick={(sick ?? []) as unknown as SickRow[]} childQ={childQ} /></div>;
+      } else {
+        const { data: opts } = await supabase.rpc("my_mess_options" as never, { p_student: child.id } as never);
+        body = <MessJoin key={`j-${child.id}`} studentId={child.id} today={t} options={(opts ?? { messes: [], request: null }) as unknown as MessOptions} />;
+      }
+    } else if (tab === "booking" && child) {
+      const { data } = await supabase.rpc("my_hostel_booking" as never, { p_student: child.id } as never);
+      body = <HostelBooking key={`b-${child.id}`} studentId={child.id} isParent={session.role === "guardian"} view={(data ?? { on: false, windows: [], apps: [] }) as unknown as BookingView} />;
     } else if (tab === "complaints" && child) {
       const { data } = await supabase.rpc("my_hostel_complaints" as never, { p_student: child.id } as never);
       body = <FamilyComplaints key={child.id} studentId={child.id} rows={(data ?? []) as unknown as ComplaintRow[]} />;
@@ -64,7 +80,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
     } else {
       body = <EmptyState art="nothing-yet" title="No student here" />;
     }
-    return (<div className="space-y-4"><PageHeader title="Hostel" description="Passes, the mess, and messages to the warden." />{nav}{body}</div>);
+    return (<div className="space-y-4"><PageHeader title="Hostel" description={bookingOn ? "Booking a room, passes, the mess, and messages to the warden." : "Passes, the mess, and messages to the warden."} />{nav}{body}</div>);
   }
 
   // Hostel staff (wardens, hostel heads, the office): the hostel desk is in Eternity Operations

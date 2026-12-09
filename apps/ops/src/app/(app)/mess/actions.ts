@@ -131,3 +131,85 @@ export async function cancelBill(_: ActionResult, f: FormData): Promise<ActionRe
   if (!str(f, "reason")) return { error: "Say why." };
   return call("mess_bill_cancel", { p_id: id(f, "id"), p_reason: str(f, "reason") }, "Bill cancelled.", "Could not cancel the bill.");
 }
+
+// ---------------------------------------------------------------- coupons, closures, caterer, join requests (0908)
+const MEALS_LIST = [["breakfast", "Breakfast"], ["lunch", "Lunch"], ["snacks", "Snacks"], ["dinner", "Dinner"]] as const;
+const isTime = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+export async function couponSettings(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const windows: Record<string, [string, string]> = {};
+  for (const [k, l] of MEALS_LIST) {
+    const a = str(f, `${k}_from`); const b = str(f, `${k}_to`);
+    if (!isTime(a) || !isTime(b) || b <= a) return { error: `Give the ${l.toLowerCase()} times (the end after the start).` };
+    windows[k] = [a, b];
+  }
+  const accepts = str(f, "scan_accepts");
+  if (!["id_card", "coupon", "either"].includes(accepts)) return { error: "Choose what the counter takes." };
+  return call("ops_mess_coupon_settings", { p_mess: id(f, "mess"), p_scan_accepts: accepts, p_windows: windows,
+    p_join_requests: str(f, "join_requests") === "on", p_closure_rebate: str(f, "closure_rebate") === "on" }, "Coupon settings saved.", "Could not save the settings.");
+}
+
+export async function makeCoupons(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const from = str(f, "from"); const to = str(f, "to") || from;
+  if (!isDay(from) || !isDay(to)) return { error: "Choose the days." };
+  return call("ops_mess_coupons_generate", { p_mess: id(f, "mess"), p_from: from, p_to: to, p_hostel: id(f, "hostel"), p_per_day: str(f, "per") === "day", p_students: null },
+    (n) => (Number(n) ? `${n} coupons made.` : "Everyone already has coupons for those days."), "Could not make the coupons.");
+}
+export async function cancelCoupon(_: ActionResult, f: FormData): Promise<ActionResult> {
+  if (str(f, "reason").length < 3) return { error: "Say why (for example: lost)." };
+  return call("ops_mess_coupon_cancel", { p_id: id(f, "id"), p_reason: str(f, "reason"), p_reissue: str(f, "reissue") !== "no" },
+    (n) => (n ? "Cancelled; a new coupon is ready to print." : "Cancelled."), "Could not cancel the coupon.");
+}
+export async function guestCoupon(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const day = str(f, "day"); const meal = str(f, "meal"); const pay = str(f, "pay");
+  if (!isDay(day) || !MEAL.has(meal)) return { error: "Choose the day and meal." };
+  if (str(f, "name").length < 2) return { error: "Give the guest's name." };
+  if (!["cash", "mess_bill", "fee", "free"].includes(pay)) return { error: "Choose how the guest pays." };
+  if ((pay === "mess_bill" || pay === "fee") && !id(f, "student")) return { error: "Choose the student who pays." };
+  const ctx = await getOpsCtx();
+  if (ctx.readOnly) return { error: "You can look here, but not change anything." };
+  const { data, error } = await loose(ctx.db).rpc("ops_mess_guest_coupon", { p_mess: id(f, "mess"), p_day: day, p_meal: meal, p_name: str(f, "name"),
+    p_guests: id(f, "guests") ?? 1, p_pay: pay, p_student: pay === "mess_bill" || pay === "fee" ? id(f, "student") : null, p_note: str(f, "note") || null });
+  if (error) return { error: dbError(error, "Could not issue the guest coupon.") };
+  revalidatePath("/mess", "layout");
+  return { ok: "Guest coupon issued.", go: `/print/mess-coupons?m=${id(f, "mess")}&coupon=${data}` };
+}
+export async function shareCoupons(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await getOpsCtx();
+  if (ctx.readOnly) return { error: "You can look here, but not change anything." };
+  const { data, error } = await loose(ctx.db).rpc("ops_mess_coupon_share", { p_mess: id(f, "mess"), p_student: id(f, "student"), p_days: id(f, "days") ?? 31 });
+  if (error) return { error: dbError(error, "Could not make the link.") };
+  return { ok: "Link made.", go: `/mess/coupons?m=${id(f, "mess")}&day=${str(f, "day")}&shared=${data}&sid=${id(f, "student")}&who=${encodeURIComponent(str(f, "who"))}` };
+}
+export async function unshareCoupons(_: ActionResult, f: FormData): Promise<ActionResult> {
+  return call("ops_mess_coupon_unshare", { p_mess: id(f, "mess"), p_student: id(f, "student") }, "Link stopped.", "Could not stop the link.");
+}
+
+export async function addClosure(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const from = str(f, "from"); const to = str(f, "to") || from;
+  if (!isDay(from) || !isDay(to)) return { error: "Choose the days." };
+  if (str(f, "reason").length < 3) return { error: "Give the reason students will see." };
+  const meals = mealsMask(f);
+  if (!meals) return { error: "Tick the meals that are closed." };
+  return call("ops_mess_closure_add", { p_mess: id(f, "mess"), p_from: from, p_to: to, p_meals: meals, p_hostel: id(f, "hostel"), p_reason: str(f, "reason") },
+    "Mess closed for those meals. Coupons are void and students see the reason.", "Could not save the closure.");
+}
+export async function removeClosure(_: ActionResult, f: FormData): Promise<ActionResult> {
+  return call("ops_mess_closure_remove", { p_id: id(f, "id") }, "Closure removed; coupons are back.", "Could not remove the closure.");
+}
+
+export async function saveCaterer(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const rates = ["rate_breakfast", "rate_lunch", "rate_snacks", "rate_dinner"].map((k) => numOrNull(str(f, k)) ?? 0);
+  if (rates.some((r) => r < 0 || r > 10000)) return { error: "Rates are between 0 and 10,000 rupees." };
+  const from = str(f, "from");
+  if (!isDay(from)) return { error: "Give the start date." };
+  if (!id(f, "vendor") && str(f, "name").length < 2) return { error: "Choose a vendor or give the caterer's name." };
+  return call("ops_mess_caterer_save", { p_mess: id(f, "mess"), p_vendor: id(f, "vendor"), p_name: str(f, "name") || null, p_rates: rates, p_from: from, p_note: str(f, "note") || null },
+    "Caterer saved.", "Could not save the caterer.");
+}
+
+export async function decideJoin(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const approve = str(f, "step") === "approve";
+  if (!approve && str(f, "note").length < 3) return { error: "Say why it is declined." };
+  return call("ops_mess_join_decide", { p_id: id(f, "id"), p_approve: approve, p_note: str(f, "note") || null },
+    approve ? "Approved; the student is on the plan." : "Declined; the student is told.", "Could not save.");
+}
