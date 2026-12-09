@@ -65,6 +65,9 @@ export async function logRequest(_: ActionResult, f: FormData): Promise<ActionRe
   } });
   if (error) return { error: friendly(error.message) };
   const t = data as { id: number };
+  // the campus picked from the list (0893: the database keeps it only if this help desk serves it)
+  const campusId = Number(str(f, "campus_id"));
+  if (Number.isSafeInteger(campusId) && campusId > 0) await db.from("ticket").update({ campus_id: campusId }).eq("org_id", ctx.org.id).eq("id", t.id);
   if (f.get("assign_me") === "on") await db.rpc("claim_ticket", { p_ticket: t.id });
   const fe = await attach(ctx, t.id, null, str(f, "files"));
   return done(fe ? `Request logged. ${fe}` : "Request logged.", `/tickets/${t.id}`);

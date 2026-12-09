@@ -6,7 +6,7 @@ export type ReqRow = {
   id: number; ref: string; subject: string; status: string; type: string | null; team: string | null;
   requester: string; requester_kind: string | null; needs_attention: boolean; last_at: string; due: string | null;
 };
-export type ReqList = { can: boolean; on?: boolean; teams?: string[]; rows?: ReqRow[]; has_more?: boolean; counts?: { open: number; attention: number } };
+export type ReqList = { can: boolean; on?: boolean; unlinked?: boolean; teams?: string[]; rows?: ReqRow[]; has_more?: boolean; counts?: { open: number; attention: number } };
 export type Msg = { id: number; name: string; body: string; at: string; mine: boolean; staff: boolean };
 
 export const REQ_STATUS: Record<string, string> = { open: "Open", in_progress: "In progress", waiting: "Waiting on requester", on_hold: "On hold", resolved: "Resolved", closed: "Closed" };
@@ -17,6 +17,7 @@ export const showValue = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v ==
 
 export function RequestList({ data, view, page }: { data: ReqList; view: string; page: number }) {
   if (!data.can) return <p className="text-[14px] text-ink-500">Requests from Eternity Desk are answered here by the office. You do not have access to them.</p>;
+  if (!data.on && data.unlinked) return <p className="text-[14px] text-ink-500">This campus is not linked to an Eternity Desk organisation yet, so requests cannot reach it. The main admin of the institution links it in Settings, Campus links.</p>;
   if (!data.on) return <p className="text-[14px] text-ink-500">When your institution also uses Eternity Desk and switches on the link (Settings, Linked products), requests for your office appear here.</p>;
   const rows = data.rows ?? [];
   const tabs: [string, string][] = [["open", `Open (${data.counts?.open ?? 0})`], ["attention", `Needs a reply (${data.counts?.attention ?? 0})`], ["done", "Resolved"]];

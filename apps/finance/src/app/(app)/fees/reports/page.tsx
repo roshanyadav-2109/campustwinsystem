@@ -8,7 +8,7 @@ export const metadata = { title: "Fee reports" };
 
 const TABS = [["collection", "Collection"], ["head", "By fee head"], ["ageing", "Ageing"], ["classes", "Classes and year"], ["classcollect", "Collection by class"],
   ["concessions", "Concessions and waivers"], ["check", "Ledger check"]] as const;
-const BY = [["day", "By day"], ["mode", "By mode"], ["head", "By head"], ["class", "By class"], ["cashier", "By cashier"]] as const;
+const BY = [["day", "By day"], ["mode", "By mode"], ["head", "By head"], ["class", "By class"], ["campus", "By campus"], ["cashier", "By cashier"]] as const;
 const R = "px-3 py-2.5 text-right tabular-nums";
 
 export default async function FeeReports({ searchParams }: { searchParams: Promise<{ r?: string; by?: string; from?: string; to?: string; campus?: string; year?: string; cby?: string }> }) {
@@ -118,7 +118,7 @@ export default async function FeeReports({ searchParams }: { searchParams: Promi
       </nav>
       <form className="mb-3 flex flex-wrap items-center gap-2">
         <input type="hidden" name="r" value={tab} />
-        {tab === "collection" && <select name="by" defaultValue={by} aria-label="Group by" className={`${inputBase} w-auto`}>{BY.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>}
+        {tab === "collection" && <select name="by" defaultValue={by} aria-label="Group by" className={`${inputBase} w-auto`}>{BY.filter(([k]) => k !== "campus" || campuses.length > 1).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>}
         {(tab === "classes" || tab === "classcollect") && campuses.length > 1 && (
           <select name="campus" defaultValue={campus?.id ?? ""} aria-label="Campus" className={`${inputBase} w-auto`}>
             {tab === "classcollect" ? <option value="">Every campus</option> : <option value="">Choose the campus</option>}{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

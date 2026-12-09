@@ -13,7 +13,7 @@ export type Report = { title: string; sub: string; head: { label: string; right?
 export const REPORTS = [
   ["tb", "Trial balance"], ["pl", "Profit and loss"], ["bs", "Balance sheet"], ["rp", "Receipts and payments"],
   ["cash", "Cash book"], ["bank", "Bank book"], ["day", "Day book"], ["ledger", "Account ledger"],
-  ["cc", "Cost centres"], ["fund", "Funds"], ["gst", "GST summary"],
+  ["cc", "Cost centres"], ["campus", "By campus"], ["fund", "Funds"], ["gst", "GST summary"],
   ["cf", "Cash flow"], ["ratio", "Ratios"], ["ar", "Receivables ageing"], ["ap", "Payables ageing"],
   ["cat", "Cost categories"], ["int", "Interest on overdue"], ["pdc", "Post-dated cheques"], ["fx", "Foreign currency"],
 ] as const;
@@ -24,6 +24,8 @@ export const isReportKey = (s: string | undefined): s is ReportKey => REPORTS.so
 
 export type Params = {
   from: string; to: string; account: number | null; party: number | null; cc: number | null; fund: number | null;
+  // 0895: one campus (its school id), 0 = postings with no campus, null = every campus
+  campus: number | null;
   fmt: "standard" | "trust"; prev: boolean; kinds: string[] | null; page: number;
 };
 export const PAGE_ROWS = 1000;
@@ -39,7 +41,7 @@ export function parseParams(sp: Record<string, string | undefined>): { key: Repo
   return {
     key: isReportKey(sp.r) ? sp.r : "tb",
     p: {
-      from, to, account: num(sp.account), party: num(sp.party), cc: num(sp.cc), fund: num(sp.fund),
+      from, to, account: num(sp.account), party: num(sp.party), cc: num(sp.cc), fund: num(sp.fund), campus: num(sp.campus),
       fmt: sp.fmt === "trust" ? "trust" : "standard", prev: sp.prev === "1",
       kinds: sp.kind && KINDS.includes(sp.kind) ? [sp.kind] : null, page: Math.max(1, Number(sp.page) || 1),
     },
@@ -51,7 +53,7 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 const M = { right: true, money: true } as const;
 const dayBefore = (d: string, years: number) => { const x = new Date(d + "T00:00:00Z"); x.setUTCFullYear(x.getUTCFullYear() - years); return x.toISOString().slice(0, 10); };
 // a figure that was filtered by cost centre or fund must open its ledger with the same filter, or it will not add up
-const dim = (p: Params) => (p.cc ? `&cc=${p.cc}` : "") + (p.fund ? `&fund=${p.fund}` : "");
+const dim = (p: Params) => (p.cc ? `&cc=${p.cc}` : "") + (p.fund ? `&fund=${p.fund}` : "") + (p.campus != null ? `&campus=${p.campus}` : "");
 const period = (p: Params) => `${fmtDate(p.from)} to ${fmtDate(p.to)}`;
 
 export async function loadReport(db: Db, org: string, key: ReportKey, p: Params): Promise<Report> {
@@ -79,7 +81,9 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
   if (key === "pl") {
     const trust = p.fmt === "trust";
     const prevFrom = p.prev ? dayBefore(p.from, 1) : null, prevTo = p.prev ? dayBefore(p.to, 1) : null;
-    const d = await call("rpt_pnl", { p_org: org, p_from: p.from, p_to: p.to, p_cc: p.cc, p_fund: p.fund, p_prev_from: prevFrom, p_prev_to: prevTo });
+    const d = p.campus != null
+      ? await call("rpt_pnl_campus", { p_org: org, p_from: p.from, p_to: p.to, p_campus: p.campus, p_cc: p.cc, p_fund: p.fund, p_prev_from: prevFrom, p_prev_to: prevTo })
+      : await call("rpt_pnl", { p_org: org, p_from: p.from, p_to: p.to, p_cc: p.cc, p_fund: p.fund, p_prev_from: prevFrom, p_prev_to: prevTo });
     const rows: Row[] = [];
     const tot: Record<string, [number, number]> = { income: [0, 0], expense: [0, 0] };
     for (const root of ["income", "expense"] as const) {
@@ -155,9 +159,10 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
 
   if (key === "cash" || key === "bank" || key === "ledger") {
     if (key === "ledger" && !p.account) return { title: "Account ledger", sub: "Choose an account", rows: [], head: [{ label: "" }] };
-    const d = await call("rpt_ledger", {
+    const d = await call(key === "ledger" && p.campus != null ? "rpt_ledger_campus" : "rpt_ledger", {
       p_org: org, p_from: p.from, p_to: p.to, p_account: p.account, p_type: key === "ledger" ? null : key,
       p_party: p.party, p_cc: p.cc, p_fund: p.fund, p_limit: PAGE_ROWS + 1, p_offset: (p.page - 1) * PAGE_ROWS,
+      ...(key === "ledger" && p.campus != null ? { p_campus: p.campus } : {}),
     });
     const truncated = d.length > PAGE_ROWS;
     const rows: Row[] = [];
@@ -194,6 +199,15 @@ export async function loadReport(db: Db, org: string, key: ReportKey, p: Params)
     const sum = (i: number) => r2(rows.reduce((s, r) => s + n(r.cells[i]), 0));
     rows.push({ kind: "total", cells: ["", "Total", null, sum(3), sum(4), sum(5)] });
     return { title: "Cost centre statement", sub: period(p), rows, head: [{ label: "Code" }, { label: "Cost centre" }, { label: "Category" }, { label: "Income", ...M }, { label: "Expense", ...M }, { label: "Surplus", ...M }] };
+  }
+
+  if (key === "campus") {
+    const d = await call("rpt_campus_summary", { p_org: org, p_from: p.from, p_to: p.to });
+    const rows: Row[] = d.map((r) => ({ cells: [String(r.name), n(r.income) || null, n(r.expense) || null, n(r.net)],
+      href: `/reports?r=pl&campus=${r.school_id ?? 0}&from=${p.from}&to=${p.to}` }));
+    const sum = (i: number) => r2(rows.reduce((s, r) => s + n(r.cells[i]), 0));
+    rows.push({ kind: "total", cells: ["Total", sum(1), sum(2), sum(3)] });
+    return { title: "Income and expense by campus", sub: period(p), rows, head: [{ label: "Campus" }, { label: "Income", ...M }, { label: "Expense", ...M }, { label: "Surplus", ...M }] };
   }
 
   if (key === "fund") {

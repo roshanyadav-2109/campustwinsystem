@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const to = ok(sp.get("to")) ? sp.get("to")! : todayIST();
   const from = ok(sp.get("from")) && sp.get("from")! <= to ? sp.get("from")! : fyOf(to).start;
   const r = sp.get("r") ?? "collection";
-  const by = ["day", "mode", "head", "class", "cashier"].includes(sp.get("by") ?? "") ? sp.get("by")! : "day";
+  const by = ["day", "mode", "head", "class", "campus", "cashier"].includes(sp.get("by") ?? "") ? sp.get("by")! : "day";
   const l = loose(db);
   let fn: string, args: Record<string, unknown>, cols: string[];
   if (r === "head") { fn = "fee_by_head"; args = { p_from: from, p_to: to }; cols = ["head", "kind", "demanded", "concession", "waived", "collected", "outstanding"]; }

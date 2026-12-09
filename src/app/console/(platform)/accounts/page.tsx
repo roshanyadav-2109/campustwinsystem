@@ -6,7 +6,7 @@ import { getOwnerEmail } from "@/lib/owner";
 import { ZoneHeader, SearchForm } from "@/components/console/table";
 import { Section, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/console/ui";
 import { ActForm } from "@/components/console/link-forms";
-import { mergeAccounts, moveOrg, detachOrg, addProduct, renameAccount } from "@/app/console/link-actions";
+import { mergeAccounts, moveOrg, detachOrg, addProduct, renameAccount, setAccountAdmins } from "@/app/console/link-actions";
 
 export const metadata = { title: "Accounts" };
 
@@ -24,13 +24,15 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
   if (!(await getOwnerEmail())) redirect("/console");
   const q = ((await searchParams).q ?? "").trim().toLowerCase();
   const core = (createAdminClient() as any).schema("core");
-  const [a, o, s, l, d] = await Promise.all([
+  const [a, o, s, l, d, ad] = await Promise.all([
     core.from("institution_account").select("id, name, status, created_at").order("name").limit(1000),
     core.from("organisation").select("id, name, kind, status, account_id").order("name").limit(3000),
     core.from("account_subscription").select("account_id, org_id, product_code, status").limit(6000),
     core.from("link_setting").select("account_id, link_key, enabled, updated_by_email").limit(6000),
     core.from("link_def").select("key, name"),
+    core.rpc("account_admins_list"),
   ]);
+  const admins = new Map(((ad.data ?? []) as { account_id: string; main_email: string | null; backup_email: string | null }[]).map((x) => [x.account_id, x]));
   const accounts = (a.data ?? []) as Account[];
   const orgs = (o.data ?? []) as Org[];
   const subs = (s.data ?? []) as Sub[];
@@ -85,6 +87,19 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                     <div className="min-w-[220px] flex-1">
                       <label className={labelCls} htmlFor={`n-${acc.id}`}>Account name <span aria-hidden="true">*</span></label>
                       <input id={`n-${acc.id}`} name="name" required maxLength={200} defaultValue={acc.name} className={inputCls} />
+                    </div>
+                  </ActForm>
+                </div>
+                <div className="border-t border-cx-line px-5 py-3">
+                  <ActForm action={setAccountAdmins} submit="Save admins" btn={btnGhost}>
+                    <input type="hidden" name="account" value={acc.id} />
+                    <div className="min-w-[220px] flex-1">
+                      <label className={labelCls} htmlFor={`ma-${acc.id}`}>Main admin email <span aria-hidden="true">*</span></label>
+                      <input id={`ma-${acc.id}`} name="main" type="email" required defaultValue={admins.get(acc.id)?.main_email ?? ""} className={inputCls} />
+                    </div>
+                    <div className="min-w-[220px] flex-1">
+                      <label className={labelCls} htmlFor={`mb-${acc.id}`}>Backup admin email</label>
+                      <input id={`mb-${acc.id}`} name="backup" type="email" defaultValue={admins.get(acc.id)?.backup_email ?? ""} className={inputCls} />
                     </div>
                   </ActForm>
                 </div>

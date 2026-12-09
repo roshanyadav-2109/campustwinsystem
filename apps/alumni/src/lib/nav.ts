@@ -29,6 +29,8 @@ const coreNav: NavEntry[] = [
   { href: "/office/alumni", icon: "team", label: "Alumni records", group: "Alumni office", show: (c) => c.setUp && c.isStaff },
   { href: "/office/donations", icon: "exams", label: "Donations", group: "Alumni office", show: (c) => c.setUp && (c.isStaff || c.hasAny(["finance", "owner"])) },
   { href: "/office/reports", icon: "overview", label: "Reports", group: "Reports", show: office },
+  // Head office group view (0898): only people who may see a trust group's figures
+  { href: "/group", icon: "campuses", label: "Group", group: "Reports", show: (c) => c.groups.length > 0 },
 ];
 
 // Package A's own lines (settings, team, access log, devices, console) come last in their group.

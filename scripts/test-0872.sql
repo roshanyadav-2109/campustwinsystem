@@ -37,7 +37,8 @@ begin
   if not r.link_on or r.desk_org is distinct from d1 then raise exception 'FAIL desk_req_ctx picked % (want %)', r.desk_org, d1; end if;
   -- an organisation that matches no campus keeps the old rule (oldest)
   select * into r from core.desk_req_ctx('hr', (select o.id from core.organisation o where o.account_id = a1 and o.id = d_hq));
-  if r.desk_org is distinct from d2 then raise exception 'FAIL fallback to oldest: %', r.desk_org; end if;
+  -- since 0885 no guess: several Desk organisations and no link means none (never the oldest)
+  if r.desk_org is not null then raise exception 'FAIL guessed a Desk organisation: %', r.desk_org; end if;
 
   -- the switcher at Desk of campus one hides campus two's Desk and keeps the head office's
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'email', 'qa-campus-org@example.com')::text, true);

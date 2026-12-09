@@ -170,7 +170,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
             )}
           </Section>
           <div className="space-y-4">
-            <Section title="Group access" desc="People who may open these consolidated figures without a role in every entity.">
+            <Section title="Group access" desc="A viewer sees the group figures only. A group head is also an admin of every entity here, in Finance, HR, Desk and Operations, without a role in each.">
               <ul className="mb-3 space-y-1 text-[13.5px]">{roles.map((r) => (
                 <li key={r.user_id} className="flex items-center justify-between"><span>{r.user_id.slice(0, 8)}… ({r.role === "head" ? "group head" : "viewer"})</span>
                   {can && <ActionForm action={revokeGroup}><input type="hidden" name="group_id" value={gid} /><input type="hidden" name="user_id" value={r.user_id} /><Submit className={btnQuiet} pending="...">Remove</Submit></ActionForm>}</li>
@@ -179,7 +179,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
                 <ActionForm action={grantGroup} reset className="space-y-3">
                   <input type="hidden" name="group_id" value={gid} />
                   <div><label htmlFor="email" className={labelCls}>Email</label><input id="email" name="email" type="email" required className={inputCls} /></div>
-                  <div><label htmlFor="role" className={labelCls}>Access</label><select required id="role" name="role" className={inputCls}><option value="viewer">View consolidated figures</option><option value="head">Group head</option></select></div>
+                  <div><label htmlFor="role" className={labelCls}>Access</label><select required id="role" name="role" className={inputCls}><option value="viewer">View consolidated figures</option><option value="head">Group head (admin of every entity)</option></select></div>
                   <Submit className={btnPrimary} pending="Saving">Give access</Submit>
                 </ActionForm>
               )}

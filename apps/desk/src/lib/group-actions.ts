@@ -112,3 +112,22 @@ export async function decideLinkRequest(_: ActionResult, f: FormData): Promise<A
   revalidatePath(back(f));
   return { ok: approve ? "Approved." : "Rejected." };
 }
+
+// Main admin (0883): only the main admin hands over or sets the backup; the database checks.
+export async function handOverMainAdmin(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const u = s(f, "user");
+  if (!UUID.test(u)) return { error: "Choose the new main admin." };
+  const r = await call("account_admin_handover", { p_user: u });
+  if (r.error) return { error: r.error };
+  revalidatePath(back(f));
+  return { ok: "Main admin handed over." };
+}
+
+export async function setBackupAdmin(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const u = s(f, "user");
+  if (u && !UUID.test(u)) return { error: "Choose the backup admin." };
+  const r = await call("account_admin_set_backup", { p_user: u || null });
+  if (r.error) return { error: r.error };
+  revalidatePath(back(f));
+  return { ok: u ? "Backup admin saved." : "Backup admin removed." };
+}

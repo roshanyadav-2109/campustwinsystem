@@ -76,7 +76,9 @@ begin
   -- saving links
   r := public.group_link_set('hr', ho, g, c1, 'desk', d1::text);
   if r ->> 'error' is not null then raise exception '0880: link c1: %', r ->> 'error'; end if;
-  if public.group_link_set('hr', ho, g, c2, 'desk', d1::text) ->> 'error' is null then raise exception '0880: one Desk organisation linked twice'; end if;
+  -- since 0885 one central organisation may serve several members
+  if public.group_link_set('hr', ho, g, c2, 'desk', d1::text) ->> 'error' is not null then raise exception '0880: central Desk refused'; end if;
+  perform public.group_link_set('hr', ho, g, c2, 'desk', '');
   if public.group_link_set('hr', ho, g, c2, 'desk', foreign_org::text) ->> 'error' is null then raise exception '0880: linked another account''s organisation'; end if;
   if (select y.org_id from core.group_product_orgs(g, 'desk') y where y.member_org = c1) is distinct from d1 then raise exception '0880: saved Desk link not used'; end if;
   if (select y.org_id from core.group_product_orgs(g, 'desk') y where y.member_org = c2) is not null then raise exception '0880: unsaved campus linked'; end if;

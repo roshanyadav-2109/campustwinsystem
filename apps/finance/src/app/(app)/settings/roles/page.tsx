@@ -7,6 +7,8 @@ import { PersonAccess } from "@/components/person-access";
 import { Section, Table, td, Empty, inputCls, labelCls, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { grantRole, revokeRole } from "./actions";
+import { setRoleCampuses } from "./campus-actions";
+import { CampusLimit, grantCampuses, type CampusInfo } from "@/components/campus-limit";
 
 export const metadata = { title: "People and roles" };
 export const dynamic = "force-dynamic";
@@ -17,6 +19,10 @@ export default async function Roles() {
   const ctx = await getCtx();
   const { data } = await loose(ctx.db).rpc("list_roles", { p_org: ctx.org.id });
   const rows = (data ?? []) as Row[];
+  // campus limits (0891): only when this organisation serves two or more campuses
+  const { data: ci } = await loose(ctx.db).rpc("role_campus_info", { p_org: ctx.org.id });
+  const info = ci as CampusInfo | null;
+  const multi = (info?.campuses.length ?? 0) >= 2;
   const ids = [...new Set(rows.map((r) => r.user_id))];
   const { data: st } = ids.length ? await coreService().rpc("app_person_state", { p_users: ids }) : { data: [] };
   const state = new Map(((st ?? []) as { user_id: string; has_password: boolean; totp: number; passkeys: number; via_provider: boolean }[]).map((x) => [x.user_id, x]));
@@ -35,7 +41,13 @@ export default async function Roles() {
                     <span className="text-cx-text">{r.name}</span><span className="block text-[12.5px] text-cx-muted">{r.email}</span>
                     {r.user_id !== ctx.userId && s && r.role !== "owner" && <PersonAccess userId={r.user_id} hasPassword={s.has_password} steps={s.totp} viaProvider={s.via_provider} />}
                   </td>
-                  <td className={td}>{roleLabel(r.role)}</td>
+                  <td className={td}>
+                    {roleLabel(r.role)}
+                    {multi && info && r.role !== "owner" && (
+                      <CampusLimit action={setRoleCampuses} user={r.user_id} role={r.role} choices={info.campuses} chosen={grantCampuses(info, r.user_id, r.role)}
+                        canEdit={canGive && (ctx.isOwner || r.role !== "finance_head") && r.role !== "approver"} />
+                    )}
+                  </td>
                   <td className={td}>{fmtDate(r.granted_at.slice(0, 10))}</td>
                   <td className={`${td} text-right`}>
                     {r.role !== "owner" && canGive && (ctx.isOwner || r.role !== "finance_head") && (

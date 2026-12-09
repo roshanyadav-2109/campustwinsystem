@@ -28,6 +28,8 @@ begin
   perform core.account_move_org(d1, a1, 'qa@example.com');
   perform core.account_move_org(d2, a1, 'qa@example.com');
   f := desk.signup_organisation('QA Links Elsewhere', 'school', 'qa-campus-881-' || u || '@example.com');   -- stays in its own account
+  -- since 0882/0884 only the account's main admin applies links: make u the main admin of the merged account
+  update core.institution_account set main_admin_user_id = u where id = a1;
 
   -- same names, nothing saved: no route, no campus
   if core.campus_org_pref(a1, 'desk', s1) is not null or core.org_campus(a1, d1) is not null then raise exception '0881: matched by name'; end if;
@@ -56,7 +58,8 @@ begin
   if core.campus_org_pref(a1, 'desk', s1) is distinct from d1 or core.org_campus(a1, d1) is distinct from s1 then raise exception '0881: saved link not used'; end if;
   p := public.link_switcher('desk', d1);
   if not exists (select 1 from jsonb_array_elements(p) y where y ->> 'org' = d2::text) then raise exception '0881: unlinked Desk hidden by name'; end if;
-  if public.campus_link_set('desk', d1, s2, 'desk', d1::text) ->> 'error' is null then raise exception '0881: one organisation linked to two campuses'; end if;
+  -- since 0885 one central organisation may serve several campuses
+  if public.campus_link_set('desk', d1, s2, 'desk', d1::text) ->> 'error' is not null then raise exception '0881: central organisation refused'; end if;
   if public.campus_link_set('desk', d1, s2, 'desk', f::text) ->> 'error' is null then raise exception '0881: linked another account''s organisation'; end if;
   r := public.campus_link_set('desk', d1, s2, 'desk', d2::text);
   if r ->> 'error' is not null then raise exception '0881: save two: %', r ->> 'error'; end if;

@@ -9,7 +9,7 @@ export type ReqRow = {
   id: number; ref: string; subject: string; status: string; priority: string; type: string | null; team: string | null;
   requester: string; requester_kind: string | null; needs_attention: boolean; created_at: string; last_at: string; due: string | null;
 };
-export type ReqList = { can: boolean; on?: boolean; teams?: string[]; rows?: ReqRow[]; has_more?: boolean; counts?: { open: number; attention: number } };
+export type ReqList = { can: boolean; on?: boolean; unlinked?: boolean; teams?: string[]; rows?: ReqRow[]; has_more?: boolean; counts?: { open: number; attention: number } };
 export type ReqTicket = {
   id: number; ref: string; subject: string; description: string | null; status: string; priority: string; type: string | null; team: string | null;
   requester: string; requester_kind: string | null; created_at: string; due: string | null; files: number;
@@ -28,6 +28,15 @@ const show = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" :
 export function RequestsInbox({ data, view, page, base, productName: _productName }: { data: ReqList; view: string; page: number; base: string; productName: string }) {
   if (!data.can) {
     return <Section title="Requests"><p className="px-5 py-4 text-[13.5px] text-cx-muted">Only the office can see requests.</p></Section>;
+  }
+  if (!data.on && data.unlinked) {
+    return (
+      <Section title="Requests">
+        <p className="px-5 py-4 text-[13.5px] text-cx-muted">
+          This campus is not linked to an Eternity Desk organisation yet, so requests cannot reach it. The main admin of the institution links it in Settings, Campus links.
+        </p>
+      </Section>
+    );
   }
   if (!data.on) {
     return (

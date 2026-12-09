@@ -38,7 +38,10 @@ export type Ctx = {
   billing: BillingState;
   /** True once the trial or plan has ended: everything can be read, nothing changed. */
   readOnly: boolean;
+  /** Trust groups whose alumni figures this person may see (0898); empty for almost everyone. */
+  groups: GroupRef[];
 };
+export type GroupRef = { id: number; name: string; owner: string };
 
 // Who is signed in, which institution's alumni network is open, and what they may do. Two database calls.
 export const getCtx = cache(async (): Promise<Ctx> => {
@@ -50,9 +53,11 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   if (await isPending(claims?.claims as never)) redirect("/verify-2step");
 
   const cookieOrg = (await cookies()).get(ORG_COOKIE)?.value;
-  const [{ data: list }, guess] = await Promise.all([
+  // Group view (0898) is asked alongside, so it adds no wait; a failure just hides it.
+  const [{ data: list }, guess, groupList] = await Promise.all([
     loose(db).rpc("my_org_list"),
     cookieOrg && /^[0-9a-f-]{36}$/i.test(cookieOrg) ? loose(db).rpc("my_context", { p_org: cookieOrg }) : Promise.resolve({ data: null }),
+    loose(db).rpc("group_mine").then((r) => r.data, () => null),
   ]);
   const orgs: Org[] = ((list ?? []) as { id: string; name: string }[]).map((r) => ({ id: r.id, name: r.name }));
   if (!orgs.length) redirect("/no-access");
@@ -80,6 +85,7 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     isOwner: roles.includes("owner"), isOfficeAdmin: roles.includes("office_admin") || roles.includes("owner"),
     isFinance: roles.includes("finance") || roles.includes("owner"),
     billing, readOnly: !billing.writable,
+    groups: (Array.isArray(groupList) ? groupList : []) as GroupRef[],
   };
 });
 

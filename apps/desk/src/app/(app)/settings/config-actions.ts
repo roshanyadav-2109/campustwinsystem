@@ -92,7 +92,10 @@ export async function saveTeam(_: ActionResult, f: FormData): Promise<ActionResu
     const { ctx, db } = await admin();
     const id = num(str(f, "id"));
     const lead = str(f, "lead_user");
-    const row = { name: str(f, "name"), department: str(f, "department") || null, campus_ref: str(f, "campus_ref") || null, lead_user: /^[0-9a-f-]{36}$/i.test(lead) ? lead : null, active: id ? f.get("active") === "on" : true };
+    // a campus picked from the list (0893, help desks serving two or more campuses) or the old free text
+    const cid = Number(str(f, "campus_id"));
+    const campus = f.has("campus_id") ? { campus_id: Number.isSafeInteger(cid) && cid > 0 ? cid : null, campus_ref: null } : { campus_ref: str(f, "campus_ref") || null };
+    const row = { name: str(f, "name"), department: str(f, "department") || null, ...campus, lead_user: /^[0-9a-f-]{36}$/i.test(lead) ? lead : null, active: id ? f.get("active") === "on" : true };
     if (!row.name) return { error: "Give the team a name." };
     const { error } = id ? await db.from("team_unit").update(row).eq("org_id", ctx.org.id).eq("id", id) : await db.from("team_unit").insert({ org_id: ctx.org.id, ...row });
     return error ? { error: friendly(error.message) } : ok(id ? "Saved." : "Team added.");

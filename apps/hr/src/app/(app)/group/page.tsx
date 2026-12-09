@@ -60,7 +60,7 @@ export default async function GroupPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Group" sub={`${o.group.owner}: ${o.group.name}. Read only; open a campus to work in it.`}>
+      <PageHeader title="Group" sub={`${o.group.owner}: ${o.group.name}. Figures here are read only. Group heads are admins of every campus: open a campus to manage it.`}>
         {ctx.groups.length > 1 && ctx.groups.map((g) => (
           <Link key={g.id} href={`/group?g=${g.id}`} className={g.id === group.id ? "text-[13px] font-medium text-cx-text" : `text-[13px] ${linkCls}`}>{g.name}</Link>
         ))}

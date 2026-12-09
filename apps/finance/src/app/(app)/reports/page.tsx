@@ -20,11 +20,15 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
   const asOn = AS_ON_KEYS.includes(key);
   const l = loose(db);
 
-  const [dims, accts, parties] = await Promise.all([
+  const [dims, accts, parties, camps] = await Promise.all([
     dimensions(db, org.id),
     needsAccount ? l.from("account").select("id, code, name, account_type").eq("org_id", org.id).eq("is_group", false).order("code").limit(2000) : Promise.resolve({ data: [] }),
     key === "ledger" ? l.from("party").select("id, name").eq("org_id", org.id).order("name").limit(2000) : Promise.resolve({ data: [] }),
+    l.rpc("campus_options", { p_org: org.id }),
   ]);
+  // 0895: books that keep several campuses can split income and expense by campus
+  const campuses = (camps.data ?? []) as { id: number; name: string }[];
+  const byCampus = campuses.length > 1;
   let report: Report;
   let failed: string | null = null;
   try { report = await loadReport(db, org.id, key, p); } catch (e) { failed = e instanceof Error ? e.message : "Could not run the report."; report = { title: "", sub: "", head: [], rows: [] }; }
@@ -54,7 +58,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       </PageHeader>
 
       <div className="no-print mb-3 flex flex-wrap gap-1 border-b border-cx-line">
-        {REPORTS.map(([k, label]) => (
+        {REPORTS.filter(([k]) => k !== "campus" || byCampus).map(([k, label]) => (
           <Link key={k} href={`/reports?${new URLSearchParams({ r: k, from: p.from, to: p.to, ...(k === key && p.fmt === "trust" ? { fmt: "trust" } : {}) })}`}
             className={`-mb-px border-b-2 px-3 py-2 text-[13.5px] ${k === key ? "border-cx-text font-medium text-cx-text" : "border-transparent text-cx-text-2 hover:text-cx-text"}`}>{label}</Link>
         ))}
@@ -83,6 +87,11 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         {showCc && (
           <select name="cc" aria-label="Cost centre" defaultValue={p.cc ?? ""} className={`${inputBase} w-auto max-w-[180px]`}>
             <option value="">All cost centres</option>{dims.costCentres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        )}
+        {byCampus && (key === "pl" || key === "ledger") && (
+          <select name="campus" aria-label="Campus" defaultValue={p.campus ?? ""} className={`${inputBase} w-auto max-w-[200px]`}>
+            <option value="">All campuses</option>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="0">No campus</option>
           </select>
         )}
         {showFund && (

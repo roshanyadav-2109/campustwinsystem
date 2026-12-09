@@ -5,6 +5,7 @@ import { Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } fr
 import { ActionForm, Submit } from "@/components/action-form";
 import { LogoField } from "@/components/logo-field";
 import { saveBranding, addLocation, removeLocation, saveCalendar, addMany } from "@/app/(app)/settings/actions";
+import { setLocationCampus } from "@/app/(app)/settings/locations/campus-actions";
 
 // Forms shared by the first-run set-up and the Settings pages.
 
@@ -95,8 +96,14 @@ export function CalendarForm({ s, canEdit }: { s: SettingsRow; canEdit: boolean 
 }
 
 export async function LocationsBox({ ctx, defaultState }: { ctx: Ctx; defaultState?: string | null }) {
-  const { data } = await loose(ctx.db).from("location").select("id, name, state, is_head_office").eq("org_id", ctx.org.id).order("is_head_office", { ascending: false }).order("name");
-  const rows = (data ?? []) as { id: number; name: string; state: string | null; is_head_office: boolean }[];
+  const [{ data }, { data: ci }] = await Promise.all([
+    loose(ctx.db).from("location").select("id, name, state, is_head_office, campus_id").eq("org_id", ctx.org.id).order("is_head_office", { ascending: false }).order("name"),
+    loose(ctx.db).rpc("role_campus_info", { p_org: ctx.org.id }),
+  ]);
+  const rows = (data ?? []) as { id: number; name: string; state: string | null; is_head_office: boolean; campus_id: number | null }[];
+  // 0891: in an organisation serving two or more campuses, each location says which campus it is at (staff there count as that campus's)
+  const campuses = ((ci as { campuses?: { id: number; name: string }[] } | null)?.campuses ?? []);
+  const multi = campuses.length >= 2;
   return (
     <Section title="Locations" desc="Each campus or branch, with its state. The state decides Professional Tax." flush>
       {rows.length ? (
@@ -104,6 +111,17 @@ export async function LocationsBox({ ctx, defaultState }: { ctx: Ctx; defaultSta
           {rows.map((l) => (
             <li key={l.id} className="flex items-center justify-between gap-3 px-5 py-2">
               <span className="text-[14px] text-cx-text">{l.name}{l.is_head_office && !/head office/i.test(l.name) && <span className="text-cx-faint"> (head office)</span>}<span className="block text-[12.5px] text-cx-muted">{l.state ?? "No state"}</span></span>
+              {multi && (
+                <ActionForm action={setLocationCampus} className="ml-auto flex items-center gap-2">
+                  <input type="hidden" name="id" value={l.id} />
+                  <label htmlFor={`lc${l.id}`} className="sr-only">Campus</label>
+                  <select id={`lc${l.id}`} name="campus_id" defaultValue={l.campus_id ?? ""} className={`${inputCls} w-48`}>
+                    <option value="">No campus</option>
+                    {campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                  <Submit className={btnGhost} pending="Saving">Save</Submit>
+                </ActionForm>
+              )}
               {!l.is_head_office && (
                 <ActionForm action={removeLocation}>
                   <input type="hidden" name="id" value={l.id} />

@@ -20,6 +20,8 @@ const coreNav: NavEntry[] = [];
 
 // Package A's own lines come last.
 const tailNav: NavEntry[] = [
+  // Head office group view (0898): only people who may see a trust group's figures
+  { href: "/group", icon: "campuses", label: "Group", group: "Reports", show: (c) => c.groups.length > 0 },
   { href: "/office/settings", icon: "settings", label: "Settings", group: "Organisation", show: (c) => c.isHead },
   { href: "/settings/team", icon: "access", label: "Team and roles", group: "Organisation", show: (c) => c.isHead },
   { href: "/settings/audit", icon: "access", label: "Audit trail", group: "Organisation", show: (c) => c.isHead },

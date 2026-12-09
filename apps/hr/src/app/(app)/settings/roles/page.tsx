@@ -5,6 +5,8 @@ import { fmtDate } from "@/lib/format";
 import { Section, Table, td, Empty, inputCls, labelCls, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { grantRole, revokeRole, takeHrHead } from "../actions";
+import { setRoleCampuses } from "./campus-actions";
+import { CampusLimit, grantCampuses, type CampusInfo } from "@/components/campus-limit";
 
 export const metadata = { title: "Roles" };
 
@@ -15,6 +17,10 @@ export default async function Roles() {
   const { data } = await loose(ctx.db).rpc("list_roles", { p_org: ctx.org.id });
   const rows = (data ?? []) as Row[];
   const canGive = ctx.isOwner || ctx.isHrHead;
+  // campus limits (0891): only when this organisation serves two or more campuses
+  const { data: ci } = await loose(ctx.db).rpc("role_campus_info", { p_org: ctx.org.id });
+  const info = ci as CampusInfo | null;
+  const multi = (info?.campuses.length ?? 0) >= 2;
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -32,7 +38,13 @@ export default async function Roles() {
             {rows.map((r) => (
               <tr key={r.user_id + r.role}>
                 <td className={td}><span className="text-cx-text">{r.name}</span><span className="block text-[12.5px] text-cx-muted">{r.email}</span></td>
-                <td className={td}>{roleLabel(r.role)}</td>
+                <td className={td}>
+                  {roleLabel(r.role)}
+                  {multi && info && r.role !== "owner" && (
+                    <CampusLimit action={setRoleCampuses} user={r.user_id} role={r.role} choices={info.campuses} chosen={grantCampuses(info, r.user_id, r.role)}
+                      canEdit={canGive && (ctx.isOwner || r.role !== "hr_head")} />
+                  )}
+                </td>
                 <td className={td}>{fmtDate(r.granted_at.slice(0, 10))}</td>
                 <td className={`${td} text-right`}>
                   {r.role !== "owner" && canGive && (ctx.isOwner || r.role !== "hr_head") && (

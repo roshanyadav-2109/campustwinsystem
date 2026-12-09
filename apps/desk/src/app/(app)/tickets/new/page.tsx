@@ -20,6 +20,9 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
   const { data: types } = await db.from("ticket_type").select("id, name, kind, description, audience, form_id, confidential").eq("org_id", ctx.org.id).eq("active", true).order("sort").order("name");
   const list = (types ?? []) as { id: number; name: string; kind: string; description: string | null; audience: string; form_id: number | null; confidential: boolean }[];
   const ty = typeId ? list.find((t) => t.id === typeId) : undefined;
+  // campuses this help desk serves (0893); a pick list when there are two or more
+  const { data: cc } = await db.rpc("campus_choices", { p_org: ctx.org.id });
+  const campuses = ((cc ?? []) as { id: number; name: string }[]);
   let fields: Field[] = [];
   if (ty?.form_id) {
     const { data } = await db.from("form_field").select("key, label, kind, required, options, show_if, help").eq("form_id", ty.form_id).eq("active", true).order("sort");
@@ -58,7 +61,12 @@ export default async function NewTicket({ searchParams }: { searchParams: Promis
           {!ty && <div><label htmlFor="kind" className={labelCls}>Kind</label><select id="kind" name="kind" defaultValue="request" className={inputCls}><option value="request">Request</option><option value="complaint">Complaint</option><option value="grievance">Grievance</option><option value="incident">Incident</option></select></div>}
           <div><label htmlFor="priority" className={labelCls}>Priority</label><select id="priority" name="priority" defaultValue="normal" className={inputCls}><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select></div>
           <div><label htmlFor="channel" className={labelCls}>Came in by</label><select id="channel" name="channel" defaultValue="Walk-in" className={inputCls}><option>Walk-in</option><option>Phone</option><option>Letter</option><option>Other</option></select></div>
-          <div><label htmlFor="campus_ref" className={labelCls}>Campus (optional)</label><input id="campus_ref" name="campus_ref" maxLength={100} className={inputCls} /></div>
+          {campuses.length >= 2 ? (
+            <div><label htmlFor="campus_id" className={labelCls}>Campus (optional)</label>
+              <select id="campus_id" name="campus_id" defaultValue="" className={inputCls}><option value="">Not set</option>{campuses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+          ) : (
+            <div><label htmlFor="campus_ref" className={labelCls}>Campus (optional)</label><input id="campus_ref" name="campus_ref" maxLength={100} className={inputCls} /></div>
+          )}
         </div>
         <div><label htmlFor="subject" className={labelCls}>Subject</label><input id="subject" name="subject" required maxLength={200} className={inputCls} /></div>
         {ty && <FormRender fields={fields} />}
