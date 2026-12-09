@@ -1,0 +1,106 @@
+name: Deploy Eternity products to Cloudflare
+
+# Finance, HR, Desk, Operations, Alumni and Placement are built here on
+# GitHub's machines, not on the owner's laptop. A push to main deploys only
+# the products whose folder changed; "Run workflow" can deploy any of them.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/finance/**'
+      - 'apps/hr/**'
+      - 'apps/desk/**'
+      - 'apps/ops/**'
+      - 'apps/alumni/**'
+      - 'apps/placement/**'
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: 'Products to deploy, space-separated (finance hr desk ops alumni placement), or "all"'
+        required: true
+        default: 'all'
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: pick
+        env:
+          INPUT_APPS: ${{ github.event.inputs.apps }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          ALL="finance hr desk ops alumni placement"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "$INPUT_APPS" = "all" ]; then LIST="$ALL"; else LIST="$INPUT_APPS"; fi
+          elif [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            LIST="$ALL"
+          else
+            CHANGED=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+            LIST=""
+            for a in $ALL; do
+              if echo "$CHANGED" | grep -q "^apps/$a/"; then LIST="$LIST $a"; fi
+            done
+          fi
+          JSON="["
+          for a in $LIST; do
+            case " $ALL " in *" $a "*) JSON="$JSON\"$a\",";; *) echo "Unknown product: $a"; exit 1;; esac
+          done
+          JSON="${JSON%,}]"
+          echo "Deploying: $JSON"
+          echo "apps=$JSON" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: pick
+    if: needs.pick.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.pick.outputs.apps) }}
+    concurrency:
+      group: deploy-${{ matrix.app }}
+      cancel-in-progress: true
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - name: Write build env (same names as the laptop build used)
+        env:
+          APP: ${{ matrix.app }}
+          SUPA_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPA_ANON: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPA_SERVICE: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MS_ID: ${{ secrets.ETERNITY_MS_CLIENT_ID }}
+        run: |
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$SUPA_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$SUPA_ANON"
+            # Operations never had the service key in its build.
+            if [ "$APP" != "ops" ]; then echo "SUPABASE_SERVICE_ROLE_KEY=$SUPA_SERVICE"; fi
+            echo "MS_CLIENT_ID=$MS_ID"
+            case "$APP" in
+              hr)  echo "HR_GOOGLE_SIGNIN=1";  echo "HR_MICROSOFT_SIGNIN=1" ;;
+              ops) echo "OPS_GOOGLE_SIGNIN=1"; echo "OPS_MICROSOFT_SIGNIN=1" ;;
+              *)   echo "GOOGLE_SIGNIN=1";     echo "MICROSOFT_SIGNIN=1" ;;
+            esac
+          } > .env.production.local
+      - name: Build (OpenNext for Cloudflare)
+        run: npx opennextjs-cloudflare build
+      - name: Deploy Worker
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
