@@ -9,7 +9,6 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EMPTY_IDENTITY, EMPTY_PROFILE, getStudentRecord } from "@/lib/data/student-record";
 import { EditIdentityButton, EditProfileButton } from "@/components/students/student-profile-edit";
 import { fmtDay } from "@/components/fees/shared";
-import { CertificatesPanel, type CertRow } from "@/components/students/certificates-panel";
 import { IdCardForStudent } from "@/components/students/id-cards";
 import { untyped } from "@/lib/data/schedule";
 import { StudentPhoto } from "@/components/students/student-photo";
@@ -53,7 +52,6 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   // the office and finance go straight to this student's fees (the Fees page checks access itself)
   const canFees = !!session && isFinance(session) && session.school.modules?.fees !== false;
   const address = [p.address_line, p.city, p.state, p.pincode].filter(Boolean).join(", ");
-  let certs: CertRow[] = [];
   let hasCard = false;
   type Susp = { suspended_from: string | null; suspended_until: string | null; suspension_note: string | null; provisional_until: string | null; provisional_note: string | null };
   let susp = null as Susp | null;
@@ -65,11 +63,6 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
       const { count } = await db.from("id_card").select("id", { count: "exact", head: true }).eq("student_id", s.id).eq("academic_year_id", year.id).eq("status", "active");
       hasCard = (count ?? 0) > 0;
     }
-    const { data } = await db.from("certificate")
-      .select("id, kind, number, issued_on, source, status, file_key, cancel_reason")
-      .eq("student_id", s.id).order("issued_on", { ascending: false });
-    certs = ((data ?? []) as { id: number; kind: CertRow["kind"]; number: string | null; issued_on: string; source: CertRow["source"]; status: CertRow["status"]; file_key: string | null; cancel_reason: string | null }[])
-      .map((c) => ({ id: c.id, kind: c.kind, number: c.number, issuedOn: c.issued_on, source: c.source, status: c.status, hasFile: !!c.file_key, cancelReason: c.cancel_reason }));
   }
 
   return (
@@ -145,14 +138,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
             <Facts rows={[["Allergies", p.allergies], ["Medical notes", p.medical_notes], ["Emergency contact", p.emergency_name], ["Emergency phone", p.emergency_phone]]} />
           </CardBody>
         </Card>
-        {admin && (
-          <div className="xl:col-span-2">
-            <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
-              <CertificatesPanel studentId={s.id} rows={certs} canUpload={session?.staffRole === "office"} higherEd={!!session?.school.higherEd} />
-              {session?.staffRole === "office" && s.status === "active" && <IdCardForStudent studentId={s.id} name={s.fullName} hasCard={hasCard} />}
-            </div>
-          </div>
-        )}
+        {/* certificates are issued and recorded in Eternity Desk (0946); students and parents see theirs under Certificates */}
+        {admin && session?.staffRole === "office" && s.status === "active" && <IdCardForStudent studentId={s.id} name={s.fullName} hasCard={hasCard} />}
         {admin && (() => {
           const idn = s.identity ?? EMPTY_IDENTITY;
           return (

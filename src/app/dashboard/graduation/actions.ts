@@ -26,7 +26,9 @@ export type AuditRow = {
   extras: { id: number; label: string; met: boolean; note: string | null }[]; eligible: boolean; reasons: string[];
 };
 export type BoardRow = { student_id: number; full_name: string; admission_no: string; all_clear: boolean; dues: number;
-  items: { id: number; dept_id: number; dept: string; status: "pending" | "clear" | "due"; amount: number | null; note: string | null; manual: boolean }[] };
+  items: { id: number; dept_id: number; dept: string; status: "pending" | "clear" | "due"; amount: number | null; note: string | null; manual: boolean;
+    /** where the department marks (0945): campustwin, ops, finance or placement; by = where this row was decided */
+    home?: string; by?: string | null }[] };
 export type RollRow = { entry_id: number; seat_no: number | null; student_id: number; full_name: string; admission_no: string; reg_no: string | null; programme_code: string | null;
   degree_title: string; division: string | null; cgpa: number | null; credits: number | null; rank: number | null; medal: string | null; attendance: string; graduated_at: string | null };
 
@@ -125,17 +127,19 @@ export async function addExtra(programmeId: number, label: string): Promise<Done
 }
 
 // ---------- clearance ----------
-export type Dept = { id: number; code: string; name: string; source: string; access_types: string[]; active: boolean; sort: number; can_mark?: boolean };
+export type Dept = { id: number; code: string; name: string; source: string; access_types: string[]; active: boolean; sort: number; can_mark?: boolean; home?: string };
 export async function loadClearance(batchId: number): Promise<{ ok: true; run: { id: number; status: string; closes_on: string | null; refreshed_at: string | null } | null; rows: BoardRow[]; depts: Dept[] } | Err> {
   if (!(await heSession())) return { ok: false, error: "Graduation is for colleges and universities." };
   const supabase = await createClient();
-  const [{ data: run }, { data: depts }, { data: mine }] = await Promise.all([
+  const [{ data: run }, { data: depts }, { data: mine }, { data: homes }] = await Promise.all([
     supabase.schema("acad" as never).from("clearance_run" as never).select("id, status, closes_on, refreshed_at").eq("batch_id", batchId).maybeSingle(),
     supabase.schema("acad" as never).from("clearance_dept" as never).select("id, code, name, source, access_types, active, sort").order("sort").order("id"),
     supabase.rpc("clearance_my_depts" as never),
+    supabase.rpc("clearance_dept_homes" as never),
   ]);
   const markable = new Set(((mine ?? []) as unknown as number[]).map(Number));
-  const deptRows = ((depts ?? []) as unknown as Dept[]).map((d) => ({ ...d, can_mark: markable.has(d.id) }));
+  const home = (homes ?? {}) as unknown as Record<string, string>;
+  const deptRows = ((depts ?? []) as unknown as Dept[]).map((d) => ({ ...d, can_mark: markable.has(d.id), home: home[String(d.id)] ?? "campustwin" }));
   const r = run as unknown as { id: number; status: string; closes_on: string | null; refreshed_at: string | null } | null;
   if (!r) return { ok: true, run: null, rows: [], depts: deptRows };
   const { data, error } = await supabase.rpc("clearance_board" as never, { p_run: r.id } as never);
@@ -146,7 +150,7 @@ export async function openClearance(batchId: number, closesOn: string, note: str
   const supabase = await createClient();
   const { error } = await supabase.rpc("open_clearance" as never, { p_batch: batchId, p_closes_on: closesOn || null, p_note: note || null } as never);
   if (error) return { ok: false, error: clean(error, "Could not start the clearance.") };
-  return done("Clearance started. Dues CampusTwin holds are already filled in.");
+  return done("Clearance started. Dues already on record are filled in.");
 }
 export async function refreshClearance(runId: number): Promise<Done> {
   const supabase = await createClient();

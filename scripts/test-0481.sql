@@ -54,7 +54,10 @@ begin
   select i.status, i.auto_amount, i.auto_note into r from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[2] and d.code = 'library';
   if r.status <> 'due' or r.auto_amount <> 50 or r.auto_note <> '1 book not returned; unpaid fines' then raise exception 'FAIL library due: %', row_to_json(r); end if;
   select i.status, i.auto_amount, i.auto_note into r from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[3] and d.code = 'hostel';
-  if r.status <> 'due' or r.auto_amount <> 2400 or r.auto_note <> 'room not vacated; mess bills unpaid' then raise exception 'FAIL hostel due: %', row_to_json(r); end if;
+  -- 0945: the hostel row is the room only; mess bills are the mess department's (both marked in Eternity Operations)
+  if r.status <> 'due' or r.auto_amount is not null or r.auto_note <> 'room not vacated' then raise exception 'FAIL hostel due: %', row_to_json(r); end if;
+  select i.status, i.auto_amount, i.auto_note into r from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[3] and d.source = 'mess';
+  if r.status <> 'due' or r.auto_amount <> 2400 or r.auto_note <> 'mess bills unpaid' then raise exception 'FAIL mess due: %', row_to_json(r); end if;
   if (select i.status from acad.clearance_item i join acad.clearance_dept d on d.id = i.dept_id where i.run_id = v_run and i.student_id = s[3] and d.code = 'fees') <> 'clear' then
     raise exception 'FAIL the mess bill was counted under fees too';
   end if;

@@ -146,6 +146,19 @@ export async function presignGet(key: string, expiresSec = 120): Promise<string>
   return signed.url;
 }
 
+// Certificates issued in Eternity Desk (0946) sit in Desk's own private store (keys desk/<org>/...), the store Desk keeps
+// request files in. CampusTwin only reads them, for the student or parent the certificate belongs to (the database checks).
+const DESK_BUCKET = process.env.DESK_R2_BUCKET || "eternity-desk-private";
+export async function presignDeskGetNamed(key: string, filename: string, expiresSec = 120): Promise<string> {
+  if (!/^desk\/[0-9a-f-]{36}\/[A-Za-z0-9._\/-]{1,360}$/.test(key) || key.includes("..")) throw new Error("Unsafe storage key");
+  const u = new URL(`https://${ACCOUNT}.r2.cloudflarestorage.com/${DESK_BUCKET}/${key}`);
+  u.searchParams.set("X-Amz-Expires", String(expiresSec));
+  const safe = filename.replace(/["\\\r\n]/g, "_").replace(/[^\x20-\x7e]/g, "_");
+  u.searchParams.set("response-content-disposition", `attachment; filename="${safe}"`);
+  const signed = await client().sign(u.toString(), { method: "GET", aws: { signQuery: true } });
+  return signed.url;
+}
+
 // Certificates and other student documents: students/<id>/certificates/<uuid>.<ext>
 export function certificateFileKey(prefix: string, studentId: number, contentType: string): string {
   return `${prefix}/students/${studentId}/certificates/${crypto.randomUUID()}.${extFromType(contentType)}`;

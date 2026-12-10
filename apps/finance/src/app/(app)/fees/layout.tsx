@@ -17,7 +17,7 @@ export default async function FeesLayout({ children }: { children: React.ReactNo
     const ed = caps.all ? await feeEdition(org.id) : null;
     if (caps.setup && ed && ed.campuses > 0) tabs.push(["/fees/extras", "Transport and hostel"]);
     if (caps.setup) tabs.push(["/fees/opening", "Opening dues"]);
-    if (caps.all && ed?.higher_ed) tabs.push(["/fees/letters", "Fee letters"], ["/fees/refund-policy", "Refund policy"]);
+    if (caps.all && ed?.higher_ed) tabs.push(["/fees/letters", "Fee letters"], ["/fees/refund-policy", "Refund policy"], ["/fees/clearance", "Clearance"]);
     // 0864: online payments from families (CampusTwin) and the institution's own gateways
     if (caps.all) tabs.push(["/fees/online", "Online payments"]);
     if (caps.setup) tabs.push(["/fees/gateways", "Payment gateways"]);

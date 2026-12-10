@@ -9,7 +9,11 @@ import type { Batch } from "@/components/graduation/staff-graduation";
 import { loadClearance, openClearance, refreshClearance, markClearance, closeClearance, saveDept, ensureDepts, type BoardRow, type Dept } from "@/app/dashboard/graduation/actions";
 
 type Run = { id: number; status: string; closes_on: string | null; refreshed_at: string | null };
-const SOURCE: Record<string, string> = { none: "Marked by hand", library: "Library books and fines", hostel: "Hostel room and mess bills", fees: "Unpaid fee invoices", exams: "Exam cell matters" };
+const SOURCE: Record<string, string> = { none: "Marked by hand", library: "Library books and fines", hostel: "Room not vacated", mess: "Unpaid mess bills",
+  transport: "Bus route and bus pass", fees: "Unpaid fee invoices", exams: "Exam cell matters", placement: "Placement cell" };
+// 0945: each department marks in the product it works in; CampusTwin shows their state and marks only its own
+const HOME: Record<string, string> = { ops: "Marked in Eternity Operations", finance: "Marked in Eternity Finance", placement: "Marked in Eternity Placement" };
+const BY: Record<string, string> = { ops: "in Operations", finance: "in Finance", placement: "in Placement" };
 const TYPES = ["librarian", "student_affairs", "finance_head", "dept_head", "exams_head", "exams_deputy", "exams_staff", "dean", "advisor", "office_staff", "service"];
 
 // Clearance (no-dues) for a batch: every department's state per student; each department marks its own column.
@@ -48,7 +52,7 @@ export function ClearancePanel({ batch, admin }: { batch: Batch; admin: boolean 
   if (!run) {
     return (
       <div className="space-y-4">
-        <Note>No clearance for this batch yet.{admin ? " Starting one makes a row for every student and department, and fills in dues CampusTwin already holds (fees, library, hostel and mess, exam cell)." : " The Registrar starts it."}</Note>
+        <Note>No clearance for this batch yet.{admin ? " Starting one makes a row for every student and department, and fills in dues already on record (fees, library, hostel, mess, transport, exam cell). Hostel, mess and transport mark in Eternity Operations, accounts in Eternity Finance when fees are kept there, the placement cell in Eternity Placement." : " The Registrar starts it."}</Note>
         {admin && (
           <Card><CardHeader title="Start the clearance" /><CardBody className="flex flex-wrap items-end gap-3">
             <label className="block"><span className="t-label mb-1.5 block">Departments clear by</span><Input type="date" value={closes} onChange={(e) => setCloses(e.target.value)} /></label>
@@ -91,7 +95,8 @@ export function ClearancePanel({ batch, admin }: { batch: Batch; admin: boolean 
               <tr>
                 {markable.length > 0 && run.status === "open" && <th className="w-8 px-3 py-2"><input type="checkbox" aria-label="Tick everyone shown" checked={shown.length > 0 && shown.every((r) => picked.has(r.student_id))} onChange={(e) => setPicked(e.target.checked ? new Set(shown.map((r) => r.student_id)) : new Set())} /></th>}
                 <th className="px-3 py-2 font-medium">Student</th>
-                {active.map((d) => <th key={d.id} className={`px-3 py-2 font-medium ${d.id === dept ? "text-ink-900" : ""}`}>{d.name}</th>)}
+                {active.map((d) => <th key={d.id} className={`px-3 py-2 font-medium ${d.id === dept ? "text-ink-900" : ""}`}>{d.name}
+                  {d.home && HOME[d.home] && <div className="text-[11.5px] font-normal text-muted">{HOME[d.home].replace("Marked in Eternity ", "In ")}</div>}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -106,7 +111,7 @@ export function ClearancePanel({ batch, admin }: { batch: Batch; admin: boolean 
                       <td key={d.id} className="px-3 py-2">
                         {i.status === "clear" ? <StatusDot tone="ok">Clear</StatusDot> : i.status === "due" ? <StatusDot tone="bad">Due{i.amount ? ` ${inr(i.amount)}` : ""}</StatusDot> : <StatusDot tone="none">Waiting</StatusDot>}
                         {i.note && <div className="max-w-52 text-[12px] text-ink-500">{i.note}</div>}
-                        {i.manual && <div className="text-[12px] text-muted">by the department</div>}
+                        {i.manual && <div className="text-[12px] text-muted">by the department{i.by && BY[i.by] ? ` ${BY[i.by]}` : ""}</div>}
                       </td>
                     );
                   })}
@@ -150,13 +155,13 @@ function DeptSettings({ depts, onChanged }: { depts: Dept[]; onChanged: () => vo
     <Card>
       <CardHeader title="Clearance departments" action={<Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Hide</Button>} />
       <CardBody className="space-y-3 text-[13px]">
-        {!depts.length && <div className="flex items-center gap-3"><span className="text-ink-500">No departments yet.</span><Button size="sm" disabled={pending} onClick={() => run(ensureDepts)}>Add the usual six</Button></div>}
+        {!depts.length && <div className="flex items-center gap-3"><span className="text-ink-500">No departments yet.</span><Button size="sm" disabled={pending} onClick={() => run(ensureDepts)}>Add the usual departments</Button></div>}
         {depts.map((d) => <DeptRow key={d.id} d={d} pending={pending} onSave={(x) => run(() => saveDept(x))} />)}
         <div className="flex flex-wrap items-end gap-2 border-t border-hair pt-3">
           <label className="block"><span className="t-label mb-1.5 block">New department</span><Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Training and placement" /></label>
           <Button size="sm" variant="subtle" disabled={pending || !name.trim()} onClick={() => run(async () => { const r = await saveDept({ id: null, name, code: name, source: "none", accessTypes: [], active: true }); if (r.ok) setName(""); return r; })}>Add</Button>
         </div>
-        <p className="text-[12px] text-muted">Ticked positions mark a department. The Registrar, the Controller of Examinations and the head mark all. Changes apply to rows added after a new check.</p>
+        <p className="text-[12px] text-muted">Ticked positions mark a department here. The Registrar, the Controller of Examinations and the head mark every department here. Hostel, mess and transport are marked in Eternity Operations, accounts in Eternity Finance when fees are kept there, the placement cell in Eternity Placement. Changes apply to rows added after a new check.</p>
         {msg && <p className="text-down">{msg}</p>}
       </CardBody>
     </Card>
@@ -171,7 +176,8 @@ function DeptRow({ d, pending, onSave }: { d: Dept; pending: boolean; onSave: (x
     <div className="grid gap-2 border-t border-hair pt-3 sm:grid-cols-[220px_1fr_auto]">
       <div><Input required value={name} onChange={(e) => setName(e.target.value)} /><div className="mt-1 text-[12px] text-muted">{SOURCE[d.source] ?? d.source}</div></div>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
-        {TYPES.map((t) => <label key={t} className="flex items-center gap-1"><input type="checkbox" checked={types.includes(t)} onChange={(e) => setTypes(e.target.checked ? [...types, t] : types.filter((x) => x !== t))} />{t.replace(/_/g, " ")}</label>)}
+        {d.home && HOME[d.home] ? <span className="text-ink-500">{HOME[d.home]}</span>
+          : TYPES.map((t) => <label key={t} className="flex items-center gap-1"><input type="checkbox" checked={types.includes(t)} onChange={(e) => setTypes(e.target.checked ? [...types, t] : types.filter((x) => x !== t))} />{t.replace(/_/g, " ")}</label>)}
         <label className="flex items-center gap-1 font-medium"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />In use</label>
       </div>
       <Button size="sm" variant="subtle" disabled={pending} onClick={() => onSave({ id: d.id, name, code: d.code, source: d.source, accessTypes: types, active })}>Save</Button>

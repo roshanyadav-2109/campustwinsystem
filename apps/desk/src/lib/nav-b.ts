@@ -6,6 +6,8 @@ const works = (c: Parameters<NavEntry["show"]>[0]) => c.setUp && c.hasAny(["owne
 
 export const navB: NavEntry[] = [
   { href: "/queues", icon: "team", label: "Queues", group: "Requests", show: (c) => c.setUp && c.hasAny(["owner", "desk_admin", "team_lead", "agent", "viewer"]) },
+  // Certificates asked for in CampusTwin, issued here; the register (0946)
+  { href: "/certificates", icon: "classes", label: "Certificates", group: "Requests", show: (c) => c.setUp && c.hasAny(["owner", "desk_admin", "team_lead", "agent", "viewer"]) },
   { href: "/canned", icon: "announcements", label: "Canned replies and macros", group: "Requests", show: works },
   { href: "/settings/types", icon: "settings", label: "Request types", group: "Organisation", show: admin },
   { href: "/settings/forms", icon: "settings", label: "Forms", group: "Organisation", show: admin },

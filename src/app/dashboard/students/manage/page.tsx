@@ -1,7 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 import { IdCardsForSection } from "@/components/students/id-cards";
-import { CertificateBulkUpload } from "@/components/manage/students/certificate-bulk-upload";
-import { CertificateRegisterUpload } from "@/components/manage/students/certificate-register-upload";
 import { DetailsUpload } from "@/components/manage/students/details-upload";
 import { UdiseExport } from "@/components/manage/students/udise-export";
 import { PhotoBulkUpload } from "@/components/students/student-photo";
@@ -72,12 +70,10 @@ async function ManageStudentsPageBody({ searchParams }: { searchParams: SP }) {
         edition={session?.school.edition}
       />
       <div className="grid items-start gap-5 xl:grid-cols-2">
-        {/* identity numbers, certificates, ID cards and UDISE stay with the office */}
+        {/* identity numbers, ID cards and UDISE stay with the office; certificates are kept in Eternity Desk (0946) */}
         {session?.isAdminScope && <>
           <DetailsUpload />
           <IdCardsForSection sections={sections.map((x) => ({ id: x.id, label: x.label }))} />
-          <CertificateBulkUpload />
-          <CertificateRegisterUpload />
           <UdiseExport sections={sections.map((x) => ({ id: x.id, label: x.label }))} />
           <PhotoBulkUpload />
         </>}
