@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { lookups, counts } from "@/lib/queue";
@@ -14,6 +15,8 @@ export const metadata = { title: "Home" };
 export default async function Home() {
   const ctx = await getCtx();
   const { db: sdb, org, setUp, isAdmin, userId } = ctx;
+  // the IT coordinator with no Desk role has the IT home only (0976)
+  if (ctx.itOnly) redirect("/it");
   if (!setUp) {
     return (
       <div>

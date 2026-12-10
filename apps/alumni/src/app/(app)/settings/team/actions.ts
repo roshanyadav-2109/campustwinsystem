@@ -26,8 +26,10 @@ export async function grantRole(_: ActionResult, f: FormData): Promise<ActionRes
   if (!EMAIL.test(email)) return { error: "Enter the person's email address." };
   if (!ROLES.includes(role)) return { error: "Choose a role." };
   const ownerOnly = role === "office_admin";
-  if (!(ctx.isOwner || (ctx.isOfficeAdmin && !ownerOnly))) {
-    return { error: ownerOnly ? "Only the account owner can make an office admin." : "Only the account owner or an office admin can give roles." };
+  // the IT coordinator (0977): chapter admin, batch admin, moderator and viewer only; alum.grant_role decides again
+  const itMay = ctx.it && ["chapter_admin", "batch_admin", "moderator", "viewer"].includes(role);
+  if (!(ctx.isOwner || (ctx.isOfficeAdmin && !ownerOnly) || itMay)) {
+    return { error: ownerOnly ? "Only the account owner can make an office admin." : ctx.it ? "Office admin and finance are given by the account owner." : "Only the account owner or an office admin can give roles." };
   }
   let scope: Record<string, unknown> = {};
   if (role === "chapter_admin") {

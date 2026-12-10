@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/context";
+import { requireConfig } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { DAYS, weeklyText, type Weekly } from "@/lib/sla";
 import { Section, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
@@ -13,7 +13,7 @@ type Hours = { id: number; name: string; weekly: Weekly; timezone: string };
 const DEFAULT: Weekly = { mon: [["09:00", "17:00"]], tue: [["09:00", "17:00"]], wed: [["09:00", "17:00"]], thu: [["09:00", "17:00"]], fri: [["09:00", "17:00"]], sat: [["09:00", "13:00"]] };
 
 export default async function Hours() {
-  const { db, org } = await requireAdmin();
+  const { db, org } = await requireConfig();
   const { data } = await loose(db).from("business_hours").select("id, name, weekly, timezone").eq("org_id", org.id).order("name");
   const list = (data ?? []) as Hours[];
   return (

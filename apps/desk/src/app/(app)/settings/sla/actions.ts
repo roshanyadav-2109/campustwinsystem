@@ -13,7 +13,7 @@ const idOrNull = (f: FormData, k: string) => { const s = str(f, k); return /^\d+
 const done = (ok: string): ActionResult => { revalidatePath("/settings", "layout"); return { ok }; };
 async function admin() {
   const ctx = await getCtx();
-  return ctx.isAdmin ? ctx : null;
+  return ctx.isAdmin || ctx.it ? ctx : null;
 }
 const NO: ActionResult = { error: "Only a desk admin can change service levels." };
 

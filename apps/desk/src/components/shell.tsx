@@ -19,6 +19,7 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
 import { ROLE_NAME } from "@/lib/roles";
 function roleLabel(ctx: Ctx) {
   const names = ["owner", "desk_admin", "team_lead", "agent", "committee_member", "ombudsperson", "viewer"].filter((r) => ctx.roles.includes(r)).map((r) => ROLE_NAME[r]);
+  if (ctx.it) names.push("IT coordinator");
   return names.length ? names.join(", ") : ctx.role === "admin" ? "Desk admin" : "Agent";
 }
 
@@ -27,7 +28,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
   const visible = NAV.filter((e) => e.show(ctx));
   const nav = (
     <>
-      <div className="flex gap-1 lg:block"><NavLink href="/home" icon="home" label="Home" exact /></div>
+      <div className="flex gap-1 lg:block"><NavLink href={ctx.itOnly ? "/it" : "/home"} icon="home" label="Home" exact /></div>
       {GROUP_ORDER.map((g) => {
         const items = visible.filter((e) => e.group === g);
         if (!items.length) return null;

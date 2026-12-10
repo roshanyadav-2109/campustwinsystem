@@ -20,7 +20,8 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
 const ROLE_NAME: Record<string, string> = { owner: "Account owner", finance_head: "Finance Head", accountant: "Accountant", cashier: "Cashier", approver: "Approver", auditor: "Auditor", viewer: "Viewer" };
 function roleLabel(ctx: Ctx) {
   const names = ["owner", "finance_head", "accountant", "cashier", "approver", "auditor", "viewer"].filter((r) => ctx.roles.includes(r) && !(r === "viewer" && ctx.roles.length > 1)).map((r) => ROLE_NAME[r]);
-  return names.length ? names.join(", ") : ctx.role === "admin" ? "Finance admin" : ctx.role === "accountant" ? "Accountant" : "Viewer";
+  if (ctx.itOnly) return "IT coordinator";
+  return names.length ? names.join(", ") + (ctx.it ? ", IT coordinator" : "") : ctx.role === "admin" ? "Finance admin" : ctx.role === "accountant" ? "Accountant" : "Viewer";
 }
 
 // Black product bar, this product's own short sidebar, and the work area.
@@ -28,7 +29,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
   const visible = NAV.filter((e) => e.show(ctx));
   const nav = (
     <>
-      <div className="flex gap-1 lg:block"><NavLink href="/home" icon="home" label="Home" exact /></div>
+      {!ctx.itOnly && <div className="flex gap-1 lg:block"><NavLink href="/home" icon="home" label="Home" exact /></div>}
       {GROUP_ORDER.map((g) => {
         const items = visible.filter((e) => e.group === g);
         if (!items.length) return null;
@@ -44,15 +45,15 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 flex h-12 items-center gap-3 bg-cx-bar px-4 text-white">
-        <Link href="/home" className="flex items-baseline gap-2">
+        <Link href={ctx.itOnly ? "/it" : "/home"} className="flex items-baseline gap-2">
           <span className="text-[15px] font-semibold tracking-[-0.01em]">Eternity</span>
           <span className="hidden text-[15px] text-white/70 sm:inline">Finance</span>
         </Link>
-        <form action="/search" role="search" className="ml-2 min-w-0 flex-1 sm:max-w-[320px]">
+        {ctx.itOnly ? <div className="flex-1" /> : <form action="/search" role="search" className="ml-2 min-w-0 flex-1 sm:max-w-[320px]">
           <label htmlFor="top-search" className="sr-only">Search by number, party or payer</label>
           <input id="top-search" name="q" type="search" placeholder="Search number, party or payer" maxLength={60}
             className="h-8 w-full rounded-md border border-white/20 bg-white/10 px-2.5 text-[13px] text-white outline-none placeholder:text-white/55 focus:border-white/60" />
-        </form>
+        </form>}
         <div className="ml-auto flex min-w-0 items-center gap-3">
           {ctx.orgs.length > 1 ? (
             <ActionForm action={switchOrg} className="flex items-center gap-2">

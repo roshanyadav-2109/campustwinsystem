@@ -136,7 +136,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
                   </select></div>
                 <div><label htmlFor="role" className={labelCls}>Access</label>
                   <select id="role" name="role" required className={inputCls} defaultValue="staff">
-                    {canEdit && <option value="head">In charge</option>}<option value="staff">Staff</option><option value="viewer">View only</option>
+                    {canEdit && !(ctx.itOnly && !ctx.writeAreas.includes(area)) && <option value="head">In charge</option>}<option value="staff">Staff</option><option value="viewer">View only</option>
                   </select></div>
                 <div className="grid grid-cols-2 gap-2">
                   <div><label htmlFor="starts" className={labelCls}>From</label><input id="starts" name="starts" type="date" defaultValue={today} className={`${inputBase} w-full`} /></div>

@@ -4,7 +4,7 @@ import { actor, done, dbError, str } from "@/lib/act";
 import { AREAS } from "@/lib/ops-labels";
 import type { ActionResult } from "@/components/action-form";
 
-// Switch an Operations area on or off for the institution (0424 public.opsg_set_area: office, principal, ERP coordinator,
+// Switch an Operations area on or off for the institution (0424 public.opsg_set_area: office, principal, IT coordinator,
 // Operations Head; audited; hostel, transport and library only off here).
 export async function setArea(_: ActionResult, f: FormData): Promise<ActionResult> {
   const a = await actor();

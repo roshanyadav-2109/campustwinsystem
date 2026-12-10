@@ -24,7 +24,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b-[3px] bg-cx-bar px-4 text-white" style={{ borderBottomColor: ctx.brand.colour }}>
-        <Link href="/home" className="flex min-w-0 items-center gap-2.5">
+        <Link href={ctx.itOnly ? "/it" : "/home"} className="flex min-w-0 items-center gap-2.5">
           {ctx.brand.hasLogo && ctx.brand.sub && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={`/brand/logo/${ctx.brand.sub}?v=${ctx.brand.logoVersion}`} alt="" className="h-7 w-auto max-w-[120px] rounded-[3px] bg-white object-contain p-0.5" />

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { getCtx } from "@/lib/context";
+import { requireAdmin } from "@/lib/context";
 import { LinkedProducts, type LinkPanel } from "@/components/linked-products";
 import { PeopleLinks, loadCalendars } from "@/components/people-links";
 import { setLink, attachAccount } from "./actions";
@@ -8,7 +8,7 @@ export const metadata = { title: "Linked products" };
 
 // Links between this product and the institution's other Eternity products (public.link_panel, 0563).
 export default async function LinkedProductsPage() {
-  const { db, org } = await getCtx();
+  const { db, org } = await requireAdmin();
   const { data } = await (db as any).schema("public").rpc("link_panel", { p_product: "hr", p_org: org.id });
   const panel = (data ?? { can_manage: false }) as LinkPanel;
   const people = ((panel.links ?? []) as any[]).filter((l) => ["campustwin_hr_staff", "campustwin_hr_holidays", "desk_hr_holidays"].includes(l.key));

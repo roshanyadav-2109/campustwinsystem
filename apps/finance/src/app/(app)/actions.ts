@@ -1,7 +1,7 @@
 "use server";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { getCtx, ORG_COOKIE } from "@/lib/context";
+import { getItCtx, getCtx, ORG_COOKIE } from "@/lib/context";
 import { friendly } from "@/lib/format";
 import { loose } from "@/lib/loose";
 import type { ActionResult } from "@/components/action-form";
@@ -26,7 +26,7 @@ const done = (ok: string, go?: string): ActionResult => {
 };
 
 export async function switchOrg(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const ctx = await getCtx();
+  const ctx = await getItCtx();   // the IT coordinator switches organisations too (0973)
   const id = str(form, "org");
   if (!ctx.orgs.some((o) => o.id === id)) return { error: "You cannot open that organisation." };
   (await cookies()).set(ORG_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 24 * 365 });

@@ -11,7 +11,8 @@ const lines = (s: string) => [...new Set(s.split(/[\n,]/).map((x) => x.replace(/
 
 export async function saveInstitution(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await getCtx();
-  if (!ctx.isHead) return { error: "Only a TPO head can change the settings." };
+  // the IT coordinator too (0978); plc.save_settings decides again
+  if (!ctx.isHead && !ctx.it) return { error: "Only a TPO head can change the settings." };
   const campuses = lines(str(f, "campuses"));
   const departments = lines(str(f, "departments"));
   if (campuses.length > 50 || departments.length > 200) return { error: "Too many campuses or departments." };

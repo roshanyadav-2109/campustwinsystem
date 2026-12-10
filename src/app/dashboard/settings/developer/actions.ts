@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 
-// API keys and webhooks (0512). Only the head or the ERP coordinator; the database checks again and logs every change.
+// API keys and webhooks (0512). Only the head or the IT coordinator; the database checks again and logs every change.
 type Fail = { ok: false; error: string };
 const PATH = "/dashboard/settings/developer";
 const plain = (m: string) => m.replace(/^.*?ERROR:\s*/i, "").slice(0, 200);
@@ -13,7 +13,7 @@ async function may() {
   return !!s && (s.isHead || s.erpCoordinator);
 }
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<{ ok: true; data: T } | Fail> {
-  if (!(await may())) return { ok: false, error: "Only the head or the ERP coordinator can do this." };
+  if (!(await may())) return { ok: false, error: "Only the head or the IT coordinator can do this." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc(fn as never, args as never);
   if (error) return { ok: false, error: plain(error.message) };

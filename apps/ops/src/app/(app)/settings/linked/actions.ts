@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getOpsCtx } from "@/lib/context";
 import type { ActionResult } from "@/components/action-form";
 
-// The database checks the person (head / ERP coordinator of this campus) and records every change (0563).
+// The database checks the person (head / IT coordinator of this campus) and records every change (0563).
 export async function setLink(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db } = await getOpsCtx();
   const on = f.get("on") === "1";

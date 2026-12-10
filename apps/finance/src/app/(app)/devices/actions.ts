@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getCtx } from "@/lib/context";
+import { getItCtx as getCtx } from "@/lib/context";
 import { coreService } from "@/lib/auth/service";
 import { thisDeviceHash } from "@/lib/device-server";
 import type { ActionResult } from "@/components/action-form";

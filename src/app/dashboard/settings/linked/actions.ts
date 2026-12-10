@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
-// Linked products (0563). The database checks the person (head or ERP coordinator of this campus) and records every change.
+// Linked products (0563). The database checks the person (head or IT coordinator of this campus) and records every change.
 type Result = { ok: true; message: string } | { ok: false; error: string };
 
 export async function setLink(key: string, on: boolean): Promise<Result> {

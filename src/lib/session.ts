@@ -38,7 +38,7 @@ export type Session = {
   /** Teaches at least one section this year (allotments). */
   teaches: boolean;
   medicalOfficer: boolean;
-  /** ERP Coordinator (0263): runs the institution's setup (logins, records, classes, allotments, calendar); no fees, marks or medical. */
+  /** IT Coordinator (0263): runs the institution's setup (logins, records, classes, allotments, calendar); no fees, marks or medical. */
   erpCoordinator: boolean;
   isClassTeacher: boolean; // holds a class-teacher allotment this year (dynamic)
   // role used to build nav/quick-links: a staff member who class-teaches a
@@ -220,7 +220,7 @@ const readSession = async (): Promise<Session | null> => {
   // School nurse (0260): a tick on the staff record, schools only (the database checks the edition too)
   const scIsSchool = (data.school as { institution_type?: string | null; university_id?: number | null } | null)?.institution_type === "school" && !hereUni;
   const medicalTick = scIsSchool && !!(data.staff as { medical_officer?: boolean } | null)?.medical_officer && !(data.staff as { left_on?: string | null } | null)?.left_on;
-  // ERP Coordinator (0263): a college position (erp_coordinator, in dbTypes) or, at a school, a tick on the staff record
+  // IT Coordinator (0263): a college position (erp_coordinator, in dbTypes) or, at a school, a tick on the staff record
   const erpTick = scIsSchool && !!(data.staff as { erp_coordinator?: boolean } | null)?.erp_coordinator && !(data.staff as { left_on?: string | null } | null)?.left_on;
   const accessTypes = [...new Set([...(((dbTypes ?? []) as unknown as string[]) || []), ...scopedHere.filter((t) => ["dean", "dept_head", "programme_coord"].includes(t)), ...(inHostel === true ? ["hostel"] : []), ...(transportTick ? ["transport_head"] : []), ...(medicalTick ? ["medical_officer"] : []), ...(erpTick ? ["erp_coordinator"] : [])])];
   // Management first (0249): a governing position never picks up office powers from the staff record.
@@ -401,7 +401,7 @@ function financeAccessFor(key: string, supabase: Awaited<ReturnType<typeof creat
 
 // CampusTwin Support (0273): a company support officer with no record here, working on the institution's own
 // website while it has granted "can make changes" access. The database decides (my_support_access reads the
-// signed-in email and the website's institution); they work as the ERP coordinator, with no staff record.
+// signed-in email and the website's institution); they work as the IT coordinator, with no staff record.
 async function supportSession(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<Session | null> {
   const { data: acc } = await supabase.rpc("my_support_access" as never);
   const a = acc as { school_id: number; officer: string; expires_at: string; granted_by: string } | null;

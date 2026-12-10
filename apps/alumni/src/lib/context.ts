@@ -40,6 +40,10 @@ export type Ctx = {
   readOnly: boolean;
   /** Trust groups whose alumni figures this person may see (0898); empty for almost everyone. */
   groups: GroupRef[];
+  /** The institution's IT coordinator (0970/0977): settings and fixes, never data. Not a role: every data rule still refuses them. */
+  it: boolean;
+  /** The IT coordinator with no Alumni role and no alumnus record: sees only the IT menu. */
+  itOnly: boolean;
 };
 export type GroupRef = { id: number; name: string; owner: string };
 
@@ -73,6 +77,8 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     trialDaysLeft: bill.trial_days_left ?? null, platformOwner: !!bill.platform_owner,
   };
   const office = r === "admin" || r === "editor";
+  const it = c.it === true;
+  const itOnly = it && c.role == null && roles.length === 0 && c.member_id == null;
   return {
     db, userId, email: (claims?.claims?.email as string | undefined) ?? null, org, orgs,
     role: r,
@@ -86,6 +92,7 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     isFinance: roles.includes("finance") || roles.includes("owner"),
     billing, readOnly: !billing.writable,
     groups: (Array.isArray(groupList) ? groupList : []) as GroupRef[],
+    it, itOnly,
   };
 });
 
@@ -113,6 +120,27 @@ export async function requireOffice(): Promise<Ctx> {
 export async function requireAdmin(): Promise<Ctx> {
   const ctx = await requireSetUp();
   if (!ctx.isAdmin) redirect("/home");
+  return ctx;
+}
+
+// Settings the IT coordinator may also change (0977): API keys and webhooks. The database decides (alum.it_config).
+export async function requireConfig(): Promise<Ctx> {
+  const ctx = await requireSetUp();
+  if (!ctx.isAdmin && !ctx.it) redirect("/home");
+  return ctx;
+}
+
+// The IT pages: the IT coordinator, or the owner and office admins (who may also open Issues and tickets to Eternity).
+export async function requireIt(): Promise<Ctx> {
+  const ctx = await getCtx();
+  if (!ctx.it && !ctx.isOwner && !ctx.isAdmin) redirect("/home");
+  return ctx;
+}
+
+// Owner, office admin or the IT coordinator: the settings shell and team and roles (each page guards itself).
+export async function requireSettingsShell(): Promise<Ctx> {
+  const ctx = await getCtx();
+  if (!ctx.isOwner && !ctx.isOfficeAdmin && !ctx.isAdmin && !ctx.it) redirect("/home");
   return ctx;
 }
 

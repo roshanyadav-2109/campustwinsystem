@@ -4,8 +4,8 @@ import { getVerifiedClaims } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Who is using the company console (0265): a platform owner (full access), or a
-// CampusTwin support officer (only institutions assigned to them, and only
-// while that institution has granted access). Cached per request.
+// CampusTwin support officer: reads the institutions assigned to them (0972, no grant needed, every view logged);
+// changes only while that institution has granted "can make changes". Cached per request.
 export type ConsoleUser =
   | { kind: "owner"; email: string; name: string | null }
   | { kind: "support"; email: string; name: string; officerId: number };
@@ -41,12 +41,20 @@ export async function logSupport(email: string, schoolId: number, kind: "view" |
   } catch { /* logging never blocks the console */ }
 }
 
-/** May the signed-in console user read this school? Owners always; officers with a live grant. */
+/** Is this officer assigned to the school (directly, or through its university)? Owners: always (0972 core.csm_can_see). */
+export const isAssigned = cache(async (email: string, schoolId: number): Promise<boolean> => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (createAdminClient() as any).schema("core").rpc("csm_can_see", { p_email: email, p_school: schoolId });
+  return data === true;
+});
+
+/** May the signed-in console user read this school? Owners always; an officer ASSIGNED to it, without waiting for a grant
+ *  (owner, 10 Dec 2026: our CSM sees everything of their institutions; every view goes into the institution's access log). */
 export async function consoleCanRead(schoolId: number): Promise<ConsoleUser | null> {
   const u = await getConsoleUser();
   if (!u) return null;
   if (u.kind === "owner") return u;
-  return (await getSupportGrant(u.email, schoolId)) ? u : null;
+  return (await isAssigned(u.email, schoolId)) ? u : null;
 }
 
 /** May the signed-in console user change this school? Owners always; officers whose grant allows changes. */

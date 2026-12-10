@@ -11,6 +11,11 @@ import type { ActionResult } from "@/components/action-form";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function admin() {
   const ctx = await getCtx();
+  return ctx.isOwner || ctx.isDeskAdmin || ctx.it ? ctx : null;
+}
+// block lists and suppressions hold people's email addresses: owner and desk admins only, not the IT coordinator (0976)
+async function deskAdmin() {
+  const ctx = await getCtx();
   return ctx.isOwner || ctx.isDeskAdmin ? ctx : null;
 }
 const NOPE: ActionResult = { error: "Only the account owner or a desk admin can change email settings." };
@@ -124,7 +129,7 @@ export async function saveMailSettings(_: ActionResult, f: FormData): Promise<Ac
 }
 
 export async function addListEntry(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const ctx = await admin(); if (!ctx) return NOPE;
+  const ctx = await deskAdmin(); if (!ctx) return NOPE;
   const kind = String(f.get("kind")) === "allow" ? "allow" : "block";
   const raw = String(f.get("value") ?? "").trim().toLowerCase().replace(/^@/, "");
   const isEmail = raw.includes("@");
@@ -135,7 +140,7 @@ export async function addListEntry(_: ActionResult, f: FormData): Promise<Action
 }
 
 export async function removeListEntry(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const ctx = await admin(); if (!ctx) return NOPE;
+  const ctx = await deskAdmin(); if (!ctx) return NOPE;
   const { error } = await loose(ctx.db).from("mail_block").delete().eq("id", Number(f.get("id"))).eq("org_id", ctx.org.id);
   return error ? { error: friendly(error.message) } : done("Removed.");
 }
@@ -163,7 +168,7 @@ export async function disconnectProvider(_: ActionResult): Promise<ActionResult>
 }
 
 export async function removeSuppression(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const ctx = await admin(); if (!ctx) return NOPE;
+  const ctx = await deskAdmin(); if (!ctx) return NOPE;
   const { error } = await loose(ctx.db).from("mail_suppression").delete().eq("id", Number(f.get("id"))).eq("org_id", ctx.org.id);
   return error ? { error: friendly(error.message) } : done("Removed.");
 }

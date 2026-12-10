@@ -90,7 +90,7 @@ async function ManageTeachersPageBody() {
     id: a.id, staffId: a.staff_id, sectionId: a.section_id, subjectId: a.subject_id, isClassTeacher: a.is_class_teacher,
   }));
 
-  // sign-in help (set-password link, reset 2-step): the head, the office and the ERP coordinator
+  // sign-in help (set-password link, reset 2-step): the head, the office and the IT coordinator
   const me = await getSession();
   const helpAllowed = !!me && me.staffRole !== "management" && (me.isHead || me.erpCoordinator || me.staffRole === "office");
 

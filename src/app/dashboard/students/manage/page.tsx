@@ -28,7 +28,7 @@ async function ManageStudentsPageBody({ searchParams }: { searchParams: SP }) {
     return <EmptyState art="nothing-yet" title="No academic year is set up yet" hint="The office starts each new year on the Promotion page. CampusTwin support opens a new institution's first year." />;
   }
 
-  // the ERP coordinator (and CampusTwin Support working as one, 0273) adds students to any section
+  // the IT coordinator (and CampusTwin Support working as one, 0273) adds students to any section
   const secList = !scope.isAdmin && session?.erpCoordinator
     ? (await getReference()).sections.map((s) => ({ id: s.id, name: s.name, class_name: s.class?.name ?? "", class_level: s.class?.level ?? 0 }))
     : scope.sections;

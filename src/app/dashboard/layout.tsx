@@ -72,7 +72,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // staff whose job is a position (exam cell, library, hostel...) are named by it, not by a base role
   const POSITION_LABEL: [string, string][] = [["governing", "Management"], ["exams_head", "Controller of Examinations"], ["exams_deputy", "Deputy Controller of Examinations"],
     ["exams_staff", "Exam section"], ["confidential", "Confidential section"], ["revaluation", "Revaluation"], ["finance_head", "Finance"], ["student_affairs", "Dean of Students"],
-    ["hostel", "Warden"], ["librarian", "Librarian"], ["transport_head", "Transport"], ["erp_coordinator", "ERP Coordinator"], ["accreditation", "IQAC"], ["medical_officer", "School nurse"],
+    ["hostel", "Warden"], ["librarian", "Librarian"], ["transport_head", "Transport"], ["erp_coordinator", "IT Coordinator"], ["accreditation", "IQAC"], ["medical_officer", "School nurse"],
     ["dean", "Dean"], ["dept_head", "Head of Department"]];
   const roleLabel = session.support ? "CampusTwin Support"
     : session.navRole === "support" || session.navRole === "management"

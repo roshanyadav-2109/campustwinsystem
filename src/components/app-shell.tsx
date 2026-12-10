@@ -96,7 +96,7 @@ const SUB: Record<string, string> = {
   "/dashboard/report-cards": "Exams", "/dashboard/exam-cell": "Exams", "/dashboard/seating": "Exams", "/dashboard/scripts": "Exams",
   "/dashboard/question-papers": "Exams", "/dashboard/invigilation": "Exams", "/dashboard/revaluation": "Exams", "/dashboard/supplementary": "Exams",
   "/dashboard/relaxations": "Exams", "/dashboard/returns": "Exams", "/dashboard/transcripts": "Exams", "/dashboard/graduation": "Exams",
-  "/dashboard/progress": "Insights", "/dashboard/reports": "Insights", "/dashboard/accreditation": "Insights", "/dashboard/outcomes": "Insights", "/dashboard/outcomes/surveys": "Insights",
+  "/dashboard/progress": "Insights", "/dashboard/reports": "Insights", "/dashboard/accreditation": "Insights", "/dashboard/outcomes": "Insights", "/dashboard/outcomes/surveys": "Insights", "/dashboard/course-feedback": "Insights",
   "/dashboard/students": "Records", "/dashboard/students/manage": "Records", "/dashboard/details": "Records", "/dashboard/portfolio": "Records", "/dashboard/id-card": "Records",
   "/dashboard/admissions": "Admissions", "/dashboard/admissions/meritto": "Admissions", "/dashboard/front-desk": "Admissions", "/dashboard/promotion": "Admissions",
   "/dashboard/leave": "Care", "/dashboard/discipline": "Care", "/dashboard/health": "Care", "/dashboard/health-room": "Care",

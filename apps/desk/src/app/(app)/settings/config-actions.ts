@@ -15,7 +15,8 @@ const ok = (m: string): ActionResult => { revalidatePath("/", "layout"); return 
 
 async function admin() {
   const ctx = await getCtx();
-  if (!ctx.isDeskAdmin && !ctx.isAdmin) throw new Error("Only a desk admin can change this.");
+  // the IT coordinator (0976) too: row security decides which tables they may change (types, forms, teams; not rules or canned replies)
+  if (!ctx.isDeskAdmin && !ctx.isAdmin && !ctx.it) throw new Error("Only a desk admin can change this.");
   return { ctx, db: loose(ctx.db) };
 }
 async function member() {

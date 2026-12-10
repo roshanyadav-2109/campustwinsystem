@@ -1,4 +1,4 @@
-import { requireOwnerOrHead } from "@/lib/context";
+import { requireItOrHead } from "@/lib/context";
 import { SCOPES, EVENTS, ENDPOINTS } from "@/lib/api-spec";
 import { Section, Table, td, linkCls } from "@/components/ui";
 
@@ -17,7 +17,7 @@ function verify(rawBody, headers, secret) {
 }`;
 
 export default async function ApiGuide() {
-  await requireOwnerOrHead();
+  await requireItOrHead();
   return (
     <div className="space-y-6">
       <p className="text-[13px] text-cx-text-2"><a className={linkCls} href="/settings/developer">Back to keys and webhooks</a> · <a className={linkCls} href="/api/v1/openapi.json">OpenAPI file</a></p>

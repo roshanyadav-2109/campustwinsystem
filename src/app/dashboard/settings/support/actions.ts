@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 // Settings → Support access (0265): let a CampusTwin support officer in for a while, or end it.
-// The database decides who may (the Head; otherwise the ERP Coordinator; otherwise principal/office).
+// The database decides who may (the Head; otherwise the IT Coordinator; otherwise principal/office).
 type R = { ok: true; message: string } | { ok: false; error: string };
 const PATH = "/dashboard/settings/support";
 const plain = (e: { code?: string; message: string } | null, f: string) => (e?.code === "P0001" ? e.message : f);

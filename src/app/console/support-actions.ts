@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getConsoleUser, logSupport } from "@/lib/support";
+import { getConsoleUser, isAssigned, logSupport } from "@/lib/support";
 
 // CampusTwin support officers (0265). Owner-only: add/remove officers and
 // assign them to institutions. Officer: ask an institution for access, and
@@ -76,5 +76,6 @@ export async function requestSupportAccess(_prev: SupportResult, formData: FormD
 export async function logSupportView(schoolId: number, path: string) {
   const u = await getConsoleUser();
   if (u?.kind !== "support" || !Number.isFinite(schoolId)) return;
+  if (!(await isAssigned(u.email, schoolId))) return;
   await logSupport(u.email, schoolId, "view", `Opened ${path.replace(/^\/console\/school\/\d+/, "") || "/"} in the CampusTwin console`, { path });
 }

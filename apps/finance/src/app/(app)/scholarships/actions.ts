@@ -122,3 +122,52 @@ export async function saveGovt(_: ActionResult, f: FormData): Promise<ActionResu
   if (error) return { error: friendly(error.message) };
   return done("Saved.");
 }
+
+// ---- 0983: renewal rules, renewals, checks, government portal windows
+const pctOk = (v: string) => !v || (/^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) > 0 && Number(v) <= 100);
+const cgpaOk = (v: string) => !v || (/^\d{1,2}(\.\d{1,2})?$/.test(v) && Number(v) > 0 && Number(v) <= 10);
+const intOk = (v: string) => !v || /^\d{1,2}$/.test(v);
+
+export async function saveRules(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const id = idOf(str(f, "id")), a = str(f, "min_attendance"), b = str(f, "max_backlogs"), g = str(f, "min_cgpa");
+  if (!id) return { error: "Choose a scheme." };
+  if (!pctOk(a)) return { error: "Attendance is a percent, for example 75." };
+  if (!intOk(b)) return { error: "Backlogs is a whole number, 0 for none." };
+  if (!cgpaOk(g)) return { error: "CGPA is between 0 and 10, for example 7." };
+  return run("approve", "scholarship_scheme_rules", { p_id: id, p: { min_attendance: a || null, max_backlogs: b || null, min_cgpa: g || null, renewal: str(f, "renewal") || "none" } }, "Saved.", true);
+}
+
+// Last period's approved awards become renewal applications: into a copy of the scheme for a new year, or into a scheme chosen.
+export async function startRenewals(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const from = idOf(str(f, "from")), to = idOf(str(f, "to")), fy = str(f, "fy");
+  if (!from) return { error: "Choose the scheme to renew." };
+  if (!to && !/^\d{4}-\d{2}$/.test(fy)) return { error: "Write the new year like 2027-28, or choose a scheme to renew into." };
+  return run("setup", "scholarship_renew", { p_from: from, p_fy: to ? null : fy, p_to: to }, (d) => {
+    const r = (d ?? {}) as { added?: number; skipped?: number };
+    return `${r.added ?? 0} renewal${r.added === 1 ? "" : "s"} added${r.skipped ? `, ${r.skipped} skipped (already there or left)` : ""}. Review them below.`;
+  });
+}
+
+export async function checkAgain(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const app = idOf(str(f, "application_id")), scheme = idOf(str(f, "scheme_id"));
+  if (!app && !scheme) return { error: "Choose a scheme." };
+  const ctx = await scholarCtx("all");
+  if (!ctx.caps.setup && !ctx.caps.approve) return { error: "You cannot check scholarship applications." };
+  const { data, error } = await loose(ctx.db).rpc("scholarship_check", { p_org: ctx.org.id, p_app: app, p_scheme: app ? null : scheme });
+  if (error) return { error: friendly(error.message) };
+  return done(`Checked ${Number(data ?? 0)} again with today's attendance and results.`);
+}
+
+export async function savePortal(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const id = idOf(str(f, "id")), opens = str(f, "opens_on"), by = str(f, "apply_by"), ver = str(f, "verify_by");
+  const a = str(f, "min_attendance"), b = str(f, "max_backlogs"), g = str(f, "min_cgpa"), link = str(f, "link");
+  if (!day(by)) return { error: "Enter the last date to apply." };
+  if ((opens && !day(opens)) || (ver && !day(ver))) return { error: "Check the dates." };
+  if (!pctOk(a) || !intOk(b) || !cgpaOk(g)) return { error: "Check the renewal rules (attendance percent, backlogs, CGPA)." };
+  if (link && !/^https:\/\//.test(link)) return { error: "The portal link starts with https://" };
+  return run("setup", "scholarship_portal_save", { p: {
+    id, portal: str(f, "portal"), scheme_name: str(f, "scheme_name"), fy: str(f, "fy") || null, opens_on: opens || null, apply_by: by, verify_by: ver || null,
+    categories: f.getAll("categories").map(String), min_attendance: a || null, max_backlogs: b || null, min_cgpa: g || null, link: link || null, note: str(f, "note"),
+    active: id ? f.get("active") === "on" : undefined,
+  } }, "Saved.");
+}

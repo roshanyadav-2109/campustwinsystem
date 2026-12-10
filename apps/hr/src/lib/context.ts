@@ -37,6 +37,10 @@ export type Ctx = {
   groups: GroupRef[];
   /** 0934: exam duties come from CampusTwin (the link is on, or some have arrived): shows the exam pay pages. */
   examPay: boolean;
+  /** The institution's IT coordinator (0970/0974): settings and fixes, never data. */
+  it: boolean;
+  /** The IT coordinator with no HR role here (not even an employee): only the IT pages open. */
+  itOnly: boolean;
 };
 export type GroupRef = { id: number; name: string; owner: string };
 
@@ -61,7 +65,8 @@ async function lookup<T = any>(call: () => Promise<{ data: T; error: { message: 
 // Everything a page needs to know about who is signed in and which
 // organisation they are working in. Cached for the request. Two database calls
 // (the organisations, then the whole context of the chosen one) keep it light.
-export const getCtx = cache(async (): Promise<Ctx> => {
+// The IT coordinator with no HR role (itOnly) is answered too, but only getItCtx hands that out: getCtx sends them to /it.
+const loadCtx = cache(async (): Promise<Ctx> => {
   const db = await createClient();
   const { data: claims } = await db.auth.getClaims();
   const userId = claims?.claims?.sub;
@@ -123,8 +128,43 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     onboardingDone: c.onboarding_done !== false,
     groups,
     examPay: !!c.exam_pay,
+    it: !!c.it,
+    itOnly: !!c.it && roles.length === 0 && !c.is_admin && !billing.platformOwner,
   };
 });
+
+// Every HR page and action: a person with no HR role (the IT coordinator alone) is sent to the IT pages.
+export async function getCtx(): Promise<Ctx> {
+  const ctx = await loadCtx();
+  if (ctx.itOnly) redirect("/it");
+  return ctx;
+}
+
+// The IT pages (and the frame around every page): the IT coordinator too, with no role.
+export async function getItCtx(): Promise<Ctx> {
+  return loadCtx();
+}
+
+// The IT coordinator's own pages.
+export async function requireIt(): Promise<Ctx> {
+  const ctx = await loadCtx();
+  if (!ctx.it) redirect("/home");
+  return ctx;
+}
+
+// Pages the IT coordinator shares with HR admins (roles, campus links).
+export async function requireItOrAdmin(): Promise<Ctx> {
+  const ctx = await loadCtx();
+  if (!ctx.it && !ctx.isAdmin) redirect(ctx.itOnly ? "/it" : "/home");
+  return ctx;
+}
+
+// Pages the IT coordinator shares with the owner and HR Head (API keys and webhooks).
+export async function requireItOrHead(): Promise<Ctx> {
+  const ctx = await loadCtx();
+  if (!ctx.it && !ctx.isOwner && !ctx.isHrHead) redirect(ctx.itOnly ? "/it" : "/home");
+  return ctx;
+}
 
 // For pages only HR admins (or managers, where allowed) may open.
 export async function requireAdmin(): Promise<Ctx> {

@@ -2,7 +2,7 @@ import Link from "@/components/ui/hover-link";
 import { createClient } from "@/lib/supabase/server";
 import { StatCard } from "@/components/dashboards/parts";
 
-// "Setup health" for the ERP coordinator (0263): what still needs setting up, from one database call.
+// "Setup health" for the IT coordinator (0263): what still needs setting up, from one database call.
 type Health = {
   year_set: boolean;
   logins_never_used: number; logins_never_used_sample: string[];
@@ -35,7 +35,7 @@ export async function SetupHealthPanel() {
   );
 }
 
-// Home for the ERP coordinator: setup health, then the jobs they come here to do.
+// Home for the IT coordinator: setup health, then the jobs they come here to do.
 export function ErpLinks() {
   const links: [string, string, string][] = [
     ["/dashboard/settings/access", "Logins and invites", "Give and remove access for staff, students and parents"],

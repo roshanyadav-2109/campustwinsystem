@@ -23,7 +23,7 @@ export function settingsGroup(href: string): string {
   return GROUP_OF[key] ?? "Institution";
 }
 
-// The sections this person sees in the Settings list. The ERP coordinator doesn't see Sign-in once
+// The sections this person sees in the Settings list. The IT coordinator doesn't see Sign-in once
 // the institution has a Head (the Head owns sign-in methods then).
 export async function visibleSettingsSections(session: Session) {
   let all = settingsSections(session);

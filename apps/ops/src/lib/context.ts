@@ -35,7 +35,7 @@ export type OpsCtx = {
   /** Operations roles (0314 app.ops_roles): grant roles (ops_head, hostel_head ...), position types (warden, librarian ...),
    *  office, principal, management, erp, crew (driver/conductor), unit_staff. */
   roles: string[];
-  /** Manages units, unit staff and head roles (office, principal, ERP coordinator, Operations Head). */
+  /** Manages units, unit staff and head roles (office, principal, IT coordinator, Operations Head). */
   admin: boolean;
   /** Areas where every unit can be read / changed. */
   readAreas: OpsArea[];
@@ -52,6 +52,12 @@ export type OpsCtx = {
   institutions: Institution[];
   /** Finance trust groups this person may see group-wide Operations figures for (0879); empty for almost everyone. */
   trustGroups: GroupRef[];
+  /** The institution's IT coordinator at this campus (0975): settings and fixes, never data. */
+  it: boolean;
+  /** The IT coordinator with no other standing here (not office, principal, management, Operations Head): the IT pages only. */
+  itOnly: boolean;
+  /** The campus's organisation (the IT pages: issues, tickets, sign-in help). */
+  orgId: string | null;
 };
 export type GroupRef = { id: number; name: string; owner: string };
 
@@ -129,6 +135,9 @@ export const getOpsCtx = cache(async (): Promise<OpsCtx> => {
     campuses: ((nav.campuses ?? []) as any[]).map((c) => ({ id: Number(c.id), name: c.name, slug: c.slug })),
     institutions,
     trustGroups,
+    it: !!nav.it,
+    itOnly: !!nav.it_only,
+    orgId: typeof nav.org_id === "string" ? nav.org_id : null,
   };
 });
 

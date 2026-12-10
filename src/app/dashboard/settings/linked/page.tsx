@@ -6,7 +6,7 @@ import { Linked, type LinkPanel } from "./linked";
 import { PeopleLinks, type HolidayChoices } from "./people-links";
 
 // Settings, Linked products (0563): which of the institution's Eternity products pass data to each other. Every product
-// works alone; a link runs only when both products are here and the head or ERP coordinator switches it on.
+// works alone; a link runs only when both products are here and the head or IT coordinator switches it on.
 export default async function LinkedProductsPage() {
   const denied = await guardTab("/dashboard/settings/linked");
   if (denied) return denied;
@@ -22,7 +22,7 @@ export default async function LinkedProductsPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Linked products" description="Switch a link on to let two products share data. Off, each works alone." />
-      {may && panel?.can_manage ? <><Linked panel={panel} /><div className="mt-4"><PeopleLinks links={people} programmes={programmes} holidayChoices={holidayChoices} /></div></> : <p className="text-[14px] text-ink-500">Only the head of the institution or the ERP coordinator can see and change product links.</p>}
+      {may && panel?.can_manage ? <><Linked panel={panel} /><div className="mt-4"><PeopleLinks links={people} programmes={programmes} holidayChoices={holidayChoices} /></div></> : <p className="text-[14px] text-ink-500">Only the head of the institution or the IT coordinator can see and change product links.</p>}
     </div>
   );
 }

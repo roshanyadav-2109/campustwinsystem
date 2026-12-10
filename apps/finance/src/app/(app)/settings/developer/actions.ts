@@ -1,19 +1,20 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getCtx } from "@/lib/context";
+import { getItCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { friendly } from "@/lib/format";
 import type { ActionResult } from "@/components/action-form";
 import type { RevealResult } from "./dev-forms";
 
-// Keys and webhook addresses are made and changed only by the owner or a Finance Head; the database functions check this again.
+// Keys and webhook addresses are made and changed only by the owner, a Finance Head or the IT coordinator (0973); the database
+// functions check this again.
 async function head() {
-  const ctx = await getCtx();
-  if (!ctx.isOwner && !ctx.isHead) return null;
+  const ctx = await getItCtx();
+  if (!ctx.isOwner && !ctx.isHead && !ctx.it) return null;
   return { ctx, db: loose(ctx.db) };
 }
 const done = () => revalidatePath("/settings/developer");
-const NO = { error: "Only the owner or a Finance Head can do this." };
+const NO = { error: "Only the owner, a Finance Head or the IT coordinator can do this." };
 
 export async function createKey(_: RevealResult, f: FormData): Promise<RevealResult> {
   const h = await head();

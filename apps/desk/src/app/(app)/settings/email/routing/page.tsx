@@ -14,7 +14,7 @@ const WHO: Record<string, string> = { anyone: "Anyone", staff: "Staff senders on
 export default async function EmailRouting() {
   const ctx = await getCtx();
   const db = loose(ctx.db);
-  const canEdit = ctx.isOwner || ctx.isDeskAdmin;
+  const canEdit = ctx.isOwner || ctx.isDeskAdmin || ctx.it;
   const [{ data: ms }, { data: rules }, { data: teams }, { data: types }] = await Promise.all([
     db.from("mail_settings").select("triage_team_id, staff_domains, staff_emails").eq("org_id", ctx.org.id).maybeSingle(),
     db.from("mail_rule").select("*").eq("org_id", ctx.org.id).order("sort").order("id"),

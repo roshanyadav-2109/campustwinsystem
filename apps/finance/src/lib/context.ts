@@ -39,11 +39,16 @@ export type Ctx = {
   billing: BillingState;
   /** True once the trial or plan has ended: everything can be read, nothing changed. */
   readOnly: boolean;
+  /** The institution's IT coordinator (0970/0973): settings and fixes, never data. */
+  it: boolean;
+  /** The IT coordinator with no Finance role here: only the IT pages open. */
+  itOnly: boolean;
 };
 export type BillingState = { status: string | null; writable: boolean; planName: string | null; trialDaysLeft: number | null; platformOwner: boolean };
 
-// Who is signed in, which organisation's books are open, and what they may do.
-export const getCtx = cache(async (): Promise<Ctx> => {
+// Who is signed in, which organisation's books are open, and what they may do. Also answers for the IT coordinator who
+// holds no Finance role (itOnly): only getItCtx hands that out; getCtx sends them to the IT pages.
+const loadCtx = cache(async (): Promise<Ctx> => {
   const db = await createClient();
   const { data: claims } = await db.auth.getClaims();
   const userId = claims?.claims?.sub;
@@ -82,8 +87,35 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     isOwner: roles.includes("owner"), isHead: roles.includes("finance_head"), isApprover: roles.includes("approver"),
     isAuditor: roles.includes("auditor"), isCashier: roles.includes("cashier"),
     billing, readOnly: !billing.writable,
+    it: !!c.it, itOnly: !!c.it && roles.length === 0 && !billing.platformOwner,
   };
 });
+
+// Every Finance page and action: a person with no Finance role (the IT coordinator alone) is sent to the IT pages.
+export async function getCtx(): Promise<Ctx> {
+  const ctx = await loadCtx();
+  if (ctx.itOnly) redirect("/it");
+  return ctx;
+}
+
+// The IT pages (and the frame around every page): the IT coordinator too, with no role.
+export async function getItCtx(): Promise<Ctx> {
+  return loadCtx();
+}
+
+// The IT coordinator's pages: the coordinator only (the main admin and owner reach Issues and Tickets through their own checks).
+export async function requireIt(): Promise<Ctx> {
+  const ctx = await loadCtx();
+  if (!ctx.it) redirect("/home");
+  return ctx;
+}
+
+// Settings the IT coordinator shares with the owner and the Finance Head (roles, developer, campus links).
+export async function requireItOrHead(): Promise<Ctx> {
+  const ctx = await loadCtx();
+  if (!ctx.it && !ctx.isOwner && !ctx.isHead) redirect(ctx.itOnly ? "/it" : "/home");
+  return ctx;
+}
 
 // "books": pages that need the accounting books (Basic organisations are sent to the upgrade page, others to set up).
 // "fees": pages that only need the fee screens (Basic organisations have no books).

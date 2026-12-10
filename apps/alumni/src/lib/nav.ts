@@ -10,10 +10,10 @@ import { navLinkD } from "@/lib/nav-linkd";
 // NavEntry, empty until the package adds lines). A line shows when `show` says so for the signed-in person.
 // `group` decides the heading; order inside a group is the order here (A's lines first, then B, C, D, E, then A's tail).
 // The same href listed twice shows once (the first wins), so a package can take over a line A listed.
-export type NavGroup = "Network" | "Community" | "Giving" | "Alumni office" | "Reports" | "Organisation";
+export type NavGroup = "Network" | "Community" | "Giving" | "Alumni office" | "Reports" | "Organisation" | "IT";
 export type NavEntry = { href: string; icon: IconName; label: string; group: NavGroup; exact?: boolean; show: (c: Ctx) => boolean };
 
-export const GROUP_ORDER: NavGroup[] = ["Network", "Community", "Giving", "Alumni office", "Reports", "Organisation"];
+export const GROUP_ORDER: NavGroup[] = ["Network", "Community", "Giving", "Alumni office", "Reports", "Organisation", "IT"];
 
 // Alumni (verified) and the office. The database decides what each page shows; these are only the links.
 const alumnus = (c: Ctx) => c.setUp && !!c.memberId;
@@ -44,7 +44,19 @@ const tailNav: NavEntry[] = [
   { href: "/console", icon: "pulse", label: "Eternity console", group: "Organisation", show: (c) => c.billing.platformOwner },
 ];
 
+// The IT coordinator (0977): settings and fixes, never alumni records or money. Someone who also has a real role sees these
+// under their normal menu; lines they already have elsewhere show once. Issues and tickets to Eternity also open for the owner.
+const itNav: NavEntry[] = [
+  { href: "/it", icon: "settings", label: "IT home", group: "IT", exact: true, show: (c) => (c.it || c.isOwner) && !c.itOnly },
+  { href: "/settings/team", icon: "team", label: "Roles", group: "IT", show: (c) => c.it },
+  { href: "/it/sign-in-help", icon: "access", label: "Sign-in help", group: "IT", show: (c) => c.it },
+  { href: "/it/settings", icon: "settings", label: "Name and calendar", group: "IT", show: (c) => c.it && c.setUp },
+  { href: "/office/developer", icon: "briefcase", label: "API keys and webhooks", group: "IT", show: (c) => c.it && c.setUp },
+  { href: "/it/issues", icon: "pulse", label: "Issues", group: "IT", show: (c) => c.it || c.isOwner },
+  { href: "/it/tickets", icon: "announcements", label: "Tickets to Eternity", group: "IT", show: (c) => c.it || c.isOwner },
+];
+
 export const NAV: NavEntry[] = (() => {
   const seen = new Set<string>();
-  return [...coreNav, ...navB, ...navC, ...navD, ...navE, ...navLinkD, ...tailNav].filter((e) => !seen.has(e.href) && !!seen.add(e.href));
+  return [...coreNav, ...navB, ...navC, ...navD, ...navE, ...navLinkD, ...tailNav, ...itNav].filter((e) => !seen.has(e.href) && !!seen.add(e.href));
 })();

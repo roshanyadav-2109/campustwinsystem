@@ -11,6 +11,7 @@ import { GATEWAY_CHOICES, CONNECTED } from "@/core/payments/choices";
 export type Result = { ok: true; message?: string } | { ok: false; error: string };
 const PATH = "/dashboard/settings/payments";
 async function office() { const s = await getSession(); return isFinance(s) ? s : null; }
+async function itCoordinator() { const s = await getSession(); return s?.erpCoordinator ? s : null; }
 
 export async function addGateway(input: { provider: string; mode: "live" | "test"; label: string; merchantId: string }): Promise<Result> {
   if (!(await office())) return { ok: false, error: "Only the office can change payment settings." };
@@ -96,8 +97,9 @@ export async function saveRazorpayKeys(gatewayId: number, input: { keyId: string
 
 // Ask Razorpay whether the saved keys work (reads one order; changes nothing).
 export async function testGatewayConnection(gatewayId: number): Promise<Result> {
-  const s = await office();
-  if (!s) return { ok: false, error: "Only the office or the finance head can change payment settings." };
+  // a read-only check: the IT coordinator may run it too (0979), never change keys
+  const s = (await office()) ?? (await itCoordinator());
+  if (!s) return { ok: false, error: "Only the office, the finance head or the IT coordinator can test a gateway." };
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const { data } = await createAdminClient().rpc("payment_gateway_keys" as never, { p_gateway: gatewayId, p_school: s.schoolId } as never);
   const row = ((data ?? []) as unknown as { provider: string; mode: string; config: Record<string, unknown>; secret: string | null }[])[0];

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/context";
+import { requireConfig } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, linkCls } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -10,7 +10,7 @@ type T = { id: number; name: string; kind: string; description: string | null; a
 
 // What people can ask for. Each type has a kind, who it is for, a form, the team that gets it first, and whether it is confidential.
 export default async function Types({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
-  const ctx = await requireAdmin();
+  const ctx = await requireConfig();
   const db = loose(ctx.db);
   const [{ data: types }, { data: forms }, { data: teams }, { data: wfs }, { data: comms }] = await Promise.all([
     db.from("ticket_type").select("*").eq("org_id", ctx.org.id).order("sort").order("name"),

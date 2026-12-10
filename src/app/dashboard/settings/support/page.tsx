@@ -29,7 +29,7 @@ export default async function SupportAccessPage() {
       <div className="space-y-5">
         <PageHeader title="Support access" />
         {sameDay && w && <YearSwitchUndo switchId={w.id} label={label} />}
-        <EmptyState art="no-access" title="Only the institution manages support access" hint="The Head or ERP coordinator manages it. Ask them." />
+        <EmptyState art="no-access" title="Only the institution manages support access" hint="The Head or IT coordinator manages it. Ask them." />
       </div>
     );
   }

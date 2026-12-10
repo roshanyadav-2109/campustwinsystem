@@ -30,3 +30,17 @@ export async function withdrawApplication(id: number): Promise<R> {
   revalidatePath(PATH);
   return { ok: true, message: "Withdrawn." };
 }
+
+// 0983: the student (or a school parent) gives the NSP / state portal application id; it lands in Finance for the office to verify.
+export async function reportPortalId(input: { windowId: number; studentId: number; appId: string }): Promise<R> {
+  const s = await getSession();
+  if (!s) return { ok: false, error: "Sign in again." };
+  if (!isId(input.windowId) || !isId(input.studentId)) return { ok: false, error: "Choose the scholarship." };
+  const id = input.appId.trim().toUpperCase();
+  if (!/^[A-Z0-9/_-]{4,60}$/.test(id)) return { ok: false, error: "Enter the application id as the portal shows it." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("scholarship_portal_report" as never, { p_window: input.windowId, p_student: input.studentId, p_app_id: id } as never);
+  if (error) return { ok: false, error: clean(error, "Could not save the application id.") };
+  revalidatePath(PATH);
+  return { ok: true, message: "Saved. The scholarship office will verify it on the portal." };
+}

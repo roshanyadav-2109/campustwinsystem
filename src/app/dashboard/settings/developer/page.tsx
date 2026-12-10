@@ -15,7 +15,7 @@ export default async function DeveloperPage() {
   const may = s.isHead || s.erpCoordinator;
   const host = (await headers()).get("host") ?? "campustwin.org";
   const site = `${/^localhost/.test(host) ? "http" : "https"}://${host}`;
-  if (!may) return <p className="text-[14px] text-ink-500">Only the head of the institution or the ERP coordinator can manage API keys and webhooks.</p>;
+  if (!may) return <p className="text-[14px] text-ink-500">Only the head of the institution or the IT coordinator can manage API keys and webhooks.</p>;
   const supabase = await createClient();
   const [keys, use, hooks, dels] = await Promise.all([
     supabase.from("ct_api_key" as never).select("id, name, key_hint, scopes, ip_allow, expires_at, revoked_at, rate_limit, created_at").order("id", { ascending: false }).limit(50),

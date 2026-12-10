@@ -35,6 +35,10 @@ export type Ctx = {
   readOnly: boolean;
   /** Finance trust groups this person may see group-wide Desk figures for (0878); empty for almost everyone. */
   groups: GroupRef[];
+  /** The institution's IT coordinator (0970/0976): settings and fixes, never data. Not a role: every data rule still refuses them. */
+  it: boolean;
+  /** The IT coordinator with no Desk role of their own: sees only the IT menu. */
+  itOnly: boolean;
 };
 export type GroupRef = { id: number; name: string; owner: string };
 
@@ -59,12 +63,15 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   if (!c) redirect("/no-access");
 
   const r: Role = c.role === "admin" ? "admin" : "agent";
+  // (an IT coordinator with no role gets role null from the database; isAdmin stays false and no data line shows)
   const roles = (c.roles ?? []) as string[];
   const bill = c.billing ?? {};
   const billing: BillingState = {
     status: bill.status ?? null, writable: bill.writable !== false, planName: bill.plan_name ?? null,
     trialDaysLeft: bill.trial_days_left ?? null, platformOwner: !!bill.platform_owner,
   };
+  const it = c.it === true;
+  const itOnly = it && c.role == null && roles.length === 0;
   const works = r === "admin" || roles.some((x) => ["agent", "team_lead", "desk_admin", "owner"].includes(x));
   // Group view (0878): asked only for admins, leads and viewers (head-office people); a failure just hides it.
   const groups: GroupRef[] = r === "admin" || roles.some((x) => ["owner", "desk_admin", "team_lead", "viewer"].includes(x))
@@ -77,7 +84,7 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     isOwner: roles.includes("owner"), isDeskAdmin: roles.includes("desk_admin") || roles.includes("owner"),
     isLead: roles.includes("team_lead") || roles.includes("desk_admin") || roles.includes("owner"),
     canWork: works && billing.writable,
-    billing, readOnly: !billing.writable, groups,
+    billing, readOnly: !billing.writable, groups, it, itOnly,
   };
 });
 
@@ -94,10 +101,32 @@ export async function requireAdmin(): Promise<Ctx> {
   return ctx;
 }
 
+// Configuration the IT coordinator may also change (0976): request types, forms, teams, service levels, hours, holidays,
+// email, developer. The database decides row by row (desk.it_config); this only opens the page.
+export async function requireConfig(): Promise<Ctx> {
+  const ctx = await requireSetUp();
+  if (!ctx.isAdmin && !ctx.it) redirect("/home");
+  return ctx;
+}
+
+// The IT pages: the IT coordinator, or the desk's owner and admins (who may also open Issues and tickets to Eternity).
+export async function requireIt(): Promise<Ctx> {
+  const ctx = await getCtx();
+  if (!ctx.it && !ctx.isOwner && !ctx.isAdmin) redirect("/home");
+  return ctx;
+}
+
 // Owner only: plan, billing, who has access.
 export async function requireOwner(): Promise<Ctx> {
   const ctx = await getCtx();
   if (!ctx.isOwner && !ctx.billing.platformOwner) redirect("/home");
+  return ctx;
+}
+
+// Owner, desk admin or the IT coordinator: the settings shell, people and roles, campus links (each page guards itself).
+export async function requireSettingsShell(): Promise<Ctx> {
+  const ctx = await getCtx();
+  if (!ctx.isOwner && !ctx.isDeskAdmin && !ctx.isAdmin && !ctx.it) redirect("/home");
   return ctx;
 }
 

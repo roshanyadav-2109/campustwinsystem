@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "@/components/ui/hover-link";
-import { getConsoleUser, getSupportGrant } from "@/lib/support";
+import { getConsoleUser, getSupportGrant, isAssigned } from "@/lib/support";
 import { SupportBeacon } from "@/components/console/support-forms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Shell, PanelTitle } from "@/components/console/shell";
@@ -16,11 +16,13 @@ const ZONES: Record<string, string> = {
   classes: "Classes and sections", attendance: "Attendance", exams: "Exams and marks",
   fees: "Fees", admissions: "Admissions", transport: "Transport", library: "Library",
   announcements: "Announcements", settings: "Settings",
+  health: "Account health", issues: "Issues", tickets: "Tickets",
 };
 const GROUPS: { id: string; label: string; icon: IconName; items: string[] }[] = [
   { id: "people", label: "People", icon: "team", items: ["students", "staff", "guardians", "access"] },
   { id: "academics", label: "Academics", icon: "students", items: ["classes", "attendance", "exams"] },
   { id: "operations", label: "Operations", icon: "briefcase", items: ["fees", "admissions", "transport", "library", "announcements"] },
+  { id: "support", label: "Customer success", icon: "pulse", items: ["health", "issues", "tickets"] },
 ];
 
 export default async function SchoolWorkspaceLayout({ params, children }: { params: Promise<{ id: string }>; children: React.ReactNode }) {
@@ -28,10 +30,12 @@ export default async function SchoolWorkspaceLayout({ params, children }: { para
   const admin = createAdminClient();
   const { data: s } = await admin.from("school").select("id, name, slug, status, university_id").eq("id", Number(id)).maybeSingle();
   if (!s) notFound();
-  // a CampusTwin support officer opens a school only while it has allowed them in (0265)
+  // a CampusTwin support officer reads the institutions assigned to them, no grant needed (owner, 10 Dec 2026; 0972);
+  // changes still need the institution's "can make changes" grant (0265/0273)
   const user = await getConsoleUser();
-  const grant = user?.kind === "support" ? await getSupportGrant(user.email, s.id) : null;
-  if (user?.kind === "support" && !grant) return <NoSupportAccess name={s.name} />;
+  const support = user?.kind === "support";
+  if (support && !(await isAssigned(user.email, s.id))) return <NoSupportAccess name={s.name} />;
+  const grant = support ? await getSupportGrant(user.email, s.id) : null;
   const { data: uni } = s.university_id
     ? await admin.from("university").select("id, name").eq("id", s.university_id).maybeSingle()
     : { data: null };
@@ -63,9 +67,12 @@ export default async function SchoolWorkspaceLayout({ params, children }: { para
         </>
       }
     >
-      {grant && (
+      {support && (
         <div className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900">
-          CampusTwin support access{grant.canWrite ? " (can make changes)" : " (read-only)"}, allowed by the institution until {istTime(grant.expiresAt)}. Everything you open is recorded in its access log.
+          {grant?.canWrite
+            ? <>You can see and change this institution: changes allowed by the institution until {istTime(grant.expiresAt)}.</>
+            : <>You can see this institution as its support person. To change anything, ask the institution for &quot;can make changes&quot; access.</>}
+          {" "}Everything you open is recorded in its access log.
           <SupportBeacon schoolId={s.id} />
         </div>
       )}
@@ -84,8 +91,8 @@ function istTime(iso: string) {
 function NoSupportAccess({ name }: { name: string }) {
   return (
     <div className="mx-auto max-w-lg px-6 py-16 text-center">
-      <h1 className="text-[22px] font-semibold text-cx-text">No access to {name} right now</h1>
-      <p className="mt-2 text-[14px] text-cx-text-2">The institution hasn&apos;t allowed CampusTwin support in, or the time it allowed has ended. Ask for access from your list.</p>
+      <h1 className="text-[22px] font-semibold text-cx-text">{name} is not assigned to you</h1>
+      <p className="mt-2 text-[14px] text-cx-text-2">You see only the institutions assigned to you. Ask a console owner to assign it.</p>
       <Link href="/console" className="mt-5 inline-block rounded-md bg-cx-text px-4 py-2 text-[13px] font-medium text-white hover:bg-black">My institutions</Link>
     </div>
   );

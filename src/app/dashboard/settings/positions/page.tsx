@@ -23,7 +23,7 @@ export default async function PositionsPage() {
     supabase.rpc("org_chart" as never),
     getSetupRoles(),
   ]);
-  // who gives which position is the database's rule (0272): the ERP coordinator gives everything except
+  // who gives which position is the database's rule (0272): the IT coordinator gives everything except
   // Head and Founder/Management; those stay with the head. The screen only hides what this person can't give.
   const titleRows = (t.data ?? []) as unknown as TitleRow[];
   const grant = { head: roles.head_titles, erp: roles.erp_title, others: roles.others };

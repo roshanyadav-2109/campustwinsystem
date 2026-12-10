@@ -15,4 +15,11 @@ export type OpenScheme = {
 export type Payment = { amount: number; mode: "fee_credit" | "paid_out"; reference: string | null; paidOn: string | null; createdAt: string; bill: string | null };
 export type MyApplication = { id: number; scheme: string; kind: SchemeKind; status: AppStatus; awarded: number | null; reason: string | null; createdAt: string; paid: number; payments: Payment[] };
 export type MyGovt = { id: number; portal: string; scheme: string | null; portalAppId: string | null; fy: string | null; status: GovtStatus; sanctioned: number | null; creditedOn: string | null; note: string | null };
-export type FamilyView = { offered: boolean; open: OpenScheme[]; mine: MyApplication[]; govt: MyGovt[] };
+// 0983: renewal at risk ("Attendance 68%: your Merit renewal needs 75%") and government portal windows (NSP / state)
+export type Warning = { scheme: string; kind: "attendance" | "backlog" | "cgpa"; message: string };
+export type PortalOpen = {
+  id: number; portal: string; schemeName: string; fy: string | null; applyBy: string; daysLeft: number; link: string | null; note: string | null;
+  reported: { id: number; portalAppId: string | null; status: GovtStatus } | null;
+};
+export type AtRisk = { studentId: number; name: string; admissionNo: string | null; className: string | null; warnings: Warning[] };
+export type FamilyView = { offered: boolean; open: OpenScheme[]; mine: MyApplication[]; govt: MyGovt[]; warnings: Warning[]; portals: PortalOpen[] };

@@ -15,7 +15,7 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
 
 async function officeOnly(): Promise<string | null> {
   const session = await getSession();
-  if (session?.staffRole !== "office" && !session?.erpCoordinator) return "Only the office or the ERP coordinator can make this change.";
+  if (session?.staffRole !== "office" && !session?.erpCoordinator) return "Only the office or the IT coordinator can make this change.";
   return null;
 }
 

@@ -18,6 +18,8 @@ type Report = { device_id: number | null; device: string; place_kind: string; pu
 // Student punches of one day: a short report per machine, then every punch (one machine or all).
 export default async function MachinePunches({ searchParams }: { searchParams: Promise<{ d?: string; dev?: string }> }) {
   const ctx = await getOpsCtx();
+  // the IT coordinator alone sees the machines, never who punched (0975); the database refuses them too
+  if (ctx.itOnly) redirect("/machines");
   if (!ctx.admin) redirect("/home");
   const sp = await searchParams;
   const day = /^\d{4}-\d{2}-\d{2}$/.test(sp.d ?? "") ? sp.d! : todayIST();

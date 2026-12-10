@@ -41,7 +41,7 @@ function ForwardSteps({ from, to }: { from: string | null; to: string }) {
 export default async function EmailSettings() {
   const ctx = await getCtx();
   const db = loose(ctx.db);
-  const canEdit = ctx.isOwner || ctx.isDeskAdmin;
+  const canEdit = ctx.isOwner || ctx.isDeskAdmin || ctx.it;
   const [{ data: st }, { data: ms }, { data: aliases }, { data: teams }, { data: types }, { data: lists }] = await Promise.all([
     db.from("settings").select("public_code").eq("org_id", ctx.org.id).maybeSingle(),
     db.from("mail_settings").select("*").eq("org_id", ctx.org.id).maybeSingle(),
@@ -180,7 +180,8 @@ export default async function EmailSettings() {
         <p className="mt-3 text-[12.5px] text-cx-muted">Mail from machines (automatic replies, bounces, newsletters) is ignored. Mail that fails the sender checks, looks forged, is spam or comes too often is held in Mail review, never deleted.</p>
       </Section>
 
-      <Section title="Allow and block lists" desc="Allowed senders skip the sender checks. Blocked senders are stopped." flush>
+      {/* people's email addresses: not for the IT coordinator alone (0976) */}
+      {!ctx.itOnly && <Section title="Allow and block lists" desc="Allowed senders skip the sender checks. Blocked senders are stopped." flush>
         {(lists ?? []).length === 0 ? <Empty>No entries.</Empty> : (
           <Table head={[{ label: "List" }, { label: "Sender or domain" }, { label: "Note" }, { label: "", right: true }]}>
             {(lists ?? []).map((l: any) => (
@@ -201,7 +202,7 @@ export default async function EmailSettings() {
             <Submit className={btnGhost} pending="Adding">Add</Submit>
           </ActionForm>
         )}
-      </Section>
+      </Section>}
     </div>
   );
 }

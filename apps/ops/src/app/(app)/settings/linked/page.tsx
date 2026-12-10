@@ -9,7 +9,7 @@ import { setLink, attachAccount } from "./actions";
 export const metadata = { title: "Linked products" };
 
 // Links between Operations and the institution's other Eternity products (public.link_panel, 0563). The database
-// allows the head or ERP coordinator of this campus only.
+// allows the head or IT coordinator of this campus only.
 export default async function LinkedProductsPage() {
   const ctx = await getOpsCtx();
   if (!ctx.admin) redirect("/home");

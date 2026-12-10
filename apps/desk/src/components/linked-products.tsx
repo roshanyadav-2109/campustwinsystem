@@ -2,7 +2,7 @@ import { Section, Status, Empty, btnGhost } from "@/components/ui";
 import { ActionForm, Submit, type ActionResult } from "@/components/action-form";
 
 // "Linked products" settings panel (shared: the same file is copied into every product). The database decides who may
-// see and change it (public.link_panel / link_set / link_attach, 0563): institution admin, ERP coordinator or head only.
+// see and change it (public.link_panel / link_set / link_attach, 0563): institution admin, IT coordinator or head only.
 type Link = { key: string; name: string; description: string; other: string; other_name: string; other_subscribed: boolean; enabled: boolean; on: boolean; updated_at: string | null; updated_by: string | null };
 type Offer = { id: string; name: string; products: string[] };
 export type LinkPanel = {
@@ -23,7 +23,7 @@ const when = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-IN", 
 
 export function LinkedProducts({ panel, setLink, attach }: { panel: LinkPanel; setLink: Act; attach: Act }) {
   if (!panel.can_manage) {
-    return <Section title="Linked products"><p className="text-[13.5px] text-cx-muted">Only the institution admin, ERP coordinator or head can see and change product links.</p></Section>;
+    return <Section title="Linked products"><p className="text-[13.5px] text-cx-muted">Only the institution admin, IT coordinator or head can see and change product links.</p></Section>;
   }
   const links = panel.links ?? [];
   const offers = panel.offers ?? [];

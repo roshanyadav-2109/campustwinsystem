@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function Sending() {
   const ctx = await getCtx();
   const db = loose(ctx.db);
-  const canEdit = ctx.isOwner || ctx.isDeskAdmin;
+  const canEdit = ctx.isOwner || ctx.isDeskAdmin || ctx.it;
   if (!canEdit) return <p className="text-[13.5px] text-cx-text-2">Only the account owner or a desk admin can see the sending settings.</p>;
   const since = isoFromNow(-24 * 3600e3);
   const [{ data: p }, { data: recent }, { data: supp }, { count: notSent }, { count: queued }, { count: sent }] = await Promise.all([
@@ -70,6 +70,8 @@ export default async function Sending() {
         <p className="mt-3 text-[13px] text-cx-text-2">Replies go to a personal reply address at {c?.reply_domain ?? "mail.campustwin.org"}, so answers land back in the right request.</p>
       </Section>
 
+      {/* who was mailed (people's addresses): not for the IT coordinator alone (0976) */}
+      {!ctx.itOnly && <>
       <Section title="Recent mail" flush>
         {(recent ?? []).length === 0 ? <Empty>Nothing yet.</Empty> : (
           <Table head={[{ label: "When" }, { label: "Kind" }, { label: "To" }, { label: "Result" }]}>
@@ -91,6 +93,7 @@ export default async function Sending() {
           </Table>
         )}
       </Section>
+      </>}
     </div>
   );
 }

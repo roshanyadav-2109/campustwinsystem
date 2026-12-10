@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { getCtx } from "@/lib/context";
+import { getItCtx } from "@/lib/context";
 import { Shell } from "@/components/shell";
 import { sweepSoon } from "@/lib/r2-queue";
 
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await getCtx();
+  const ctx = await getItCtx();
   // A new organisation sets itself up first (the owner or HR Head; others just work).
   if (!ctx.onboardingDone && (ctx.isOwner || ctx.isHrHead)) redirect("/setup");
   // Files whose delete failed, and uploads nobody finished, are cleared when an HR Head opens a page (at most every few minutes).

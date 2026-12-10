@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function EditTemplate({ params }: { params: Promise<{ key: string }> }) {
   const { key } = await params;
   const ctx = await getCtx();
-  if (!(ctx.isOwner || ctx.isDeskAdmin)) notFound();
+  if (!(ctx.isOwner || ctx.isDeskAdmin || ctx.it)) notFound();
   const db = loose(ctx.db);
   const [{ data: defaults }, { data: t }] = await Promise.all([
     db.rpc("mail_default_templates"),

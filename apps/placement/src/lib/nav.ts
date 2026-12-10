@@ -11,10 +11,10 @@ import { navLinkD } from "@/lib/nav-linkd";
 // the order here (A's lines first, then B, C, D, E, then A's tail). The same href listed twice shows once (the first wins).
 // Audiences: office (ctx.isOffice / isStaff / isHead / isFaculty), students (ctx.isStudent, pages under /s), recruiters
 // (ctx.isRecruiter, pages under /r).
-export type NavGroup = "My placement" | "Recruiter" | "Students" | "Companies" | "Drives" | "Offers" | "Training" | "Reports" | "Organisation";
+export type NavGroup = "My placement" | "Recruiter" | "Students" | "Companies" | "Drives" | "Offers" | "Training" | "Reports" | "Organisation" | "IT";
 export type NavEntry = { href: string; icon: IconName; label: string; group: NavGroup; exact?: boolean; show: (c: Ctx) => boolean };
 
-export const GROUP_ORDER: NavGroup[] = ["My placement", "Recruiter", "Students", "Companies", "Drives", "Offers", "Training", "Reports", "Organisation"];
+export const GROUP_ORDER: NavGroup[] = ["My placement", "Recruiter", "Students", "Companies", "Drives", "Offers", "Training", "Reports", "Organisation", "IT"];
 
 const coreNav: NavEntry[] = [];
 
@@ -31,7 +31,20 @@ const tailNav: NavEntry[] = [
   { href: "/console", icon: "pulse", label: "Eternity console", group: "Organisation", show: (c) => c.billing.platformOwner },
 ];
 
+// The IT coordinator (0978): settings and fixes, never students, offers or salaries. Someone who also has a real role sees
+// these under their normal menu; lines they already have show once. Issues and tickets to Eternity also open for the head.
+const itNav: NavEntry[] = [
+  { href: "/it", icon: "settings", label: "IT home", group: "IT", exact: true, show: (c) => (c.it || c.isOwner) && !c.itOnly },
+  { href: "/settings/team", icon: "team", label: "Roles", group: "IT", show: (c) => c.it },
+  { href: "/it/sign-in-help", icon: "access", label: "Sign-in help", group: "IT", show: (c) => c.it },
+  { href: "/office/settings", icon: "settings", label: "Institution settings", group: "IT", show: (c) => c.it },
+  { href: "/it/email", icon: "announcements", label: "Email", group: "IT", show: (c) => c.it },
+  { href: "/office/developer", icon: "briefcase", label: "API keys and webhooks", group: "IT", show: (c) => c.it },
+  { href: "/it/issues", icon: "pulse", label: "Issues", group: "IT", show: (c) => c.it || c.isOwner || c.isHead },
+  { href: "/it/tickets", icon: "announcements", label: "Tickets to Eternity", group: "IT", show: (c) => c.it || c.isOwner || c.isHead },
+];
+
 export const NAV: NavEntry[] = (() => {
   const seen = new Set<string>();
-  return [...coreNav, ...navB, ...navC, ...navD, ...navE, ...navLinkD, ...tailNav].filter((e) => !seen.has(e.href) && !!seen.add(e.href));
+  return [...coreNav, ...navB, ...navC, ...navD, ...navE, ...navLinkD, ...tailNav, ...itNav].filter((e) => !seen.has(e.href) && !!seen.add(e.href));
 })();

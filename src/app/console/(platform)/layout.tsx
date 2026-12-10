@@ -38,7 +38,7 @@ export default async function PlatformLayout({ children }: { children: React.Rea
           addresses={addresses}
         />
       }
-      crumbs={<Crumbs trail={[{ label: "Console", href: "/console" }]} base="/console" zones={{ institutions: "Institutions", new: "New institution", plans: "Plans", accounts: "Accounts", links: "Product links", closures: "Closures", owners: "Team", "support-officers": "Support officers", health: "Health" }} />}
+      crumbs={<Crumbs trail={[{ label: "Console", href: "/console" }]} base="/console" zones={{ institutions: "Institutions", new: "New institution", plans: "Plans", accounts: "Accounts", links: "Product links", tickets: "Tickets", closures: "Closures", owners: "Team", "support-officers": "Support officers", health: "Health" }} />}
     >
       {children}
     </Shell>

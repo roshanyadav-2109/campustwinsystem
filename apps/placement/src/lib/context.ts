@@ -47,6 +47,10 @@ export type Ctx = {
   readOnly: boolean;
   /** Trust groups whose placement figures this person may see (0898); empty for almost everyone. */
   groups: GroupRef[];
+  /** The institution's IT coordinator (0970/0978): settings and fixes, never data. Not a role: every data rule still refuses them. */
+  it: boolean;
+  /** The IT coordinator with no Placement role (not office, student or recruiter here): sees only the IT menu. */
+  itOnly: boolean;
 };
 export type GroupRef = { id: number; name: string; owner: string };
 
@@ -100,6 +104,8 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     departments: (c.departments ?? []) as string[],
     billing, readOnly: !billing.writable,
     groups: (Array.isArray(groupList) ? groupList : []) as GroupRef[],
+    it: c.it === true,
+    itOnly: c.it === true && role === null && roles.length === 0 && c.student_id == null && c.recruiter_id == null,
   };
 });
 
@@ -119,6 +125,25 @@ export async function requireStaff(): Promise<Ctx> {
 export async function requireHead(): Promise<Ctx> {
   const ctx = await getCtx();
   if (!ctx.isHead) redirect("/home");
+  return ctx;
+}
+// Settings the IT coordinator may also change (0978): institution settings, email sender, API keys and webhooks.
+// The database decides (plc.it_config); this only opens the page.
+export async function requireConfig(): Promise<Ctx> {
+  const ctx = await getCtx();
+  if (!ctx.isHead && !ctx.it) redirect("/home");
+  return ctx;
+}
+// The IT pages: the IT coordinator, or the TPO head / owner (who may also open Issues and tickets to Eternity).
+export async function requireIt(): Promise<Ctx> {
+  const ctx = await getCtx();
+  if (!ctx.it && !ctx.isOwner && !ctx.isHead) redirect("/home");
+  return ctx;
+}
+// The settings shell and team and roles: the TPO head or the IT coordinator (each page guards itself).
+export async function requireSettingsShell(): Promise<Ctx> {
+  const ctx = await getCtx();
+  if (!ctx.isHead && !ctx.it) redirect("/home");
   return ctx;
 }
 // Owner only: plan changes.

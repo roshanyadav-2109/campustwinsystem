@@ -24,7 +24,8 @@ export async function grantRole(_: ActionResult, f: FormData): Promise<ActionRes
   const role = str(f, "role");
   if (!EMAIL.test(email)) return { error: "Enter the person's email address." };
   if (!ROLES.includes(role)) return { error: "Choose a role." };
-  if (!(ctx.isOwner || (ctx.isHead && role !== "tpo_head"))) return { error: role === "tpo_head" ? "Only the account owner can make a TPO head." : "Only a TPO head can give roles." };
+  // the IT coordinator (0978): coordinator, faculty coordinator and viewer; plc.grant_role decides again
+  if (!(ctx.isOwner || (ctx.isHead && role !== "tpo_head") || (ctx.it && role !== "tpo_head"))) return { error: role === "tpo_head" ? "Only the account owner can make a TPO head." : "Only a TPO head can give roles." };
   const scope: Record<string, unknown> = {};
   if (role === "coordinator") {
     const programmes = list(str(f, "programmes")), campuses = f.getAll("campuses").map(String).filter(Boolean);

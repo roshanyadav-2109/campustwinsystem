@@ -1,4 +1,4 @@
-import { getCtx } from "@/lib/context";
+import { requireOwnerOrHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { Section, inputCls, labelCls, btnPrimary } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -8,7 +8,7 @@ export const metadata = { title: "Branding" };
 export const dynamic = "force-dynamic";
 
 export default async function Branding() {
-  const ctx = await getCtx();
+  const ctx = await requireOwnerOrHead();
   const { data: s } = await loose(ctx.db).from("settings").select("brand_name, legal_name, sub_address, org_kind").eq("org_id", ctx.org.id).maybeSingle();
   const canEdit = ctx.isOwner || ctx.isHead;
   return (

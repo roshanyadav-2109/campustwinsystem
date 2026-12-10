@@ -1,4 +1,5 @@
-import { getCtx } from "@/lib/context";
+import { requireItOrAdmin } from "@/lib/context";
+import { ItCoordinators } from "@/components/it-coordinators";
 import { loose } from "@/lib/loose";
 import { ROLE_INFO, roleLabel } from "@/lib/states";
 import { fmtDate } from "@/lib/format";
@@ -13,10 +14,12 @@ export const metadata = { title: "Roles" };
 type Row = { user_id: string; email: string; name: string; role: string; granted_at: string };
 
 export default async function Roles() {
-  const ctx = await getCtx();
+  const ctx = await requireItOrAdmin();
   const { data } = await loose(ctx.db).rpc("list_roles", { p_org: ctx.org.id });
   const rows = (data ?? []) as Row[];
-  const canGive = ctx.isOwner || ctx.isHrHead;
+  // the IT coordinator (0974) gives what an HR Head gives, never to themselves; the owner alone makes an HR Head
+  const canGive = ctx.isOwner || ctx.isHrHead || ctx.it;
+  const mayChange = (r: Row) => canGive && r.role !== "owner" && (ctx.isOwner || r.role !== "hr_head") && (ctx.isOwner || ctx.isHrHead || r.user_id !== ctx.userId);
   // campus limits (0891): only when this organisation serves two or more campuses
   const { data: ci } = await loose(ctx.db).rpc("role_campus_info", { p_org: ctx.org.id });
   const info = ci as CampusInfo | null;
@@ -42,12 +45,12 @@ export default async function Roles() {
                   {roleLabel(r.role)}
                   {multi && info && r.role !== "owner" && (
                     <CampusLimit action={setRoleCampuses} user={r.user_id} role={r.role} choices={info.campuses} chosen={grantCampuses(info, r.user_id, r.role)}
-                      canEdit={canGive && (ctx.isOwner || r.role !== "hr_head")} />
+                      canEdit={mayChange(r)} />
                   )}
                 </td>
                 <td className={td}>{fmtDate(r.granted_at.slice(0, 10))}</td>
                 <td className={`${td} text-right`}>
-                  {r.role !== "owner" && canGive && (ctx.isOwner || r.role !== "hr_head") && (
+                  {mayChange(r) && (
                     <ActionForm action={revokeRole}>
                       <input type="hidden" name="user" value={r.user_id} />
                       <input type="hidden" name="role" value={r.role} />
@@ -78,8 +81,9 @@ export default async function Roles() {
               <Submit className={btnGhost} pending="Giving">Give role</Submit>
               <p className="text-[12.5px] leading-5 text-cx-muted">They sign in with Google using this email. {ctx.isOwner ? "Only you, the account owner, can make an HR Head." : "Only the account owner can make an HR Head."}</p>
             </ActionForm>
-          ) : <p className="text-[13.5px] text-cx-text-2">Only the account owner or an HR Head can give roles.</p>}
+          ) : <p className="text-[13.5px] text-cx-text-2">Only the account owner, an HR Head or the IT coordinator can give roles.</p>}
         </Section>
+        <ItCoordinators ctx={ctx} />
         <Section title="What each role does">
           <dl className="space-y-2.5">
             {ROLE_INFO.map((r) => (

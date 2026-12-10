@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getCtx } from "@/lib/context";
 import { NAV } from "@/lib/nav";
@@ -12,6 +13,8 @@ export const dynamic = "force-dynamic";
 // student home, recruiter home) and their sidebar lines; this page only points at what the person can open.
 export default async function Home() {
   const ctx = await getCtx();
+  // the IT coordinator with no Placement role has the IT home only (0978)
+  if (ctx.itOnly) redirect("/it");
   const links = NAV.filter((e) => e.show(ctx) && e.group !== "Organisation");
   return (
     <div className="max-w-[960px] space-y-4">

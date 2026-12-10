@@ -1,4 +1,4 @@
-import { getCtx } from "@/lib/context";
+import { requireOwnerOrHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { APPROVAL_KINDS } from "@/lib/access";
 import { Section, inputBase, btnGhost } from "@/components/ui";
@@ -18,7 +18,7 @@ const DEFAULT: Record<string, { mode: "always" | "above" | "off"; threshold: num
 };
 
 export default async function Approvals() {
-  const ctx = await getCtx();
+  const ctx = await requireOwnerOrHead();
   const { data } = await loose(ctx.db).from("approval_policy").select("kind, required, threshold, checker_role").eq("org_id", ctx.org.id);
   const set = new Map(((data ?? []) as Policy[]).map((p) => [p.kind, p]));
   const canEdit = ctx.isOwner || ctx.isHead;

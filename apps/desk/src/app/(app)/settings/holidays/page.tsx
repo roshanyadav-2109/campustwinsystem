@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/context";
+import { requireConfig } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtDate } from "@/lib/format";
 import { Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
@@ -19,7 +19,7 @@ function CalPick({ id, cals }: { id: string; cals: { id: number; name: string }[
 }
 
 export default async function Holidays() {
-  const { db, org } = await requireAdmin();
+  const { db, org } = await requireConfig();
   const l = loose(db);
   const [h, c] = await Promise.all([
     l.from("holiday").select("id, day, name, business_hours_id").eq("org_id", org.id).order("day").limit(500),

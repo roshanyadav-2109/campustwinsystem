@@ -9,7 +9,7 @@ export const metadata = { title: "Settings" };
 
 const CAMPUSTWIN = new Set(["hostel", "transport", "library"]);
 
-// Which Operations areas this institution uses. Office, principal, ERP coordinator and Operations Head only.
+// Which Operations areas this institution uses. Office, principal, IT coordinator and Operations Head only.
 export default async function Settings() {
   const ctx = await getOpsCtx();
   if (!ctx.admin) redirect("/home");

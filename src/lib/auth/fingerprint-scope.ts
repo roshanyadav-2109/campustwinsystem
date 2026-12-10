@@ -2,7 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Who may use a fingerprint (owner decision, 30 Nov 2026): only students, parents and teachers who hold no position.
-// Every administrative or position login (principal, office, management, ERP coordinator, transport, nurse, accounts,
+// Every administrative or position login (principal, office, management, IT coordinator, transport, nurse, accounts,
 // VC, registrar, deans, ... : staff role other than subject / class teacher, or any active position or tick) signs in
 // with Google, Microsoft, or email + password + authenticator code (+ backup codes). Owner / support / HR / alumni
 // logins are not school people and never use a fingerprint.

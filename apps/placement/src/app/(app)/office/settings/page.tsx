@@ -1,4 +1,4 @@
-import { requireHead } from "@/lib/context";
+import { requireConfig } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { PageHeader, Section, inputCls, labelCls, btnPrimary, btnGhost } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // The institution: name, kind, campuses and departments (the words every package uses for scopes, imports and filters),
 // contact details and brand. Other packages' settings (student rules, policy, recruiter fields) live on their own pages.
 export default async function Settings() {
-  const { db, org } = await requireHead();
+  const { db, org } = await requireConfig();
   const { data: s } = await loose(db).from("settings").select("display_name, brand_name, colour, org_kind, campuses, departments, contact_email, phone, address, website, logo_data").eq("org_id", org.id).maybeSingle();
   return (
     <div>

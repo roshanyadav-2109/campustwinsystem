@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { setRegistrarAccreditation } from "@/app/dashboard/settings/positions/actions";
 
-// "Registrar handles accreditation" (0270, 0272): set by the ERP coordinator; with none, by the head.
+// "Registrar handles accreditation" (0270, 0272): set by the IT coordinator; with none, by the head.
 export function RegistrarSwitch({ on, canEdit, note }: { on: boolean; canEdit: boolean; note: string | null }) {
   const [val, setVal] = useState(on);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);

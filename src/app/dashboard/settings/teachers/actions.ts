@@ -16,16 +16,16 @@ const ROLES: StaffRole[] = ["subject_teacher", "class_teacher", "principal", "of
 
 async function officeOnly(): Promise<string | null> {
   const session = await getSession();
-  if (session?.staffRole !== "office" && !session?.erpCoordinator) return "Only the office or the ERP coordinator can make this change.";
+  if (session?.staffRole !== "office" && !session?.erpCoordinator) return "Only the office or the IT coordinator can make this change.";
   return null;
 }
 
-// who teaches what and class teachers: the ERP coordinator (0272); with none, the office
+// who teaches what and class teachers: the IT coordinator (0272); with none, the office
 async function allotmentsOnly(): Promise<string | null> {
   const denied = await officeOnly();
   if (denied) return denied;
   const r = await getSetupRoles();
-  return r.allotments ? null : r.erp_here ? erpHandles(r, "teacher allotments and class teachers") : "Only the office or the ERP coordinator can make this change.";
+  return r.allotments ? null : r.erp_here ? erpHandles(r, "teacher allotments and class teachers") : "Only the office or the IT coordinator can make this change.";
 }
 
 function refresh() {
@@ -293,7 +293,7 @@ export async function setTransportHead(staffId: number, on: boolean): Promise<Ac
   return { ok: true };
 }
 
-// Schools: tick the ERP coordinator (0263), who runs the institution's CampusTwin setup.
+// Schools: tick the IT coordinator (0263), who runs the institution's CampusTwin setup.
 export async function setErpCoordinator(staffId: number, on: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_erp_coordinator" as never, { p_staff: staffId, p_on: on } as never);

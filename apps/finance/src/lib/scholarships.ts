@@ -39,11 +39,15 @@ export type Scheme = {
   id: number; name: string; kind: string; sponsorId: number | null; sponsorName: string | null; fy: string | null; amountKind: "amount" | "percent"; amount: number;
   seats: number | null; fund: number | null; eligibility: string | null; docs: string[]; opensOn: string | null; closesOn: string | null; status: string;
   applicants: number; approved: number; awarded: number; paid: number;
+  // 0983: renewal rules
+  minAttendance: number | null; maxBacklogs: number | null; minCgpa: number | null; renewal: "none" | "year" | "semester"; renewedFrom: number | null;
 };
+export type CheckItem = { key: string; label: string; value: string; ok: boolean | null };
 export type Application = {
   id: number; schemeId: number; schemeName: string; schemeAmountKind: string; schemeAmount: number; payerId: number | null; campusStudentId: number | null; name: string; admissionNo: string | null;
   classKey: string | null; byFamily: boolean; statement: string | null; docsNote: string | null; docsRequired: string[]; docsVerified: boolean; status: string; awarded: number | null;
   reason: string | null; createdAt: string; decidedAt: string | null; paid: number;
+  renewalOf: number | null; checklist: CheckItem[] | null; checkedAt: string | null;   // 0983
 };
 export type Payout = { id: number; applicationId: number; schemeName: string; applicant: string; admissionNo: string | null; amount: number; mode: string; reference: string | null; paidOn: string | null; note: string | null; booked: boolean; createdAt: string; sponsorStatus: string | null; claimRef: string | null };
 export type Govt = {
@@ -79,6 +83,7 @@ export async function loadDesk(ctx: ScholarCtx): Promise<Desk> {
       payerId: a.payer_id == null ? null : n(a.payer_id), campusStudentId: a.campus_student_id == null ? null : n(a.campus_student_id), name: String(a.applicant_name), admissionNo: s(a.admission_no),
       classKey: s(a.class_key), byFamily: !!a.by_family, statement: s(a.statement), docsNote: s(a.docs_note), docsRequired: (sch?.docs_required as string[] | undefined) ?? [], docsVerified: !!a.docs_verified,
       status: String(a.status), awarded: a.awarded == null ? null : n(a.awarded), reason: s(a.reason), createdAt: String(a.created_at), decidedAt: s(a.decided_at), paid: paidByApp.get(n(a.id)) ?? 0,
+      renewalOf: a.renewal_of == null ? null : n(a.renewal_of), checklist: (a.checklist as CheckItem[] | null) ?? null, checkedAt: s(a.checked_at),
     };
   });
   const byScheme = new Map<number, Application[]>();
@@ -91,6 +96,8 @@ export async function loadDesk(ctx: ScholarCtx): Promise<Desk> {
       fy: s(x.fy), amountKind: x.amount_kind as "amount" | "percent", amount: n(x.amount), seats: x.seats == null ? null : n(x.seats), fund: x.fund_total == null ? null : n(x.fund_total),
       eligibility: s(x.eligibility), docs: (x.docs_required as string[]) ?? [], opensOn: s(x.opens_on), closesOn: s(x.closes_on), status: String(x.status),
       applicants: list.length, approved: ok.length, awarded: ok.reduce((t, a) => t + (a.awarded ?? 0), 0), paid: paidByScheme.get(n(x.id)) ?? 0,
+      minAttendance: x.min_attendance == null ? null : n(x.min_attendance), maxBacklogs: x.max_backlogs == null ? null : n(x.max_backlogs), minCgpa: x.min_cgpa == null ? null : n(x.min_cgpa),
+      renewal: (x.renewal as Scheme["renewal"]) ?? "none", renewedFrom: x.renewed_from == null ? null : n(x.renewed_from),
     };
   });
   const sponsors: Sponsor[] = sponsorRows.map((x) => {
@@ -112,4 +119,32 @@ export async function loadDesk(ctx: ScholarCtx): Promise<Desk> {
     creditedOn: s(g.credited_on), note: s(g.note), trail: (g.trail as Govt["trail"]) ?? [], updatedAt: String(g.updated_at),
   }));
   return { schemes, sponsors, applications, payouts, govt };
+}
+
+// Government portal windows (0983): NSP / state dates, who is eligible, and the desk counts.
+export const CATEGORY: Record<string, string> = { general: "General", sc: "SC", st: "ST", obc: "OBC", ews: "EWS", minority: "Minority", disability: "Disability" };
+export type PortalWindow = {
+  id: number; portal: string; schemeName: string; fy: string | null; opensOn: string | null; applyBy: string; verifyBy: string | null; categories: string[];
+  minAttendance: number | null; maxBacklogs: number | null; minCgpa: number | null; link: string | null; note: string | null; active: boolean; daysLeft: number;
+  eligible: number; applied: number; toVerify: number; notApplied: number;
+};
+export type PortalDesk = {
+  windows: PortalWindow[];
+  toVerify: { id: number; name: string; admissionNo: string | null; portalAppId: string | null; byFamily: boolean; since: string }[];
+  notApplied: { studentId: number; name: string; admissionNo: string | null; phone: string | null }[];
+};
+export async function loadPortals(ctx: ScholarCtx, windowId?: number | null): Promise<PortalDesk> {
+  const { data, error } = await loose(ctx.db).rpc("scholarship_portal_desk", { p_org: ctx.org.id, p_window: windowId ?? null });
+  if (error || !data) return { windows: [], toVerify: [], notApplied: [] };
+  const d = data as Row;
+  return {
+    windows: ((d.windows ?? []) as Row[]).map((w) => ({
+      id: n(w.id), portal: String(w.portal), schemeName: String(w.scheme_name), fy: s(w.fy), opensOn: s(w.opens_on), applyBy: String(w.apply_by), verifyBy: s(w.verify_by),
+      categories: (w.categories as string[]) ?? [], minAttendance: w.min_attendance == null ? null : n(w.min_attendance), maxBacklogs: w.max_backlogs == null ? null : n(w.max_backlogs),
+      minCgpa: w.min_cgpa == null ? null : n(w.min_cgpa), link: s(w.link), note: s(w.note), active: !!w.active, daysLeft: n(w.days_left),
+      eligible: n(w.eligible), applied: n(w.applied), toVerify: n(w.to_verify), notApplied: n(w.not_applied),
+    })),
+    toVerify: ((d.to_verify ?? []) as Row[]).map((g) => ({ id: n(g.id), name: String(g.name), admissionNo: s(g.admission_no), portalAppId: s(g.portal_app_id), byFamily: !!g.by_family, since: String(g.since) })),
+    notApplied: ((d.not_applied ?? []) as Row[]).map((x) => ({ studentId: n(x.student_id), name: String(x.name), admissionNo: s(x.admission_no), phone: s(x.phone) })),
+  };
 }

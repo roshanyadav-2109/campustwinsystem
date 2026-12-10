@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { todayIST, fyOf, inrShort, fmtWhen, fmtDate } from "@/lib/format";
@@ -9,7 +10,10 @@ import { setupAlumni } from "../actions";
 export const metadata = { title: "Home" };
 
 export default async function Home() {
-  const { db, org, setUp, isAdmin, isStaff, memberId } = await getCtx();
+  const ctx = await getCtx();
+  const { db, org, setUp, isAdmin, isStaff, memberId } = ctx;
+  // the IT coordinator with no Alumni role has the IT home only (0977)
+  if (ctx.itOnly) redirect("/it");
   if (!setUp) {
     return (
       <div>

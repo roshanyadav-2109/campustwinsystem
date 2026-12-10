@@ -7,10 +7,10 @@ import { meetConfig, meetRedirectUri, type MeetKind } from "@/lib/meeting-config
 // The provider sends the office admin back here with a one-time code. We swap it for a refresh token and keep that in Vault
 // (alum.meeting_connect). The token is never put in a page, a log or a URL.
 export async function GET(request: NextRequest) {
-  let st: { state?: string; provider?: MeetKind; org?: string } = {};
+  let st: { state?: string; provider?: MeetKind; org?: string; page?: string } = {};
   try { st = JSON.parse(request.cookies.get("alum_meet_oauth")?.value ?? "{}"); } catch { /* treated as a bad return below */ }
   const back = (m: string) => {
-    const r = NextResponse.redirect(new URL(`/office/events?meet=${m}`, request.nextUrl.origin));
+    const r = NextResponse.redirect(new URL(`${st.page === "/it/settings" ? "/it/settings" : "/office/events"}?meet=${m}`, request.nextUrl.origin));
     r.cookies.set("alum_meet_oauth", "", { path: "/api/meetings", maxAge: 0 });
     return r;
   };

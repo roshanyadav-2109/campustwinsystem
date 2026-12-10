@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function Templates() {
   const ctx = await getCtx();
   const db = loose(ctx.db);
-  if (!(ctx.isOwner || ctx.isDeskAdmin)) return <p className="text-[13.5px] text-cx-text-2">Only the account owner or a desk admin can edit email templates.</p>;
+  if (!(ctx.isOwner || ctx.isDeskAdmin || ctx.it)) return <p className="text-[13.5px] text-cx-text-2">Only the account owner or a desk admin can edit email templates.</p>;
   const [{ data: defaults }, { data: mine }] = await Promise.all([
     db.rpc("mail_default_templates"),
     db.from("mail_template").select("key, subject, enabled, updated_at").eq("org_id", ctx.org.id),

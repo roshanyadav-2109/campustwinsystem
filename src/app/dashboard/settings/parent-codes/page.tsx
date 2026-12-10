@@ -25,7 +25,7 @@ export default async function ParentCodesPage() {
       {may ? (
         <ParentCodes site={site} school={s.school.name} sections={ref.sections.map((x) => ({ id: x.id, label: `${x.class?.name ?? ""}-${x.name}` }))}
           codes={((list.data ?? []) as unknown as CodeRow[])} />
-      ) : <p className="text-[14px] text-ink-500">Only the head, the office or the ERP coordinator can make parent codes.</p>}
+      ) : <p className="text-[14px] text-ink-500">Only the head, the office or the IT coordinator can make parent codes.</p>}
     </div>
   );
 }

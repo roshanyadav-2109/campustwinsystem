@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { getCtx } from "@/lib/context";
+import { requireHead } from "@/lib/context";
 import { Section, Status, inputCls, labelCls, btnPrimary, btnGhost, btnDanger } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { CNAME_TARGET } from "@/lib/custom-hosts";
@@ -22,7 +22,7 @@ const STATUS = {
 // Placement on the organisation's own address (0901, placements.youruni.ac.in). The main admin adds it, IT adds one CNAME,
 // Cloudflare issues the certificate, and the main admin chooses which address people use.
 export default async function WebAddressPage() {
-  const { db, org } = await getCtx();
+  const { db, org } = await requireHead();
   const get = async () => ((await (db as any).schema("public").rpc("web_address_get", { p_product: "placement", p_org: org.id })).data ?? null) as View | null;
   let v = await get();
   // for the main admin, an address that is not live yet is checked again each time the page opens

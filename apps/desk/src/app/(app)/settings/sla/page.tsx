@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/context";
+import { requireConfig } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { PRIORITY_LABEL, PAUSE_STATUSES, minutesText } from "@/lib/sla";
 import { Section, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
@@ -17,7 +17,7 @@ const hrs = (m: number) => String(Math.round((m / 60) * 100) / 100);
 const ROLE_TXT: Record<string, string> = { desk_admin: "desk admins", team_lead: "team leads", agent: "agents" };
 
 export default async function Sla() {
-  const { db, org } = await requireAdmin();
+  const { db, org } = await requireConfig();
   const l = loose(db);
   const [pol, rul, hours, types, teams, agents] = await Promise.all([
     l.from("sla_policy").select("*").eq("org_id", org.id).order("position").order("id"),

@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getCtx } from "@/lib/context";
+import { getCtx, getItCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { serviceClient } from "@/lib/service";
 import { friendly } from "@/lib/format";
@@ -97,13 +97,13 @@ export async function finishSetup(_: ActionResult, f: FormData): Promise<ActionR
 
 // ------------------------------------------------------------ roles
 export async function grantRole(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const ctx = await getCtx();
+  const ctx = await getItCtx();   // the IT coordinator gives roles too (0974); the database decides
   const email = str(f, "email").toLowerCase();
   const role = str(f, "role");
   if (!EMAIL.test(email)) return { error: "Enter the person's email address." };
   if (!ROLES.includes(role)) return { error: "Choose a role." };
-  if (!(ctx.isOwner || (ctx.isHrHead && role !== "hr_head"))) {
-    return { error: role === "hr_head" ? "Only the account owner can make an HR Head." : "Only the account owner or an HR Head can give roles." };
+  if (!(ctx.isOwner || ((ctx.isHrHead || ctx.it) && role !== "hr_head"))) {
+    return { error: role === "hr_head" ? "Only the account owner can make an HR Head." : "Only the account owner, an HR Head or the IT coordinator can give roles." };
   }
   const args = { p_org: ctx.org.id, p_email: email, p_role: role };
   // Always make sure the login exists first (the person signs in with Google using this email), so the answer
@@ -124,7 +124,7 @@ export async function takeHrHead(): Promise<ActionResult> {
 }
 
 export async function revokeRole(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const ctx = await getCtx();
+  const ctx = await getItCtx();
   const user = str(f, "user");
   const role = str(f, "role");
   if (!/^[0-9a-f-]{36}$/.test(user) || !ROLES.includes(role)) return { error: "Role not found." };

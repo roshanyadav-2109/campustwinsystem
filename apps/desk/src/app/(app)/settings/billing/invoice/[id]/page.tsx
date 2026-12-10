@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getCtx } from "@/lib/context";
+import { requireOwnerOrAdmin } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { rupees } from "@/lib/billing";
 import { fmtDate } from "@/lib/format";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 // A plain invoice the browser prints or saves as PDF (no PDF library on the Worker).
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
-  const ctx = await getCtx();
+  const ctx = await requireOwnerOrAdmin();
   if (!ctx.isOwner && !ctx.isDeskAdmin) notFound();
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();

@@ -22,7 +22,7 @@ export default async function PaymentSettingsPage() {
   // a school whose fees are kept in Eternity Finance takes online payments through Finance's gateways (0867)
   sendTo("finance", session, "gateway", "/fees/gateways");
   const supabase = await createClient();
-  // payment settings belong to the finance person (0272): the finance head; with none, the office. Not the head, not the ERP coordinator.
+  // payment settings belong to the finance person (0272): the finance head; with none, the office. Not the head, not the IT coordinator.
   const owner = await getOwnerSettings();
   const [gwRes, ordRes, attRes] = await Promise.all([
     supabase.schema("fees" as never).from("payment_gateway" as never).select("id, provider, label, mode, active, config, secret_id, updated_at").order("id"),

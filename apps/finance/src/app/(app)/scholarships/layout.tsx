@@ -5,7 +5,7 @@ export default async function ScholarshipsLayout({ children }: { children: React
   await scholarCtx("all");
   const tabs: [string, string][] = [
     ["/scholarships", "Schemes"], ["/scholarships/applications", "Applications"], ["/scholarships/payouts", "Payouts"],
-    ["/scholarships/government", "Government"], ["/scholarships/sponsors", "Sponsors"], ["/scholarships/reports", "Reports"],
+    ["/scholarships/renewals", "Renewals"], ["/scholarships/government", "Government"], ["/scholarships/portals", "Portal dates"], ["/scholarships/sponsors", "Sponsors"], ["/scholarships/reports", "Reports"],
   ];
   return <div><FeeTabs tabs={tabs} />{children}</div>;
 }

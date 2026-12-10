@@ -17,10 +17,10 @@ export const TYPE_LABEL: Record<string, string> = {
   exams_staff: "Exam section staff", confidential: "Exam confidential section", evaluator: "Evaluator", moderator: "Moderator / scrutiniser",
   exam_centre: "Exam-centre staff", revaluation: "Revaluation", dean: "Dean", dept_head: "Department head", programme_coord: "Programme coordinator",
   faculty: "Faculty", advisor: "Advisor / mentor", office_staff: "Office staff", service: "Service (hostel, library...)", transport_head: "Transport in-charge",
-  librarian: "Librarian", erp_coordinator: "ERP coordinator (CampusTwin setup)", accreditation: "Accreditation / IQAC",
+  librarian: "Librarian", erp_coordinator: "IT coordinator (CampusTwin setup)", accreditation: "Accreditation / IQAC",
 };
 // who may give which kind of position (0272): Head and Founder/Management stay with the head; the ERP
-// coordinator title with the head (or the office, with none); everything else the ERP coordinator.
+// coordinator title with the head (or the office, with none); everything else the IT coordinator.
 export type Grant = { head: boolean; erp: boolean; others: boolean };
 const grantable = (type: string | undefined, g: Grant) => (type === "governing" || type === "head" ? g.head : type === "erp_coordinator" ? g.erp : g.others);
 const LEVEL_LABEL: Record<string, string> = { university: "Whole university", campus: "This campus / college", faculty: "A faculty or school", department: "A department", programme: "A programme" };

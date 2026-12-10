@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/context";
+import { requireConfig } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { PageHeader, Section, Table, td, Empty, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -9,7 +9,7 @@ type F = { id: number; form_id: number; key: string; label: string; kind: string
 
 // The questions each kind of request asks. Answers are checked against the form when a request arrives.
 export default async function Forms() {
-  const ctx = await requireAdmin();
+  const ctx = await requireConfig();
   const db = loose(ctx.db);
   const [{ data: forms }, { data: fields }, { data: types }] = await Promise.all([
     db.from("form").select("id, name").eq("org_id", ctx.org.id).order("name"),

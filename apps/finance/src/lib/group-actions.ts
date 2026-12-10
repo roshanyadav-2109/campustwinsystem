@@ -2,12 +2,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Group settings actions (0880). The database checks the person (head office admin in this product) on every call.
 import { revalidatePath } from "next/cache";
-import { getCtx } from "@/lib/context";
+import { getItCtx } from "@/lib/context";
 import type { ActionResult } from "@/components/action-form";
 
 const PRODUCT = "finance";
 async function caller(): Promise<{ db: any; org: string | null }> {
-  const { db, org } = await getCtx();
+  const { db, org } = await getItCtx();   // the IT coordinator proposes campus links too (0970); the database decides
   return { db, org: org.id };
 }
 

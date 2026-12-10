@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCtx } from "@/lib/context";
+import { requireHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { serviceClient } from "@/lib/service";
 import { rupees } from "@/lib/billing";
@@ -18,7 +18,7 @@ type Ev = { id: number; at: string; kind: string; amount_paise: number | null; a
 const EVENT: Record<string, string> = { trial_started: "Trial started", trial_extended: "Trial extended", trial_ended: "Trial ended", plan_changed: "Plan changed", invoice_raised: "Invoice raised", invoice_void: "Invoice cancelled", payment_recorded: "Payment recorded", suspended: "Account suspended", reactivated: "Account reactivated" };
 
 export default async function Billing() {
-  const ctx = await getCtx();
+  const ctx = await requireHead();
   if (!ctx.isHead) return <Empty>Only the account owner or a TPO head can see billing.</Empty>;
   const db = loose(ctx.db);
   const [{ data: st }, plans, invoices, events] = await Promise.all([

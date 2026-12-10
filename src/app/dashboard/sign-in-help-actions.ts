@@ -11,14 +11,15 @@ import { customHost } from "@/lib/web-address";
 //   * a one-time "set your password" link for a NEW person who has no password yet (24 hours, single use), and
 //   * "reset 2-step" for someone who lost their device: removes their passkeys, authenticator and backup codes, and
 //     signs their other devices out, so they set up again at their next password sign-in.
-// Who: the institution's head, office or ERP coordinator (for their own people), and the platform owner in the
-// console (for anyone). The head's own and the office / ERP coordinator's accounts can be helped by the head only,
-// so nobody can reach up. Every use is written to the institution's access log.
+// Who: the institution's head, office or IT coordinator (for their own people), and the platform owner in the
+// console (for anyone). The head and the IT coordinator are helped by the head only; the office by the head or the
+// IT coordinator (owner, 10 Dec 2026: the IT coordinator helps everyone except the head, the main admin and other
+// coordinators; the database says who those are, 0970 it_may_help). Every use is written to the institution's access log.
 
 export type Kind = "staff" | "student" | "guardian";
 type Via = "school" | "console";
 type Fail = { ok: false; error: string };
-type Target = { kind: Kind; id: number; name: string; email: string; schoolId: number; privileged: boolean };
+type Target = { kind: Kind; id: number; name: string; email: string; schoolId: number; top: boolean; office: boolean };
 
 const TABLE = { staff: "staff", student: "student", guardian: "guardian" } as const;
 
@@ -30,7 +31,17 @@ async function load(kind: Kind, id: number): Promise<Target | null> {
   const r = data as unknown as { id: number; full_name: string; email: string | null; school_id: number; role?: string; erp_coordinator?: boolean } | null;
   if (!r) return null;
   return { kind, id: r.id, name: r.full_name, email: (r.email ?? "").trim().toLowerCase(), schoolId: Number(r.school_id),
-    privileged: kind === "staff" && (["principal", "office", "management"].includes(r.role ?? "") || !!r.erp_coordinator) };
+    top: kind === "staff" && (["principal", "management"].includes(r.role ?? "") || !!r.erp_coordinator || (await isCoordinatorStaff(r.id))),
+    office: kind === "staff" && r.role === "office" };
+}
+
+// an IT coordinator by position (colleges and universities)
+async function isCoordinatorStaff(staffId: number): Promise<boolean> {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (createAdminClient() as any).from("staff_position").select("id, ends_on, starts_on, position_title!inner(access_type)")
+    .eq("staff_id", staffId).eq("position_title.access_type", "erp_coordinator").lte("starts_on", today);
+  return ((data ?? []) as unknown as { ends_on: string | null }[]).some((p) => !p.ends_on || p.ends_on >= today);
 }
 
 // Who is acting, and may they act on this person?
@@ -42,10 +53,26 @@ async function authorise(t: Target, via: Via): Promise<{ actor: string | null; e
   const s = await getSession();
   if (!s) return { actor: null, error: "Sign in again." };
   const may = s.isHead || s.erpCoordinator || s.baseStaffRole === "office" || s.staffRole === "office";
-  if (!may) return { actor: null, error: "Only the head, office or ERP coordinator can do this." };
+  if (!may) return { actor: null, error: "Only the head, office or IT coordinator can do this." };
   const here = t.schoolId === s.schoolId || (s.isUniversityAdmin && s.campuses.some((c) => c.id === t.schoolId));
   if (!here) return { actor: null, error: "This person is not at your institution." };
-  if (t.privileged && !s.isHead) return { actor: null, error: "Only the head can help the head, the office or the ERP coordinator." };
+  if (t.top && !s.isHead) return { actor: null, error: "Only the head can help the head or the IT coordinator." };
+  if (t.office && !s.isHead && !s.erpCoordinator) return { actor: null, error: "Only the head or the IT coordinator can help the office." };
+  // the IT coordinator never helps the main admin, an owner login or another coordinator (the database knows them all)
+  if (s.erpCoordinator && !s.isHead && t.email) {
+    const admin = createAdminClient();
+    const [{ data: uid }, { data: sc }] = await Promise.all([
+      admin.rpc("auth_user_for_email" as never, { p_email: t.email } as never),
+      admin.from("school").select("org_id").eq("id", t.schoolId).maybeSingle(),
+    ]);
+    const org = (sc as { org_id: string | null } | null)?.org_id;
+    if (uid && org) {
+      const { createClient } = await import("@/lib/supabase/server");
+      const { data: ok } = await (await createClient()).rpc("it_may_help" as never, { p_org: org, p_user: uid } as never);
+      const err = (ok as { error?: string } | null)?.error;
+      if (err) return { actor: null, error: err };
+    }
+  }
   return { actor: s.userId };
 }
 
@@ -115,7 +142,7 @@ export async function resetSecondStep(kind: Kind, id: number, via: Via = "school
 }
 
 // ---------------------------------------------------------------- devices of a position login (0298)
-// The head / ERP coordinator / office (as for the other help) see each device that has signed in to a person's login
+// The head / IT coordinator / office (as for the other help) see each device that has signed in to a person's login
 // and may sign one out. Every sign-out is written to the access log.
 export type PersonDevice = { id: string; name: string | null; browser: string | null; os: string | null; ip: string | null; city: string | null; region: string | null; first_seen: string; last_seen: string; signed_in: number };
 

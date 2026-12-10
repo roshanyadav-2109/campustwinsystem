@@ -31,7 +31,7 @@ export default async function FileSettingsPage({ searchParams }: { searchParams:
     getRetentionPage(),
     getFileRoles(),
   ]);
-  const ownerNote = roles.erp_here ? `Your ERP coordinator${roles.erp_names ? `, ${roles.erp_names},` : ""} handles storage. See Who to contact.`
+  const ownerNote = roles.erp_here ? `Your IT coordinator${roles.erp_names ? `, ${roles.erp_names},` : ""} handles storage. See Who to contact.`
     : roles.management_here ? `Managed by the ${roles.title.toLowerCase()}.` : "Managed by the office.";
   const note = sp.drive === "connected" ? { ok: true, text: "Google Drive is connected." }
     : sp.drive === "error" ? { ok: false, text: REASONS[String(sp.reason)] ?? "Google Drive could not be connected. Please try again." }

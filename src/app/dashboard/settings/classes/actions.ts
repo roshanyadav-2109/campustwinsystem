@@ -17,7 +17,7 @@ const STAGES: Stage[] = ["foundational", "preparatory", "middle", "senior"];
 
 async function officeOnly(): Promise<string | null> {
   const session = await getSession();
-  if (session?.staffRole !== "office" && !session?.erpCoordinator) return "Only the office or the ERP coordinator can make this change.";
+  if (session?.staffRole !== "office" && !session?.erpCoordinator) return "Only the office or the IT coordinator can make this change.";
   return null;
 }
 

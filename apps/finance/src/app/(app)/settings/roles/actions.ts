@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getCtx } from "@/lib/context";
+import { getItCtx as getCtx } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { adminAuth } from "@/lib/auth/service";
 import { friendly } from "@/lib/format";
@@ -24,8 +24,8 @@ export async function grantRole(_: ActionResult, f: FormData): Promise<ActionRes
   if (!EMAIL.test(email)) return { error: "Enter the person's email address." };
   if (!ROLES.includes(role)) return { error: "Choose a role." };
   const ownerOnly = role === "finance_head" || role === "approver";
-  if (!(ctx.isOwner || (ctx.isHead && !ownerOnly))) {
-    return { error: ownerOnly ? "Only the account owner can make a Finance Head or an Approver." : "Only the account owner or a Finance Head can give roles." };
+  if (!(ctx.isOwner || ((ctx.isHead || ctx.it) && !ownerOnly))) {
+    return { error: ownerOnly ? "Only the account owner can make a Finance Head or an Approver." : "Only the account owner, a Finance Head or the IT coordinator can give roles." };
   }
   // Make sure the login exists first (the person signs in with Google or Microsoft using this email, or you make a
   // set-password link below), so the answer is the same whether or not the email was known before.

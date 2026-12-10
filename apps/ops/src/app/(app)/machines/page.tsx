@@ -80,7 +80,7 @@ export default async function Machines({ searchParams }: { searchParams: Promise
                   <td className={td}>{useLabel(m)}{m.for_staff && <div className="text-[12.5px] text-cx-muted">Staff side in HR</div>}</td>
                   <td className={td}><Status tone={s.tone}>{s.text}</Status>{m.last_seen_at && !m.retired_at && <div className="text-[12.5px] text-cx-muted">Last seen {fmtTime(m.last_seen_at)}</div>}</td>
                   <td className={`${td} text-right`}>
-                    <Link className={linkCls} href={`/machines/punches?dev=${m.id}`}>{m.students_today} student{m.students_today === 1 ? "" : "s"}</Link>
+                    {ctx.itOnly ? <span>{m.students_today} student{m.students_today === 1 ? "" : "s"}</span> : <Link className={linkCls} href={`/machines/punches?dev=${m.id}`}>{m.students_today} student{m.students_today === 1 ? "" : "s"}</Link>}
                     {m.for_staff && <div className="text-[12.5px] text-cx-muted">{m.staff_today} staff</div>}
                     {m.unmatched > 0 && <div><Link className="text-[12.5px] text-cx-warn hover:underline" href={`/machines/unmatched?dev=${m.id}`}>{m.unmatched} unmatched</Link></div>}
                   </td>

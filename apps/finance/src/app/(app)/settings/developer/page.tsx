@@ -1,4 +1,4 @@
-import { requireOwnerOrHead } from "@/lib/context";
+import { requireItOrHead } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { SCOPES, EVENTS } from "@/lib/api-spec";
 import { Section, Table, td, Empty, Status, btnGhost, btnPrimary, btnQuiet, inputCls, labelCls, linkCls } from "@/components/ui";
@@ -15,16 +15,13 @@ type Del = { id: number; endpoint_id: number; event: string; status: string; att
 
 const when = (ts: string | null) => (ts ? new Date(ts).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }) : "Never");
 
-// Keys and webhooks for the organisation's own software and IT team. Owner and Finance Head only.
+// Keys and webhooks for the organisation's own software and IT team. Owner, Finance Head and the IT coordinator (0973), whose
+// lists come from fin.it_developer (no payloads), since the tables' own rules show them to the owner and Finance Heads only.
 export default async function Developer() {
-  const ctx = await requireOwnerOrHead();
-  const db = loose(ctx.db);
-  const [{ data: keys }, { data: uses }, { data: hooks }, { data: dels }] = await Promise.all([
-    db.from("api_key").select("id, name, key_hint, scopes, ip_allow, expires_at, revoked_at, rate_limit, created_at").eq("org_id", ctx.org.id).order("id", { ascending: false }).limit(50),
-    db.from("api_key_use").select("key_id, last_used_at, last_ip, total").eq("org_id", ctx.org.id),
-    db.from("webhook_endpoint").select("id, url, description, events, secret_hint, active, fail_streak, disabled_reason").eq("org_id", ctx.org.id).order("id"),
-    db.from("webhook_delivery").select("id, endpoint_id, event, status, attempts, http_status, last_error, created_at, delivered_at, next_attempt_at").eq("org_id", ctx.org.id).order("id", { ascending: false }).limit(40),
-  ]);
+  const ctx = await requireItOrHead();
+  const { data: lists } = await loose(ctx.db).rpc("it_developer", { p_org: ctx.org.id });
+  const l = (lists ?? {}) as { keys?: Key[]; uses?: Use[]; hooks?: Hook[]; deliveries?: Del[] };
+  const keys = l.keys ?? [], uses = l.uses ?? [], hooks = l.hooks ?? [], dels = l.deliveries ?? [];
   const use = new Map(((uses ?? []) as Use[]).map((u) => [u.key_id, u]));
   const hookUrl = new Map(((hooks ?? []) as Hook[]).map((h) => [h.id, h.url]));
 

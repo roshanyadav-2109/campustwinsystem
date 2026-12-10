@@ -21,7 +21,7 @@ export default async function MerittoSettingsPage() {
       <PageHeader title="Meritto" description="Only confirmed students arrive here. Leads are never imported."
         actions={<Link href="/dashboard/admissions/meritto" className="text-[13px] font-medium text-gold-700">Review queue</Link>} />
       {setup ? <MerittoSettings setup={setup} site={`https://${host}`} logs={(logs.data ?? []) as unknown as LogRow[]} />
-        : <p className="text-[14px] text-ink-500">Only the head, the ERP coordinator or the office can set up Meritto.</p>}
+        : <p className="text-[14px] text-ink-500">Only the head, the IT coordinator or the office can set up Meritto.</p>}
     </div>
   );
 }

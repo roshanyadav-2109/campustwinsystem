@@ -9,7 +9,7 @@ import type { RevealResult } from "./dev-forms";
 // Keys and webhook addresses are made and changed only by an owner or desk admin; the database functions check this again.
 async function head() {
   const ctx = await getCtx();
-  if (!ctx.isOwner && !ctx.isDeskAdmin && !ctx.isAdmin) return null;
+  if (!ctx.isOwner && !ctx.isDeskAdmin && !ctx.isAdmin && !ctx.it) return null;
   return { ctx, db: loose(ctx.db) };
 }
 const done = () => revalidatePath("/settings/developer");

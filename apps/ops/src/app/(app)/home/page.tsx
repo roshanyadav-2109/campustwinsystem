@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getOpsCtx, AREAS, AREA_LABEL, KIND_LABEL, seesArea, unitsIn } from "@/lib/context";
 import { navFor } from "@/lib/nav";
@@ -10,7 +11,7 @@ const ROLE_LABEL: Record<string, string> = {
   ops_head: "Operations Head", hostel_head: "Chief Warden", mess_head: "Mess Manager", transport_head: "Transport head",
   library_head: "Head Librarian", librarian: "Librarian", front_desk_head: "Front desk head", facilities_head: "Facilities Manager",
   inventory_head: "Stores Officer", warden: "Warden", front_desk: "Front Desk Officer", office: "Office", principal: "Principal",
-  management: "Management (view only)", erp: "ERP Coordinator", crew: "Bus crew", unit_staff: "Unit staff",
+  management: "Management (view only)", erp: "IT Coordinator", crew: "Bus crew", unit_staff: "Unit staff",
 };
 // The day's main tasks, shown first when the person's menu has them: [menu page that must be open to them, page, label]
 const DAILY: [string, string, string][] = [
@@ -32,6 +33,7 @@ const UNIT_ROLE: Record<string, string> = { head: "In charge", staff: "Staff", v
 // Who I am here, which areas and units I work in, and the pages open to me.
 export default async function Home() {
   const ctx = await getOpsCtx();
+  if (ctx.itOnly) redirect("/it");   // the IT coordinator alone lands on the IT home (0975)
   const areas = AREAS.filter((a) => seesArea(ctx, a));
   const links = navFor(ctx).flatMap((g) => g.items).filter((n) => n.href !== "/home");
   const open = new Set(links.map((n) => n.href));

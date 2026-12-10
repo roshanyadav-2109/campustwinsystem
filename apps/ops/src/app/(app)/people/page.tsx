@@ -6,6 +6,7 @@ import { PageHeader, Section, Empty, Table, td, inputCls, inputBase, labelCls, b
 import { ActionForm, Submit } from "@/components/action-form";
 import { setGrant, endGrant, addTitles } from "../units/actions";
 import { withPeople, staffLink } from "@/lib/attach-people";
+import { ItCoordinators } from "@/components/it-coordinators";
 
 export const metadata = { title: "Heads and staff" };
 
@@ -28,7 +29,8 @@ export default async function People() {
   const ctx = await getOpsCtx();
   if (!ctx.admin && !ctx.roles.includes("management")) redirect("/home");
   const db = loose(ctx.db);
-  const canEdit = ctx.admin && !ctx.readOnly;
+  // every role here is a head role: the IT coordinator alone (0975) does not give them; unit staff and viewers are given on Units
+  const canEdit = ctx.admin && !ctx.readOnly && !ctx.itOnly;
   const [{ data }, { data: opts }] = await Promise.all([
     withPeople(db, db.schema("ops").from("ops_role_grant").select("id, staff_id, role, starts_on, ends_on").order("role"), [staffLink("staff_id", "staff")]),
     canEdit ? db.rpc("ops_staff_options") : Promise.resolve({ data: [] }),
@@ -80,8 +82,15 @@ export default async function People() {
             </ul>
           </Section>
         </div>
+        {ctx.itOnly && (
+          <div className="space-y-4">
+            <Section title="Heads"><p className="text-[13px] leading-5 text-cx-text-2">Head roles are given by the principal, the office or the Operations Head. You give unit staff and viewer access on Units.</p></Section>
+            <ItCoordinators ctx={ctx} />
+          </div>
+        )}
         {canEdit && (
           <div className="space-y-4">
+            <ItCoordinators ctx={ctx} />
             <Section title="Give a head role">
               <ActionForm action={setGrant} className="space-y-3" reset>
                 <div><label htmlFor="gstaff" className={labelCls}>Staff member</label>

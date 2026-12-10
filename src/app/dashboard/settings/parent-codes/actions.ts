@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentYear, getSession } from "@/lib/session";
 
-// Parent sign-up codes (0511): the head, the office or the ERP coordinator makes a one-time code per student; the slip shows
+// Parent sign-up codes (0511): the head, the office or the IT coordinator makes a one-time code per student; the slip shows
 // it once, with a QR. The database checks who may and keeps only a hash of each code.
 
 export type NewCode = { student_id: number; full_name: string; admission_no: string; class_label: string | null; code: string; expires_at: string };
@@ -17,7 +17,7 @@ async function allowed() {
 }
 
 export async function studentsOfSection(sectionId: number): Promise<{ ok: true; students: { id: number; full_name: string; admission_no: string; roll_no: number | null }[] } | Fail> {
-  if (!(await allowed())) return { ok: false, error: "Only the head, the office or the ERP coordinator can do this." };
+  if (!(await allowed())) return { ok: false, error: "Only the head, the office or the IT coordinator can do this." };
   if (!Number.isInteger(sectionId) || sectionId <= 0) return { ok: false, error: "Choose a class." };
   const year = await getCurrentYear();
   if (!year) return { ok: false, error: await hw("There is no current school year.") };
@@ -33,7 +33,7 @@ export async function studentsOfSection(sectionId: number): Promise<{ ok: true; 
 }
 
 export async function issueCodes(studentIds: number[], days: number): Promise<{ ok: true; codes: NewCode[] } | Fail> {
-  if (!(await allowed())) return { ok: false, error: "Only the head, the office or the ERP coordinator can make parent codes." };
+  if (!(await allowed())) return { ok: false, error: "Only the head, the office or the IT coordinator can make parent codes." };
   const ids = [...new Set((studentIds ?? []).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 500);
   if (!ids.length) return { ok: false, error: "Choose at least one student." };
   const supabase = await createClient();

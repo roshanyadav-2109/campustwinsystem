@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { RequestList, type ReqList } from "@/components/linkd/request-views";
 
 // Eternity Desk requests for this campus's office queues (link desk_campustwin_requests, 0590). The database decides who
-// sees them (head, ERP coordinator, office) and never shows confidential or statutory cases.
+// sees them (head, IT coordinator, office) and never shows confidential or statutory cases.
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<{ view?: string; page?: string }> }) {
   const denied = await guardTab("/dashboard/requests");
   if (denied) return denied;

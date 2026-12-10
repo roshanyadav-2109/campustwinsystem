@@ -50,6 +50,7 @@ export function PlatformPanel({ universities, schools, addresses = [] }: { unive
           <PanelLink href="/console/plans" icon="overview" label="Plans" />
           <PanelLink href="/console/accounts" icon="institution" label="Accounts" />
           <PanelLink href="/console/links" icon="pulse" label="Product links" />
+          <PanelLink href="/console/tickets" icon="pulse" label="Tickets" />
           <PanelLink href="/console/closures" icon="institution" label="Closures" />
           {universities.length > 0 && (
             <NavGroup id="plat-unis" label="Universities" icon="campuses" hrefs={universities.map((u) => u.href)}>

@@ -36,11 +36,16 @@ export const SHARED_ROUTES: RouteDef[] = [
   // other staff named on a department open it from a link (not in their menu)
   { href: "/dashboard/graduation", icon: ReportIcon, labelKey: "nav.graduation", roles: ["office", "principal", "student"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy", "exams_staff", "dean", "dept_head", "programme_coord", "librarian", "finance_head", "student_affairs"] },
   { href: "/dashboard/graduation", labelKey: "nav.graduation", roles: ["subject_teacher", "class_teacher", "support"], group: "academics", editions: ["college", "university"], menu: false },
+  // final-year / semester projects (0980): students, any teacher (guide, panel), HoD / dean / coordinator run them; colleges and universities only
+  { href: "/dashboard/projects", icon: HomeworkIcon, labelKey: "nav.projects", roles: ["subject_teacher", "class_teacher", "principal", "office", "student"], group: "academics", editions: ["college", "university"], types: ["dean", "dept_head", "programme_coord", "accreditation"] },
   // accreditation (0270): the IQAC, the head, a Registrar where the head ticked it; teachers write their courses' outcomes
   { href: "/dashboard/accreditation", icon: ReportIcon, labelKey: "nav.accreditation", roles: ["principal"], group: "academics", editions: ["college", "university"], types: ["accreditation"] },
   { href: "/dashboard/outcomes", icon: ReportIcon, labelKey: "nav.courseOutcomes", roles: ["subject_teacher", "class_teacher"], group: "academics", editions: ["college", "university"] },
   // course-exit and programme-exit surveys students answer (0491)
   { href: "/dashboard/outcomes/surveys", icon: ReportIcon, labelKey: "nav.courseSurveys", roles: ["student"], group: "academics", editions: ["college", "university"] },
+  // course feedback on teachers (0982): students rate each teacher of each registered course; teachers, HoDs and the IQAC read results
+  // (what each may read is decided in the database). Not the schools' parent-to-teacher Feedback.
+  { href: "/dashboard/course-feedback", icon: ReportIcon, labelKey: "nav.courseFeedback", roles: ["student", "subject_teacher", "class_teacher", "principal", "office"], group: "academics", editions: ["college", "university"], types: ["accreditation", "dept_head", "dean", "head", "deputy_head", "governing", "registrar", "faculty", "advisor", "programme_coord"] },
   { href: "/dashboard/returns", icon: ReportIcon, labelKey: "nav.returns", roles: ["office", "principal"], group: "academics", editions: ["college", "university"], types: ["exams_head", "exams_deputy"] },
   { href: "/dashboard/results", icon: ReportIcon, labelKey: "nav.results", roles: ["class_teacher", "principal", "office", "student", "guardian"], group: "academics", editions: ["college", "university"] , types: ["dean", "dept_head", "programme_coord", "exams_head", "exams_deputy", "exams_staff"] },
   // Exam timetable and admit cards (hall tickets in colleges: registered courses only)
@@ -80,6 +85,9 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/scholarships", icon: FeesIcon, labelKey: "nav.scholarships", roles: ["guardian"], module: "fees", group: "fees" },
   { href: "/dashboard/scholarships", icon: FeesIcon, labelKey: "nav.scholarships", roles: ["student"], module: "fees", group: "fees", editions: ["college", "university"] },
   { href: "/dashboard/scholarships", icon: FeesIcon, labelKey: "nav.scholarships", roles: ["student"], module: "student_fees", group: "fees", editions: ["school"] },
+  // scholarships at risk (0983): mentors (colleges), class teachers, HoDs and the head see whose renewal is at risk (attendance, backlog, CGPA)
+  { href: "/dashboard/scholarships", icon: FeesIcon, labelKey: "nav.scholarshipsAtRisk", roles: ["class_teacher", "principal"], module: "fees", group: "students" },
+  { href: "/dashboard/scholarships", icon: FeesIcon, labelKey: "nav.scholarshipsAtRisk", roles: ["subject_teacher"], module: "fees", group: "students", editions: ["college", "university"], types: ["advisor", "dept_head", "dean", "head"] },
   { href: "/dashboard/library", icon: LibraryIcon, labelKey: "nav.library", roles: ["student", "subject_teacher", "class_teacher", "office"], module: "library", group: "campus", types: ["librarian"] },
   // a school principal only read library figures; a college head keeps it
   { href: "/dashboard/library", icon: LibraryIcon, labelKey: "nav.library", roles: ["principal"], module: "library", group: "campus", editions: ["college", "university"] },
@@ -127,6 +135,13 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/students/manage", labelKey: "nav.studentRecords", roles: ["office"], group: "students", menu: false, types: ["erp_coordinator"] },
 
   // Settings: one entry in the menu; its sections are listed inside Settings.
+  // the IT area (0970-0972): Issues, "why can't they see it", tickets to Eternity. The IT coordinator, the head and the main admin
+  // (the database decides; the page shows "this is for the IT coordinator" to anyone else who opens it)
+  { href: "/dashboard/it", icon: ManageIcon, labelKey: "nav.it", roles: ["principal", "management"], group: "settings", types: ["erp_coordinator", "head"] },
+  { href: "/dashboard/it/check", labelKey: "nav.it", roles: ["principal", "management"], group: "settings", menu: false, types: ["erp_coordinator", "head"] },
+  { href: "/dashboard/it/tickets", labelKey: "nav.it", roles: ["principal", "management"], group: "settings", menu: false, types: ["erp_coordinator", "head"] },
+  { href: "/dashboard/it/gateways", labelKey: "nav.it", roles: [], group: "settings", menu: false, types: ["erp_coordinator"] },
+  { href: "/dashboard/it/tickets/new", labelKey: "nav.it", roles: ["principal", "management"], group: "settings", menu: false, types: ["erp_coordinator", "head"] },
   { href: "/dashboard/settings", icon: ManageIcon, labelKey: "nav.settings", roles: ["office", "principal"], group: "settings", types: ["erp_coordinator", "exams_head", "exams_deputy", "exams_staff", "transport_head", "finance_head"] },
   { href: "/dashboard/settings/institution", labelKey: "settings.institution", roles: ["office"], group: "settings", menu: false, types: ["erp_coordinator"] },
   { href: "/dashboard/settings/programmes", labelKey: "settings.programmes", roles: ["office", "principal"], group: "settings", menu: false, editions: ["college", "university"], types: ["erp_coordinator"] },

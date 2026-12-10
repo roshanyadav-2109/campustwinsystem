@@ -21,6 +21,7 @@ function roleLabel(ctx: Ctx) {
   const names = ["owner", "tpo_head", "coordinator", "faculty_coordinator", "viewer"].filter((r) => ctx.roles.includes(r)).map((r) => ROLE_NAME[r]);
   if (ctx.isStudent) names.push("Student");
   if (ctx.isRecruiter) names.push("Recruiter");
+  if (ctx.it) names.push("IT coordinator");
   return names.length ? names.join(", ") : "Signed in";
 }
 
@@ -29,7 +30,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
   const visible = NAV.filter((e) => e.show(ctx));
   const nav = (
     <>
-      <div className="flex gap-1 lg:block"><NavLink href="/home" icon="home" label="Home" exact /></div>
+      <div className="flex gap-1 lg:block"><NavLink href={ctx.itOnly ? "/it" : "/home"} icon="home" label="Home" exact /></div>
       {GROUP_ORDER.map((g) => {
         const items = visible.filter((e) => e.group === g);
         if (!items.length) return null;

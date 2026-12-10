@@ -6,7 +6,7 @@ import { getSetupRoles, erpHandles } from "@/lib/setup-roles";
 type R = { ok: true; message?: string } | { ok: false; error: string };
 const PATH = "/dashboard/settings/positions";
 const clean = (e: { message: string }, f: string) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : `${f} Try again; if it keeps failing, ask your office (see Who to contact).`);
-// titles and faculties: the ERP coordinator (0272); with none, the office or the head
+// titles and faculties: the IT coordinator (0272); with none, the office or the head
 async function titlesDenied(): Promise<string | null> {
   const r = await getSetupRoles();
   return r.titles ? null : r.erp_here ? erpHandles(r, "titles and faculties") : "Only the office or the head can change titles.";
@@ -107,7 +107,7 @@ export async function positionHistory(staffId: number) {
   return (data ?? []) as unknown as { id: number; starts_on: string; ends_on: string | null; acting: boolean; title: { name: string } | null; unit: { name: string } | null; department: { name: string } | null; programme: { name: string } | null }[];
 }
 
-// "Registrar handles accreditation": the ERP coordinator's switch (0272); with none, the head's.
+// "Registrar handles accreditation": the IT coordinator's switch (0272); with none, the head's.
 export async function setRegistrarAccreditation(on: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_registrar_accreditation" as never, { p_on: on } as never);

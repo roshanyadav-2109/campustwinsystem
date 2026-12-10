@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/context";
+import { requireConfig } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { agentMap } from "@/lib/agents";
 import { PageHeader, Section, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet } from "@/components/ui";
@@ -9,7 +9,7 @@ export const metadata = { title: "Teams" };
 
 // Teams are the queues: one per department or office (and campus). Members get the team's requests first; the lead is told of new ones.
 export default async function Teams() {
-  const ctx = await requireAdmin();
+  const ctx = await requireConfig();
   const db = loose(ctx.db);
   const [{ data: teams }, { data: members }, agents, { data: st }, { data: cc }] = await Promise.all([
     db.from("team_unit").select("id, name, department, campus_ref, campus_id, lead_user, active").eq("org_id", ctx.org.id).order("name"),

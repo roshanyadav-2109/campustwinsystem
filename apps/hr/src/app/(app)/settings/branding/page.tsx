@@ -1,10 +1,10 @@
-import { getCtx } from "@/lib/context";
+import { requireAdmin } from "@/lib/context";
 import { BrandForm, CalendarForm, loadSettings } from "@/components/setup-forms";
 
 export const metadata = { title: "Branding" };
 
 export default async function Branding() {
-  const ctx = await getCtx();
+  const ctx = await requireAdmin();
   const s = await loadSettings(ctx);
   const canEdit = ctx.isOwner || ctx.isHrHead;
   return (

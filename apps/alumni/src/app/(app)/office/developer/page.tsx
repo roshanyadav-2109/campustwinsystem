@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { requireAdmin } from "@/lib/context";
+import { requireConfig } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { fmtWhen } from "@/lib/format";
 import { SCOPES, EVENTS, ENDPOINTS } from "@/lib/api-spec";
@@ -16,13 +16,14 @@ type Hook = { id: number; url: string; description: string | null; events: strin
 type Del = { id: number; event: string; status: string; attempts: number; http_status: number | null; last_error: string | null; created_at: string; endpoint_id: number };
 
 export default async function Developer() {
-  const { db, org } = await requireAdmin();
+  const { db, org } = await requireConfig();
   const l = loose(db);
   const [{ data: keys }, { data: uses }, { data: hooks }, { data: dels }] = await Promise.all([
     l.from("api_key").select("id, name, key_hint, scopes, expires_at, revoked_at, rate_limit, created_at").eq("org_id", org.id).order("id", { ascending: false }).limit(50),
     l.from("api_key_use").select("key_id, last_used_at, total").eq("org_id", org.id),
     l.from("webhook_endpoint").select("id, url, description, events, secret_hint, active, fail_streak, disabled_reason").eq("org_id", org.id).order("id"),
-    l.from("webhook_delivery").select("id, event, status, attempts, http_status, last_error, created_at, endpoint_id").eq("org_id", org.id).order("id", { ascending: false }).limit(25),
+    // without the payload (alumni data), for the IT coordinator too (alum.webhook_deliveries, 0977)
+    l.rpc("webhook_deliveries", { p_org: org.id, p_limit: 25 }),
   ]);
   const use = new Map(((uses ?? []) as Use[]).map((u) => [u.key_id, u]));
   const host = (await headers()).get("host") ?? "your-alumni-address";

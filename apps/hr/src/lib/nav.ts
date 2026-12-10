@@ -9,8 +9,8 @@ const approver = (c: Ctx) => c.isAdmin || c.isManager;
 const hrEditor = (c: Ctx) => c.roles.includes("hr_head") || c.roles.includes("hr_exec");
 
 export const NAV: NavEntry[] = [
-  { href: "/home", icon: "home", label: "Home", exact: true, show: () => true },
-  { href: "/chat", icon: "guardians", label: "Chat", show: () => true },
+  { href: "/home", icon: "home", label: "Home", exact: true, show: (c) => !c.itOnly },
+  { href: "/chat", icon: "guardians", label: "Chat", show: (c) => !c.itOnly },
   { href: "/attendance", icon: "attendance", label: "Attendance", show: (c) => !!c.employeeId },
   { href: "/leave", icon: "briefcase", label: "My leave", exact: true, show: (c) => !!c.employeeId },
   { href: "/approvals", icon: "admins", label: "Approvals", show: (c) => approver(c) || c.canDecide },
@@ -61,9 +61,18 @@ export const NAV: NavEntry[] = [
   // Eternity Desk link (0590): the office's Requests inbox and everyone's own requests; the pages explain when the link is off
   { href: "/requests", icon: "announcements", label: "Requests", show: (c) => c.isAdmin },
   { href: "/my-requests", icon: "exams", label: "My requests", show: (c) => !!c.employeeId },
-  { href: "/notifications", icon: "announcements", label: "Notifications", show: () => true },
-  { href: "/help", icon: "info", label: "Help", show: () => true },
+  { href: "/notifications", icon: "announcements", label: "Notifications", show: (c) => !c.itOnly },
+  { href: "/help", icon: "info", label: "Help", show: (c) => !c.itOnly },
   // Phase 0
   { href: "/settings", icon: "access", label: "Settings", show: (c) => c.isAdmin },
   { href: "/console", icon: "pulse", label: "Eternity console", show: (c) => c.billing.platformOwner },
+  // The institution's IT coordinator (0974): settings and fixes, never data. Alone, they see only these lines.
+  { href: "/it", icon: "overview", label: "IT home", exact: true, show: (c) => c.it },
+  { href: "/settings/roles", icon: "team", label: "Roles", show: (c) => c.it && !c.isAdmin },
+  { href: "/it/sign-in-help", icon: "access", label: "Sign-in help", show: (c) => c.it },
+  { href: "/settings/developer", icon: "settings", label: "API keys and webhooks", show: (c) => c.it && !c.isOwner && !c.isHrHead },
+  { href: "/it/machines", icon: "attendance", label: "Attendance machines", show: (c) => c.it },
+  { href: "/settings/campuses", icon: "campuses", label: "Campus links", show: (c) => c.it && !c.isAdmin },
+  { href: "/it/issues", icon: "alert", label: "Issues", show: (c) => c.it || c.isOwner },
+  { href: "/it/tickets", icon: "classes", label: "Tickets to Eternity", show: (c) => c.it || c.isOwner },
 ];

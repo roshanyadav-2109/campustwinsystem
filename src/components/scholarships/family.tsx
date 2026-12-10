@@ -2,8 +2,8 @@
 import { useId, useState, useTransition } from "react";
 import { Btn, Card, Fld, Input, Note, Textarea } from "@/ui/parts";
 import { fmtDay, fmtMoney } from "@/components/fees/shared";
-import { APP_STATUS, GOVT_STATUS, SCHEME_KIND, type FamilyView, type OpenScheme } from "@/lib/scholarships-shared";
-import { applyScholarship, withdrawApplication } from "@/app/dashboard/scholarships/actions";
+import { APP_STATUS, GOVT_STATUS, SCHEME_KIND, type FamilyView, type OpenScheme, type PortalOpen } from "@/lib/scholarships-shared";
+import { applyScholarship, reportPortalId, withdrawApplication } from "@/app/dashboard/scholarships/actions";
 
 const amountText = (s: Pick<OpenScheme, "amountKind" | "amount">) => (s.amountKind === "percent" ? `${s.amount}% of the fee` : fmtMoney(s.amount));
 const statusClass = (s: string) => (s === "approved" || s === "credited" ? "ct-status ct-ok" : s === "rejected" ? "text-[var(--ct-bad)]" : "ct-meta");
@@ -47,12 +47,63 @@ function Withdraw({ id }: { id: number }) {
   );
 }
 
+// 0983: give the portal application id (NSP / state); the office verifies it before the institute's date
+function PortalId({ p, studentId }: { p: PortalOpen; studentId: number }) {
+  const uid = useId();
+  const [v, setV] = useState(p.reported?.portalAppId ?? "");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  if (p.reported && p.reported.status !== "applied") return <p className="ct-meta mt-1">Application {p.reported.portalAppId}: {GOVT_STATUS[p.reported.status]}</p>;
+  return (
+    <div className="mt-2 flex flex-wrap items-end gap-2">
+      <Fld label="Your application id on the portal" htmlFor={`${uid}-id`}>
+        <Input id={`${uid}-id`} required value={v} maxLength={60} className="w-56" onChange={(e) => setV(e.target.value)} placeholder="As the portal shows it" />
+      </Fld>
+      <Btn size={32} kind={p.reported ? "secondary" : "primary"} disabled={pending || !v.trim()} onClick={() => start(async () => {
+        setMsg(null);
+        const r = await reportPortalId({ windowId: p.id, studentId, appId: v });
+        setMsg(r.ok ? { ok: true, text: r.message ?? "Saved." } : { ok: false, text: r.error });
+      })}>{pending ? "Saving" : p.reported ? "Change" : "Save"}</Btn>
+      {msg && <Note ok={msg.ok}>{msg.text}</Note>}
+    </div>
+  );
+}
+
 // A student (colleges) or a parent (schools): schemes open now, what was applied for, awards and government portal records.
 export function FamilyScholarships({ studentId, view }: { studentId: number; view: FamilyView }) {
   const [applying, setApplying] = useState<number | null>(null);
   const open = view.open;
   return (
     <div className="flex flex-col gap-4">
+      {view.warnings.length > 0 && (
+        <Card title="Renewal at risk">
+          <ul className="mt-1 flex flex-col gap-1.5">
+            {view.warnings.map((w) => <li key={`${w.scheme}-${w.kind}`} className="text-[14px] font-medium text-[var(--ct-bad)]">{w.message}</li>)}
+          </ul>
+          <p className="ct-meta mt-2">There is still time. Speak to your mentor or the scholarship office.</p>
+        </Card>
+      )}
+      {view.portals.length > 0 && (
+        <Card title="Government scholarship dates">
+          <ul className="mt-2">
+            {view.portals.map((p) => (
+              <li key={p.id} className="border-t border-[var(--ct-line)] py-3 first:border-t-0">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="text-[15px] font-medium">{p.schemeName}</div>
+                    <div className="ct-meta">{[p.portal, p.fy].filter(Boolean).join(", ")}{p.link && <>, <a href={p.link} target="_blank" rel="noopener noreferrer" className="text-[var(--ct-link)] hover:underline">open the portal</a></>}</div>
+                  </div>
+                  <span className={`text-[13px] ${p.daysLeft <= 7 && !p.reported ? "font-medium text-[var(--ct-bad)]" : "ct-meta"}`}>
+                    {p.daysLeft < 0 ? "Applications closed" : p.daysLeft === 0 ? "Last day today" : `Apply by ${fmtDay(p.applyBy)} (${p.daysLeft} day${p.daysLeft === 1 ? "" : "s"} left)`}
+                  </span>
+                </div>
+                {p.note && <p className="mt-1 text-[13px] text-[var(--ct-text-2)]">{p.note}</p>}
+                <PortalId p={p} studentId={studentId} />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <Card title="Open for applications">
         {open.length === 0 ? <p className="ct-meta mt-2">No scholarship is open right now.</p> : (
           <ul className="mt-2">

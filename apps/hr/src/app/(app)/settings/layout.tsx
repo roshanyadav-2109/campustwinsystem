@@ -1,11 +1,16 @@
-import { requireAdmin } from "@/lib/context";
+import { requireItOrAdmin } from "@/lib/context";
 import { PageHeader } from "@/components/ui";
 import { Tabs } from "@/components/tabs";
 
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await requireAdmin();
+  // HR admins see their tabs; the IT coordinator (0974) only the technical ones. Each other page checks HR admin itself.
+  const ctx = await requireItOrAdmin();
   const head = ctx.isOwner || ctx.isHrHead;
-  const tabs = [
+  const tabs = !ctx.isAdmin ? [
+    { href: "/settings/roles", label: "Roles" },
+    { href: "/settings/developer", label: "Developer" },
+    { href: "/settings/campuses", label: "Campus links" },
+  ] : [
     { href: "/settings/branding", label: "Branding and year" },
     { href: "/settings/locations", label: "Locations" },
     { href: "/settings/roles", label: "Roles" },

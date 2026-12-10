@@ -33,7 +33,7 @@ async function DashboardBody() {
     case "support":
       // non-teaching staff: the school nurse gets the health room as home; others get the pages their ticks open
       if (session.medicalOfficer) return <NurseHome name={session.fullName} />;
-      // the ERP coordinator (0263): setup health as home
+      // the IT coordinator (0263): setup health as home
       if (session.erpCoordinator) return <ErpHome name={session.fullName} />;
       // college/university non-teaching staff (Finance Officer, Librarian...): their position's parts
       if (session.school.higherEd) return <HigherEdDashboard session={session} />;
@@ -43,7 +43,7 @@ async function DashboardBody() {
       if (session.transportHead) return <TransportHome name={session.fullName} />;
       // Crew have one job on this portal; do not make them find it.
       redirect("/dashboard/transport/conductor");
-    default: // subject_teacher | class_teacher (a teacher may also be the transport in-charge, 0257, or the ERP coordinator, 0263)
+    default: // subject_teacher | class_teacher (a teacher may also be the transport in-charge, 0257, or the IT coordinator, 0263)
       if (session.erpCoordinator) return <><SetupHealthPanel /><TeacherDashboard session={session} /></>;
       if (session.medicalOfficer) return <><HealthRoomHome /><div className="mt-6" /><TeacherDashboard session={session} /></>;
       return session.transportHead ? <><TransportHeadPanel /><TeacherDashboard session={session} /></> : <TeacherDashboard session={session} />;
@@ -83,7 +83,7 @@ function NurseHome({ name }: { name: string | null }) {
   );
 }
 
-// Home for the ERP coordinator: what still needs setting up, then the setup pages.
+// Home for the IT coordinator: what still needs setting up, then the setup pages.
 function ErpHome({ name }: { name: string | null }) {
   return (
     <div>

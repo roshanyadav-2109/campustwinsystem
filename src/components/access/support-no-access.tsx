@@ -16,7 +16,7 @@ export function SupportNoAccess() {
     <main className="mx-auto max-w-lg px-6 py-16">
       <h1 className="text-[22px] font-semibold text-ink-900">No support access to change things here</h1>
       <p className="mt-2 text-[14px] text-ink-700">
-        To work on this institution&apos;s website (setup, roles, data import), its Head or ERP coordinator must grant
+        To work on this institution&apos;s website (setup, roles, data import), its Head or IT coordinator must grant
         CampusTwin Support access with &quot;can make changes&quot; in Settings → Support access. The access may also have
         ended or been withdrawn. Read-only access opens in the company console.
       </p>

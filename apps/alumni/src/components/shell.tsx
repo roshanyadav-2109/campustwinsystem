@@ -20,6 +20,7 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
 import { ROLE_NAME } from "@/lib/roles";
 function roleLabel(ctx: Ctx) {
   const names = ["owner", "office_admin", "finance", "chapter_admin", "batch_admin", "moderator", "viewer"].filter((r) => ctx.roles.includes(r)).map((r) => ROLE_NAME[r]);
+  if (ctx.it) names.push("IT coordinator");
   if (names.length) return names.join(", ");
   return ctx.role === "admin" ? "Office admin" : ctx.role === "editor" ? "Alumni office" : ctx.memberStatus === "pending" ? "Alumnus (waiting for verification)" : "Alumnus";
 }
@@ -29,7 +30,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
   const visible = NAV.filter((e) => e.show(ctx));
   const nav = (
     <>
-      <div className="flex gap-1 lg:block"><NavLink href="/home" icon="home" label="Home" exact /></div>
+      <div className="flex gap-1 lg:block"><NavLink href={ctx.itOnly ? "/it" : "/home"} icon="home" label="Home" exact /></div>
       {GROUP_ORDER.map((g) => {
         const items = visible.filter((e) => e.group === g);
         if (!items.length) return null;
@@ -86,7 +87,7 @@ export function Shell({ ctx, children }: { ctx: Ctx; children: React.ReactNode }
             <nav>{nav}</nav>
           </aside>
         </div>
-        <MobileNav groups={GROUP_ORDER} items={[{ href: "/home", icon: "home", label: "Home", group: "", exact: true }, ...visible.map(({ href, icon, label, group, exact }) => ({ href, icon, label, group, exact }))]} />
+        <MobileNav groups={GROUP_ORDER} items={[{ href: ctx.itOnly ? "/it" : "/home", icon: "home", label: "Home", group: "", exact: true }, ...visible.map(({ href, icon, label, group, exact }) => ({ href, icon, label, group, exact }))]} />
         <main className="mx-auto w-full max-w-[1280px] min-w-0 px-4 pb-12 pt-5 sm:px-6">
           {ctx.readOnly && (
             <p role="status" className="mb-4 rounded-md border border-cx-line bg-cx-card px-4 py-2.5 text-[13.5px] text-cx-text-2">

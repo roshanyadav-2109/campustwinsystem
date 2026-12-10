@@ -59,7 +59,7 @@ begin
   -- ---- the office and the head, with a coordinator ---------------------------------------
   perform set_config('request.jwt.claims', json_build_object('sub', ou, 'role', 'authenticated')::text, true); set local role authenticated;
   ok := false; begin perform public.assign_position(v_t1, 209, null, null, null, current_date, null, false); exception when others then ok := true; get stacked diagnostics v_msg = message_text; end;
-  if not ok or v_msg not like 'Your ERP coordinator%' then raise exception 'FAIL office gave a position with a coordinator (%)', v_msg; end if;
+  if not ok or v_msg not like 'Your IT coordinator%' then raise exception 'FAIL office gave a position with a coordinator (%)', v_msg; end if;
   update public.position_title set name = name where id = v_title;   -- RLS: no rows for the office now
   if found then raise exception 'FAIL office changed a title with a coordinator'; end if;
   reset role;

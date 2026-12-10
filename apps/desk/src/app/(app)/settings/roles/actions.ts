@@ -24,8 +24,10 @@ export async function grantRole(_: ActionResult, f: FormData): Promise<ActionRes
   if (!EMAIL.test(email)) return { error: "Enter the person's email address." };
   if (!ROLES.includes(role)) return { error: "Choose a role." };
   const ownerOnly = role === "desk_admin";
-  if (!(ctx.isOwner || (ctx.isDeskAdmin && !ownerOnly))) {
-    return { error: ownerOnly ? "Only the account owner can make a desk admin." : "Only the account owner or a desk admin can give roles." };
+  // the IT coordinator (0976): team lead, agent and viewer only; desk.grant_role decides again (and refuses protected logins)
+  const itMay = ctx.it && ["team_lead", "agent", "viewer"].includes(role);
+  if (!(ctx.isOwner || (ctx.isDeskAdmin && !ownerOnly) || itMay)) {
+    return { error: ownerOnly ? "Only the account owner can make a desk admin." : ctx.it ? "Committee roles are given by a desk admin or the account owner." : "Only the account owner or a desk admin can give roles." };
   }
   // Make sure the login exists first (the person signs in with Google or Microsoft using this email, or you make a
   // set-password link below), so the answer is the same whether or not the email was known before.

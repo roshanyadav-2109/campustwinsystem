@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCtx } from "@/lib/context";
+import { requireOwnerOrAdmin } from "@/lib/context";
 import { loose } from "@/lib/loose";
 import { serviceClient } from "@/lib/service";
 import { rupees } from "@/lib/billing";
@@ -19,7 +19,7 @@ const MODULE: Record<string, string> = { requests: "Requests, replies, teams and
 const EVENT: Record<string, string> = { trial_started: "Trial started", trial_extended: "Trial extended", trial_ended: "Trial ended", plan_changed: "Plan changed", invoice_raised: "Invoice raised", invoice_void: "Invoice cancelled", payment_recorded: "Payment recorded", suspended: "Account suspended", reactivated: "Account reactivated" };
 
 export default async function Billing() {
-  const ctx = await getCtx();
+  const ctx = await requireOwnerOrAdmin();
   if (!ctx.isOwner && !ctx.isDeskAdmin) return <Empty>Only the account owner or a desk admin can see billing.</Empty>;
   const db = loose(ctx.db);
   const [{ data: st }, plans, invoices, events] = await Promise.all([
