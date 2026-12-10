@@ -3,13 +3,15 @@ import { Kpi, Note, StatusDot, day, inr, num } from "@/components/graduation/bit
 import { AuditDetail } from "@/components/graduation/audit-panel";
 import { AttendanceChoice } from "@/components/graduation/attendance-choice";
 import type { AuditRow } from "@/app/dashboard/graduation/actions";
+import type { NepStatus } from "@/app/dashboard/graduation/nep-actions";
+import { NepStudent } from "@/components/graduation/nep-student";
 
 export type MyClearance = { run_status: string; closes_on: string | null; dept: string; status: string; amount: number | null; note: string | null };
 export type MyEntry = { id: number; degree_title: string; division: string | null; cgpa: number | null; rank: number | null; medal: string | null; seat_no: number | null;
   attendance: string; graduated_at: string | null; convocation: { title: string; held_on: string; venue: string | null; choice_until: string | null; status: string } | null };
 
 // A student's own graduation: where they stand for the degree, their clearance, and the convocation.
-export function StudentGraduation({ audit, clearance, entry, today }: { audit: AuditRow | null; clearance: MyClearance[]; entry: MyEntry | null; today: string }) {
+export function StudentGraduation({ audit, clearance, entry, today, nep }: { audit: AuditRow | null; clearance: MyClearance[]; entry: MyEntry | null; today: string; nep?: NepStatus | null }) {
   const due = clearance.filter((c) => c.status === "due");
   const waiting = clearance.filter((c) => c.status === "pending");
   return (
@@ -31,6 +33,8 @@ export function StudentGraduation({ audit, clearance, entry, today }: { audit: A
           </Card>
         </>
       ) : <Note>Your degree audit is not ready.</Note>}
+
+      {nep?.on && <NepStudent s={nep} />}
 
       <Card>
         <CardHeader title="Clearance (no dues)" />

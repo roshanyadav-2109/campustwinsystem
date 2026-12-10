@@ -10,13 +10,14 @@ import { ClearancePanel } from "@/components/graduation/clearance-panel";
 import { ConvocationPanel, type Convocation } from "@/components/graduation/convocation-panel";
 import { RulesPanel } from "@/components/graduation/rules-panel";
 import { EntryPanel } from "@/components/graduation/entry-panel";
+import { NepPanel } from "@/components/graduation/nep-panel";
 import { createBatch } from "@/app/dashboard/graduation/actions";
 
 export type Batch = { id: number; name: string; programme_id: number; programme: string; class_name: string; year: string };
 export type Opt = { id: number; label: string };
 export type ClassOpt = { id: number; label: string; programme_id: number };
 
-const TABS = [["audit", "Degree audit"], ["clearance", "Clearance"], ["convocation", "Convocation"], ["rules", "Rules"], ["entry", "Lateral entry"]] as const;
+const TABS = [["audit", "Degree audit"], ["clearance", "Clearance"], ["convocation", "Convocation"], ["rules", "Rules"], ["entry", "Lateral entry"], ["nep", "NEP options"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 export function StaffGraduation(props: {
@@ -31,7 +32,7 @@ export function StaffGraduation(props: {
   return (
     <div className="space-y-4">
       <Tabs tabs={visible} value={tab} onChange={setTab} />
-      {tab !== "rules" && tab !== "entry" && tab !== "convocation" && (
+      {tab !== "rules" && tab !== "entry" && tab !== "convocation" && tab !== "nep" && (
         <div className="flex flex-wrap items-end gap-3">
           <label className="block min-w-64">
             <span className="t-label mb-1.5 block">Batch</span>
@@ -52,6 +53,7 @@ export function StaffGraduation(props: {
       {tab === "convocation" && <ConvocationPanel convocations={props.convocations} batches={props.batches} admin={props.admin} />}
       {tab === "rules" && props.admin && <RulesPanel programmes={props.programmes} courses={props.courses} />}
       {tab === "entry" && props.admin && <EntryPanel programmes={props.programmes} courses={props.courses} />}
+      {tab === "nep" && <NepPanel admin={props.admin} programmes={props.programmes} courses={props.courses} years={props.years} />}
     </div>
   );
 }

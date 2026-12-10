@@ -49,8 +49,8 @@ export function AuditPanel({ batch, admin }: { batch: Batch; admin: boolean }) {
             </Select>
             <Button size="sm" variant="subtle" disabled={pending} onClick={reload}>Check again</Button>
             <Button size="sm" variant="subtle" onClick={() => saveCsv(`degree-audit-${batch.name}.csv`,
-              ["Name", "Admission no", "Register no", "Programme", "Credits earned", "Credits required", "CGPA", "Backlogs", "Status", "What is missing"],
-              shown.map((r) => [r.full_name, r.admission_no, r.reg_no ?? "", r.programme_code ?? "", r.credits_earned, r.credits_required ?? "", r.cgpa ?? "", r.backlogs, r.eligible ? "Eligible" : "Not yet", r.reasons.join("; ")]))}>Download CSV</Button>
+              ["Name", "Admission no", "Register no", "Programme", "Award", "Credits earned", "Credits required", "CGPA", "Backlogs", "Status", "What is missing"],
+              shown.map((r) => [r.full_name, r.admission_no, r.reg_no ?? "", r.programme_code ?? "", r.degree_title ?? "", r.credits_earned, r.credits_required ?? "", r.cgpa ?? "", r.backlogs, r.eligible ? "Eligible" : "Not yet", r.reasons.join("; ")]))}>Download CSV</Button>
           </div>} />
         <CardBody className="overflow-x-auto p-0">
           <table className="w-full min-w-[760px] text-[13.5px]">
@@ -119,6 +119,8 @@ export function AuditDetail({ r }: { r: AuditRow }) {
         <div className="mb-1 font-semibold text-ink-900">Other conditions</div>
         {r.extras.length ? r.extras.map((x) => <div key={x.id} className="flex justify-between gap-3 py-0.5"><span>{x.label}</span>{x.met ? <StatusDot tone="ok">Met</StatusDot> : <StatusDot tone="warn">Not met</StatusDot>}</div>) : <p className="text-ink-500">None.</p>}
         {r.min_cgpa != null && <div className="mt-2 text-ink-500">Minimum CGPA {r.min_cgpa}</div>}
+        {/* the award title: with research or a minor where the programme uses NEP options (0956) */}
+        {r.degree_title && <div className="mt-2 text-ink-500">Award: {r.degree_title}</div>}
       </div>
     </div>
   );

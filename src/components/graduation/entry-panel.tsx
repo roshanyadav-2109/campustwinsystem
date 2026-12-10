@@ -49,13 +49,19 @@ export function EntryPanel({ programmes, courses }: { programmes: Opt[]; courses
           <Card><CardHeader title="Bridge courses" /><CardBody className="space-y-3 text-[13.5px]">
             <p className="text-ink-500">Lateral entrants must pass these. Choose whether they count, as your university&apos;s rules say.</p>
             <div className="flex flex-wrap gap-4">
-              {([["in_credits", "Bridge courses count towards degree credits"], ["in_cgpa", "Bridge courses count in CGPA"]] as const).map(([k, label]) => (
+              {([["in_credits", "Bridge courses count towards degree credits"], ["in_cgpa", "Bridge courses count in CGPA"], ["in_sgpa", "Include bridge courses in semester SGPA"]] as const).map(([k, label]) => (
                 <label key={k} className="block w-64"><span className="t-label mb-1.5 block">{label}</span>
                   <Select value={data.bridgeSetting[k] ? "yes" : "no"} disabled={pending}
                     onChange={(e) => act(() => saveBridgeSetting(prog, { ...data.bridgeSetting, [k]: e.target.value === "yes" }))}>
                     <option value="no">No</option><option value="yes">Yes</option></Select></label>
               ))}
+              <label className="block w-64"><span className="t-label mb-1.5 block">Bridge courses fill a course category</span>
+                <Select value={data.bridgeSetting.fill_category_id ?? 0} disabled={pending}
+                  onChange={(e) => act(() => saveBridgeSetting(prog, { ...data.bridgeSetting, fill_category_id: Number(e.target.value) || null }))}>
+                  <option value={0}>None</option>
+                  {data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></label>
             </div>
+            {!data.categories.length && <p className="text-[12px] text-ink-500">To fill a category, add course-type or open elective categories under Rules first.</p>}
             {data.bridges.map((b) => (
               <div key={b.id} className="flex items-center justify-between gap-2 border-b border-hair pb-2"><span>{b.code} {b.name}</span>
                 <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(() => setBridgeCourse(prog, b.course_id, false))}>Remove</Button></div>

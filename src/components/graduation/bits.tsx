@@ -52,3 +52,6 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: readon
     </div>
   );
 }
+
+/** NEP request kinds (0956) in plain words. */
+export const NEP_KIND: Record<"minor" | "honours" | "research" | "exit" | "reentry", string> = { minor: "Minor", honours: "Honours", research: "Honours with research", exit: "Exit with award", reentry: "Come back" };

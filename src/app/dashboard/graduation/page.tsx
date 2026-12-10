@@ -9,6 +9,7 @@ import type { Convocation } from "@/components/graduation/convocation-panel";
 import { StudentGraduation, type MyClearance, type MyEntry } from "@/components/graduation/student-graduation";
 import type { AuditRow } from "@/app/dashboard/graduation/actions";
 import { istToday } from "@/components/graduation/bits";
+import type { NepStatus } from "@/app/dashboard/graduation/nep-actions";
 
 // Graduation (colleges and universities, 0480-0485): degree audit, clearance (no dues) and convocation.
 // Students see their own standing; the Registrar, exam cell and head run it; departments mark clearance.
@@ -23,15 +24,18 @@ export default async function GraduationPage({ searchParams }: { searchParams: P
   if (session.role === "student" && session.studentId) {
     const sid = session.studentId;
     const today = istToday();
-    const [{ data: audit }, { data: clr }, { data: entry }] = await Promise.all([
+    const [{ data: audit }, { data: clr }, { data: entry }, { data: nep }] = await Promise.all([
       supabase.rpc("student_degree_audit" as never, { p_student: sid } as never),
       supabase.rpc("student_clearance" as never, { p_student: sid } as never),
       supabase.schema("acad" as never).from("convocation_entry" as never).select("id, degree_title, division, cgpa, rank, medal, seat_no, attendance, graduated_at, convocation:convocation_id(title, held_on, venue, choice_until, status)").eq("student_id", sid).maybeSingle(),
+      // minor, honours, exits (0956): only when the programme switched something on
+      supabase.rpc("student_nep_status" as never, { p_student: sid } as never),
     ]);
     return (
       <div className="space-y-4">
         <PageHeader title="Graduation" description="Degree, no-dues clearance and convocation." />
-        <StudentGraduation audit={((audit ?? []) as unknown as AuditRow[])[0] ?? null} clearance={(clr ?? []) as unknown as MyClearance[]} entry={(entry ?? null) as unknown as MyEntry | null} today={today} />
+        <StudentGraduation audit={((audit ?? []) as unknown as AuditRow[])[0] ?? null} clearance={(clr ?? []) as unknown as MyClearance[]} entry={(entry ?? null) as unknown as MyEntry | null} today={today}
+          nep={(nep ?? null) as unknown as NepStatus | null} />
       </div>
     );
   }
