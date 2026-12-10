@@ -54,7 +54,7 @@ begin
   foreach f in array array['app.cbcs_bill(bigint)', 'public.relax_apply(bigint)', 'public.request_campus_transfer(bigint, bigint, text)',
       'public.request_revaluation(bigint, text)', 'public.request_transcript(bigint, integer, text, boolean, text, text)',
       'public.register_for_semester(bigint, bigint)', 'public.register_repeat_course(bigint, bigint, bigint, bigint)',
-      'public.register_for_exam(bigint, bigint)', 'public.register_backlogs(bigint, bigint, bigint)', 'public.mess_post_bills(date, bigint)',
+      'public.register_for_exam(bigint, bigint, text)', 'public.register_backlogs(bigint, bigint, bigint)', 'public.mess_post_bills(date, bigint)',
       'public.ct_import(text, jsonb, boolean, text, text)'] loop
     if position('public.ct_raise_bill(' in pg_get_functiondef(f::regprocedure)) = 0 then raise exception 'FAIL writer not patched: %', f; end if;
   end loop;

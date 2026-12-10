@@ -12,7 +12,9 @@ import { getMyChildren } from "@/lib/data/analytics";
 import { ExamsDesk, FamilyExams, type SessionView, type PaperView } from "@/components/exams/exams-desk";
 import { ExamRegistrationSettings, MyExamPeriod } from "@/components/exams/exam-registration";
 import { ExamShortage } from "@/components/exams/exam-shortage";
-import type { Offer } from "@/app/dashboard/exam-timetable/registration-actions";
+import { MyExamAbsences, AbsenceQueue, AbsenceSettingsCard, LateRequestQueue } from "@/components/exams/exam-absence";
+import type { Offer, ExamWindow, LateRequest } from "@/app/dashboard/exam-timetable/registration-actions";
+import type { MyAbsence, AbsenceRow, AbsenceSettings } from "@/app/dashboard/exam-cell/absence-actions";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -27,8 +29,9 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
   const verifyBase = `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
 
   const { data: sData } = await exam(supabase).from("exam_session" as never)
-    .select("id, name, term, assessment_type_id, instructions, withhold_fee_dues, published_at, kind, needs_registration, exam_fee, registration_closes").eq("academic_year_id", year.id).order("created_at");
-  const sessions = (sData ?? []) as unknown as (SessionView & { needs_registration: boolean; exam_fee: number | null; registration_closes: string | null })[];
+    .select("id, name, term, assessment_type_id, instructions, withhold_fee_dues, published_at, kind, needs_registration, exam_fee, registration_closes, late_until, late_fine, super_late_until, super_late_fine").eq("academic_year_id", year.id).order("created_at");
+  const sessions = (sData ?? []) as unknown as (SessionView & { needs_registration: boolean; exam_fee: number | null; registration_closes: string | null;
+    late_until: string | null; late_fine: number | null; super_late_until: string | null; super_late_fine: number | null })[];
 
   // ---------- families ----------
   if (session.role === "guardian" || session.role === "student") {
@@ -44,6 +47,9 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
     const suppP = (await Promise.all(children.map(async (c) => ((await supabase.rpc("my_supp_papers" as never, { p_student: c.id } as never)).data ?? []) as unknown as
       { id: number; session_id: number; subject_id: number; exam_date: string; starts_at: string; ends_at: string; max_marks: number; note: string | null; subject_name: string }[]))).flat();
     const offers = await Promise.all(children.map(async (c) => ((await supabase.rpc("my_exam_offers" as never, { p_student: c.id } as never)).data ?? []) as unknown as Offer[]));
+    // late windows (0960) and absences on an exam day (0961)
+    const windows = await Promise.all(children.map(async (c) => ((await supabase.rpc("my_exam_windows" as never, { p_student: c.id } as never)).data ?? []) as unknown as ExamWindow[]));
+    const absences = await Promise.all(children.map(async (c) => ((await supabase.rpc("my_exam_absences" as never, { p_student: c.id } as never)).data ?? []) as unknown as MyAbsence[]));
     // papers of courses a child is taking again: the junior class's paper, shown only for that child
     const repeatP = (await Promise.all(children.map(async (c) => (((await supabase.rpc("my_repeat_papers" as never, { p_student: c.id } as never)).data ?? []) as unknown as
       { id: number; session_id: number; subject_id: number; exam_date: string; starts_at: string; ends_at: string; max_marks: number; note: string | null; subject_name: string }[])
@@ -53,7 +59,9 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
     return (
       <div className="space-y-4">
         <PageHeader title="Exam timetable" description={session.school.higherEd ? "Timetables, exam registration and hall tickets." : "Date sheets and admit cards."} />
-        {children.map((c, i) => <MyExamPeriod key={c.id} studentId={c.id} name={children.length > 1 ? c.name : undefined} offers={offers[i]} />)}
+        {children.map((c, i) => <MyExamPeriod key={c.id} studentId={c.id} name={children.length > 1 ? c.name : undefined} offers={offers[i]} windows={windows[i]} />)}
+        {children.map((c, i) => <MyExamAbsences key={`ab-${c.id}`} studentId={c.id} name={children.length > 1 ? c.name : undefined} rows={absences[i]}
+          canAsk={session.role === "student" || !session.school.higherEd} />)}
         {sessions.length === 0 || children.length === 0
           ? <EmptyState art="nothing-yet" title="No exam timetable yet" hint={session.school.higherEd ? "The timetable and your hall ticket show here once published." : "The date sheet shows here once published."} />
           : <FamilyExams sessions={sessions} papers={papers} kids={children} school={session.school.name} verifyBase={verifyBase} higherEd={session.school.higherEd} />}
@@ -84,6 +92,12 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
     ? scope.sections.map((s) => ({ id: s.id, label: `${s.class_name}-${s.name}`, classId: s.class_id, level: s.class_level }))
     : scope.sectionMeta.filter((m) => m.isClassTeacher).map((m) => ({ id: m.id, label: m.label, classId: m.classId, level: m.classLevel }));
   printable.sort((a, b) => a.level - b.level || a.label.localeCompare(b.label));
+  // schools have no exam cell page: very late registrations and exam-day absences are handled here (0960, 0961)
+  const schoolDesk = !session.school.higherEd && isExams(session);
+  const [{ data: lateQ }, { data: absQ }, { data: absSet }] = schoolDesk
+    ? await Promise.all([supabase.rpc("late_exam_requests" as never), supabase.rpc("exam_absence_queue" as never), supabase.rpc("exam_absence_settings" as never)])
+    : [{ data: null }, { data: null }, { data: null }];
+  const absenceRules = absSet as unknown as AbsenceSettings | null;
 
   return (
     <div className="space-y-4">
@@ -101,9 +115,13 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
         subjects={(subjects ?? []).map((s) => ({ id: s.id, name: s.name }))}
         sections={printable} school={session.school.name} verifyBase={verifyBase} />
       {cur && cur.kind === "regular" && isExams(session) && (
-        <ExamRegistrationSettings key={cur.id} sessionId={cur.id} on={cur.needs_registration} fee={cur.exam_fee} closes={cur.registration_closes} />
+        <ExamRegistrationSettings key={cur.id} sessionId={cur.id} on={cur.needs_registration} fee={cur.exam_fee} closes={cur.registration_closes}
+          late={{ lateUntil: cur.late_until, lateFine: cur.late_fine, superUntil: cur.super_late_until, superFine: cur.super_late_fine }} />
       )}
       {cur && shortRule && <ExamShortage key={`short-${cur.id}-${shortRule}`} sessionId={cur.id} rule={shortRule} />}
+      {schoolDesk && <LateRequestQueue rows={(lateQ ?? []) as unknown as LateRequest[]} />}
+      {schoolDesk && (absenceRules?.enabled || ((absQ ?? []) as unknown[]).length > 0) && <AbsenceQueue rows={(absQ ?? []) as unknown as AbsenceRow[]} />}
+      {schoolDesk && absenceRules && <AbsenceSettingsCard s={absenceRules} />}
     </div>
   );
 }

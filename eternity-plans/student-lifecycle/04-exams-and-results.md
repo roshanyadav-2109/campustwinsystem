@@ -90,7 +90,7 @@ exists, `ese_min_percent` in 0126).
 - Regular exam registration with an optional exam fee: **HAVE**, off by default (`supabase/migrations/0217_exam_registration.sql`, `register_for_exam`). Student or parent registers; after the closing date only the office or exam cell can register the latecomer.
 - Backlog (supplementary) application for own backlogs, one fee bill, or exam cell registers all: **HAVE** (`0155_supplementary.sql`, `src/app/dashboard/supplementary/page.tsx`); backlog papers can sit with the regular batch (`0217`, `copy_backlog_papers`); repeat papers on the hall ticket (`0230_repeat_papers.sql`).
 - Improvement exams (better grade counts): **HAVE** (`0158_exams_batch_a.sql`).
-- **Late exam form with fine: MISSING.** Semester registration has a late fee (`0218_registration_options.sql`), exam registration only has a closing date and an office override, with no automatic late fine or super-late tier.
+- Late exam form with fine: **HAVE (0960, 10 Dec).** After the closing date an exam can have a late window (fine) and a very late window (bigger fine, approved by the principal or the CoE in the exam cell); the student sees the window and fine, one bill carries exam fee + fine (`ct_raise_bill`), the hall ticket waits for it; the office override stays, now with a reason, logged.
 - Wrong subject correction: **PARTIAL.** Exam registration is per student per exam, and papers come from course registration, so the fix is in course registration (office, with a reason). There is no "student asks to correct the exam form" request with a trail.
 - Improvement limits (max papers, within N semesters): **MISSING** (not found).
 - Old-regulation backlog paper mapped to the new equivalent: PARTIAL (course equivalence exists for transfers and prerequisites, `0221_registration_gaps.sql`; not used to place an old-scheme backlog in a new paper).
@@ -200,8 +200,9 @@ Question paper PDF/LaTeX design is on the owner's later list (`docs/campustwin/r
 
 **Our product: HAVE** for attendance, booklet numbers (unique, scanner entry), late arrivals (`mark_exam_attendance`,
 `save_booklets`, 0171, 0180, 0190). Absent becomes "Ab" in the result (0126).
-MISSING: **medical absence on exam day** (student/parent uploads the certificate, the exam cell decides: special exam,
-or registered automatically for the next supplementary with no fee). Today an absent student simply has a backlog.
+Medical (or duty) absence on exam day: **HAVE (0961, 10 Dec).** The student (parent in schools) sends the proof within N days;
+the exam cell gives a special exam, or the next supplementary free (no fee, counted as the first attempt), or declines with a reason.
+Rules per institution (on/off, days, outcomes, max a semester, duty).
 
 ### B2. Malpractice / unfair means (UFM)
 
@@ -425,10 +426,10 @@ MISSING: duplicate grade card for a lost original (with FIR/affidavit and fee).
 
 | Situation | What really happens | Product today |
 |---|---|---|
-| Student forgets the exam form | Begs after the last date; principal allows with a fine | Office/exam cell can register after the close; **no fine** |
+| Student forgets the exam form | Begs after the last date; principal allows with a fine | Late and very late windows with fines, approval queue (0960) |
 | Fee unpaid, hall ticket blocked the night before | Parent pays online at night, expects instant release | HAVE (released at once on payment or extension) |
 | Wrong subject registered | Fixed by the exam cell on the exam morning, often by hand | PARTIAL (fix course registration; no request trail) |
-| Absent on exam day (medical) | Counted absent; writes in supplementary; some colleges hold a special exam | **MISSING** medical-absence request and decision |
+| Absent on exam day (medical) | Counted absent; writes in supplementary; some colleges hold a special exam | Request with proof, special exam or free supplementary (0961) |
 | Malpractice | Booked, committee hearing, penalty, appeal | PARTIAL (CoE decides alone) |
 | Teachers late with internal marks | Exam cell phones the HoD daily | PARTIAL (blocked publish, counts; no reminders) |
 | Evaluators late | Bundles pile up, results slip | PARTIAL (progress counts; no reminders) |

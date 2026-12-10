@@ -7,6 +7,9 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { attachRows, exam } from "@/lib/exam-db";
 import { Incidents, type Incident } from "@/components/exams/incidents";
+import { AbsenceQueue, AbsenceSettingsCard, LateRequestQueue } from "@/components/exams/exam-absence";
+import type { AbsenceRow, AbsenceSettings } from "@/app/dashboard/exam-cell/absence-actions";
+import type { LateRequest } from "@/app/dashboard/exam-timetable/registration-actions";
 
 type Overview = {
   sessions: { id: number; name: string; kind: string; published: boolean; papers: number; tickets: number; candidates: number; marks_missing: number; seated: number }[];
@@ -24,6 +27,10 @@ export default async function ExamCellPage() {
   const o = data as unknown as Overview | null;
   const { data: inc } = await exam(supabase).from("exam_incident" as never).select("id, exam_date, description, status, penalty, student_id, session:exam_session!session_id(name)").order("created_at", { ascending: false }).limit(50);
   await attachRows(supabase, inc ?? [], "student_id", "student", "student", "full_name, admission_no");
+  // very late registrations (0960) and absences on an exam day (0961)
+  const [{ data: lateQ }, { data: absQ }, { data: absSet }] = await Promise.all([
+    supabase.rpc("late_exam_requests" as never), supabase.rpc("exam_absence_queue" as never), supabase.rpc("exam_absence_settings" as never)]);
+  const absenceRules = absSet as unknown as AbsenceSettings | null;
   if (!session || !o) return (<div><PageHeader title="Exam cell" /><EmptyState art="no-results" title="For the exam cell" /></div>);
   const alerts = [
     o.reval_waiting ? [`${o.reval_waiting} revaluation request${o.reval_waiting > 1 ? "s" : ""} waiting${o.reval_fee_pending ? ` (${o.reval_fee_pending} with the fee unpaid)` : ""}`, "/dashboard/revaluation"] : null,
@@ -41,6 +48,9 @@ export default async function ExamCellPage() {
           <Link key={k as string} href={href as string} className="rounded-sm border border-hair bg-white p-3 hover:bg-panel"><div className="text-[22px] font-semibold tabular">{v as number}</div><div className="text-[12px] text-ink-700">{k}</div></Link>))}
       </div>
       <Incidents rows={(inc ?? []) as unknown as Incident[]} canDecide={!!o.can_publish} />
+      <LateRequestQueue rows={(lateQ ?? []) as unknown as LateRequest[]} />
+      {(absenceRules?.enabled || ((absQ ?? []) as unknown[]).length > 0) && <AbsenceQueue rows={(absQ ?? []) as unknown as AbsenceRow[]} />}
+      {absenceRules && <AbsenceSettingsCard s={absenceRules} />}
       {alerts.length > 0 && <Card><CardHeader title="Needs attention" /><CardBody className="space-y-1 text-[13px]">{alerts.map(([t, href]) => <p key={t}><Link href={href} className="text-[#2a5ee0] hover:underline">{t}</Link></p>)}</CardBody></Card>}
       <Card>
         <CardHeader title="Exams this year" />
