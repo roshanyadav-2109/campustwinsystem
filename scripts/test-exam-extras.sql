@@ -1,5 +1,5 @@
 -- Self-test for 0180 on Meridian (11): rooms by rows and benches, seat labels, booklets, scribes,
--- leave and duty swaps, remuneration, photocopies, supplementary results imported. Rolled back.
+-- leave and duty swaps, duty statement, photocopies, supplementary results imported. Rolled back.
 begin;
 do $$ declare u uuid := gen_random_uuid(); v_coe bigint; v_t bigint; v_sem record; v_class bigint; v_type bigint; v_sess bigint; v_subj bigint;
   v_paper bigint; n int; ok boolean; r record; v_seat bigint; v_stu bigint; v_duty bigint; d date := (now() at time zone 'Asia/Kolkata')::date + 10; v_res bigint; v_req bigint;
@@ -18,7 +18,6 @@ begin
     join public.section sec on sec.id = e.section_id join public.class_subject cs on cs.class_id = sec.class_id and cs.subject_id = sb.id
    where rg.semester_id = v_sem.id limit 1;
   update exam.exam_room set active = false where school_id = 11;
-  delete from exam.exam_rate where school_id = 11 and session_id is null; insert into exam.exam_rate (school_id, kind, amount) values (11, 'duty', 300), (11, 'script', 25);
 
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); set local role authenticated;
   -- a room of 10 rows x 4 benches, two to a bench: 80 seats
@@ -47,9 +46,9 @@ begin
   perform public.save_booklets(array[v_seat], array['AB123456'], array[2], array[true]);
   select * into r from public.my_room_roster(v_sess, d, '09:00') x where x.seat_id = v_seat;
   if r.booklet_no <> 'AB123456' or not r.late or r.needs not like 'Scribe: QA Scribe%' or r.seat_label <> 'R1-B1B' then raise exception 'FAIL roster %', row_to_json(r); end if;
-  -- remuneration: the CoE's swapped duty is paid
-  select * into r from public.exam_remuneration(v_sess) x where x.staff_id = v_coe;
-  if r.duties <> 1 or r.duty_amount <> 300 then raise exception 'FAIL remuneration %', row_to_json(r); end if;
+  -- duty statement (counts only since 0934; pay is in HR): the CoE's swapped duty counts
+  select * into r from public.exam_duty_summary(v_sess) x where x.staff_id = v_coe;
+  if r.invigilation + r.chief + r.squad + r.relieving <> 1 then raise exception 'FAIL duty statement %', row_to_json(r); end if;
   reset role;
 
   -- a failed result to work with

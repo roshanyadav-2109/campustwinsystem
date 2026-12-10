@@ -35,6 +35,8 @@ export type Ctx = {
   onboardingDone: boolean;
   /** Finance trust groups this person may see group-wide HR figures for (0877); empty for almost everyone. */
   groups: GroupRef[];
+  /** 0934: exam duties come from CampusTwin (the link is on, or some have arrived): shows the exam pay pages. */
+  examPay: boolean;
 };
 export type GroupRef = { id: number; name: string; owner: string };
 
@@ -120,6 +122,7 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     readOnly: !billing.writable,
     onboardingDone: c.onboarding_done !== false,
     groups,
+    examPay: !!c.exam_pay,
   };
 });
 

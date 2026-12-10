@@ -101,6 +101,22 @@ export const TOPICS: Topic[] = [
     who: "Only you can see your own payslips.",
   },
   {
+    id: "exam-pay", title: "Exam duty pay", paths: ["/payroll/exam-pay"],
+    intro: "Pay for exam duties: invigilation, scripts evaluated, papers set and moderated. The exam cell records the duties in CampusTwin and sends them once the exam is over.",
+    steps: [
+      "Set one rate per duty and choose how it is paid: with the next payroll run, or as a separate payout.",
+      "Open an exam, check the counts and approve. People not yet matched to an employee are linked in Employees first.",
+      "With payroll, the pay goes into the next open month as Exam duty pay. With a separate payout, record the date and reference once paid; Finance gets the entry when Payroll into Finance is on.",
+    ],
+    who: "Payroll and the HR Head approve; nobody approves their own exam pay.",
+  },
+  {
+    id: "my-exam-pay", title: "Exam duties and pay", paths: ["/exam-pay"],
+    intro: "Your exam duties sent by the exam cell, and the pay HR approved for them.",
+    steps: ["Amounts show once HR approves them. Questions about the duty counts go to the exam cell; about pay, to payroll."],
+    who: "Only you can see your own exam pay.",
+  },
+  {
     id: "statutory", title: "Statutory", paths: ["/statutory"],
     intro: "Provident fund, ESI, professional tax, labour welfare fund and income tax on salary.",
     steps: [

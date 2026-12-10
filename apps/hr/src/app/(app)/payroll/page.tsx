@@ -29,6 +29,7 @@ export default async function Payroll() {
         {manage && <Link href="/payroll/pay" className={btnGhost}>Salaries</Link>}
         {manage && <Link href="/payroll/setup" className={btnGhost}>Components and structures</Link>}
         {ctx.canSeePay && <Link href="/payroll/people" className={btnGhost}>Statutory details</Link>}
+        {ctx.canSeePay && ctx.examPay && <Link href="/payroll/exam-pay" className={btnGhost}>Exam duty pay</Link>}
       </PageHeader>
 
       {manage && (

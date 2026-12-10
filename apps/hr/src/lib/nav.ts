@@ -28,6 +28,9 @@ export const NAV: NavEntry[] = [
   // Phase 3
   { href: "/payroll", icon: "classes", label: "Payroll", show: (c) => c.canSeePay || c.isOwner },
   { href: "/payslips", icon: "exams", label: "My payslips", show: (c) => !!c.employeeId },
+  // 0934: exam duty pay (duties come from CampusTwin's exam cell)
+  { href: "/payroll/exam-pay", icon: "exams", label: "Exam duty pay", show: (c) => c.examPay && c.canSeePay },
+  { href: "/exam-pay", icon: "exams", label: "Exam duties and pay", show: (c) => c.examPay && !!c.employeeId },
   // Phase 4
   { href: "/payroll/accounting", icon: "fees", label: "Accounting link", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },
   { href: "/statutory", icon: "settings", label: "Statutory", show: (c) => c.roles.some((r) => ["payroll", "hr_head", "accounts"].includes(r)) },

@@ -2,11 +2,11 @@ import Link from "@/components/ui/hover-link";
 import { attachRows, exam } from "@/lib/exam-db";
 import { guardTab } from "@/lib/access";
 import { getSession, getCurrentYear } from "@/lib/session";
-import { isExams, isExamsLead } from "@/lib/roles";
+import { isExams } from "@/lib/roles";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty";
 import { createClient } from "@/lib/supabase/server";
-import { SeatingDesk, type RoomRow, type Accommodation } from "@/components/exams/seating";
+import { SeatingDesk, type RoomRow, type Accommodation, type HrDutyStatus } from "@/components/exams/seating";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -25,18 +25,15 @@ export default async function SeatingPage({ searchParams }: { searchParams: SP }
   const sessions = (ses ?? []) as unknown as { id: number; name: string }[];
   const sessionId = Number(one(sp.session)) || sessions[0]?.id || 0;
   const { data: duties } = sessionId ? await exam(supabase).from("exam_duty" as never).select("id, exam_date, starts_at, role, room:exam_room!room_id(name), staff_id").eq("session_id", sessionId).order("exam_date").order("starts_at").limit(2000) : { data: [] };
-  const [{ data: teachers }, { data: acc }, { data: rates }] = await Promise.all([
+  const [{ data: teachers }, { data: acc }, { data: hrStatus }] = await Promise.all([
     supabase.from("staff").select("id, full_name").in("role", ["subject_teacher", "class_teacher"]).order("full_name"),
     exam(supabase).from("exam_accommodation" as never).select("id, session_id, scribe, scribe_name, extra_minutes, note, student_id").or(sessionId ? `session_id.is.null,session_id.eq.${sessionId}` : "session_id.is.null").limit(500),
-    exam(supabase).from("exam_rate" as never).select("kind, amount, session_id"),
+    // 0934: exam pay is in Eternity HR; this page only shows whether the duties went there
+    sessionId ? supabase.rpc("exam_duties_hr_status" as never, { p_session: sessionId } as never) : Promise.resolve({ data: null }),
   ]);
   await Promise.all([attachRows(supabase, duties ?? [], "staff_id", "staff", "staff", "full_name"),
     attachRows(supabase, acc ?? [], "student_id", "student", "student", "full_name, admission_no")]);
   const { data: leaveClash } = sessionId ? await supabase.rpc("duties_on_leave" as never, { p_session: sessionId } as never) : { data: [] };
-  const rr = (rates ?? []) as unknown as { kind: string; amount: number; session_id: number | null }[];
-  const rateOf = (k: string) => Number(rr.find((x) => x.kind === k && x.session_id == null)?.amount ?? 0);
-  const own = rr.filter((x) => x.session_id != null && x.session_id === sessionId);
-  const examRates = own.length ? Object.fromEntries(own.map((x) => [x.kind, Number(x.amount)])) : null;
   const { count: seated } = sessionId ? await exam(supabase).from("exam_seat" as never).select("id", { count: "exact", head: true }).eq("session_id", sessionId) : { count: 0 };
   return (
     <div className="space-y-4">
@@ -46,8 +43,7 @@ export default async function SeatingPage({ searchParams }: { searchParams: SP }
       <SeatingDesk rooms={(rooms ?? []) as unknown as RoomRow[]} sessionId={sessionId} sessionName={sessions.find((s) => s.id === sessionId)?.name ?? ""} seated={seated ?? 0} school={session.school.name}
         duties={(duties ?? []) as unknown as { id: number; exam_date: string; starts_at: string; role: string; room: { name: string }; staff: { id: number; full_name: string } }[]}
         teachers={((teachers ?? []) as { id: number; full_name: string }[]).map((t) => ({ id: t.id, name: t.full_name }))}
-        accommodations={(acc ?? []) as unknown as Accommodation[]} rates={{ duty: rateOf("duty"), script: rateOf("script"), chief: rateOf("chief"), squad: rateOf("squad"), relieving: rateOf("relieving") }} examRates={examRates} onLeave={(leaveClash ?? []) as unknown as { duty_id: number; staff_name: string; exam_date: string }[]}
-        canSetRates={isExamsLead(session)} />
+        accommodations={(acc ?? []) as unknown as Accommodation[]} hrStatus={(hrStatus ?? null) as unknown as HrDutyStatus} onLeave={(leaveClash ?? []) as unknown as { duty_id: number; staff_name: string; exam_date: string }[]} />
     </div>
   );
 }

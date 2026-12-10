@@ -5,25 +5,25 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { downloadPdfBook } from "@/lib/pdf";
-import { addRoom, setRoomActive, generateSeating, assignDuties, seatingChart, swapDuty, saveAccommodation, removeAccommodation, saveRates, remuneration, setDutyRole, markRemunerationPaid } from "@/app/dashboard/exam-cell/actions";
+import { addRoom, setRoomActive, generateSeating, assignDuties, seatingChart, swapDuty, saveAccommodation, removeAccommodation, setDutyRole, dutySummary, sendDutiesToHr } from "@/app/dashboard/exam-cell/actions";
 import { downloadPdf } from "@/lib/pdf";
 import { Select } from "@/components/ui/field";
 
+type DutyCounts = { invigilation: number; chief: number; squad: number; relieving: number; scripts: number; papers_set: number; papers_moderated: number };
 export type RoomRow = { id: number; name: string; capacity: number; active: boolean ; special?: boolean };
 const t5 = (t: string) => t.slice(0, 5);
 
+// 0934: what HR has done with the duties this exam cell sent (counts only; pay is in Eternity HR)
+export type HrDutyStatus = { link_on: boolean; campus_linked: boolean; can_send: boolean; sends: number; last_sent_at: string | null; last_sent_email: string | null;
+  hr: { received_at: string; people: number; waiting: number; approved: number; paid: number } | null } | null;
 export type Accommodation = { id: number; session_id: number | null; scribe: boolean; scribe_name: string | null; extra_minutes: number; note: string | null; student: { full_name: string; admission_no: string } };
-export function SeatingDesk({ rooms, sessionId, sessionName, seated, duties, school, teachers = [], accommodations = [], rates = {}, examRates = null, canSetRates = false, onLeave = [] }: { rooms: RoomRow[]; sessionId: number; sessionName: string; seated: number; school: string;
+export function SeatingDesk({ rooms, sessionId, sessionName, seated, duties, school, teachers = [], accommodations = [], hrStatus = null, onLeave = [] }: { rooms: RoomRow[]; sessionId: number; sessionName: string; seated: number; school: string;
   duties: { id: number; exam_date: string; starts_at: string; role?: string; room: { name: string }; staff: { id: number; full_name: string } }[]; teachers?: { id: number; name: string }[];
-  accommodations?: Accommodation[]; rates?: Record<string, number>; examRates?: Record<string, number> | null; canSetRates?: boolean; onLeave?: { duty_id: number; staff_name: string; exam_date: string }[] }) {
+  accommodations?: Accommodation[]; hrStatus?: HrDutyStatus; onLeave?: { duty_id: number; staff_name: string; exam_date: string }[] }) {
   const [name, setName] = useState(""); const [cap, setCap] = useState("40"); const [per, setPer] = useState("1");
   const [rowsN, setRowsN] = useState(""); const [benches, setBenches] = useState(""); const [perBench, setPerBench] = useState("2");
   const [acc, setAcc] = useState({ adm: "", scribe: false, scribeName: "", extra: "0", note: "", all: true });
-  const rateForm = (x: Record<string, number> | null) => ({ duty: String(x?.duty ?? ""), script: String(x?.script ?? ""), chief: String(x?.chief ?? ""), squad: String(x?.squad ?? ""), relieving: String(x?.relieving ?? "") });
-  const [rateExam, setRateExam] = useState(!!examRates);
-  const [rate, setRate] = useState(rateForm(examRates ?? rates));
   const [special, setSpecial] = useState(false);
-  const [paid, setPaid] = useState({ on: "", ref: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
@@ -98,27 +98,25 @@ export function SeatingDesk({ rooms, sessionId, sessionName, seated, duties, sch
         </CardBody>
       </Card>
       {sessionId ? <Card>
-        <CardHeader title="Remuneration" />
-        <CardBody className="flex flex-wrap items-end gap-2 text-[13px]">
-          {([["duty", "Invigilation"], ["chief", "Chief superintendent"], ["squad", "Squad"], ["relieving", "Relieving"], ["script", "Per script valued"]] as const).map(([k, l]) => (
-            <label key={k}>{l} (Rs)<Input className="mt-1 h-8 w-24" aria-label={`Rate: ${l}`} inputMode="decimal" disabled={!canSetRates} value={rate[k]} onChange={(e) => setRate({ ...rate, [k]: e.target.value })} /></label>))}
-          {canSetRates && <label className="flex items-center gap-1 text-[12px]"><input type="checkbox" checked={rateExam} onChange={(e) => { setRateExam(e.target.checked); setRate(rateForm(e.target.checked ? examRates ?? {} : rates)); }} />This exam only (blank: usual rate)</label>}
-          {canSetRates && <Button size="sm" variant="subtle" disabled={pending} onClick={() => run(() => saveRates(rate, rateExam ? sessionId : null))}>Save rates</Button>}
+        <CardHeader title="Duty statement" />
+        <CardBody className="flex flex-wrap items-center gap-2 text-[13px]">
           <Button size="sm" disabled={pending} onClick={() => start(async () => {
-            const rows = await remuneration(sessionId);
-            if (!rows.length) { setMsg({ ok: false, text: "No duties or valued scripts yet." }); return; }
-            const money = (v: number) => Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2 });
-            await downloadPdf({ filename: `Remuneration ${sessionName}`, title: "Remuneration statement", meta: [sessionName], school,
-              blocks: [{ kind: "table", headers: ["Staff", "Code", "Duties", "Scripts", "Duties (Rs)", "Scripts (Rs)", "Total (Rs)", "Paid", "Signature"], right: [2, 3, 4, 5, 6],
-                rows: [...rows.map((r) => [r.staff_name, r.employee_code ?? "", String(r.duties), String(r.scripts), money(r.duty_amount), money(r.script_amount), money(r.total), r.paid_on ? `${r.paid_on.split("-").reverse().join("/")}${r.paid_ref ? ` ${r.paid_ref}` : ""}` : "", ""]),
-                  ["Total", "", String(rows.reduce((a, r) => a + r.duties, 0)), String(rows.reduce((a, r) => a + r.scripts, 0)), money(rows.reduce((a, r) => a + Number(r.duty_amount), 0)), money(rows.reduce((a, r) => a + Number(r.script_amount), 0)), money(rows.reduce((a, r) => a + Number(r.total), 0)), "", ""]] },
-                { kind: "signatures", labels: ["Prepared by", "Controller of Examinations", "Accounts"] }] });
-            setMsg({ ok: true, text: `Statement for ${rows.length} staff downloaded.` });
-          })}>Remuneration statement</Button>
-          {canSetRates && <span className="flex flex-wrap items-end gap-1 border-l border-hair pl-2">
-            <Input type="date" className="h-8" aria-label="Paid on" value={paid.on} onChange={(e) => setPaid({ ...paid, on: e.target.value })} />
-            <Input className="h-8 w-36" aria-label="Payment reference" placeholder="Voucher / reference" value={paid.ref} onChange={(e) => setPaid({ ...paid, ref: e.target.value })} />
-            <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { const rows = await remuneration(sessionId); const r = await markRemunerationPaid(sessionId, rows.filter((x) => !x.paid_on).map((x) => x.staff_id), paid.on, paid.ref); setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error }); })}>Mark everyone paid</Button></span>}
+            const rows = await dutySummary(sessionId);
+            if (!rows.length) { setMsg({ ok: false, text: "No duties, papers set or scripts evaluated yet." }); return; }
+            const sum = (k: keyof DutyCounts) => String(rows.reduce((a, r) => a + Number(r[k]), 0));
+            await downloadPdf({ filename: `Duties ${sessionName}`, title: "Duty statement", meta: [sessionName], school,
+              blocks: [{ kind: "table", headers: ["Staff", "Code", "Invigilation", "Chief supdt.", "Squad", "Relieving", "Scripts", "Papers set", "Moderated"], right: [2, 3, 4, 5, 6, 7, 8],
+                rows: [...rows.map((r) => [r.staff_name, r.employee_code ?? "", String(r.invigilation), String(r.chief), String(r.squad), String(r.relieving), String(r.scripts), String(r.papers_set), String(r.papers_moderated)]),
+                  ["Total", "", sum("invigilation"), sum("chief"), sum("squad"), sum("relieving"), sum("scripts"), sum("papers_set"), sum("papers_moderated")]] },
+                { kind: "signatures", labels: ["Prepared by", "Controller of Examinations"] }] });
+            setMsg({ ok: true, text: `Duty statement for ${rows.length} staff downloaded.` });
+          })}>Download duty statement</Button>
+          {hrStatus?.link_on && hrStatus.can_send && <Button size="sm" variant="subtle" disabled={pending || !hrStatus.campus_linked} onClick={() => run(() => sendDutiesToHr(sessionId))}>{hrStatus.sends ? "Send to HR again" : "Send to HR"}</Button>}
+          <span className="text-ink-500">{hrStatus?.link_on
+            ? !hrStatus.campus_linked ? "Link this campus to its HR organisation in Settings, Campus links, to send duties for pay."
+              : hrStatus.hr ? `In HR: ${hrStatus.hr.people} staff, ${hrStatus.hr.waiting} lines waiting, ${hrStatus.hr.approved} approved, ${hrStatus.hr.paid} paid.`
+              : hrStatus.sends ? "Sent to HR. It shows there within a minute." : "Pay for these duties is set and paid in Eternity HR. Send once the last paper is over."
+            : "Pay for exam duties is handled in Eternity HR."}</span>
         </CardBody>
       </Card> : null}
     </div>

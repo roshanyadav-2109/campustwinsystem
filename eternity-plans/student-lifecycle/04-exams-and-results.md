@@ -279,7 +279,7 @@ batch). MISSING: appointing an external examiner per practical and the joint mar
 - Double valuation: **DROPPED** by the owner (`docs/campustwin/roadmap.md`, "no double valuation").
 - OSM: **PARKED** (`eternity-plans/build-later.md` #1; storage location for scans is the owner's call).
 - Evaluator progress (scripts unmarked per paper): HAVE on the exam cell dashboard (`script_progress`). No reminder to a slow evaluator.
-- Remuneration statements for invigilators and evaluators, marked paid: **HAVE but WRONG PRODUCT (probably).** `exam_remuneration` / `mark_remuneration_paid` (0180, 0190) are payments to staff; under the 7 Dec rule the payment side belongs in Eternity HR (extra pay) or Finance (payable). The duty counts can stay in CampusTwin; "paid" should come from HR/Finance.
+- Exam pay: **MOVED TO HR (0934, owner 10 Dec).** CampusTwin keeps a duty statement (invigilation by role, scripts evaluated, papers set and moderated; no money) and the CoE sends it to HR once the last paper is over (link `campustwin_hr_exam_pay`, off by default). HR sets rates per duty, approves (not one's own pay) and pays with the next payroll run (EXAM_PAY one-time earning) or as a separate payout; Finance posts through "Payroll into Finance". Teachers see "Exam duties and pay" in HR. External examiners (non-employees) still MISSING.
 
 ### C3. Moderation of marks and result processing
 
@@ -415,7 +415,7 @@ MISSING: duplicate grade card for a lost original (with FIR/affidavit and fee).
 | Accounts | Exam fee, late fine, condonation fee, revaluation fee, refunds | Eternity Finance (Basic) | Bills in the shared fees tables (fine); **refunds missing** |
 | Librarian | No-dues before hall ticket | Eternity Operations (library desk) | Only at semester registration and graduation |
 | Principal / UFM committee | Hearing and penalty, discretionary promotion | CampusTwin (decision) | CoE decides alone; no committee |
-| HR / Finance | Remuneration of setters, invigilators, evaluators | Eternity HR or Finance | **In CampusTwin (WRONG PRODUCT)** |
+| HR / Finance | Remuneration of setters, moderators, invigilators, evaluators | Eternity HR (Finance gets the posting) | HAVE (0934); external examiners MISSING |
 | University | Calendar, papers, results (affiliated) | External; import/export | Import/export HAVE |
 | ABC / DigiLocker | Credits, awards | External; export/upload | ABC CSV HAVE; DigiLocker MISSING |
 
@@ -456,7 +456,7 @@ parked are listed last and are not proposals.
 | 7 | **UFM committee**: student statement, evidence upload, hearing, committee minutes, appeal, punishment table | PARTIAL | Legal disputes need the record; the CoE alone deciding is not how colleges do it | CampusTwin |
 | 8 | **DigiLocker / NAD upload** of grade cards and degrees; missing-APAAR report before ABC upload | MISSING / PARTIAL | UGC requirement every semester; NAAC/NIRF points | CampusTwin (export), external |
 | 9 | **Reminders for late internal marks and slow evaluators** (to the teacher, then HoD, then principal) | PARTIAL | The biggest real cause of delayed results | CampusTwin |
-| 10 | **Exam remuneration moved out**: duty counts stay, pay goes to HR (extra pay) or Finance (payable); add setter and external-examiner remuneration | WRONG PRODUCT | Owner's 7 Dec rule | Eternity HR / Finance |
+| 10 | **Exam remuneration moved out**: duty counts stay, pay goes to HR (extra pay) or Finance (payable); add setter and external-examiner remuneration | DONE 0934 except external examiners | Owner's 7 Dec rule | Eternity HR / Finance |
 | 11 | Library no-dues as an optional hall-ticket condition | PARTIAL | Some colleges enforce it before exams; owner's no-dues single window is on build-later #20 | Operations (data), CampusTwin (hold) |
 | 12 | Minimum internal marks to sit the end-semester exam; CIA re-test for backlog students | MISSING | Rule in many university regulations | CampusTwin |
 | 13 | Question paper extras: several sets with random pick, answer key for evaluators, print counts per room, setter deadline reminders | PARTIAL | Secrecy and evaluation consistency | CampusTwin |

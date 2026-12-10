@@ -130,24 +130,17 @@ export async function removeAccommodation(id: number): Promise<R> {
   return { ok: true, message: "Removed." };
 }
 
-export type Rates = { duty: string; script: string; chief: string; squad: string; relieving: string };
-export async function saveRates(rates: Rates, sessionId: number | null = null): Promise<R> {
-  if (!Object.values(rates).every((v) => /^\d{1,6}(\.\d{1,2})?$/.test(v.trim() || "0"))) return { ok: false, error: "Rates are amounts in rupees." };
-  const supabase = await createClient();
-  const entries = Object.entries(rates).map(([k, v]) => [k, v.trim()] as const).filter(([, v]) => sessionId == null || v !== "");
-  const { error } = await supabase.rpc("set_exam_rates" as never, { p_session: sessionId, p_rates: Object.fromEntries(entries.map(([k, v]) => [k, v || "0"])) } as never);
-  if (error) return { ok: false, error: clean(error, "Only the Controller of Examinations can set rates.") };
-  revalidatePath("/dashboard/seating");
-  return { ok: true, message: sessionId ? "Rates for this exam saved." : "Rates saved." };
-}
 export const setDutyRole = async (dutyId: number, role: string) => rpc("set_duty_role", { p_duty: dutyId, p_role: role }, ["/dashboard/seating"], () => "Role changed.", "Could not change the role.");
-export const markRemunerationPaid = async (sessionId: number, staff: number[], paidOn: string, ref: string) =>
-  rpc("mark_remuneration_paid", { p_session: sessionId, p_staff: staff, p_paid_on: paidOn || null, p_ref: ref || null }, ["/dashboard/seating"], (d) => `Marked paid for ${Number(d ?? 0)}.`, "Could not mark as paid.");
-export async function remuneration(sessionId: number) {
+
+// 0934: exam pay is in Eternity HR. The exam cell keeps duty counts and certifies them to HR once the exam is over.
+export type DutyRow = { staff_id: number; staff_name: string; employee_code: string | null; invigilation: number; chief: number; squad: number; relieving: number; scripts: number; papers_set: number; papers_moderated: number };
+export async function dutySummary(sessionId: number) {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("exam_remuneration" as never, { p_session: sessionId } as never);
-  return (data ?? []) as unknown as { staff_id: number; staff_name: string; employee_code: string | null; duties: number; scripts: number; duty_amount: number; script_amount: number; total: number; paid_on: string | null; paid_ref: string | null }[];
+  const { data } = await supabase.rpc("exam_duty_summary" as never, { p_session: sessionId } as never);
+  return (data ?? []) as unknown as DutyRow[];
 }
+export const sendDutiesToHr = async (sessionId: number) =>
+  rpc("exam_duties_send_hr", { p_session: sessionId }, ["/dashboard/seating"], (d) => String(d ?? "Sent to HR."), "Could not send the duties to HR.");
 
 // A photocopy of the answer script: the exam cell uploads the scan; the student downloads it.
 export async function signPhotocopy(requestId: number, contentType: string, size: number): Promise<{ ok: true; key: string; uploadUrl: string } | { ok: false; error: string }> {
