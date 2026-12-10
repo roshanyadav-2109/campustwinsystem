@@ -110,9 +110,11 @@ export type OpenExam = { session_id: number; session_name: string; for_semester_
 
 // A student's (or parent's) grade cards: download, ask for revaluation or retotalling while the window is open,
 // apply for an improvement exam, and download the consolidated marksheet and supplementary memos.
-export function MyResults({ cards, verifyBase, signers, studentId, open = [], windowDays = 15, revalFee = null, retotalFee = null, photocopyFee = null, requested = [] }: {
+export function MyResults({ cards, verifyBase, signers, studentId, open = [], windowDays = 15, revalFee = null, retotalFee = null, photocopyFee = null, requested = [], gradeCard = true }: {
   cards: GradeCard[]; verifyBase: string; signers: string[]; studentId?: number; open?: OpenExam[]; windowDays?: number; revalFee?: number | null; retotalFee?: number | null; photocopyFee?: number | null;
   requested?: RequestView[];
+  /** false where the university runs the exams and prints the grade cards (0942) */
+  gradeCard?: boolean;
 }) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -139,7 +141,7 @@ export function MyResults({ cards, verifyBase, signers, studentId, open = [], wi
         const improve = open.find((o) => o.kind === "improvement" && o.for_semester_id === c.semester_id);
         return (
           <Card key={c.token}>
-            <CardHeader title={`${c.student}: semester ${c.semester_no ?? ""}`} action={<Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { await downloadPdf(gradeCardPdf(c, verifyBase + c.token, signers)); })}>Download grade card</Button>} />
+            <CardHeader title={`${c.student}: semester ${c.semester_no ?? ""}`} action={!gradeCard ? undefined : <Button size="sm" variant="subtle" disabled={pending} onClick={() => start(async () => { await downloadPdf(gradeCardPdf(c, verifyBase + c.token, signers)); })}>Download grade card</Button>} />
             <CardBody className="space-y-2">
               <p className="text-[14px]"><b>SGPA {n(c.sgpa)}</b> CGPA {n(c.cgpa)} {n(c.credits_earned)} of {n(c.credits_registered)} credits earned{c.backlogs ? <span className="text-down"> {c.backlogs} backlog{c.backlogs > 1 ? "s" : ""}</span> : null}</p>
               {studentId && windowOpen && <p className="text-[12px] text-ink-500">Revaluation{revalFee ? ` (Rs ${n(revalFee)})` : ""} or retotalling{retotalFee ? ` (Rs ${n(retotalFee)})` : ""} can be asked for up to {windowDays} days after the results.</p>}
@@ -151,7 +153,7 @@ export function MyResults({ cards, verifyBase, signers, studentId, open = [], wi
                     <td className="py-1 text-right">
                       {asked.filter((a) => a.status !== "withdrawn").map((a) => (
                         <span key={a.id} className="block text-[12px] text-ink-700">
-                          <span className="capitalize">{a.kind}</span>: {a.status === "requested" ? (a.fee_pending ? "fee pending" : "waiting for the exam cell") : a.status === "revised" ? `revised ${n(a.old_ese)} to ${n(a.new_ese)}, ${a.old_grade} to ${a.new_grade}` : a.status === "no_change" ? "no change" : a.status === "supplied" ? "ready" : a.status}
+                          <span className="capitalize">{a.kind}</span>: {a.status === "requested" ? (a.fee_pending ? "fee pending" : "waiting for the exam cell") : a.status === "forwarded" ? "sent to the university" : a.status === "revised" ? `revised ${n(a.old_ese)} to ${n(a.new_ese)}, ${a.old_grade} to ${a.new_grade}` : a.status === "no_change" ? "no change" : a.status === "supplied" ? "ready" : a.status}
                           {a.kind === "photocopy" && a.status === "supplied" ? <Button size="sm" variant="ghost" disabled={pending} aria-label={`Download the photocopy of ${x.code}`} onClick={() => start(async () => { const r = await photocopyLink(a.id); if (r.ok) window.open(r.url, "_blank", "noopener"); else setMsg({ ok: false, text: r.error }); })}>Download</Button> : null}
                           {a.note ? ` (${a.note})` : ""}
                           {a.status === "requested" && studentId ? <Button size="sm" variant="ghost" disabled={pending} aria-label={`Withdraw ${a.kind} of ${x.code}`} onClick={() => act(() => withdrawRevaluation(a.id))}>Withdraw</Button> : null}

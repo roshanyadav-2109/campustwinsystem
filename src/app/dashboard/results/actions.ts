@@ -98,3 +98,20 @@ export async function withdrawRevaluation(id: number): Promise<R> {
   revalidatePath("/dashboard/results"); revalidatePath("/dashboard/revaluation");
   return { ok: true, message: "Withdrawn. An unpaid fee is cancelled." };
 }
+
+// Where the university runs the exams (0942): requests are sent on to it, then closed with its answer
+// (its revised result comes in through the university result import).
+export async function forwardRevaluation(id: number): Promise<R> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("forward_revaluations" as never, { p_ids: [id] } as never);
+  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save. Try again." };
+  revalidatePath("/dashboard/revaluation"); revalidatePath("/dashboard/results");
+  return { ok: true, message: "Marked as sent to the university." };
+}
+export async function closeForwardedRevaluation(id: number, changed: boolean, note: string): Promise<R> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("close_forwarded_revaluation" as never, { p_id: id, p_changed: changed, p_note: note.trim() || null } as never);
+  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save. Try again." };
+  revalidatePath("/dashboard/revaluation"); revalidatePath("/dashboard/results");
+  return { ok: true, message: changed ? "Closed: revised by the university." : "Closed: no change." };
+}

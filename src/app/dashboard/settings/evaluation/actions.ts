@@ -77,3 +77,20 @@ export async function saveExamRules(input: { revalFee: string; retotalFee: strin
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
+
+// Who runs our exams (0942): we do, the university does (affiliated college), or it depends on the programme.
+// The database decides who may change it (head, office, Controller of Examinations and deputy).
+export async function setExamMode(mode: "own" | "university" | "mixed"): Promise<R> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_exam_mode" as never, { p_mode: mode } as never);
+  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save. Try again." };
+  revalidatePath(PATH); revalidatePath("/dashboard", "layout");
+  return { ok: true, message: "Saved. Menus follow within a minute." };
+}
+export async function setProgrammeExamsByUniversity(programmeId: number, university: boolean): Promise<R> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_programme_exams_by_university" as never, { p_programme: programmeId, p_university: university } as never);
+  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save. Try again." };
+  revalidatePath(PATH);
+  return { ok: true, message: "Saved." };
+}

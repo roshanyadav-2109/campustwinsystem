@@ -17,6 +17,8 @@ import {
 import { StartYearCard, YearSwitchChecklist } from "@/components/promotion/start-year";
 import { numParam } from "@/lib/utils";
 import { guardTab } from "@/lib/access";
+import { PromotionRun, PromotionRulesCard, type ProgOpt, type YearClass, type RunInfo } from "@/components/promotion/promotion-rules";
+import type { PromRule, TimeLimit } from "@/app/dashboard/promotion/actions";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -29,8 +31,12 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
   const staffRole = session?.staffRole;
   const isOffice = staffRole === "office";
   const canSummary = staffRole === "principal" || session?.isClassTeacher;
+  // colleges and universities (0941): the office, the head and the Controller of Examinations run promotion from results
+  const he = !!session?.school.higherEd;
+  const supa = await createClient();
+  const gradAdmin = he ? ((await supa.rpc("grad_access" as never)).data as unknown as { admin?: boolean } | null)?.admin === true : false;
 
-  if (!isOffice && !canSummary) {
+  if (!isOffice && !canSummary && !gradAdmin) {
     return (<div><PageHeader title={t("nav.promotion")} /><EmptyState art="no-access" title={t("common.noAccess")} /></div>);
   }
 
@@ -68,6 +74,18 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
     );
   }
 
+  const heBlock = gradAdmin ? await heRun(from.id, to.id, to.name, numParam(sp.run_class)) : null;
+
+  // ---- Exam cell of a college or university: promotion from results only ----
+  if (!isOffice && !canSummary) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title={t("nav.promotion")} description={`Propose outcomes from results for ${to.name}, review, then confirm.`} />
+        {heBlock}
+      </div>
+    );
+  }
+
   // ---- Principal / class teacher: recommend and approve (schools), then the outcome summary ----
   if (!isOffice) {
     const school = session?.school.edition === "school";
@@ -84,6 +102,7 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
           : t("x.promotionSummaryDesc", { from: from.name, to: to.name })} />
         {yearCheck && <StartYearCard check={yearCheck} />}
         {flow && <div className="mb-6">{flow}</div>}
+        {heBlock && <div className="mb-6 space-y-4">{heBlock}</div>}
         <PromotionSummary rows={rows} toYearName={to.name} />
       </div>
     );
@@ -127,6 +146,7 @@ export default async function PromotionPage({ searchParams }: { searchParams: SP
       {session?.school.edition === "school" && (
         <p className="mb-4 text-[13px] text-ink-700">Students move only after the principal approves the class teacher&apos;s recommended outcome.</p>
       )}
+      {heBlock && <div className="mb-5 space-y-4">{heBlock}<h2 className="pt-2 text-[15px] font-semibold text-ink-900">Move by hand</h2></div>}
 
       <Card className="mb-5">
         <CardBody>
@@ -196,4 +216,29 @@ async function principalRecs(toYear: number): Promise<ClassRecs[]> {
   }
   return [...groups.values()].sort((a, b) => a.level - b.level || a.classLabel.localeCompare(b.classLabel))
     .map((g) => ({ classLabel: g.classLabel, rows: g.rows.sort((a, b) => a.name.localeCompare(b.name)) }));
+}
+
+// Colleges and universities (0941): promotion rules and the run from results, for the office, the head and the exam cell.
+async function heRun(fromYear: number, toYear: number, toYearName: string, runClass: number | null) {
+  const supabase = await createClient();
+  const acadDb = supabase.schema("acad" as never);
+  const [{ data: progs }, { data: cls }, { data: rules }, { data: limits }, { data: runs }] = await Promise.all([
+    supabase.from("programme" as never).select("id, code, name, years").order("code"),
+    supabase.from("class").select("id, name, programme_id, year_no" as "id").not("programme_id" as never, "is", null).order("name"),
+    acadDb.from("promotion_rule" as never).select("id, programme_id, year_no, min_credits, max_backlogs, must_clear_year"),
+    acadDb.from("programme_time_limit" as never).select("programme_id, max_years, warn_months"),
+    acadDb.from("promotion_run" as never).select("id, class_id, status").eq("to_year_id", toYear),
+  ]);
+  const programmes = ((progs ?? []) as unknown as { id: number; code: string; name: string; years: number | null }[]).map((p): ProgOpt => ({ id: p.id, label: `${p.code} ${p.name}`, years: p.years }));
+  const years = new Map(programmes.map((p) => [p.id, p.years]));
+  // programme years that have a next year (a final year finishes through Graduation)
+  const classes: YearClass[] = ((cls ?? []) as unknown as { id: number; name: string; programme_id: number; year_no: number | null }[])
+    .filter((c) => c.year_no != null && (years.get(c.programme_id) == null || c.year_no < (years.get(c.programme_id) as number)))
+    .map((c) => ({ id: c.id, label: c.name, programme_id: c.programme_id, year_no: c.year_no as number }));
+  return (
+    <>
+      <PromotionRun classes={classes} runs={(runs ?? []) as unknown as RunInfo[]} fromYear={fromYear} toYear={toYear} toYearName={toYearName} initialClass={runClass ?? undefined} />
+      <PromotionRulesCard programmes={programmes} rules={(rules ?? []) as unknown as PromRule[]} limits={(limits ?? []) as unknown as TimeLimit[]} />
+    </>
+  );
 }

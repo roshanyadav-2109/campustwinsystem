@@ -103,7 +103,10 @@ export function AuditDetail({ r }: { r: AuditRow }) {
     <div className="grid gap-4 text-[13px] sm:grid-cols-3">
       <div>
         <div className="mb-1 font-semibold text-ink-900">Credits by category</div>
-        {r.categories.length ? r.categories.map((c) => (
+        {r.categories.length ? r.categories.map((c) => c.match === "entry" ? (
+          // lateral entry exemption or transferred credits (0940): counted in the total, nothing required
+          <div key={c.name} className="flex justify-between gap-3 py-0.5 text-ink-700"><span>{c.name}</span><span className="tabular-nums">{num(c.earned)} credits</span></div>
+        ) : (
           <div key={c.name} className="flex justify-between gap-3 py-0.5"><span>{c.name}</span>
             <span className="tabular-nums">{num(c.earned)} of {num(c.required)} {Number(c.earned) >= Number(c.required) ? <StatusDot tone="ok">met</StatusDot> : <StatusDot tone="warn">short</StatusDot>}</span></div>
         )) : <p className="text-ink-500">No categories set.</p>}

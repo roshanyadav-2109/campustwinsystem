@@ -8,7 +8,7 @@ import { seesOverview } from "@/lib/data/institution-overview";
 // The pages stay openable (links from dashboards keep working); only the menu gets shorter.
 // Schools are unchanged.
 
-type Facts = { exam_cell: boolean; setter: boolean; duty: boolean; scripts: boolean; rider: boolean };
+type Facts = { exam_cell: boolean; setter: boolean; duty: boolean; scripts: boolean; rider: boolean; exam_mode?: "own" | "university" | "mixed" };
 type Rpc = { rpc: (fn: string) => PromiseLike<{ data: unknown; error: unknown }> };
 
 // the facts behind the menu, kept a minute per person in this Worker copy (they change rarely)
@@ -54,7 +54,7 @@ export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTri
   const role = session.navRole;
   const types = session.accessTypes;
   const has = (...t: string[]) => t.some((x) => types.includes(x));
-  const needsFacts = ["principal", "office", "management", "subject_teacher", "class_teacher", "student", "guardian"].includes(role);
+  const needsFacts = ["principal", "office", "management", "subject_teacher", "class_teacher", "student", "guardian", "support"].includes(role);
   const f: Facts = (needsFacts ? await factsFor(`${session.userId}:${session.schoolId}`, supabase) : null)
     ?? { exam_cell: false, setter: false, duty: false, scripts: false, rider: true };
   const hide: string[] = [...ops];
@@ -74,6 +74,9 @@ export async function menuTrim(session: Session, supabase: Rpc): Promise<MenuTri
     if (!has("transport_head")) hide.push("/dashboard/transport");
   }
   if ((role === "student" || role === "guardian") && !f.rider) hide.push("/dashboard/transport");
+  // an affiliated college (0942): the university sets the papers, codes and values the scripts and prints grade cards and
+  // transcripts, so those screens leave everyone's menu (internal marks, results import and revaluation stay)
+  if (f.exam_mode === "university") hide.push("/dashboard/question-papers", "/dashboard/scripts", "/dashboard/transcripts");
 
   // ---- overnight review (owner: "only what each role needs") ----
   const rename: Record<string, string> = {};

@@ -15,6 +15,7 @@ import { ResultsDesk, MyResults, RankList, type PreviewRow, type OpenExam, type 
 import { MyBacklogs } from "@/components/courses/supplementary";
 import { MyTranscripts, type MyTranscript, type MyTRequest } from "@/components/courses/my-transcripts";
 import { loadCards } from "@/lib/data/results";
+import { MyPromotion, type MyPromotionRow } from "@/components/promotion/my-promotion";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -55,15 +56,25 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
       exam(supabase).from("transcript_request" as never).select("id, copies, status, created_at").eq("student_id", sid).order("created_at", { ascending: false }),
       supabase.from("school").select("transcript_fee" as "id").eq("id", session.schoolId).maybeSingle()]) : [{ data: [] }, { data: [] }, { data: null }];
     const held = (await Promise.all(ids.map(async (id) => ((await supabase.rpc("my_result_holds" as never, { p_student: id } as never)).data ?? []) as unknown as { semester_no: number | null; reason: string }[]))).flat();
+    // promotion outcome (0941) and who runs the exams (0942): where the university does, it prints the grade cards and transcripts
+    const [{ data: promo }, { data: modeInfo }, { data: enr }] = sid ? await Promise.all([
+      supabase.rpc("my_promotion_outcome" as never, { p_student: sid } as never), supabase.rpc("exam_mode_info" as never),
+      supabase.from("student_enrollment").select("status, section:section_id(class:class_id(programme_id))" as "status").eq("student_id", sid).order("academic_year_id", { ascending: false }).limit(1),
+    ]) : [{ data: [] }, { data: null }, { data: [] }];
+    const mode = modeInfo as unknown as { mode: string; university_programmes: number[] } | null;
+    const myProg = ((enr ?? []) as unknown as { section: { class: { programme_id: number | null } | null } | null }[])[0]?.section?.class?.programme_id ?? null;
+    const byUniversity = !!mode && (mode.mode === "university" || (mode.mode === "mixed" && myProg != null && mode.university_programmes.includes(myProg)));
     return (
       <div className="space-y-4">
         <PageHeader title="Results" description="SGPA, CGPA and grade cards." />
-        {sid ? <MyTranscripts studentId={sid} issued={(trIssued ?? []) as unknown as MyTranscript[]} requests={(trReq ?? []) as unknown as MyTRequest[]} fee={(trFee as unknown as { transcript_fee: number | null } | null)?.transcript_fee ?? null} signers={signers} verifyBase={verifyBase} /> : null}
+        {((promo ?? []) as unknown as MyPromotionRow[])[0] ? <MyPromotion row={((promo ?? []) as unknown as MyPromotionRow[])[0]} /> : null}
+        {byUniversity && <p className="text-[13px] text-ink-700">Your university prints the grade cards and transcripts. The marks here are for your information.</p>}
+        {sid && !byUniversity ? <MyTranscripts studentId={sid} issued={(trIssued ?? []) as unknown as MyTranscript[]} requests={(trReq ?? []) as unknown as MyTRequest[]} fee={(trFee as unknown as { transcript_fee: number | null } | null)?.transcript_fee ?? null} signers={signers} verifyBase={verifyBase} /> : null}
         {held.map((h, i) => <p key={i} role="status" className="rounded-sm border border-down bg-white px-3 py-2 text-[13px] text-down">Semester {h.semester_no ?? ""} result is held back: {h.reason}. Speak to the office.</p>)}
         <MyBacklogs studentId={sid} backlogs={backlogs} attempts={attempts} open={(openData ?? []) as unknown as { session_id: number; session_name: string; for_semester_id: number; fee_per_course: number | null; registration_closes: string | null }[]}
           applied={(appliedData ?? []) as unknown as { id: number; session_id: number; session_name: string; course_id: number; course_code: string; status: string; fee_due: number | null }[]}
           standing={((standData ?? []) as unknown as { cgpa: number | null; credits_earned: number; backlogs: number }[])[0] ?? null} />
-        {cards.length === 0 ? (held.length ? null : <EmptyState art="no-marks" title="No results published yet" hint="Results show here once published. You'll be notified." />) : <MyResults cards={cards} verifyBase={verifyBase} signers={signers}
+        {cards.length === 0 ? (held.length ? null : <EmptyState art="no-marks" title="No results published yet" hint="Results show here once published. You'll be notified." />) : <MyResults cards={cards} verifyBase={verifyBase} signers={signers} gradeCard={!byUniversity}
           studentId={sid} open={(openData ?? []) as unknown as OpenExam[]} windowDays={rules?.reval_window_days ?? 15} revalFee={rules?.reval_fee ?? null} retotalFee={rules?.retotal_fee ?? null} photocopyFee={rules?.photocopy_fee ?? null}
           requested={(await attachInvoices<RequestView & { invoice_id: number | null }, { status: string }>(supabase, (reqData ?? []) as unknown as (RequestView & { invoice_id: number | null })[], "status")).map((r) => ({ ...r, fee_pending: !!r.invoice && (r.invoice.status === "due" || r.invoice.status === "part") }))} />}
       </div>
@@ -82,7 +93,10 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   if (!sections.length) return (<div><PageHeader title="Results" /><EmptyState art="no-sections" title="No sections to show" hint="Shows your sections as in-charge, or your department's if you head it." /></div>);
   const sectionId = Number(one(sp.section)) || sections[0].id;
   const section = sections.find((s) => s.id === sectionId) ?? sections[0];
-  const { data: prev, error } = await supabase.rpc("compute_course_results" as never, { p_semester: semId, p_section: section.id } as never);
+  const [{ data: prev, error }, { data: byUni }] = await Promise.all([
+    supabase.rpc("compute_course_results" as never, { p_semester: semId, p_section: section.id } as never),
+    supabase.rpc("section_exams_by_university" as never, { p_section: section.id } as never)]);
+  const universityRuns = byUni === true;
   const ids = [...new Set(((prev ?? []) as unknown as PreviewRow[]).map((r) => r.student_id))];
   const { data: pub } = ids.length
     ? await exam(supabase).from("semester_result" as never).select("student_id, sgpa, cgpa, withheld_reason").eq("semester_id", semId).in("student_id", ids)
@@ -101,12 +115,15 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
       </div>
       {error ? <EmptyState art="error" title="Could not prepare results" hint={error.message} /> : (
         <>
-        {mayPublish !== true && (session.staffRole === "office" || isExams(session)) && (
+        {universityRuns && (
+          <p className="text-[13px] text-ink-700">The university runs this programme&apos;s exams: its results come in through <Link href="/dashboard/university" className="font-medium text-[#2a5ee0] hover:underline">University</Link>. Internal marks are shown here; nothing is published from this page.</p>
+        )}
+        {!universityRuns && mayPublish !== true && (session.staffRole === "office" || isExams(session)) && (
           <p className="text-[13px] text-ink-700">{(() => { const c = ((coe ?? []) as unknown as { title: string }[])[0];
             return c ? `The ${c.title} publishes results.` : "The office or the head publishes results."; })()}</p>
         )}
         <ResultsDesk key={`${semId}-${section.id}`} semesterId={semId} sectionId={section.id} rows={(prev ?? []) as unknown as PreviewRow[]}
-          published={Object.fromEntries(published)} canPublish={mayPublish === true} verifyBase={verifyBase} signers={signers} />
+          published={Object.fromEntries(published)} canPublish={mayPublish === true && !universityRuns} verifyBase={verifyBase} signers={signers} />
           <RankList semesterId={semId} />
         </>
       )}
