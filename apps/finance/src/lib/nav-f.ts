@@ -8,5 +8,6 @@ export const navF: NavEntry[] = [
   { href: "/budgets", icon: "overview", label: "Budgets", group: "Assets and budgets", show: view },
   { href: "/groups", icon: "institution", label: "Trust groups", group: "Assets and budgets", show: view },
   { href: "/import", icon: "arrow-down", label: "Import", group: "Organisation", show: write },
-  { href: "/export", icon: "arrow-up", label: "Export", group: "Organisation", show: (c) => c.setUp && c.books && c.hasAny(["owner", "finance_head", "accountant", "auditor"]) },
+  // books: also the year file and all data; books off (Finance Basic): fee receipts to Tally / Zoho Books (0947)
+  { href: "/export", icon: "arrow-up", label: "Export", group: "Organisation", show: (c) => (c.setUp && c.books && c.hasAny(["owner", "finance_head", "accountant", "auditor"])) || (c.feesReady && c.hasAny(["owner", "finance_head", "accountant"])) },
 ];
