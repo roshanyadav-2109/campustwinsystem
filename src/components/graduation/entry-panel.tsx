@@ -6,7 +6,7 @@ import { Input, Select } from "@/components/ui/field";
 import { Note, num } from "@/components/graduation/bits";
 import type { Opt } from "@/components/graduation/staff-graduation";
 import {
-  loadEntries, saveEntries, saveLateralRule, removeLateralRule, setBridgeCourse, addTransfer, removeTransfer, type EntrySet,
+  loadEntries, saveEntries, saveLateralRule, removeLateralRule, setBridgeCourse, saveBridgeSetting, addTransfer, removeTransfer, type EntrySet,
 } from "@/app/dashboard/graduation/actions";
 
 type Res = { ok: true; message?: string } | { ok: false; error: string };
@@ -47,7 +47,15 @@ export function EntryPanel({ programmes, courses }: { programmes: Opt[]; courses
           </CardBody></Card>
 
           <Card><CardHeader title="Bridge courses" /><CardBody className="space-y-3 text-[13.5px]">
-            <p className="text-ink-500">Lateral entrants must pass these. They don&apos;t count towards the degree&apos;s credits or CGPA.</p>
+            <p className="text-ink-500">Lateral entrants must pass these. Choose whether they count, as your university&apos;s rules say.</p>
+            <div className="flex flex-wrap gap-4">
+              {([["in_credits", "Bridge courses count towards degree credits"], ["in_cgpa", "Bridge courses count in CGPA"]] as const).map(([k, label]) => (
+                <label key={k} className="block w-64"><span className="t-label mb-1.5 block">{label}</span>
+                  <Select value={data.bridgeSetting[k] ? "yes" : "no"} disabled={pending}
+                    onChange={(e) => act(() => saveBridgeSetting(prog, { ...data.bridgeSetting, [k]: e.target.value === "yes" }))}>
+                    <option value="no">No</option><option value="yes">Yes</option></Select></label>
+              ))}
+            </div>
             {data.bridges.map((b) => (
               <div key={b.id} className="flex items-center justify-between gap-2 border-b border-hair pb-2"><span>{b.code} {b.name}</span>
                 <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(() => setBridgeCourse(prog, b.course_id, false))}>Remove</Button></div>

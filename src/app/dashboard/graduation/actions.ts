@@ -236,19 +236,22 @@ export async function chooseAttendance(entryId: number, choice: "in_person" | "i
 export type EntryRow = { student_id: number; kind: "lateral" | "transfer"; entry_semester: number; came_from: string | null; student: { full_name: string; admission_no: string } | null };
 export type LateralRule = { id: number; entry_semester: number; exempt_credits: number | null };
 export type TransferRow = { id: number; title: string; credits: number; grade: string | null; from_institution: string | null; course: { code: string } | null; student: { full_name: string; admission_no: string } | null };
-export type EntrySet = { entries: EntryRow[]; rules: LateralRule[]; auto: Record<number, number>; bridges: { id: number; course_id: number; code: string; name: string }[]; transfers: TransferRow[] };
+export type BridgeSetting = { in_credits: boolean; in_cgpa: boolean };
+export type EntrySet = { entries: EntryRow[]; rules: LateralRule[]; auto: Record<number, number>; bridges: { id: number; course_id: number; code: string; name: string }[]; bridgeSetting: BridgeSetting; transfers: TransferRow[] };
 
 export async function loadEntries(programmeId: number): Promise<({ ok: true } & EntrySet) | Err> {
   if (!(await heSession())) return { ok: false, error: "Lateral entry is for colleges and universities." };
   const supabase = await createClient();
   const acadDb = supabase.schema("acad" as never);
-  const [e, r, b, t] = await Promise.all([
+  const [e, r, b, t, bs] = await Promise.all([
     acadDb.from("student_entry" as never).select("student_id, kind, entry_semester, came_from").order("set_at", { ascending: false }).limit(1000),
     acadDb.from("lateral_rule" as never).select("id, entry_semester, exempt_credits").eq("programme_id", programmeId).order("entry_semester"),
     acadDb.from("bridge_course" as never).select("id, course_id, course:course_id(code, name)").eq("programme_id", programmeId),
     acadDb.from("credit_transfer" as never).select("id, student_id, title, credits, grade, from_institution, course:course_id(code)").order("added_at", { ascending: false }).limit(500),
+    // whether bridge courses count (0943); no row = neither
+    acadDb.from("bridge_setting" as never).select("in_credits, in_cgpa").eq("programme_id", programmeId).maybeSingle(),
   ]);
-  const err = e.error ?? r.error ?? b.error ?? t.error;
+  const err = e.error ?? r.error ?? b.error ?? t.error ?? bs.error;
   if (err) return { ok: false, error: clean(err, "Could not load lateral entry.") };
   // names of the students (student is in the core schema)
   const ids = [...new Set([...((e.data ?? []) as unknown as { student_id: number }[]).map((x) => x.student_id), ...((t.data ?? []) as unknown as { student_id: number }[]).map((x) => x.student_id)])];
@@ -264,6 +267,7 @@ export async function loadEntries(programmeId: number): Promise<({ ok: true } & 
     entries: ((e.data ?? []) as unknown as Omit<EntryRow, "student">[]).map((x) => ({ ...x, student: byId.get(x.student_id) ?? null })),
     rules, auto,
     bridges: ((b.data ?? []) as unknown as { id: number; course_id: number; course: { code: string; name: string } | null }[]).map((x) => ({ id: x.id, course_id: x.course_id, code: x.course?.code ?? "", name: x.course?.name ?? "" })),
+    bridgeSetting: (bs.data as unknown as BridgeSetting | null) ?? { in_credits: false, in_cgpa: false },
     transfers: ((t.data ?? []) as unknown as (Omit<TransferRow, "student"> & { student_id: number })[]).map((x) => ({ ...x, student: byId.get(x.student_id) ?? null })),
   };
 }
@@ -304,6 +308,12 @@ export async function setBridgeCourse(programmeId: number, courseId: number, on:
   const { error } = await supabase.rpc("set_bridge_course" as never, { p_programme: programmeId, p_course: courseId, p_on: on } as never);
   if (error) return { ok: false, error: clean(error, "Could not change the bridge course.") };
   return done();
+}
+export async function saveBridgeSetting(programmeId: number, setting: BridgeSetting): Promise<Done> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_bridge_setting" as never, { p_programme: programmeId, p_in_credits: setting.in_credits, p_in_cgpa: setting.in_cgpa } as never);
+  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  return done("Saved.");
 }
 export async function addTransfer(input: { admissionNo: string; title: string; credits: string; courseId: number | null; grade: string; from: string }): Promise<Done> {
   const credits = Number(input.credits);
