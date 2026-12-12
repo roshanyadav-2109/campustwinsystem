@@ -35,7 +35,7 @@ export default async function GatewayChanges() {
               </tr>
             ))}
           </Table>
-        ) : <Empty>Nothing yet. The IT coordinator's gateway actions will be listed here.</Empty>}
+        ) : <Empty>Nothing yet. The IT coordinator&apos;s gateway actions will be listed here.</Empty>}
       </Section>
     </div>
   );
