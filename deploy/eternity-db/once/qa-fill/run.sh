@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# DRY=1 ./run.sh sandbox ... rolls back instead of committing (development)
 # usage: run.sh <sandbox|live> <module.sql>... [-- slug ...]   (default: all 8 QA campuses, one transaction each)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -11,6 +12,6 @@ KEY="${QA_SSH_KEY:-$HOME/.ssh/quizspace_vps}"
 for s in "${SLUGS[@]}"; do
   for m in "${MODS[@]}"; do
     echo "== $s $m"
-    { cat 00-prelude.sql "$m"; echo "commit;"; } | ssh -i "$KEY" -o BatchMode=yes root@62.72.29.5 "docker exec -i $C psql -X -q -U supabase_admin -d postgres -v slug=$s -At" 2>&1
+    { cat 00-prelude.sql "$m"; if [ -n "${DRY:-}" ]; then echo "rollback;"; else echo "commit;"; fi; } | ssh -i "$KEY" -o BatchMode=yes root@62.72.29.5 "docker exec -i $C psql -X -q -U supabase_admin -d postgres -v slug=$s -At" 2>&1
   done
 done
