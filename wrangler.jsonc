@@ -9,10 +9,11 @@
   "workers_dev": true,
   "routes": [
     { "pattern": "*.campustwin.org/*", "zone_name": "campustwin.org" },
-    { "pattern": "campustwin.org/auth/*", "zone_name": "campustwin.org" }
-    // Institutions' own addresses (migration 0901) need one more route, { "pattern": "*/*", "zone_name": "campustwin.org" }.
-    // Cloudflare refuses a wildcard host until Cloudflare for SaaS is enabled on the zone (owner's step, needs payment
-    // details), so it is added back only after that. cf-worker.ts already hands Placement addresses to eternity-placement.
+    { "pattern": "campustwin.org/auth/*", "zone_name": "campustwin.org" },
+    // Institutions' own addresses (Cloudflare for SaaS custom hostnames, migration 0901; SaaS enabled by the owner 12 Dec 2026,
+    // fallback origin customers.campustwin.org): every other host on the zone. More specific routes (and every other product's)
+    // win; cf-worker.ts hands Placement addresses to eternity-placement and answers unknown hosts with "not set up".
+    { "pattern": "*/*", "zone_name": "campustwin.org" }
   ],
   "assets": {
     "binding": "ASSETS",
