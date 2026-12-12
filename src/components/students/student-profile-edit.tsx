@@ -7,6 +7,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Dialog } from "@/components/students/student-form";
 import { saveStudentIdentity, saveStudentProfile } from "@/app/dashboard/students/[id]/actions";
 import type { StudentIdentity, StudentProfile } from "@/lib/data/student-record";
+import { QUAL_EXAMS, quotaOptions } from "@/lib/data/profile-options";
 
 const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const CATEGORY: [string, string][] = [["general", "General"], ["sc", "SC"], ["st", "ST"], ["obc", "OBC"], ["ews", "EWS"]];
@@ -21,7 +22,7 @@ const FACILITIES: [string, string][] = [["free_textbooks", "Free textbooks"], ["
   ["free_hostel", "Free hostel"], ["free_bicycle", "Free bicycle"], ["free_laptop", "Free laptop or tablet"], ["scholarship", "Scholarship"], ["mid_day_meal", "Mid-day meal"]];
 
 // Edit the everyday profile: admission, address, medical and emergency details.
-export function EditProfileButton({ studentId, profile }: { studentId: number; profile: StudentProfile }) {
+export function EditProfileButton({ studentId, profile, higherEd = false }: { studentId: number; profile: StudentProfile; higherEd?: boolean }) {
   const inst = useInst();
   const uid = useId();
   const [open, setOpen] = useState(false);
@@ -29,7 +30,7 @@ export function EditProfileButton({ studentId, profile }: { studentId: number; p
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = (k: keyof StudentProfile) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value || null });
-  const v = (k: keyof StudentProfile) => { const x = f[k]; return Array.isArray(x) ? "" : x ?? ""; };
+  const v = (k: keyof StudentProfile) => { const x = f[k]; return Array.isArray(x) || typeof x === "boolean" ? "" : x ?? ""; };
   const input = (k: keyof StudentProfile, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <Field label={label} htmlFor={`${uid}-${k}`}><Input id={`${uid}-${k}`} value={v(k)} onChange={set(k)} {...props} /></Field>
   );
@@ -58,6 +59,11 @@ export function EditProfileButton({ studentId, profile }: { studentId: number; p
                 </Select>
               </Field>
               {input("house", "House", { maxLength: 40 })}
+              <Field label="Admission quota or category" htmlFor={`${uid}-quota`} hint="Choose one or type your own">
+                <Input id={`${uid}-quota`} list={`${uid}-quota-list`} value={v("admission_quota")} onChange={set("admission_quota")} maxLength={60} />
+                <datalist id={`${uid}-quota-list`}>{quotaOptions(higherEd).map((q) => <option key={q} value={q} />)}</datalist>
+              </Field>
+              {input("admission_programme", higherEd ? "Programme of admission" : "Programme or course of admission", { maxLength: 120 })}
               {input("mother_name", "Mother's name", { maxLength: 100 })}
               {input("father_name", "Father's name", { maxLength: 100 })}
             </fieldset>
@@ -82,11 +88,38 @@ export function EditProfileButton({ studentId, profile }: { studentId: number; p
               </div>
             </fieldset>
             <fieldset className="grid gap-3 sm:grid-cols-2">
-              <legend className="mb-2 text-[13px] font-semibold text-ink-900">Address</legend>
+              <legend className="mb-2 text-[13px] font-semibold text-ink-900">Current address (for letters)</legend>
               <div className="sm:col-span-2">{input("address_line", "Address", { maxLength: 240 })}</div>
               {input("city", "City or town", { maxLength: 80 })}
               {input("state", "State", { maxLength: 60 })}
               {input("pincode", "PIN code", { inputMode: "numeric", maxLength: 6 })}
+            </fieldset>
+            <fieldset className="grid gap-3 sm:grid-cols-2">
+              <legend className="mb-2 text-[13px] font-semibold text-ink-900">Permanent address</legend>
+              <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={f.perm_same !== false} onChange={(e) => setF({ ...f, perm_same: e.target.checked })} />Same as the current address</label>
+              {f.perm_same === false && <>
+                {input("perm_line1", "Address line 1", { maxLength: 160 })}
+                {input("perm_line2", "Address line 2", { maxLength: 160 })}
+                {input("perm_city", "City or town", { maxLength: 80 })}
+                {input("perm_district", "District", { maxLength: 80 })}
+                {input("perm_state", "State", { maxLength: 60 })}
+                {input("perm_pincode", "PIN code", { inputMode: "numeric", maxLength: 6 })}
+                {input("perm_country", "Country", { maxLength: 60, placeholder: "India" })}
+              </>}
+            </fieldset>
+            <fieldset className="grid gap-3 sm:grid-cols-2">
+              <legend className="mb-2 text-[13px] font-semibold text-ink-900">Qualifying exam (the exam admission was based on)</legend>
+              <Field label="Exam" htmlFor={`${uid}-qe`}>
+                <Input id={`${uid}-qe`} list={`${uid}-qe-list`} value={v("qual_exam")} onChange={set("qual_exam")} maxLength={80} placeholder="Class 12" />
+                <datalist id={`${uid}-qe-list`}>{QUAL_EXAMS.map((q) => <option key={q} value={q} />)}</datalist>
+              </Field>
+              {input("qual_board", "Board or university", { maxLength: 120 })}
+              {input("qual_year", "Year of passing", { inputMode: "numeric", maxLength: 4 })}
+              {input("qual_roll_no", "Roll number", { maxLength: 30 })}
+              {input("qual_marks", "Marks obtained", { inputMode: "decimal", maxLength: 8 })}
+              {input("qual_max_marks", "Maximum marks", { inputMode: "decimal", maxLength: 8 })}
+              {input("qual_cgpa", "CGPA (if graded)", { inputMode: "decimal", maxLength: 5 })}
+              {input("qual_percent", "Percentage", { inputMode: "decimal", maxLength: 6 })}
             </fieldset>
             <fieldset className="grid gap-3 sm:grid-cols-2">
               <legend className="mb-2 text-[13px] font-semibold text-ink-900">Medical and emergency</legend>

@@ -52,6 +52,9 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   // the office and finance go straight to this student's fees (the Fees page checks access itself)
   const canFees = !!session && isFinance(session) && session.school.modules?.fees !== false;
   const address = [p.address_line, p.city, p.state, p.pincode].filter(Boolean).join(", ");
+  const permAddress = [p.perm_line1, p.perm_line2, p.perm_city, p.perm_district, p.perm_state, p.perm_pincode, p.perm_country].filter(Boolean).join(", ");
+  const qual = [p.qual_exam, p.qual_board, p.qual_year, p.qual_roll_no && `Roll ${p.qual_roll_no}`].filter(Boolean).join(", ");
+  const qualMarks = [p.qual_marks != null ? `${p.qual_marks}${p.qual_max_marks != null ? ` of ${p.qual_max_marks}` : ""}` : null, p.qual_cgpa != null ? `CGPA ${p.qual_cgpa}` : null, p.qual_percent != null ? `${p.qual_percent}%` : null].filter(Boolean).join(", ");
   let hasCard = false;
   type Susp = { suspended_from: string | null; suspended_until: string | null; suspension_note: string | null; provisional_until: string | null; provisional_note: string | null };
   let susp = null as Susp | null;
@@ -74,7 +77,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         actions={(canEdit || canFees) ? <span className="flex flex-wrap items-center gap-2">
           {canFees && <Link href={`/dashboard/fees?view=collect&student=${s.id}`} prefetch={false}
             className="inline-flex h-9 items-center rounded-sm border border-hair bg-surface px-3 text-[14px] font-medium text-ink-900 hover:bg-panel">Fees</Link>}
-          {canEdit && <EditProfileButton studentId={s.id} profile={p} />}
+          {canEdit && <EditProfileButton studentId={s.id} profile={p} higherEd={!!session?.school.higherEd} />}
         </span> : undefined}
       />
       {LEFT_LABEL[s.status] && (
@@ -102,6 +105,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
               ["Previous school", p.previous_school], ["Place of birth", p.place_of_birth],
               ["Nationality", p.nationality], ["Mother tongue", p.mother_tongue],
               ["Blood group", p.blood_group], ["House", p.house],
+              ["Admission quota or category", p.admission_quota], ["Programme of admission", p.admission_programme],
             ]} />
           </CardBody>
         </Card>
@@ -128,9 +132,15 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         <Card>
           <CardHeader title="Address and contact" />
           <CardBody className="pt-1">
-            <Facts rows={[["Address", address || null], ["Student phone", s.phone], ["Student email", s.email]]} />
+            <Facts rows={[["Current address", address || null],
+              ["Permanent address", p.perm_same !== false ? (address ? "Same as current" : null) : permAddress || null],
+              ["Student phone", s.phone], ["Student email", s.email]]} />
             {canHelp && s.email && <div className="mt-3"><SignInHelp kind="student" id={s.id} name={s.fullName} /></div>}
           </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Qualifying exam" />
+          <CardBody className="pt-1"><Facts rows={[["Exam, board, year", qual || null], ["Marks", qualMarks || null]]} /></CardBody>
         </Card>
         <Card>
           <CardHeader title="Medical and emergency" />

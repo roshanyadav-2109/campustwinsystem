@@ -38,7 +38,22 @@ export async function saveStudentProfile(studentId: number, input: Partial<Stude
     height_cm: num(input.height_cm), weight_kg: num(input.weight_kg), medium: clean(input.medium, 40), stream: clean(input.stream, 12),
     prev_result: clean(input.prev_result, 10), prev_percent: num(input.prev_percent), prev_attendance_days: num(input.prev_attendance_days),
     facilities: (input.facilities ?? []).filter((x) => FACILITIES.includes(x)),
+    admission_quota: clean(input.admission_quota, 60), admission_programme: clean(input.admission_programme, 120),
+    qual_board: clean(input.qual_board, 120), qual_exam: clean(input.qual_exam, 80), qual_year: num(input.qual_year), qual_roll_no: clean(input.qual_roll_no, 30),
+    qual_marks: num(input.qual_marks), qual_max_marks: num(input.qual_max_marks), qual_cgpa: num(input.qual_cgpa), qual_percent: num(input.qual_percent),
+    perm_same: input.perm_same !== false,
+    perm_line1: clean(input.perm_line1, 160), perm_line2: clean(input.perm_line2, 160), perm_city: clean(input.perm_city, 80), perm_district: clean(input.perm_district, 80),
+    perm_state: clean(input.perm_state, 60), perm_pincode: clean(input.perm_pincode, 6), perm_country: clean(input.perm_country, 60),
   };
+  // "same as current" keeps no separate permanent address
+  if (row.perm_same) Object.assign(row, { perm_line1: null, perm_line2: null, perm_city: null, perm_district: null, perm_state: null, perm_pincode: null, perm_country: null });
+  if (row.qual_year != null && !(Number.isInteger(row.qual_year) && row.qual_year >= 1950 && row.qual_year <= new Date().getFullYear() + 1)) return fail("Enter the year of passing as a four-digit year.");
+  if (row.qual_marks != null && !(row.qual_marks >= 0)) return fail("Marks obtained cannot be negative.");
+  if (row.qual_max_marks != null && !(row.qual_max_marks > 0)) return fail("Maximum marks must be more than zero.");
+  if (row.qual_marks != null && row.qual_max_marks != null && row.qual_marks > row.qual_max_marks) return fail("Marks obtained cannot be more than the maximum marks.");
+  if (row.qual_cgpa != null && !(row.qual_cgpa >= 0 && row.qual_cgpa <= 10)) return fail("CGPA is between 0 and 10.");
+  if (row.qual_percent != null && !(row.qual_percent >= 0 && row.qual_percent <= 100)) return fail("The qualifying exam percentage is between 0 and 100.");
+  if (row.perm_pincode && !/^[1-9][0-9]{5}$/.test(row.perm_pincode)) return fail("The permanent address PIN code has six digits and does not start with 0.");
   if (row.height_cm != null && !(row.height_cm >= 40 && row.height_cm <= 250)) return fail("Height is in centimetres, between 40 and 250.");
   if (row.weight_kg != null && !(row.weight_kg >= 5 && row.weight_kg <= 200)) return fail("Weight is in kilograms, between 5 and 200.");
   if (row.stream && !STREAM.includes(row.stream)) return fail("Choose a stream from the list.");

@@ -12,9 +12,14 @@ export type MyProfile = {
     house: string | null; medium: string | null; stream: string | null; height_cm: number | null; weight_kg: number | null;
     address_line: string | null; city: string | null; state: string | null; pincode: string | null;
     allergies: string | null; emergency_name: string | null; emergency_phone: string | null; mother_name: string | null; father_name: string | null;
+    admission_quota: string | null; admission_programme: string | null;
+    qual_board: string | null; qual_exam: string | null; qual_year: number | null; qual_roll_no: string | null;
+    qual_marks: number | null; qual_max_marks: number | null; qual_cgpa: number | null; qual_percent: number | null;
+    perm_same: boolean; perm_line1: string | null; perm_line2: string | null; perm_city: string | null; perm_district: string | null;
+    perm_state: string | null; perm_pincode: string | null; perm_country: string | null;
   } | null;
   identity: { apaar_id: string | null; pen: string | null; aadhaar_last4: string | null; category: string | null; religion: string | null; minority: string | null } | null;
-  guardians: { id: number; name: string; relation: string | null; primary: boolean; phone: string | null; email: string | null }[];
+  guardians: { id: number; name: string; relation: string | null; primary: boolean; phone: string | null; email: string | null; occupation: string | null; organisation: string | null; income_band: string | null }[];
 };
 
 export async function getMyStudentProfile(studentId: number): Promise<MyProfile | null> {
@@ -34,6 +39,13 @@ export function completeness(p: MyProfile, higherEd: boolean): { percent: number
     ["emergency contact", pr?.emergency_phone], ["date of admission", pr?.admission_date],
     [higherEd ? "previous college or school" : "previous school", pr?.previous_school],
     [higherEd ? "APAAR / ABC ID" : "APAAR ID", id?.apaar_id],
+    ["admission quota or category", pr?.admission_quota],
+    ["a parent's occupation", p.guardians.length === 0 || p.guardians.some((g) => g.occupation) ? "x" : null],
+    // the qualifying exam and a separate permanent address matter for colleges and universities
+    ...(higherEd ? [
+      ["qualifying exam", pr?.qual_exam], ["qualifying exam marks or CGPA", pr?.qual_marks ?? pr?.qual_cgpa ?? pr?.qual_percent],
+    ] as [string, unknown][] : []),
+    ["permanent address", pr?.perm_same === false ? pr?.perm_line1 : pr?.address_line],
   ];
   const missing = checks.filter(([, v]) => v === null || v === undefined || v === "").map(([k]) => k);
   const total = checks.length, filled = total - missing.length;

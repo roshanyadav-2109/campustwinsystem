@@ -16,14 +16,14 @@ export type StudentRecord = {
   classSection: string | null;
   rollNo: number | null;
   left: boolean;
-  guardian: { id: number; fullName: string; relation: string | null; phone: string | null; email: string | null } | null;
+  guardian: { id: number; fullName: string; relation: string | null; phone: string | null; email: string | null; occupation: string | null; organisation: string | null; incomeBand: string | null } | null;
 };
 
 export type StudentList = { rows: StudentRecord[]; total: number; page: number; pageSize: number };
 
 export const PAGE_SIZE = 50;
 
-type GuardianRow = { id: number; full_name: string; relation: string | null; phone: string | null; email: string | null };
+type GuardianRow = { id: number; full_name: string; relation: string | null; phone: string | null; email: string | null; occupation: string | null; organisation: string | null; income_band: string | null };
 type Raw = {
   id: number; full_name: string; admission_no: string; dob: string | null; gender: Gender | null; email: string | null; phone: string | null;
   student_enrollment: { section_id: number; roll_no: number | null; status: string; academic_year_id: number;
@@ -34,7 +34,7 @@ type Raw = {
 const SELECT =
   "id, full_name, admission_no, dob, gender, email, phone, " +
   "student_enrollment!inner(section_id, roll_no, status, academic_year_id, section:section_id(name, class:class_id(name))), " +
-  "guardian_student(is_primary, guardian:guardian_id(id, full_name, relation, phone, email))";
+  "guardian_student(is_primary, guardian:guardian_id(id, full_name, relation, phone, email, occupation, organisation, income_band))";
 
 function toRecord(r: Raw): StudentRecord {
   const e = r.student_enrollment[0];
@@ -53,7 +53,7 @@ function toRecord(r: Raw): StudentRecord {
     classSection: sec ? (sec.class ? `${sec.class.name}-${sec.name}` : sec.name) : null,
     rollNo: e?.roll_no ?? null,
     left: e?.status === "transferred",
-    guardian: g ? { id: g.id, fullName: g.full_name, relation: g.relation, phone: g.phone, email: g.email } : null,
+    guardian: g ? { id: g.id, fullName: g.full_name, relation: g.relation, phone: g.phone, email: g.email, occupation: g.occupation, organisation: g.organisation, incomeBand: g.income_band } : null,
   };
 }
 

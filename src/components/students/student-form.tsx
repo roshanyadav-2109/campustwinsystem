@@ -5,6 +5,7 @@ import { Field, Input, Label, Select } from "@/components/ui/field";
 import { CloseIcon } from "@/components/icons";
 import { checkStudentInput, type Gender, type SectionRef, type StudentInput } from "@/app/dashboard/students/manage/rules";
 import type { Result } from "@/app/dashboard/students/manage/actions";
+import { INCOME_BANDS, OCCUPATIONS } from "@/lib/data/profile-options";
 
 // The student's details as the form needs them (from StudentRecord).
 export type FormStudent = {
@@ -18,7 +19,7 @@ export type FormStudent = {
   sectionId: number | null;
   classSection: string | null;
   rollNo: number | null;
-  guardian: { id: number; fullName: string; relation: string | null; phone: string | null; email: string | null } | null;
+  guardian: { id: number; fullName: string; relation: string | null; phone: string | null; email: string | null; occupation?: string | null; organisation?: string | null; incomeBand?: string | null } | null;
 };
 
 const RELATIONS = ["Father", "Mother", "Guardian", "Grandparent", "Uncle", "Aunt", "Brother", "Sister"];
@@ -26,7 +27,7 @@ const RELATIONS = ["Father", "Mother", "Guardian", "Grandparent", "Uncle", "Aunt
 function blank(sectionId: number | null): StudentInput {
   return {
     id: null, fullName: "", admissionNo: "", dob: "", gender: "", sectionId, rollNo: "", studentEmail: "", studentPhone: "",
-    guardian: { id: null, fullName: "", relation: "", phone: "", email: "" },
+    guardian: { id: null, fullName: "", relation: "", phone: "", email: "", occupation: "", organisation: "", incomeBand: "" },
   };
 }
 
@@ -47,6 +48,9 @@ function fromStudent(s: FormStudent): StudentInput {
       relation: s.guardian?.relation ?? "",
       phone: s.guardian?.phone ?? "",
       email: s.guardian?.email ?? "",
+      occupation: s.guardian?.occupation ?? "",
+      organisation: s.guardian?.organisation ?? "",
+      incomeBand: s.guardian?.incomeBand ?? "",
     },
   };
 }
@@ -82,7 +86,7 @@ export function StudentForm({
   }, [student, onSuggest]);
 
   const set = <K extends keyof StudentInput>(k: K, val: StudentInput[K]) => setV((p) => ({ ...p, [k]: val }));
-  const setG = (k: keyof StudentInput["guardian"], val: string) => setV((p) => ({ ...p, guardian: { ...p.guardian, [k]: val } }));
+  const setG = (k: "fullName" | "relation" | "phone" | "email" | "occupation" | "organisation" | "incomeBand", val: string) => setV((p) => ({ ...p, guardian: { ...p.guardian, [k]: val } }));
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -173,6 +177,20 @@ export function StudentForm({
         <Field label="Email" htmlFor={`${id}-email`} hint="The parent signs in with Google using this email.">
           <Input id={`${id}-email`} type="email" value={v.guardian.email} disabled={parentLocked} maxLength={120}
             onChange={(e) => setG("email", e.target.value)} />
+        </Field>
+        <Field label="Occupation" htmlFor={`${id}-occ`}>
+          <Input id={`${id}-occ`} list={`${id}-occ-list`} value={v.guardian.occupation ?? ""} disabled={parentLocked} maxLength={80}
+            onChange={(e) => setG("occupation", e.target.value)} />
+          <datalist id={`${id}-occ-list`}>{OCCUPATIONS.map((o) => <option key={o} value={o} />)}</datalist>
+        </Field>
+        <Field label="Organisation or employer" htmlFor={`${id}-org`}>
+          <Input id={`${id}-org`} value={v.guardian.organisation ?? ""} disabled={parentLocked} maxLength={120}
+            onChange={(e) => setG("organisation", e.target.value)} />
+        </Field>
+        <Field label="Annual income (optional)" htmlFor={`${id}-inc`}>
+          <Input id={`${id}-inc`} list={`${id}-inc-list`} value={v.guardian.incomeBand ?? ""} disabled={parentLocked} maxLength={40}
+            onChange={(e) => setG("incomeBand", e.target.value)} />
+          <datalist id={`${id}-inc-list`}>{INCOME_BANDS.map((o) => <option key={o} value={o} />)}</datalist>
         </Field>
       </div>
 

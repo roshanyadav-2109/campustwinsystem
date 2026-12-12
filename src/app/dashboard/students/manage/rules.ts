@@ -21,6 +21,9 @@ export type GuardianInput = {
   relation: string;
   phone: string;
   email: string;
+  occupation?: string;
+  organisation?: string;
+  incomeBand?: string; // e.g. "3 to 6 lakh"
 };
 
 export type StudentInput = {
@@ -167,6 +170,7 @@ export function checkStudentInput(v: StudentInput, limited = false): string | nu
   if (anyParent && !tidy(g.fullName)) return "Enter the parent's name.";
   if (tidy(g.phone) && !PHONE_OK.test(tidy(g.phone))) return "The parent's phone number does not look right.";
   if (tidy(g.email) && !EMAIL_OK.test(tidy(g.email))) return "The parent's email does not look right.";
+  if (tidy(g.occupation ?? "").length > 80 || tidy(g.organisation ?? "").length > 120 || tidy(g.incomeBand ?? "").length > 40) return "The parent's occupation, organisation or income is too long.";
   return null;
 }
 

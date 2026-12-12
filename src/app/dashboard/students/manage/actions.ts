@@ -46,15 +46,19 @@ async function saveGuardian(supabase: Supa, studentId: number, g: StudentInput["
     relation: nullIfBlank(g.relation),
     phone: nullIfBlank(g.phone),
     email: nullIfBlank(g.email)?.toLowerCase() ?? null,
+    // occupation, organisation and income are written only when the screen sent them (a bulk upload leaves them alone)
+    ...(g.occupation !== undefined ? { occupation: nullIfBlank(g.occupation) } : {}),
+    ...(g.organisation !== undefined ? { organisation: nullIfBlank(g.organisation) } : {}),
+    ...(g.incomeBand !== undefined ? { income_band: nullIfBlank(g.incomeBand) } : {}),
   };
   // A blank parent name never wipes out the parent already on file.
   if (!fields.full_name) return null;
   if (g.id) {
-    const { data, error } = await supabase.from("guardian").update(fields).eq("id", g.id).select("id");
+    const { data, error } = await supabase.from("guardian").update(fields as never).eq("id", g.id).select("id");
     if (error || !data?.length) return "The parent's details could not be saved.";
     return null;
   }
-  const { data: created, error } = await supabase.from("guardian").insert(fields).select("id").single();
+  const { data: created, error } = await supabase.from("guardian").insert(fields as never).select("id").single();
   if (error || !created) return "The parent could not be added.";
   const { error: linkErr } = await supabase
     .from("guardian_student")
@@ -430,6 +434,22 @@ export async function importStudentDetails(rows: import("./details-rules").Detai
   if (e1) return { ok: false, error: e1 };
   const e2 = await save("student_identity", (r) => r.identity);
   if (e2) return { ok: false, error: e2 };
+  // parent occupation, organisation and income go to each student's primary parent (the first link, primary first)
+  const gRows = rows.filter((r) => Object.keys(r.guardian ?? {}).length && idByAdm.has(r.admissionNo.trim().toUpperCase()));
+  if (gRows.length) {
+    const sids = [...new Set(gRows.map((r) => idByAdm.get(r.admissionNo.trim().toUpperCase())!))];
+    const primary = new Map<number, number>();
+    for (let i = 0; i < sids.length; i += 300) {
+      const { data } = await supabase.from("guardian_student").select("student_id, guardian_id, is_primary").in("student_id", sids.slice(i, i + 300)).order("is_primary", { ascending: false });
+      for (const l of data ?? []) if (!primary.has(l.student_id)) primary.set(l.student_id, l.guardian_id);
+    }
+    for (const r of gRows) {
+      const gid = primary.get(idByAdm.get(r.admissionNo.trim().toUpperCase())!);
+      if (!gid) continue;
+      const { error } = await supabase.from("guardian").update(r.guardian as never).eq("id", gid);
+      if (error) return { ok: false, error: "Some parent details could not be saved. Try again." };
+    }
+  }
   refresh();
   return { ok: true, updated: rows.filter((r) => idByAdm.has(r.admissionNo.trim().toUpperCase())).length, unknown };
 }

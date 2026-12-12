@@ -7,10 +7,11 @@ export type DetailsRow = {
   admissionNo: string;
   profile: Record<string, string>;
   identity: Record<string, string | boolean>;
+  guardian: Record<string, string>; // the student's primary parent: occupation, organisation, income band
   errors: string[];
 };
 
-type Target = { table: "profile" | "identity"; key: string; aliases: string[]; check?: (v: string) => string | null; map?: (v: string) => string | boolean };
+type Target = { table: "profile" | "identity" | "guardian"; key: string; aliases: string[]; check?: (v: string) => string | null; map?: (v: string) => string | boolean };
 
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -72,6 +73,30 @@ const TARGETS: Target[] = [
   { table: "profile", key: "prev_percent", aliases: ["lastyearpercentage", "previouspercentage", "percentagelastyear"], check: (v) => (Number(v) >= 0 && Number(v) <= 100 ? null : "last year's percentage is 0 to 100") },
   { table: "profile", key: "prev_attendance_days", aliases: ["daysattendedlastyear", "lastyearattendance", "attendancedayslastyear"], check: (v) => (/^\d{1,3}$/.test(v.trim()) && Number(v) <= 366 ? null : "days attended last year is a whole number") },
 ];
+const num = (min: number, max: number, what: string) => (v: string) => (v.trim() !== "" && Number(v) >= min && Number(v) <= max ? null : `${what} is a number from ${min} to ${max}`);
+TARGETS.push(
+  { table: "profile", key: "admission_quota", aliases: ["admissionquota", "quota", "categoryofadmission", "admissioncategory", "admissiontype"] },
+  { table: "profile", key: "admission_programme", aliases: ["programmeofadmission", "programofadmission", "programme", "program", "course", "courseofadmission"] },
+  { table: "profile", key: "qual_exam", aliases: ["qualifyingexam", "qualifyingexamination", "qualifyingexamname", "qualifyingexamination"] },
+  { table: "profile", key: "qual_board", aliases: ["qualifyingexamboard", "qualifyingboard", "boardoruniversity", "boarduniversity", "board"] },
+  { table: "profile", key: "qual_year", aliases: ["yearofpassing", "qualifyingyear", "passingyear"], check: num(1950, 2100, "year of passing") },
+  { table: "profile", key: "qual_roll_no", aliases: ["qualifyingrollno", "qualifyingrollnumber", "qualifyingexamrollno"] },
+  { table: "profile", key: "qual_marks", aliases: ["marksobtained", "qualifyingmarks"], check: num(0, 100000, "marks obtained") },
+  { table: "profile", key: "qual_max_marks", aliases: ["maximummarks", "maxmarks", "totalmarks"], check: (v) => (Number(v) > 0 && Number(v) <= 100000 ? null : "maximum marks is a number above 0") },
+  { table: "profile", key: "qual_cgpa", aliases: ["cgpa", "qualifyingcgpa"], check: num(0, 10, "CGPA") },
+  { table: "profile", key: "qual_percent", aliases: ["qualifyingpercentage", "qualifyingpercent", "percentageinqualifyingexam"], check: num(0, 100, "qualifying exam percentage") },
+  { table: "profile", key: "perm_same", aliases: ["permanentaddresssameascurrent", "permanentsameascurrent", "sameascurrent"], map: yes },
+  { table: "profile", key: "perm_line1", aliases: ["permanentaddress", "permanentaddressline1", "permanentaddress1"] },
+  { table: "profile", key: "perm_line2", aliases: ["permanentaddressline2", "permanentaddress2"] },
+  { table: "profile", key: "perm_city", aliases: ["permanentcity", "permanentcityortown"] },
+  { table: "profile", key: "perm_district", aliases: ["permanentdistrict", "district"] },
+  { table: "profile", key: "perm_state", aliases: ["permanentstate"] },
+  { table: "profile", key: "perm_pincode", aliases: ["permanentpincode", "permanentpin"], check: (v) => (/^[1-9][0-9]{5}$/.test(digits(v)) ? null : "permanent PIN code needs 6 digits"), map: digits },
+  { table: "profile", key: "perm_country", aliases: ["permanentcountry", "country"] },
+  { table: "guardian", key: "occupation", aliases: ["parentoccupation", "guardianoccupation", "parentsoccupation", "occupationofparent"] },
+  { table: "guardian", key: "organisation", aliases: ["parentorganisation", "parentemployer", "guardianorganisation", "parentorganization"] },
+  { table: "guardian", key: "income_band", aliases: ["parentincome", "annualincome", "familyincome", "parentannualincome", "incomeband"] },
+);
 const ADMISSION_ALIASES = ["admissionno", "admissionnumber", "admno", "admission", "srno", "scholarno"];
 
 export const DETAILS_TEMPLATE = [
@@ -80,6 +105,9 @@ export const DETAILS_TEMPLATE = [
   "APAAR ID", "PEN", "Aadhaar", "Category", "Religion", "BPL", "Special needs",
   "Name as on Aadhaar", "Minority", "EWS", "AAY", "Type of disability", "UDID", "RTE admission", "Mother's name", "Father's name",
   "Medium", "Stream", "Height", "Weight", "Last year percentage", "Days attended last year",
+  "Admission quota", "Programme of admission", "Qualifying exam", "Board or university", "Year of passing", "Qualifying roll no", "Marks obtained", "Maximum marks", "CGPA", "Qualifying percentage",
+  "Permanent address same as current", "Permanent address", "Permanent address line 2", "Permanent city", "Permanent district", "Permanent state", "Permanent PIN code", "Permanent country",
+  "Parent occupation", "Parent organisation", "Parent annual income",
 ];
 
 export function readDetails(table: string[][]): { rows: DetailsRow[]; problem?: string; columns: string[] } {
@@ -91,7 +119,7 @@ export function readDetails(table: string[][]): { rows: DetailsRow[]; problem?: 
   const cols = TARGETS.map((t) => ({ t, i: header.findIndex((h) => t.aliases.includes(h)) })).filter((c) => c.i >= 0);
   if (!cols.length) return { rows: [], columns: [], problem: "None of the columns is one we know. Download the template to see the column names." };
   const rows = nonEmpty.slice(1).map((r, n) => {
-    const row: DetailsRow = { line: n + 2, admissionNo: (r[admCol] ?? "").trim(), profile: {}, identity: {}, errors: [] };
+    const row: DetailsRow = { line: n + 2, admissionNo: (r[admCol] ?? "").trim(), profile: {}, identity: {}, guardian: {}, errors: [] };
     if (!row.admissionNo) row.errors.push("admission no is empty");
     for (const { t, i } of cols) {
       const raw = (r[i] ?? "").trim();
@@ -99,7 +127,7 @@ export function readDetails(table: string[][]): { rows: DetailsRow[]; problem?: 
       const err = t.check?.(raw);
       if (err) { row.errors.push(err); continue; }
       const val = t.map ? t.map(raw) : raw.replace(/\s+/g, " ").slice(0, 300);
-      if (t.table === "profile") row.profile[t.key] = val as string; else row.identity[t.key] = val;
+      if (t.table === "profile") row.profile[t.key] = val as string; else if (t.table === "guardian") row.guardian[t.key] = val as string; else row.identity[t.key] = val;
     }
     return row;
   });
