@@ -78,7 +78,12 @@ dc up -d db >/dev/null 2>&1; wait_healthy eternity-demo-db
 dc up -d auth realtime >/dev/null 2>&1; wait_healthy eternity-demo-auth; wait_healthy realtime-dev.eternity-demo-realtime
 psqld -q -v ON_ERROR_STOP=1 < "$S/parity.sql"
 DB=eternity-demo-db "$S/copy/load.sh" "$dir"
-DB=eternity-demo-db "$S/copy/verify.sh" "$dir" --jobs-off
+if ! out=$(DB=eternity-demo-db "$S/copy/verify.sh" "$dir" --jobs-off 2>&1); then
+  echo "$out" | tail -20
+  # a demo copy tolerates only sequence counters that moved while live was being backed up (busy sweeps); anything else stops
+  if echo "$out" | grep -E "^[<>] " | grep -qv "^[<>] sequence "; then echo "verify: real differences, stopping"; exit 1; fi
+  echo "verify: only sequence counters differ (live kept running during the backup); fine for a demo copy"
+else echo "$out" | tail -2; fi
 # Vault: only the HR field-encryption keys (the copied HR records are unreadable without them). Every outbound credential
 # (notification dispatch, webhook relays, the transport function's key) is left out: nothing here may reach anyone.
 if [ -s "$dir/vault.json" ]; then
