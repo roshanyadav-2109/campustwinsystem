@@ -118,6 +118,8 @@ const en = {
     manage: "Manage school",
     schoolAdmin: "School admin",
     details: "Personal details",
+    childDetails: "Child's details",
+    newRequest: "New request",
     fees: "Fees",
     library: "Library",
   },

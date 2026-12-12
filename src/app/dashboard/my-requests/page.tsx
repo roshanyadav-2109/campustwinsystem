@@ -23,7 +23,9 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
   const chosen = types.find((t) => t.id === typeId) ?? null;
   return (
     <div className="max-w-3xl space-y-4">
-      <PageHeader title="My requests" description="Ask the offices for certificates, records or help." />
+      <PageHeader title="My requests" description="Ask the offices for certificates, records or help."
+        actions={<Link href="/dashboard/new-request" className="inline-flex h-9 items-center rounded-sm border border-hair bg-surface px-3 text-[14px] font-medium text-ink-900 hover:bg-panel">New request</Link>} />
+      <p className="text-[13px] text-ink-500">Leave, certificates and grievances are listed on their own pages: <Link href="/dashboard/leave" className="text-[#2a5ee0] hover:underline">Leave</Link>, <Link href="/dashboard/certificates" className="text-[#2a5ee0] hover:underline">Certificates</Link>, <Link href="/dashboard/grievances" className="text-[#2a5ee0] hover:underline">Grievances</Link>.</p>
       {!d.can ? <p className="text-[14px] text-ink-500">Only students and staff can raise requests.</p>
         : !d.on ? <p className="text-[14px] text-ink-500">Requests are not switched on yet.</p> : (
         <>

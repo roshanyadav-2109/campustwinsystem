@@ -43,8 +43,9 @@ function QuickLinks({ he }: { he: boolean }) {
   const links: { href: string; label: string; icon: "pulse" | "exams" | "idcard" | "classes" }[] = he
     ? [{ href: "/dashboard/courses", label: "My courses", icon: "classes" }, { href: "/dashboard/results", label: "My results", icon: "pulse" }, { href: "/dashboard/exam-timetable", label: "Hall ticket", icon: "idcard" }]
     : [{ href: "/dashboard/progress", label: "My progress", icon: "pulse" }, { href: "/dashboard/report-cards", label: "Report card", icon: "exams" }, { href: "/dashboard/exam-timetable", label: "Admit card", icon: "idcard" }];
+  links.push({ href: "/dashboard/new-request", label: "New request", icon: "exams" });
   return (
-    <nav aria-label="Quick links" className="grid gap-3 sm:grid-cols-3">
+    <nav aria-label="Quick links" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {links.map((l) => (
         <Link key={l.href} prefetch={false} href={l.href} className="ct-quick">
           <span className="ct-quick-ic" aria-hidden><Icon name={l.icon} size={18} /></span>

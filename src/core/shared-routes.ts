@@ -122,6 +122,11 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/allotments", icon: AllotmentIcon, labelKey: "nav.allotments", roles: ["principal", "office"], group: "staff", types: ["erp_coordinator"] },
   { href: "/dashboard/promotion", icon: PromotionIcon, labelKey: "nav.promotion", roles: ["office", "principal", "class_teacher"], group: "students", editions: ["school", "college", "university"], types: ["exams_head", "exams_deputy"] },
   { href: "/dashboard/details", icon: RoleStudentIcon, labelKey: "nav.details", roles: ["student"], group: "students" },
+  // a school parent reads the child's full profile (0993), read-only
+  { href: "/dashboard/details", icon: RoleStudentIcon, labelKey: "nav.childDetails", roles: ["guardian"], group: "students", editions: ["school"] },
+  // one place to start any request (students and school parents); each entry opens the page that already handles it
+  { href: "/dashboard/new-request", icon: AnnounceIcon, labelKey: "nav.newRequest", roles: ["student"], group: "home" },
+  { href: "/dashboard/new-request", icon: AnnounceIcon, labelKey: "nav.newRequest", roles: ["guardian"], group: "home", editions: ["school"] },
   { href: "/dashboard/id-card", icon: StudentsIcon, labelKey: "nav.idCard", roles: ["student"], group: "students" },
   { href: "/dashboard/id-card", icon: StudentsIcon, labelKey: "nav.idCard", roles: ["guardian"], group: "students", editions: ["school"] },
   // student e-portfolio (0484): the student keeps it, school parents read it, staff who look after the student verify items

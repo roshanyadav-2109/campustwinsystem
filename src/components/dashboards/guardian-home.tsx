@@ -61,6 +61,7 @@ export function GuardianHome({ kids, extras = {}, today, feesOn, online = false,
           {!higherEd && <Btn href="/dashboard/leave">Apply leave</Btn>}
           <Btn href={higherEd ? "/dashboard/results" : "/dashboard/report-cards"}>{higherEd ? "Results" : "Report card"}</Btn>
           {healthOn && <Btn href={`/dashboard/health${q}`}>Health</Btn>}
+          <Btn href="/dashboard/new-request">New request</Btn>
         </div>
       </header>
 
