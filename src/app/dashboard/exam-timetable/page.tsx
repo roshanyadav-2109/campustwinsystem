@@ -26,7 +26,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
   if (!session || !year) return <EmptyState art="error" title="No current academic year is set" hint="Ask the office to set the academic year." />;
   const supabase = await createClient();
-  const verifyBase = `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
+  const verifyBase = `https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
 
   const { data: sData } = await exam(supabase).from("exam_session" as never)
     .select("id, name, term, assessment_type_id, instructions, withhold_fee_dues, published_at, kind, needs_registration, exam_fee, registration_closes, late_until, late_fine, super_late_until, super_late_fine").eq("academic_year_id", year.id).order("created_at");

@@ -16,7 +16,7 @@ function target(link: string | null, slug: string): string | null {
   if (link.startsWith("/ops/")) return link.slice(4);
   // bare Operations paths stored by the Ops functions (CampusTwin's inbox sends these to ops.campustwin.org too)
   if (OPS_PATH.test(link)) return link;
-  if (link.startsWith("/") && !link.startsWith("//")) return `https://${slug}.${BASE}${link}`;
+  if (link.startsWith("/") && !link.startsWith("//")) return `https://${slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}${link}`;
   return null;
 }
 

@@ -20,9 +20,9 @@ export async function institutionRows(): Promise<InstRow[]> {
   return [
     ...universities.map<InstRow>((u) => {
       const mine = campuses.filter((s) => s.university_id === u.id);
-      return { id: u.id, kind: "university", name: u.name, slug: `${u.slug}.${BASE}`, url: `${u.slug}.${BASE}`, parent: `${mine.length} campus${mine.length === 1 ? "" : "es"}`, plan: u.plan, status: u.status ?? "active", students: mine.reduce((n, s) => n + c(s.students), 0), staff: mine.reduce((n, s) => n + c(s.staff), 0), href: `/console/university/${u.id}` };
+      return { id: u.id, kind: "university", name: u.name, slug: `${u.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}`, url: `${u.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}`, parent: `${mine.length} campus${mine.length === 1 ? "" : "es"}`, plan: u.plan, status: u.status ?? "active", students: mine.reduce((n, s) => n + c(s.students), 0), staff: mine.reduce((n, s) => n + c(s.staff), 0), href: `/console/university/${u.id}` };
     }),
-    ...all.map<InstRow>((s) => ({ id: s.id, kind: s.university_id ? "campus" : s.institution_type === "college" ? "college" : "school", name: s.name, slug: `${s.slug}.${BASE}`, url: `${s.slug}.${BASE}`, parent: s.university_id ? uniName.get(s.university_id) ?? null : null, plan: s.plan, status: s.status, students: c(s.students), staff: c(s.staff), href: `/console/school/${s.id}` })),
+    ...all.map<InstRow>((s) => ({ id: s.id, kind: s.university_id ? "campus" : s.institution_type === "college" ? "college" : "school", name: s.name, slug: `${s.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}`, url: `${s.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}`, parent: s.university_id ? uniName.get(s.university_id) ?? null : null, plan: s.plan, status: s.status, students: c(s.students), staff: c(s.staff), href: `/console/school/${s.id}` })),
   ];
 }
 

@@ -119,7 +119,7 @@ export async function makePasswordLink(kind: Kind, id: number, via: Via = "schoo
   // made on an institution's own address (0901): the link still goes through our fixed address, which sends the person
   // back to the institution's main address once the password is set
   const slug = (school as { slug: string } | null)?.slug;
-  if (slug && (await customHost(host))) host = `${slug}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
+  if (slug && (await customHost(host))) host = `${slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
   const url = `${/^localhost/.test(host) ? "http" : "https"}://${host}/set-password/${data as string}`;
   await note(t, who.actor, "password link made", `Set-your-password link made for ${t.name} (valid 24 hours)`);
   return { ok: true, url, name: t.name };

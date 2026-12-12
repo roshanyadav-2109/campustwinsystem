@@ -31,6 +31,7 @@ let watchTimer: ReturnType<typeof setInterval> | null = null;
 
 function endpoint(): string | null {
   if (typeof window === "undefined" || typeof WebSocket === "undefined") return null;
+  if (process.env.NEXT_PUBLIC_HOST_SUFFIX) return null;   // the demo environment has no live-signal service (eternity-jobs)
   const h = window.location.hostname;
   return h === BASE || h.endsWith("." + BASE) ? `wss://live.${BASE}/ws` : null;   // other hosts keep polling
 }

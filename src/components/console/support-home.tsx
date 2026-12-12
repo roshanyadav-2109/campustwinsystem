@@ -41,7 +41,7 @@ export async function SupportHome({ email, name }: { email: string; name: string
                       : <span className="text-[12.5px] text-cx-muted">{r.requested_at ? `Asked to make changes ${when(r.requested_at)}` : "Read-only"}</span>}
                     <Link href={`/console/school/${r.school_id}/health`} className="rounded-md bg-cx-text px-3 py-1.5 text-[13px] font-medium text-white hover:bg-black">Open</Link>
                     {/* "can make changes": setup, roles and data import on the institution's own website (0273) */}
-                    {r.grant_id && r.can_write && <a href={`https://${r.slug}.${BASE}/dashboard`} className="rounded-md border border-cx-line px-3 py-1.5 text-[13px] font-medium text-cx-text hover:bg-cx-hover">Open institution</a>}
+                    {r.grant_id && r.can_write && <a href={`https://${r.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/dashboard`} className="rounded-md border border-cx-line px-3 py-1.5 text-[13px] font-medium text-cx-text hover:bg-cx-hover">Open institution</a>}
                   </span>
                 </div>
                 {!(r.grant_id && r.can_write) && <RequestAccessForm schoolId={r.school_id} requestedAt={r.requested_at} />}

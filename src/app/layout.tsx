@@ -49,6 +49,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-dvh antialiased">
         <I18nProvider locale={locale}>{children}</I18nProvider>
         <StaleActionNotice />
+        {process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" && (
+          <a href="/sandbox" className="fixed bottom-2 left-2 z-[9999] rounded bg-amber-400 px-2 py-0.5 text-[11px] font-semibold text-black shadow print:hidden">DEMO · test data · nothing is sent</a>
+        )}
       </body>
     </html>
   );

@@ -13,7 +13,7 @@ export const metadata = { title: "Institution overview" };
 // Institution overview (LINK-E, 0600-0601) for management and the head: one card per Eternity product the institution
 // has, shown only while a link between CampusTwin and that product is on. Counts and totals only. Each card is one
 // database call that streams in on its own and is kept two minutes.
-const FIN_HOST = `https://finance.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
+const FIN_HOST = `https://finance${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
 
 export default async function InstitutionOverviewPage() {
   const denied = await guardTab("/dashboard/overview");

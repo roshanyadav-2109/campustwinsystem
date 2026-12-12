@@ -1,0 +1,13 @@
+# /etc/systemd/system/eternity-demo.slice: Eternity's DEMO environment (/srv/eternity/demo). Its own caps, apart from live's
+# eternity.slice, so the demo can never take memory or CPU from live, Quiz Space, SSP or Jitsi.
+[Unit]
+Description=Eternity DEMO environment (/srv/eternity/demo): capped well below live
+[Slice]
+CPUQuota=150%
+CPUWeight=20
+MemoryHigh=2560M
+MemoryMax=3G
+MemorySwapMax=0
+IOWeight=20
+IOReadBandwidthMax=/dev/sda 50M
+IOWriteBandwidthMax=/dev/sda 30M

@@ -1,7 +1,7 @@
 // Eternity Operations (ops.campustwin.org) addresses, built from CampusTwin. Operations has no institution
 // subdomain: ?org=<slug> picks the institution on arrival (apps/ops proxy). Safe on server and client.
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
-export const OPS_ORIGIN = `https://ops.${BASE}`;
+export const OPS_ORIGIN = `https://ops${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}`;
 
 /** https://ops.campustwin.org<path>?org=<slug> (any query already on path is kept). */
 export function opsUrl(path: string, slug: string | null | undefined): string {
@@ -23,7 +23,7 @@ const OWN_SITE = new RegExp(`^https://[a-z0-9-]+(\\.[a-z0-9-]+)*\\.${BASE.replac
 export function notificationHref(link: string | null | undefined, slug: string | null | undefined): { href: string; external: boolean } | null {
   const l = (link ?? "").trim();
   if (!l) return null;
-  if (OWN_SITE.test(l)) return { href: l, external: !l.startsWith(`https://${slug}.${BASE}/`) };
+  if (OWN_SITE.test(l)) return { href: l, external: !l.startsWith(`https://${slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/`) };
   if (!l.startsWith("/") || l.startsWith("//") || l.includes("\\")) return null;
   if (l === "/ops" || l.startsWith("/ops/") || l.startsWith("/ops?")) return { href: opsUrl(l.slice(4) || "/", slug), external: true };
   const first = l.slice(1).split(/[/?#]/)[0];

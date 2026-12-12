@@ -19,7 +19,7 @@ export default async function NoAccess() {
   return (
     <Frame title="Operations is for campus operations staff" sub={`${email ? `You are signed in as ${email}. ` : ""}Students, parents and teachers use CampusTwin. If you run a hostel, mess, library, gate, store or the buses, ask your office to add you to that unit.`}>
       <div className="flex flex-wrap gap-2">
-        <a href={home ? `https://${home}.${BASE}/dashboard` : `https://${BASE}`} className={btnGhost}>Open CampusTwin</a>
+        <a href={home ? `https://${home}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/dashboard` : `https://${BASE}`} className={btnGhost}>Open CampusTwin</a>
         <form action="/auth/signout" method="post"><button className={btnGhost}>Sign in with another account</button></form>
       </div>
     </Frame>

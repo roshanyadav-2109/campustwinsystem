@@ -11,7 +11,7 @@ const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 const TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The private page in Eternity Desk where a case is followed and files are added. */
 export async function trackLink(token: string): Promise<string | null> {
-  return TOKEN.test(token) ? `https://desk.${BASE}/t/${token}` : null;
+  return TOKEN.test(token) ? `https://desk${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/t/${token}` : null;
 }
 
 function answersFrom(f: FormData): Record<string, unknown> {

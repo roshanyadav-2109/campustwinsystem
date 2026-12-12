@@ -22,7 +22,7 @@ export default async function Card() {
   ]);
   const inst = s?.brand_name ?? s?.display_name ?? org.name;
   const live = card && card.valid_until >= new Date().toISOString().slice(0, 10);
-  const origin = `https://alumni.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
+  const origin = `https://alumni${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
   return (
     <div>
       <PageHeader title="My ID card" sub="Show it at events and campus visits"><span className="print:hidden">{live && <PrintButton />}</span></PageHeader>

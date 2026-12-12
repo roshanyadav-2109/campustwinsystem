@@ -1,0 +1,280 @@
+# Eternity's DEMO environment (Docker project "eternity-demo", owner request 12 Dec 2026): a persistent copy of live for walking
+# through the whole product (sign-up, onboarding, every dashboard) and for testers. Not the test sandbox (../sandbox/, wiped by
+# every migrate.sh run): this one is only re-seeded when someone runs `demo.sh seed`.
+#
+# Walled off from live:
+#  - its own keys: JWT secret, ES256 signing key, anon / service keys (secrets/demo/, made by demo-env.py, never printed); a live
+#    token or key means nothing here and a demo one means nothing on live;
+#  - its own networks: the database, sign-in and data API sit on an internal network with NO internet, so nothing the database
+#    does (pg_net, webhooks, notification relays) and nothing the sign-in service does (mail) can ever leave the machine;
+#  - its own public address (db-sbx.campustwin.org) through its own Cloudflare tunnel (eternity-demo), not live's;
+#  - its own slice (eternity-demo.slice: 1.5 CPUs, 3 GB hard cap, low weight), so it can never take memory or CPU from live
+#    (eternity.slice) or Quiz Space;
+#  - scheduled jobs: off, except a short list of harmless in-database sweeps (after-seed.sql).
+name: eternity-demo
+
+networks:
+  inside:
+    internal: true
+  outside: {}
+
+services:
+  db:
+    container_name: eternity-demo-db
+    image: supabase/postgres:17.6.1.178
+    restart: unless-stopped
+    cgroup_parent: eternity-demo.slice
+    mem_limit: 1400m
+    shm_size: 128m
+    networks: [inside]
+    volumes:
+      - ../volumes/db/functions-admin-role.sql:/docker-entrypoint-initdb.d/init-scripts/98-functions-admin-role.sql:Z
+      - ../volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:Z
+      - ../volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:Z
+      - ../volumes/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:Z
+      - ../data/demo-db:/var/lib/postgresql/data:Z
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_USER: supabase_admin
+      JWT_EXP: ${JWT_EXPIRY}
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - shared_buffers=384MB
+      - -c
+      - effective_cache_size=900MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - max_connections=60
+      - -c
+      - max_locks_per_transaction=256
+      - -c
+      - temp_file_limit=1GB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - jit=off
+      - -c
+      - max_parallel_workers_per_gather=1
+      - -c
+      - statement_timeout=120000
+      - -c
+      - cron.timezone=GMT
+
+  auth:
+    container_name: eternity-demo-auth
+    image: supabase/gotrue:v2.199.0
+    restart: unless-stopped
+    cgroup_parent: eternity-demo.slice
+    mem_limit: 256m
+    # Internal only: no mail server is configured and there is no route out, so no email can ever be sent from here.
+    networks: [inside]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9999/health"]
+      timeout: 5s
+      interval: 5s
+      retries: 3
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${API_EXTERNAL_URL}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_DB_MAX_POOL_SIZE: "6"
+      GOTRUE_API_MAX_REQUEST_DURATION: 10s
+      GOTRUE_SITE_URL: ${SITE_URL}
+      GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS}
+      # As live: the products' own sign-up pages make logins through the admin API.
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: ${JWT_EXPIRY}
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_ISSUER: ${JWT_ISSUER}
+      # Our demo ES256 key signs (the apps check tokens locally, as on live); the demo HS256 secret verifies the API keys.
+      GOTRUE_JWT_KEYS: ${JWT_KEYS}
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      # Nobody receives mail here: new emails count as confirmed.
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_PASSWORD_MIN_LENGTH: "6"
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+      GOTRUE_MFA_MAX_ENROLLED_FACTORS: "10"
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: "true"
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: "10"
+      GOTRUE_AUDIT_LOG_DISABLE_POSTGRES: "true"
+      GOTRUE_RATE_LIMIT_HEADER: CF-Connecting-IP
+      GOTRUE_RATE_LIMIT_TOKEN_REFRESH: "300"
+      GOTRUE_RATE_LIMIT_VERIFY: "120"
+      GOTRUE_RATE_LIMIT_OTP: "120"
+
+  rest:
+    container_name: eternity-demo-rest
+    image: postgrest/postgrest:v14.18
+    restart: unless-stopped
+    cgroup_parent: eternity-demo.slice
+    mem_limit: 256m
+    networks: [inside]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public,graphql_public,core,hr,fin,alum,desk,plc,acad,exam,fees,ops,talk,comms,audit
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_DB_EXTRA_SEARCH_PATH: public, extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_POOL: "10"
+      PGRST_DB_POOL_ACQUISITION_TIMEOUT: "5"
+      PGRST_DB_POOL_MAX_LIFETIME: "1800"
+      PGRST_DB_POOL_MAX_IDLETIME: "30"
+      PGRST_OPENAPI_MODE: disabled
+      PGRST_JWT_SECRET: ${JWKS_VERIFY}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: ${JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY}
+    command: ["postgrest"]
+
+  # The reports lane (/reports/v1), as on live: read-only, longer statements, more rows.
+  rest-reports:
+    container_name: eternity-demo-rest-reports
+    image: postgrest/postgrest:v14.18
+    restart: unless-stopped
+    cgroup_parent: eternity-demo.slice
+    mem_limit: 192m
+    networks: [inside]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public,graphql_public,core,hr,fin,alum,desk,plc,acad,exam,fees,ops,talk,comms,audit
+      PGRST_DB_MAX_ROWS: "50000"
+      PGRST_DB_EXTRA_SEARCH_PATH: public, extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_PRE_REQUEST: app.reports_lane
+      PGRST_DB_POOL: "2"
+      PGRST_DB_POOL_ACQUISITION_TIMEOUT: "30"
+      PGRST_OPENAPI_MODE: disabled
+      PGRST_JWT_SECRET: ${JWKS_VERIFY}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: ${JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY}
+    command: ["postgrest"]
+
+  realtime:
+    container_name: realtime-dev.eternity-demo-realtime
+    image: supabase/realtime:v2.143.3
+    restart: unless-stopped
+    cgroup_parent: eternity-demo.slice
+    mem_limit: 384m
+    networks: [inside]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sSfL --head -o /dev/null -H \"Authorization: Bearer ${ANON_KEY}\" http://localhost:4000/api/tenants/realtime-dev/health"]
+      timeout: 5s
+      interval: 30s
+      retries: 3
+      start_period: 20s
+    environment:
+      PORT: 4000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: supabase_admin
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: postgres
+      DB_AFTER_CONNECT_QUERY: 'SET search_path TO _realtime'
+      DB_ENC_KEY: ${REALTIME_DB_ENC_KEY}
+      API_JWT_SECRET: ${JWT_SECRET}
+      API_JWT_JWKS: ${JWKS_VERIFY}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+      METRICS_JWT_SECRET: ${JWT_SECRET}
+      ERL_AFLAGS: -proto_dist inet_tcp
+      DNS_NODES: "''"
+      RLIMIT_NOFILE: "10000"
+      APP_NAME: realtime
+      SEED_SELF_HOST: "true"
+      RUN_JANITOR: "true"
+      DISABLE_HEALTHCHECK_LOGGING: "true"
+
+  kong:
+    container_name: eternity-demo-kong
+    image: kong/kong:3.9.3
+    restart: unless-stopped
+    cgroup_parent: eternity-demo.slice
+    mem_limit: 512m
+    networks: [inside, outside]
+    depends_on:
+      auth:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    ports:
+      - 127.0.0.1:8210:8000
+    volumes:
+      # live's kong.yml with the demo's upstream names (demo.sh kong-config writes it)
+      - ./kong.yml:/home/kong/temp.yml:ro,z
+      - ../volumes/api/kong-entrypoint.sh:/home/kong/kong-entrypoint.sh:ro,z
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /usr/local/kong/kong.yml
+      KONG_ROUTER_FLAVOR: expressions
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_DNS_NOT_FOUND_TTL: 1
+      KONG_DNS_VALID_TTL: 5
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction,post-function
+      KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
+      KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
+      KONG_NGINX_WORKER_PROCESSES: "2"
+      KONG_PROXY_ACCESS_LOG: /dev/stdout combined
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      # No opaque sb_ keys in the demo: the legacy (JWT) keys only.
+      SUPABASE_PUBLISHABLE_KEY: ""
+      SUPABASE_SECRET_KEY: ""
+      ANON_KEY_ASYMMETRIC: ${ANON_KEY}
+      SERVICE_ROLE_KEY_ASYMMETRIC: ${SERVICE_ROLE_KEY}
+    entrypoint: ["/bin/sh", "/home/kong/kong-entrypoint.sh"]
+
+  # The demo's own Cloudflare tunnel (eternity-demo): db-sbx.campustwin.org -> kong:8000. Live's tunnel is not touched.
+  tunnel:
+    container_name: eternity-demo-tunnel
+    image: cloudflare/cloudflared:2026.12.0
+    restart: unless-stopped
+    cgroup_parent: eternity-demo.slice
+    mem_limit: 128m
+    networks: [outside]
+    env_file: [../secrets/demo/tunnel.env]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    depends_on:
+      kong:
+        condition: service_healthy

@@ -188,6 +188,8 @@ async function sendMetaWa(d: Delivery): Promise<SendResult> {
 }
 
 export async function sendDelivery(d: Delivery): Promise<SendResult> {
+  // The demo environment never sends a real message (its build sets this flag; live never does).
+  if (process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1") return { ok: false, error: "Demo environment: messages are not sent." };
   try {
     if (d.provider === "ses") return await sendSes(d);
     if (d.provider === "http") return await sendHttp(d);

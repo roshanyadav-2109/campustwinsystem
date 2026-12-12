@@ -13,7 +13,7 @@ export default async function TalkSitePage() {
   if (!t) notFound();
   if (!t.entry.member || !t.entry.school) return <NotMember entry={t.entry} />;
   return (
-    <TalkApp school={t.entry.school} person={t.entry.person ?? ""} erp={`https://${t.entry.school}.${BASE_DOMAIN}/dashboard`}
+    <TalkApp school={t.entry.school} person={t.entry.person ?? ""} erp={`https://${t.entry.school}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE_DOMAIN}/dashboard`}
       campusName={(t.entry.school_name ?? "").replace(/ Campus$/, "")} />
   );
 }

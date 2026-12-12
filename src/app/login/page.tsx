@@ -28,9 +28,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     if (i && !i.university_id && (i.institution_type ?? "school") === "school") office = "school office";
   }
   // which buttons this institution shows (Google, Microsoft); the console and the apex show both
-  const methods = owner || !brand.schoolId ? ["google", "microsoft"] : ((await signInOptions(host))?.methods ?? ["google", "microsoft"]);
+  // (the demo environment has no Google / Microsoft sign-in: its one-click demo sign-in is at /sandbox)
+  const sandbox = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1";
+  const methods = sandbox ? [] : owner || !brand.schoolId ? ["google", "microsoft"] : ((await signInOptions(host))?.methods ?? ["google", "microsoft"]);
   // links a payment gateway checks for on the institution's site
   return (<>
+    {sandbox && <p className="px-4 pt-4 text-center text-[13px]"><a href="/sandbox" className="font-medium text-[#2a5ee0] hover:underline">Demo environment: one-click sign-in for every role</a></p>}
     <LoginView brand={brand} owner={owner} methods={methods} office={office} />
     {!owner && brand.schoolId && (
       <footer className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-4 py-3 text-[12px] text-ink-500">

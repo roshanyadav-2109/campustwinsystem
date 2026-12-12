@@ -78,7 +78,7 @@ export async function personAccess(_: AccessResult, f: FormData): Promise<Access
     let host = (await headers()).get("host") ?? "";
     // made on the organisation's own address (0901): the link still goes through our fixed address, which sends the person
     // back to the organisation's main address once the password is set
-    if (await customHost(host)) host = `placement.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
+    if (await customHost(host)) host = `placement${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
     return { ok: "Link made. It works once, for 24 hours.", link: `${host.startsWith("localhost") ? "http" : "https"}://${host}/set-password/${token}?org=${org.id}` };
   }
   const { error: e2 } = await svc.rpc("mfa_reset", { p_user: target, p_keep: null });

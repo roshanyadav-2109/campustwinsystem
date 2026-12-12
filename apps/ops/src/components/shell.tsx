@@ -65,7 +65,7 @@ export function Shell({ ctx, children }: { ctx: OpsCtx; children: React.ReactNod
               <Icon name="chevron-down" size={14} />
             </summary>
             <div className="absolute right-0 mt-1 w-56 overflow-hidden rounded-md border border-cx-line bg-cx-card py-1 text-cx-text shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
-              <a href={`https://${ctx.school.slug}.${BASE}/dashboard`} className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">Open CampusTwin</a>
+              <a href={`https://${ctx.school.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/dashboard`} className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">Open CampusTwin</a>
               <Link href="/devices" className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">My devices</Link>
               <form action="/auth/signout" method="post">
                 <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-cx-raised">

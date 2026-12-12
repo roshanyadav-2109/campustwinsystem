@@ -31,6 +31,8 @@ export type ProviderCreds = {
 };
 
 export async function send(p: ProviderCreds, m: SendInput): Promise<SendResult> {
+  // The demo environment never sends a real email (its build sets this flag; live never does).
+  if (process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1") return { ok: false, retry: false, error: "Demo environment: email is not sent." };
   try {
     switch (p.kind) {
       case "resend": return await sendResend(p, m);

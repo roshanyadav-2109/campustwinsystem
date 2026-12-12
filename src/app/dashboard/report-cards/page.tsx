@@ -128,7 +128,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
         <CardHeader title={termTabs.find((x) => x.term === t)?.name ?? ""} />
         <CardBody className="p-0">
           <ReportCardsDesk key={`${section.id}-${t}`} sectionId={section.id} term={t} termLocked={termLocked} canUnlock={session.staffRole === "office"}
-            rows={rows} areas={t === 0 ? [] : areas} isFinal={t === 0} verifyBase={`https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`} />
+            rows={rows} areas={t === 0 ? [] : areas} isFinal={t === 0} verifyBase={`https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`} />
         </CardBody>
       </Card>
     </div>

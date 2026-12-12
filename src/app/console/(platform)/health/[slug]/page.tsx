@@ -29,7 +29,7 @@ export default async function HostHealth({ params, searchParams }: { params: Pro
   const range = parseRange((await searchParams).range);
   const R = RANGES[range];
   if (!/^[a-z0-9-]+$/.test(slug)) notFound();
-  const host = `${slug}.${BASE}`;
+  const host = `${slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}`;
   const admin = createAdminClient();
   const [{ data: school }, { data: uni }] = await Promise.all([
     admin.from("school").select("name").eq("slug", slug).maybeSingle(),

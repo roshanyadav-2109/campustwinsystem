@@ -14,7 +14,7 @@ export default async function PublicCatalogue() {
   const wide = s.ctx.readAreas.includes("library");
   const { data } = wide ? await s.ldb.schema("ops").from("library_opac_setting").select("public_enabled, public_intro").maybeSingle() : { data: null };
   const on = (data as any)?.public_enabled === true; const intro = String((data as any)?.public_intro ?? "");
-  const address = `https://${s.ctx.school.slug}.${BASE_DOMAIN}/opac`;
+  const address = `https://${s.ctx.school.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE_DOMAIN}/opac`;
   return (
     <>
       <PageHeader title="Public catalogue" sub="An optional page for anyone, with no sign-in: the catalogue and whether a copy is in." />

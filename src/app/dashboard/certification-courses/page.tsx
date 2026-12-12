@@ -15,7 +15,7 @@ export default async function CertificationCoursesPage() {
   const { data } = await supabase.rpc("cc_home" as never);
   const d = (data ?? { on: false }) as unknown as CcHome;
   if (!d.on) return <EmptyState art="no-results" title="Certification courses are for colleges and universities" hint="Your institution has not switched this on." />;
-  const verifyBase = `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
+  const verifyBase = `https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
   if (d.student) {
     // outside courses the student reported (0470); the institution's own courses are in `mine`
     const { data: ext } = await supabase.schema("acad" as never).from("external_credit" as never)

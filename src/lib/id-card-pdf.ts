@@ -84,7 +84,7 @@ export async function downloadIdCards(sheet: IdCardSheet, filename: string) {
     });
 
     // QR code that checks the card
-    const code = qr(0, "M"); code.addData(`https://verify.${BASE}/verify/${c.token}`); code.make();
+    const code = qr(0, "M"); code.addData(`https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/verify/${c.token}`); code.make();
     const n = code.getModuleCount(), size = 15.5, cell = size / n, qx = x + W - size - 3, qy = y + 15;
     doc.setFillColor(20, 24, 39);
     for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (code.isDark(r, k)) doc.rect(qx + k * cell, qy + r * cell, cell, cell, "F");

@@ -10,7 +10,7 @@ export type Product = "ops" | "finance";
 // Finance lives at finance.<base domain>. Its organisations are picked by id: /go?org=<organisation id>&next=<path>
 // remembers the organisation, then opens the page (the database still decides whether this person belongs to it).
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
-export const FINANCE_ORIGIN = `https://finance.${BASE}`;
+export const FINANCE_ORIGIN = `https://finance${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** https://finance.campustwin.org<path>, or through /go when the Finance organisation id is known. */

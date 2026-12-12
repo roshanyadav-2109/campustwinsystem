@@ -12,9 +12,9 @@ const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
 function href(i: Item) {
   if (i.url && (i.product === "campustwin" || i.product === "placement")) return `https://${i.url}${i.product === "campustwin" ? "/dashboard" : "/home"}`;
-  if (i.product === "campustwin") return `https://${i.org}.${BASE}/dashboard`;
+  if (i.product === "campustwin") return `https://${i.org}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/dashboard`;
   const host = HOST[i.product];
-  return host ? `https://${host}.${BASE}/go?org=${encodeURIComponent(i.org)}` : "#";
+  return host ? `https://${host}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/go?org=${encodeURIComponent(i.org)}` : "#";
 }
 
 export function ProductSwitcher({ current, currentOrg, endpoint = "/api/eternity-products" }: { current: string; currentOrg?: string; endpoint?: string }) {

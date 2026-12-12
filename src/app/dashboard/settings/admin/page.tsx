@@ -206,7 +206,7 @@ async function Health({ slug }: { slug: string }) {
   const t0 = nowMs();
   const { error } = await supabase.from("class").select("id", { count: "exact", head: true });
   const dbMs = nowMs() - t0;
-  const host = `${slug}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
+  const host = `${slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}`;
   const d = analyticsConfigured() ? await hostDetail(host, "24h").catch(() => null) : null;
   const errPct = d && d.requests ? (d.errors / d.requests) * 100 : 0;
   const ok = !error && errPct < 1;

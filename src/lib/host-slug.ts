@@ -4,6 +4,8 @@
 import { knownHost } from "@/core/custom-hosts";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
+/** Added to every one-label address in the demo environment ("-sbx": finance-sbx, <slug>-sbx); empty on live. */
+export const HOST_SUFFIX = process.env.NEXT_PUBLIC_HOST_SUFFIX || "";
 
 export function slugFromHost(host: string | null | undefined): string | null {
   if (!host) return null;
@@ -23,7 +25,11 @@ export function slugFromHost(host: string | null | undefined): string | null {
   }
   const sub = h.slice(0, -(("." + BASE).length));
   if (!sub || sub === "www") return null;
-  return sub.split(".").pop() || null;
+  const label = sub.split(".").pop() || null;
+  // The demo environment (NEXT_PUBLIC_HOST_SUFFIX "-sbx"): qa-vps-jaipur-sbx.campustwin.org is the institution "qa-vps-jaipur",
+  // console-sbx the console. Live builds have no suffix, so nothing changes there.
+  if (label && HOST_SUFFIX && label.endsWith(HOST_SUFFIX) && label.length > HOST_SUFFIX.length) return label.slice(0, -HOST_SUFFIX.length);
+  return label;
 }
 
 /** The header every database call carries, so the database acts as the

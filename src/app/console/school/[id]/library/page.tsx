@@ -38,7 +38,7 @@ export default async function LibraryZone({ params }: { params: Promise<{ id: st
           icon={<Icon name="library" size={22} />}
           title="No books catalogued yet"
           body={`${s.name} hasn't added its catalogue. Once the librarian adds titles and starts issuing books, stock and loans show here.`}
-          action={on ? <a href={`https://${s.slug}.${BASE}/dashboard/library`} target="_blank" rel="noreferrer" className={btnGhost}>Open the library in the school portal <Icon name="external" size={14} /></a> : undefined}
+          action={on ? <a href={`https://${s.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/dashboard/library`} target="_blank" rel="noreferrer" className={btnGhost}>Open the library in the school portal <Icon name="external" size={14} /></a> : undefined}
         />
       </div>
     );

@@ -49,7 +49,7 @@ async function MeCard({ name, studentId, he }: { name: string; studentId: number
   const mine = ((fam ?? []) as unknown as { student_id: number; card: FamilyCard }[]).find((x) => x.student_id === studentId)?.card ?? null;
   // the issued card's verification code; until a card is issued, the QR opens the student's own ID card page
   const host = (await headers()).get("host") ?? "";
-  const verify = mine?.id_card ? `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/${mine.id_card.token}`
+  const verify = mine?.id_card ? `https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/${mine.id_card.token}`
     : host ? `${host.startsWith("localhost") || host.includes(".localhost") ? "http" : "https"}://${host}/dashboard/id-card` : null;
   const phone = mine?.guardians.find((g) => g.phone)?.phone ?? mine?.profile?.emergency_phone ?? null;
   return <MeView name={name} he={he} classSection={card?.classSection ?? null} roll={card?.roll ?? null} admissionNo={mine?.admission_no ?? null}

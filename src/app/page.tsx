@@ -47,7 +47,7 @@ export default async function Home() {
               {uni.campuses.map((c) => (
                 <a
                   key={c.id}
-                  href={own ? "/login" : `https://${c.slug}.${BASE}/login`}
+                  href={own ? "/login" : `https://${c.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/login`}
                   className="group flex items-center justify-between rounded-lg border border-hair bg-surface p-4 transition-colors hover:border-ink-300"
                 >
                   <div className="min-w-0">

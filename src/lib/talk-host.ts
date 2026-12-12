@@ -39,7 +39,7 @@ export async function talkHostLabel(host: string | null | undefined): Promise<st
 }
 
 /** The address of a TALK. */
-export const talkUrl = (label: string, path = "/") => `https://${label}.${BASE_DOMAIN}${path}`;
+export const talkUrl = (label: string, path = "/") => `https://${label}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE_DOMAIN}${path}`;
 
 /** Inside the ERP on a campustwin.org site, TALK lives at its own address; elsewhere (localhost, other hosts) it stays
  *  under /dashboard/talk. Returns where to send someone, or null to stay. */

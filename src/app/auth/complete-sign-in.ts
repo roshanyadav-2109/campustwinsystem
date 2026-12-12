@@ -80,7 +80,7 @@ export function returnOrigin(saved: SavedSignIn | null, request: NextRequest): s
   if (fromSaved) return fromSaved;
   if (saved?.origin) return request.nextUrl.origin;
   const ref = ours(request.headers.get("referer"));
-  if (ref && new URL(ref).hostname !== `console.${BASE}`) return ref;
+  if (ref && new URL(ref).hostname !== `console${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}`) return ref;
   const here = request.nextUrl.hostname.toLowerCase();
   return here === BASE || here.endsWith("." + BASE) ? `https://${BASE}` : request.nextUrl.origin;
 }

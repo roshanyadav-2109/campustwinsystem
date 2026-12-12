@@ -36,7 +36,7 @@ export async function liveCustomHost(host: string | null | undefined, product: P
 /** Where an organisation's Placement lives for links we make: its own address when chosen and live, else ours. */
 export async function placementOrigin(org: string): Promise<string> {
   const m = await mainAddress("placement", org, URL_, ANON).catch(() => null);
-  return m ? `https://${m.host}` : `https://placement.${BASE_DOMAIN}`;
+  return m ? `https://${m.host}` : `https://placement${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE_DOMAIN}`;
 }
 
 type Row = { id: number; hostname: string; product: Product; status: string; cf_id: string | null; cf_route_id: string | null };

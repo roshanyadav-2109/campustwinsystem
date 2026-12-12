@@ -19,7 +19,7 @@ export async function NotAMember({ hostSlug }: { hostSlug: string }) {
           <ul className="mt-2 divide-y divide-hair rounded-md border border-hair">
             {mine.map((m) => (
               <li key={`${m.school_id}-${m.role}`}>
-                <a href={`https://${m.slug}.${BASE}/dashboard`} className="flex items-center justify-between px-4 py-3 text-[14px] hover:bg-panel">
+                <a href={`https://${m.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/dashboard`} className="flex items-center justify-between px-4 py-3 text-[14px] hover:bg-panel">
                   <span className="font-medium text-ink-900">{m.name}</span>
                   <span className="text-ink-500">{ROLE[m.role] ?? m.role}</span>
                 </a>

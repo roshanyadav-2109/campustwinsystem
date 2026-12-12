@@ -27,7 +27,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
   const [session, sp] = await Promise.all([getSession(), searchParams]);
   if (!session) return null;
   const supabase = await createClient();
-  const verifyBase = `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
+  const verifyBase = `https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
   // signature lines carry the institution's own titles
   const [{ data: mayPublish }, { data: coe }, { data: head }] = await Promise.all([
     supabase.rpc("can_publish_results" as never),

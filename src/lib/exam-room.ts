@@ -18,6 +18,7 @@ export function setExamRoom(v: boolean) { on = v; }
 
 function endpoint(): string | null {
   if (typeof window === "undefined") return null;
+  if (process.env.NEXT_PUBLIC_HOST_SUFFIX) return null;   // the demo environment has no live-signal service (eternity-jobs)
   const h = window.location.hostname;
   return h === BASE || h.endsWith("." + BASE) ? `https://live.${BASE}/exam` : null;   // other hosts: the direct way
 }

@@ -17,7 +17,7 @@ export default async function CertificationCoursePage({ params }: { params: Prom
   const [{ data }, { data: home }] = await Promise.all([supabase.rpc("cc_course_get" as never, { p_id: n } as never), supabase.rpc("cc_home" as never)]);
   const d = data as unknown as CcDetail | null;
   if (!d) notFound();
-  const verifyBase = `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
+  const verifyBase = `https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
   return (
     <div className="max-w-5xl space-y-4">
       <p className="text-[13px]"><Link href="/dashboard/certification-courses" className="text-[#2a5ee0] hover:underline">All certification courses</Link></p>

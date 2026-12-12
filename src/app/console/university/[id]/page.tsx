@@ -23,7 +23,7 @@ export default async function UniversityOverview({ params }: { params: Promise<{
 
   const cols: Col<Campus>[] = [
     { key: "name", label: "Campus", render: (x) => <Link href={`/console/school/${x.id}`} className="font-medium text-cx-text hover:text-cx-link">{x.name}</Link> },
-    { key: "sub", label: "Subdomain", render: (x) => <a href={`https://${x.slug}.${BASE}`} target="_blank" rel="noreferrer" className="text-cx-link hover:underline">{x.slug}.{BASE}</a> },
+    { key: "sub", label: "Subdomain", render: (x) => <a href={`https://${x.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}`} target="_blank" rel="noreferrer" className="text-cx-link hover:underline">{x.slug}.{BASE}</a> },
     { key: "students", label: "Students", align: "right", render: (x) => c(x.students).toLocaleString("en-IN") },
     { key: "staff", label: "Staff", align: "right", render: (x) => c(x.staff).toLocaleString("en-IN") },
     { key: "status", label: "Status", render: (x) => <StatusBadge status={x.status} /> },
@@ -32,7 +32,7 @@ export default async function UniversityOverview({ params }: { params: Promise<{
 
   return (
     <div>
-      <ZoneHeader title="Overview" sub={`${u.slug}.${BASE}`}>
+      <ZoneHeader title="Overview" sub={`${u.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}`}>
         <TypeBadge kind="university" />
         <StatusBadge status={u.status ?? "active"} />
       </ZoneHeader>

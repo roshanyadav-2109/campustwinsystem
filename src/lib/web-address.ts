@@ -29,7 +29,7 @@ export async function liveCustomHost(host: string | null | undefined, product: P
 /** Where an institution's CampusTwin lives for links we make: its own address when chosen and live, else ours. */
 export async function campusOrigin(slug: string): Promise<string> {
   const m = await mainAddress("campustwin", slug, SUPABASE_URL, SUPABASE_ANON_KEY).catch(() => null);
-  return m ? `https://${m.host}` : `https://${slug}.${BASE_DOMAIN}`;
+  return m ? `https://${m.host}` : `https://${slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE_DOMAIN}`;
 }
 
 type Row = { id: number; hostname: string; product: Product; status: string; cf_id: string | null; cf_route_id: string | null };

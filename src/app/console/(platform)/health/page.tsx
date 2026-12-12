@@ -119,7 +119,7 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
   if (!storage.ok) alerts.unshift({ level: "degraded", title: "File storage unavailable", detail: storage.reason ?? "Uploads will fail." });
   if (trafficError) alerts.unshift({ level: "notice", title: "Traffic analytics unavailable", detail: trafficError });
 
-  const nameOfHost = new Map<string, string>([[`console.${BASE}`, "Console"]]);
+  const nameOfHost = new Map<string, string>([[`console${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}`, "Console"]]);
   for (const r of rows) nameOfHost.set(r.url, r.name);
   const subOf = (host: string) => { const s = host.endsWith(`.${BASE}`) ? host.slice(0, -(BASE.length + 1)) : null; return s && /^[a-z0-9-]+$/.test(s) ? s : null; };
   const q = range === "24h" ? "" : `?range=${range}`;

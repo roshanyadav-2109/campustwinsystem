@@ -48,7 +48,7 @@ export default async function Coupons({ searchParams }: { searchParams: Promise<
   if (s.mess.hostel_id && !hostelList.some((h) => h.id === s.mess!.hostel_id)) hostelList.push({ id: s.mess.hostel_id, name: s.mess.hostel_name ?? "This mess's hostel" });
   const qs = (o: { day?: string }) => `/mess/coupons${s.qs}&day=${o.day ?? day}${hostel ? `&hostel=${hostel}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   const count = (k: string) => rows.filter((r) => r.state === k).length;
-  const shareUrl = sp.shared && /^[a-f0-9]{48}$/.test(sp.shared) ? `https://${s.ctx.school.slug}.${BASE}/verify/meal/${sp.shared}` : null;
+  const shareUrl = sp.shared && /^[a-f0-9]{48}$/.test(sp.shared) ? `https://${s.ctx.school.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/verify/meal/${sp.shared}` : null;
   const printBase = `/print/mess-coupons?m=${s.mess.unit_id}&from=${day}&to=${day}${hostel ? `&hostel=${hostel}` : ""}`;
   return (
     <>

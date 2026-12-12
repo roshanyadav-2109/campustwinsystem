@@ -38,7 +38,7 @@ export default async function FeesZone({ params }: { params: Promise<{ id: strin
           icon={<Icon name="fees" size={22} />}
           title="No fees billed yet"
           body={`${s.name} hasn't raised any invoices this session. The office sets up fee heads and bills students from its own portal, and the totals appear here as soon as it does.`}
-          action={on ? <a href={`https://${s.slug}.${BASE}/dashboard/fees`} target="_blank" rel="noreferrer" className={btnGhost}>Open fees in the school portal <Icon name="external" size={14} /></a> : undefined}
+          action={on ? <a href={`https://${s.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/dashboard/fees`} target="_blank" rel="noreferrer" className={btnGhost}>Open fees in the school portal <Icon name="external" size={14} /></a> : undefined}
         />
       </div>
     );

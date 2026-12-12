@@ -12,7 +12,7 @@ export default async function IdCardPage() {
   const supabase = await createClient();
   const { data } = await supabase.rpc("my_family_cards" as never);
   const cards = ((data ?? []) as unknown as { student_id: number; card: FamilyCard }[]);
-  const verifyBase = `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
+  const verifyBase = `https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
   return (
     <div className="space-y-6">
       <PageHeader title="ID card" description="Works on the phone." />

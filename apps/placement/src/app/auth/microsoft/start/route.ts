@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   // On an organisation's own address (0901) the handshake runs on placement.<base>, and the session comes back with a
   // one-time code (src/app/auth/handoff). Arriving here with ?back=: return there, only to a live Placement address.
   if (await customHost(host)) {
-    const u = new URL(`https://placement.${BASE}/auth/microsoft/start`);
+    const u = new URL(`https://placement${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/auth/microsoft/start`);
     const nx = request.nextUrl.searchParams.get("next");
     if (nx) u.searchParams.set("next", nx);
     u.searchParams.set("back", host);

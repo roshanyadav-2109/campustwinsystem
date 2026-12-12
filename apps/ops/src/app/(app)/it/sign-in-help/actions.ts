@@ -40,7 +40,7 @@ export async function help(_: HelpResult, f: FormData): Promise<HelpResult> {
     const { data: token, error } = await svc.rpc("password_set_issue", { p_user: user, p_by: who.actor, p_school: who.school });
     if (error || !token) return { error: /already has a password/i.test(error?.message ?? "") ? "This person already has a password. If they lost their device, reset their 2-step instead." : "The link could not be made. Try again." };
     await note(who.org, who.actor, "password link made", user, `Set-password link made for ${who.email} in Operations (valid 24 hours)`);
-    return { ok: "Link made. It works once, for 24 hours. Give it to them yourself.", link: `https://${who.slug}.${BASE}/set-password/${token}` };
+    return { ok: "Link made. It works once, for 24 hours. Give it to them yourself.", link: `https://${who.slug}${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${BASE}/set-password/${token}` };
   }
   if (action === "reset") {
     const { error } = await svc.rpc("mfa_reset", { p_user: user, p_keep: null });

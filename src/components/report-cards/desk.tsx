@@ -200,7 +200,7 @@ export function ReportCardsDesk({ sectionId, term, termLocked, canUnlock, rows, 
 export function FamilyCards({ cards }: { cards: { id: number; studentId: number; snapshot: Record<string, unknown>; token: string; publishedAt: string }[] }) {
   const [pending, start] = useTransition();
   const [open, setOpen] = useState<number | null>(null);
-  const base = `https://verify.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
+  const base = `https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
   return (
     <ul className="space-y-2">
       {cards.map((c) => {
