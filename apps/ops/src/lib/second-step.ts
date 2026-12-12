@@ -6,7 +6,9 @@
 // Anything else, above all a plain password session, is NOT strong. The database applies a looser version of this in
 // app.second_step_pending() (0291: it also accepts a passkey mark); Operations' own check here is the strict one.
 
-const OAUTH_METHODS = ["oauth", "id_token", "sso/saml", "saml"];
+// The demo environment's one-click sign-in (CampusTwin /sandbox; it works only against the demo database) opens a one-time-token
+// session ("otp"): accepted only in the demo build, whose flag a live build never has.
+const OAUTH_METHODS = ["oauth", "id_token", "sso/saml", "saml", ...(process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1" ? ["otp"] : [])];
 
 type Claims = Record<string, unknown> | null | undefined;
 type Amr = { method?: string }[];

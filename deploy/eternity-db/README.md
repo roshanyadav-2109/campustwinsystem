@@ -54,6 +54,7 @@ apps (Cloudflare Workers) / browsers ──► uiakimzaixtfcklqlwqz.campustwin.o
 | `migrate.sh` | the one way a change reaches live: sandbox, self-tests, live, ledger |
 | `heartbeat.sh` + `systemd/eternity-heartbeat.*` | every minute, the server's health to the watch (apps/watch, status.campustwin.org) |
 | `sandbox/` | the throwaway copy: `sandbox.sh` (rebuild from a backup = restore drill), `run-tests.py` (SQL self-tests) |
+| `demo/` | the demo environment (persistent, for walk-throughs and testers): `demo.sh`, `compose.yml`, `demo-env.py`, `after-seed.sql`, `demo-logins.sql` (below) |
 | laptop | `switch.py` (the move), `undo.py`, `vault-copy.py` (vault values are encrypted with each server's own key, so they are re-created, not copied) |
 | `archive/` | `compose.yml` (the cold archive database `eternity-archive`), `archive.sh` (archive / restore a closed institution); `systemd/eternity-archive.*` (the nightly job) |
 
@@ -100,6 +101,48 @@ the SQL self-tests (`sandbox/run-tests.py`, refuses to run on live) and trying e
 The self-tests need the demo institutions removed from live on 8 Dec: every refresh adds them back on the sandbox only
 (`sandbox/fixtures.sh`: the last backup before the removal, kept in `data/fixtures/`, with every later migration replayed from
 `data/migrations/applied/`, where migrate.sh keeps each file it applies; rebuilt by itself when live has a newer migration).
+
+## The demo environment (`demo/`, owner 12 Dec 2026)
+A persistent copy of live for walking through the products end to end (an institution set up in the console, classes, staff,
+students, every dashboard side by side, fee payments with the test gateway) and for testers. Not the sandbox above: migrate.sh
+never touches it; it changes only when people use it or someone runs `demo.sh seed`.
+
+| | |
+|---|---|
+| Sign in | **https://console-sbx.campustwin.org/sandbox** (any `-sbx` address + `/sandbox`): one button per role (platform owner, main admin, office, finance head, HoD, teacher, student, parent, Operations head, guard tablet, Desk, IT coordinator) plus "any other login". No password, no second step. Ordinary email + password sign-in works too (the QA passwords of live). |
+| Addresses | institutions `<slug>-sbx.campustwin.org` (qa-vps-jaipur-sbx, qa-vnu-jaipur-sbx...), `console-sbx`, `finance-sbx`, `hrms-sbx`, `desk-sbx`, `ops-sbx`, `alumni-sbx`, `placement-sbx` |
+| Database | `https://db-sbx.campustwin.org` (Docker project `eternity-demo`, containers `eternity-demo-*`; local gateway 127.0.0.1:8210) |
+| Workers | `tsnms-erp-sandbox`, `eternity-{finance,hr,desk,ops,alumni,placement}-sandbox` (wrangler.jsonc `env.sandbox`) |
+| Cost | none: single-label `-sbx` names are covered by the free Universal SSL certificate and the existing `*.campustwin.org` DNS record; Workers and the tunnel are within the current plan. (`*.sandbox.campustwin.org` would need Advanced Certificate Manager, $10/month: not used.) |
+
+**Walled off from live.** Own keys (JWT secret, ES256 signing key, anon/service keys: `secrets/demo/`, made once by
+`demo/demo-env.py`, never printed; a live key or token is refused by the demo and the other way round, checked 12 Dec). Own
+Cloudflare tunnel `eternity-demo` (live's `eternity-hostinger` and its ingress untouched) with a DNS record and a Worker route
+with no Worker for `db-sbx` (as live's database address has). Database, sign-in and data API on an internal network with **no
+internet**: pg_net, webhooks and relays cannot leave, the sign-in service has no mail server, and vault keeps only HR's
+field-encryption keys (every outbound credential is left out at seeding). The demo build also refuses to send in code
+(`sendDelivery`, Desk's `send`). Own slice `eternity-demo.slice` (1.5 CPUs, 2.5 GB soft / 3 GB hard, low weight;
+`systemd/eternity-demo.slice`), so it never takes from live's `eternity.slice`. Sandbox Workers have no R2 bucket, queue or service
+binding of live's: uploads (photos, files) and live signals are off in the demo. Scheduled jobs: off except harmless in-database
+sweeps (`demo/after-seed.sql`). Every institution is a test institution (`is_sample`), so the built-in test gateway can be added
+and switched on (Settings > Payments, Finance > Fees > Gateways); Razorpay test keys can be added the same way when the owner has them.
+
+**The one-click sign-in cannot work on live.** `src/lib/sandbox.ts` needs all three: the build flag `NEXT_PUBLIC_ETERNITY_SANDBOX=1`
+(set only by `deploy-sandbox.yml`; on a live build the page is a 404), the database address `db-sbx.campustwin.org`, and the
+database's own answer from `public.eternity_sandbox_marker()`, which exists only in the demo (made by `after-seed.sql`, never a
+migration; service key only). The list of buttons is `sandbox.demo_login` (`demo/demo-logins.sql`; QA `.test` logins, the owner,
+main admin and IT coordinator looked up, so no personal address is in the repository).
+
+**Commands (on the server, `/srv/eternity/demo/demo.sh`):** `seed [backup]` wipes the demo and loads the newest live backup (about a
+minute; the restore check runs as on the sandbox), then the marker, jobs, test institutions and button list; `logins` re-runs
+those last steps; `migrate <file.sql>` applies a migration live just got (or seed again); `up`, `stop` (frees ~1.5 GB), `status`,
+`psql`. Re-seed after a migration day, or whenever the demo should start clean.
+
+**Deploying the apps:** `git push origin <commit>:sandbox` builds and deploys all seven sandbox Workers on GitHub
+(`.github/workflows/deploy-sandbox.yml`; "Run workflow" deploys a list); never the laptop, never a live Worker. The build gets
+only public values (GitHub secret `SANDBOX_SUPABASE_ANON_KEY`); each sandbox Worker reads `SUPABASE_SERVICE_ROLE_KEY` (the demo's)
+from its own Cloudflare secret, set once from the server's `secrets/demo/service-role-key` through the Cloudflare API (piped,
+never shown). Not deployed to the demo: eternity-jobs (queues, live signals, exam room), Watch, Desk mail intake, the site.
 
 ## Closed institutions and the archive (`archive/`, migrations 0930-0932)
 Nothing is deleted when an institution leaves. Our team (console > Closures, or an institution's page > Close; Accounts >
