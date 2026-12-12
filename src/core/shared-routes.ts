@@ -38,6 +38,8 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/graduation", labelKey: "nav.graduation", roles: ["subject_teacher", "class_teacher", "support"], group: "academics", editions: ["college", "university"], menu: false },
   // final-year / semester projects (0980): students, any teacher (guide, panel), HoD / dean / coordinator run them; colleges and universities only
   { href: "/dashboard/projects", icon: HomeworkIcon, labelKey: "nav.projects", roles: ["subject_teacher", "class_teacher", "principal", "office", "student"], group: "academics", editions: ["college", "university"], types: ["dean", "dept_head", "programme_coord", "accreditation"] },
+  // certification courses the institution runs (0996): students apply and download certificates; HoD, IQAC, office and the course coordinator run them; the MOOC side stays under Courses
+  { href: "/dashboard/certification-courses", icon: HomeworkIcon, labelKey: "nav.certCourses", roles: ["subject_teacher", "class_teacher", "principal", "office", "student"], group: "academics", editions: ["college", "university"], types: ["dean", "dept_head", "programme_coord", "accreditation"] },
   // accreditation (0270): the IQAC, the head, a Registrar where the head ticked it; teachers write their courses' outcomes
   { href: "/dashboard/accreditation", icon: ReportIcon, labelKey: "nav.accreditation", roles: ["principal"], group: "academics", editions: ["college", "university"], types: ["accreditation"] },
   { href: "/dashboard/outcomes", icon: ReportIcon, labelKey: "nav.courseOutcomes", roles: ["subject_teacher", "class_teacher"], group: "academics", editions: ["college", "university"] },
@@ -113,6 +115,9 @@ export const SHARED_ROUTES: RouteDef[] = [
   { href: "/dashboard/front-desk", icon: AnnounceIcon, labelKey: "nav.pickupHealth", roles: ["guardian"], group: "students", editions: ["school"] },
   { href: "/dashboard/hostel", icon: ManageIcon, labelKey: "nav.hostel", roles: ["office"], module: "hostel", group: "campus", types: ["hostel", "student_affairs"] },
   { href: "/dashboard/hostel", icon: ManageIcon, labelKey: "nav.hostel", roles: ["principal"], module: "hostel", group: "campus", editions: ["college", "university"] },
+  // students (and school parents) use passes, mess, booking and complaints; shown only where the hostel module is on
+  { href: "/dashboard/hostel", icon: ManageIcon, labelKey: "nav.hostel", roles: ["student"], module: "hostel", group: "campus" },
+  { href: "/dashboard/hostel", icon: ManageIcon, labelKey: "nav.hostel", roles: ["guardian"], module: "hostel", group: "campus", editions: ["school"] },
   { href: "/dashboard/inventory", icon: ManageIcon, labelKey: "nav.inventory", roles: ["office"], group: "campus" },
   // purchase requests (0850): any staff member raises a request for their department and follows it; the store, approvals and orders are in Eternity Operations (office staff are sent there)
   { href: "/dashboard/purchase", icon: ManageIcon, labelKey: "nav.purchase", roles: ["subject_teacher", "class_teacher", "principal", "office", "support", "transport"], group: "campus" },

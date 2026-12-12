@@ -19,6 +19,7 @@ import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { acad, attach } from "@/lib/acad-db";
 import type { Absence, Correction } from "@/components/courses/attendance-parts";
+import { CourseSessions, type CourseSessionsData } from "@/components/attendance/course-sessions";
 import { MyCorrections, CorrectionsInbox } from "@/components/attendance/corrections";
 import { Card, Empty, PageHead, Track, fmtPct } from "@/ui/parts";
 import { higherWords } from "@/i18n/translate";
@@ -63,7 +64,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
     if (!studentId || !year) return <Message title={t("attendance.title")} heading={t("common.noData")} line={higherWords("Ask the class teacher or the office.", session.school.edition)} />;
     const since = daysAgoIST(15);
     const supabase = await createClient();
-    const [att, { data: absData }, { data: corrData }, { data: punchData }] = await Promise.all([
+    const [att, { data: absData }, { data: corrData }, { data: punchData }, { data: sessData }] = await Promise.all([
       getStudentAttendance(studentId, year.id),
       // students raise lecture corrections on Lectures; here the whole days (and, for families, lectures too)
       (session.role === "guardian"
@@ -73,6 +74,8 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
       acad(supabase).from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note").eq("student_id", studentId).order("created_at", { ascending: false }).limit(30),
       // 0910: punches on the campus's attendance machines (time and machine); school parents see them too, college parents do not
       supabase.rpc("my_machine_punches" as never, { p_student: studentId, p_days: 15 } as never),
+      // every lecture or period with the topic taught, and the class average per course (0995)
+      supabase.rpc("my_course_sessions" as never, { p_student: studentId } as never),
     ]);
     const punches = ((punchData ?? []) as unknown as { at: string; direction: string | null; machine: string; place_kind: string; outcome: string | null }[]).slice(0, 40);
     await Promise.all([attach(supabase, absData ?? [], "subject_id", "subject", "subject", "name"), attach(supabase, corrData ?? [], "subject_id", "subject", "subject", "name")]);
@@ -141,6 +144,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
             </ul>
           </Card>
         )}
+        <div className="mt-4"><CourseSessions data={sessData as unknown as CourseSessionsData | null} /></div>
         {(absences.length > 0 || sent.length > 0) && <div className="mt-4"><MyCorrections key={studentId} studentId={studentId} absences={absences} sent={sent} parent={session.role === "guardian"} /></div>}
       </div>
     );

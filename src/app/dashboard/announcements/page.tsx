@@ -9,6 +9,8 @@ import { getStaffScope } from "@/lib/data/scope";
 import { guardTab } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { CourseAnnouncement, type AnnounceCourse } from "@/components/announcements/course-announcement";
+import { NoticeRail } from "@/components/announcements/notice-rail";
+import type { Deadline, NoticeExtra } from "@/lib/notice-types";
 
 const posterKey: Record<string, string> = { principal: "announce.byPrincipal", office: "announce.byOffice", class_teacher: "announce.byClassTeacher", subject_teacher: "announce.byTeacher" };
 
@@ -20,10 +22,17 @@ export default async function AnnouncementsPage() {
 
   const items = await getAnnouncements();
   const isStaff = !!session.staffId;
-  const [scope, labels] = await Promise.all([
+  const supabase0 = await createClient();
+  const [scope, labels, extraRes, dlRes] = await Promise.all([
     isStaff ? getStaffScope() : Promise.resolve(null),
     getSectionLabels(items.flatMap((a) => a.section_ids ?? (a.section_id ? [a.section_id] : []))),
+    // labels, reactions, comments, polls and read marks for these notices, in one call (migration 0994)
+    items.length ? supabase0.rpc("announcement_extras" as never, { p_ids: items.slice(0, 100).map((a) => a.id) } as never) : Promise.resolve({ data: null }),
+    // dated things coming up, for a student or a parent
+    !isStaff ? supabase0.rpc("my_deadlines" as never) : Promise.resolve({ data: null }),
   ]);
+  const extras = ((extraRes.data ?? {}) as unknown as Record<string, NoticeExtra>);
+  const deadlines = ((dlRes.data ?? []) as unknown as Deadline[]);
 
   // Who an announcement is for, in words: "Whole school", "VIII-A",
   // or "VIII-A, VIII-B, IX-A +3 more".
@@ -37,7 +46,9 @@ export default async function AnnouncementsPage() {
     return names.length > 4 ? `${names.slice(0, 4).join(", ")} ${t("announce.sectionsMore", { n: names.length - 4 })}` : names.join(", ");
   };
 
-  const gridItems = items.map((a) => {
+  // urgent notices stay on top; otherwise newest first
+  const ordered = [...items].sort((a, b) => Number(extras[b.id]?.label === "urgent") - Number(extras[a.id]?.label === "urgent"));
+  const gridItems = ordered.map((a) => {
     const role = a.staff?.role ?? "subject_teacher";
     return {
       id: a.id,
@@ -47,20 +58,25 @@ export default async function AnnouncementsPage() {
       body: a.body,
       scope: audience(a),
       imageUrl: a.image_url,
+      extra: extras[a.id] ?? null,
     };
   });
+  const urgent = gridItems.filter((g) => g.extra?.label === "urgent").slice(0, 5).map((g) => ({ id: g.id, title: g.title, time: g.time }));
   const feed = gridItems.length ? (
     <AnnouncementsGrid items={gridItems} />
   ) : (
     <EmptyState title={t("common.noData")} hint={isStaff ? t("announce.new") : undefined} />
   );
 
-  if (!isStaff || !scope) return feed;
+  if (!isStaff || !scope) {
+    // students and parents: the notices with a rail of deadlines and urgent notices beside them
+    return <div className="grid gap-5 lg:grid-cols-[1fr_300px]"><div className="min-w-0">{feed}</div><NoticeRail deadlines={deadlines} urgent={urgent} /></div>;
+  }
   // colleges and universities: a teacher can announce to one course's registered students
   let courses: AnnounceCourse[] = [];
   let parents = false;
   if (session.school.higherEd) {
-    const supabase = await createClient();
+    const supabase = supabase0;
     const [{ data: cs }, { data: sc }] = await Promise.all([
       supabase.rpc("my_announce_courses" as never),
       session.isAdminScope ? supabase.from("school").select("course_announce_parents" as "id").eq("id", session.schoolId).maybeSingle() : Promise.resolve({ data: null }),
@@ -79,10 +95,10 @@ export default async function AnnouncementsPage() {
       {/* phones: posting comes first (folded to one button), then the notices; side by side on a wide screen */}
       <div className="order-first space-y-5 lg:order-none">
         {(!session.school.higherEd || session.isAdminScope || batchSections.length > 0) && (
-          <AnnouncementForm sections={batchSections} allowSchool={session.school.higherEd ? !!session.isAdminScope : scope.isAdmin}
+          <AnnouncementForm colleges={session.school.higherEd} sections={batchSections} allowSchool={session.school.higherEd ? !!session.isAdminScope : scope.isAdmin}
             sectionsLabel={session.school.higherEd ? (session.isAdminScope ? "Choose batches" : "My batch") : undefined} />
         )}
-        {courses.length > 0 && <CourseAnnouncement courses={courses} isAdmin={!!session.isAdminScope} parents={parents} />}
+        {courses.length > 0 && <CourseAnnouncement colleges courses={courses} isAdmin={!!session.isAdminScope} parents={parents} />}
       </div>
     </div>
   );

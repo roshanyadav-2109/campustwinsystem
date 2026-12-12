@@ -36,6 +36,7 @@ const en = {
     transcripts: "Transcripts",
     graduation: "Graduation",
     projects: "Projects",
+    certCourses: "Certification courses",
     portfolio: "My portfolio",
     childPortfolio: "Portfolio",
     portfolios: "Student portfolios",

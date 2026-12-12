@@ -8,17 +8,20 @@ import { useT } from "@/i18n/provider";
 import type { SectionOpt } from "@/lib/data/scope";
 import { createAnnouncement, signAnnouncementUpload } from "@/app/dashboard/announcements/actions";
 import { cn } from "@/lib/utils";
+import { emptyChoices, type NoticeChoices } from "@/lib/notice-types";
+import { NoticeOptions } from "./notice-options";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 // sectionsLabel: at colleges and universities an in-charge sees "My batch"; the office sees "Choose batches".
-export function AnnouncementForm({ sections, allowSchool, sectionsLabel }: { sections: SectionOpt[]; allowSchool: boolean; sectionsLabel?: string }) {
+export function AnnouncementForm({ sections, allowSchool, sectionsLabel, colleges }: { sections: SectionOpt[]; allowSchool: boolean; sectionsLabel?: string; colleges?: boolean }) {
   const t = useT();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [audience, setAudience] = useState<"school" | "sections">(allowSchool ? "school" : "sections");
   // A teacher with a single section has nothing to choose; start with it ticked.
   const [chosen, setChosen] = useState<Set<number>>(() => new Set(sections.length === 1 ? [sections[0].id] : []));
+  const [choices, setChoices] = useState<NoticeChoices>(emptyChoices);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [stage, setStage] = useState<"idle" | "uploading" | "saving">("idle");
@@ -90,9 +93,10 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel }: { sec
           title, body, audience,
           sectionIds: audience === "sections" ? [...chosen] : undefined,
           imageUrl,
+          choices,
         });
         if (!res.ok) { setErr(res.error ?? t("common.error")); return; }
-        setTitle(""); setBody(""); removeFile();
+        setTitle(""); setBody(""); setChoices(emptyChoices); removeFile();
         if (sections.length !== 1) setChosen(new Set());
         setDone(true); setTimeout(() => setDone(false), 2500);
       } catch (e) {
@@ -193,6 +197,8 @@ export function AnnouncementForm({ sections, allowSchool, sectionsLabel }: { sec
             </button>
           )}
         </div>
+
+        <NoticeOptions value={choices} onChange={setChoices} colleges={colleges} />
 
         {err && <p className="text-[13px] font-medium text-down">{err}</p>}
         <div className="flex items-center gap-3">

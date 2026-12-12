@@ -5,6 +5,8 @@ import { getSession, getCurrentYear } from "@/lib/session";
 import { tenantPrefixForSchool, announcementKey, presignPut, publicUrl, urlUnderPrefix } from "@/lib/r2";
 import { untyped } from "@/lib/comms-db";
 import { higherWords } from "@/i18n/translate";
+import { choicesUsed, type NoticeChoices } from "@/lib/notice-types";
+import { saveNoticeChoices } from "./notice-actions";
 
 // Images go straight from the poster's browser to R2 (so a large photo never
 // passes through our server), landing under this institution's own topological
@@ -32,6 +34,7 @@ export async function createAnnouncement(input: {
   audience: "school" | "sections";
   sectionIds?: number[];
   imageUrl?: string | null;
+  choices?: NoticeChoices;
 }) {
   const supabase = await createClient();
   const session = await getSession();
@@ -58,7 +61,8 @@ export async function createAnnouncement(input: {
     target = { scope: "section", section_id: ids[0], section_ids: ids.length > 1 ? ids : null };
   }
 
-  const { error } = await untyped(supabase).schema("comms").from("announcement").insert({
+  const wantExtras = !!input.choices && choicesUsed(input.choices);
+  const ins = untyped(supabase).schema("comms").from("announcement").insert({
     title: input.title,
     body: input.body,
     scope: target.scope,
@@ -70,7 +74,14 @@ export async function createAnnouncement(input: {
     ...(target.section_ids ? { section_ids: target.section_ids } : {}),
     ...(imageUrl ? { image_url: imageUrl } : {}),
   });
+  // the new notice's number is only asked for when extras were picked, so a plain notice posts exactly as before
+  const { data: made, error } = wantExtras ? await ins.select("id").single() : { data: null as { id: number } | null, error: (await ins).error };
   if (error) return { ok: false, error: error.message };
+  // label, reactions, comments and poll (migration 0994), saved against the new notice
+  if (wantExtras && made?.id) {
+    const r = await saveNoticeChoices(Number(made.id), input.choices!);
+    if (!r.ok) { revalidatePath("/dashboard/announcements"); return { ok: false, error: `The notice is posted, but its extras were not saved: ${r.error}` }; }
+  }
   revalidatePath("/dashboard/announcements");
   revalidatePath("/dashboard");
   return { ok: true };

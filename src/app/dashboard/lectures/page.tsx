@@ -9,6 +9,7 @@ import { getStaffScope, getSectionStudents } from "@/lib/data/scope";
 import { LectureMarker, AttendanceShortage, MyAttendance, type AttRow } from "@/components/courses/lectures";
 import { PartsTable, MyCorrections, CorrectionsInbox, PartsSetup, SubjectRules, type PartRow, type Absence, type Correction } from "@/components/courses/attendance-parts";
 import { isExamsDept } from "@/lib/roles";
+import { CourseSessions, type CourseSessionsData } from "@/components/attendance/course-sessions";
 import { LessonsView } from "@/components/lessons/lessons-view";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -53,11 +54,13 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
 
   if (session.role === "student" && session.studentId) {
     const since = new Date(istNow().getTime() - 15 * 86400000).toISOString().slice(0, 10);
-    const [{ data }, { data: partsData }, { data: absData }, { data: corrData }] = await Promise.all([
+    const [{ data }, { data: partsData }, { data: absData }, { data: corrData }, { data: sessData }] = await Promise.all([
       supabase.rpc("course_attendance" as never, { p_section: null, p_student: session.studentId } as never),
       supabase.rpc("course_attendance_parts" as never, { p_section: null, p_student: session.studentId } as never),
       acad(supabase).from("attendance_record").select("on_date, period, subject_id, component" as "on_date").eq("student_id", session.studentId).eq("status", "absent").not("period", "is", null).not("subject_id", "is", null).gte("on_date", since).order("on_date", { ascending: false }).limit(60),
       acad(supabase).from("attendance_correction" as never).select("id, student_id, subject_id, on_date, period, reason, status, decision_note").eq("student_id", session.studentId).order("created_at", { ascending: false }).limit(30),
+      // every lecture with its topic, and the class average per course (0995)
+      supabase.rpc("my_course_sessions" as never, { p_student: session.studentId } as never),
     ]);
     await Promise.all([attach(supabase, absData ?? [], "subject_id", "subject", "subject", "name"), attach(supabase, corrData ?? [], "subject_id", "subject", "subject", "name")]);
     const rows = (data ?? []) as unknown as AttRow[];
@@ -67,6 +70,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     return (<div className="space-y-4"><PageHeader title="Attendance and topics" description={`Attendance this semester, per course. At least ${minimum}% is needed to sit the exam unless a course says otherwise.`} />
       <StudentTabs tab="attendance" />
       <MyAttendance rows={rows} minimum={minimum} waiting={waiting} />
+      <CourseSessions data={sessData as unknown as CourseSessionsData | null} minimum={minimum} />
       <PartsTable rows={(partsData ?? []) as unknown as PartRow[]} names={names} minimum={minimum} />
       <MyCorrections studentId={session.studentId} absences={abs} sent={sent} /></div>);
   }
