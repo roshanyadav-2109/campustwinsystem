@@ -4,7 +4,7 @@ import { fmtWhen } from "@/lib/format";
 import { Section, Table, td, inputCls, labelCls, btnPrimary, btnGhost, btnQuiet, Status, Empty } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { CopyText } from "@/components/mail-copy";
-import { addAlias, setAlias, editAlias, setupStandard, saveMailSettings, addListEntry, removeListEntry } from "./actions";
+import { addAlias, setAlias, editAlias, setupStandard, saveMailSettings, saveOfficialDomains, addListEntry, removeListEntry } from "./actions";
 
 export const metadata = { title: "Email" };
 export const dynamic = "force-dynamic";
@@ -42,8 +42,9 @@ export default async function EmailSettings() {
   const ctx = await getCtx();
   const db = loose(ctx.db);
   const canEdit = ctx.isOwner || ctx.isDeskAdmin || ctx.it;
-  const [{ data: st }, { data: ms }, { data: aliases }, { data: teams }, { data: types }, { data: lists }] = await Promise.all([
+  const [{ data: st }, { data: od }, { data: ms }, { data: aliases }, { data: teams }, { data: types }, { data: lists }] = await Promise.all([
     db.from("settings").select("public_code").eq("org_id", ctx.org.id).maybeSingle(),
+    (ctx.db as any).schema("public").rpc("desk_official_domains", { p_org: ctx.org.id }),
     db.from("mail_settings").select("*").eq("org_id", ctx.org.id).maybeSingle(),
     db.from("mail_alias").select("id, local_part, label, team_id, type_id, staff_type_id, confidential, enabled, purpose, standard, smart, default_priority, forward_from").eq("org_id", ctx.org.id).order("standard", { ascending: false }).order("local_part"),
     db.from("team_unit").select("id, name").eq("org_id", ctx.org.id).order("name"),
@@ -166,6 +167,16 @@ export default async function EmailSettings() {
           </details>
           <p className="text-[12.5px] text-cx-muted">Menu names change from time to time; check them against your provider&apos;s current help. Forwarding can break the sender check (SPF). Desk judges mail by the signature (DKIM) first, so forwarded mail is still accepted; mail that fails both is held for review. We never take over your own mail records.</p>
         </div>
+      </Section>
+
+      <Section title="Official email domains" desc="Your own mail domains, for example college.edu and students.college.edu. When an email request comes from an exact address on one of these, the person sees it under My requests in CampusTwin once they sign in with that address. Gmail, Yahoo, Outlook and other public domains cannot be added: those requests stay here, and the sender gets normal email replies.">
+        {canEdit ? (
+          <ActionForm action={saveOfficialDomains} className="grid gap-3">
+            <div><label htmlFor="domains" className={labelCls}>Domains, one on each line <span className="text-red-600">*</span></label>
+              <textarea id="domains" name="domains" rows={4} defaultValue={((od as any)?.domains ?? []).join("\n")} className={inputCls} placeholder="college.edu" /></div>
+            <div><Submit className={btnPrimary} pending="Saving">Save</Submit></div>
+          </ActionForm>
+        ) : <p className="text-[13.5px] text-cx-text-2">{((od as any)?.domains ?? []).join(", ") || "None added."} Only the account owner, a desk admin or the IT coordinator can change this.</p>}
       </Section>
 
       <Section title="Rules for incoming mail">

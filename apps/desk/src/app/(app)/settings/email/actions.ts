@@ -128,6 +128,14 @@ export async function saveMailSettings(_: ActionResult, f: FormData): Promise<Ac
   return error ? { error: friendly(error.message) } : done("Saved.");
 }
 
+export async function saveOfficialDomains(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const ctx = await admin(); if (!ctx) return NOPE;
+  const list = String(f.get("domains") ?? "").split(/[\r\n,;\s]+/).map((d) => d.trim()).filter(Boolean);
+  const { data, error } = await (ctx.db as any).schema("public").rpc("desk_official_domains_set", { p_org: ctx.org.id, p_domains: list });
+  if (error) return { error: friendly(error.message) };
+  return data ? { error: String(data) } : done("Saved.");
+}
+
 export async function addListEntry(_: ActionResult, f: FormData): Promise<ActionResult> {
   const ctx = await deskAdmin(); if (!ctx) return NOPE;
   const kind = String(f.get("kind")) === "allow" ? "allow" : "block";
