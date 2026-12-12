@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { requireHead } from "@/lib/context";
-import { Section, Status, inputCls, labelCls, btnPrimary, btnGhost, btnDanger } from "@/components/ui";
+import { Section, Status, inputCls, labelCls, btnPrimary, btnDanger } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
 import { CNAME_TARGET } from "@/lib/custom-hosts";
 import { refreshAddress } from "@/lib/web-address";
-import { saveAddress, removeAddress, chooseAddress, checkAddress } from "./actions";
+import { saveAddress, removeAddress, chooseAddress } from "./actions";
+import { AddressRefresh } from "./address-refresh";
 
 export const metadata = { title: "Web address" };
 
@@ -53,7 +54,7 @@ export default async function WebAddressPage() {
               </div>
               <Submit className={btnPrimary}>{h ? "Change" : "Save"}</Submit>
             </ActionForm>
-            {h && h.status !== "live" && <ActionForm action={checkAddress}><Submit className={btnGhost} pending="Checking">Check now</Submit></ActionForm>}
+            {h && h.status !== "live" && <AddressRefresh auto={h.status === "waiting" || h.status === "checking"} />}
             {h && <ActionForm action={removeAddress}><Submit className={btnDanger} pending="Removing">Remove</Submit></ActionForm>}
           </div>
         )}

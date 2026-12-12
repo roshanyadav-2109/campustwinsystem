@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,19 @@ export function WebAddressCard({ view, target }: { view: WebAddressView; target:
   const [useOwn, setUseOwn] = useState(view.host?.use_own ?? false);
   const [send, setSend] = useState(view.host?.send_ours ?? false);
   const h = view.host;
+  const [last, setLast] = useState<Date | null>(h?.checked_at ? new Date(h.checked_at) : null);
+  const waiting = !!h && !editing && view.me_main && (h.status === "waiting" || h.status === "checking");
+  const busy = useRef(false);
+  // While waiting for DNS, check again by itself every 30 s (never sooner), only while the page is visible.
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setInterval(async () => {
+      if (document.hidden || busy.current) return;
+      busy.current = true;
+      try { await checkWebAddress(); setLast(new Date()); router.refresh(); } finally { busy.current = false; }
+    }, 30000);
+    return () => clearInterval(id);
+  }, [waiting, router]);
   const edit = view.me_main && view.allowed && !pending;
   const run = (fn: () => Promise<{ ok: true; text?: string } | { ok: false; error: string }>, after?: () => void) => {
     setMsg(null);
@@ -74,7 +87,8 @@ export function WebAddressCard({ view, target }: { view: WebAddressView; target:
           )}
           {h && !editing && view.me_main && (
             <div className="flex flex-wrap gap-2">
-              {h.status !== "live" && <Button variant="subtle" disabled={pending} onClick={() => run(checkWebAddress)}>{pending ? "Checking" : "Check now"}</Button>}
+              {h.status !== "live" && <Button variant="subtle" disabled={pending} onClick={() => run(checkWebAddress, () => setLast(new Date()))}>{pending ? "Checking" : "Refresh"}</Button>}
+              {last && h.status !== "live" && <span className="self-center text-[12.5px] text-ink-500">Last checked {last.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>}
               <Button variant="subtle" disabled={pending} onClick={() => { setName(h.hostname); setEditing(true); }}>Change</Button>
               <Button variant="ghost" disabled={pending} onClick={() => { if (confirm(`Remove ${h.hostname}? People will use ${view.ours}.`)) run(removeWebAddress); }}>Remove</Button>
             </div>
