@@ -72,12 +72,13 @@ export async function renameAccount(_: LinkResult, f: FormData): Promise<LinkRes
   return call("account_rename", { p_account: account, p_name: name }, "Account renamed.", ["/console/accounts"]);
 }
 
-// The account's main admin and backup admin (0883): set by email; the change is logged with the owner's email.
+// The account's main admin and co-admins (0883, 0992): set by email (co-admins one per line or comma-separated); logged with the owner's email.
 export async function setAccountAdmins(_: LinkResult, f: FormData): Promise<LinkResult> {
-  const account = String(f.get("account") ?? ""), main = String(f.get("main") ?? "").trim(), backup = String(f.get("backup") ?? "").trim();
+  const account = String(f.get("account") ?? ""), main = String(f.get("main") ?? "").trim();
+  const co = String(f.get("co") ?? "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
   if (!UUID.test(account)) return { ok: false, message: "Unknown account." };
   if (!main) return { ok: false, message: "Enter the main admin's email." };
-  return call("account_set_admins", { p_account: account, p_main_email: main, p_backup_email: backup }, "Admins saved.", ["/console/accounts"]);
+  return call("account_set_admins", { p_account: account, p_main_email: main, p_co_emails: co }, "Admins saved.", ["/console/accounts"]);
 }
 
 export async function markTestData(_: LinkResult, f: FormData): Promise<LinkResult> {

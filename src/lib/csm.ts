@@ -53,3 +53,9 @@ export const PRODUCT_NAME: Record<string, string> = {
   campustwin: "CampusTwin", finance: "Finance", hr: "HR", desk: "Desk", ops: "Operations", placement: "Placement", alumni: "Alumni", other: "Other",
 };
 export const STATUS_NAME: Record<string, string> = { open: "Open", in_progress: "In progress", waiting: "Waiting on them", resolved: "Resolved" };
+
+export async function csmTransferMainAdmin(email: string, account: string, newEmail: string, reason: string): Promise<{ ok?: boolean; error?: string }> {
+  const { data, error } = await core().rpc("account_main_admin_transfer", { p_account: account, p_new_email: newEmail, p_reason: reason, p_actor_email: email });
+  if (error) return { error: error.message.slice(0, 240) };
+  return (data ?? { error: "Not available." }) as { ok?: boolean; error?: string };
+}

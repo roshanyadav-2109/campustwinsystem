@@ -16,13 +16,13 @@ const ZONES: Record<string, string> = {
   classes: "Classes and sections", attendance: "Attendance", exams: "Exams and marks",
   fees: "Fees", transport: "Transport", library: "Library",
   announcements: "Announcements", settings: "Settings",
-  health: "Account health", issues: "Issues", tickets: "Tickets",
+  health: "Account health", issues: "Issues", tickets: "Tickets", "main-admin": "Main admin",
 };
 const GROUPS: { id: string; label: string; icon: IconName; items: string[] }[] = [
   { id: "people", label: "People", icon: "team", items: ["students", "staff", "guardians", "access"] },
   { id: "academics", label: "Academics", icon: "students", items: ["classes", "attendance", "exams"] },
   { id: "operations", label: "Operations", icon: "briefcase", items: ["fees", "transport", "library", "announcements"] },
-  { id: "support", label: "Customer success", icon: "pulse", items: ["health", "issues", "tickets"] },
+  { id: "support", label: "Customer success", icon: "pulse", items: ["health", "issues", "tickets", "main-admin"] },
 ];
 
 export default async function SchoolWorkspaceLayout({ params, children }: { params: Promise<{ id: string }>; children: React.ReactNode }) {

@@ -32,7 +32,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
     core.from("link_def").select("key, name"),
     core.rpc("account_admins_list"),
   ]);
-  const admins = new Map(((ad.data ?? []) as { account_id: string; main_email: string | null; backup_email: string | null }[]).map((x) => [x.account_id, x]));
+  const admins = new Map(((ad.data ?? []) as { account_id: string; main_email: string | null; co_admin_emails: string[] | null }[]).map((x) => [x.account_id, x]));
   const accounts = (a.data ?? []) as Account[];
   const orgs = (o.data ?? []) as Org[];
   const subs = (s.data ?? []) as Sub[];
@@ -101,8 +101,8 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                       <input id={`ma-${acc.id}`} name="main" type="email" required defaultValue={admins.get(acc.id)?.main_email ?? ""} className={inputCls} />
                     </div>
                     <div className="min-w-[220px] flex-1">
-                      <label className={labelCls} htmlFor={`mb-${acc.id}`}>Backup admin email</label>
-                      <input id={`mb-${acc.id}`} name="backup" type="email" defaultValue={admins.get(acc.id)?.backup_email ?? ""} className={inputCls} />
+                      <label className={labelCls} htmlFor={`mb-${acc.id}`}>Co-admin emails (one per line)</label>
+                      <textarea id={`mb-${acc.id}`} name="co" rows={2} defaultValue={(admins.get(acc.id)?.co_admin_emails ?? []).join("\n")} className={inputCls} />
                     </div>
                   </ActForm>
                 </div>

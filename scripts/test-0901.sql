@@ -28,6 +28,7 @@ begin
     (y, 'qa-901y-' || y || '@example.com', 'authenticated', 'authenticated');
   d := plc.signup_organisation('QA 901 College', 'college', ex);
   a := core.account_of_org(d);
+  insert into core.official_domain (account_id, domain) values (a, 'example.com') on conflict do nothing;   -- 0988: office staff need an official domain
   if (select main_admin_user_id from core.institution_account where id = a) is distinct from x then raise exception '0901: fixture: x is not main admin'; end if;
   insert into public.school (name, slug, institution_type, org_id) values ('QA 901 College', 'qa-901c-' || tag, 'college', d) returning id into sc;
   insert into public.school (name, slug, institution_type, org_id) values ('QA 901 School', 'qa-901s-' || tag, 'school', d) returning id into ss;

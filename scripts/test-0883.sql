@@ -7,7 +7,7 @@ declare x uuid := gen_random_uuid(); y uuid := gen_random_uuid(); z uuid := gen_
   ex text := 'qa-883x-' || gen_random_uuid() || '@example.com'; ey text := 'qa-883y-' || gen_random_uuid() || '@example.com';
 begin
   if has_table_privilege('authenticated', 'core.account_admin_log', 'SELECT') then raise exception '0883: log open to clients'; end if;
-  if has_function_privilege('authenticated', 'core.account_set_admins(uuid, text, text, text)', 'EXECUTE')
+  if has_function_privilege('authenticated', 'core.account_set_admins(uuid, text, text[], text)', 'EXECUTE')
      or not has_function_privilege('authenticated', 'public.account_admin_handover(text, uuid, uuid)', 'EXECUTE') then raise exception '0883: grants wrong'; end if;
 
   insert into auth.users (id, email, aud, role) values (x, ex, 'authenticated', 'authenticated'), (y, ey, 'authenticated', 'authenticated'),
@@ -32,18 +32,19 @@ begin
   if r ->> 'error' is not null then raise exception '0883: handover: %', r ->> 'error'; end if;
   if core.account_main_admin(a) then raise exception '0883: old main admin still main'; end if;
 
-  -- Y makes X the backup: X approves again but cannot hand over
+  -- Y makes X a co-admin (0992 replaced the backup admin): X approves again but cannot hand over
+  insert into core.official_domain (account_id, domain) values (a, 'example.com') on conflict do nothing;
   perform set_config('request.jwt.claims', json_build_object('sub', y, 'role', 'authenticated', 'aal', 'aal2', 'email', ey)::text, true);
-  r := public.account_admin_set_backup('desk', d, x);
-  if r ->> 'error' is not null then raise exception '0883: backup: %', r ->> 'error'; end if;
+  r := public.account_co_admin_add('desk', d, ex);
+  if r ->> 'error' is not null then raise exception '0883: co-admin: %', r ->> 'error'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', x, 'role', 'authenticated', 'aal', 'aal2', 'email', ex)::text, true);
-  if not core.account_main_admin(a) then raise exception '0883: backup cannot approve'; end if;
-  if public.account_admin_handover('desk', d, x) ->> 'error' is null then raise exception '0883: backup handed over'; end if;
+  if not core.account_main_admin(a) then raise exception '0883: co-admin cannot approve'; end if;
+  if public.account_admin_handover('desk', d, x) ->> 'error' is null then raise exception '0883: co-admin handed over'; end if;
 
   -- the console
-  perform core.account_set_admins(a, ex, '', 'console@example.com');
+  perform core.account_set_admins(a, ex, array[]::text[], 'console@example.com');
   if (select main_admin_user_id from core.institution_account where id = a) is distinct from x
-     or (select backup_admin_user_id from core.institution_account where id = a) is not null then raise exception '0883: console change not applied'; end if;
+     or exists (select 1 from core.account_co_admin where account_id = a) then raise exception '0883: console change not applied'; end if;
   select count(*) into n from core.account_admin_log where account_id = a;
   if n < 4 or not exists (select 1 from core.account_admin_log where account_id = a and by_email = 'console@example.com') then raise exception '0883: changes not logged (%)', n; end if;
   raise notice '0883: ok';

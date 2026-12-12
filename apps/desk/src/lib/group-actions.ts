@@ -113,7 +113,7 @@ export async function decideLinkRequest(_: ActionResult, f: FormData): Promise<A
   return { ok: approve ? "Approved." : "Rejected." };
 }
 
-// Main admin (0883): only the main admin hands over or sets the backup; the database checks.
+// Main admin (0883): only the main admin hands over or adds or removes co-admins (0992); the database checks.
 export async function handOverMainAdmin(_: ActionResult, f: FormData): Promise<ActionResult> {
   const u = s(f, "user");
   if (!UUID.test(u)) return { error: "Choose the new main admin." };
@@ -123,11 +123,20 @@ export async function handOverMainAdmin(_: ActionResult, f: FormData): Promise<A
   return { ok: "Main admin handed over." };
 }
 
-export async function setBackupAdmin(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const u = s(f, "user");
-  if (u && !UUID.test(u)) return { error: "Choose the backup admin." };
-  const r = await call("account_admin_set_backup", { p_user: u || null });
+export async function addCoAdmin(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const e = s(f, "email");
+  if (!e) return { error: "Enter the co-admin's email." };
+  const r = await call("account_co_admin_add", { p_email: e });
   if (r.error) return { error: r.error };
   revalidatePath(back(f));
-  return { ok: u ? "Backup admin saved." : "Backup admin removed." };
+  return { ok: "Co-admin added." };
+}
+
+export async function removeCoAdmin(_: ActionResult, f: FormData): Promise<ActionResult> {
+  const u = s(f, "user");
+  if (!UUID.test(u)) return { error: "Choose the co-admin." };
+  const r = await call("account_co_admin_remove", { p_user: u });
+  if (r.error) return { error: r.error };
+  revalidatePath(back(f));
+  return { ok: "Co-admin removed." };
 }
